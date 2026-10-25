@@ -2,7 +2,7 @@
 
 ## Rychlý přehled postupu
 
-Aktualizováno 24. října 2026.
+Aktualizováno 25. října 2026.
 
 ### Postup do MVP
 
@@ -321,6 +321,11 @@ blokující body nelze vyvážit dokončením většího počtu méně kritický
   `enrichShoutGeography`, provést dávkový geografický backfill, aktivovat po
   cenové kontrole TTL a poté implementovat serverovou expiraci Shoutů a mazání
   účtů. Přesná výstupní kritéria jsou v `docs/COST_SAFETY.md`.
+  Lokálně 25. října odstraněné opakované GETy interakcí, restartování stejných
+  streamů a duplicitní načítání historie/detailů; viz `docs/READ_COST_AUDIT.md`.
+  Tato optimalizace není dokončením cloudových nákladových pojistek ani
+  serverového prostorového feedu. Vývojový build byl 25. října nasazený na
+  Hosting `shoutout-dev-46c81` a prošel základním průchodem v přihlášené relaci.
 - [ ] **MVP** — Zapnout Geocoding API, nastavit `GOOGLE_MAPS_API_KEY` jako Functions secret
   a nasadit Functions, pravidla a indexy.
 - [ ] **MVP** — Spustit backfill a zkontrolovat země, kde Google neposkytne ISO 3166-2;

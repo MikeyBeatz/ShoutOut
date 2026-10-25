@@ -6,6 +6,13 @@ Produktové záměry, které ještě nejsou implementované, jsou pouze v `TODO.
 
 ## Základní principy
 
+Datové streamy klienta sdílí `lib/live_data.dart` podle uživatele, Firebase
+aplikace, databáze a dotazu. Aktivní odběratelé dostávají stejná realtime data
+a pozdní odběratel poslední událost. Poslední odpojení zruší zdroj a uvolní
+hodnotu. Feed a veřejný profil drží vlastní reakce a uložení podle ID Shoutu;
+změna čítače nerestartuje načítání všech interakcí. Podrobnosti a zbývající
+nákladová rizika shrnuje [READ_COST_AUDIT.md](READ_COST_AUDIT.md).
+
 - Flutter klient je společný pro Android, iOS a web.
 - Web na široké obrazovce drží aplikaci uprostřed v šířce nejvýše 840 px;
   okolní plocha má jemný tyrkysový odstín odlišný od pozadí aplikace.

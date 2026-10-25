@@ -8,6 +8,12 @@ omezit škodu při chybě nebo zneužití.
 
 ## Zásadní omezení
 
+Vlastník 25. října 2026 uvedl nejvýše **5 000 Kč měsíčně** jako aktuálně
+přijatelný celkový náklad. Tato částka sama nenastavuje budget, servisní kvótu
+ani automatické vypnutí. Konkrétní provozní prahy a rezerva pod touto částkou
+ještě vyžadují nastavení a ověření. Lokální optimalizace a další postup jsou
+v [READ_COST_AUDIT.md](READ_COST_AUDIT.md).
+
 Rozpočet a jeho e-mailové upozornění **nezastaví účtování**. Firebase také nemá
 jediný univerzální tvrdý finanční strop. Omezení útraty lze nastavit pro vybrané
 služby včetně Cloud Functions běžících na Cloud Run, ale například Firestore,
