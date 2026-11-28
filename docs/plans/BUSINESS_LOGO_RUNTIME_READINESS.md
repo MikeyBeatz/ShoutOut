@@ -422,5 +422,40 @@ Helper nyní používá podporovaný Storage klient se stejným OAuth2Client;
 nástrojových testů je úspěšných. Oprava helperu patří do stejného CI balíku.
 
 Následuje pouze opravený DEV web po úspěšném úplném CI přesného zdroje.
-Živé Functions/Rules/control/index i původní fixture plán zůstávají ze zdroje978bd72.
+Živé Functions/Rules/control/index i původní fixture plán zůstávají ze zdroje 978bd72.
 Vynucená serverová oprávnění, kvóty, prostředky a retence se nemění.
+
+
+<a id="web-editor-fix-results"></a>
+
+## Webová oprava editoru – vydaná pouze DEV
+
+Čistý zdroj **ec677b0e59cabd615f0e64ba16d91e5570c4d835** má
+[úspěšné úplné CI 46180094142, pokus 2](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46180094142).
+Nový skutečný Chrome průchod editoru prošel v obou pokusech. První úplný běh
+zastavila jediná nezměněná archivní integrace (193/194):
+`content_lifecycle_staging.integration.test.js:147`, „Unbound account content
+requires a proven legacy source.“ Izolovaně pak prošla 30/30 a celá místní
+sada 194/194 bez skipů. Opakované úplné CI stejného commitu prošlo i archivací.
+Příčina ojedinělého CI selhání není potvrzená; důkazy zůstávají v soukromých
+logách. Nebyl změněn archivní kód, oslabený guard ani přeskočený test.
+Při opakování navazuje cílená diagnostika jeho spolehlivosti, nikoli tiché reruny.
+
+Vydán jen DEV Hosting **057760114d0c94ea**; všech 68 veřejných HTTP hashů
+souhlasí s čistým release artefaktem. Interní Flutter marker byl opět oddělen
+před konečným otiskem bez změny veřejných souborů. Nový webový checkout
+`build/releases/business-logo-web-ec677b0` zůstává na přesném vydaném commitu.
+`build/business-logo-web-fix-proof.json` potvrzuje oddělené vrstvy:
+
+- Klient/source ec677b0 /úplné CI 46180094142 pokus 2.
+- Server/Functions/Rules/source 978bd72 /úplné CI 46175782152, beze změny.
+- Všech 35 Functions, Rules i dva plánovače jsou přesně shodné s inventurou
+  před webovým rolloutem; control zůstává active2, původní plán/digest se nemění.
+- Obě již připravená místní PNG zůstávají stejná; žádný nový Auth/obsah/fixture.
+
+Klientský pilot zatím není přijatý: uživatel dostal jediný opakovaný krok A
+na novém webu, zatím bez nahrání B. Po jeho výsledku pokračuje původní
+schválený test a návrat avataru. Ověření případné pauzy/návratu musí výslovně
+respektovat tuto dvojici zdrojů a oba skutečně ověřené artefakty; nesmí starý
+serverový checkout vydávat novější klientské bajty za vlastní starý web build.
+Dokumentační ani provozní záznam nesmí zaměnit Chrome CI za živou akceptaci.

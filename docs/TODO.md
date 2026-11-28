@@ -53,9 +53,9 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    [F-03: Business logo je nasazené a serverově ověřené v DEV](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results).
    Zdroj 978bd72 /úplné CI 46175782152 success; index READY bez TTL, control active2,
    přesné zdroje/Rules/web i přirozený běh údržby ověřené. Původní profily nezměněné,
-   žádná cloudová testovací loga/nové Auth. První klientský pokus odhalil
-   nepodporované webové čtení rozměrů; před opakováním pilotu dokončit opravu
-   editoru, nový Chrome test/úplné CI a pouze DEV web. Pak výměna/návrat avataru. Chrome automatická
+   žádná cloudová testovací loga/nové Auth. [Webová oprava editoru](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
+   je nasazená: ec677b0 /úplné CI 46180094142 pokus 2, Chrome průchod prošel,
+   68 HTTP hashů ověřených. Zbývá zopakovat A, potom B a návrat avataru. Chrome automatická
    kontrola zastavila kvůli neověřitelné URL. Odděleně geografie mvp-13.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční

@@ -4,12 +4,15 @@
 
 Aktuální tabulku vrstev určuje [PROJECT_STATUS](../PROJECT_STATUS.md#posledni-overene-nasazeni).
 Po [DEV přechodu Business loga F-03](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results)
-je Hosting **69d2580c61522ebc**, 35 ACTIVE Functions a dva původní minutové joby.
-Web, nová updateBusinessLogo a aktualizovaná cleanupOperationReceipts mají zdroj
+je po [webové opravě editoru](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
+Hosting **057760114d0c94ea**, web ec677b0 /úplné CI 46180094142 pokus 2 success,
+35 ACTIVE Functions a dva původní minutové joby.
+Nová updateBusinessLogo a aktualizovaná cleanupOperationReceipts mají nadále zdroj
 **978bd726a1baba356c7df04406a77fee1e44ba78**, úplné CI **46175782152 success**.
 Skutečné zdroje/68 veřejných souborů/Rules/IAM/prostředky a odstavení starých
 revizí ověřené; control active2, index READY bez TTL. Přirozená údržba checked
-bez needsReview. Klientský logo pilot ještě nezačal, žádné PNG/Auth/obsah nevznikly.
+bez needsReview. Klientský logo pilot čeká po opravě na opakování A; vznikly jen 2 schválené místní PNG,
+cloudové uploady dosud 0, žádné nové Auth/obsah. Server/Rules/control se při webové opravě nezměnily.
 Firestore Rules **95af9e6a-63d6-4e07-ae76-43c940c4e0eb**, Storage
 **012b8e9c-e015-4a63-afac-fe092766a520**; přesné hashe ověřené.
 Zbývajících 33 Functions: 10 ze zdroje 9df1b1b, 21 ze 5435855 a

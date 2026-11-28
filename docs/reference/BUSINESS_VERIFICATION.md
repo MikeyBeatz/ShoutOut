@@ -31,8 +31,9 @@ Vlastník 28.11. upřesnil F-05: firma si sama volí provozovnu nebo oblast
 působení, včetně samotného města, bez dalšího ověřování adresy či přítomnosti.
 Sídlo je samostatný fakturační údaj. Současný výběr měst funguje a zůstává;
 `geocodingStatus: verified` zde neprokazuje skutečné působení firmy.
-[Bezpečné ukládání současných log F-03](../plans/BUSINESS_LOGO_SAFETY.md)
-má schválenou pouze místní přípravu, bez DEV aktivace.
+[Bezpečné ukládání současných log F-03](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results)
+je nasazené a serverově ověřené pouze DEV. [Webová oprava editoru](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
+má úplné CI/Chrome důkaz; společný klientský pilot zatím zůstává otevřený.
 
 ## Zásady kontroly
 
