@@ -50,14 +50,12 @@ obsah odstraněný, původní obsah/žádosti a 8 sedmidenních potvrzení zacho
 Celá společná regrese moderace zůstává otevřená; pevné váhy se nemění.
 
 1. Dokončit zbývající již otevřenou moderaci a Business:
-   [F-03: trvalá obnova/kvóta/provozní adaptér jsou místně hotové](plans/BUSINESS_LOGO_RUNTIME_READINESS.md).
-   Úplné CI 46164824318 zdroje e63837d je úspěšné; nic se nyní nenasazuje.
-   Čtecí DEV inventura je dokončená: 0 log, žádné staré objekty k úklidu.
-   [Připravený společný DEV přechod](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-proposal)
-   s rozpočtem úlohy, indexem, návratem a pilotem je schválený; probíhá
-   oprava čekání transakcí operátoru před novým úplným CI. Původní úplné CI
-   46172315461 prošlo; živě vznikl pouze schválený index bez TTL, control ještě
-   neexistuje a Functions/Rules/web jsou beze změny. Odděleně geografie mvp-13.
+   [F-03: Business logo je nasazené a serverově ověřené v DEV](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results).
+   Zdroj 978bd72 /úplné CI 46175782152 success; index READY bez TTL, control active2,
+   přesné zdroje/Rules/web i přirozený běh údržby ověřené. Původní profily nezměněné,
+   žádná testovací loga/nové Auth. Zbývá společný klientský pilot TestBusiness se
+   dvěma schválenými obrázky a návratem původního avataru; Chrome automatická
+   kontrola zastavila kvůli neověřitelné URL. Odděleně geografie mvp-13.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční
    výběr poboček se nemění.

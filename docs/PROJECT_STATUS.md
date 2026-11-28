@@ -6,32 +6,20 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Navazující místní balík F-03 je dokončený**, větev
-`feature/business-logo-local`. [Recovery, provozní profil, ověření a další plán](plans/BUSINESS_LOGO_RUNTIME_READINESS.md).
-IndexedDB zachová PNG i původní časovaný požadavek, kvóta je 10 nových
-uploadů/hodinu na účet. Samostatný wrapper, údržbový adaptér, klient i Rules
-jsou vypnuté, bez zapojení do aktivních Functions nebo nasazení.
-Zdroj **e63837d904e16d961a8cfeaa5adb00ac477b92c4** má
-[úspěšné úplné CI 46164824318](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46164824318),
-včetně celé dosavadní regrese a web buildu. Cíleně prošlo 21 emulátorových,
-54 klientských, 2 Chrome IndexedDB a 150 nástrojových testů, analyze/lint/format.
-**Navazující čtecí DEV inventura je dokončená**, bez cloudových zápisů.
-[Výsledky a připravený společný přechod](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-read-only-inventory):
-0 logo referencí/objektů, žádný nový control, 1 cílený indexový návrh bez TTL;
-34 Functions, 2 původní minutové úlohy a vydaný web/Rules beze změny.
-Vzorek 50 běhů údržby: 50×200, medián 0,285 s, maximum 0,451 s; nejde o plnou zátěž.
-TestBusiness je připravený pro pilot bez nového Auth účtu nebo Shoutu.
-**Společný DEV přechod je schválený a připravuje se.**
-[Konkrétní rozsah a aktivační příprava](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-proposal):
-společný 45s admission limit/5s logo úsek, 1 nová +1 stávající Function,
-1 index, control, Rules/web a nejvýše 2 syntetická loga s návratem avataru.
-Místně prošlo 23 emulátorových a 155 nástrojových testů, Functions lint;
-Aktivační zdroj 32f1175 prošel úplným CI 46172315461. V DEV byl aplikován
-pouze schválený index bez TTL. Instalace odhalila předčasné ukončení
-DB klienta operátoru; control čtením potvrzený jako chybějící, Functions/Rules/web
-se nezměnily. Oprava čekání i regrese jsou připravené před novým přesným CI.
-Bez nových rolí, klíčů, Auth nebo fixture; pilot teprve při dostupném klientu.
-Business milník/MVP nejsou celé uzavřené; stav `build/business-logo-handoff.json`.
+**F-03 Business logo je nasazené a serverově ověřené pouze v DEV.**
+[Zdroj, kontroly, skutečné nasazení a otevřený pilot](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results).
+Zdroj **978bd726a1baba356c7df04406a77fee1e44ba78** má
+[úspěšné úplné CI 46175782152](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46175782152).
+Jeden index READY bez TTL, control active/revize2, nová updateBusinessLogo,
+aktualizovaná cleanupOperationReceipts, cílené Firestore/Storage Rules a DEV web.
+Skutečné ZIPy, prostředky/IAM, odstavení staré revize a všech 68 veřejných
+souborů ověřené; ostatních 33 Functions a dva původní minutové joby nezměněné.
+Přirozený běh 18:59 UTC: HTTP200 /0,261 s, logo checked bez dluhu/needsReview.
+Původní profilová pole i updateTime se nezměnily, 0 logo objektů, anonymní401.
+**Klientský pilot ještě nezačal.** Ovládání Chrome zastavila automatická kontrola
+neověřitelné URL; čeká se na dostupný TestBusiness pro dva schválené syntetické
+obrázky a přesný návrat avataru. Žádné nové Auth/fixture ani zásah do produkce/main.
+Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;
 nepřipravuje se serverové dokazování adresy/přítomnosti firmy.
@@ -81,22 +69,25 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 | Vrstva | Ověřený DEV stav, kontrola po opravě 28.11.2026 |
 |---|---|
 | Projekt / site | shoutout-dev-46c81; https://shoutout-dev-46c81.web.app |
-| Web + 11 vybraných Functions | 9df1b1bddfb4a6766a41c61732e8366a7eceadd6 / [úplné CI 46137813905 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46137813905); skutečné zdroje ověřené |
+| Web + logo / cleanup Functions | 978bd726a1baba356c7df04406a77fee1e44ba78 / [úplné CI 46175782152 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46175782152); skutečné zdroje ověřené |
+| Zbývajících 10 F-04 Functions | 9df1b1bddfb4a6766a41c61732e8366a7eceadd6 / úplné CI 46137813905 success; beze změny |
 | Ostatních 21 Functions ze staršího základu | 5435855847bc81c76a05f1e6f18d5b68b636367b / [úplné CI 46013597685 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46013597685); beze změny |
 | Dva účtové workery | Součást F-04 zdroje 9df1b1b; revize 00020-riq /00020-jab, prostředky zachované |
 | getFeedPage / getSavedShouts | ec371188b5aa82c04002b17210f11a1b265c317f / [úplné CI 46117687063 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46117687063); revize 00010-nay /00004-biv, zdroje ověřené |
-| Hosting | 69b6045055062848; 68 skutečně vydaných souborů/4 další HTTP kontroly, hra a hudba zachované |
-| Firestore Rules | 8cbacbed-2456-48f7-9a2f-46bb66e8481b; materializovaný active zdroj ec371188, hash ověřený |
-| Storage Rules | fb4848ff-2673-482e-84df-f1c1caa74c9f; shodné s verzovaným storage.rules z ec371188 |
+| Hosting | 69d2580c61522ebc; všech 68 veřejných souborů shodných; hra/hudba zachované |
+| Firestore Rules | 95af9e6a-63d6-4e07-ae76-43c940c4e0eb; cílená logo brána, přesný hash ověřený |
+| Storage Rules | 012b8e9c-e015-4a63-afac-fe092766a520; cílená logo brána, přesný hash ověřený |
 | Vlastní historie / index | 7c6a1229ced05803498a7f6f9bba7acb1045ea93 / [úplné CI 46065640727 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46065640727); nový publicUntil dotaz funkční |
-| Functions / prostředky | 34 ACTIVE /Node22 /europe-west3; min0/max1, concurrency1, 256 MiB; 31 callables 15 s /3 workery 60 s |
+| Functions / prostředky | 35 ACTIVE /Node22 /europe-west3; min0/max1, concurrency1, 256 MiB; 32 callables 15 s /3 workery 60 s |
+| Business logo | Control active2; index READY bez TTL; updateBusinessLogo 00001-yuy /cleanup 00013-wof, staré revize odstavené; klientský pilot čeká |
 | Moderační fronta | Control active revize 4; 4 indexy READY, klientský pilot 50→52/rozhodnutí/filtr/pauza/návrat i úklid dokončené |
 | Plánovače | Dvě ENABLED minutové úlohy cleanupOperationReceipts a resumeAccountDeletionJobsDev; nezměněné |
 | Archiv / právo | Capture/reader/identita/údržba a verze 2026-11-27 zapnuté; skutečné právní přijetí bez automatického potvrzení |
 | Účtový pilot | Oba nové Auth pryč, primární úlohy content-archived, privátní purge scheduled na 26.01.2027 podle původních žádostí |
 | Jiné prostředí | Oprava nasazena pouze do DEV; main/produkce se neměnily, první produkční app release není doložený |
 
-Úplné hashe Rules a rozdílné zdroje vrstev jsou v
+Nejnovější logo hashe a doklady jsou v [protokolu F-03](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results);
+předchozí zdroje vrstev v
 [protokolu opravy](operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md#dokončené-dev-nasazení-a-ověření). Před dalším rolloutem
 znovu ověřit přesný commit, jeho CI, čistý artefakt a cíl podle
 [RELEASING](operations/RELEASING.md). Žádné historické označení „aktuální“

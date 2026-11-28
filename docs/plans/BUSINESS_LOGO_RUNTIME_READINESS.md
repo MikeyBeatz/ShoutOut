@@ -330,3 +330,63 @@ pro instalaci i změnu režimu. Oprava nemění datové ani produktové chován�
 Před dalším živým krokem vyžaduje nový čistý zdroj a jeho úplné CI;
 nový plán převezme již vytvořený přesný index bez další změny či TTL.
 Původní plán i neúspěšná kontrola zůstávají doložené, pilot dosud nevznikl.
+
+
+<a id="dev-rollout-results"></a>
+
+## Dokončené DEV nasazení a serverové ověření – 28. listopadu
+
+Vydaný čistý zdroj **978bd726a1baba356c7df04406a77fee1e44ba78** má
+[úspěšné úplné CI 46175782152](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46175782152)
+včetně web buildu, opraveného CLI a celé dosavadní regrese. Zdroj 4480ce3
+zachytil dokumentační guard kvůli nezahrnutému generovanému PROGRESS.md;
+nebyl nasazený. Finální commit soubor zahrnuje a úplné CI proběhlo přes workflow_dispatch.
+
+| Vrstva | Skutečně ověřený výsledek pouze shoutout-dev-46c81 |
+|---|---|
+| Čerstvý plán | 3deccf867566dab3e95237c70a246b8838507883b6a01467f7ce106fdf00178d; původní Rules/0 log potvrzené |
+| Index | cleanupAt READY, přesné 3 ordered definice v jedné field výjimce; žádné TTL, nový plán už 0 změn |
+| Control | businessLogoMaintenance/current, schema1 /active /revize2; instalace off1 dokončená před deploy |
+| Callable | updateBusinessLogo 00001-yuy; node22/europe-west3/min0/max1/concurrency1/256 MiB/15 s |
+| Údržba | cleanupOperationReceipts 00013-wof; původních 60 s a prostředky zachované |
+| Ostatní prostředí | Zbývajících 33 Functions i dva ENABLED minutové joby shodné s čerstvou inventurou |
+| Odstavení | 100 % provozu na nové revizi, všech 12 starších cleanup revizí infrastruktura RETIRED |
+| Firestore Rules | 95af9e6a-63d6-4e07-ae76-43c940c4e0eb; SHA256 ade6f8520af99d7c2a74d9b69473cd86e3bb62e27f0f7f602e61549d866ad1dd |
+| Storage Rules | 012b8e9c-e015-4a63-afac-fe092766a520; SHA256 616e2c63d60f5120ff824cb988cda274025d0fed3432f73ca93815738b1be1b4 |
+| Hosting | 69d2580c61522ebc; všech 68 veřejných souborů přesně shodných s release artefaktem |
+| Profilový baseline | Všechna vybraná původní pole users/publicProfiles a updateTime nezměněné; 0 logo objektů |
+| Bez přihlášení | Nová callable HTTP401, bez úspěšného zápisu |
+| Přirozená údržba | 18:59:02 UTC checked, logo checked/examined0/cleaned0/bez needsReview/dluhu; HTTP200 /0,260824143 s |
+
+Nejde jen o CLI „Deploy complete“: kontrola stáhla a porovnala skutečné zdrojové ZIPy,
+prostředky, IAM/identity, env profily, Rules, revize i veřejné soubory webu.
+Před Rules cutoverem samostatně doložená kompatibilita Functions a odstavení;
+před active2 se celé skutečné porovnání opakovalo v aktivačním operátoru.
+Do soukromých důkazů ani logů se neukládají tokeny, obsah obrázků nebo kontakty.
+
+Lokální Flutter build obsahoval interní `.last_build_id`, který stávající Hosting
+ignore **/.* nepublikuje. První porovnání správně odmítlo HTML fallback místo
+markeru. Původní manifest/marker byly zachované v soukromých důkazech a pouze
+tento interní marker odstraněn z místního veřejného artefaktu; všech 68 veřejných
+hashů zůstalo totožných. Následná kontrola release buildu i skutečných souborů prošla.
+Nejde o změnu zdrojů aplikace, skrytí chybějícího veřejného souboru nebo další rollout.
+
+Soukromé důkazy jsou v čistém release checkoutu
+`build/releases/business-logo-4480ce3` (HEAD přesně 978bd72):
+`build/business-logo-plan.json`, `business-logo-pre-rules-proof.json`,
+`business-logo-deployment-proof.json` (digest
+ d2fdafdebf40e8ff4b90fb1abce72e3081d2defb17a066bc5673457df27e83d4),
+`business-logo-final-baseline.json`, `business-logo-natural-maintenance.json`
+a tři nasazovací logy. Původní failed install a plán 32f1175 jsou zachované
+v předchozím release checkoutu. Oprava čekání má navíc 7 cílených testů bez skipů.
+
+**Otevřený zůstává klientský pilot a návrat**, nikoli serverové nasazení.
+Nevznikly syntetické PNG ani nové cloudové logo objekty, Auth účty nebo obsah.
+Browser host je nedostupný a automatická Windows kontrola zastavila pokus o Chrome,
+protože nemohla dostatečně ověřit URL; další UI pokusy v tomto tahu neproběhly.
+Až bude dostupný TestBusiness, použít schválený pilot prepare → A → B → podmíněný
+HTTP412 → pauza/návrat → přesný původní avatar, podle stejného manifestu.
+Bezpečný rollback je připravený serverový klient + vypnuté logo mutace/údržba;
+nikdy nevracet přímé zápisy ani starší klientský upload. Živý návrat zatím testovaný není.
+Business end-to-end a produkční podmínky proto zůstávají otevřené a váhy se nemění.
+Produkce, main, role, kvóty, retence, Auth a původní obsah zůstaly beze změny.
