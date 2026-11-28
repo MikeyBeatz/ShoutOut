@@ -4,16 +4,16 @@
 
 Aktuální tabulku vrstev určuje [PROJECT_STATUS](../PROJECT_STATUS.md#posledni-overene-nasazeni).
 Po [DEV přechodu Business loga F-03](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results)
-je po [webové opravě editoru](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
-Hosting **057760114d0c94ea**, web ec677b0 /úplné CI 46180094142 pokus 2 success,
-35 ACTIVE Functions a dva původní minutové joby.
-Nová updateBusinessLogo a aktualizovaná cleanupOperationReceipts mají nadále zdroj
-**978bd726a1baba356c7df04406a77fee1e44ba78**, úplné CI **46175782152 success**.
-Skutečné zdroje/68 veřejných souborů/Rules/IAM/prostředky a odstavení starých
-revizí ověřené; control active2, index READY bez TTL. Přirozená údržba checked
-bez needsReview. Klientský logo pilot již uložil A (jeden objekt/potvrzení), zobrazení čeká na
-schválenou SDK/CORS opravu. A neopakovat; B a návrat avataru ještě otevřené.
-Vznikly jen 2 schválené místní PNG, žádné nové Auth/obsah. Server/Rules/control se při webové opravě nezměnily.
+je po [SDK/CORS opravě čtení](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-results)
+Hosting **206868e1964b4dec**, web **454475a7607e4e31ad4f7bbd2b54f9d707eb3d07**,
+[úplné CI 46188150564 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46188150564).
+68 veřejných hashů + tři z druhého originu ověřené. Přesný GET CORS pro oba DEV
+originy, původní token A zneplatněný a odmítnutý, generace/bajty zachované.
+35 ACTIVE Functions a dva minutové joby jsou beze změny; updateBusinessLogo a
+cleanupOperationReceipts mají stále zdroj **978bd726a1baba356c7df04406a77fee1e44ba78**,
+úplné CI **46175782152 success**. Rules, index i control active2 beze změny.
+A ověřeno (jeden objekt/potvrzení), čeká viditelné potvrzení po obnově;
+A znovu nenahrávat, B a návrat avatara zůstávají otevřené. Žádné nové PNG/Auth/obsah.
 Firestore Rules **95af9e6a-63d6-4e07-ae76-43c940c4e0eb**, Storage
 **012b8e9c-e015-4a63-afac-fe092766a520**; přesné hashe ověřené.
 Zbývajících 33 Functions: 10 ze zdroje 9df1b1b, 21 ze 5435855 a

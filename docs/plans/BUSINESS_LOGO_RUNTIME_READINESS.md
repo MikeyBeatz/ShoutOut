@@ -507,8 +507,58 @@ skutečné odstranění tokenu ani cloudové CAS preconditions.
 
 Místně: cache/public profile 13/13, přímý čtecí kontrakt v Chrome 3/3,
 operátor/pilot 11/11, Storage 17/17 včetně nového provider-token testu,
-flutter analyze bez nálezů. Úplné CI a živá aplikace této změny zatím čekají.
+flutter analyze bez nálezů. Následné úplné CI a skutečné nasazení dokládá níže uvedený výsledek.
 Runtime Functions, Rules, limity a retence se nezasahují; žádné nové PNG/Auth.
 
 Podklady: [Firebase direct downloads a CORS](https://firebase.google.com/docs/storage/web/download-files#cors_configuration),
 [getBytes API](https://firebase.google.com/docs/reference/js/storage#getbytes).
+
+
+<a id="authenticated-logo-read-results"></a>
+
+## SDK čtení a CORS – skutečné DEV nasazení
+
+Zdroj **454475a7607e4e31ad4f7bbd2b54f9d707eb3d07**:
+[úplné CI 46188150564 success, první pokus](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46188150564).
+Prošly také celé stávající archivní, Rules, Business, feedové, B2 a retenční
+sady a skutečné Chrome testy. Připravený čistý release
+`build/releases/business-logo-read-454475a` má přesný HEAD, beze změn sledovaných
+nebo nesledovaných neignorovaných souborů. Obsahuje původní dvě fixture pouze
+odkazem na původní soubory; žádný nový obrázek, Auth nebo Shout nevznikl.
+
+Po CI čerstvý plán **e4f1789c2e1a415be8889bee56779fe9eac103c36f2d1ffbc1136f91904b0dc9**
+ověřil aktuální bucket metageneraci a přesné A/generaci/digest. Jediná bucket
+konfigurační mutace změnila cors z [] na GET, dva originy
+`https://shoutout-dev-46c81.web.app` a `https://shoutout-dev-46c81.firebaseapp.com`,
+maxAgeSeconds 3600, s podmínkou metagenerace. Žádná změna IAM, TTL nebo Rules.
+Revokace jediného původního A tokenu proběhla s podmínkou generace/metagenerace;
+před ní přístup HTTP200, po ní odmítnutý. Objekt/generace/SHA zůstaly stejné.
+Token ani sdílecí URL se neuložily do plánu/výsledku/logu.
+
+Nasazen pouze DEV Hosting **206868e1964b4dec**. Všech **68** veřejných souborů
+má stejné HTTP SHA jako release; také index.html, main.dart.js a app-config.json
+na druhém firebaseapp.com originu souhlasí. Interní Flutter marker zůstal mimo
+veřejný strom před konečným otiskem. Preflighty Firebase media API pro oba
+originy HTTP200; služba vrací svůj standardní `*` a seznam metod. To není
+změna bucket zápisových oprávnění: skutečná bucket konfigurace je výše uvedené
+GET CORS a stávající Storage Rules dále řídí autorizaci SDK požadavků.
+
+Po nasazení přesné srovnání potvrzuje beze změny **35 Functions**, oboje Rules,
+oba minutové joby i control active2/původní serverový plán 3deccf86…/zdroj 978bd72.
+Reader web/CI se nezaměňují se starším serverovým zdrojem/CI. Nový pilotní helper
+s explicitním reader-plan a pevným serverovým důkazem přijal A: **phase first,
+1 objekt, 1 complete potvrzení, 0 cloudových zápisů**; potvrzení drží původních
+7 dní a kvóta se neresetovala. Původní chybný verifier nebyl vydáván za selhání
+skutečného uploadu. Lokální pokračovací stav je nyní v reader release
+`build/logo-pilot/state.json`; původní stav/source release zůstává zachovaný.
+
+Soukromé důkazy v čistém reader releasu: `build/business-logo-read-ci.json`,
+`build/business-logo-read-plan.json`, výsledky CORS/revokace/A a
+`build/business-logo-read-proof.json`. Poslední obsahuje hashe, cloudovou
+inventuru a CORS/preflight výsledek, nikoli tokeny. Dosavadní ec677b0 release
+zůstává pro případný webový návrat; CORS oprava jeho čtení nezakazuje.
+
+Živá vizuální akceptace ještě čeká: vlastník má obnovit web pod TestBusiness
+a zkontrolovat již uložené zelené A bez nového uploadu. B, náhrada, podmíněný
+cloudový zápis, pauza/návrat a obnova původního avataru jsou stále původní
+otevřený pilot. Business milník ani produkční kapacita tím nejsou uzavřené.

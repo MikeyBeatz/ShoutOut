@@ -15,21 +15,24 @@ aktualizovaná cleanupOperationReceipts, cílené Firestore/Storage Rules a DEV 
 Skutečné ZIPy, prostředky/IAM, odstavení staré revize a všech 68 veřejných
 souborů ověřené; ostatních 33 Functions a dva původní minutové joby nezměněné.
 Přirozený běh 18:59 UTC: HTTP200 /0,261 s, logo checked bez dluhu/needsReview.
-Původní profilová pole i updateTime se nezměnily, 0 logo objektů, anonymní401.
+Před pilotem se původní profilová pole/updateTime nezměnily, 0 logo objektů, anonymní401.
 **Webová oprava editoru je také nasazená pouze DEV.**
 [Zdroj ec677b0 /úplné CI 46180094142 pokus 2 a skutečné nasazení](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results).
 Používá webem podporované rozměrové API; Chrome editor i celá regrese prošly.
 Hosting 057760114d0c94ea, všech 68 veřejných hashů ověřených; server/Rules/control
 zůstaly 978bd72/active2. První CI měl ojedinělou archivní chybu; izolovaně 30/30,
 místně 194/194 a opakovaný úplný běh prošly bez změny archivu; příčina není potvrzená.
-**Obrázek A je uložený, jeho zobrazení blokuje webové čtení/CORS.**
-Uživatel dokončil upload; obě profilové reference, PNG 512×512 a jedno
-sedmidenní potvrzení jsou ověřené. A znovu nenahrávat, B zatím neuploadovat.
-Schválená [oprava přímého SDK čtení a CORS](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-fix)
-je místně připravená; cache odstraňuje chyby a odděluje účet/projekt.
-Chrome, jednotkové a Storage testy prošly, úplné CI/nasazení této opravy
-zatím neproběhly. Server/Rules/control zůstávají 978bd72/active2, CORS stále [].
-Žádné nové Auth ani jiné fixture; produkce/main se nemění.
+**SDK/CORS oprava čtení je nasazená pouze v DEV.**
+[Zdroj 454475a /úplné CI 46188150564 a skutečné ověření](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-results).
+Hosting 206868e1964b4dec; všech 68 HTTP hashů a tři soubory druhého originu
+souhlasí. Bucket CORS má jen GET/dva schválené DEV originy; původní token A
+revokovaný a přístup jím odmítnutý, generace/bajty zachované. App používá getBytes,
+bez sdílecí URL; chyby se necachují, účty/projekty i pozdní výsledky jsou oddělené.
+Serverových 35 Functions, Rules, oba joby a control active2 zůstaly 978bd72.
+A je ověřené v původním pilotu (1 objekt/1 complete sedmidenní potvrzení).
+**A znovu nenahrávat; B zatím nevkládat.** Čeká vizuální potvrzení stávajícího A
+na novém webu, potom pokračování B/návratu a původního pilotu. Žádné nové PNG/Auth,
+produkce/main se neměnily. Aktuální pilotní stav je v novém čistém reader releasu.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;

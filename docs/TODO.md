@@ -55,10 +55,12 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    přesné zdroje/Rules/web i přirozený běh údržby ověřené.
    [Webová oprava editoru](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
    je nasazená: ec677b0 /úplné CI 46180094142 pokus 2.
-   A již uložené (jedno potvrzení); neopakovat upload. Schválená
-   [SDK/CORS oprava čtení](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-fix)
-   je připravená místně, čeká úplné CI a DEV web/CORS. Potom zobrazit stávající A,
-   pokračovat B a návratem avataru. Žádné nové Auth/obrázky; server se nemění.
+   [SDK/CORS oprava čtení](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-results)
+   je nasazená: 454475a /úplné CI 46188150564 success, Hosting 206868e1964b4dec.
+   68 HTTP hashů, původní token A revokovaný, server/Rules/control zachované.
+   A ověřené (1 objekt/1 potvrzení); neopakovat upload. Čeká pouze jeho viditelné
+   zobrazení, pak B, návrat avataru a zbývající původní pilot. Žádné nové PNG/Auth.
+   Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční
    výběr poboček se nemění.
