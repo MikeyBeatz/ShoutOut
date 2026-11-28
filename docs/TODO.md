@@ -61,8 +61,10 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    [Oprava probliknutí](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-results)
    je nasazená: 74cf1af /úplné CI 46192698961 success, Hosting b82a76166649355a.
    24 cílených a 6 Chrome regresí prošlo; 68 hashů a zachování serveru/dat ověřené.
-   A znovu nenahrávat, B zatím nevkládat. Čeká jen vizuální kontrola bez bliknutí
-   na nové verzi, potom původní B/CAS/pauza/návrat avataru a dokončení pilotu.
+   Vlastník opravu přijal včetně návratů. [Aktuální inventura](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-acceptance):
+   5 complete operací se 7 dny, nyní jedno nové A se stejným obsahem, reference souhlasí.
+   B zatím nevkládat: čeká souhlas se sladěním ověřovacího plánu a volba avatara
+   po úklidu. Historie/kvóty beze změny, pak původní B/CAS/pauza/návrat/pilot.
    Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční

@@ -37,11 +37,16 @@ Načítání profilu/loga používá neutrální plochu; chyba loga nabízí opa
 původní avatar až po odebrání loga. 24 cílených testů a šest Chrome regresí
 prošly, nový úplný Linux CI dokončený v původním limitu. První nevydané CI
 b2cb85f skončilo na čekání testu; pomocník opraven, žádný test přeskočený.
-A/generace/bajty, uložený styl, jediné sedmidenní potvrzení, CORS, 35 Functions,
-Rules, oba joby a control active2 jsou přesně zachované. Změnil se jen main.dart.js.
-**A znovu nenahrávat; B zatím nevkládat.** Zelené A bylo viditelné již na 454475a;
-čeká krátké potvrzení odstranění bliknutí na 74cf1af. Potom původní B/CAS/
-pauza/návrat a avatar. Žádné nové PNG/Auth/obsah, produkce/main beze změny.
+Čtecí důkaz bezprostředně po nasazení potvrdil původní A, 1 potvrzení a
+nezměněné vrstvy; je zachovaný jako časový snapshot, ne aktuální pilotní baseline.
+**Vlastník opravu přijal a provedl i návraty logo ↔ avatar.**
+[Živá akceptace a přesný aktuální stav](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-acceptance):
+5 complete operací, každá původních 7 dní; nyní 1 zelené A se stejným obsahem,
+novou cestou/generací a změněným uloženým stylem. Obě reference souhlasí.
+Žádné potvrzení/kvóta/audit se nerušily. B zatím nevkládat. Připravené sladění
+ověřovacího plánu přesně s těmito pěti operacemi a volba závěrečného avatara
+čekají na souhlas; zdroj nástroje zatím beze změny. Pak původní B/CAS/pauza/
+návrat/úklid. UI oprava hotová; nové fixture/Auth/produkce/main se nemění.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;

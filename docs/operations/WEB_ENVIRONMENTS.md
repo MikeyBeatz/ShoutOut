@@ -14,9 +14,10 @@ původní token A zneplatněný; nyní žádná další CORS/Storage konfigurace
 35 ACTIVE Functions/dva minutové joby beze změny; updateBusinessLogo a
 cleanupOperationReceipts nadále **978bd726a1baba356c7df04406a77fee1e44ba78**,
 úplné CI **46175782152 success**. Rules, index i control active2 beze změny.
-A/generace/SHA i uložený styl zachované, jedno původní sedmidenní potvrzení.
-A znovu nenahrávat; čeká potvrzení bez bliknutí na nové verzi, B a návrat
-avatara zůstávají otevřené. Žádné nové PNG/Auth/obsah.
+Snapshot po nasazení zachoval původní A/jedno potvrzení. Následně vlastník UI
+přijal a provedl návraty: nyní 5 complete operací s původními 7 dny a jedno
+nové zelené A se stejným obsahem. Čeká schválení přesného sladění pilotu a
+volba závěrečného avataru; B zatím nevkládat. Žádné další živé mutace agentem.
 Firestore Rules **95af9e6a-63d6-4e07-ae76-43c940c4e0eb**, Storage
 **012b8e9c-e015-4a63-afac-fe092766a520**; přesné hashe ověřené.
 Zbývajících 33 Functions: 10 ze zdroje 9df1b1b, 21 ze 5435855 a

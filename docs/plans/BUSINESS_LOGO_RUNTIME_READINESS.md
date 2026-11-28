@@ -673,3 +673,38 @@ profil, stávající zelené A bez původního avatara; další otevření využ
 cache. Tento nový vizuální průchod ještě čeká. A ani B znovu nenahrávat do
 potvrzení; pak původní pilot B/CAS/pauza/návrat. Business/MVP ani produkční
 akceptace se tím automaticky neuzavírají.
+
+
+<a id="logo-avatar-placeholder-acceptance"></a>
+
+## Živá akceptace a vlastníkem rozšířený ruční průchod
+
+Vlastník potvrdil 74cf1af: „Zkoušel jsem avatar i změnit funguje to dobře tam
+i zpět.“ Oprava zobrazení/načítání a návraty jsou tím klientsky přijaté;
+žádný nový požadavek na opakování stejné vizuální kontroly nevzniká.
+
+Následná pouze čtecí inventura **28. 11. 2026 22:08:31 UTC** potvrzuje **5**
+complete updateBusinessLogo operací v pořadí logo → odstranění → logo →
+odstranění → logo, všechny s původními **7 dny**, žádný reset kvóty nebo
+přepis auditu. Obě aktuální profilové reference souhlasí, v bucketu je právě
+jeden současný objekt s digestem původního zeleného A. Je to nová cesta/generace,
+a vlastníkem vybraný uložený avatarový styl se liší od předpilotního.
+Čtecí důkaz před touto ruční změnou (1 operace/starší A) zůstává platným
+časovým snapshotem nasazení, ale není novým předpokladem pro další pilot.
+
+Původní manifest/state a receipt historie se nepřepisují, žádné objekty se
+v reakci na tuto odchylku nemažou. V čistém UI releasu jsou soukromé důkazy
+`build/avatar-manual-return-observation.json` a připravený neaplikovaný návrh
+`build/manual-avatar-reconciliation-proposal.json`, digest
+**fa6a00ef5f8f6f0a106f8a35618a212430dedd972736540a0205447cf2dfa306**.
+Obsahuje přesně těchto pět potvrzení, jejich lhůty, aktuální A inkarnaci a
+předchozí/nový avatarový styl; neobsahuje download tokeny.
+
+Ke schválení předložen pouze navazující ověřovací úsek: testovaný nástroj a
+plán přijmou přesně tuto doloženou odchylku, zachovají všechna potvrzení,
+lhůty/kvóty a pokračují původně schváleným B/CAS/pauza/návrat/úklidem.
+Přijetí staré/další neznámé operace nesmí být obecnou výjimkou. Zdroj této
+úpravy se do souhlasu nemění. Zvlášť je otevřená volba, zda po závěrečném
+odebrání testovacího loga zachovat nový avatarový styl, nebo vrátit původní.
+Žádné nové A/B, Auth účty, Functions/Rules nebo aplikační změny se nenavrhují.
+Celý Business/MVP milník zůstává otevřený; samotná UI oprava je dokončená.
