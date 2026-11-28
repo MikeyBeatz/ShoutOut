@@ -43,10 +43,11 @@ nezměněné vrstvy; je zachovaný jako časový snapshot, ne aktuální pilotn�
 [Živá akceptace a přesný aktuální stav](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-acceptance):
 5 complete operací, každá původních 7 dní; nyní 1 zelené A se stejným obsahem,
 novou cestou/generací a změněným uloženým stylem. Obě reference souhlasí.
-Žádné potvrzení/kvóta/audit se nerušily. B zatím nevkládat. Připravené sladění
-ověřovacího plánu přesně s těmito pěti operacemi a volba závěrečného avatara
-čekají na souhlas; zdroj nástroje zatím beze změny. Pak původní B/CAS/pauza/
-návrat/úklid. UI oprava hotová; nové fixture/Auth/produkce/main se nemění.
+Žádné potvrzení/kvóta/audit se nerušily. Vlastník schválil sladění přesně pěti
+operací a ponechání nové sovy (owl). [Připravený navazující operátor](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-approved)
+prošel 18 nástrojovými a 26 emulátorovými testy; čeká úplné CI a čtecí accept.
+B zatím nevkládat. Pak původní B/CAS/pauza/návrat/úklid, celkem přesně 7
+potvrzení s původními lhůtami; žádný reset, jiný avatar ani nový seed. UI oprava hotová; nové fixture/Auth/produkce/main se nemění.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;

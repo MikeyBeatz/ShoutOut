@@ -63,8 +63,10 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    24 cílených a 6 Chrome regresí prošlo; 68 hashů a zachování serveru/dat ověřené.
    Vlastník opravu přijal včetně návratů. [Aktuální inventura](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-acceptance):
    5 complete operací se 7 dny, nyní jedno nové A se stejným obsahem, reference souhlasí.
-   B zatím nevkládat: čeká souhlas se sladěním ověřovacího plánu a volba avatara
-   po úklidu. Historie/kvóty beze změny, pak původní B/CAS/pauza/návrat/pilot.
+   Sladění pěti operací schválené; po úklidu ponechat novou sovu. [Operátor](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-approved)
+   připravený, 18 nástrojových/26 emulátorových testů prošlo. Čeká úplné CI/accept,
+   B zatím nevkládat; potom původní B/CAS/pauza/návrat a sedmé finální odebrání.
+   Historie, všechna potvrzení a kvóty zůstávají beze změny.
    Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční

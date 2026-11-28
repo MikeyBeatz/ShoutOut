@@ -708,3 +708,60 @@ Přijetí staré/další neznámé operace nesmí být obecnou výjimkou. Zdroj 
 odebrání testovacího loga zachovat nový avatarový styl, nebo vrátit původní.
 Žádné nové A/B, Auth účty, Functions/Rules nebo aplikační změny se nenavrhují.
 Celý Business/MVP milník zůstává otevřený; samotná UI oprava je dokončená.
+
+
+<a id="pilot-reconciliation-approved"></a>
+
+## Schválené sladění pěti operací – připravený operátor
+
+Vlastník schválil přesný návrh fa6a00ef…2dfa306 a zvolil ponechat **nově
+vybraného avatara owl (sova)**, teal/navy/diagonal. Předpilotní otter a původní
+manifest zůstávají historickými údaji; po pilotu se nová sova nepřepíše vydrou.
+Aplikační/Functions/Rules kód ani hostingový artefakt se v tomto úseku nemění.
+
+Nový [pilotní nástroj](../../tools/business_logo_pilot_reconcile.mjs) je oddělený
+od původního striktního pilotu, který se nerozvolňuje. Hlavní CLI před přístupem
+ověří explicitní DEV a pevný schválený digest, čistý přesný commit a úplné CI.
+Naváže pevný původní serverový plán/důkaz 978bd72 i důkaz skutečného UI74cf1af
+(hash 2fc9465e…e2d7df); aktuální Hosting, 35 Functions, Rules, joby a CORS musí
+souhlasit. Aktuální databáze je čtením znovu potvrzená **STANDARD, europe-west3**.
+
+- `accept`: pouze čtení; porovná všech 5 ID/result/createdAt/expiresAt a přesnou
+  aktuální A inkarnaci i pixely/digest. Vytvoří samostatný místní navazující
+  state. Původní state, priorReceiptIds, původní avatar a návrh zůstávají stejné.
+- `second`: právě šesté potvrzení musí publikovat nové fialové B, s přesnou
+  vazbou reference/ID/verze/generace a ověřenými PNG pixely. Sova zůstane stejná.
+- `probe`: původní create-only helper smí očekávaně odmítnout jen přesné B,
+  HTTP412 a beze změny generace; už uložený výsledek se může bezpečně zopakovat.
+- `pause`/`resume`: pouze původní control active2 → paused3 → active4. Transakce
+  znovu přečte obě reference, všechna potvrzení a původní control; cizí/nová,
+  pending nebo změněná operace a přepnutí controlu zápis zastaví. Ztracená
+  odpověď opakuje již dosaženou revizi bez dalšího zápisu. Jen dvě existující
+  pole mode/revision, žádná změna prostředků, plánovačů nebo Functions.
+- `finish`: po původním návratu do active4 musí být právě sedmá operace
+  odstranění B, žádný logo objekt, obě reference prázdné a zvolená sova zachovaná.
+  Všech 7 potvrzení se ověří, žádné se nemaže, neprodlužuje ani neresetuje kvótu.
+
+Po celou dobu se znovu kontroluje původní pětice; další neznámá operace není
+obecně přípustná výjimka. Před zápisy controlu probíhá kontrola v transakci,
+žádná síťová/Storage mutace není uvnitř opakovatelného transakčního callbacku.
+Snapshoty místního stavu se nezaměňují za změnu cloudového auditu.
+Žádný nový upload nevytváří nástroj: B a poslední výběr sovy provede klient
+nad dvěma původními PNG, bez dalšího seedu/Auth. Pauzu ověříme čtením loga a
+návratem otevřeného klienta; při pauze neodesílat další Save, aby nevznikla
+neplánovaná čekající operace. Zákaz publikace při pauze dokládá stávající
+runtime/emulátorová regrese, ne neprovedený živý mutační pokus.
+
+Místně **18/18 nástrojových testů** (7 nových) a **26/26** logo/Rules/emulátorových
+integračních testů (3 nové) prošlo, bez skipů. Skutečný emulátor ověřil dva
+souběžné pause workery, opakovaný resume po ztracené odpovědi, nezměněné
+updateTime všech profilů/potvrzení a rollback při chybě; pending/neznámá
+sedmá operace odmítla control změnu. Místní výjimka helperu přijímá jen
+shoutout-rules-test na přesném localhost emulátoru; živé CLI emulátor odmítá.
+Reálný soukromý návrh/UI důkaz prošel i čistou místní validací bez cloudových
+zápisů. Úplné CI přesného zdroje a následné živé `accept` zatím čekají.
+
+Navazující pořadí: po úplném CI připravit čistý operátorový checkout s kopiemi
+neměnných důkazů, `accept`, klient B (jednou), `second/probe`, pauza a čtecí
+kontrola B, návrat active4 a klientská obnova, poslední odebrání loga se sovou,
+`finish`. Nemění se produkce/main, role, původní retence ani další prostředí.
