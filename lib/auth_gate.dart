@@ -5,6 +5,7 @@ import 'account_deletion.dart';
 import 'account_deletion_attempt.dart';
 import 'read_tracking_controller.dart';
 import 'business_logo_session.dart';
+import 'business_logo_byte_cache.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -42,6 +43,11 @@ class AuthGate extends StatelessWidget {
           businessReviewClient.retainViewer(user?.uid);
         }
         liveStreams.retainViewer(FirebaseAuth.instance.app.name, user?.uid);
+        final app = FirebaseAuth.instance.app;
+        businessLogoByteCache.retainViewer(
+          '${app.name}/${app.options.projectId}',
+          user?.uid,
+        );
         interactionFeedback.retainViewer(user?.uid);
         readSessions.retainViewer(user?.uid);
         unawaited(resumeBusinessLogo(user?.uid));

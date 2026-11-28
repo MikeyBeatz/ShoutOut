@@ -1,4 +1,7 @@
 import 'live_data.dart';
+import 'business_logo_reader.dart';
+import 'business_logo_byte_cache.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -176,12 +179,8 @@ class PublicIdentityAvatar extends StatelessWidget {
   final PublicIdentity identity;
   final double radius;
 
-  static final Map<String, Future<Uint8List?>> _logoBytes = {};
-
   static void forgetUserLogo(String userId) {
-    _logoBytes.removeWhere(
-      (key, _) => key.startsWith('businessLogos/$userId/'),
-    );
+    businessLogoByteCache.forgetUserLogo(userId);
   }
 
   @override
@@ -200,11 +199,24 @@ class PublicIdentityAvatar extends StatelessWidget {
       radius: radius,
     );
     if (path == null || version == null) return fallback;
-    final cacheKey = '$path@$version';
+    final storage = FirebaseStorage.instance;
+    final app = storage.app;
+    final viewer = FirebaseAuth.instanceFor(app: app).currentUser?.uid;
+    businessLogoByteCache.retainViewer(
+      '${app.name}/${app.options.projectId}',
+      viewer,
+    );
     return FutureBuilder<Uint8List?>(
-      future: _logoBytes.putIfAbsent(
-        cacheKey,
-        () => FirebaseStorage.instance.ref(path).getData(2 * 1024 * 1024),
+      key: ValueKey((app.name, app.options.projectId, viewer, path, version)),
+      future: businessLogoByteCache.load(
+        path: path,
+        version: version,
+        download: () => readBusinessLogoBytes(
+          appName: app.name,
+          bucket: storage.bucket,
+          path: path,
+          maximumBytes: businessLogoMaximumBytes,
+        ),
       ),
       builder: (context, snapshot) {
         final bytes = snapshot.data;

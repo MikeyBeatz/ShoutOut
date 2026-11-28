@@ -22,11 +22,14 @@ Používá webem podporované rozměrové API; Chrome editor i celá regrese pro
 Hosting 057760114d0c94ea, všech 68 veřejných hashů ověřených; server/Rules/control
 zůstaly 978bd72/active2. První CI měl ojedinělou archivní chybu; izolovaně 30/30,
 místně 194/194 a opakovaný úplný běh prošly bez změny archivu; příčina není potvrzená.
-**Klientský pilot čeká na zopakování A**, pak výměnu B a návrat avataru.
-Dosavadní pokus selhal před uploadem, 0 cloudových log/receipts. Vznikly jen 2
-schválené místní PNG; ovládání Chrome zastavila automatická kontrola URL,
-proto klientské kroky provádí vlastník. Podporované CLI Storage čtení je ověřené.
-Žádné nové Auth ani jiný testovací obsah; produkce/main se neměnily.
+**Obrázek A je uložený, jeho zobrazení blokuje webové čtení/CORS.**
+Uživatel dokončil upload; obě profilové reference, PNG 512×512 a jedno
+sedmidenní potvrzení jsou ověřené. A znovu nenahrávat, B zatím neuploadovat.
+Schválená [oprava přímého SDK čtení a CORS](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-fix)
+je místně připravená; cache odstraňuje chyby a odděluje účet/projekt.
+Chrome, jednotkové a Storage testy prošly, úplné CI/nasazení této opravy
+zatím neproběhly. Server/Rules/control zůstávají 978bd72/active2, CORS stále [].
+Žádné nové Auth ani jiné fixture; produkce/main se nemění.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;

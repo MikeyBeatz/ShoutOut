@@ -82,7 +82,8 @@ test('the live conditional probe touches only a verified synthetic PNG and never
   await assert.rejects(probeBusinessLogoConditionalWrite(bucket,'foreign',state,{businessLogoPath:state.B.path}),/unexpected-image-path/);
   assert.equal(calls.length,before);
   await assert.rejects(verifyBusinessLogoPilotImage(bytes,meta,[24,160,133,255]),/unexpected-image-content/);
-  await assert.rejects(verifyBusinessLogoPilotImage(bytes,{...meta,metadata:{...meta.metadata,firebaseStorageDownloadTokens:'forbidden'}},state.colors.B),/image-metadata/);
+  // Firebase may issue internal tokens even for an authenticated media read.
+  await verifyBusinessLogoPilotImage(bytes,{...meta,metadata:{...meta.metadata,firebaseStorageDownloadTokens:'provider-fixture'}},state.colors.B);
 });
 
 

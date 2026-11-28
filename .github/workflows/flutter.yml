@@ -98,7 +98,7 @@ jobs:
         timeout-minutes: 3
         run: |
           dart test --platform chrome test/read_state_store_browser.dart
-          dart test --platform chrome test/business_logo_browser.dart
+          dart test --platform chrome test/business_logo_browser.dart test/business_logo_reader_browser.dart
           flutter test --platform chrome test/business_logo_editor_test.dart
           node tools/run_read_sync_transport_tests.mjs
 

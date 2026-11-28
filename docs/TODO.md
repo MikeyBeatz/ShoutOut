@@ -52,11 +52,13 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
 1. Dokončit zbývající již otevřenou moderaci a Business:
    [F-03: Business logo je nasazené a serverově ověřené v DEV](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results).
    Zdroj 978bd72 /úplné CI 46175782152 success; index READY bez TTL, control active2,
-   přesné zdroje/Rules/web i přirozený běh údržby ověřené. Původní profily nezměněné,
-   žádná cloudová testovací loga/nové Auth. [Webová oprava editoru](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
-   je nasazená: ec677b0 /úplné CI 46180094142 pokus 2, Chrome průchod prošel,
-   68 HTTP hashů ověřených. Zbývá zopakovat A, potom B a návrat avataru. Chrome automatická
-   kontrola zastavila kvůli neověřitelné URL. Odděleně geografie mvp-13.
+   přesné zdroje/Rules/web i přirozený běh údržby ověřené.
+   [Webová oprava editoru](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
+   je nasazená: ec677b0 /úplné CI 46180094142 pokus 2.
+   A již uložené (jedno potvrzení); neopakovat upload. Schválená
+   [SDK/CORS oprava čtení](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-fix)
+   je připravená místně, čeká úplné CI a DEV web/CORS. Potom zobrazit stávající A,
+   pokračovat B a návratem avataru. Žádné nové Auth/obrázky; server se nemění.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční
    výběr poboček se nemění.

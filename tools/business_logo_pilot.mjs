@@ -30,7 +30,7 @@ async function image(bucket, uid, path, color) {
   return { path, generation: String(meta.generation), digest: digest(bytes), bytes };
 }
 export async function verifyBusinessLogoPilotImage(bytes, meta, color) {
-  if (bytes.length > 2 * 1024 * 1024 || meta.metadata?.shoutoutLogoDigest !== digest(bytes) || meta.metadata?.firebaseStorageDownloadTokens) fail('image-metadata');
+  if (bytes.length > 2 * 1024 * 1024 || meta.metadata?.shoutoutLogoDigest !== digest(bytes)) fail('image-metadata');
   const decoded = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   if (decoded.info.width !== 512 || decoded.info.height !== 512 || decoded.info.channels !== 4) fail('image-shape');
   for (let n = 0; n < decoded.data.length; n += 4) if (!color.every((c, j) => j === 3 ? decoded.data[n + j] === c : Math.abs(decoded.data[n + j] - c) <= 1)) fail('unexpected-image-content');
@@ -64,7 +64,7 @@ export async function main(argv, { inspectRelease = inspectTransitionRelease, op
   const [action, ...args] = argv, o = {};
   if (!['prepare', 'first', 'second', 'probe', 'finish'].includes(action) || args.length % 2) fail('explicit-action');
   for (let n = 0; n < args.length; n += 2) {
-    if (!['--project', '--ci-run', '--plan', '--state', '--client-ready', '--approved-digest', '--confirm-project'].includes(args[n]) ||
+    if (!['--project', '--ci-run', '--plan', '--state', '--client-ready', '--approved-digest', '--confirm-project', '--reader-plan', '--server-proof'].includes(args[n]) ||
         !args[n + 1] || Object.hasOwn(o, args[n])) fail('invalid-option');
     o[args[n]] = args[n + 1];
   }
@@ -72,7 +72,16 @@ export async function main(argv, { inspectRelease = inspectTransitionRelease, op
   if (action === 'prepare' && o['--client-ready'] !== 'TestBusiness') fail('available-client-required');
   const proof = inspectRelease(o); assertBusinessLogoRelease(proof);
   const plan = validateBusinessLogoPlan(JSON.parse(readFileSync(local(o['--plan']), 'utf8')), o['--approved-digest']);
-  if (plan.sourceCommit !== proof.commit) fail('exact-source');
+  let readerPlan = null;
+  if (o['--reader-plan']) {
+    if (action === 'prepare') fail('reader-cannot-seed');
+    const { validateLogoReadPlan, validateLogoServerEvidence, assertLogoServerUnchanged, logoServerSource } = await import('./business_logo_read_dev.mjs');
+    const { collectModerationCloudSnapshot, moderationCloudTransport } = await import('./moderation_queue_cloud.mjs');
+    readerPlan = validateLogoReadPlan(JSON.parse(readFileSync(local(o['--reader-plan']), 'utf8')), proof.commit);
+    const evidence = JSON.parse(readFileSync(local(o['--server-proof']), 'utf8')); validateLogoServerEvidence(evidence);
+    assertLogoServerUnchanged(evidence, await collectModerationCloudSnapshot(await moderationCloudTransport()));
+    if (plan.sourceCommit !== logoServerSource || readerPlan.uid !== plan.inventory.actor.id) fail('reader-source');
+  } else if (plan.sourceCommit !== proof.commit) fail('exact-source');
   const statePath = local(o['--state']), db = await openDatabase(project); let handle;
   try {
     if (db.projectId !== project) fail('explicit-live-dev');
@@ -108,7 +117,8 @@ export async function main(argv, { inspectRelease = inspectTransitionRelease, op
       return { phase: 'prepared', files: paths, cloudWrites: 0 };
     }
     const state = JSON.parse(readFileSync(statePath, 'utf8'));
-    if (state.planDigest !== plan.digest || state.uid !== uid || state.sourceCommit !== proof.commit) fail('state-source-drift');
+    if (state.planDigest !== plan.digest || state.uid !== uid || state.sourceCommit !== plan.sourceCommit) fail('state-source-drift');
+    if (readerPlan && (state.AObserved?.path !== readerPlan.A.path || state.AObserved?.generation !== readerPlan.A.generation)) fail('reader-image-drift');
     const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');
     const fresh = (await receipts(db, uid)).filter(r => !state.priorReceiptIds.includes(r.id));
     if (fresh.some(r => r.data.result?.status !== 'complete' || r.data.keyVersion !== 1 ||

@@ -11,8 +11,9 @@ Nová updateBusinessLogo a aktualizovaná cleanupOperationReceipts mají nadále
 **978bd726a1baba356c7df04406a77fee1e44ba78**, úplné CI **46175782152 success**.
 Skutečné zdroje/68 veřejných souborů/Rules/IAM/prostředky a odstavení starých
 revizí ověřené; control active2, index READY bez TTL. Přirozená údržba checked
-bez needsReview. Klientský logo pilot čeká po opravě na opakování A; vznikly jen 2 schválené místní PNG,
-cloudové uploady dosud 0, žádné nové Auth/obsah. Server/Rules/control se při webové opravě nezměnily.
+bez needsReview. Klientský logo pilot již uložil A (jeden objekt/potvrzení), zobrazení čeká na
+schválenou SDK/CORS opravu. A neopakovat; B a návrat avataru ještě otevřené.
+Vznikly jen 2 schválené místní PNG, žádné nové Auth/obsah. Server/Rules/control se při webové opravě nezměnily.
 Firestore Rules **95af9e6a-63d6-4e07-ae76-43c940c4e0eb**, Storage
 **012b8e9c-e015-4a63-afac-fe092766a520**; přesné hashe ověřené.
 Zbývajících 33 Functions: 10 ze zdroje 9df1b1b, 21 ze 5435855 a

@@ -459,3 +459,56 @@ schválený test a návrat avataru. Ověření případné pauzy/návratu musí 
 respektovat tuto dvojici zdrojů a oba skutečně ověřené artefakty; nesmí starý
 serverový checkout vydávat novější klientské bajty za vlastní starý web build.
 Dokumentační ani provozní záznam nesmí zaměnit Chrome CI za živou akceptaci.
+
+
+<a id="authenticated-logo-read-fix"></a>
+
+## Schválená oprava autentizovaného čtení loga – 28. listopadu
+
+Uživatel potvrdil „logo uložené“, ale návratová karta ukazovala starý avatar.
+Čtecí diagnóza potvrzuje právě jeden A objekt, PNG 512×512 se správným digestem,
+shodné users/publicProfiles reference a jedno complete potvrzení s původními
+7 dny. Selhání zobrazení není selhání uploadu: A neopakovat, B zatím nevkládat.
+FlutterFire firebase_storage_web 3.11.12 implementuje getData pomocí
+getMetadata/getDownloadURL/http; Firebase vrací správné bajty, ale bucket má
+CORS [] a odpověď pro DEV web neobsahuje Access-Control-Allow-Origin.
+Chybový Future byl navíc trvale ponechaný v dosavadní RAM cache.
+
+Vlastník výslovně schválil přímý SDK getBytes a tuto CORS změnu. Webový adaptér
+používá moduly inicializované FlutterFire, stejný pojmenovaný app/Auth/App Check
+kontext, bez vlastní manipulace s přihlašovacími tokeny. Stahuje max. schválené
+2 MiB + jeden kontrolní bajt, aby odmítl i SDK truncation. Nesahá na metadata,
+nevolá getDownloadURL, neukládá/nepublikuje sdílecí URL. Nativní SDK cesta
+zůstává. Cache spoléhá na path/version, odděluje projekt/app/viewer, zahazuje
+chyby/prázdné výsledky a ohradí opožděné výsledky při odhlášení nebo výměně.
+
+Firebase může samo přidat interní firebaseStorageDownloadTokens i při přímém
+media čtení. Nový kontrakt tedy negarantuje neexistenci provider tokenu;
+aplikace jej nevyužívá a nezveřejňuje. Ověřovací pilot nadále kontroluje digest,
+pixely, rozměry a počet publikací, neodmítá samotnou přítomnost tohoto pole.
+Existující účtová revokace se nemění. Test připnutého Storage emulátoru ukazuje
+vydání tokenu a fail-closed odmítnutí nepotvrzené revokace; emulátor nedokládá
+skutečné odstranění tokenu ani cloudové CAS preconditions.
+
+Řízený tools/business_logo_read_dev.mjs po čistém přesném zdroji/úplném CI:
+
+- Ověří neměnný serverový důkaz 978bd72/d2fdafde…, všech 35 Functions, oboje
+  Rules a dva joby; původní control active2/plán 3deccf86… zůstává.
+- Připraví soukromý digestovaný plán pro stávající A/generaci/digest a čerstvou
+  bucket metageneraci. Změní pouze cors na GET pro oba přesné DEV originy
+  web.app/firebaseapp.com, maxAgeSeconds 3600; nepřidává wildcard ani zápisy.
+- Odstraní původní tokeny pouze jediného A, s generation/metageneration
+  preconditions, bez vymazání objektu. Tokeny/URL zůstanou jen v paměti;
+  důkaz obsahuje pouze počty a HTTP odmítnutí původního odkazu. Bajty zůstávají.
+  Případný nový interní token pozdějšího SDK čtení není starý revokovaný token.
+- Nový web se sestaví a ověří samostatně. Původní serverový a nový klientský
+  zdroj se nezaměňují; pokračování pilotu vyžaduje explicitní reader-plan a
+  pevný serverový důkaz. Nový prepare/seed tato výjimka nedovoluje.
+
+Místně: cache/public profile 13/13, přímý čtecí kontrakt v Chrome 3/3,
+operátor/pilot 11/11, Storage 17/17 včetně nového provider-token testu,
+flutter analyze bez nálezů. Úplné CI a živá aplikace této změny zatím čekají.
+Runtime Functions, Rules, limity a retence se nezasahují; žádné nové PNG/Auth.
+
+Podklady: [Firebase direct downloads a CORS](https://firebase.google.com/docs/storage/web/download-files#cors_configuration),
+[getBytes API](https://firebase.google.com/docs/reference/js/storage#getbytes).

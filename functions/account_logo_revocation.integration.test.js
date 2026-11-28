@@ -105,3 +105,20 @@ test('an object with no issued tokens replays without any metadata write; absenc
   assert.equal((await file.getMetadata())[0].metageneration, before.metageneration);
   await file.delete(); assert.deepEqual(await f.run(), { state: 'absent', changed: false });
 });
+
+// The pinned emulator mints provider tokens on media reads, but does not
+// implement metadata token removal. Certify fail-closed behavior here; actual
+// cloud revocation must be independently observed, never inferred from it.
+test('a direct media read can issue a provider token; account revocation still refuses unproven emulator removal', { skip: !enabled }, async () => {
+  const f = await fixture(false);
+  const media = oldUrl.split('&token=')[0];
+  assert.equal((await fetch(media, { headers: { Authorization: 'Bearer owner' } })).status, 200);
+  const [meta] = await bucket.file(path).getMetadata();
+  const issued = meta.metadata.firebaseStorageDownloadTokens;
+  assert.equal(typeof issued, 'string'); assert.ok(issued.length > 0);
+  const issuedUrl = media + '&token=' + encodeURIComponent(issued.split(',')[0]);
+  assert.equal((await fetch(issuedUrl)).status, 200);
+  await assert.rejects(f.run(), /logo-revocation-not-verified/);
+  assert.equal((await fetch(issuedUrl)).status, 200);
+  assert.equal((await bucket.file(path).getMetadata())[0].generation, meta.generation);
+});
