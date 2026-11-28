@@ -146,7 +146,7 @@ export async function main(argv, { openDatabase = feedAdminDatabase, connect = c
       if (!(await currentLogoIndex(call)).ready) fail('index-not-ready');
       if (!(await db.doc('businessLogoMaintenance/current').get()).exists &&
           canonical(await collectBusinessLogoInventory(db, call)) !== canonical(plan.inventory)) fail('inventory-changed');
-      return installBusinessLogoControl(db, plan);
+      return await installBusinessLogoControl(db, plan);
     }
     if (o['--to'] === 'active') {
       if (!(await currentLogoIndex(call)).ready) fail('index-not-ready');
@@ -158,7 +158,7 @@ export async function main(argv, { openDatabase = feedAdminDatabase, connect = c
       }
       await verifyDeployment(plan, JSON.parse(readFileSync(local(o['--deployment-proof']), 'utf8')), proof, call);
     }
-    return changeBusinessLogoMode(db, plan, o['--from'], Number(o['--revision']), o['--to']);
+    return await changeBusinessLogoMode(db, plan, o['--from'], Number(o['--revision']), o['--to']);
   } finally { await db.terminate(); }
 }
 export function validateBusinessLogoDeploymentProof(plan, evidence, proof) {

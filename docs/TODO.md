@@ -55,7 +55,9 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    Čtecí DEV inventura je dokončená: 0 log, žádné staré objekty k úklidu.
    [Připravený společný DEV přechod](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-proposal)
    s rozpočtem úlohy, indexem, návratem a pilotem je schválený; probíhá
-   aktivační příprava před vlastním úplným CI a nasazením. Odděleně geografie mvp-13.
+   oprava čekání transakcí operátoru před novým úplným CI. Původní úplné CI
+   46172315461 prošlo; živě vznikl pouze schválený index bez TTL, control ještě
+   neexistuje a Functions/Rules/web jsou beze změny. Odděleně geografie mvp-13.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční
    výběr poboček se nemění.

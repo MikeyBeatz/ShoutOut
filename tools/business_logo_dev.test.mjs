@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { planBusinessLogoIndex } from './business_logo_index_plan.mjs';
 import { requiredTransitionChecks } from './feed_generation_transition.mjs';
 import { moderationQueueRequiredChecks } from './moderation_queue_dev_release.mjs';
 import { prepareBusinessLogoDevRelease, assertBusinessLogoRelease, logoHash } from './business_logo_dev_release.mjs';
@@ -81,4 +83,37 @@ test('the live conditional probe touches only a verified synthetic PNG and never
   assert.equal(calls.length,before);
   await assert.rejects(verifyBusinessLogoPilotImage(bytes,meta,[24,160,133,255]),/unexpected-image-content/);
   await assert.rejects(verifyBusinessLogoPilotImage(bytes,{...meta,metadata:{...meta.metadata,firebaseStorageDownloadTokens:'forbidden'}},state.colors.B),/image-metadata/);
+});
+
+
+test('CLI awaits control transactions before closing the database, on completion and rejection', async () => {
+  const plan = sampleLogoPlan(), path = resolve(root, 'build', `business-logo-close-${randomUUID()}.json`);
+  mkdirSync(resolve(root, 'build'), { recursive: true }); writeFileSync(path, JSON.stringify(plan));
+  const name = `projects/${project}/databases/(default)/collectionGroups/logoState/fields/cleanupAt`;
+  const indexes = planBusinessLogoIndex(project, { status:200, data:{ name,indexConfig:{ usesAncestorConfig:true } } }).actions[0].body.indexConfig.indexes;
+  try {
+    for (const action of ['install','mode']) for (const rejected of [false,true]) {
+      let closed = false, settled = false;
+      const data = { schemaVersion:1,planDigest:plan.digest,sourceCommit:plan.sourceCommit,mode:action === 'install' ? 'off' : 'active',revision:1 };
+      const row = { exists:true,get:key=>data[key] };
+      const db = { projectId:project,doc:()=>({get:async()=>row}),
+        async runTransaction(work) {
+          await new Promise(resolve => setImmediate(resolve));
+          assert.equal(closed,false,'database closed while transaction was pending');
+          try {
+            if (rejected) throw Error('controlled-transaction-failure');
+            return await work({ get:async()=>row,update:()=>{} });
+          } finally { settled=true; }
+        },
+        async terminate() { assert.equal(settled,true,'termination must follow transaction settlement'); closed=true; },
+      };
+      const args = [action,'--project',project,'--ci-run','1','--plan',path,'--approved-digest',plan.digest,'--confirm-project',project];
+      if(action === 'mode') args.push('--from','active','--revision','1','--to','paused');
+      const result = operator(args,{ inspectRelease:release,openDatabase:async()=>db,
+        connect:async()=>async()=>({name,indexConfig:{indexes:indexes.map(i=>({...i,state:'READY'}))}}) });
+      if(rejected) await assert.rejects(result,/controlled-transaction-failure/);
+      else assert.equal((await result).mode,action === 'install' ? 'off' : 'paused');
+      assert.equal(closed,true);
+    }
+  } finally { unlinkSync(path); }
 });

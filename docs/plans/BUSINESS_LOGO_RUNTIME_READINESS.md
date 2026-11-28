@@ -310,3 +310,23 @@ Místně prošlo 23 emulátorových logo/Rules/údržbových testů bez skipů,
 se nevydávají za ověření. Nové společné/pilotní testy jsou zahrnuté do úplného CI.
 Aktuálně ještě neexistuje úspěšné úplné CI nového aktivačního commitu ani
 živé nasazení F-03. Původní e63837d/46164824318 nové změny nedokládá.
+
+
+## První provozní kontrola operátoru – oprava čekání
+
+Aktivační zdroj 32f11750db607b75e46ef9180a4c8a4aa80b672b má
+[úspěšné úplné CI 46172315461](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46172315461).
+Čerstvý DEV plán měl digest
+91c45f0269d44caac68c7e256780873ae8ce738be3ec0eea264f0bdb2256ff7b:
+původní Rules i 0 logo referencí/objektů potvrzené, jedna indexová změna bez TTL.
+Index byl aplikován. Při prvním pokračování po vytvoření indexu nástroj
+odhalil vlastní chybu: v install/mode vracel transakční Promise bez await,
+a finally předčasně ukončilo Firestore klienta. Následné skutečné čtení
+potvrdilo, že control stále neexistuje. Functions, Rules ani web se nezměnily.
+
+Obě cesty nyní čekají na dokončení transakce před terminate. Nová regrese
+spouští celé CLI s odloženou transakcí a kontroluje dokončení i odmítnutí
+pro instalaci i změnu režimu. Oprava nemění datové ani produktové chování.
+Před dalším živým krokem vyžaduje nový čistý zdroj a jeho úplné CI;
+nový plán převezme již vytvořený přesný index bez další změny či TTL.
+Původní plán i neúspěšná kontrola zůstávají doložené, pilot dosud nevznikl.

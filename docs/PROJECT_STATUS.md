@@ -26,8 +26,11 @@ TestBusiness je připravený pro pilot bez nového Auth účtu nebo Shoutu.
 společný 45s admission limit/5s logo úsek, 1 nová +1 stávající Function,
 1 index, control, Rules/web a nejvýše 2 syntetická loga s návratem avataru.
 Místně prošlo 23 emulátorových a 155 nástrojových testů, Functions lint;
-nový aktivační zdroj ještě musí projít úplným CI. Dosavadní DEV je nezměněné,
-bez nových rolí, klíčů, Auth nebo fixture. Pilot teprve při dostupném klientu.
+Aktivační zdroj 32f1175 prošel úplným CI 46172315461. V DEV byl aplikován
+pouze schválený index bez TTL. Instalace odhalila předčasné ukončení
+DB klienta operátoru; control čtením potvrzený jako chybějící, Functions/Rules/web
+se nezměnily. Oprava čekání i regrese jsou připravené před novým přesným CI.
+Bez nových rolí, klíčů, Auth nebo fixture; pilot teprve při dostupném klientu.
 Business milník/MVP nejsou celé uzavřené; stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;
