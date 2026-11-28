@@ -7,10 +7,9 @@ import { feedAdminDatabase } from './feed_admin_database.mjs';
 import { inspectTransitionRelease } from './feed_generation_transition.mjs';
 import { assertBusinessLogoRelease, businessLogoProject as project, logoHash } from './business_logo_dev_release.mjs';
 import { validateBusinessLogoPlan } from './business_logo_dev.mjs';
-import { openDevPilotAuth } from './dev_pilot_auth.mjs';
 const root = resolve(import.meta.dirname, '..'), avatarFields = ['avatarId', 'avatarBackgroundStart', 'avatarBackgroundEnd', 'avatarGradientDirection'];
 const require = createRequire(resolve(root, 'functions/package.json'));
-const sharp = require('sharp'), { getStorage } = require('firebase-admin/storage');
+const sharp = require('sharp');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = s => { throw Error('business-logo-pilot-' + s); };
 function local(p) { const full = resolve(root, p ?? ''), rel = relative(root, full); if (!rel || rel.startsWith('..') || isAbsolute(rel)) fail('workspace-path'); return full; }
@@ -48,7 +47,20 @@ export async function probeBusinessLogoConditionalWrite(bucket, uid, state, prof
   if (!rejected || String(after.generation) !== state.B.generation) fail('cloud-precondition-not-proven');
   return { httpStatus: 412, generationUnchanged: true, successfulCloudWrites: 0 };
 }
-export async function main(argv, { inspectRelease = inspectTransitionRelease, openDatabase = feedAdminDatabase, openStorage = openDevPilotAuth } = {}) {
+// Storage accepts the existing CLI OAuth client directly; Admin Auth's custom
+// Credential is not supported by Admin Storage. Never create a test Auth user.
+export async function openBusinessLogoPilotStorage(projectId) {
+  if (projectId !== project || process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST) fail('explicit-live-dev');
+  const cli = createRequire(resolve(root, 'tools/package.json'))('firebase-tools/lib/auth.js');
+  const account = cli.getGlobalDefaultAccount();
+  if (!account?.tokens?.refresh_token) fail('existing-cli-login-required');
+  const token = await cli.getAccessToken(account.tokens.refresh_token, ['https://www.googleapis.com/auth/cloud-platform']);
+  const { OAuth2Client } = require('google-auth-library'), { Storage } = require('@google-cloud/storage');
+  const authClient = new OAuth2Client();
+  authClient.setCredentials({ access_token: token.access_token, expiry_date: Date.now() + 3500000 });
+  return { bucket: new Storage({ projectId, authClient }).bucket(projectId + '.firebasestorage.app'), close: async () => {} };
+}
+export async function main(argv, { inspectRelease = inspectTransitionRelease, openDatabase = feedAdminDatabase, openStorage = openBusinessLogoPilotStorage } = {}) {
   const [action, ...args] = argv, o = {};
   if (!['prepare', 'first', 'second', 'probe', 'finish'].includes(action) || args.length % 2) fail('explicit-action');
   for (let n = 0; n < args.length; n += 2) {
@@ -67,7 +79,8 @@ export async function main(argv, { inspectRelease = inspectTransitionRelease, op
     const uid = plan.inventory.actor.id, profile = await current(db, uid), control = await db.doc('businessLogoMaintenance/current').get();
     if (control.get('planDigest') !== plan.digest || !['active', 'paused'].includes(control.get('mode'))) fail('installed-control');
     handle = await openStorage(project);
-    const bucket = getStorage(handle.auth.app).bucket(project + '.firebasestorage.app');
+    const bucket = handle.bucket;
+    if (!bucket || typeof bucket.getFiles !== 'function') fail('storage-handle-required');
     const [files, next] = await bucket.getFiles({ prefix: `businessLogos/${uid}/`, maxResults: 50, autoPaginate: false });
     if (next?.pageToken || files.length > 2) fail('object-budget');
     if (action === 'prepare') {

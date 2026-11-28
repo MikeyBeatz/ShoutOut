@@ -135,6 +135,48 @@ void main() {
     });
   });
 
+  testWidgets('input limits reject before browser fallback or upscaling', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      var normalized = false;
+      Future<Uint8List> normalize(
+        Uint8List bytes, {
+        required String contentType,
+      }) async {
+        normalized = true;
+        return bytes;
+      }
+
+      await expectLater(
+        decodeBusinessLogoInputWithFallback(
+          Uint8List(businessLogoMaximumInputBytes + 1),
+          contentType: 'image/png',
+          normalizer: normalize,
+        ),
+        throwsFormatException,
+      );
+      expect(normalized, isFalse);
+
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawColor(Colors.teal, BlendMode.src);
+      final picture = recorder.endRecording();
+      final source = await picture.toImage(511, 512);
+      picture.dispose();
+      final data = await source.toByteData(format: ui.ImageByteFormat.png);
+      source.dispose();
+      await expectLater(
+        decodeBusinessLogoInputWithFallback(
+          data!.buffer.asUint8List(),
+          contentType: 'image/png',
+          normalizer: normalize,
+        ),
+        throwsFormatException,
+      );
+      expect(normalized, isFalse);
+    });
+  });
+
   testWidgets('failed direct decode uses normalized fallback', (tester) async {
     await tester.runAsync(() async {
       final recorder = ui.PictureRecorder();

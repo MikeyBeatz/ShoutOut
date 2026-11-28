@@ -390,3 +390,37 @@ Bezpečný rollback je připravený serverový klient + vypnuté logo mutace/úd
 nikdy nevracet přímé zápisy ani starší klientský upload. Živý návrat zatím testovaný není.
 Business end-to-end a produkční podmínky proto zůstávají otevřené a váhy se nemění.
 Produkce, main, role, kvóty, retence, Auth a původní obsah zůstaly beze změny.
+
+
+## První klientský průchod – webové dekódování
+
+TestBusiness se přihlásil a vybral první schválené PNG A. Editor vrátil
+„Obrázek se nepodařilo načíst.“; skutečné serverové čtení potvrdilo 0 uploadů,
+0 nových logo receipts a zachovaný avatar. Soubor je platné RGBA PNG 512×512.
+Příčina je potvrzená v použitém Flutter Web SDK: encoded ImageDescriptor.width
+ani height nejsou na webu podporované a vyhazují UnsupportedError. Dosavadní
+VM testy tuto platformní odlišnost nezachytily; fallback opakoval stejnou cestu.
+
+Oprava používá společné instantiateImageCodecWithSize s callbackem rozměrů.
+Zachovává původních 512 px minimum /10 MB vstup /4096 px dekódovaný výstup;
+při zamítnuté velikosti nerozbíhá zbytečnou browser normalizaci. Vlastnictví
+bufferu přebírá tato Flutter API. Přidána regrese malého/velkého vstupu a celý
+skutečný editor se nově spouští v Chrome v úplném CI. Místně 13 editorových
+VM testů a analyze prošlo. Lokální Chrome běh zůstal při načítání a byl
+ukončen; není vydáván za úspěch. Rozhodující nový Chrome průchod bude v CI.
+Před jeho úspěchem se nový web nenasazuje a klientský test se neopakuje.
+
+Příprava pilotu také zjistila, že custom Credential z pomocného Admin Auth
+nelze použít v Admin Storage. Klient/Function tím nejsou dotčené. Původní
+prepare selhal před vytvořením obrázků nebo cloudovou mutací. Dva schválené
+místní PNG a stav poté vznikly s původními guardy (přesný čistý zdroj/CI,
+projekt/digest/control, avatar/receipts, prázdný prefix), jen s čtecí REST
+inventurou přes stávající CLI OAuth. Pozorování používá stejný testovaný
+pixelový/digestový verifikátor, bez vymyšleného klientského požadavku.
+Helper nyní používá podporovaný Storage klient se stejným OAuth2Client;
+živé čtení 0 objektů prošlo bez změny Auth/IAM nebo zápisu. Sedm cílených
+nástrojových testů je úspěšných. Oprava helperu patří do stejného CI balíku.
+
+Následuje pouze opravený DEV web po úspěšném úplném CI přesného zdroje.
+Živé Functions/Rules/control/index i původní fixture plán zůstávají ze zdroje978bd72.
+Vynucená serverová oprávnění, kvóty, prostředky a retence se nemění.

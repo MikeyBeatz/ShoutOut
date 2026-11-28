@@ -16,9 +16,13 @@ Skutečné ZIPy, prostředky/IAM, odstavení staré revize a všech 68 veřejný
 souborů ověřené; ostatních 33 Functions a dva původní minutové joby nezměněné.
 Přirozený běh 18:59 UTC: HTTP200 /0,261 s, logo checked bez dluhu/needsReview.
 Původní profilová pole i updateTime se nezměnily, 0 logo objektů, anonymní401.
-**Klientský pilot ještě nezačal.** Ovládání Chrome zastavila automatická kontrola
-neověřitelné URL; čeká se na dostupný TestBusiness pro dva schválené syntetické
-obrázky a přesný návrat avataru. Žádné nové Auth/fixture ani zásah do produkce/main.
+**Klientský pilot zastavila chyba webového editoru před prvním uploadem.**
+Platné PNG selhalo na encoded ImageDescriptor.width/height, které Flutter Web
+nepodporuje. Oprava společnou API je připravená, 13 VM testů/analyze prošlo;
+nový skutečný Chrome editor test a úplné CI musí projít před DEV web opravou.
+Vznikly jen 2 schválené místní PNG, cloudové loga/receipts stále0; avatar nezměněný.
+Ovládání Chrome zastavila automatická kontrola neověřitelné URL; ruční pilot
+bude pokračovat po opravě. Podporované CLI Storage přihlášení ověřené čtením. Žádné nové Auth/fixture ani zásah do produkce/main.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;

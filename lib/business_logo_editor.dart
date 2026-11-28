@@ -100,30 +100,31 @@ Future<ui.Image> decodeBusinessLogoInput(Uint8List bytes) async {
     throw const FormatException('invalid-business-logo-size');
   }
   final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-  ui.ImageDescriptor? descriptor;
   ui.Codec? codec;
   try {
-    descriptor = await ui.ImageDescriptor.encoded(buffer);
-    if (descriptor.width < businessLogoOutputSize ||
-        descriptor.height < businessLogoOutputSize) {
-      throw const FormatException('business-logo-resolution-too-small');
-    }
-    final scale = math.min(
-      1.0,
-      businessLogoMaximumDecodedDimension /
-          math.max(descriptor.width, descriptor.height),
-    );
-
-    codec = await descriptor.instantiateCodec(
-      targetWidth: math.max(1, (descriptor.width * scale).round()),
-      targetHeight: math.max(1, (descriptor.height * scale).round()),
+    // The size callback works on web as well as native. Encoded
+    // ImageDescriptor.width/height are unsupported by Flutter Web.
+    // instantiateImageCodecWithSize owns and disposes the input buffer.
+    codec = await ui.instantiateImageCodecWithSize(
+      buffer,
+      getTargetSize: (width, height) {
+        if (width < businessLogoOutputSize || height < businessLogoOutputSize) {
+          throw const FormatException('business-logo-resolution-too-small');
+        }
+        final scale = math.min(
+          1.0,
+          businessLogoMaximumDecodedDimension / math.max(width, height),
+        );
+        return ui.TargetImageSize(
+          width: math.max(1, (width * scale).round()),
+          height: math.max(1, (height * scale).round()),
+        );
+      },
     );
     final frame = await codec.getNextFrame();
     return frame.image;
   } finally {
     codec?.dispose();
-    descriptor?.dispose();
-    buffer.dispose();
   }
 }
 
@@ -134,6 +135,8 @@ Future<ui.Image> decodeBusinessLogoInputWithFallback(
 }) async {
   try {
     return await decodeBusinessLogoInput(bytes);
+  } on FormatException {
+    rethrow;
   } catch (error) {
     debugPrint('Business logo direct decode failed: $error');
   }

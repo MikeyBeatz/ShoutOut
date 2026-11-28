@@ -8,7 +8,7 @@ import { requiredTransitionChecks } from './feed_generation_transition.mjs';
 import { moderationQueueRequiredChecks } from './moderation_queue_dev_release.mjs';
 import { prepareBusinessLogoDevRelease, assertBusinessLogoRelease, logoHash } from './business_logo_dev_release.mjs';
 import { main as operator, validateBusinessLogoPlan, validateBusinessLogoDeploymentProof, installBusinessLogoControl, changeBusinessLogoMode } from './business_logo_dev.mjs';
-import { main as pilot, verifyBusinessLogoPilotImage, probeBusinessLogoConditionalWrite } from './business_logo_pilot.mjs';
+import { main as pilot, verifyBusinessLogoPilotImage, probeBusinessLogoConditionalWrite, openBusinessLogoPilotStorage } from './business_logo_pilot.mjs';
 import { createRequire } from 'node:module';
 import { proveBusinessLogoBaselineRules } from './business_logo_dev_cloud.mjs';
 import { createHash } from 'node:crypto';
@@ -116,4 +116,10 @@ test('CLI awaits control transactions before closing the database, on completion
       assert.equal(closed,true);
     }
   } finally { unlinkSync(path); }
+});
+
+
+test('pilot Storage refuses other projects before constructing an OAuth client', async () => {
+  await assert.rejects(openBusinessLogoPilotStorage('shoutout-production-a1b34'), /explicit-live-dev/);
+  await assert.rejects(openBusinessLogoPilotStorage('shoutout-rules-test'), /explicit-live-dev/);
 });
