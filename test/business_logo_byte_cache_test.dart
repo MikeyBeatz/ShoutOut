@@ -117,4 +117,24 @@ void main() {
       );
     },
   );
+  test(
+    'warm bytes are shared without copying and evicted by retry and viewer changes',
+    () async {
+      final c = BusinessLogoByteCache()..retainViewer('app', 'viewer');
+      final bytes = Uint8List.fromList([4]);
+      expect(c.peek(path, 1), isNull);
+      await read(c, () async => bytes);
+      expect(c.peek(path, 1), same(bytes));
+      c.forget(path, 1);
+      expect(c.peek(path, 1), isNull);
+      await read(c, () async => bytes);
+      c.forgetUserLogo('owner');
+      expect(c.peek(path, 1), isNull);
+      await read(c, () async => bytes);
+      c.retainViewer('app', null);
+      expect(c.peek(path, 1), isNull);
+      c.retainViewer('other-app', 'viewer');
+      expect(c.peek(path, 1), isNull);
+    },
+  );
 }

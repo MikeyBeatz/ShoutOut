@@ -6,18 +6,28 @@ final businessLogoByteCache = BusinessLogoByteCache();
 class BusinessLogoByteCache {
   (String, String?)? _viewer;
   final _entries = <(String, int), Future<Uint8List?>>{};
+  final _ready = <(String, int), Uint8List>{};
 
   void retainViewer(String appScope, String? userId) {
     final viewer = (appScope, userId);
     if (_viewer == viewer) return;
     _viewer = viewer;
     _entries.clear();
+    _ready.clear();
   }
 
   void forgetUserLogo(String userId) {
     _entries.removeWhere(
       (key, _) => key.$1.startsWith('businessLogos/$userId/'),
     );
+    _ready.removeWhere((key, _) => key.$1.startsWith('businessLogos/$userId/'));
+  }
+
+  Uint8List? peek(String path, int version) => _ready[(path, version)];
+
+  void forget(String path, int version) {
+    _entries.remove((path, version));
+    _ready.remove((path, version));
   }
 
   Future<Uint8List?> load({
@@ -45,6 +55,7 @@ class BusinessLogoByteCache {
           }
           return null;
         }
+        _ready[key] = bytes;
         return bytes;
       },
       onError: (Object error, StackTrace stack) {

@@ -44,6 +44,7 @@ import 'read_sync_controller.dart';
 import 'easter_egg_game.dart';
 import 'legal.dart';
 import 'public_profile.dart';
+import 'business_logo_image.dart';
 import 'profile_tile_layout.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/text.dart';

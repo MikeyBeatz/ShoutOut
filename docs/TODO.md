@@ -58,8 +58,10 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    [SDK/CORS oprava čtení](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-results)
    je nasazená: 454475a /úplné CI 46188150564 success, Hosting 206868e1964b4dec.
    68 HTTP hashů, původní token A revokovaný, server/Rules/control zachované.
-   A ověřené (1 objekt/1 potvrzení); neopakovat upload. Čeká pouze jeho viditelné
-   zobrazení, pak B, návrat avataru a zbývající původní pilot. Žádné nové PNG/Auth.
+   A ověřené serverem i vlastníkem (1 objekt/1 potvrzení); neopakovat upload.
+   [Oprava probliknutí avatara](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder)
+   je připravená místně, 24 testů a analýza prošly; Chrome/úplné CI/DEV web čekají.
+   B zatím nevkládat; pak původní B/návrat avataru a pilot, bez nových PNG/Auth.
    Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
    F-05 je produktově upřesněné: firma si volí
    přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční

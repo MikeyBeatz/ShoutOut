@@ -562,3 +562,47 @@ zůstává pro případný webový návrat; CORS oprava jeho čtení nezakazuje.
 a zkontrolovat již uložené zelené A bez nového uploadu. B, náhrada, podmíněný
 cloudový zápis, pauza/návrat a obnova původního avataru jsou stále původní
 otevřený pilot. Business milník ani produkční kapacita tím nejsou uzavřené.
+
+
+<a id="logo-avatar-placeholder"></a>
+
+## Schválená oprava probliknutí původního avatara
+
+Vlastník potvrdil, že zelené A je na webu 454475a viditelné i po obnově.
+Současně nalezl krátké probliknutí původního avatara. Diagnóza v
+PublicIdentityAvatar: chybějící bajty ve FutureBuilder i dekódovací chyba
+vracely AvatarImage původního stylu. Další počáteční náhradní avatar byl
+v Profil/Upravit profil a ve veřejných hlavičkách před přijetím metadat.
+Nebylo to překrytí dvou obrázků, ale dočasná záměna. Oprava je výslovně schválená.
+
+Připravený klientský úsek:
+
+- Načítání profilu/jeho režimu i loga používá neutrální pevnou plochu podle
+  motivu; s nastaveným logem nevykreslí původní AvatarImage ani při chybě.
+- BusinessLogoImage odděluje požadavek/dekódování/selhání, chybový stav nabízí
+  ikonu obnovy. Opakování zneplatní jen daný path/version v klientské cache.
+  Nové verze/účty nesmějí zobrazit bajty z předchozího požadavku.
+- Již úspěšné RAM bajty lze převzít synchronně a sdílejí se bez další kopie
+  nebo nového síťového čtení; stejné původní limity a oddělení vieweru.
+- Původní styl zůstává uložený pro výslovný návrat po odebrání loga.
+  Nemění se profilová data, upload, Rules ani server. Neúplná logo reference
+  také nezpůsobí návrat starého avatara. Prázdná známá reference znamená
+  stávající vestavěný avatar; smazaná identita zůstává anonymní.
+
+Cílené místní testy: 24/24 (placeholder, cache, veřejný profil a Profil při
+pozastavení); flutter analyze čistý. Chrome a následné úplné CI/DEV web této
+nové opravy jsou zatím otevřené. A zůstává jediným existujícím testovacím logem,
+bez nového uploadu/PNG/Auth/obsahu. Původní pilot B/CAS/pauza/návrat zůstává
+otevřený; dokončení zdroje a nasazení není živou vizuální akceptací.
+
+
+Místní Chrome běh na Windows zůstal v přípravě rendereru: izolovaný Flutter
+Test Browser Host žádal `/canvaskit/chromium/canvaskit.js` a `.wasm`, server
+vracel 404. Potvrzeno čtením logu této nové headless testovací instance,
+nikoli uživatelského prohlížeče. Připnutý Flutter 3.44.8 má v testovacím
+_localCanvasKitHandler kombinaci Windows path.fromUri a POSIX prefixu
+`canvaskit/`; soubory SDK existují. To je doložené omezení místního harnessu,
+ne důkaz chyby nasazované aplikace. Běh byl ukončen; SDK ani aplikace se kvůli
+němu neupravují. Chrome regresi spustí stávající úplné Linux CI v obou motivech;
+bez jeho úspěchu se nový web nevydá. Místní Chrome tedy zatím není vykázán
+jako úspěšný.

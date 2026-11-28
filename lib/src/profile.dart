@@ -126,11 +126,7 @@ class ProfileHeader extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(5),
                       child: avatarStyle == null
-                          ? AvatarImage(
-                              avatarId: avatarId,
-                              style: avatarStyle,
-                              radius: 34,
-                            )
+                          ? const IdentityAvatarPlaceholder(radius: 34)
                           : PublicIdentityAvatar(
                               identity: PublicIdentity(
                                 nickname: nickname,
@@ -616,7 +612,6 @@ class EditProfilePage extends StatelessWidget {
       builder: (context, snapshot) {
         final profile = snapshot.data?.data();
         final nickname = profile?['nickname'] as String? ?? 'Načítání…';
-        final avatarId = profile?['avatarId'] as String?;
         final avatarStyle = profile == null
             ? null
             : AvatarStyle.fromProfile(profile);
@@ -628,11 +623,7 @@ class EditProfilePage extends StatelessWidget {
                 children: [
                   Center(
                     child: avatarStyle == null
-                        ? AvatarImage(
-                            avatarId: avatarId,
-                            style: avatarStyle,
-                            radius: 58,
-                          )
+                        ? const IdentityAvatarPlaceholder(radius: 58)
                         : PublicIdentityAvatar(
                             identity: PublicIdentity(
                               nickname: nickname,

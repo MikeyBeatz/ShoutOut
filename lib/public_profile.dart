@@ -1,8 +1,8 @@
 import 'live_data.dart';
 import 'business_logo_reader.dart';
 import 'business_logo_byte_cache.dart';
+import 'business_logo_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -19,6 +19,7 @@ class PublicIdentity {
     this.businessLogoPath,
     this.businessLogoVersion,
     this.isDeleted = false,
+    this.avatarPending = false,
   });
 
   final String nickname;
@@ -27,12 +28,14 @@ class PublicIdentity {
   final String? businessLogoPath;
   final int? businessLogoVersion;
   final bool isDeleted;
+  final bool avatarPending;
 
   static PublicIdentity fromProfile(
     Map<String, dynamic>? data, {
     required String fallbackNickname,
     required AvatarStyle fallbackAvatarStyle,
     required String deletedNickname,
+    bool avatarPending = false,
   }) {
     if (data?['accountStatus'] == 'deleted') {
       return PublicIdentity(
@@ -45,6 +48,7 @@ class PublicIdentity {
       return PublicIdentity(
         nickname: fallbackNickname,
         avatarStyle: fallbackAvatarStyle,
+        avatarPending: avatarPending,
       );
     }
     return PublicIdentity(
@@ -136,6 +140,10 @@ class _PublicIdentityBuilderState extends State<PublicIdentityBuilder> {
           fallbackNickname: widget.fallbackNickname,
           fallbackAvatarStyle: widget.fallbackAvatarStyle,
           deletedNickname: tr(context, 'Smazaný účet'),
+          avatarPending:
+              data == null &&
+              (snapshot.connectionState == ConnectionState.waiting ||
+                  snapshot.hasError),
         );
         if (identity.isDeleted) {
           PublicIdentityAvatar.forgetUserLogo(widget.userId);
@@ -193,12 +201,19 @@ class PublicIdentityAvatar extends StatelessWidget {
     }
     final path = identity.businessLogoPath;
     final version = identity.businessLogoVersion;
-    final fallback = AvatarImage(
-      avatarId: identity.avatarStyle.avatarId,
-      style: identity.avatarStyle,
-      radius: radius,
-    );
-    if (path == null || version == null) return fallback;
+    if (identity.avatarPending) {
+      return IdentityAvatarPlaceholder(radius: radius);
+    }
+    if (path == null && version == null) {
+      return AvatarImage(
+        avatarId: identity.avatarStyle.avatarId,
+        style: identity.avatarStyle,
+        radius: radius,
+      );
+    }
+    if (path == null || version == null) {
+      return IdentityAvatarPlaceholder(radius: radius);
+    }
     final storage = FirebaseStorage.instance;
     final app = storage.app;
     final viewer = FirebaseAuth.instanceFor(app: app).currentUser?.uid;
@@ -206,9 +221,13 @@ class PublicIdentityAvatar extends StatelessWidget {
       '${app.name}/${app.options.projectId}',
       viewer,
     );
-    return FutureBuilder<Uint8List?>(
+    return BusinessLogoImage(
       key: ValueKey((app.name, app.options.projectId, viewer, path, version)),
-      future: businessLogoByteCache.load(
+      requestKey: (app.name, app.options.projectId, viewer, path, version),
+      radius: radius,
+      initialBytes: businessLogoByteCache.peek(path, version),
+      invalidate: () => businessLogoByteCache.forget(path, version),
+      load: () => businessLogoByteCache.load(
         path: path,
         version: version,
         download: () => readBusinessLogoBytes(
@@ -218,20 +237,6 @@ class PublicIdentityAvatar extends StatelessWidget {
           maximumBytes: businessLogoMaximumBytes,
         ),
       ),
-      builder: (context, snapshot) {
-        final bytes = snapshot.data;
-        if (bytes == null) return fallback;
-        return ClipOval(
-          child: Image.memory(
-            bytes,
-            width: radius * 2,
-            height: radius * 2,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) => fallback,
-          ),
-        );
-      },
     );
   }
 }

@@ -30,8 +30,11 @@ revokovaný a přístup jím odmítnutý, generace/bajty zachované. App použí
 bez sdílecí URL; chyby se necachují, účty/projekty i pozdní výsledky jsou oddělené.
 Serverových 35 Functions, Rules, oba joby a control active2 zůstaly 978bd72.
 A je ověřené v původním pilotu (1 objekt/1 complete sedmidenní potvrzení).
-**A znovu nenahrávat; B zatím nevkládat.** Čeká vizuální potvrzení stávajícího A
-na novém webu, potom pokračování B/návratu a původního pilotu. Žádné nové PNG/Auth,
+**A je uživatelem vizuálně potvrzené i po obnově; neopakovat upload.**
+Nalezené probliknutí původního avatara má [schválenou místní opravu](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder):
+neutrální načítání, chybové opakování, společné použití v profilech/hlavičkách.
+24 cílených testů a analyzátor prošly; Chrome/úplné CI a nový DEV web čekají.
+B zatím nevkládat, potom pokračovat původním B/návratem a pilotem. Žádné nové PNG/Auth,
 produkce/main se neměnily. Aktuální pilotní stav je v novém čistém reader releasu.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
