@@ -606,3 +606,23 @@ ne důkaz chyby nasazované aplikace. Běh byl ukončen; SDK ani aplikace se kv�
 němu neupravují. Chrome regresi spustí stávající úplné Linux CI v obou motivech;
 bez jeho úspěchu se nový web nevydá. Místní Chrome tedy zatím není vykázán
 jako úspěšný.
+
+
+První úplné CI zdroje **b2cb85f58edd55dc1c1fa12d8a147d694e27ef86**,
+[46191769241](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46191769241),
+se zastavilo na původním 3minutovém limitu Chrome kroku. Původních 13 testů
+editoru prošlo; nová regrese čekala v pomocném precacheImage uvnitř runAsync.
+Na webu tato kombinace čekala na fake-async frontu, kterou test nepumpoval.
+Do DEV se tento commit nevydal. Limity CI, SDK ani produkční implementace se
+kvůli tomu neupravují, žádný test není přeskočený.
+
+Testovací pomocník nyní nejvýše 100× pumpuje a na 10 ms uvolní browser;
+čeká na skutečný vykreslený RawImage nebo chybovou obnovu. Při nedokončení
+končí konkrétní chybou, ne neomezeným čekáním. 24/24 cílených testů znovu prošlo.
+Pro místní headless Chrome byl izolovanému Flutter testovacímu rámci přes CDP
+předán pouze nezměněný obsah dvou původních SDK CanvasKit souborů místo jejich
+lokální 404 (5 760 502 B wasm, 86 496 B js). Žádná úprava SDK, app bundle,
+uživatelského prohlížeče ani vzdáleného obsahu. Poté **6/6 Chrome regresí prošlo**
+včetně cold/warm, obou motivů, chyby/retry, staré odpovědi a odebrání loga.
+Nejde o stock Windows harness; vydání stále podmiňuje nový úspěšný úplný
+Linux CI běh přesného zdroje bez této místní pomůcky.

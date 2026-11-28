@@ -33,7 +33,8 @@ A je ověřené v původním pilotu (1 objekt/1 complete sedmidenní potvrzení)
 **A je uživatelem vizuálně potvrzené i po obnově; neopakovat upload.**
 Nalezené probliknutí původního avatara má [schválenou místní opravu](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder):
 neutrální načítání, chybové opakování, společné použití v profilech/hlavičkách.
-24 cílených testů a analyzátor prošly; Chrome/úplné CI a nový DEV web čekají.
+24 cílených testů, analyzátor a 6 Chrome regresí (místní CanvasKit workaround) prošly.
+První CI skončilo na chybě čekání testu; pomocník opraven, nové úplné CI/DEV web čekají.
 B zatím nevkládat, potom pokračovat původním B/návratem a pilotem. Žádné nové PNG/Auth,
 produkce/main se neměnily. Aktuální pilotní stav je v novém čistém reader releasu.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.

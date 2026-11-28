@@ -14,15 +14,27 @@ final png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
 );
 
-Future<void> decode(WidgetTester tester, Uint8List bytes) async {
-  await tester.runAsync(
-    () => precacheImage(
-      MemoryImage(bytes),
-      tester.element(find.byType(BusinessLogoImage)),
-    ),
-  );
-  await tester.pumpAndSettle();
+Future<void> pumpUntil(WidgetTester tester, bool Function() ready) async {
+  for (var n = 0; n < 100; n++) {
+    await tester.pump();
+    if (ready()) return;
+    // A web image completion can be queued in the test's fake async zone.
+    // Awaiting precacheImage inside runAsync deadlocks that queue; let the
+    // browser complete its work and explicitly pump the next test frame.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
+  fail('Logo did not reach the expected frame within 100 pumps');
 }
+
+Future<void> logoFrame(WidgetTester tester) => pumpUntil(
+  tester,
+  () => find
+      .byType(RawImage)
+      .evaluate()
+      .any((element) => (element.widget as RawImage).image != null),
+);
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -81,7 +93,7 @@ void main() {
       expect(calls, 2);
       pending.complete(png);
       await tester.pump();
-      await decode(tester, png);
+      await logoFrame(tester);
       expect(find.byType(RawImage), findsOneWidget);
       expect(find.byType(IdentityAvatarPlaceholder), findsNothing);
       expect(cache.peek(path, 1), same(png));
@@ -116,7 +128,7 @@ void main() {
       expect(find.byType(Image), findsNothing);
       b.complete(png);
       await tester.pump();
-      await decode(tester, png);
+      await logoFrame(tester);
       expect(find.byType(RawImage), findsOneWidget);
       final next = Completer<Uint8List?>();
       await tester.pumpWidget(view('c', () => next.future));
@@ -156,15 +168,15 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 25));
-    });
-    await tester.pumpAndSettle();
+    await pumpUntil(
+      tester,
+      () => find.byIcon(Icons.refresh).evaluate().isNotEmpty,
+    );
     expect(find.byIcon(Icons.refresh), findsOneWidget);
     expect(find.byType(AvatarImage), findsNothing);
     await tester.tap(find.byIcon(Icons.refresh));
     await tester.pump();
-    await decode(tester, png);
+    await logoFrame(tester);
     expect(invalidated, 1);
     expect(attempts, 2);
     expect(find.byType(RawImage), findsOneWidget);

@@ -60,7 +60,8 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    68 HTTP hashů, původní token A revokovaný, server/Rules/control zachované.
    A ověřené serverem i vlastníkem (1 objekt/1 potvrzení); neopakovat upload.
    [Oprava probliknutí avatara](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder)
-   je připravená místně, 24 testů a analýza prošly; Chrome/úplné CI/DEV web čekají.
+   je připravená: 24 testů, analýza a 6 Chrome regresí s místní pomůckou prošly.
+   Čeká nový úplný CI běh po opravě testovacího čekání, potom pouze DEV web.
    B zatím nevkládat; pak původní B/návrat avataru a pilot, bez nových PNG/Auth.
    Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
    F-05 je produktově upřesněné: firma si volí
