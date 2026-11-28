@@ -4,16 +4,19 @@
 
 Aktuální tabulku vrstev určuje [PROJECT_STATUS](../PROJECT_STATUS.md#posledni-overene-nasazeni).
 Po [DEV přechodu Business loga F-03](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results)
-je po [SDK/CORS opravě čtení](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-results)
-Hosting **206868e1964b4dec**, web **454475a7607e4e31ad4f7bbd2b54f9d707eb3d07**,
-[úplné CI 46188150564 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46188150564).
-68 veřejných hashů + tři z druhého originu ověřené. Přesný GET CORS pro oba DEV
-originy, původní token A zneplatněný a odmítnutý, generace/bajty zachované.
-35 ACTIVE Functions a dva minutové joby jsou beze změny; updateBusinessLogo a
-cleanupOperationReceipts mají stále zdroj **978bd726a1baba356c7df04406a77fee1e44ba78**,
+je po [opravě probliknutí avatara](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-results)
+Hosting **b82a76166649355a**, web **74cf1afdd048417a3e32ff2385f0acf49459c828**,
+[úplné CI 46192698961 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46192698961).
+68 veřejných hashů + tři z druhého originu ověřené, změnil se jen main.dart.js.
+Neutrální načítání a chyba loga s opakováním, bez původního avatara.
+Předchozí SDK/CORS oprava 454475a je zachovaná: přesný GET pro oba DEV originy,
+původní token A zneplatněný; nyní žádná další CORS/Storage konfigurace nebo upload.
+35 ACTIVE Functions/dva minutové joby beze změny; updateBusinessLogo a
+cleanupOperationReceipts nadále **978bd726a1baba356c7df04406a77fee1e44ba78**,
 úplné CI **46175782152 success**. Rules, index i control active2 beze změny.
-A ověřeno (jeden objekt/potvrzení), čeká viditelné potvrzení po obnově;
-A znovu nenahrávat, B a návrat avatara zůstávají otevřené. Žádné nové PNG/Auth/obsah.
+A/generace/SHA i uložený styl zachované, jedno původní sedmidenní potvrzení.
+A znovu nenahrávat; čeká potvrzení bez bliknutí na nové verzi, B a návrat
+avatara zůstávají otevřené. Žádné nové PNG/Auth/obsah.
 Firestore Rules **95af9e6a-63d6-4e07-ae76-43c940c4e0eb**, Storage
 **012b8e9c-e015-4a63-afac-fe092766a520**; přesné hashe ověřené.
 Zbývajících 33 Functions: 10 ze zdroje 9df1b1b, 21 ze 5435855 a

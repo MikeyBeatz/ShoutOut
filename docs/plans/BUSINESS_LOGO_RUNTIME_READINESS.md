@@ -626,3 +626,50 @@ uživatelského prohlížeče ani vzdáleného obsahu. Poté **6/6 Chrome regres
 včetně cold/warm, obou motivů, chyby/retry, staré odpovědi a odebrání loga.
 Nejde o stock Windows harness; vydání stále podmiňuje nový úspěšný úplný
 Linux CI běh přesného zdroje bez této místní pomůcky.
+
+
+<a id="logo-avatar-placeholder-results"></a>
+
+## Oprava probliknutí – skutečné DEV vydání
+
+Konečný zdroj **74cf1afdd048417a3e32ff2385f0acf49459c828** má
+[úspěšné úplné CI 46192698961](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46192698961).
+Chrome krok prošel na standardním Linux runneru bez místního CanvasKit bridge,
+v původním 3minutovém limitu; regrese se nepřeskakuje. Prošly i všechny
+původní serverové, Rules, archivní, Business, B2, purge a Storage sady a build.
+Místně 24/24 cílených testů, analýza čistá a 6/6 Chrome regresí s výše popsanou
+izolovanou pomůckou. Nevydaný b2cb85f/46191769241 a jeho důkazy zůstávají
+zachované; nešlo o tichý rerun bez opravy nebo o úpravu produktu kvůli testu.
+
+Čistý detached release `build/releases/business-logo-placeholder-74cf1af`
+ověřil přesný commit, všechny povinné CI kroky a matching release artefakt;
+Flutter interní marker je mimo veřejný strom před jeho konečným otiskem.
+Nasazen jen Hosting **b82a76166649355a** do **shoutout-dev-46c81**, bez změny
+jiných služeb/dat. Ze všech 68 veřejných souborů se oproti 454475a změnil
+jen **main.dart.js**, config/ostatní assety jsou shodné.
+
+Čtecí důkaz `build/business-logo-placeholder-proof.json` potvrzuje:
+
+- Všech 68 HTTP SHA na web.app i tři hlavní soubory druhého originu souhlasí.
+- Všech 35 Functions/Rules/oba minutové joby souhlasí s pevným serverovým
+  důkazem 978bd72; control zůstává active/revize2. CORS přesně stejné jako
+  po schválené předchozí opravě. Žádný nový index/klíč/účet/služba/migrace.
+- A je stále jediný logo objekt se stejnou generací, SHA a pixely; obě
+  profilové reference i uložená čtyři avatarová pole zachované. Zůstává
+  právě jedno complete potvrzení s původními 7 dny. Žádný nový upload,
+  reset kvóty ani opakování zápisu.
+- Použitý verifier je pouze čtecí, 0 cloudových zápisů. Předchozí reader
+  release 454475a zůstává pro webový návrat; b2cb85f se nevydával.
+
+Chování: při neznámém profilu a stahování/dekódování nastaveného loga
+neutrální pevná plocha podle motivu. Chyba nabídne obnovu, úspěšná RAM cache
+sdílí stejné bajty bez nového čtení/kopie. Staré požadavky nebo logo z jiné
+verze/účtu se nezobrazí. AvatarImage se vrátí až při potvrzeně prázdné logo
+referenci; předchozí avatar není vrstva pod logem. Uložený styl je zachovaný
+pro původní výslovný návrat, žádná datová změna nebyla potřeba.
+
+Vlastníkovi předaná jediná kontrola: Ctrl+R pod TestBusiness, Profil/Upravit
+profil, stávající zelené A bez původního avatara; další otevření využije
+cache. Tento nový vizuální průchod ještě čeká. A ani B znovu nenahrávat do
+potvrzení; pak původní pilot B/CAS/pauza/návrat. Business/MVP ani produkční
+akceptace se tím automaticky neuzavírají.

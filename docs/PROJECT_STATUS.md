@@ -30,13 +30,18 @@ revokovaný a přístup jím odmítnutý, generace/bajty zachované. App použí
 bez sdílecí URL; chyby se necachují, účty/projekty i pozdní výsledky jsou oddělené.
 Serverových 35 Functions, Rules, oba joby a control active2 zůstaly 978bd72.
 A je ověřené v původním pilotu (1 objekt/1 complete sedmidenní potvrzení).
-**A je uživatelem vizuálně potvrzené i po obnově; neopakovat upload.**
-Nalezené probliknutí původního avatara má [schválenou místní opravu](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder):
-neutrální načítání, chybové opakování, společné použití v profilech/hlavičkách.
-24 cílených testů, analyzátor a 6 Chrome regresí (místní CanvasKit workaround) prošly.
-První CI skončilo na chybě čekání testu; pomocník opraven, nové úplné CI/DEV web čekají.
-B zatím nevkládat, potom pokračovat původním B/návratem a pilotem. Žádné nové PNG/Auth,
-produkce/main se neměnily. Aktuální pilotní stav je v novém čistém reader releasu.
+**Oprava probliknutí je nasazená pouze v DEV.**
+[Zdroj 74cf1af /úplné CI 46192698961 a skutečné ověření](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-results).
+Hosting b82a76166649355a; všech 68 HTTP hashů a tři z druhého originu souhlasí.
+Načítání profilu/loga používá neutrální plochu; chyba loga nabízí opakování,
+původní avatar až po odebrání loga. 24 cílených testů a šest Chrome regresí
+prošly, nový úplný Linux CI dokončený v původním limitu. První nevydané CI
+b2cb85f skončilo na čekání testu; pomocník opraven, žádný test přeskočený.
+A/generace/bajty, uložený styl, jediné sedmidenní potvrzení, CORS, 35 Functions,
+Rules, oba joby a control active2 jsou přesně zachované. Změnil se jen main.dart.js.
+**A znovu nenahrávat; B zatím nevkládat.** Zelené A bylo viditelné již na 454475a;
+čeká krátké potvrzení odstranění bliknutí na 74cf1af. Potom původní B/CAS/
+pauza/návrat a avatar. Žádné nové PNG/Auth/obsah, produkce/main beze změny.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
 (i samotné město), bez dalšího ověřování. Současný výběr se nemění;
@@ -87,13 +92,13 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 | Vrstva | Ověřený DEV stav, kontrola po opravě 28.11.2026 |
 |---|---|
 | Projekt / site | shoutout-dev-46c81; https://shoutout-dev-46c81.web.app |
-| Web | 454475a7607e4e31ad4f7bbd2b54f9d707eb3d07 / [úplné CI 46188150564 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46188150564); skutečné hashe ověřené |
+| Web | 74cf1afdd048417a3e32ff2385f0acf49459c828 / [úplné CI 46192698961 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46192698961); skutečné hashe ověřené |
 | Logo / cleanup Functions | 978bd726a1baba356c7df04406a77fee1e44ba78 / [úplné CI 46175782152 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46175782152); skutečné zdroje ověřené |
 | Zbývajících 10 F-04 Functions | 9df1b1bddfb4a6766a41c61732e8366a7eceadd6 / úplné CI 46137813905 success; beze změny |
 | Ostatních 21 Functions ze staršího základu | 5435855847bc81c76a05f1e6f18d5b68b636367b / [úplné CI 46013597685 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46013597685); beze změny |
 | Dva účtové workery | Součást F-04 zdroje 9df1b1b; revize 00020-riq /00020-jab, prostředky zachované |
 | getFeedPage / getSavedShouts | ec371188b5aa82c04002b17210f11a1b265c317f / [úplné CI 46117687063 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46117687063); revize 00010-nay /00004-biv, zdroje ověřené |
-| Hosting | 206868e1964b4dec; všech 68 veřejných souborů shodných; hra/hudba zachované |
+| Hosting | b82a76166649355a; všech 68 veřejných souborů shodných; změněný jen main.dart.js, hra/hudba zachované |
 | Firestore Rules | 95af9e6a-63d6-4e07-ae76-43c940c4e0eb; cílená logo brána, přesný hash ověřený |
 | Storage Rules | 012b8e9c-e015-4a63-afac-fe092766a520; cílená logo brána, přesný hash ověřený |
 | Vlastní historie / index | 7c6a1229ced05803498a7f6f9bba7acb1045ea93 / [úplné CI 46065640727 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46065640727); nový publicUntil dotaz funkční |
