@@ -83,13 +83,13 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 | Vrstva | Ověřený DEV stav, kontrola po opravě 28.11.2026 |
 |---|---|
 | Projekt / site | shoutout-dev-46c81; https://shoutout-dev-46c81.web.app |
-| Web | ec677b0e59cabd615f0e64ba16d91e5570c4d835 / [úplné CI 46180094142 pokus 2 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46180094142); skutečné hashe ověřené |
+| Web | 454475a7607e4e31ad4f7bbd2b54f9d707eb3d07 / [úplné CI 46188150564 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46188150564); skutečné hashe ověřené |
 | Logo / cleanup Functions | 978bd726a1baba356c7df04406a77fee1e44ba78 / [úplné CI 46175782152 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46175782152); skutečné zdroje ověřené |
 | Zbývajících 10 F-04 Functions | 9df1b1bddfb4a6766a41c61732e8366a7eceadd6 / úplné CI 46137813905 success; beze změny |
 | Ostatních 21 Functions ze staršího základu | 5435855847bc81c76a05f1e6f18d5b68b636367b / [úplné CI 46013597685 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46013597685); beze změny |
 | Dva účtové workery | Součást F-04 zdroje 9df1b1b; revize 00020-riq /00020-jab, prostředky zachované |
 | getFeedPage / getSavedShouts | ec371188b5aa82c04002b17210f11a1b265c317f / [úplné CI 46117687063 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46117687063); revize 00010-nay /00004-biv, zdroje ověřené |
-| Hosting | 057760114d0c94ea; všech 68 veřejných souborů shodných; hra/hudba zachované |
+| Hosting | 206868e1964b4dec; všech 68 veřejných souborů shodných; hra/hudba zachované |
 | Firestore Rules | 95af9e6a-63d6-4e07-ae76-43c940c4e0eb; cílená logo brána, přesný hash ověřený |
 | Storage Rules | 012b8e9c-e015-4a63-afac-fe092766a520; cílená logo brána, přesný hash ověřený |
 | Vlastní historie / index | 7c6a1229ced05803498a7f6f9bba7acb1045ea93 / [úplné CI 46065640727 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46065640727); nový publicUntil dotaz funkční |
