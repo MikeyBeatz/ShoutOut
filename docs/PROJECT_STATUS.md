@@ -17,6 +17,11 @@ serverové fence prošlo 16 staging testy, nyní běží celá archivační sada
 active CI46304115748 bylo zastavené jako nahrazené; připravit oba nové přesné
 commity a úplná CI. Žádný z těchto zdrojů není nasazený, živý secret nevznikl.
 
+Nový compatibility zdroj **68f790855a8094f4b0a3b5901ee1d20e4a6baed7** je
+odeslaný na feature/geography-dev-compatibility. Navazující active mění pouze
+konstantu fáze a tento záznam; obě nové přesné CI musí uspět. Lokální celá
+archivační sada ještě běží; 16 cílených staging testů a lint opravy prošly.
+
 **Navazující příprava společné údržby a DEV přechodu je připravená místně.**
 [Přesný rozsah, měření a návrh aktivace](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results).
 Obnova fronty a úklid sdílí 10s rozpočet; geografická fáze se nepřidá po 35. sekundě
