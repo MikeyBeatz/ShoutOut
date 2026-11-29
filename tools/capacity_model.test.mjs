@@ -51,7 +51,7 @@ function currentSamples() {
     transport: { requests: label === 'feedCold' ? 2 : 1, requestJsonBytes: 20, responseJsonBytes: 40 } });
   return { version: 2, kind: 'emulator-current-stack-not-cloud-capacity', sourceCommit: 'synthetic-unit-fixture',
     readCases: ['feedCold', 'feedNextCold', 'feedRefreshAfter32Reads', 'feedRefreshMissingBodies', 'feedMovement',
-      'readUpload32', 'readDownload', 'newsCountPublication', 'newsSignalsQuiet'].map((name, i) => metric(name, i + 1)),
+      'readUpload32', 'readDownload', 'newsCountPublication', 'newsSignalsQuiet', 'publicationForNews'].map((name, i) => metric(name, i + 1)),
     writeCases: ['reactionSameShout', 'save', 'comment', 'publication', 'report', 'geographyCold', 'geographyWarm'].map(name => metric(name)),
     maintenance: [metric('sharedMaintenanceIdle', 12)],
     contracts: { readSyncRatePolicy: { capacity: 40, refillMillis: 1000 },
@@ -113,4 +113,8 @@ test('current model rejects incomplete evidence, unmeasured backlogs and invalid
   assert.throws(() => projectCurrentCapacity(missing), /current-sample-required/);
   const invalid = currentSamples(); invalid.readCases[0].documentJsonBytes = NaN;
   assert.throws(() => projectCurrentCapacity(invalid), /current-sample-required/);
+  const noTransfer = currentSamples(); delete noTransfer.readCases[0].transport;
+  assert.throws(() => projectCurrentCapacity(noTransfer), /current-sample-required/);
+  const partial = currentSamples(); partial.readCases[0].offered = 2;
+  assert.throws(() => projectCurrentCapacity(partial), /current-sample-required/);
 });

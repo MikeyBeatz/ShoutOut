@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     steps:
       - name: Check out repository
@@ -247,8 +247,8 @@ jobs:
 
       - name: Measure current capacity adapters and bounded contention
         if: steps.scope.outputs.full != 'false'
-        # Includes real SDK retries at1/4/8/16, two generations variants and10k reads.
-        timeout-minutes: 10
+        # Includes SDK retry at1/4/8/16 and10k real markers; locally exceeds10min.
+        timeout-minutes: 15
         working-directory: tools
         env:
           CAPACITY_SOURCE_COMMIT: ${{ github.sha }}

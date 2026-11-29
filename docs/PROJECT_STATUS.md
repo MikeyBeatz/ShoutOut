@@ -1,10 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Souhrn k 29. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
+Souhrn k 30. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
 před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](archive/README.md),
 [výsledek právě dokončené revize](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
 
 ## Další konkrétní krok
+
+**Schválený místní kapacitní balík je dokončený; zbývá společné úplné CI.**
+[Rozsah, metodika, výsledky a návrh další práce](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).
+Model nyní používá současné adaptéry B2–B4, archiv, moderaci, geografii a obě
+minutové úlohy. Sada porovnává jednu/tři generace bez jejich rušení a uchovává
+retry i odmítnuté akce při souběhu1/4/8/16. Warm obnova nevrací těla,
+dostupnost autorů dál vyžaduje reads; společné zápisy vykazují konflikty.
+Dlouhé fronty i úklid se měří přes skutečné adaptéry, nikoli jen laboratorní jádra.
+11/11 závěrečných emulátorových testů bez skipů (43 čtecích a 40 zapisovacích
+měření), 192 tools a 10 cílených modelových/měřicích testů prošlo.
+Žádné nasazení, živé zápisy, nové Auth, Rules nebo změny prostředků/retence.
+Kapacita5 000 cloudových relací není doložená. Následuje návrh konkrétního
+lokálního optimalizačního úseku a podmínek samostatně schvalovaného cloudového testu;
+ruční kontrola pro tento místní balík není potřeba.
+
+Dosavadní lokální kapacitní body už byly ve stupnici hotové; doplňují se důkazy,
+váhy a metodika se nemění. Cloudová kapacita, produkční konfigurace a dlouhodobý
+úklid zůstávají otevřené. Poslední ověřené DEV zůstává geografické nasazení níže.
 
 **MVP-13: geografie má dokončenou DEV akceptaci a vymezený úklid.**
 Compatibility68f7908 / [úplné CI46306410611 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46306410611),

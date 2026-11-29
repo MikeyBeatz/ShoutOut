@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 29. listopadu 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 30. listopadu 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -32,6 +32,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+**Současný místní kapacitní balík je dokončený, zbývá společné úplné CI.**
+[Měření B2–B4/archivu/údržby a návrh škálování](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).
+Následuje jeden konkrétní návrh lokálních úspor podle výsledků: opakovaná čtení
+ve stejném požadavku, kompatibilní generace a soustředěné indexové zápisy.
+Neaktivovat infrastrukturu ani nerušit generace bez samostatného souhlasu.
+Cloudový test5 000 relací, měřená produkční konfigurace a kapacita dlouhodobého
+úklidu zůstávají otevřené. Již započtené lokální body získávají nové důkazy;
+váhy/metodika a procenta se tím nemění. Pro tento balík není ruční test potřeba.
 
 **MVP-13 geografie je dokončený v DEV.** Skutečné API, cache A/B bez další
 provider rezervace, ISO fallback, původní archivní podklad i rozhodnutí

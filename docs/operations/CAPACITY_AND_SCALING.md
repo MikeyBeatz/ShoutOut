@@ -1,20 +1,22 @@
 # Kapacita a automatické škálování ShoutOut
 
-Lokální kapacitní úsek, 12. listopadu 2026. Cíl vlastníka je **100 000
-registrovaných účtů a 5 000 současně aktivních uživatelů**. [Startovní
-akceptace](../LAUNCH_READINESS.md#capacity-target) není dosud splněná.
-Tento dokument dokládá model a omezené emulátorové testy, ne cloudovou
-propustnost, cenu nebo nové nasazení. Aplikační runtime, Rules a živá data
-se tímto úsekem nemění. [Aktuální politika obnovy/přečtení](../plans/feed/FEED_READING_POLICY.md#refresh-boundary-policy)
-má přednost před starším automatickým desetisekundovým uploadem.
-Navazující [schválené začlenění úsporné obnovy do B2–B4](../plans/feed/FEED_DELTA_REFRESH_PLAN.md)
-určuje pořadí verzování/cache/delta/signálů. Model níže zůstává měřeným výchozím
-scénářem bez zapojeného reuse, ne odhadem již dosažené úspory nového návrhu.
+Cíl vlastníka je **100 000 registrovaných účtů a 5 000 současně aktivních
+uživatelů**. [Startovní akceptace](../LAUNCH_READINESS.md#capacity-target)
+není dosud splněná. Aktuální podklad je
+[místní měření současných adaptérů a návrh škálování z 30. listopadu](CAPACITY_CURRENT_STACK_2026-11-30.md).
+Zahrnuje B2–B4, novinky, pohyb, archiv, moderaci, geografii a oba minutové
+workery. Nemění aplikaci, živá data, prostředky ani nasazení.
+
+**Zbytek tohoto dokumentu je historický výchozí checkpoint 12. listopadu,
+zdroj4024e49.** Jeho plné čtení každé karty, nevybraná detekce B4, denní
+receipt job a staré návrhy kvót nejsou současné chování. Původní důkazy
+zůstávají zachované; nové výsledky je nenahrazují zpětnou úpravou.
+Současný CLI výstup používá `--json`; historický níže `--legacy-json`.
 
 ## Reprodukovatelný model
 
-Spuštění z kořene: `node tools/capacity_model.mjs --json`, případně
-`npm --prefix tools run model:capacity`. Export `modelCapacity(overrides)`
+Historická reprodukce: `node tools/capacity_model.mjs --legacy-json`.
+Export `modelCapacity(overrides)`
 umožňuje měnit předpoklady; neznámé/neplatné parametry se odmítnou.
 Nástroj nemá Firebase import, přihlašování ani síťový přístup.
 

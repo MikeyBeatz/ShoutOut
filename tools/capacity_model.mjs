@@ -146,13 +146,14 @@ export function projectCurrentCapacity(measurements, overrides = {}) {
       (r.generations === undefined || r.generations === 3) && (r.concurrency === undefined || r.concurrency === 1));
   function add(name, offeredActions, averageBoundaryRps = null, notes = []) {
     const m = sample(name);
-    if (!m || !Number.isSafeInteger(m.completed) || m.completed < 1 ||
-        !['readUnits', 'committedWrites', 'attemptedWrites', 'retries', 'documentJsonBytes'].every(k => Number.isFinite(m[k]) && m[k] >= 0)) throw Error(`current-sample-required:${name}`);
+    if (!m || !Number.isSafeInteger(m.completed) || m.completed < 1 || m.completed !== m.offered ||
+        !['readUnits', 'committedWrites', 'attemptedWrites', 'retries', 'documentJsonBytes'].every(k => Number.isFinite(m[k]) && m[k] >= 0) ||
+        !m.transport || !['requests', 'requestJsonBytes', 'responseJsonBytes'].every(k => Number.isFinite(m.transport[k]) && m.transport[k] >= 0)) throw Error(`current-sample-required:${name}`);
     const perAction = Object.fromEntries(['readUnits', 'committedWrites', 'attemptedWrites', 'retries', 'documentJsonBytes']
       .map(k => [k, m[k] / m.completed]));
-    perAction.requestJsonBytes = (m.transport?.requestJsonBytes ?? m.requestJsonBytes ?? 0) / m.completed;
-    perAction.responseJsonBytes = (m.transport?.responseJsonBytes ?? m.responseJsonBytes ?? 0) / m.completed;
-    const callsPerAction = (m.transport?.requests ?? 1) / m.completed;
+    perAction.requestJsonBytes = m.transport.requestJsonBytes / m.completed;
+    perAction.responseJsonBytes = m.transport.responseJsonBytes / m.completed;
+    const callsPerAction = m.transport.requests / m.completed;
     paths.push({ name, offeredActions, averageBoundaryRps,
       averageCallableRps: averageBoundaryRps === null ? null : averageBoundaryRps * callsPerAction,
       sample: { sources: m.sources, authors: m.authors, generations: m.generations, concurrency: m.concurrency,
@@ -185,8 +186,10 @@ export function projectCurrentCapacity(measurements, overrides = {}) {
     ['Measured32-marker snapshot; long startup backlog uses its own full workflow. Existing deeper remote trees may cost more.']);
   add('feedMovement', n * p.movementEventsPerUser, n * p.movementEventsPerUser / p.windowSeconds);
   for (const [name, frequency] of [['reactionSameShout', p.reactionsPerUser], ['save', p.savesPerUser],
-    ['comment', p.commentsPerUser], ['publication', p.publicationsPerUser], ['report', p.reportsPerUser]]) {
-    add(name, n * frequency, n * frequency / p.windowSeconds);
+    ['comment', p.commentsPerUser], ['publicationForNews', p.publicationsPerUser], ['report', p.reportsPerUser]]) {
+    add(name, n * frequency, n * frequency / p.windowSeconds,
+      [name === 'publicationForNews' ? 'Publication sample uses2000 existing sources and3 generations.' :
+        'Sequential writer sample uses50 initial sources and3 generations; contention is reported separately.']);
   }
   const countEvents = n * p.newsCountChecksPerUser + (p.newsMode === 'fallback' ? n * Math.ceil(p.windowSeconds / 5) : 0);
   add('newsCountPublication', countEvents, countEvents / p.windowSeconds,

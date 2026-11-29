@@ -471,11 +471,11 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | legal-operator: Skutečný provozovatel a kontakty podpory | implementation | ⬜ | — |
 | legal-review: Právní kontrola veřejných textů | verification | ⬜ | — |
 | legal-subject-rights: Postup práv subjektů údajů a provozní odpovědnost | acceptance | ⬜ | — |
-| capacity-local-code: Reprodukovatelný model kapacity a cílené emulátorové ověření – implementace | implementation | ✅ | [1](../docs/operations/CAPACITY_AND_SCALING.md) |
-| capacity-local-check: Reprodukovatelný model kapacity a cílené emulátorové ověření – automatické ověření | verification | ✅ | [1](../docs/operations/CAPACITY_AND_SCALING.md) |
+| capacity-local-code: Reprodukovatelný model kapacity a cílené emulátorové ověření – implementace | implementation | ✅ | [1](../docs/operations/CAPACITY_AND_SCALING.md), [2](../docs/operations/CAPACITY_CURRENT_STACK_2026-11-30.md), [3](../tools/capacity_model.mjs), [4](../functions/capacity_current.integration.test.js) |
+| capacity-local-check: Reprodukovatelný model kapacity a cílené emulátorové ověření – automatické ověření | verification | ✅ | [1](../docs/operations/CAPACITY_AND_SCALING.md), [2](../docs/operations/CAPACITY_CURRENT_STACK_2026-11-30.md), [3](../docs/benchmarks/CAPACITY_CURRENT_STACK_2026-11-30.json) |
 | capacity-cloud: Schválený cloudový test 100 000 účtů / 5 000 aktivních relací | acceptance | ⬜ | [1](../docs/operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md) |
-| capacity-autoscaling: Měřená konfigurace automatického škálování | implementation | ⬜ | — |
-| maintenance-capacity: Kapacita a pokračování retenční údržby | verification | ⬜ | — |
+| capacity-autoscaling: Měřená konfigurace automatického škálování | implementation | ⬜ | [1](../docs/operations/CAPACITY_CURRENT_STACK_2026-11-30.md) |
+| maintenance-capacity: Kapacita a pokračování retenční údržby | verification | ⬜ | [1](../docs/operations/CAPACITY_CURRENT_STACK_2026-11-30.md) |
 | ops-monitoring: Produkční monitoring a minimální metriky | deployment | ⬜ | — |
 | ops-budget: Produkční rozpočty, kvóty a upozornění | deployment | ⬜ | — |
 | ops-backup: Zálohy a ověřená obnova | acceptance | ⬜ | — |

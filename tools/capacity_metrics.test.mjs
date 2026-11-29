@@ -7,10 +7,10 @@ test('operation meter counts retried attempts and empty queries but commits only
   const raw = { async runTransaction(run) {
     const tx = { async get() { return snap; }, create() {} };
     await run(tx); return run(tx); // Simulated SDK conflict/retry.
-  }, async getAll() { return []; } };
+  }, collection() { return { async get() { return { docs: [] }; } }; } };
   const meter = capacityMeter(raw);
   await meter.db.runTransaction(async tx => { await tx.get(ref); tx.create(ref, {}); });
-  await meter.db.getAll();
+  await meter.db.collection('empty-synthetic-query').get();
   const m = meter.snapshot();
   assert.equal(m.readUnits, 3); assert.equal(m.emptyQueries, 1); assert.equal(m.sourceReads, 2);
   assert.equal(m.attemptedWrites, 2); assert.equal(m.committedWrites, 1); assert.equal(m.retries, 1);

@@ -150,6 +150,28 @@ Lokální úsek je uzavřený po success CI zdroje 4024e49 (43254458838).
 [Model, lokální výsledky a revize dalšího postupu](operations/CAPACITY_AND_SCALING.md).
 Kapacita veřejného cloudu tím doložená není.
 
+<a id="capacity-current-local"></a>
+
+### Současné adaptéry – schválené místní rozšíření, 30. listopadu
+
+Po geografii MVP-13 vlastník schválil jeden společný balík aktualizovaného
+modelu B2–B4/archivu/údržby a měření skutečných adaptérů při souběhu1/4/8/16.
+Porovnává jednu/tři generace bez jejich rušení, studené/teplé stránky,
+novinky, B2 fronty1 000/10 000, reakce a pokračování úklidového dluhu.
+[Rozsah, výsledky a další podmínky](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).
+SDK operace a JSON přenosy nejsou cloudový load test ani účet.
+
+Čtecí inventura po geografickém pilotu potvrdila dvě minutové úlohy,
+reader feed-v3 a tři udržované generace. Starý údaj500 receipt/den výše
+patří pouze listopadovému historickému checkpointu. Dnešní retenční fáze mají
+nejvýše500 prohlédnutých dokumentů za běh a po úplném průchodu24h klid;
+skutečný odtok při špičce zůstává k cloudovému ověření.
+
+Balík nezapíná infrastrukturu, nedělá živé zápisy ani placené zkoušky.
+Před cloudovým experimentem zůstává schválení rozpočtu, profilů, SLO,
+izolace a stop podmínek. Měřená produkční konfigurace a dlouhodobá kapacita
+údržby zůstávají otevřené; dosavadní lokální body se nezapočítávají znovu.
+
 ## 1. Produkční prostředí a bezpečné nasazení
 
 - [ ] Připravit existující produkční projekt `shoutout-production-a1b34`

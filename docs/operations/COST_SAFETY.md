@@ -1,12 +1,16 @@
 # Nákladové pojistky Firebase a Google Cloud
 
-**Geografie 29.11.2026:** vlastník schválil pouze místní přípravu Geoapify místo
-starého Google triggeru. [Profil/cache/kvóty a přesné meze měření](../plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
-Fáze off: žádný nový klíč, tarif, služba nebo provider volání. Laboratorní
-100/den, 10/min a zachovaných 9 500/měsíc nejsou aktuálně nastavené kvóty
-Geoapify ani produkční kapacita; před aktivací potvrdit sdílenou spotřebu
-s autocomplete, skutečný tarif a společný worker. Historické Google položky
-níže nejsou pokynem k nastavení nebo vymazání jeho služby/klíče.
+**Geografie MVP-13 je dokončená v DEV, 29.11.2026.**
+[Přesné aktivace, skutečná API/cache a závěrečné důkazy](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
+Serverový profil má 100 rezervací/den, 10/min a 9 500/měsíc; Geoapify projekt
+ShoutOut zůstává Free. To jsou aplikační ochrany DEV, nikoli záruka bezplatného
+provozu nebo produkční kapacita; autocomplete a další klíče mohou sdílet účetní
+spotřebu. Klíč má pouze společný worker a geografický handler.
+Historické Google položky níže nejsou pokynem k nastavení nebo vymazání služby.
+
+[Současný kapacitní balík](CAPACITY_CURRENT_STACK_2026-11-30.md) používá pouze
+syntetický provider v emulátoru. Žádný tarif, kvótu, rozpočet ani prostředek
+nemění; pro cloudovou zátěž je dál nutný konkrétně schválený finanční rámec.
 
 Tento dokument zachovává nákladový checklist a jeho historické podklady pro
 vývojový projekt `shoutout-dev-46c81`. Produkční projekt

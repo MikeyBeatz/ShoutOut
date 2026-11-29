@@ -1,11 +1,21 @@
 # Testovací strategie a regresní matice
 
+Aktuální kapacitní adaptéry mají samostatné
+`npm --prefix tools run test:capacity-current` a úplný CI krok s limitem15 minut.
+Sada měří cold/warm/next/refill, B2–B4, jednu/tři generace, souběh1/4/8/16
+a opakované běhy obou dnešních workerů. Chyby/retry se zachovávají ve výstupu,
+JSON artefakt má přesný commit a sedmidenní uchování. Aritmetika a měřidlo jsou
+v `test:tools`; staré kapacitní regrese zůstávají. Celý job má45 minut,
+ostatní kontroly se nevynechávají. Žádný load test proti DEV/produkci.
+[Metodika a omezení](CAPACITY_CURRENT_STACK_2026-11-30.md).
+
 Geografie MVP-13 má samostatné `npm --prefix tools run test:geography` a nový
 úplný CI krok (3 min): výslovně zapnutý archiv/index/queue v emulátoru,
 provider stub, bezpečné regiony a archivní návaznost, restart/souběh/kvóty,
 plán backfillu a existující Rules. Unit testy nevolají živé Geoapify API;
 [rozsah a důkazy](../plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
-Fáze zůstává off a ruční/live akceptace není nahrazená emulátorem.
+Úvodní místní checkpoint měl fázi off; dnešní DEV akceptace je doložená
+v PROJECT_STATUS. Emulátor ji sám nenahrazuje.
 
 Aktuální souhrn výsledků a jejich meze: [PROJECT_STATUS](../PROJECT_STATUS.md).
 Datované části níže jsou důkazy jednotlivých etap; starší „zatím bez rolloutu“
