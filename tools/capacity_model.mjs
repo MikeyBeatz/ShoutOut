@@ -1,6 +1,8 @@
 // Offline arithmetic only. No Firebase imports, credentials, Auth or network.
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export const defaultProfile = Object.freeze({
   registeredAccounts: 100000, activeUsers: 5000, windowSeconds: 600,
@@ -108,10 +110,143 @@ export function modelCapacity(overrides = {}) {
   };
 }
 
+// Version 1 exports above remain available as an explicitly historical baseline.
+// Version 2 projects the offered workload using measured current-stack samples.
+export const currentProfile = Object.freeze({ registeredAccounts: 100000, activeUsers: 5000,
+  windowSeconds: 600, initialArrivalSeconds: 60, refreshArrivalSeconds: 60, initialFeedPages: 4,
+  manualRefreshesPerUser: 1, newReadMarkersPerUser: 64, pendingAtStart: 0, reactionsPerUser: 2,
+  savesPerUser: 1, commentsPerUser: .1, publicationsPerUser: .02, reportsPerUser: .01,
+  movementEventsPerUser: 1, refreshRefillFraction: 0, newsMode: 'quiet', newsHeads: 31,
+  newsCountChecksPerUser: 0, geoCacheMissFraction: .25, workloadWindowsPerDay: null });
+
+export function projectCurrentCapacity(measurements, overrides = {}) {
+  if (measurements?.version !== 2 || measurements.kind !== 'emulator-current-stack-not-cloud-capacity' ||
+      !['readCases', 'writeCases', 'maintenance'].every(k => Array.isArray(measurements[k]))) throw Error('current-measurements-required');
+  for (const key of Object.keys(overrides)) if (!Object.hasOwn(currentProfile, key)) throw Error(`unknown-current-profile:${key}`);
+  const p = { ...currentProfile, ...overrides };
+  const fractions = ['reactionsPerUser', 'savesPerUser', 'commentsPerUser', 'publicationsPerUser', 'reportsPerUser', 'refreshRefillFraction', 'geoCacheMissFraction'];
+  for (const [key, value] of Object.entries(p)) {
+    if (key === 'newsMode') { if (!['quiet', 'signals', 'batch', 'fallback'].includes(value)) throw Error('invalid-news-mode'); continue; }
+    if (key === 'workloadWindowsPerDay' && value === null || key === 'newsHeads' && value === null) continue;
+    if (!Number.isFinite(value) || value < 0 || !fractions.includes(key) && !Number.isSafeInteger(value)) throw Error(`invalid-current-profile:${key}`);
+  }
+  if (p.activeUsers > p.registeredAccounts || p.windowSeconds < 1 || p.initialArrivalSeconds < 1 ||
+      p.refreshArrivalSeconds < 1 || p.initialFeedPages < 1 || p.refreshRefillFraction > 1 || p.geoCacheMissFraction > 1 ||
+      ![0, 1000, 10000].includes(p.pendingAtStart) ||
+      p.newsMode === 'fallback' && p.newsHeads !== null || p.newsMode !== 'fallback' && !(p.newsHeads >= 1 && p.newsHeads <= 64) ||
+      p.workloadWindowsPerDay !== null && (p.workloadWindowsPerDay < 1 || p.windowSeconds * p.workloadWindowsPerDay > 86400)) throw Error('invalid-current-profile-bounds');
+  const n = p.activeUsers, refresh = p.manualRefreshesPerUser, paths = [];
+  const contracts = measurements.contracts;
+  if (!Number.isSafeInteger(contracts?.readSyncRatePolicy?.capacity) || contracts.readSyncRatePolicy.capacity < 1 ||
+      !Number.isSafeInteger(contracts.readSyncRatePolicy.refillMillis) || contracts.readSyncRatePolicy.refillMillis < 1 ||
+      !['pageSize', 'maxPages', 'maxMillis', 'completedCooldownMillis'].every(k =>
+        Number.isSafeInteger(contracts?.retentionRuntimePolicy?.[k]) && contracts.retentionRuntimePolicy[k] > 0)) throw Error('current-contracts-required');
+  const sample = name => [...measurements.readCases, ...measurements.writeCases, ...measurements.maintenance]
+    .find(r => r.label === name && (r.sources === undefined || r.sources === 2000) &&
+      (r.generations === undefined || r.generations === 3) && (r.concurrency === undefined || r.concurrency === 1));
+  function add(name, offeredActions, averageBoundaryRps = null, notes = []) {
+    const m = sample(name);
+    if (!m || !Number.isSafeInteger(m.completed) || m.completed < 1 ||
+        !['readUnits', 'committedWrites', 'attemptedWrites', 'retries', 'documentJsonBytes'].every(k => Number.isFinite(m[k]) && m[k] >= 0)) throw Error(`current-sample-required:${name}`);
+    const perAction = Object.fromEntries(['readUnits', 'committedWrites', 'attemptedWrites', 'retries', 'documentJsonBytes']
+      .map(k => [k, m[k] / m.completed]));
+    perAction.requestJsonBytes = (m.transport?.requestJsonBytes ?? m.requestJsonBytes ?? 0) / m.completed;
+    perAction.responseJsonBytes = (m.transport?.responseJsonBytes ?? m.responseJsonBytes ?? 0) / m.completed;
+    const callsPerAction = (m.transport?.requests ?? 1) / m.completed;
+    paths.push({ name, offeredActions, averageBoundaryRps,
+      averageCallableRps: averageBoundaryRps === null ? null : averageBoundaryRps * callsPerAction,
+      sample: { sources: m.sources, authors: m.authors, generations: m.generations, concurrency: m.concurrency,
+        offered: m.offered, completed: m.completed, errors: m.errors, returnedBodies: m.returnedBodies, callsPerAction },
+    perAction, estimated: Object.fromEntries(Object.entries(perAction).map(([k, v]) => [k, v * offeredActions])), notes });
+  }
+  add('feedCold', n, n / p.initialArrivalSeconds,
+    ['One first page per session with cold process block cache; real instances can share immutable metadata cache.']);
+  add('feedNextCold', n * (p.initialFeedPages - 1), n * (p.initialFeedPages - 1) / p.windowSeconds,
+    ['Next50 new bodies using the same session; separate from the first-page work.']);
+  add('feedRefreshAfter32Reads', n * refresh, refresh ? n / p.refreshArrivalSeconds : 0,
+    ['Measured refresh has32 confirmed markers; requested bodies depend on what remains in the client cache.']);
+  add('feedRefreshMissingBodies', n * refresh * p.refreshRefillFraction, null,
+    ['Cost is the measured refill sample, not an assumption of50 bodies per refresh.']);
+  let previous = 0, freshUploadBatches = 0, largestRefreshUpload = 0;
+  for (let j = 1; j <= refresh; j++) {
+    const boundaryMarkers = Math.floor(p.newReadMarkersPerUser * j / (refresh + 1));
+    const batches = Math.ceil((boundaryMarkers - previous) / 32);
+    freshUploadBatches += batches; largestRefreshUpload = Math.max(largestRefreshUpload, batches); previous = boundaryMarkers;
+  }
+  const backlog = p.pendingAtStart ? sample(`readBacklog${p.pendingAtStart}`) : null;
+  if (p.pendingAtStart && (backlog?.workflowResult?.downloaded !== p.pendingAtStart ||
+      backlog.workflowResult.uploads !== Math.ceil(p.pendingAtStart / 32) || !Number.isSafeInteger(backlog.workflowResult.downloadPages) ||
+      backlog.workflowResult.downloadPages < 1 || !Number.isSafeInteger(backlog.workflowResult.tokenWaitMillis))) throw Error('current-backlog-workflow-required');
+  if (backlog) add(backlog.label, n, null,
+    ['Complete measured upload+download workflow including denials. Sequential account token waits are not a single callable service time.']);
+  add('readUpload32', n * freshUploadBatches, refresh ? n * largestRefreshUpload / p.refreshArrivalSeconds : 0,
+    ['32-marker sample for new reading at refresh boundaries; partial batches and different tree depth change work.']);
+  add('readDownload', n * (refresh + (backlog ? 0 : 1)), n / (refresh ? Math.min(p.initialArrivalSeconds, p.refreshArrivalSeconds) : p.initialArrivalSeconds),
+    ['Measured32-marker snapshot; long startup backlog uses its own full workflow. Existing deeper remote trees may cost more.']);
+  add('feedMovement', n * p.movementEventsPerUser, n * p.movementEventsPerUser / p.windowSeconds);
+  for (const [name, frequency] of [['reactionSameShout', p.reactionsPerUser], ['save', p.savesPerUser],
+    ['comment', p.commentsPerUser], ['publication', p.publicationsPerUser], ['report', p.reportsPerUser]]) {
+    add(name, n * frequency, n * frequency / p.windowSeconds);
+  }
+  const countEvents = n * p.newsCountChecksPerUser + (p.newsMode === 'fallback' ? n * Math.ceil(p.windowSeconds / 5) : 0);
+  add('newsCountPublication', countEvents, countEvents / p.windowSeconds,
+    ['Count sample contains one publication. Busy/dense cases are separate, not guaranteed to cost the same.']);
+  const signalPolls = p.newsMode === 'batch' ? n * Math.ceil(p.windowSeconds / 5) : 0;
+  add('newsSignalsQuiet', signalPolls, signalPolls / p.windowSeconds,
+    ['5s is nominal cadence; runtime uses jitter and may change mode.']);
+  add('geographyCold', n * p.publicationsPerUser * p.geoCacheMissFraction, null, ['Synthetic resolver result; not a real provider bill.']);
+  add('geographyWarm', n * p.publicationsPerUser * (1 - p.geoCacheMissFraction));
+  const receipts = n * (p.reactionsPerUser + p.savesPerUser + p.commentsPerUser + p.publicationsPerUser + p.reportsPerUser);
+  const totals = {};
+  for (const row of paths) for (const [k, v] of Object.entries(row.estimated)) totals[k] = (totals[k] ?? 0) + v;
+  const quietSample = sample('sharedMaintenanceIdle');
+  const maxReceiptScan = contracts.retentionRuntimePolicy.pageSize * contracts.retentionRuntimePolicy.maxPages;
+  return { version: 2, kind: 'offline-current-stack-projection-not-cloud-benchmark', measurementSource: measurements.sourceCommit,
+    assumptions: p, identities: identityProof(p.registeredAccounts), paths, estimatedSelectedSdkAndJsonTotals: totals,
+    readMarkers: { syncEvents: n * (1 + refresh), generatedMarkers: n * p.newReadMarkersPerUser,
+      pendingAtStart: n * p.pendingAtStart, uploadedMarkers: n * (p.pendingAtStart + previous),
+      pendingAtEnd: n * (p.newReadMarkersPerUser - previous),
+      uploadRequests: n * (Math.ceil(p.pendingAtStart / 32) + freshUploadBatches),
+      downloadRequests: n * ((backlog?.workflowResult.downloadPages ?? 1) + refresh),
+      perAccountStartupBacklog: backlog ? { ...backlog.workflowResult, ratePolicy: contracts.readSyncRatePolicy } : null,
+      note: 'New reading after the last refresh stays local. Startup backlog is separate from new reading; no periodic upload is assumed.' },
+    signals: { initialLogicalHeadSubscriptions: ['quiet', 'signals'].includes(p.newsMode) ? n * p.newsHeads : 0,
+      notBilledReads: true, nominalSignalPollRequests: signalPolls, fullFallbackRequests: p.newsMode === 'fallback' ? countEvents : 0 },
+    maintenance: { nominalInvocationsPerDay: { accountWorker: 1440, sharedRetentionWorker: 1440 },
+      maxReceiptDocumentsPerRun: maxReceiptScan, receiptScanCeilingPerDayNotThroughput: 1440 * maxReceiptScan,
+      newReceiptsPerWorkloadWindow: receipts, minimumRunsForThisIsolatedMatureDebt: Math.ceil(receipts / maxReceiptScan),
+      completedScanCooldownHours: contracts.retentionRuntimePolicy.completedCooldownMillis / 3600000,
+      quietSharedWorkerSdkSample: quietSample ?? null,
+      nominalQuietSharedWorkerReadsPerDay: quietSample ? quietSample.readUnits * 1440 : null,
+      dailyReceiptsIfActivitySupplied: p.workloadWindowsPerDay === null ? null : receipts * p.workloadWindowsPerDay,
+      scanCeilingIsNotDeletionCapacity: true,
+      actualDebtRecovery: measurements.maintenance.filter(r => r.label === 'debtSummary') },
+    storage: { populationProfileSampleJsonBytes: measurements.storage ? measurements.storage.profileSampleJsonBytes * p.registeredAccounts : null,
+      sample: measurements.storage ?? null, dailyActivityKnown: p.workloadWindowsPerDay !== null,
+      notes: 'Synthetic JSON sample excludes contact bindings, indexes, data/transport encoding and per-user activity. Account count alone does not determine retained content size.' },
+    sizingSensitivityNotConfiguration: [250, 1000, 3000].flatMap(serviceMillis => [1, 8, 16].map(concurrency => ({
+      serviceMillis, concurrency, utilization: .6, endpoints: paths.filter(r => r.averageCallableRps !== null)
+        .map(r => ({ name: r.name, requiredInstancesArithmetic: requiredInstances(r.averageCallableRps, serviceMillis, concurrency) })) }))),
+    exclusions: ['No platform Auth/AppCheck, Rules-dependent listener reads, index-entry billing or wire framing costs.',
+      'Client listener deliveries/reconnects and5000-cloud-session latency are not inferred from emulator.',
+      'Partial/empty pages, different author distribution, retry shape and permission failures change costs.',
+      'Max1/concurrency1 is current DEV only. No production limits or budget are changed.',
+      'Population/daily activity/financial costs and real provider usage must be validated separately.'] };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const arg = process.argv[2];
-  if (arg && arg !== '--json') throw Error('Usage: node tools/capacity_model.mjs [--json]');
-  console.log(JSON.stringify({ baseline: modelCapacity(), quiet: modelCapacity({ activeUsers: 0 }),
-    backlog: modelCapacity({ pendingAtStart: 1000 }),
-    synchronizedReturn: modelCapacity({ initialArrivalSeconds: 1, refreshArrivalSeconds: 1 }) }, null, 2));
+  const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === '--legacy-json') {
+    console.log(JSON.stringify({ version: 1, historical: true, baseline: modelCapacity(), quiet: modelCapacity({ activeUsers: 0 }),
+      backlog: modelCapacity({ pendingAtStart: 1000 }), synchronizedReturn: modelCapacity({ initialArrivalSeconds: 1, refreshArrivalSeconds: 1 }) }, null, 2));
+  } else {
+    if (!(args.length === 0 || args.length === 1 && args[0] === '--json' || args.length === 3 && args[0] === '--json' && args[1] === '--measurements')) throw Error('Usage: capacity_model.mjs --json [--measurements file] | --legacy-json');
+    const file = args[2] ?? fileURLToPath(new URL('../docs/benchmarks/CAPACITY_CURRENT_STACK_2026-11-30.json', import.meta.url));
+    const measurements = JSON.parse(readFileSync(file, 'utf8'));
+    console.log(JSON.stringify({ baseline: projectCurrentCapacity(measurements), quiet: projectCurrentCapacity(measurements, { activeUsers: 0 }),
+      busy: projectCurrentCapacity(measurements, { newsMode: 'batch', newsCountChecksPerUser: 40 }),
+      fallback: projectCurrentCapacity(measurements, { newsMode: 'fallback', newsHeads: null }),
+      backlog: projectCurrentCapacity(measurements, { pendingAtStart: 1000 }),
+      synchronizedReturn: projectCurrentCapacity(measurements, { initialArrivalSeconds: 1, refreshArrivalSeconds: 1 }) }, null, 2));
+  }
 }

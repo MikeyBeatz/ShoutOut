@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       - name: Check out repository
@@ -244,6 +244,26 @@ jobs:
         timeout-minutes: 4
         working-directory: tools
         run: npm run test:purge
+
+      - name: Measure current capacity adapters and bounded contention
+        if: steps.scope.outputs.full != 'false'
+        # Includes real SDK retries at1/4/8/16, two generations variants and10k reads.
+        timeout-minutes: 10
+        working-directory: tools
+        env:
+          CAPACITY_SOURCE_COMMIT: ${{ github.sha }}
+          CAPACITY_REPORT: ../build/capacity-current-ci.json
+        run: npm run test:capacity-current
+
+      - name: Upload current capacity measurements
+        if: ${{ always() && steps.scope.outputs.full != 'false' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: capacity-current-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/capacity-current-ci.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Test Storage Rules and cross-service identity access
         if: steps.scope.outputs.full != 'false'
