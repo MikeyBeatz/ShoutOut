@@ -1,11 +1,14 @@
 # Serverový a produkční plán webového MVP
 
-**MVP-13, 29.11.2026:** [DEV geografie nasazená a aktivní](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
-Compatibility68f7908 a active28aa66a mají úspěšné přesné úplné CI, indexy READY,
-secret v1 a 36 ACTIVE Functions. Control active2, auditovaný backfill0 způsobilých
-zdrojů complete. Skutečné Geoapify API/cache a archivní pilot zůstávají otevřené;
-žádné nové fixture/provider volání. Rules, prostředky, retence, oba plánovače,
-main a produkce nezměněné. Milník13 se zatím neuzavírá.
+**MVP-13,29.11.2026: [DEV geografická akceptace a úklid dokončené](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).**
+Compatibility68f7908/active28aa66a mají přesná úspěšná úplná CI; CLI oprava
+e5f976c má úplné CI46313554480 success.36 ACTIVE Functions,control active4,
+indexy READY,secretv1,auditovaný backfill complete. Skutečné Geoapify/CZ,
+bezpečný ISO fallback a B cache hit při1 rezervaci ověřené. Archivní podklad
+před obohacením zachovaný a TestAdmin rozhodnutí úspěšné. Dva vlastní testy
+deleted,0 aktivních; historie 7 dní + archiv 60 a potvrzení7 dní ponechané.
+Žádný další ruční geo test; produkce,main,prostředky,Rules,retence a oba
+plánovače nezměněné. Společná regrese a produkční/startovní brána dále otevřené.
 
 Aktuálně 28. listopadu: [DEV archivní pilot a úklid uzavřené](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results).
 [Souhrnná revize](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md) je dokončená;

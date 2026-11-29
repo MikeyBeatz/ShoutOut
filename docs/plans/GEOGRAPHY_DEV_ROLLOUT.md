@@ -294,3 +294,93 @@ Neprokázaný drain, neúplný plán, odlišný projekt/commit, chybějící kl�
 nezpůsobilý zdroj nebo problém indexu znamená zastavit příslušnou fázi.
 Čerstvý skutečný stav, manifest/digest, aktivaci a živé výsledky zaznamenat
 před uzavřením MVP-13; tento přípravný dokument milník nezavírá.
+
+<a id="dev-pilot-provider-results"></a>
+## První skutečné provider ověření 29. listopadu 2026
+
+Pilot probíhá, není ještě uzavřený. Vlastník pod TestBusiness vytvořil právě
+jeden 24h Shout „MVP geo A e5f976c“. Bright_Otter_182 přidal jeden veřejný
+komentář a nahlásil samotný Shout. Dialog k zadaným podrobnostem standardně
+přidal kategorii „Jiné:“, ověřeno v lib/src/shout_detail.dart; nejde o jiný test.
+
+Při **paused3** se archiv i hlášení atomicky zachytily a úloha čekala bez API
+volání. Po úplné čerstvé kontrole přesného zdroje28aa66a/CI46306433947,
+manifestů, indexů, secretu, IAM, prostředků a drain proběhl návrat **active4**.
+Původní minutový worker dokončil úlohu: **1 provider rezervace**, ready cache,
+resolved/CZ, Ústí nad Labem. Provider vrátil název kraje Ústecký, nikoli platný
+ISO subdivision kód; subdivisionCode=null, bezpečný fallback na stát.
+
+Nová archivní verze má prokázaný geographyRootKey původního originálu a stejnou
+inkarnaci zdroje. Původní archiv i celé hlášení včetně updateTime/geografického
+rozsahu jsou nezměněné. Komentář a jeho archiv zůstaly zachované, čítač1,
+původní created/expires/public/history termíny shodné. Žádné nové role či
+regionální oprávnění se z názvu kraje nedoplnily. Skutečná odpověď prokazuje
+funkční backendový klíč; nezaměňovat počet rezervací s přesným transportním
+účtováním poskytovatele.
+
+Soukromé důkazy v geography-active-28aa66a/build:
+geography-pilot-session-e5f976c.json, geography-pilot-A-before-enrichment.json,
+geography-pilot-report-before-enrichment.json, geography-pilot-resume-command.log,
+geography-pilot-A-enrichment-proof.json. Kontrolní skripty pouze četly cloud;
+publikaci, komentář a hlášení provedl skutečný klient.
+
+Zbývá druhý 24h Shout B se stejnými souřadnicemi pro cache hit bez dalšího
+provider volání, klientský archiv/moderace a vymezený úklid. Další komentář,
+hlášení ani Auth účet se nezakládá. Jediná otevřená geografická akceptace
+zůstává otevřená; source e5f976c/CI46313554480 opravy CLI následně úspěšně prošel;
+aktuální dokončení pilotu dokládá poslední oddíl níže.
+
+
+<a id="dev-pilot-complete"></a>
+## Dokončená DEV akceptace MVP-13 a úklid 29. listopadu 2026
+
+**Geografický milník MVP-13 je dokončený v DEV.** Vlastník potvrdil závěrečný
+blok1–3: restart klienta, oba detaily a zachovaný komentář; TestAdmin otevřel
+původní archivní podklad hlášení a vyřešil jej bez postihu; TestBusiness
+smazal pouze vlastní A/B a ověřil jejich dostupnost jen ke čtení v Expirovaných.
+Další ruční geografický test není otevřený. Produkční kapacita a startovní
+brána se tím neuzavírají, produkce/main se neměnily.
+
+Serverový finish potvrdil:
+
+- Obě geografické úlohy complete. A skutečně resolved/CZ/Ústí nad Labem,
+  subdivisionCode=null při nedoloženém ISO kódu kraje. B má totožné souřadnice,
+  převzal hotový cache výsledek vytvořený před publikací B. Provider rezervace
+  **1 před B → 1 po B**, bez další rezervace. Nevydáváme to za měření faktury
+  poskytovatele. Regionální oprávnění/souběh doložené také emulátorem;
+  tento živý moderační průchod je výslovně **TestAdmin**, ne regionální moderátor.
+- Hlášení resolved/noAction skutečně od TestAdmin. Všechny původní reportové
+  údaje kromě statusu zůstaly shodné, archivní reference a původní rozsah
+  zachované; původní archiv má stejné updateTime/hash. Case i členové vyprázdněné.
+- **2 vlastní Shouty deleted /0 aktivních testovacích Shoutů**. Dvě samostatná
+  potvrzení deleteShout patří TestBusiness a mají původních7 dní. Aktuální
+  stavové projekce jsou deleted nebo již chybí. Historie má7 dní od odstranění,
+  neveřejný archiv dalších60. Komentář/hlášení/audit a archivní verze se
+  mimořádně fyzicky nemažou; běžný schválený životní cyklus zůstává v platnosti.
+  Jde o vymezený úklid přes společný serverový writer, nikoli předčasný purge.
+- Původní jediný vyloučený zdroj má stejné metadata jako schválený plán.
+  Celkem3 zdroje /0 aktivních (původní +2 testy), žádný nový Auth účet,
+  reset kvót, zásah do původních pending žádostí nebo retenčních lhůt.
+- Control **active4**, migrační journal complete. Čerstvá úplná cloudová
+  kontrola po pilotu znovu potvrdila všech26 dotčených Functions, zdroje,
+  IAM/prostředky/secret,9 indexových změn, obě původní minutové úlohy,
+  Rules a68 veřejných webových hashů. Combined digest zůstal
+  **cf66a541372f23493ae47e94c637a4b247e7b32a93cd0d1d0f84ec1d6b8bf2bc**.
+
+Oprava lokálního queue adaptéru **e5f976cbc70aa3a2f18673ce00f13d0f84e9c463**
+má [úspěšné úplné CI46313554480](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46313554480).
+Místně24/24 geografických emulátorových testů,186 tool testů,194/194 archivních,
+lint a dokumentační kontroly. Příslušné předchozí úplné CI obou skutečně nasazených
+zdrojů zůstávají uvedené výše; CLI oprava neměnila nasazené Functions ani web.
+
+Soukromé důkazy: geography-pilot-B-cache-proof.json,
+geography-pilot-final-proof.json, geography-pilot-session-e5f976c.json,
+geography-post-pilot-deployment-proof.json a odpovídající protokoly v čisté
+release kopii geography-active-28aa66a/build. Obsahují přesné inkarnace,
+archivní klíče, rozhodnutí a termíny potvrzení. Žádné přihlašovací údaje
+ani secret se do dokumentace nepřidávají.
+
+Další plánovaná práce: aktualizovat kapacitní/provozní připravenost současného
+stacku pro 100 000 účtů/5 000 souběžných relací, společnou regresní matici a startovní
+bránu; neprovádět placený load test nebo novou infrastrukturu bez konkrétního
+návrhu. Žádné nové produktové rozšíření tímto uzavřením nevzniká.

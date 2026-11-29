@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`█████████████████████████░░░░░░░░░░░░░░░` **63,30 %** — vážené dokončení podúseků
+`█████████████████████████░░░░░░░░░░░░░░░` **64,34 %** — vážené dokončení podúseků
 
-Hotové úseky: **245/294**. Celé milníky: **9/24**; rozpracované: 11.
+Hotové úseky: **247/294**. Celé milníky: **10/24**; rozpracované: 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **70,77 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **71,40 %** — vážené dokončení podúseků
 
-Hotové úseky: **212/313**. Celé položky: **108/158**; rozpracované: 9.
+Hotové úseky: **214/313**. Celé položky: **110/158**; rozpracované: 7.
 <!-- progress:backlog:end -->
 
 Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyla
@@ -33,12 +33,14 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-Geografie: DEV nasazení i auditovaný backfill jsou dokončené, control active2.
-Web68f7908/Hostingb218143807db4d9e, Functions compatibility68f7908/active28aa66a,
-obě přesná úplná CI úspěšná. Devět indexových změn READY, 36 ACTIVE Functions,
-prázdná způsobilá množina doplnění; původní zdroj zachovaný.
-Zbývá jeden společný pilot skutečného Geoapify/cache/archivní návaznosti a úklid
-v již schváleném rozsahu. ProviderCalls0, nové fixture0; MVP-13 není uzavřený.
+**MVP-13 geografie je dokončený v DEV.** Skutečné API, cache A/B bez další
+provider rezervace, ISO fallback, původní archivní podklad i rozhodnutí
+TestAdmin potvrzené. Oba testovací Shouty deleted,0 aktivních testů; historie,
+archiv a potvrzení mají normální schválené termíny. Další ruční geo test není otevřený.
+[Důkazy a hranice](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
+**Následuje:** kapacitní/provozní připravenost současného stacku pro 100 000
+účtů/5 000 aktivních relací, známé otevřené vady a společná/startovní akceptace.
+Bez nového produktu, placeného load testu či změny infrastruktury tímto zápisem.
 
 **Souhrnná revize je dokončená.** [Nálezy, důkazy a navazující matice](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
 DEV feed a archivní pilot jsou uzavřené; celé MVP, produkce a společná ruční
@@ -56,7 +58,7 @@ filtr CZ/DE a pauza/návrat otevřené karty; control active 4. Testovací
 obsah odstraněný, původní obsah/žádosti a 8 sedmidenních potvrzení zachované.
 Celá společná regrese moderace zůstává otevřená; pevné váhy se nemění.
 
-[Aktuální geografické nasazení a otevřený pilot](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
+[Dokončená geografická DEV akceptace](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
 
 1. **F-03 Business logo má uzavřený DEV pilot i úklid.**
    [Důkazy](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete): A/B, obnova/druhá karta,
@@ -67,7 +69,7 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    Žádný další ruční logo test, kvóty se neresetovaly. Nyní ověřit zbývající
    již plánovaná Business/geografická kritéria a připravit další ucelený úsek.
    F-05: firma si volí přesnou adresu nebo oblast/město sama bez dalšího ověření.
-   Celé Business/MVP, geografie mvp-13 a společná regrese zůstávají otevřené.
+   Geografie mvp-13 je uzavřená v DEV; celé Business/MVP a společná regrese zůstávají otevřené.
 2. Současný kapacitní model a provozní pojistky, právní/UX/překladové minimum;
    poté společný ruční blok mvp-20 a startovní brána mvp-24. Pro 5 000 aktivních
    uživatelů zatím nejsou cloudové důkazy. Ruční testy seskupit až po opravách.
@@ -134,7 +136,7 @@ provozní minimum v `docs/LAUNCH_READINESS.md`.
 2. ⬜ <a id="mvp-11"></a> Ověřit doručitelnost e-mailů, produkční Auth domény, Action URL a šablony.
 3. ⬜ <a id="mvp-12"></a> Ověřit polohu, feed a publikování v mobilním i desktopovém prohlížeči
    mimo Litoměřice.
-4. ⬜ <a id="mvp-13"></a> Nasadit geografické obohacení, provést backfill a ověřit regionální data
+4. ✅ <a id="mvp-13"></a> Nasadit geografické obohacení, provést backfill a ověřit regionální data
    potřebná pro stávající moderaci.
 5. ⬜ <a id="mvp-14"></a> Automatizovat expiraci Shoutů, mazání podkolekcí a dokončení 60denní
    retence účtu.

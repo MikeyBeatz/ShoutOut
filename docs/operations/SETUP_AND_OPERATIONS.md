@@ -86,8 +86,8 @@ docs/local/geoapify-server-key.txt a uložen jako **GEOAPIFY_SERVER_KEY v1 ENABL
 pouze v shoutout-dev-46c81. Montování pouze do cleanupOperationReceipts a
 enrichShoutGeography; secret-level přístup stávající sdílené runtime identity.
 Nejde o izolaci servisního účtu podle jednotlivých Functions. Hodnota není
-v Gitu, dokumentaci ani webu. Živé provider volání zatím0; platnost klíče vůči
-Geoapify se potvrdí až pilotem. DEV rezervace100/den,10/min,9500/měsíc se
+v Gitu, dokumentaci ani webu. Skutečný pilot vrátil resolved/CZ/Ústí nad Labem při jedné rezervaci;
+backendový klíč je vůči reverse API funkční. DEV rezervace100/den,10/min,9500/měsíc se
 netýkají souhrnu jiných klíčů účtu. Další krok nevyžaduje nový klíč.
 
 ### Stávající klientské našeptávání

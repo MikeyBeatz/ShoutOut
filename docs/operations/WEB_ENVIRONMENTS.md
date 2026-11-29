@@ -1,15 +1,17 @@
 # Vývojový a produkční web
 
-## Současný ověřený DEV stav – geografie 29. listopadu 2026
+## Současný ověřený DEV stav – geografie29. listopadu2026
 
-[Skutečný přechod a otevřený pilot](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results). Web68f7908/úplné CI46306410611,
-Hostingb218143807db4d9e, všech68 veřejných hashů ověřeno. 25 existujících Functions
-aktualizováno, nový enrichShoutGeography; 36 ACTIVE celkem. Compatibility68f7908,
-aktivní cleanup/trigger28aa66a/úplné CI46306433947. Control active2, prázdný
-backfill complete, 9 field změn READY bez TTL, secretv1 pouze ve dvou Functions.
-Rules a obě původní minutové úlohy shodné. ProviderCalls0, skutečný klientský
-pilot ještě neproveden. Hra/hudba, dosavadní funkce a retence zachované.
-Main/produkce se neměnily. Následující logo snapshot předchází geografii.
+[Dokončený přechod,pilot a úklid](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
+Web68f7908/úplné CI46306410611,Hostingb218143807db4d9e,68 veřejných hashů shodných.
+36 ACTIVE Functions:25 původních aktualizováno +1 nový enrichShoutGeography.
+Compatibility68f7908,aktivní cleanup/trigger28aa66a/úplné CI46306433947.
+Control active4,backfill complete,9 field změn READY bez TTL,secretv1 ve 2 Functions.
+Skutečné API/CZ a cache A/B při1 rezervaci,archivní moderace/TestAdmin a restart
+klienta ověřené.2 testovací Shouty deleted,0 aktivních; archiv a potvrzení
+zachované normálním lhůtám. Žádný další geografický ruční test.
+Po pilotu znovu ověřeny zdroje/IAM/prostředky,Rules a oba původní minutové joby.
+Hra/hudba zachované. Main/produkce nezměněné. Následující logo snapshot je historický.
 
 ## Historický logo checkpoint – 29. listopadu 2026
 

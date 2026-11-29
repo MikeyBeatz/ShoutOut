@@ -1,9 +1,9 @@
 # MVP-13 – geografické obohacení: připravenost a přechod
 
-**Aktuálně: vlastník schválil společný místní balík a náhradu Googlu Geoapify.**
-[Místní implementace a její meze](#local-implementation-results). Vydávací fáze
-zůstává off; tento dokument nedokládá živou aktivaci služby.
-Navazuje [společná údržba a přesný DEV návrh](GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results).
+**MVP-13 je dokončený v DEV.** [Nasazení,skutečné API/cache,klientská akceptace
+a vymezený úklid](GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
+Následující audity a místní off fáze jsou historická příprava; nedokládají
+současné přepínače. Produkční kapacita a společná/startovní brána zůstávají otevřené.
 
 ## Schválený rozsah a výsledek 29.11.2026
 

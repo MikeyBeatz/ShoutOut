@@ -200,9 +200,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **70,77 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **71,40 %** — vážené dokončení podúseků
 
-Hotové úseky: **212/313**. Celé položky: **108/158**; rozpracované: 9.
+Hotové úseky: **214/313**. Celé položky: **110/158**; rozpracované: 7.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.
@@ -248,9 +248,9 @@ blokující body nelze vyvážit dokončením většího počtu méně kritický
   `enrichShoutGeography`, provést dávkový geografický backfill, aktivovat po
   cenové kontrole TTL a poté implementovat serverovou expiraci Shoutů a mazání
   účtů. Přesná výstupní kritéria jsou v `docs/operations/COST_SAFETY.md`.
-- [ ] <a id="bl-035"></a> **MVP** — Zapnout Geoapify reverse API, nastavit `GEOAPIFY_SERVER_KEY` jako Functions secret
+- [x] <a id="bl-035"></a> **MVP** — Zapnout Geoapify reverse API, nastavit `GEOAPIFY_SERVER_KEY` jako Functions secret
   a nasadit Functions, pravidla a indexy.
-- [ ] <a id="bl-036"></a> **MVP** — Spustit backfill a zkontrolovat země, kde Google neposkytne ISO 3166-2;
+- [x] <a id="bl-036"></a> **MVP** — Spustit backfill a zkontrolovat země, kde Google neposkytne ISO 3166-2;
   případné mapování udržovat v serverové vrstvě.
 - [x] <a id="bl-037"></a> Po migraci rolí odstranit výjimku pro staré role bez `moderationScope`.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#geografie-a-globální-moderace).
