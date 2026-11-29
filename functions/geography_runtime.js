@@ -62,11 +62,16 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
     }
     return profile.get('accountStatus') !== 'deleted' && !request.exists;
   };
-  const enqueue = async original => {
+  const enqueue = async (original, { expectedControl = null } = {}) => {
     if (original?.ref?.firestore?.projectId !== db.projectId || !(original.createTime instanceof Timestamp)) fail('source-project');
+    if (expectedControl !== null && (!id(expectedControl.planDigest) || !/^[a-f0-9]{40}$/.test(expectedControl.sourceCommit ?? '') ||
+        !Number.isSafeInteger(expectedControl.revision) || expectedControl.revision < 1)) fail('enqueue-control');
     return db.runTransaction(async tx => {
     const now = stamp(clock()), c = controlValue(await tx.get(control));
-    if (c.mode !== 'active') return { status: c.mode, providerCalls: 0 };
+    if (expectedControl && (c.planDigest !== expectedControl.planDigest || c.sourceCommit !== expectedControl.sourceCommit || c.revision !== expectedControl.revision)) fail('enqueue-control-changed');
+    // Pause stops provider/source changes, while retaining new durable ingress
+    // so publications cannot fall into the deployment or recovery scan gap.
+    if (c.mode === 'off') return { status: c.mode, providerCalls: 0 };
     const source = await tx.get(original.ref);
     if (!source.exists || !source.createTime.isEqual(original.createTime) || !await sourceAvailable(tx, source, now)) return { status: 'unavailable', providerCalls: 0 };
     const data = source.data();

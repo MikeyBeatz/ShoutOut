@@ -33,6 +33,12 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+Geografie: celý DEV přechod a pilot jsou schválené. Registrační účet je
+[potvrzen vlastníkem](operations/SETUP_AND_OPERATIONS.md#geoapify-account);
+nyní je samostatný backendový klíč předaný místně. Následuje přesné úplné CI
+operátoru a obou vydávacích fází, potom schválený DEV přechod.
+Živé nasazení, backfill a akceptace zůstávají otevřené.
+
 **Souhrnná revize je dokončená.** [Nálezy, důkazy a navazující matice](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
 DEV feed a archivní pilot jsou uzavřené; celé MVP, produkce a společná ruční
 regrese zůstávají otevřené. Aplikace ani živé prostředí se při revizi neměnily.

@@ -94,6 +94,62 @@ nezaručuje budoucí prázdný stav; před skutečnou změnou ji znovu obnovit.
 <a id="dev-transition-proposal"></a>
 ## Konkrétní navazující DEV úsek ke schválení
 
+Vlastník schválil celý tento DEV přechod a pilot. Dne 29. listopadu 2026
+potvrdil také [registrační účet Geoapify](../operations/SETUP_AND_OPERATIONS.md#geoapify-account).
+Přístup k němu, projekt/tarif a nový backendový klíč ještě nejsou ověřené;
+hodnota klíče se předá pouze místně a nebude v tomto dokumentu.
+
+<a id="dev-operator-local-results"></a>
+### Připravený živý operátor (zatím bez provedení)
+
+`tools/geography_dev.mjs` kontroluje přesný projekt, digest, čistý zdroj a úplné
+CI ještě před získáním přihlašovacích údajů. Plan váže původních 35 Functions,
+skutečný codebase `default` všech 25 měněných Functions, existující runtime
+identitu, inventuru, rodičovské controly i indexy. Přechod nezakládá nový účet.
+
+Compatibility a active jsou dva samostatné přesně ověřované commity. Mezi nimi
+smí být mimo dokumentaci změněna pouze konstanta fáze; zdrojové balíčky, jejich
+uzávěry modulů a nasazené revize se ověřují ze skutečných GCS archivů. Dvě
+compatibility skupiny mají stejný codebase `default`, proto mají samostatné
+Firebase konfigurace; vždy použít výslovné selektory jmen, nikdy celý codebase.
+Před aktivací proběhne čerstvý společný důkaz všech 25 původních a nové Function,
+IAM, zdrojů, secret mountů, prostředků, drain starých revizí, webu, Rules a jobů.
+Pouhý dříve uložený příznak úspěchu tuto kontrolu nenahradí.
+
+Instalace začne paused controlem. Nový trigger v pauze pouze zachová job, bez
+provider volání či geografické změny zdroje. Katalog zdrojů vznikne až potom,
+co je tento trigger prokazatelně nasazený: pokryje tak i publikace souběžné se
+skenem. Katalog má stránky nejvýše 50 metadat; enqueue/audit nejvýše 32 kroků
+a měkkých 10 s. Vložení jobu váže control/revizi v transakci. Restart a ztracená
+odpověď používají stejná ID, journal se nepočítá dvakrát. Audit čte skutečný
+archivní důkaz změny pouze geografie. Nejasný původ, změněný rodič či nová
+inkarnace zdroje běh zastaví. Nouzová pause vyžaduje přesný zdroj/plán/revizi,
+ale zůstává dostupná i při chybě cloudového důkazu.
+
+Secret transport dovoluje pouze nový `GEOAPIFY_SERVER_KEY`, čtení metadat a
+první verzi. Nedovoluje access payloadu, delete/disable, jiné secrets ani
+libovolné IAM. Rozšíří pouze secret-level accessor existující runtime identity,
+zachová ostatní bindings/conditions/etag. Ztracená odpověď addVersion nevede
+k založení další verze. Webový klíč nelze potichu použít jako backendový.
+Vlastník předal nový odlišný backendový klíč místně; jeho hodnotu neukládat do
+plánu, Gitu, výpisů ani dokumentace. Živá validita klíče se ověří až providerem.
+
+Místně prošlo 186 tool testů, z toho 8 nových provozních kontraktů; 23
+emulátorových testů včetně paused ingress, ztracené odpovědi, 33 zdrojů,
+restartu, archivního auditu a změny controlu; lint prošel. Doklad:
+`build/geography-transition-final-emulator.log`. Nová fáze compatibility je
+připravený zdroj, nikoli doklad nasazení. Úplná CI a všechny živé kroky jsou
+dosud otevřené. MVP procenta, retenční lhůty a původní obsah se nemění.
+
+CLI pořadí po úspěšných přesných CI: `artifact` (compatibility i active), `plan`,
+`secret`, `indexes` (nejprve query fields READY, potom wildcard), `install`,
+selektivní compatibility deploy/web a `verify-compatibility`, active deploy,
+`verify`, `catalogue`, `register`, `queue` po stránkách, `activate`, `audit`,
+`finish`. Všechny mutace vyžadují `--confirm-project shoutout-dev-46c81`,
+`--approved-digest`, `--plan`, `--ci-run`; plán a výstup se nepřepisují.
+Migrace navíc vyžaduje oba manifests a release web manifest. Pilot a vymezený
+úklid zůstávají poslední samostatně ověřenou částí schváleného rozsahu.
+
 Jeden společný živý úsek bude používat pouze **shoutout-dev-46c81**:
 
 1. Po přesném úplném CI připravit živý operátor nad ověřeným jádrem: plán,

@@ -38,7 +38,7 @@ test('geography-only artifact has neither content callable exports nor an active
 
 
 test('geography release phases are DEV-only and rollback preserves archive compatibility', () => {
-  assert.equal(geographyDeploymentProfile({ GCLOUD_PROJECT: 'shoutout-dev-46c81' }).enabled, false);
+  assert.equal(geographyDeploymentProfile({ GCLOUD_PROJECT: 'shoutout-dev-46c81' }, 'off').enabled, false);
   for (const project of ['shoutout-rules-test', 'shoutout-production-a1b34', 'other']) {
     assert.equal(geographyDeploymentProfile({ GCLOUD_PROJECT: project }, 'active').enabled, false);
   }

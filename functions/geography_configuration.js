@@ -1,6 +1,6 @@
 // Local preparation only. A future exact release must activate the provider
 // and compatibility together after the checked data/reader transition.
-export const geographyDevDeploymentPhase = 'off';
+export const geographyDevDeploymentPhase = 'compatibility';
 export function geographyDeploymentProfile(env = process.env, phase = geographyDevDeploymentPhase) {
   if (!['off', 'compatibility', 'active'].includes(phase)) throw Error('invalid-geography-deployment-phase');
   const override = env.SHOUTOUT_GEOGRAPHY_RELEASE_PHASE;
@@ -13,6 +13,13 @@ export function geographyDeploymentProfile(env = process.env, phase = geographyD
     compatibilityEnabled: installed && phase !== 'off' });
 }
 export const geographyConfiguration = geographyDeploymentProfile();
+export function geographyServiceAccountOptions(env = process.env, profile = geographyConfiguration) {
+  if (!profile.enabled) return {};
+  const account = env.SHOUTOUT_GEOGRAPHY_RUNTIME_ACCOUNT;
+  if (typeof account !== 'string' || !/^\d+-compute@developer\.gserviceaccount\.com$/.test(account) &&
+      !/^[a-z][a-z0-9-]{4,28}@shoutout-dev-46c81\.iam\.gserviceaccount\.com$/.test(account)) throw Error('geography-existing-runtime-account-required');
+  return { serviceAccount: account };
+}
 export const geographyCompatibilityBinding = Symbol('geography-compatibility');
 export const geographyCompatibilityEnabled = db => db?.[geographyCompatibilityBinding] === true;
 

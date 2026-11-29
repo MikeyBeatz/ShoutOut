@@ -6,6 +6,14 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
+**DEV přechod geografie i pilot jsou schválené; probíhá příprava operátoru.**
+Vlastník potvrdil [registrační účet Geoapify](operations/SETUP_AND_OPERATIONS.md#geoapify-account).
+Samostatný backendový klíč je předaný v ignorovaném místním souboru a je odlišný
+od klientského klíče. Hodnota není v dokumentaci/protokolu. Secret ještě nevznikl.
+Nový operátor má cílené kontroly a 23 emulátorových testů bez skipů; 186 tool testů
+i lint prošly. Připravená zdrojová fáze je compatibility, nikoli živá aktivace;
+následují přesná úplná CI compatibility/active a teprve potom schválené DEV kroky.
+
 **Navazující příprava společné údržby a DEV přechodu je připravená místně.**
 [Přesný rozsah, měření a návrh aktivace](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results).
 Obnova fronty a úklid sdílí 10s rozpočet; geografická fáze se nepřidá po 35. sekundě

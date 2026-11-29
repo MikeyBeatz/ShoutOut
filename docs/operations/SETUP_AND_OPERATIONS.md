@@ -72,6 +72,26 @@ Podrobná cesta přes cloudový Mac, TestFlight a App Store je v plánu
 
 ## Geoapify: našeptávání a přesná poloha adresy
 
+<a id="geoapify-account"></a>
+### Účet a oddělení klíčů
+
+Vlastník projektu dne 29. listopadu 2026 potvrdil, že Geoapify účet je
+registrovaný na **michaelcerny93@gmail.com**. Jde o potvrzení vlastníka;
+přihlášení, konkrétní projekt, tarif a omezení klíčů zatím nebyly ověřeny.
+Datum místního souboru ani autor Git commitu vlastnictví účtu nedokazují.
+
+Stávající klientský klíč pro našeptávání je v ignorovaném `.geoapify.json`.
+Pro schválený DEV backend vytvořit v tomto účtu samostatný klíč s popisem
+`ShoutOut DEV backend`; původní klíč neměnit. Bezpečné místní předání je
+`docs/local/geoapify-server-key.txt` s jediným řádkem obsahujícím nový klíč;
+tato cesta je ignorovaná Gitem. Hodnotu neposílat do chatu ani dokumentace.
+Po přesných vydávacích kontrolách bude backendový klíč uložen do Secret Manageru
+jako `GEOAPIFY_SERVER_KEY` pouze v projektu `shoutout-dev-46c81`, podle
+[schváleného DEV plánu](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-transition-proposal).
+Tento záznam nepotvrzuje vytvoření klíče, nasazení ani aktivaci backendu.
+
+### Stávající klientské našeptávání
+
 Geoapify Autocomplete API používají registrační a pobočkové formuláře. Klient
 volá `https://api.geoapify.com/v1/geocode/autocomplete`, po třech znacích,
 s 350ms debounce, limitem pěti návrhů a volitelným filtrem země. Vybraný návrh

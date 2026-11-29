@@ -16,6 +16,8 @@ import { createGeographyBackfill } from '../tools/geography_backfill.mjs';
 import { encodeGeohash } from './geohash.js';
 import { runScheduledRetention } from './receipt_cleanup_handler.js';
 import { collectGeographyInventory } from '../tools/geography_dev_inventory.mjs';
+import { geographyTransitionHash, geographyTransitionParents, installGeographyTransition, planGeographyCatalogue, registerGeographyCatalogue,
+  queueGeographyPage, changeGeographyMode, auditGeographyPage, finishGeographyTransition } from '../tools/geography_transition_core.mjs';
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const sha = v => createHash('sha256').update(v).digest('hex');
 const auth = { async getUser() { throw Object.assign(Error('absent'), { code: 'auth/user-not-found' }); } };
@@ -330,4 +332,78 @@ test('read-only DEV inventory excludes text, contacts, raw coordinates and malfo
   await root.update({ contentHash: 'not-a-hash-private-payload' });
   const invalid = await collectGeographyInventory(f.raw, { sourceCommit: 'a'.repeat(40), clock: f.clock });
   assert.equal(invalid.counts.needsReview, 1); assert(!JSON.stringify(invalid).includes('not-a-hash-private-payload'));
+});
+
+async function transition(f) {
+  await f.raw.doc('geographyControl/current').delete();
+  const body = { kind: 'geography-dev-transition', schemaVersion: 1, projectId: f.raw.projectId,
+    sourceCommit: 'a'.repeat(40), compatibilityCommit: 'b'.repeat(40), inventoryDigest: 'c'.repeat(64), indexDigest: 'd'.repeat(64),
+    parents: await geographyTransitionParents(f.raw) };
+  const plan = { ...body, digest: geographyTransitionHash(body) };
+  assert.equal((await installGeographyTransition(f.raw, plan)).mode, 'paused');
+  const catalogue = await planGeographyCatalogue(f.raw, plan, { clock: f.clock });
+  await registerGeographyCatalogue(f.raw, plan, catalogue); return { plan, catalogue };
+}
+
+test('protected migration queues during pause, captures publications after the catalogue, and audits the actual geographic proof', { skip: !enabled }, async t => {
+  const f = await fixture(t), first = await f.add(), before = await first.get(), { plan, catalogue } = await transition(f);
+  await assert.rejects(changeGeographyMode(f.raw, plan, catalogue, { from: 'paused', revision: 1, to: 'active' }), /not-queued/);
+  const late = await f.add(), lateQueue = await f.runtime.enqueue(await late.get());
+  assert.equal((await f.runtime.step(lateQueue.jobId)).status, 'paused'); assert.equal(f.calls(), 0);
+  assert.equal((await first.get()).get('contentHash'), before.get('contentHash'));
+  assert.equal((await queueGeographyPage(f.raw, plan, catalogue, f.runtime, { ordinal: 0, clock: f.clock })).queued, true);
+  assert.equal((await installGeographyTransition(f.raw, plan)).installed, false);
+  await changeGeographyMode(f.raw, plan, catalogue, { from: 'paused', revision: 1, to: 'active' });
+  assert.equal((await f.makeRuntime().run()).steps, 2); assert.equal(f.calls(), 1);
+  await assert.rejects(finishGeographyTransition(f.raw, plan, catalogue), /audit-incomplete/);
+  assert.equal((await auditGeographyPage(f.raw, plan, catalogue, { ordinal: 0, clock: f.clock })).state, 'complete');
+  assert.equal((await finishGeographyTransition(f.raw, plan, catalogue)).state, 'complete');
+  assert.equal((await finishGeographyTransition(f.raw, plan, catalogue)).state, 'complete');
+  const root = (await f.raw.doc(`geographyBackfills/${plan.digest}`).get()).data(); assert.equal(root.queuedPages, 1); assert.equal(root.auditedPages, 1);
+  assert((await first.get()).get('expiresAt').isEqual(before.get('expiresAt')));
+});
+
+test('migration lost enqueue response resumes deterministically and a changed parent or source cannot create work', { skip: !enabled }, async t => {
+  const f = await fixture(t), root = await f.add(), { plan, catalogue } = await transition(f);
+  const lost = { enabled: true, async enqueue(...args) { await f.runtime.enqueue(...args); throw Error('lost response'); } };
+  await assert.rejects(queueGeographyPage(f.raw, plan, catalogue, lost, { ordinal: 0, clock: f.clock }), /lost response/);
+  assert.equal((await f.raw.collection('geographyJobs').get()).size, 1);
+  assert.equal((await queueGeographyPage(f.raw, plan, catalogue, f.makeRuntime(), { ordinal: 0, clock: f.clock })).queued, true);
+  assert.equal((await f.raw.collection('geographyJobs').get()).size, 1); assert.equal(f.calls(), 0);
+  await f.raw.doc('feedIndexControl/current').update({ revision: 2 });
+  await assert.rejects(queueGeographyPage(f.raw, plan, catalogue, f.runtime, { ordinal: 0 }), /parent-changed/);
+  await f.raw.doc('feedIndexControl/current').update({ revision: 1 });
+  await root.delete(); await root.set({ title: 'Different source' });
+  await assert.rejects(queueGeographyPage(f.raw, plan, catalogue, f.runtime, { ordinal: 0 }), /source-recreated/);
+});
+
+test('migration recovers over the 32-step boundary and a cold audit resumes without double-counting pages', { skip: !enabled }, async t => {
+  const f = await fixture(t);
+  for (let n = 0; n < 33; n++) await f.add();
+  const { plan, catalogue } = await transition(f), options = { ordinal: 0, clock: f.clock, monotonic: () => 0 };
+  const first = await queueGeographyPage(f.raw, plan, catalogue, f.runtime, { ...options, maxSteps: 1 });
+  assert.equal(first.attempted, 1); assert.equal(first.queued, false);
+  const next = await queueGeographyPage(f.raw, plan, catalogue, f.makeRuntime(), options);
+  assert.equal(next.attempted, 32); assert.equal(next.queued, true);
+  await queueGeographyPage(f.raw, plan, catalogue, f.runtime, options);
+  assert.equal((await f.raw.doc(`geographyBackfills/${plan.digest}`).get()).get('queuedPages'), 1);
+  await changeGeographyMode(f.raw, plan, catalogue, { from: 'paused', revision: 1, to: 'active' });
+  assert.equal((await f.runtime.run({ workClock: () => 0 })).steps, 32);
+  assert.equal((await f.makeRuntime().run({ workClock: () => 0 })).steps, 1); assert.equal(f.calls(), 1);
+  assert.equal((await auditGeographyPage(f.raw, plan, catalogue, { ...options, maxSteps: 1 })).state, 'processing');
+  assert.equal((await auditGeographyPage(f.raw, plan, catalogue, options)).state, 'processing');
+  assert.equal((await auditGeographyPage(f.raw, plan, catalogue, options)).state, 'complete');
+  assert.equal((await finishGeographyTransition(f.raw, plan, catalogue)).state, 'complete');
+});
+
+test('migration enqueue pins the exact control source and revision inside its transaction', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.add(); const { plan, catalogue } = await transition(f);
+  const changed = { enabled: true, async enqueue(snapshot, options) {
+    await f.raw.doc('geographyControl/current').update({ revision: 2 }); return f.runtime.enqueue(snapshot, options);
+  } };
+  await assert.rejects(queueGeographyPage(f.raw, plan, catalogue, changed, { ordinal: 0, clock: f.clock }), /enqueue-control-changed/);
+  assert.equal((await f.raw.collection('geographyJobs').get()).size, 0);
+  assert.equal((await queueGeographyPage(f.raw, plan, catalogue, f.runtime, { ordinal: 0, clock: f.clock })).queued, true);
+  await changeGeographyMode(f.raw, plan, catalogue, { from: 'paused', revision: 2, to: 'active' });
+  assert.equal((await f.makeRuntime().run()).providerCalls, 1);
 });
