@@ -1,6 +1,6 @@
 // Local preparation only. A future exact release must activate the provider
 // and compatibility together after the checked data/reader transition.
-export const geographyDevDeploymentPhase = 'active';
+export const geographyDevDeploymentPhase = 'compatibility';
 export function geographyDeploymentProfile(env = process.env, phase = geographyDevDeploymentPhase) {
   if (!['off', 'compatibility', 'active'].includes(phase)) throw Error('invalid-geography-deployment-phase');
   const override = env.SHOUTOUT_GEOGRAPHY_RELEASE_PHASE;

@@ -150,10 +150,23 @@ selektivní compatibility deploy/web a `verify-compatibility`, active deploy,
 Migrace navíc vyžaduje oba manifests a release web manifest. Pilot a vymezený
 úklid zůstávají poslední samostatně ověřenou částí schváleného rozsahu.
 
-Compatibility zdroj je `0a65134b84c1c2007a2c031b5e31c9eb95507a29` na větvi
-`feature/geography-dev-compatibility`. Navazující active commit mění pouze
-konstantu zdrojové fáze a dokumentaci. Oba vyžadují vlastní úplné CI; samotné
-uložení těchto zdrojů nemění živou geografii ani nevytváří secret.
+První compatibility zdroj `0a65134b84c1c2007a2c031b5e31c9eb95507a29` neprošel
+úplným CI46304070273: 192/194 v archivační sadě, dvě capture-only fixture
+neprokázaly legacy podklad. Příslušný aplikační kód ani testy se proti úspěšnému
+41acbdc nezměnily; stejné testy místně i v active CI prošly. Přesný mechanismus
+časového selhání není potvrzený; dva místní diagnostické průchody po 100 serverových
+fencích jej nevyvolaly. Testovací příprava ale skutečně neověřovala požadované
+striktní serverové pořadí. Nově používá potvrzený serverový commit controlu jako
+fence, uloží jej před použitím fixture a výslovně ověří pořadí zdroj < fence ≤ control.
+Čtení, zdrojový guard ani retence aplikace se neoslabují a nemění.
+Všech 16 staging testů prošlo; následuje celá lokální archivační sada a opravené
+compatibility/active commity s vlastními úplnými CI. První active běh46304115748
+se po nahrazení zdroje zastavil, aby zbytečně nedobíhal. Žádný z prvních zdrojů
+není nasazený, secret ani živá data se neměnily.
+
+Přesné compatibility/active commity a jejich úplná CI se zaznamenají před
+nasazením. Navazující active commit mění proti novému compatibility pouze
+konstantu zdrojové fáze a dokumentaci; nové přípravy nenahrazují živé ověření.
 
 Jeden společný živý úsek bude používat pouze **shoutout-dev-46c81**:
 

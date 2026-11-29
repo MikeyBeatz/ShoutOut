@@ -26,8 +26,19 @@ async function fixture(t) {
     for (const r of [root, control, ...extra]) await raw.recursiveDelete(r);
     await raw.terminate();
   });
-  await root.create(body); await child.create({ authorId: owner, text: 'Legacy comment', createdAt: body.createdAt });
-  await control.create({ schemaVersion: 1, revision: 1, mode: 'active', captureFenceAt: FieldValue.serverTimestamp(), legacyRevision: 0 });
+  await root.create(body);
+  const childWrite = await child.create({ authorId: owner, text: 'Legacy comment', createdAt: body.createdAt });
+  // A legacy fixture needs a strictly later, proven server commit fence. Do
+  // not assume an independently evaluated serverTimestamp transform has the
+  // same precision/order as document commit metadata on every emulator host.
+  const controlWrite = await control.create({ schemaVersion: 1, revision: 1, mode: 'active', legacyRevision: 0 });
+  assert(childWrite.writeTime.seconds < controlWrite.writeTime.seconds || childWrite.writeTime.seconds === controlWrite.writeTime.seconds &&
+    childWrite.writeTime.nanoseconds < controlWrite.writeTime.nanoseconds, 'Legacy fixture requires strict server commit order.');
+  await control.update({ captureFenceAt: controlWrite.writeTime });
+  const proven = await control.get();
+  assert(proven.get('captureFenceAt').isEqual(controlWrite.writeTime));
+  assert(controlWrite.writeTime.seconds < proven.updateTime.seconds || controlWrite.writeTime.seconds === proven.updateTime.seconds &&
+    controlWrite.writeTime.nanoseconds <= proven.updateTime.nanoseconds, 'Legacy fence must precede its persisted control.');
   let now = new Date(Date.now() + 5000); const clock = () => now;
   const db = createContentLifecycleDatabase(raw, { enabled: true, readsEnabled: false, clock });
   const track = ref => { extra.push(ref); return ref; };

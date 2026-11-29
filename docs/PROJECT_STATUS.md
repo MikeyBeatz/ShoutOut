@@ -11,10 +11,11 @@ Vlastník potvrdil [registrační účet Geoapify](operations/SETUP_AND_OPERATIO
 Samostatný backendový klíč je předaný v ignorovaném místním souboru a je odlišný
 od klientského klíče. Hodnota není v dokumentaci/protokolu. Secret ještě nevznikl.
 Nový operátor má cílené kontroly a 23 emulátorových testů bez skipů; 186 tool testů
-i lint prošly. Compatibility zdroj **0a65134b84c1c2007a2c031b5e31c9eb95507a29**
-je odeslaný na větev feature/geography-dev-compatibility k úplnému CI. Navazující
-zdroj připravuje active fázi; jediná zdrojová změna proti compatibility je
-konstanta fáze. Nejde o živou aktivaci; obě přesná úplná CI musí uspět před DEV kroky.
+i lint prošly. První compatibility CI46304070273 zastavily dvě staré capture-only
+fixture (192/194); aplikační kód se v nich neměnil. Doplněné prokazatelné pořadí
+serverové fence prošlo 16 staging testy, nyní běží celá archivační sada. Původní
+active CI46304115748 bylo zastavené jako nahrazené; připravit oba nové přesné
+commity a úplná CI. Žádný z těchto zdrojů není nasazený, živý secret nevznikl.
 
 **Navazující příprava společné údržby a DEV přechodu je připravená místně.**
 [Přesný rozsah, měření a návrh aktivace](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results).
