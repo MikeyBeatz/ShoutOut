@@ -6,6 +6,16 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
+**Navazující příprava společné údržby a DEV přechodu je připravená místně.**
+[Přesný rozsah, měření a návrh aktivace](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results).
+Obnova fronty a úklid sdílí 10s rozpočet; geografická fáze se nepřidá po 35. sekundě
+dosavadní údržby. Limity 32 kroků/50 technických dokumentů a prostředky zůstávají.
+Připraveno 9 selektivních field změn bez TTL, seznam 25 existujících Functions +1
+nové a brána úplného CI/drain; read-only inventura nečte těla ani kontakty.
+Úplné CI tohoto navazujícího balíku ještě čeká. Vše off; žádný živý zápis,
+provider call, secret, nový Auth, nasazení nebo změna produkce/main/retence.
+Následující cc050ec dokládá předchozí jádro, nikoli úplné CI těchto nových změn.
+
 **Geografie MVP-13: schválená náhrada Googlu Geoapify je připravená místně.**
 [Implementace, kontroly a meze](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
 Provider s omezenou odpovědí/timeoutem, přesná cache, trvalé joby/limity/úklid,

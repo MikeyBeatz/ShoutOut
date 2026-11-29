@@ -6,6 +6,8 @@ import { getStorage } from 'firebase-admin/storage';
 import { runBusinessLogoMaintenance } from './business_logo_cleanup_adapter.js';
 import { businessLogoConfiguration } from './business_logo_runtime.js';
 import { businessLogoStorage } from './business_logo_storage.js';
+import { geographyConfiguration } from './geography_configuration.js';
+import { runPreparedGeographyMaintenance } from './geography_host_runtime.js';
 
 // Approved DEV pilot. Keep the existing Scheduler identity and resource limits.
 export const retentionScheduleOptions = Object.freeze({
@@ -16,14 +18,16 @@ export const retentionScheduleOptions = Object.freeze({
 
 export async function runScheduledRetention(db, {
   moderationQueueEnabled = moderationQueueConfiguration.enabled, logoEnabled = businessLogoConfiguration.enabled,
+  geographyEnabled = geographyConfiguration.enabled,
   clock = () => new Date(), monotonic = () => performance.now(),
   runRetention = (db, clock) => createRetentionRuntime(db, { enabled: true, clock }).run(),
   runModeration = (db, clock) => createModerationQueueHandlers(db, { enabled: true, clock }).maintenance(),
   runLogo = (db, options) => runBusinessLogoMaintenance(db,
     () => businessLogoStorage(getStorage().bucket(`${db.projectId}.firebasestorage.app`), db.projectId), options),
+  runGeography = runPreparedGeographyMaintenance,
 } = {}) {
-  if (typeof moderationQueueEnabled !== 'boolean' || typeof logoEnabled !== 'boolean' ||
-      [clock, monotonic, runRetention, runModeration, runLogo].some(f => typeof f !== 'function')) throw new Error('invalid-moderation-queue-cleanup-option');
+  if (typeof moderationQueueEnabled !== 'boolean' || typeof logoEnabled !== 'boolean' || typeof geographyEnabled !== 'boolean' ||
+      [clock, monotonic, runRetention, runModeration, runLogo, runGeography].some(f => typeof f !== 'function')) throw new Error('invalid-moderation-queue-cleanup-option');
   if (db?.projectId !== 'shoutout-dev-46c81' &&
       !(db?.projectId === 'shoutout-rules-test' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080')) {
     throw new Error('retention-schedule-dev-target-required');
@@ -41,15 +45,27 @@ export async function runScheduledRetention(db, {
       return { ...result, state: 'interrupted', moderationQueue: { state: 'failed', needsReview: error.code === 'failed-precondition' } };
     }
   }
-  if (!logoEnabled || result.state !== 'checked') return result;
-  const elapsed = monotonic() - started;
+  if (result.state !== 'checked') return result;
+  let elapsed = monotonic() - started;
   // Preserve at least 15 s of the existing 60 s Function deadline. The logo
   // runner retains its own 5 s between-step budget and durable checkpoint.
-  if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= 45000) return {
+  if (logoEnabled && (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= 45000)) return {
     ...result, logo: { status: 'deferred-budget', examined: 0, needsContinuation: true },
+    ...(geographyEnabled ? { geography: { status: 'deferred-budget', steps: 0, needsContinuation: true } } : {}),
   };
-  try { return { ...result, logo: await runLogo(db, { enabled: true, clock, monotonic }) }; }
-  catch (error) { return { ...result, state: 'interrupted', logo: { status: 'failed', needsReview: error.code === 'failed-precondition' } }; }
+  if (logoEnabled) {
+    try { result = { ...result, logo: await runLogo(db, { enabled: true, clock, monotonic }) }; }
+    catch (error) { return { ...result, state: 'interrupted', logo: { status: 'failed', needsReview: error.code === 'failed-precondition' } }; }
+  }
+  if (!geographyEnabled) return result;
+  elapsed = monotonic() - started;
+  // Admit the existing ten-second soft runner only before 35 s. It shares
+  // that allowance with cleanup; do not append two independent ten-second phases.
+  if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= 35000) return {
+    ...result, geography: { status: 'deferred-budget', steps: 0, needsContinuation: true },
+  };
+  try { return { ...result, geography: await runGeography(db, { enabled: true, clock, monotonic, workMillis: 10000 }) }; }
+  catch { return { ...result, state: 'interrupted', geography: { status: 'failed', needsReview: true } }; }
 }
 
 export function retentionLogSummary(result) {
@@ -69,5 +85,13 @@ export function retentionLogSummary(result) {
     status: result.logo.status, examined: result.logo.examined ?? 0, cleaned: result.logo.cleaned ?? 0,
     needsReview: result.logo.needsReview === true, needsContinuation: result.logo.needsContinuation === true,
   };
+  if (result.geography) {
+    const phase = result.geography, count = key => Number.isSafeInteger(phase[key]) && phase[key] >= 0 ? phase[key] : 0;
+    summary.geography = {
+      status: ['off', 'paused', 'checked', 'quota', 'disabled', 'deferred-budget', 'failed'].includes(phase.status) ? phase.status : 'unknown',
+      steps: count('steps'), providerCalls: count('providerCalls'), examined: count('examined'), deleted: count('deleted'), failed: count('failed'),
+      needsReview: phase.needsReview === true, needsContinuation: phase.needsContinuation === true,
+    };
+  }
   return summary;
 }

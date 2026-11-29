@@ -3,6 +3,7 @@
 **Aktuálně: vlastník schválil společný místní balík a náhradu Googlu Geoapify.**
 [Místní implementace a její meze](#local-implementation-results). Vydávací fáze
 zůstává off; tento dokument nedokládá živou aktivaci služby.
+Navazuje [společná údržba a přesný DEV návrh](GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results).
 
 ## Schválený rozsah a výsledek 29.11.2026
 
@@ -21,7 +22,11 @@ Základ kontroly: čistý `7dd98b5b90146266c1c0d3cf261523ac02d920ca`, větev
 `feature/geography-mvp-readiness`. Jde o návaznost na přijatý F-03, nikoli
 sloučení do main. Zdrojové moduly aplikace a Functions se při auditu neměnily.
 
-## Potvrzený stav
+## Potvrzený stav při vstupním auditu 7dd98b5
+
+Následující tabulka a diagnóza jsou historický vstup tohoto místního úseku,
+nikoli popis dnešního zdroje po nahrazení poskytovatele. Současné chování
+popisují výsledky místní implementace a navazující přípravy výše.
 
 | Oblast | Důkaz a důsledek |
 |---|---|
@@ -312,8 +317,10 @@ Před prvním novým geotělem bude potřeba společně aktualizovat všechny do
 feedové čtenáře a writery i moderační/účtové writery, nikoli pouze nový trigger.
 Starý publisher by jinak počítal bodyVersion bez nové veřejné atribuce.
 Konkrétní seznam selektorů a důkaz doběhnutí patří do živého plánu.
-Obnovení/úklid jobů se při přípravě **nezapojilo do existujícího minutového workeru**;
-jeho společný časový rozpočet musí být doložen před aktivací, bez nového jobu.
+V prvním místním balíku se obnova jobů nezapojovala do plánovače. Navazující
+[místní příprava](GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results) už připravuje
+sdílený časový rozpočet a vypnuté zapojení do stávajícího minutového workeru;
+živá aktivace zůstává samostatně schvalovaná, bez nového jobu.
 
 ### Atribuce a připravené dotazy
 

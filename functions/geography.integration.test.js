@@ -14,6 +14,8 @@ import { operationTestKey } from './test_helpers.js';
 import { currentLegalPolicy } from './legal_policy.js';
 import { createGeographyBackfill } from '../tools/geography_backfill.mjs';
 import { encodeGeohash } from './geohash.js';
+import { runScheduledRetention } from './receipt_cleanup_handler.js';
+import { collectGeographyInventory } from '../tools/geography_dev_inventory.mjs';
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const sha = v => createHash('sha256').update(v).digest('hex');
 const auth = { async getUser() { throw Object.assign(Error('absent'), { code: 'auth/user-not-found' }); } };
@@ -239,4 +241,93 @@ test('distributed day/minute provider limits reserve atomically and defer rather
   assert.equal((await runtime.step(qc.jobId)).status, 'quota');
   const usage = await f.raw.collection('geographyUsage').get(); assert.equal(usage.docs[0].get('count'), 2);
   assert.equal((await f.raw.doc('geographyJobs/' + qc.jobId).get()).get('nextAttemptAt').toDate().getUTCHours(), 0);
+});
+
+test('minute maintenance shares one deadline across recovery and cleanup; a cold restart resumes without duplicate provider calls', { skip: !enabled }, async t => {
+  const f = await fixture(t), root = await f.add(), second = await f.add(); let elapsed = 0;
+  await f.runtime.enqueue(await root.get());
+  await f.runtime.enqueue(await second.get());
+  await f.raw.doc('geographyCache/expired').set({ expiresAt: Timestamp.fromMillis(f.clock().getTime() - 1) });
+  let attempts = 0;
+  const run = () => runScheduledRetention(f.raw, { geographyEnabled: true, logoEnabled: false, moderationQueueEnabled: false,
+    monotonic: () => elapsed, runRetention: async () => ({ state: 'checked' }),
+    runGeography: (_, options) => f.makeRuntime(async point => { attempts++; elapsed = 10000;
+      return normalizeGeoapifyGeography({ results: [{ country_code: 'cz' }] }, point); }).maintenance({ workMillis: options.workMillis, workClock: options.monotonic }) });
+  const first = await run(); assert.equal(first.geography.steps, 1); assert.equal(first.geography.providerCalls, 1);
+  assert.equal(first.geography.examined, 1); assert.equal(first.geography.needsContinuation, true);
+  assert(!(await f.raw.doc('geographyCache/expired').get()).exists);
+  elapsed = 0; const resumed = await run(); assert.equal(resumed.geography.steps, 1); assert.equal(resumed.geography.deleted, 0);
+  assert.equal(attempts, 1); assert.equal(resumed.geography.providerCalls, 0);
+});
+
+test('runner caps 32 jobs, continues past a malformed job without deleting it, and does not rescan terminal jobs', { skip: !enabled }, async t => {
+  const f = await fixture(t), root = await f.add(), q = await f.runtime.enqueue(await root.get());
+  const template = (await f.raw.doc('geographyJobs/' + q.jobId).get()).data(); await f.raw.doc('geographyJobs/' + q.jobId).delete();
+  const batch = f.raw.batch();
+  for (let n = 0; n < 33; n++) {
+    const j = { ...template, sourcePath: 'shouts/expired-' + n, expiresAt: Timestamp.fromMillis(f.clock().getTime() - 1) };
+    const key = sha(JSON.stringify([j.sourcePath, j.sourceCreateTime.seconds, j.sourceCreateTime.nanoseconds, j.cacheKey, j.sourceContentHash]));
+    batch.create(f.raw.doc('geographyJobs/' + key), j);
+  }
+  await batch.commit();
+  const first = await f.runtime.run(); assert.equal(first.steps, 32); assert.equal(first.providerCalls, 0); assert(first.needsContinuation);
+  assert.equal((await f.raw.collection('geographyJobs').get()).size, 1);
+  const bad = f.raw.doc('geographyJobs/' + '0'.repeat(64)); await bad.set({ nextAttemptAt: Timestamp.fromMillis(0) });
+  const recovered = await f.makeRuntime().run(); assert.equal(recovered.steps, 2); assert.equal(recovered.failed, 1); assert(recovered.needsReview);
+  assert((await bad.get()).exists); await bad.delete();
+  const next = await f.runtime.enqueue(await root.get()); await root.delete();
+  assert.equal((await f.runtime.run()).steps, 1);
+  assert.equal((await f.raw.doc('geographyJobs/' + next.jobId).get()).get('nextAttemptAt'), undefined);
+  assert.equal((await f.makeRuntime().run()).steps, 0);
+});
+
+test('cleanup keeps its 50-document ceiling and zero/backwards time never starts work', { skip: !enabled }, async t => {
+  const f = await fixture(t), batch = f.raw.batch();
+  for (let n = 0; n < 55; n++) batch.create(f.raw.doc('geographyCache/old-' + n), { expiresAt: Timestamp.fromMillis(0) });
+  await batch.commit();
+  const none = await f.runtime.maintenance({ workMillis: 0 }); assert.equal(none.status, 'deferred-budget');
+  assert.equal(none.examined, 0); assert.equal((await f.raw.collection('geographyCache').get()).size, 55);
+  let tick = 0; const partial = await f.runtime.cleanup({ workMillis: 5, workClock: () => tick++ });
+  assert(partial.examined > 0 && partial.examined < 50); assert(partial.needsContinuation);
+  const bounded = await f.makeRuntime().cleanup(); assert.equal(bounded.examined, 50); assert(bounded.needsContinuation);
+  assert.equal((await f.makeRuntime().cleanup()).deleted, 55 - partial.deleted - 50);
+  let clock = 2; await assert.rejects(f.runtime.maintenance({ workClock: () => clock-- }), /geography-runner-clock/);
+});
+
+test('idle/paused maintenance has bounded reads and no writes; failed publication still counts the attempted provider call', { skip: !enabled }, async t => {
+  const f = await fixture(t), reads = { documents: 0, queries: 0 };
+  const wrap = value => new Proxy(value, { get(target, key) {
+    if (key === 'get') return async (...args) => { if (typeof target.path === 'string' && target.path.includes('/')) reads.documents++; else reads.queries++;
+      return target.get(...args); };
+    if (['doc', 'collection', 'where', 'orderBy', 'limit'].includes(key)) return (...args) => wrap(target[key](...args));
+    return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
+  } });
+  const runtime = createGeographyRuntime(wrap(f.feed.database), { enabled: true, resolve: async () => assert.fail('idle provider'), clock: f.clock });
+  f.reset(); const idle = await runtime.maintenance(); assert.equal(idle.steps, 0); assert.equal(idle.providerCalls, 0);
+  assert.deepEqual(reads, { documents: 1, queries: 4 }); assert.equal(f.meter.writes, 0);
+  await f.raw.doc('geographyControl/current').update({ mode: 'paused' }); reads.documents = reads.queries = 0;
+  assert.equal((await runtime.maintenance()).status, 'paused'); assert.deepEqual(reads, { documents: 1, queries: 0 });
+  await f.raw.doc('geographyControl/current').update({ mode: 'active' }); const root = await f.add(); await f.runtime.enqueue(await root.get());
+  const changed = f.makeRuntime(async point => { await root.update({ contentHash: 'f'.repeat(64) });
+    return normalizeGeoapifyGeography({ results: [{ country_code: 'cz' }] }, point); });
+  const result = await changed.run(); assert.equal(result.providerCalls, 1); assert.equal(result.failed, 1); assert(result.needsReview);
+  assert.equal((await root.get()).get('geography'), undefined);
+  mkdirSync(new URL('../build/', import.meta.url), { recursive: true });
+  writeFileSync(new URL('../build/geography-maintenance-measurements.json', import.meta.url), JSON.stringify({ idle: { reads: 5, writes: 0 }, paused: { reads: 1, writes: 0 },
+    scope: 'SDK document reads plus minimum one read per empty query; excludes index-entry billing, parent maintenance and cold instance startup' }, null, 2));
+});
+
+test('read-only DEV inventory excludes text, contacts, raw coordinates and malformed field payloads', { skip: !enabled }, async t => {
+  const f = await fixture(t), root = await f.add(), before = await root.get(); f.reset();
+  const plan = await collectGeographyInventory(f.raw, { sourceCommit: 'a'.repeat(40), clock: f.clock });
+  assert.equal(plan.counts.needsGeography, 1); assert.equal(plan.counts.needsReview, 0);
+  assert.equal(plan.cloudWrites, 0); assert.equal(plan.providerCalls, 0); assert.equal(f.meter.writes, 0);
+  assert((await root.get()).updateTime.isEqual(before.updateTime));
+  const continued = await collectGeographyInventory(f.raw, { sourceCommit: 'a'.repeat(40), after: root.id, clock: f.clock });
+  assert.equal(continued.complete, true); assert.equal(continued.counts.scanned, 0); assert.equal(continued.after, root.id);
+  const serialized = JSON.stringify(plan);
+  for (const secret of ['Original body', 'Synthetic geography', f.author, 'latitude', 'longitude']) assert(!serialized.includes(secret));
+  await root.update({ contentHash: 'not-a-hash-private-payload' });
+  const invalid = await collectGeographyInventory(f.raw, { sourceCommit: 'a'.repeat(40), clock: f.clock });
+  assert.equal(invalid.counts.needsReview, 1); assert(!JSON.stringify(invalid).includes('not-a-hash-private-payload'));
 });

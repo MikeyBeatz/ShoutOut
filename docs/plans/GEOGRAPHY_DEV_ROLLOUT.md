@@ -1,0 +1,132 @@
+# Geoapify – společná údržba a připravený DEV přechod
+
+Navazuje na [dokončené místní jádro](GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
+Vlastník po návrhu zapojit obnovu fronty do stávající údržby a připravit přesný
+DEV přechod uvedl „pokračuj“. To pokrývá tento místní balík a kontroly;
+nový živý klíč, provozní profil, migrační mutace a fixture tím nejsou aktivované.
+Vše zůstává výchozí **off**. Produkce, main, Rules a obecná retence se nemění.
+
+<a id="local-preparation-results"></a>
+## Místní dokončení přípravy
+
+- [Společná údržba](../../functions/receipt_cleanup_handler.js) zachovává pořadí
+  retence → moderační reaper → logo. Geografii připojuje až potom a jen při
+  úspěšném rodiči a uplynutí méně než 35 s. V dosavadní 60s Function se nemění
+  prostředky, identita ani minutový plánovač. Při pozdním běhu se geografie
+  odloží bez konstrukce runtime, provideru či čtení jeho secretu.
+- [Runtime](../../functions/geography_runtime.js) sdílí nejvýše 10 s mezi
+  technickým úklidem a frontou. Úklid má nejvýše polovinu tohoto času a 50
+  prohlédnutých záznamů, aby trvalá fronta nezablokovala úklid; zbývající čas
+  využije nejvýše 32 kroků fronty. Čas je měkká mez mezi RPC/kroky, nikoli
+  záruka dokončení pomalého Firestore RPC před konkrétním časem. Nedokončený
+  zdroj nebo checkpoint se znovu ověří při dalším běhu.
+- Terminální nedostupné joby ztrácejí nextAttemptAt, takže neblokují další
+  stránku fronty. Chybný job se automaticky nemaže: runner zaznamená agregované
+  needsReview/failed a pokračuje dalšími položkami v téže omezené dávce.
+  Pokus o provider se započítá i při následném odmítnutí finálního zápisu.
+- [Společná factory](../../functions/geography_host_runtime.js) poskytuje stejný
+  publisher/cache/limity pro trigger i údržbu. V off/compatibility fázi
+  nemontuje Geoapify secret. V active jej potřebují jen nový trigger a existující
+  cleanupOperationReceipts; ostatní Functions jej nepoužívají.
+- [Čtecí inventura](../../tools/geography_dev_inventory.mjs) stránkuje nejvýše
+  50 metadat na dotaz a nejvýše 1 000 zdrojů na průchod; při větším souboru
+  vrátí complete=false a pokračovací pozici pro další část. Nejde o limit
+  aplikace ani prohlášení neúplné inventury za dokončenou.
+  Nečte text, titul, kontakt ani autora; výstup neobsahuje původní souřadnice.
+  Obsahuje cestu/SDK verze, ověřené hashové identifikátory, původní termín,
+  klasifikaci a digest. Neznámá identita není odhadnutá. To není globální
+  transakční snapshot ani povolení změn; runtime znovu ověří autora, účet,
+  původní inkarnaci, termín a dostupnost. Příkaz nemá mutační režim.
+- [Indexový plán](../../tools/geography_index_plan.mjs) z přesných snapshotů
+  připravuje devět případných field změn: čtyři explicitní COLLECTION ASCENDING
+  indexy (cache.expiresAt, jobs.nextAttemptAt, jobs.expiresAt, usage.expiresAt)
+  a pět wildcard výjimek pro soukromé geographyControl/Cache/Jobs/Usage/Backfills.
+  Query indexy musí být READY před vypnutím zbylé indexace. Žádný nový composite.
+  PATCH používá jen updateMask=indexConfig, TTL se nemění. Cizí explicitní
+  výjimka či neúplný snapshot přechod zastaví; žádný index se nyní nenasadil.
+- [Vydávací kontrakt](../../tools/geography_dev_release.mjs) vyžaduje čistý
+  přesný schválený commit a úspěšné úplné CI včetně geografické sady. Odmítne
+  dokumentační CI, produkci a eskalaci off/compatibility → active pouhou
+  změnou prostředí. Připravený kompatibilní návrat zachová nové čtení.
+  Kontrola seznamu pokrývá všechny současné spravované writery/čtenáře.
+  [Důkaz doběhnutí](../../tools/feed_revision_drain.mjs) vyžaduje pro všech
+  25 existujících selektorů 100% provozu nové revize a RETIRED starých revizí.
+  Pouhé čekání nebo chybějící metriky není důkaz.
+
+### Měření a ověření
+
+Cílených **28 unit/nástrojových a 19 emulátorových testů** ověřuje tento balík.
+Jednotlivé běhy jsou uložené v
+`build/geography-preparation-unit.log` a `build/geography-preparation-emulator.log`.
+Závěrečné úplné CI tohoto balíku se doplní po dokončení. Ověření zahrnuje restart,
+společnou časovou mez, 32 jobů, 50 technických záznamů, vadný job, kontrolu
+vypnutého/pauznutého režimu, zachování starých fází a metadatovou inventuru.
+
+Místní měření geografické fáze bez práce: **5 reads /0 writes** (control a
+čtyři prázdné query). Paused režim: **1 read /0 writes**; výchozí off přidává
+0 DB/provider operací. Při každém minutovém běhu je to v klidu až **7 200 reads
+za den navíc** ke stávající úloze, ne 7 200 nových Function volání. Není to
+cloudové účtování: není zahrnut index-entry billing, existující rodičovská
+údržba ani start instance. Důkaz je `build/geography-maintenance-measurements.json`.
+Konečné cloudové náklady či kapacita 5 000 aktivních lidí tím nejsou doložené.
+
+<a id="dev-transition-proposal"></a>
+## Konkrétní navazující DEV úsek ke schválení
+
+Jeden společný živý úsek bude používat pouze **shoutout-dev-46c81**:
+
+1. Po přesném úplném CI připravit živý operátor nad ověřeným jádrem: plán,
+   digest, předpodmínky zdrojů/controlů, pokračování a audit; tento operátor
+   ještě nemá živé mutační CLI. Jeho implementaci a testy zahrnout do stejného
+   schváleného úseku před první živou mutací, nikoli jej vynechat nebo obejít
+   emulátorovou ochranu současného backfillu. Čtecí inventuru obnovit těsně
+   před změnou a žádný neprokazatelný původ neodhadovat.
+2. Zřídit **GEOAPIFY_SERVER_KEY** ze skutečného backendového klíče vlastníka;
+   nepřevzít potichu veřejný klíč autocomplete. Klíč nebude v Gitu, klientu,
+   Firestore ani protokolu. Přístup omezit na provozní identity dvou uvedených
+   Functions, bez nových aplikačních rolí a servisních účtů. Skutečný Geoapify
+   projekt/tarif/omezení je nutné ověřit; placený tarif není vybraný ani schválený.
+3. Pro první DEV aktivaci navrhnout dosavadní připravené hodnoty: provider
+   100 rezervací/UTC den, 10/UTC minutu, nejvýše 9 500/měsíc; cache 24 h,
+   retry/prázdný výsledek 60 s, lease 120 s. Rezervace se sdílí mezi triggerem
+   a údržbou; cache hit provider limit nezvyšuje. Jsou to serverové meze
+   tohoto DEV profilu, ne záruka tarifu ani souhrnný strop jiných klíčů
+   Geoapify účtu. Produkční profil z toho neodvozovat. Neresetovat kvóty.
+4. Podle čerstvého digestu selektivně připravit devět indexových změn bez TTL.
+   Založit validní geographyControl/current v paused režimu; žádný obsah
+   není povolený změnit pouhým založením controlu.
+5. Compatibility commit musí mít vlastní úplné CI. Selektivně aktualizovat
+   **23 obsahových Functions +2 účtové**, podle exportovaných seznamů v
+   geography_dev_release.mjs, a web s atribucí. Ověřit skutečné balíčky,
+   prostředky a doběhnutí všech původních revizí před prvním geozápisem.
+6. Active commit musí mít vlastní úplné CI. Nasadit nový **enrichShoutGeography**
+   (europe-west3, min0/max1, concurrency1, 256 MiB/15 s, retry false) a aktivní
+   cleanupOperationReceipts se stejnými dosavadními prostředky (60 s) a původním
+   minutovým plánovačem. Teprve po kontrole klíče/indexů/controlu zapnout control
+   a skutečné reverse API. Ostatní již kompatibilní Functions není třeba
+   kvůli samotnému provider přepínači znovu aktualizovat. Celkem přibude právě
+   1 Function; očekávaný výchozí počet je nutné znovu ověřit, ne předpokládat.
+7. Obnovitelně doplnit jen doložené stále aktivní zdroje z čerstvého plánu,
+   nejvýše 50 zdrojů na stránku a 450 pokusů zápisu v jedné zdrojové transakci.
+   Nejedná se o povolení měnit historická hlášení/regionální oprávnění,
+   původní pending žádost nebo prošlé archivní originály. Souběžné publikace
+   již musí zachycovat aktivní trigger. Zkontrolovat úplnost/pokračování.
+8. Pilot až při dostupném klientu: nejvýše 2 nové 24h syntetické Shouty pod
+   Bright_Otter_182/TestBusiness, 1 veřejný komentář a 1 hlášení; žádný nový
+   Auth účet. Ověřit skutečný provider výsledek a country/subdivision fallback,
+   dvě publikace ve stejném bodě/cache, hlášení před a po obohacení, feed,
+   archiv/moderaci, restart/pauzu/návrat a agregované provozní měření. Jeden
+   společný ruční blok na konci; vymezený obsah odstranit přes společný writer.
+   Potvrzení operací a jejich původní termíny ponechat, kvóty neresetovat.
+
+### Návrat a stop podmínky
+
+Control paused nejdřív zastaví nové geografické operace; in-flight zápis je
+ohraničený kontrolou revize. Návratový serverový profil active → compatibility
+vypne provider/novou údržbu, ale ponechá nové archivní vazby, čtení i writery.
+Nesmazat nová geotěla nebo originály jako „rollback“. Web vrátit pouze na
+ověřenou kompatibilní verzi; trvale zachovat již vydanou hru a zvuk.
+Neprokázaný drain, neúplný plán, odlišný projekt/commit, chybějící klíč,
+nezpůsobilý zdroj nebo problém indexu znamená zastavit příslušnou fázi.
+Čerstvý skutečný stav, manifest/digest, aktivaci a živé výsledky zaznamenat
+před uzavřením MVP-13; tento přípravný dokument milník nezavírá.

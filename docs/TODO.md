@@ -49,7 +49,12 @@ filtr CZ/DE a pauza/návrat otevřené karty; control active 4. Testovací
 obsah odstraněný, původní obsah/žádosti a 8 sedmidenních potvrzení zachované.
 Celá společná regrese moderace zůstává otevřená; pevné váhy se nemění.
 
-**Aktuálně: geografie MVP-13 – společný místní balík připravený.**
+**Aktuálně: geografie MVP-13 – připravená společná údržba a DEV plán.**
+[Navazující příprava](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results): vypnuté zapojení
+do stávající údržby, společný časový rozpočet, 9 field změn bez TTL, přesných
+25 existujících selektorů +1 nový a metadatová inventura. Čeká úplné CI nového
+balíku; původní jádro má doložené CI níže. Žádné nové živé zápisy/klíče/účty,
+změny prostředků, retence, Rules, Scheduleru nebo produkce/main.
 [Výsledek a brány](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results): Geoapify,
 přesná cache/fronta/limity, opravený archivní a moderační průchod, obnovitelný
 emulátorový backfill, atribuce a kompatibilní rollback. 21 unit/tool +14 cílených
@@ -57,7 +62,7 @@ emulátorových +8 Flutter testů, doplňkové překrývající se regrese 63/58
 Zdroj **cc050ecb9ba96e81ef31ead495b5606508892c77** má
 [úspěšné úplné CI46283302929](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46283302929).
 Fáze off; bez klíče/API volání/živých dat či nasazení. Další krok: konkrétní
-DEV plán včetně zapojení obnovy fronty do stávající údržby, ruční test na konec.
+schválení připraveného DEV přechodu a skutečného provider klíče/profilu; ruční test na konec.
 Živá geografie/backfill/akceptace zůstávají otevřené; žádné nové dělení stupnic.
 
 1. **F-03 Business logo má uzavřený DEV pilot i úklid.**

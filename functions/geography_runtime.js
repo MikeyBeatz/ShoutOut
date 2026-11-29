@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 // Inactive, durable geography queue. All provider I/O is outside transactions.
 import { randomUUID, createHash } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { Timestamp, FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { assertFeedRuntimeTarget } from './feed_index_paths.js';
 import { geographyConfiguration, geographyCompatibilityEnabled } from './geography_configuration.js';
@@ -41,7 +42,7 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
   dailyLimit = Math.min(100, quotaLimit), minuteLimit = Math.min(10, dailyLimit) } = {}) {
   if (typeof enabled !== 'boolean') fail('enabled');
   const off = async () => ({ status: 'off', providerCalls: 0 });
-  if (!enabled) return Object.freeze({ enabled: false, enqueue: off, step: off, run: off, cleanup: off });
+  if (!enabled) return Object.freeze({ enabled: false, enqueue: off, step: off, run: off, cleanup: off, maintenance: off });
   assertFeedRuntimeTarget(db);
   if (!geographyCompatibilityEnabled(db) || typeof resolve !== 'function' || typeof clock !== 'function' ||
       ![cacheMillis, retryMillis, leaseMillis].every(n => Number.isSafeInteger(n) && n > 0) ||
@@ -80,7 +81,7 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
     return { status: existing.get('status') ?? 'pending', jobId, providerCalls: 0 };
     });
   };
-  const step = async jobId => {
+  const stepWork = async (jobId, onProviderAttempt = () => {}) => {
     if (!id(jobId)) fail('job-id');
     const jobRef = db.doc(`geographyJobs/${jobId}`), owner = randomUUID();
     const reservation = await db.runTransaction(async tx => {
@@ -97,7 +98,7 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
       if (j.nextAttemptAt.toMillis() > now.toMillis()) return { status: 'waiting' };
       const source = await tx.get(db.doc(j.sourcePath));
       if (!source.exists || !source.createTime.isEqual(j.sourceCreateTime) || source.get('contentHash') !== j.sourceContentHash || geographyCacheKey(source.get('location')) !== j.cacheKey ||
-          !await sourceAvailable(tx, source, now)) { tx.update(jobRef, { status: 'unavailable' }); return { status: 'unavailable' }; }
+          !await sourceAvailable(tx, source, now)) { tx.update(jobRef, { status: 'unavailable', nextAttemptAt: FieldValue.delete() }); return { status: 'unavailable' }; }
       const cacheRef = db.doc(`geographyCache/${j.cacheKey}`), cached = await tx.get(cacheRef), data = cached.data();
       if (data?.status === 'ready' && data.expiresAt instanceof Timestamp && data.expiresAt.toMillis() > now.toMillis()) {
         return { status: 'cached', result: validateResult(data.result, j.location), job: j, source, revision: c.revision, cacheRef };
@@ -121,6 +122,7 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
     let result = reservation.result, providerCalls = 0;
     if (reservation.status === 'reserved') {
       providerCalls = 1;
+      onProviderAttempt();
       try { result = validateResult(await resolve(reservation.job.location), reservation.job.location); }
       catch {
         await db.runTransaction(async tx => {
@@ -164,25 +166,43 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
     });
     return { status: applied ? 'complete' : 'unavailable', providerCalls, cacheHit: reservation.status === 'cached' };
   };
-  const run = async ({ maxSteps = 32, workMillis = 10000, workClock = () => Date.now() } = {}) => {
-    if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 32 || !Number.isFinite(workMillis) || workMillis < 0 || workMillis > 10000) fail('runner-budget');
-    const started = workClock(), summary = { status: 'checked', steps: 0, providerCalls: 0 };
-    const c = controlValue(await control.get()); if (c.mode !== 'active') return { ...summary, status: c.mode };
+  const step = jobId => stepWork(jobId);
+  const budget = (workMillis, workClock) => {
+    if (!Number.isFinite(workMillis) || workMillis < 0 || workMillis > 10000 || typeof workClock !== 'function') fail('runner-budget');
+    const started = workClock(); let previous = started;
+    if (!Number.isFinite(started)) fail('runner-clock');
+    return () => { const now = workClock();
+      if (!Number.isFinite(now) || now < previous) fail('runner-clock');
+      previous = now; return Math.max(0, workMillis - (now - started)); };
+  };
+  const runWork = async ({ maxSteps = 32, workMillis = 10000, workClock = () => performance.now() } = {}, admitted = false) => {
+    if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 32) fail('runner-budget');
+    const remaining = budget(workMillis, workClock), summary = { status: 'checked', steps: 0, providerCalls: 0, failed: 0, needsReview: false, needsContinuation: false };
+    if (!remaining()) return { ...summary, status: 'deferred-budget', needsContinuation: true };
+    if (!admitted) { const c = controlValue(await control.get()); if (c.mode !== 'active') return { ...summary, status: c.mode }; }
+    if (!remaining()) return { ...summary, status: 'deferred-budget', needsContinuation: true };
     const page = await db.collection('geographyJobs').where('nextAttemptAt', '<=', stamp(clock())).orderBy('nextAttemptAt').orderBy(FieldPath.documentId()).limit(maxSteps).get();
-    for (const doc of page.docs) { if (workClock() - started >= workMillis) break;
-      const result = await step(doc.id); summary.steps++; summary.providerCalls += result.providerCalls;
+    summary.needsContinuation = page.size === maxSteps;
+    for (const doc of page.docs) { if (!remaining()) { summary.needsContinuation = true; break; }
+      summary.steps++;
+      let result;
+      try { result = await stepWork(doc.id, () => summary.providerCalls++); } catch { summary.failed++; summary.needsReview = true; summary.needsContinuation = true; continue; }
       if (['paused', 'off'].includes(result.status)) { summary.status = result.status; break; }
-      if (result.status === 'quota') summary.status = 'quota'; }
+      if (result.status === 'quota') summary.status = 'quota';
+      if (!['complete', 'unavailable', 'expired', 'missing'].includes(result.status)) summary.needsContinuation = true; }
     return summary;
   };
-  const cleanup = async ({ limit = 50 } = {}) => {
+  const cleanupWork = async ({ limit = 50, workMillis = 10000, workClock = () => performance.now() } = {}, admitted = false) => {
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) fail('cleanup-budget');
-    const c = controlValue(await control.get()); if (c.mode !== 'active') return { status: c.mode, examined: 0, deleted: 0 };
+    const remaining = budget(workMillis, workClock);
+    if (!remaining()) return { status: 'deferred-budget', examined: 0, deleted: 0, needsContinuation: true };
+    if (!admitted) { const c = controlValue(await control.get()); if (c.mode !== 'active') return { status: c.mode, examined: 0, deleted: 0 }; }
     let examined = 0, deleted = 0;
     for (const collection of ['geographyCache', 'geographyJobs', 'geographyUsage']) {
-      if (examined === limit) break;
+      if (examined === limit || !remaining()) return { status: 'checked', examined, deleted, needsContinuation: true };
       const page = await db.collection(collection).where('expiresAt', '<=', stamp(clock())).orderBy('expiresAt').limit(limit - examined).get();
-      for (const row of page.docs) { examined++;
+      for (const row of page.docs) { if (!remaining()) return { status: 'checked', examined, deleted, needsContinuation: true };
+        examined++;
         deleted += Number(await db.runTransaction(async tx => {
           const now = stamp(clock()), mode = controlValue(await tx.get(control)), current = await tx.get(row.ref);
           if (mode.mode !== 'active' || !current.exists || !(current.get('expiresAt') instanceof Timestamp) || current.get('expiresAt').toMillis() > now.toMillis() ||
@@ -190,7 +210,19 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
           tx.delete(row.ref); return true;
         })); }
     }
-    return { status: 'checked', examined, deleted };
+    return { status: 'checked', examined, deleted, needsContinuation: examined === limit };
   };
-  return Object.freeze({ enabled: true, enqueue, step, run, cleanup });
+  const maintenance = async ({ workMillis = 10000, workClock = () => performance.now() } = {}) => {
+    const remaining = budget(workMillis, workClock);
+    if (!remaining()) return { status: 'deferred-budget', steps: 0, providerCalls: 0, examined: 0, deleted: 0, needsContinuation: true };
+    const c = controlValue(await control.get());
+    if (c.mode !== 'active') return { status: c.mode, steps: 0, providerCalls: 0, examined: 0, deleted: 0 };
+    // Reserve ordinary progress for both kinds of work. A continuously busy
+    // provider queue must not starve expired technical documents indefinitely.
+    const cleanup = await cleanupWork({ workMillis: Math.min(remaining(), workMillis / 2), workClock }, true);
+    const run = await runWork({ workMillis: remaining(), workClock }, true);
+    return { ...run, examined: cleanup.examined, deleted: cleanup.deleted,
+      needsContinuation: run.needsContinuation || cleanup.needsContinuation === true };
+  };
+  return Object.freeze({ enabled: true, enqueue, step, run: options => runWork(options), cleanup: options => cleanupWork(options), maintenance });
 }
