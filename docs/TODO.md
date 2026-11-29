@@ -66,8 +66,9 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    Sladění pěti operací schválené; po úklidu ponechat novou sovu. [Operátor](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-approved)
    81e746f má 18 nástrojových/26 emulátorových testů a úplné CI46199090891 success.
    [Čtecí accept hotový](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-accepted): 5 přesných potvrzení/1 A/sova/0 cloudových zápisů.
-   Čeká jediný klientský upload původního B, obnova/druhá karta, pak CAS/pauza/návrat
-   a sedmé finální odebrání. Pokračovat novým reconciled state, původní neměnit.
+   [B potvrzené](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-b-confirmed-paused) po obnově/druhé kartě, server second6/1 B.
+   CAS HTTP412 beze změny generace; control paused3, čeká čtecí klientská kontrola,
+   pak active4 a sedmé finální odebrání se sovou. Původní state neměnit.
    Historie, všechna potvrzení a kvóty zůstávají beze změny.
    Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
    F-05 je produktově upřesněné: firma si volí

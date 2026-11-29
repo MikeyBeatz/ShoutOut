@@ -13,13 +13,14 @@ Předchozí SDK/CORS oprava 454475a je zachovaná: přesný GET pro oba DEV orig
 původní token A zneplatněný; nyní žádná další CORS/Storage konfigurace nebo upload.
 35 ACTIVE Functions/dva minutové joby beze změny; updateBusinessLogo a
 cleanupOperationReceipts nadále **978bd726a1baba356c7df04406a77fee1e44ba78**,
-úplné CI **46175782152 success**. Rules, index i control active2 beze změny.
+úplné CI **46175782152 success**. Rules a index beze změny; control pilotu viz níže.
 Snapshot po nasazení zachoval původní A/jedno potvrzení. Následně vlastník UI
 přijal a provedl návraty: nyní 5 complete operací s původními 7 dny a jedno
 nové zelené A se stejným obsahem. Sladění schválené, po úklidu zachovat sovu;
 operátor81e746f /úplné CI46199090891 success, čtecí accept5/1 A/sova prošel.
-Čeká právě jedno původní B a klientská kontrola. Žádné nové nasazení ani
-cloudové zápisy agentem během acceptu, původní stav a lhůty zachované.
+B potvrzené uživatelem i serverem (6 potvrzení/1 B), CAS HTTP412/generace stejná.
+Control je nyní paused3; čeká čtecí kontrola klienta a návrat active4, pak finální
+odebrání se sovou. Žádné nové nasazení, původní stav/lhůty zachované.
 Firestore Rules **95af9e6a-63d6-4e07-ae76-43c940c4e0eb**, Storage
 **012b8e9c-e015-4a63-afac-fe092766a520**; přesné hashe ověřené.
 Zbývajících 33 Functions: 10 ze zdroje 9df1b1b, 21 ze 5435855 a

@@ -47,7 +47,9 @@ novou cestou/generací a změněným uloženým stylem. Obě reference souhlasí
 operací a ponechání nové sovy (owl). [Připravený navazující operátor](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-approved)
 prošel 18 nástrojovými a 26 emulátorovými testy. [CI a čtecí accept jsou hotové](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-accepted):
 81e746f /úplné CI46199090891 success, accept first/5 potvrzení/1 A, 0 cloudových zápisů.
-Nyní čeká právě jedno nahrání původního fialového B a potvrzení po obnově/druhé kartě.
+[Fialové B je potvrzené](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-b-confirmed-paused): 6 complete potvrzení/1 B,
+CAS odmítnut HTTP412 beze změny generace. Control nyní paused3; čeká čtecí
+kontrola klienta během pauzy, pak návrat active4 a finální odebrání B se sovou.
 Pokračuje nový reconciled-pilot-state v čistém operátorovém releasu; starý manifest
 zůstává historický. Potom původní CAS/pauza/návrat/úklid, celkem přesně 7
 potvrzení s původními lhůtami; žádný reset, jiný avatar ani nový seed. UI oprava hotová; nové fixture/Auth/produkce/main se nemění.

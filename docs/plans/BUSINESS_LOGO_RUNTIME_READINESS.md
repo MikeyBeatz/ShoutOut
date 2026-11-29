@@ -802,3 +802,24 @@ zatím nedělat; sova/barvy/směr zůstávají. B zatím neověřené, probe/pau
 návrat a závěrečné odebrání jsou otevřené. Po nich nástroj vyžaduje právě
 7 complete potvrzení s nezměněnou původní retenční lhůtou a nulové logo objekty.
 Business/MVP se tímto dílčím přijetím neuzavírají.
+
+
+<a id="pilot-b-confirmed-paused"></a>
+
+## B potvrzené a chráněné – čtecí pauza 29. listopadu
+
+Vlastník potvrdil fialové B po Ctrl+R i ve druhé kartě. Přesný operátor
+81e746f /úplné CI46199090891 následně ověřil **second /6 complete potvrzení /1 B**.
+Původních pět potvrzení, jejich výsledky a lhůty i uložená sova zůstaly stejné.
+Create-only pokus nad přesnými bajty B skončil očekávaným **HTTP412**; generace
+se nezměnila a úspěšných cloudových zápisů bylo **0**.
+
+Řízená transakce potom převedla pouze control **active2 → paused3**, s novou
+kontrolou obou profilových referencí a přesně šesti potvrzení. Čeká čtecí kontrola
+B v klientu během pauzy; uživatel nemá ukládat ani nahrávat další logo. Po ní
+návrat active4 a poslední klientské odebrání B se zachováním sovy. Žádné nové
+nasazení, Functions/Rules/CORS, PNG, Auth ani kvóty se neměnily.
+
+Důkazy v čistém operátorovém releasu: `build/reconciled-pilot-second.log`,
+`build/reconciled-pilot-probe.log`, `build/reconciled-pilot-pause.log` a
+`build/reconciled-pilot-state.json` (phase paused). Celý pilot není ještě hotový.
