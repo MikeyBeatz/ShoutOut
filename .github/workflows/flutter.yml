@@ -218,6 +218,12 @@ jobs:
         working-directory: tools
         run: npm run test:business-review
 
+      - name: Test inactive geography and archive compatibility
+        if: steps.scope.outputs.full != 'false'
+        timeout-minutes: 3
+        working-directory: tools
+        run: npm run test:geography
+
       - name: Test inactive Business logo processing and candidate Rules
         if: steps.scope.outputs.full != 'false'
         timeout-minutes: 4

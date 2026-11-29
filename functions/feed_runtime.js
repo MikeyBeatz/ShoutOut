@@ -1,3 +1,4 @@
+import { geographyConfiguration, geographyCompatibilityBinding } from './geography_configuration.js';
 // Shared runtime. Activation requires the checked installation and live writer cutover.
 import { createBlockIndexStore, blockCache } from './feed_block_index_store.js';
 import { createEarlyErasureQueueStore } from './feed_early_erasure_queue.js';
@@ -23,8 +24,9 @@ export const feedRuntimeBlockCache = blockCache();
 // Every attempted SDK mutation counts, including source/receipt/rate/journal
 // writes after plan.apply(). Exceeding the limit throws BEFORE commit. The
 // counter is fresh on every SDK transaction retry; no partial commit occurs.
-function budgetDatabase(db, cardStateEnabled) {
+function budgetDatabase(db, cardStateEnabled, geographyCompatibilityEnabled) {
   return new Proxy(db, { get(target, key) {
+    if (key === geographyCompatibilityBinding) return geographyCompatibilityEnabled;
     if (key === 'runTransaction') return (operation, ...options) => target.runTransaction(async real => {
       const budget = { writes: 0, exceeded: false, invalidMutation: null };
       const tx = new Proxy(real, { get(transaction, method) {
@@ -70,9 +72,10 @@ export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration
   enforceArchiveDisclosure = contentLifecycleConfiguration.enabled || contentLifecycleConfiguration.captureEnabled,
   disclosurePolicy = currentLegalPolicy(),
   identityRuntime = null,
+  geographyCompatibilityEnabled = geographyConfiguration.compatibilityEnabled,
   moderationQueueEnabled = moderationQueueConfiguration.enabled,
   contentMaintenanceEnabled = contentLifecycleMaintenanceConfiguration.enabled } = {}) {
-  if (typeof enabled !== 'boolean' || typeof contentIdentity !== 'boolean' || typeof compatibleGenerations !== 'boolean' || typeof cardStateEnabled !== 'boolean' ||
+  if (typeof geographyCompatibilityEnabled !== 'boolean' || typeof enabled !== 'boolean' || typeof contentIdentity !== 'boolean' || typeof compatibleGenerations !== 'boolean' || typeof cardStateEnabled !== 'boolean' ||
       typeof contentLifecycleEnabled !== 'boolean' || typeof contentCaptureEnabled !== 'boolean' ||
       typeof moderationQueueEnabled !== 'boolean' || moderationQueueEnabled && !enabled ||
       typeof inlineParentAdoption !== 'boolean' || inlineParentAdoption && !contentCaptureEnabled ||
@@ -87,8 +90,8 @@ export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration
   if (enforceArchiveDisclosure) assertCaptureDisclosure(disclosurePolicy, contentCaptureEnabled);
   assertFeedRuntimeTarget(db);
   if (typeof clock !== 'function' || typeof auth?.getUser !== 'function') throw new Error('invalid-feed-runtime-options');
-  const database = budgetDatabase(createContentLifecycleDatabase(createModerationQueueDatabase(db, { enabled: moderationQueueEnabled }), { enabled: contentCaptureEnabled, readsEnabled: contentLifecycleEnabled, inlineParentAdoption, identityRuntime, clock,
-    writeBudget: feedTransactionWriteBudget }), cardStateEnabled);
+  const database = budgetDatabase(createContentLifecycleDatabase(createModerationQueueDatabase(db, { enabled: moderationQueueEnabled, geographyCompatibilityEnabled }), { enabled: contentCaptureEnabled, readsEnabled: contentLifecycleEnabled, inlineParentAdoption, identityRuntime, clock,
+    writeBudget: feedTransactionWriteBudget }), cardStateEnabled, geographyCompatibilityEnabled);
   const binding = {
     base: database.doc('feedIndexMaintenance/erasureQueue'),
     indexFor: id => runtimeIndexBinding(database, id).base,

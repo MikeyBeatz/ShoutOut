@@ -1,10 +1,9 @@
 # Serverový a produkční plán webového MVP
 
-**MVP-13, 29.11.2026:** [hotový průzkum a navazující návrh](plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete)
-odhalil, že doplnění geografie po hlášení mění archivní klíč a blokuje jeho
-rozhodnutí i další hlášení. 8 unit/43 emulátorových regresí prošlo; tato
-nově reprodukovaná integrace přesto není opravená. Geo trigger/backfill
-se nesmějí zapnout před vyřešením verzí podkladů. Živý DEV se neměnil.
+**MVP-13, 29.11.2026:** [místní Geoapify balík](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results)
+opravuje archivní návaznost při změně geografie a připravuje cache, trvalé
+joby, limity a obnovitelný emulátorový backfill. Fáze off; závěrečné úplné CI
+čeká. Nejde o živé zapojení, nový klíč nebo hotovou akceptaci mvp-13.
 
 Aktuálně 28. listopadu: [DEV archivní pilot a úklid uzavřené](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results).
 [Souhrnná revize](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md) je dokončená;

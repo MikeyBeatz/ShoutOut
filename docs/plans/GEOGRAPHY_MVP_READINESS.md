@@ -1,5 +1,9 @@
 # MVP-13 – geografické obohacení: připravenost a přechod
 
+**Aktuálně: vlastník schválil společný místní balík a náhradu Googlu Geoapify.**
+[Místní implementace a její meze](#local-implementation-results). Vydávací fáze
+zůstává off; tento dokument nedokládá živou aktivaci služby.
+
 ## Schválený rozsah a výsledek 29.11.2026
 
 Vlastník schválil kontrolu existujícího kódu vůči feedu/archivu/moderaci,
@@ -119,7 +123,7 @@ Toto doporučení dosud nemění poskytovatele v kódu nebo konfiguraci.
 
 <a id="local-integration-proposal"></a>
 
-## Jeden navazující místní implementační balík – čeká schválení
+## Schválený společný místní implementační balík
 
 1. Oddělit provider/request runtime od transakčního dokončení a od ostatních
    callable exportů. Připravit Geoapify adaptér s podvrženými odpověďmi v testech,
@@ -150,9 +154,8 @@ Toto doporučení dosud nemění poskytovatele v kódu nebo konfiguraci.
 
 Pouze místně/emulátor a výchozí vypnuto; bez změny živých Rules, nasazení,
 API/účtů, klíčů, kvót, Scheduleru, nových Auth účtů nebo produkce/main.
-Nový návrh obsahuje podstatné rozšíření do identity moderačního důkazu a volbu
-poskytovatele; vyžaduje konkrétní souhlas podle AGENTS.md. Předchozí schválení
-průzkumu/nákladového plánu toto rozšíření samo neurčuje.
+Vlastník po vysvětlení potvrdil: „v tom případě souhlasím, nahraď google geo“.
+Souhlas je pro tento společný místní balík, nikoli živý klíč, migraci nebo rollout.
 
 ## Následný DEV postup po místní přípravě
 
@@ -196,3 +199,154 @@ geografických verzí/moderace, úsporný provider/cache/runtime a obnovitelný
 backfill. Před jeho implementací potvrdit rozšíření a volbu Geoapify.
 Živý rozsah, prostředky, kvóty, datová inventura a ruční pilot následují
 až z ověřeného výsledku; žádný číselný kapacitní příslib se tímto nedokládá.
+
+
+<a id="local-implementation-results"></a>
+
+## Místní implementace Geoapify – 29.11.2026
+
+Kód je připravený a cílené kontroly procházejí. Závěrečné úplné CI přesného
+commitu čeká; před jeho úspěchem se nejedná o vydatelný zdroj. Žádné provider
+volání ani živá mutace/deploy, nový Auth, klíč nebo tarif se neprovedly.
+
+### Provider a bezpečná příprava
+
+- [geography_provider.js](../../functions/geography_provider.js): jediný nový
+  provider je Geoapify reverse, přesné již uložené souřadnice, anglická
+  normalizace a stálá verze resolveru. Žádné hrubé geohashové odhady přes hranici.
+  Projekce neuchovává ulici/číslo domu/formátovanou adresu či raw payload.
+  Kódy mají přísný tvar; zkratka bez prefixu země se nepovýší na ISO region.
+  Nepokrýváme tím kontrolu úplného světového ISO katalogu.
+- Vlastní timeout 5 s, nejvýše 64 KiB skutečně přečtené odpovědi a zákaz
+  přesměrování. Chyby obsahují pouze typ; klíč, URL ani provider payload se
+  nepřepisují do logu či fronty. Prázdný výsledek je odlišený od vadné odpovědi.
+- [geography_host.js](../../functions/geography_host.js) deklaruje připravený
+  samostatný `enrichShoutGeography`, region/prostředky původního návrhu beze změny
+  (europe-west3, min0/max1, concurrency1, 256 MiB/15 s/retry false). Secret
+  `GEOAPIFY_SERVER_KEY` je jen deklarace, nikde nevznikl ani nebyl čten.
+- [index.js](../../functions/index.js) už neexportuje vedlejší obsahové callable;
+  [příprava artefaktu](../../tools/prepare_geography_functions.mjs) tvoří pouze
+  codebase geography. Artifact test dokládá uzavřený modulový graf bez content.js,
+  aktivního plánovače a Google API key. Kořenový obecný deploy se nepoužívá.
+- Starý `backfill:geography` končí před čtením credentials či API voláním.
+  Podkladový legacy indexový guard nebyl oslabený. Google klíč/API v cloudu
+  se nemaže ani nemění – nevytváříme dojem dokončeného provozního přechodu.
+
+### Cache, trvalé pokračování a nákladové meze
+
+[Runtime](../../functions/geography_runtime.js) má výchozí vypnuté zapojení.
+Při vypnutí vůbec nekonstruuje DB ani provider. Pro místní zapnutí vyžaduje
+archivní kompatibilitu a serverový control schema1, resolverVersion geoapify-v1,
+kladnou revizi a off/active/paused. Revize/mode se kontrolují i po provider I/O
+a před společným zdrojovým/archivním/indexovým commitem.
+
+Laboratorní profil, zatím nikoli nastavená cloudová kvóta či produkční kapacita:
+
+| Parametr | Hodnota a význam |
+|---|---|
+| Pozitivní cache | 24 hodin; klíč je digest verze + přesných uložených souřadnic + jazyka |
+| Prázdný výsledek /retry | 60 s; prázdný výsledek neoznačí Shout trvale za vyřešený |
+| Lease | 120 s, nový vlastník odmítne opožděný zápis starého workeru |
+| Provider rezervace | zachovaný strop 9 500/měsíc; přípravný DEV profil 100/UTC den a 10/UTC minutu, podle staršího nákladového návrhu; nastavitelné a před živou aktivací znovu potvrdit |
+| Runner | nejvýše 32 kroků /měkkých 10 s mezi kroky |
+| Úklid | dohromady nejvýše 50 prohlédnutých technických dokumentů na volání |
+
+Rezervace měsíce/dne/minuty sdílí jeden transakční záznam pro cache miss;
+cache hit limit nezvyšuje. Tyto meze chrání serverové použití, nikoli jinou
+spotřebu sdíleného Geoapify účtu. Vyčerpaná perioda posune pokus k její hranici
+a neblokuje práci, která má již připravenou cache. Platný publikovaný obsah
+nezávisí na tom, zda právě zbyl geografický kredit.
+
+Soukromé collections `geographyControl`, `geographyCache`, `geographyJobs`,
+`geographyUsage`, `geographyBackfills` nemají klientské oprávnění ani pro
+admin/owner; ověřené nad současnými Rules bez úprav. Cache neobsahuje autory,
+texty ani kontakty a uchovává potřebné atribuce. Job váže přesnou SDK inkarnaci,
+původní contentHash i souřadnice; zánik či změna těla, expirace, pending účet
+nebo smazaný autor nedovolí tichý zápis. Job končí nejpozději svým původním
+publicUntil/expiresAt; cache a usage mají samostatný omezený technický termín.
+Žádné TTL ani nový plánovač nebyly zapnuté.
+
+Po úspěšné cache publikaci může studený restart pokračovat bez dalšího provider
+volání. Při ztrátě odpovědi ještě před publikací cache nelze zaručit přesně jedno
+účtované HTTP volání; další pokus má novou rezervaci v pevném limitu. Zdroj a
+potvrzení jeho dokončení jsou nadále společná atomická transakce.
+
+### Archiv a moderace
+
+[geography_archive.js](../../functions/geography_archive.js) ověřuje zachované
+originály. Nový archivní záznam nese `geographyRootKey` a přesný
+`geographySourceCreateTime` pouze při serverovém transakčním potvrzení geografie.
+Tato pole nejsou součástí klientského Shoutu. Ověřuje se totožný obsah kromě
+geografie, autorství, poloha, časy a původní cesta/inkarnace. Vazba má životnost
+svého archivního záznamu a původního originálu; nemá novou vlastní retenční lhůtu.
+Neodvozuje se rovnost SDK createTime z pole serverTimestamp.
+
+Původní hlášení, jeho archivní klíč a geografická oprávnění se nemění. Case může
+po ověření originálu držet soukromý geographyIdentity; členové si zachovají
+původní case identitu. Rozdílné/neznámé původní regiony nemohou povýšit
+regionální oprávnění – společný případ je konzervativně bez regionu.
+Admin průchod a odmítnutí country moderátora jsou ověřené ve stejné sadě.
+Funguje i skupina komentářů před/po obohacení rodiče, soukromá odpověď a
+již rozpracované odstranění Shoutu. Změněný text, zdrojová inkarnace nebo
+chybějící archivní originál nesmějí získat tuto výjimku.
+
+### Operátor a kompatibilní návrat
+
+[geography_backfill.mjs](../../tools/geography_backfill.mjs) je zatím **pouze
+emulátorová knihovna**, záměrně nemá živé mutační CLI. Plán po nejvýše 50
+prohlédnutých zdrojích neobsahuje texty ani kontakty, váže projekt, přesný commit,
+digest, createTime/contentHash/souřadnicový klíč a pokračovací pozici.
+Pro každou položku používá stejný runtime/publisher a sdílený limit 450 zápisů;
+jedna stránka není slib jediné atomické transakce nad všemi 50 Shouty.
+Checkpoint je porovnaný v transakci; cache/job bezpečně pokryjí ztracenou
+odpověď po dokončení před uložením pozice. Vadný/změněný plán nepíše.
+
+`geographyDevDeploymentPhase` zůstává **off**. Čistá funkce profilu připravuje
+DEV-only fáze off → compatibility → active. Rollback z active může vypnout
+provider, ale zachová kompatibilitu čtení, case členů a již uložených těl.
+Neumožňuje eskalaci off → active jen změnou prostředí ani zapnutí v produkci.
+Nepoužívat po migraci starý nekompatibilní serverový balík.
+
+Před prvním novým geotělem bude potřeba společně aktualizovat všechny dotčené
+feedové čtenáře a writery i moderační/účtové writery, nikoli pouze nový trigger.
+Starý publisher by jinak počítal bodyVersion bez nové veřejné atribuce.
+Konkrétní seznam selektorů a důkaz doběhnutí patří do živého plánu.
+Obnovení/úklid jobů se při přípravě **nezapojilo do existujícího minutového workeru**;
+jeho společný časový rozpočet musí být doložen před aktivací, bez nového jobu.
+
+### Atribuce a připravené dotazy
+
+Veřejná projekce zachovává jen whitelist Geoapify atribucí a žádná raw pole či
+libovolné URL. [GeographyAttribution](../../lib/geography_attribution.dart) uvádí
+Geoapify a OpenStreetMap u zobrazovaných regionů ve staff přehledu/detailu,
+se dvěma pevnými bezpečnými webovými odkazy a vzhledem dle motivu. Ověřený
+je Flutter Web kontrakt/widget; nativní distribuce a její otevírání odkazů
+nejsou součástí webového MVP (nativní fallback zobrazí text).
+
+Nové provozní dotazy jsou pouze samostatné collections s jedním rozsahem:
+`geographyJobs` nextAttemptAt + ID a expiresAt, `geographyCache` expiresAt,
+`geographyUsage` expiresAt; nejvýše 32 nebo 50. Nepotřebují navržený nový
+složený index, ale před živým během se ověří skutečné single-field nastavení.
+Do selektivního živého indexového plánu patří také vypnutí indexace nequeryovaných
+result/location/payload polí; žádná změna TTL. Nyní se žádný index neměnil.
+
+### Místní důkazy a zbývající brány
+
+- 21 cílených unit/tool testů: provider, veřejná projekce, plány, bezpečný artefakt
+  a oddělené release/rollback fáze.
+- 14 posledních cílených emulátorových testů: runtime, archiv, scope, souběh,
+  ztráta lease/restart, quota/pauza, backfill a současné Rules pro všechny role.
+- 63 společných a 58 přechodových archivních/moderačních regresí prošlo bez
+  skipů; tyto běhy se zčásti překrývají, jejich počty se nesčítají.
+- 8 cílených Flutter testů a analyzátor bez chyb. Widget ve světlém i tmavém
+  vzhledu; opravený místní přepis UTF-8 oddělovače před posledním úspěšným během.
+- Měření pro jeden studený a další Shout se stejným bodem: 1 → 0 provider volání.
+  Přesné SDK transakční reads/writes jsou v `build/geography-local-measurements.json`;
+  nezahrnují index-entry billing ani ověřovací čtení a nejsou cloudovým load testem.
+- Bez živých provider callů, klíčů, nových účtů, Rules/retence/prostředků,
+  Scheduleru, indexů, migrace, nasazení, main či produkce.
+
+Závěrečné úplné CI přesného commitu a jeho zdroj budou doplněné po dokončení.
+Živý přechod potřebuje nově schválený konkrétní plán klíče/tarifu/kvót,
+společného workeru, inventury dat, dávkového operátoru a malého pilotu.
+MVP-13 tímto místním výsledkem není uzavřený; počítání se nepřepracovává.

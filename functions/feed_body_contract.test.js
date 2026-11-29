@@ -120,3 +120,13 @@ test('read grouping applies only to unread-first; other modes preserve selected 
   assert.deepEqual(result.rows.map(row => row.read), [true, false]);
   assert.equal(result.bodies[0].body.businessPromotion, 'spotlight');
 });
+
+
+test('Geoapify body attribution survives the typed projection without copying raw provider fields', () => {
+  const result = bodyProjection(source({ geography: { provider: 'geoapify', countryCode: 'CZ', localityName: 'Town',
+    internalToken: 'never public', formatted: 'never public', attribution: { url: 'https://untrusted.invalid/' } } }));
+  assert.equal(result.body.geography.provider, 'geoapify');
+  assert.equal(result.body.geography.attribution.url, 'https://www.geoapify.com/');
+  assert.equal(result.body.geography.attribution.source, 'OpenStreetMap');
+  assert.equal(result.body.geography.internalToken, undefined); assert.equal(result.body.geography.formatted, undefined);
+});

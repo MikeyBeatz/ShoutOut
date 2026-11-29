@@ -5,6 +5,7 @@ class ShoutGeography {
     this.subdivisionCode,
     this.localityName,
     this.providerPlaceId,
+    this.provider,
   });
 
   final String geohash;
@@ -12,6 +13,7 @@ class ShoutGeography {
   final String? subdivisionCode;
   final String? localityName;
   final String? providerPlaceId;
+  final String? provider;
 
   factory ShoutGeography.fromData(Map<String, dynamic>? data) {
     String? value(String key) {
@@ -25,6 +27,7 @@ class ShoutGeography {
       subdivisionCode: value('subdivisionCode'),
       localityName: value('localityName'),
       providerPlaceId: value('providerPlaceId'),
+      provider: value('provider'),
     );
   }
 

@@ -50,9 +50,9 @@ async function evidence(tx, db, c, now, selected = null) {
   if (!report.exists) fail('moderation-case-report-unavailable');
   if (lifecycleReportReadsEnabled(db, { docs: [report] })) {
     const proof = report.get('contentArchiveKey') ? hash(`content:${report.get('contentArchiveKey')}`) : hash(`account:${report.get('accountArchiveId')}`);
-    if (proof !== c.evidenceIdentity) fail('moderation-case-evidence-changed');
     const e = await readLifecycleReportEvidence(tx, db, report, c.type, now);
-    return { geography: e.geography, authorId: e.content.authorId, retainUntil: e.retainUntil };
+    if (proof !== c.evidenceIdentity && !(c.geographyIdentity && e.geographyIdentity === c.geographyIdentity)) fail('moderation-case-evidence-changed');
+    return { geography: c.geographyIdentity && e.geographyIdentity === c.geographyIdentity ? c.geography : e.geography, authorId: e.content.authorId, retainUntil: e.retainUntil };
   }
   const parent = await tx.get(db.doc(`shouts/${c.shoutId}`));
   const source = c.type === 'shout' ? parent : await tx.get(db.doc(`shouts/${c.shoutId}/${c.type === 'comment' ? 'comments' : 'privateReplies'}/${c.targetId}`));

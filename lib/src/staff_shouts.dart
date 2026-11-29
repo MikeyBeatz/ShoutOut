@@ -328,10 +328,16 @@ class _RegionalShoutList extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.campaign_outlined),
               title: Text(shout.title),
-              subtitle: Text(
-                '${shout.author} · ${shout.geography.regionLabel}\n${shout.text}',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${shout.author} · ${shout.geography.regionLabel}\n${shout.text}',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  GeographyAttribution(geography: shout.geography),
+                ],
               ),
               isThreeLine: true,
               trailing: const Icon(Icons.chevron_right),
@@ -402,10 +408,16 @@ class _RegionalShoutList extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.campaign_outlined),
                 title: Text(shout.title),
-                subtitle: Text(
-                  '${shout.author} · ${region.isEmpty ? 'region se zpracovává' : region}\n${shout.text}',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${shout.author} · ${region.isEmpty ? 'region se zpracovává' : region}\n${shout.text}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    GeographyAttribution(geography: shout.geography),
+                  ],
                 ),
                 isThreeLine: true,
                 trailing: const Icon(Icons.chevron_right),

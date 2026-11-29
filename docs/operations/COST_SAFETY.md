@@ -1,5 +1,13 @@
 # Nákladové pojistky Firebase a Google Cloud
 
+**Geografie 29.11.2026:** vlastník schválil pouze místní přípravu Geoapify místo
+starého Google triggeru. [Profil/cache/kvóty a přesné meze měření](../plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
+Fáze off: žádný nový klíč, tarif, služba nebo provider volání. Laboratorní
+100/den, 10/min a zachovaných 9 500/měsíc nejsou aktuálně nastavené kvóty
+Geoapify ani produkční kapacita; před aktivací potvrdit sdílenou spotřebu
+s autocomplete, skutečný tarif a společný worker. Historické Google položky
+níže nejsou pokynem k nastavení nebo vymazání jeho služby/klíče.
+
 Tento dokument zachovává nákladový checklist a jeho historické podklady pro
 vývojový projekt `shoutout-dev-46c81`. Produkční projekt
 `shoutout-production-a1b34` musí před veřejným provozem aplikace projít stejnou

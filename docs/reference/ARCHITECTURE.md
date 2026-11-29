@@ -138,7 +138,7 @@ neztrácejí. Celá aplikace je na širokém webu centrovaná do maximální š�
 | `lib/legal.dart` | Právní souhlasy, podmínky a zásady ochrany soukromí. |
 | `lib/l10n/` | Generované ARB překlady a přechodové slovníky `tr` / `businessTr`. |
 | `functions/callable_security.js` | Společná serverová brána pro Auth, App Check, profil, právní souhlas, ban, žádost o smazání a omezení tvorby. Přijímá také Firestore transakci jako reader, aby budoucí kontrola a zápis mohly být atomické. |
-| `functions/index.js` | Serverový reverse geocoding nových Shoutů přes Google. |
+| `functions/index.js` / `geography_host.js` | Připravený samostatný Geoapify reverse trigger; release fáze off, bez živé aktivace. |
 | `functions/create_shout.js` | Callable vytvoření Shoutu, autoritativní poloha a identita, transakční rate limit a idempotence; klient zatím nepřepnutý. |
 | `firestore.rules` | Autorizace, schéma zápisů, rate limiting a integrita čítačů. |
 | `storage.rules` | Pravidla Firebase Storage pro Business loga a screenshoty bug reportů. |

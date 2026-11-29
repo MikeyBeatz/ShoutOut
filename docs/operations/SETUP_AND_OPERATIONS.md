@@ -249,6 +249,13 @@ debug provider a release App Attest s fallbackem na DeviceCheck. Postup:
 
 ### 5. Cloud Function pro geografii
 
+Místně je nyní [připravená náhrada Geoapify](../plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
+`node tools/prepare_geography_functions.mjs` připraví pouze neaktivní artefakt
+`build/functions-geography` a `build/firebase-geography.json` (codebase geography).
+Příkaz nic nenasazuje. Secret GEOAPIFY_SERVER_KEY je deklarace, nikoli založený
+klíč. Starý `backfill:geography` záměrně skončí před credentials/API; nový operátor
+je zatím jen emulátorový. Fáze off zůstává a níže uvedená Google sekvence je historie.
+
 **Upozornění k aktuálnímu stavu 29.11.2026:** původní Google návod níže není
 pokyn k nasazení. [Ověřená připravenost MVP-13](../plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete)
 potvrdila konflikt pozdního obohacení s archivními hlášeními a správnou blokaci

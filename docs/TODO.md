@@ -49,12 +49,14 @@ filtr CZ/DE a pauza/návrat otevřené karty; control active 4. Testovací
 obsah odstraněný, původní obsah/žádosti a 8 sedmidenních potvrzení zachované.
 Celá společná regrese moderace zůstává otevřená; pevné váhy se nemění.
 
-**Aktuálně: geografie MVP-13 – průzkum a plán hotové.**
-[Výsledky a konkrétní místní návrh](plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete):
-8 unit +43 emulátorových testů prošlo, samostatně reprodukovaný konflikt
-archivní verze s moderačním podkladem. Starý trigger/backfill nyní nezapínat.
-Čeká schválení společné místní opravy a Geoapify/cache; bez nových klíčů,
-API volání, nasazení či změny rolí/retence. Ruční test až po dokončení zapojení.
+**Aktuálně: geografie MVP-13 – společný místní balík připravený.**
+[Výsledek a brány](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results): Geoapify,
+přesná cache/fronta/limity, opravený archivní a moderační průchod, obnovitelný
+emulátorový backfill, atribuce a kompatibilní rollback. 21 unit/tool +14 cílených
+emulátorových +8 Flutter testů, doplňkové překrývající se regrese 63/58 prošly.
+Čeká úplné CI přesného zdroje. Fáze off; bez klíče/API volání/živých dat či
+nasazení. Potom jeden konkrétní DEV plán celého přechodu, ruční test na konec.
+Živá geografie/backfill/akceptace zůstávají otevřené; žádné nové dělení stupnic.
 
 1. **F-03 Business logo má uzavřený DEV pilot i úklid.**
    [Důkazy](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete): A/B, obnova/druhá karta,

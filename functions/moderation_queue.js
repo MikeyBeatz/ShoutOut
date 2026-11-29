@@ -1,3 +1,5 @@
+import { geographyConfiguration, geographyCompatibilityBinding } from './geography_configuration.js';
+import { geographicEvidenceIdentity } from './geography_archive.js';
 // Disabled transaction projection. No trigger, scheduler, public read or write.
 import { createHash, randomUUID } from 'node:crypto';
 import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -87,7 +89,7 @@ export function validateModerationCase(data, caseId = null) {
       !Number.isSafeInteger(data.revision) || data.revision < 1 ||
       ![data.openCount, data.escalatedCount, data.pendingCount].every(n => Number.isSafeInteger(n) && n >= 0) ||
       data.pendingCount !== data.openCount + data.escalatedCount || !(data.firstAt instanceof Timestamp) || !(data.lastAt instanceof Timestamp) ||
-      !digest(data.evidenceIdentity) || typeof data.audited !== 'boolean' || !Array.isArray(data.filterTokens) || !data.filterTokens.every(v => typeof v === 'string')) fail('moderation-case-invalid');
+      !digest(data.evidenceIdentity) || data.geographyIdentity !== undefined && !digest(data.geographyIdentity) || typeof data.audited !== 'boolean' || !Array.isArray(data.filterTokens) || !data.filterTokens.every(v => typeof v === 'string')) fail('moderation-case-invalid');
   return data;
 }
 
@@ -95,12 +97,13 @@ export function validateModerationCase(data, caseId = null) {
  * A disabled adapter returns the exact input object and performs zero reads.
  * Direct/batch writes deliberately are not advertised as an alternative writer.
  */
-export function createModerationQueueDatabase(db, { enabled = moderationQueueConfiguration.enabled, writeBudget = moderationQueueWriteBudget } = {}) {
-  if (typeof enabled !== 'boolean' || !Number.isInteger(writeBudget) || writeBudget < 1 || writeBudget > 450) throw new Error('invalid-moderation-queue-options');
+export function createModerationQueueDatabase(db, { enabled = moderationQueueConfiguration.enabled, writeBudget = moderationQueueWriteBudget, geographyCompatibilityEnabled = geographyConfiguration.compatibilityEnabled } = {}) {
+  if (typeof geographyCompatibilityEnabled !== 'boolean' || typeof enabled !== 'boolean' || !Number.isInteger(writeBudget) || writeBudget < 1 || writeBudget > 450) throw new Error('invalid-moderation-queue-options');
   if (!enabled) return db;
   if (db[moderationQueueBinding]) return db;
   assertFeedRuntimeTarget(db);
   return new Proxy(db, { get(target, key) {
+    if (key === geographyCompatibilityBinding) return geographyCompatibilityEnabled;
     if (key === moderationQueueBinding) return Object.freeze({ enabled: true });
     if (key !== 'runTransaction') return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
     return (operation, ...options) => target.runTransaction(async raw => {
@@ -191,6 +194,14 @@ export function createModerationQueueDatabase(db, { enabled = moderationQueueCon
           if (old?.activeDecision && !allowedDecision && !retiring) fail('moderation-case-decision-in-progress');
           const changedMembers = new Map(), removed = new Set();
           let evidenceIdentity = old?.evidenceIdentity ?? null;
+          const geoCache = new Map();
+          let geographyIdentity = old?.geographyIdentity ?? null;
+          if (geographyCompatibilityEnabled && old && !geographyIdentity) {
+            const anchor = await read(db.doc(old.representativePath));
+            if (anchor.exists && digest(anchor.get('contentArchiveKey')) && hash(`content:${anchor.get('contentArchiveKey')}`) === old.evidenceIdentity) {
+              geographyIdentity = await geographicEvidenceIdentity(raw, db, anchor.data(), geoCache);
+            }
+          }
           let openCount = old?.openCount ?? 0, escalatedCount = old?.escalatedCount ?? 0;
           for (const c of changes) {
             const memberRef = ref.collection('members').doc(c.ref.id);
@@ -198,8 +209,11 @@ export function createModerationQueueDatabase(db, { enabled = moderationQueueCon
             if (before && (before.reportPath !== c.ref.path || !c.before.exists ||
                 c.before.get('moderationQueueIncarnation') !== before.reportIncarnation ||
                 before.sourceCreateTime !== null && !sameStamp(before.sourceCreateTime, c.before.createTime))) fail('moderation-report-incarnation-changed');
+            const geographicProof = geographyCompatibilityEnabled && pending(c.after) ? await geographicEvidenceIdentity(raw, db, c.after, geoCache) : null;
             if (before && pending(c.after) && (!sameStamp(before.createdAt, c.after.createdAt) ||
-                digest(c.after.contentArchiveKey) && hash(`content:${c.after.contentArchiveKey}`) !== before.evidenceIdentity ||
+                c.after.contentArchiveKey !== c.before.get('contentArchiveKey') ||
+                digest(c.after.contentArchiveKey) && hash(`content:${c.after.contentArchiveKey}`) !== before.evidenceIdentity &&
+                  !(geographicProof && geographicProof === geographyIdentity) ||
                 digest(c.after.accountArchiveId) && hash(`account:${c.after.accountArchiveId}`) !== before.evidenceIdentity)) fail('moderation-report-evidence-changed');
             if (!before && pending(c.before.data()) && control.mode !== 'building') fail('moderation-queue-coverage-missing');
             if (old?.activeDecision && !pending(c.before.data()) && pending(c.after)) fail('moderation-case-decision-in-progress');
@@ -221,7 +235,11 @@ export function createModerationQueueDatabase(db, { enabled = moderationQueueCon
                   proof = hash(`legacy:${sourcePath}:${source.createTime.seconds}:${source.createTime.nanoseconds}:${lifecycleBodyHash(source.data())}`);
                 }
               }
-              if (evidenceIdentity && evidenceIdentity !== proof) fail('moderation-report-evidence-conflict');
+              if (evidenceIdentity && evidenceIdentity !== proof) {
+                if (!geographicProof || geographicProof !== geographyIdentity) fail('moderation-report-evidence-conflict');
+                proof = evidenceIdentity;
+              }
+              geographyIdentity ??= geographicProof;
               evidenceIdentity = proof;
               const next = member(c.ref.path, c.after, c.before.createTime ?? null, proof);
               changedMembers.set(c.ref.path, next);
@@ -255,7 +273,9 @@ export function createModerationQueueDatabase(db, { enabled = moderationQueueCon
           if (!old || newestChange) {
             const report = newestChange?.after ?? (await read(db.doc(last.reportPath))).data();
             const parent = await read(db.doc(`shouts/${target.shoutId}`));
-            geography = report?.parentContextPurged ? null : report?.moderationGeography ?? parent.get('geography') ?? null;
+            geography = report?.parentContextPurged ? null : geographyCompatibilityEnabled && Object.hasOwn(report ?? {}, 'moderationGeography')
+              ? report.moderationGeography : report?.moderationGeography ?? parent.get('geography') ?? null;
+            if (geographyIdentity && old && JSON.stringify(old.geography) !== JSON.stringify(geography)) geography = null;
             geohash = report?.parentContextPurged ? null : parent.get('geohash') ?? null;
             if (!geohash && digest(report?.shoutArchiveKey)) {
               const archived = await read(db.doc(`contentLifecycleArchive/${report.shoutArchiveKey}`));
@@ -275,6 +295,7 @@ export function createModerationQueueDatabase(db, { enabled = moderationQueueCon
             schemaVersion: 1, ...target, incarnation, evidenceIdentity, audited: false, revision: (old?.revision ?? 0) + 1,
             openCount, escalatedCount, pendingCount: count, firstAt: first.createdAt, lastAt: last.createdAt,
             firstReportPath: first.reportPath, representativePath: last.reportPath, geography, geohash, filterTokens,
+            ...(geographyCompatibilityEnabled && geographyIdentity && !retiringContext ? { geographyIdentity } : {}),
             ...(old?.activeDecision && !cancelDecision ? { activeDecision: old.activeDecision } : {}),
             ...(old?.appliedEffect ? { appliedEffect: old.appliedEffect } : {}),
             ...(allowedDecision && capability.casePatch ? capability.casePatch : {}),

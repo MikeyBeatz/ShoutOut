@@ -1,5 +1,12 @@
 # Testovací strategie a regresní matice
 
+Geografie MVP-13 má samostatné `npm --prefix tools run test:geography` a nový
+úplný CI krok (3 min): výslovně zapnutý archiv/index/queue v emulátoru,
+provider stub, bezpečné regiony a archivní návaznost, restart/souběh/kvóty,
+plán backfillu a existující Rules. Unit testy nevolají živé Geoapify API;
+[rozsah a důkazy](../plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
+Fáze zůstává off a ruční/live akceptace není nahrazená emulátorem.
+
 Aktuální souhrn výsledků a jejich meze: [PROJECT_STATUS](../PROJECT_STATUS.md).
 Datované části níže jsou důkazy jednotlivých etap; starší „zatím bez rolloutu“
 neznamená současný stav. Nové příkazy a kontroly se řídí aktuální konfigurací.

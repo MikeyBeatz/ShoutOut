@@ -6,17 +6,20 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Geografie MVP-13: schválený průzkum a plán jsou dokončené.**
-[Konkrétní nálezy, testy a navazující společný balík](plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete).
-Čtecí DEV inventura: STANDARD/europe-west3, 35 Functions, geografie trigger
-nenasazený; žádné živé zápisy/API volání. 8 unit a 43 emulátorových regresí
-prošlo bez skipů, samostatný plný runtime odhalil blokaci rozhodnutí/staršího
-hlášení i nového hlášení po geografické změně archivní verze. Starý backfill
-se při aktivním feedu správně zastaví; jeho guard neodstraňovat.
-Připravené srovnání nákladů a návrh Geoapify/cache místo samostatného Googlu;
-**čeká schválení nové místní integrace do identity důkazů a volby poskytovatele**.
-Žádný nový klíč, kvóta, nasazení, Auth účet ani změna rolí/retence.
-Počítání stupnic se podle vlastníka nemění; MVP-13 zůstává otevřený.
+**Geografie MVP-13: schválená náhrada Googlu Geoapify je připravená místně.**
+[Implementace, kontroly a meze](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
+Provider s omezenou odpovědí/timeoutem, přesná cache, trvalé joby/limity/úklid,
+bezpečné archivní vazby a obnovitelný emulátorový backfill. Původní hlášení
+nepřepsaná, regionální scope se nerozšiřuje; celý case průchod po geozměně,
+komentáře/soukromé odpovědi i rozpracované odstranění ověřené.
+Cíleně 21 unit/tool, 14 emulátorových a 8 Flutter testů; také společná regrese
+63 a přechodová 58 (překryv), bez skipů. Analyzátor čistý. Provider volání
+pro stejné souřadnice při místním měření 1 → 0; produkční kapacita neprokázaná.
+Release fáze **off**, žádné živé API/klíče/nové účty, deploy či změna prostředků,
+Rules, kvót, Scheduleru, retence, indexů, main nebo produkce. Úplné CI přesného
+commitu ještě čeká. Potom připravit jeden konkrétní DEV plán včetně rozpočtu
+stávajícího workeru a klíče; samotný trigger nestačí, dotčené čtenáře/writery
+je nutné převést společně. Počítání se nemění, MVP-13 zůstává otevřený.
 
 **F-03 Business logo má dokončený DEV pilot i úklid.**
 [Závěrečné důkazy a meze akceptace](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).

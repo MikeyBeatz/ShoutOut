@@ -1208,6 +1208,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                             ? 'Region není doplněný'
                             : details.shout!.geography.regionLabel,
                       ),
+                      if (details.shout != null)
+                        GeographyAttribution(
+                          geography: details.shout!.geography,
+                        ),
                     ],
                   ),
                 );

@@ -15,6 +15,11 @@ export function publicFeedBody(data) {
   result.createdAt = data.createdAt.toMillis(); result.expiresAt = data.expiresAt.toMillis();
   if (plain(data.geography)) result.geography = Object.fromEntries(['countryCode', 'subdivisionCode', 'localityName', 'providerPlaceId']
     .filter(key => typeof data.geography[key] === 'string').map(key => [key, data.geography[key]]));
+  if (data.geography?.provider === 'geoapify' && result.geography) {
+    result.geography.provider = 'geoapify';
+    result.geography.attribution = { provider: 'Geoapify', url: 'https://www.geoapify.com/',
+      source: 'OpenStreetMap', sourceUrl: 'https://www.openstreetmap.org/copyright' };
+  }
   return result;
 }
 

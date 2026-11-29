@@ -1,3 +1,5 @@
+import { geographicEvidenceIdentity, geographyArchiveOrigin } from './geography_archive.js';
+import { geographyCompatibilityEnabled } from './geography_configuration.js';
 // Inactive evidence core. No callable export and no archive listing API.
 import { Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -82,8 +84,9 @@ export async function readLifecycleReportEvidence(tx, db, report, targetType, no
   }
   return Object.freeze({ kind: targetType, sourcePath, archiveRef: archive.ref, archiveKey: archive.id,
     content: data.content, finalState: data.state, geography: g, retainUntil: deadline.retainUntil,
+    geographyIdentity: geographyCompatibilityEnabled(db) ? await geographicEvidenceIdentity(tx, db, r, cache.documents) : null,
     contentHash: data.contentHash, privacyRedacted: data.redactedFromHash !== undefined, captureMode: data.captureMode ?? 'atomic-write',
-    parentContent, parentKey: r.shoutArchiveKey, archivedAt: data.archivedAt, sourceCreatedAt: data.sourceCreatedAt });
+    parentContent, parentKey: r.shoutArchiveKey, archivedAt: data.archivedAt, sourceCreatedAt: data.sourceCreatedAt, reportCreateTime: report.createTime });
 }
 
 export async function resolveLifecycleReportGroup(tx, db, reports, input, source, now) {
@@ -101,14 +104,27 @@ export async function resolveLifecycleReportGroup(tx, db, reports, input, source
         input.decision === 'escalate' && r.status !== 'open') fail('failed-precondition', 'Invalid report group.');
     const evidence = await readLifecycleReportEvidence(tx, db, report, input.targetType, now, cache);
     if (selected && (selected.archiveRef.path !== evidence.archiveRef.path || selected.archiveKey !== evidence.archiveKey || selected.parentKey !== evidence.parentKey ||
-        JSON.stringify(selected.geography) !== JSON.stringify(evidence.geography))) fail('failed-precondition', 'Ambiguous reported versions.');
-    selected = evidence;
+        JSON.stringify(selected.geography) !== JSON.stringify(evidence.geography))) {
+      if (!geographyCompatibilityEnabled(db) || !selected.geographyIdentity || selected.geographyIdentity !== evidence.geographyIdentity) fail('failed-precondition', 'Ambiguous reported versions.');
+      if (JSON.stringify(selected.geography) !== JSON.stringify(evidence.geography)) selected = { ...selected, geography: null };
+    } else selected = evidence;
+  }
+  if (geographyCompatibilityEnabled(db) && source.exists && !isPurgedShoutContext(source.data())) {
+    const key = source.get('contentArchiveKey'), archive = typeof key === 'string' ? await tx.get(db.doc(`contentLifecycleArchive/${key}`)) : null;
+    if (!archive?.exists || (archive.get('sourceCreateTime') ? !archive.get('sourceCreateTime').isEqual(source.createTime) :
+        !selected.reportCreateTime || source.createTime.toMillis() > selected.reportCreateTime.toMillis())) fail('failed-precondition', 'The live report target changed.');
   }
   if (source.exists && selected.archiveStorage === 'account') fail('failed-precondition', 'The archived report source was recreated.');
   if (source.exists && !isPurgedShoutContext(source.data()) && (source.ref.path !== selected.sourcePath || !source.get('createdAt')?.isEqual(selected.sourceCreatedAt) ||
       (selected.privacyRedacted ? lifecycleBodyHash(source.data()) !== selected.contentHash :
         source.get('contentArchiveKey') !== selected.archiveKey || lifecycleArchiveKey(db.projectId, source.ref.path, source.data()) !== selected.archiveKey))) {
-    fail('failed-precondition', 'The live report target changed.');
+    const current = source.data(), key = current.contentArchiveKey;
+    const archive = typeof key === 'string' ? await tx.get(db.doc(`contentLifecycleArchive/${key}`)) : null;
+    const origin = archive?.exists ? geographyArchiveOrigin(archive.data()) : null;
+    const matching = geographyCompatibilityEnabled(db) && input.targetType === 'shout' && selected.geographyIdentity && origin?.isEqual(source.createTime) &&
+      lifecycleArchiveKey(db.projectId, source.ref.path, current) === key &&
+      await geographicEvidenceIdentity(tx, db, { shoutId: input.shoutId, authorId: current.authorId, contentArchiveKey: key, shoutArchiveKey: key }, cache.documents) === selected.geographyIdentity;
+    if (!matching) fail('failed-precondition', 'The live report target changed.');
   }
   return selected;
 }

@@ -1,3 +1,4 @@
+import { geographyArchiveChanges } from './geography_configuration.js';
 // Shared content lifecycle. Activation follows the committed DEV release phase.
 import { createHash } from 'node:crypto';
 import { Timestamp, FieldValue, GeoPoint } from 'firebase-admin/firestore';
@@ -115,6 +116,9 @@ export function validateLifecycleArchive(db, key, data) {
       redacted && (source.kind !== 'comment' || !/^[a-f0-9]{64}$/.test(data.redactedFromHash) ||
         !(data.privacyRedactedAt instanceof Timestamp) || data.redactionKind !== 'account-reference' ||
         data.content.replyToCommentId !== undefined || data.content.replyToNickname !== undefined) ||
+      (data.geographyRootKey !== undefined || data.geographySourceCreateTime !== undefined) &&
+        (source.kind !== 'shout' || redacted || !digest(data.geographyRootKey) || data.geographyRootKey === key ||
+          !(data.geographySourceCreateTime instanceof Timestamp) || !data.sourceCreateTime?.isEqual(data.geographySourceCreateTime)) ||
       lifecycleBodyHash(data.content) !== data.contentHash || !data.content.createdAt.isEqual(data.sourceCreatedAt) ||
       JSON.stringify(subjects(data.content, source.kind)) !== JSON.stringify(data.subjectUserIds)) fail('Invalid archived content identity.');
   return source;
@@ -407,8 +411,20 @@ export function createContentLifecycleDatabase(db, { enabled = false, readsEnabl
                 if (previous.get('authorAccountKey')) identity = { authorAccountKey: previous.get('authorAccountKey') };
               }
             }
+            let geographicLineage = {};
+            const geographicChange = raw[geographyArchiveChanges]?.get(c.path);
+            if (geographicChange) {
+              const previous = await raw.get(db.doc(`contentLifecycleArchive/${geographicChange.archiveKey}`));
+              if (c.source.kind !== 'shout' || !c.before || !previous.exists ||
+                  c.before.contentArchiveKey !== geographicChange.archiveKey || !c.snapshot.createTime.isEqual(geographicChange.createTime) ||
+                  lifecycleBodyHash({ ...c.before, geography: source.geography }) !== lifecycleBodyHash(source) ||
+                  hash(normalized(geographicChange.geography)) !== hash(normalized(source.geography))) fail('Invalid geography archive lineage.');
+              validateLifecycleArchive(db, previous.id, previous.data());
+              geographicLineage = { geographyRootKey: previous.get('geographyRootKey') ?? previous.id,
+                geographySourceCreateTime: c.snapshot.createTime };
+            }
             extra.push({ method: 'create', args: [ref, { ...lifecycleArchiveRecord(c.path, source, header,
-              c.snapshot.exists ? { sourceCreateTime: c.snapshot.createTime } : {}), ...identity }] });
+              c.snapshot.exists ? { sourceCreateTime: c.snapshot.createTime } : {}), ...identity, ...geographicLineage }] });
           }
           else if (!c.after || c.after.status !== c.before?.status) extra.push({ method: 'update', args: [ref, { state: sourceState(source) }] });
         } else if (!c.before || c.after && lifecycleBodyHash(c.after) !== lifecycleBodyHash(c.before) &&
