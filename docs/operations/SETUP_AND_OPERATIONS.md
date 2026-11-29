@@ -249,6 +249,14 @@ debug provider a release App Attest s fallbackem na DeviceCheck. Postup:
 
 ### 5. Cloud Function pro geografii
 
+**Upozornění k aktuálnímu stavu 29.11.2026:** původní Google návod níže není
+pokyn k nasazení. [Ověřená připravenost MVP-13](../plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete)
+potvrdila konflikt pozdního obohacení s archivními hlášeními a správnou blokaci
+legacy backfillu při aktivním feedu. Geografický trigger v DEV není nasazený.
+Neprovádět obecné `--only functions`, neodstraňovat guard a nevytvářet
+nový secret podle historické sekvence; aktuální konkrétní přechod je v plánu.
+
+
 Obsahové callable mají oddělený vstup `functions/content.js`. Pro jejich
 samostatnou přípravu spustit `node tools/prepare_content_functions.mjs` a
 `npm --prefix build/functions-content ci`. Vznikne konfigurace

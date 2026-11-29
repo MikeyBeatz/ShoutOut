@@ -312,10 +312,10 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | email-delivery: Ověřit doručitelnost včetně Email.cz | acceptance | ⬜ | — |
 | web-location-mobile: Poloha/feed/publikace mimo Litoměřice na mobilním webu | acceptance | ⬜ | — |
 | web-location-desktop: Poloha/feed/publikace mimo Litoměřice na desktopu | acceptance | ⬜ | — |
-| geography-api: Geocoding API a serverový secret | deployment | ⬜ | — |
-| geography-deploy: Nasazení obohacení, Rules a indexů | deployment | ⬜ | — |
-| geography-backfill: Kontrolovaný geografický backfill | deployment | ⬜ | — |
-| geography-accept: Ověřit regiony, ISO fallback a moderaci | acceptance | ⬜ | — |
+| geography-api: Geocoding API a serverový secret | deployment | ⬜ | [1](../docs/plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete) |
+| geography-deploy: Nasazení obohacení, Rules a indexů | deployment | ⬜ | [1](../docs/plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete) |
+| geography-backfill: Kontrolovaný geografický backfill | deployment | ⬜ | [1](../docs/plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete) |
+| geography-accept: Ověřit regiony, ISO fallback a moderaci | acceptance | ⬜ | [1](../docs/plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete) |
 | account-lifecycle-code: Mazání účtu, archiv, identita a 60denní purge – implementace | implementation | ✅ | [1](../docs/plans/accounts/ACCOUNT_DELETION_REMAINING_PLAN.md#aktualni-stav) |
 | account-lifecycle-check: Mazání účtu, archiv, identita a 60denní purge – automatické ověření | verification | ✅ | [1](../docs/plans/accounts/ACCOUNT_DELETION_REMAINING_PLAN.md#aktualni-stav) |
 | account-lifecycle-dev: Mazání účtu, archiv, identita a 60denní purge – nasazení DEV | deployment | ✅ | [1](../docs/PROJECT_STATUS.md#posledni-overene-nasazeni), [2](../docs/plans/accounts/ACCOUNT_DELETION_REMAINING_PLAN.md#aktualni-stav) |

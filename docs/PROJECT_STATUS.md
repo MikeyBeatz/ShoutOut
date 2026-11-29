@@ -6,6 +6,18 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
+**Geografie MVP-13: schválený průzkum a plán jsou dokončené.**
+[Konkrétní nálezy, testy a navazující společný balík](plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete).
+Čtecí DEV inventura: STANDARD/europe-west3, 35 Functions, geografie trigger
+nenasazený; žádné živé zápisy/API volání. 8 unit a 43 emulátorových regresí
+prošlo bez skipů, samostatný plný runtime odhalil blokaci rozhodnutí/staršího
+hlášení i nového hlášení po geografické změně archivní verze. Starý backfill
+se při aktivním feedu správně zastaví; jeho guard neodstraňovat.
+Připravené srovnání nákladů a návrh Geoapify/cache místo samostatného Googlu;
+**čeká schválení nové místní integrace do identity důkazů a volby poskytovatele**.
+Žádný nový klíč, kvóta, nasazení, Auth účet ani změna rolí/retence.
+Počítání stupnic se podle vlastníka nemění; MVP-13 zůstává otevřený.
+
 **F-03 Business logo má dokončený DEV pilot i úklid.**
 [Závěrečné důkazy a meze akceptace](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
 Vlastník potvrdil A/B, obnovu a druhou kartu, odstranění probliknutí, čtení

@@ -1,0 +1,198 @@
+# MVP-13 – geografické obohacení: připravenost a přechod
+
+## Schválený rozsah a výsledek 29.11.2026
+
+Vlastník schválil kontrolu existujícího kódu vůči feedu/archivu/moderaci,
+přípravu společného plánu doplnění starších záznamů a nákladových pojistek.
+Nejde o ověřování skutečné polohy člověka ani dokazování adresy firmy.
+Firma si nadále zvolí adresu nebo oblast/město sama. Počítání postupu,
+role, oprávnění, retence ani živá data se při této přípravě nemění.
+
+**Příprava odhalila blokující integrační chybu. Starý trigger ani backfill
+nelze nyní bezpečně aktivovat.** Následující návrh opravy je oddělený od
+hotového průzkumu; nový datový kontrakt a změna poskytovatele čekají na souhlas.
+Žádné API volání poskytovateli, vytvoření klíče, nasazení nebo migrace neproběhly.
+
+Základ kontroly: čistý `7dd98b5b90146266c1c0d3cf261523ac02d920ca`, větev
+`feature/geography-mvp-readiness`. Jde o návaznost na přijatý F-03, nikoli
+sloučení do main. Zdrojové moduly aplikace a Functions se při auditu neměnily.
+
+## Potvrzený stav
+
+| Oblast | Důkaz a důsledek |
+|---|---|
+| Živý DEV | Čtecí metadata 29.11. 13:51:14 UTC: `(default)`, STANDARD, FIRESTORE_NATIVE, europe-west3; 35 Functions, `enrichShoutGeography` mezi nimi není. Neověřovalo se zapnutí Maps API, jeho kvóty, smlouva ani existence klíče. |
+| Google trigger | [index.js](../../functions/index.js): Firestore create trigger, min0/max1, concurrency1, 256 MiB/15 s, retry false; limit 9 500 rezervací za měsíc. |
+| Dopsání výsledku | [shout_geography_update.js](../../functions/shout_geography_update.js) kontroluje createTime, autora, stejnou polohu/geohash, aktivní neexpirovaný zdroj a smazaného autora; používá společný publisher. |
+| Současný runtime | [feed_runtime.js](../../functions/feed_runtime.js) zapojuje publisher, archiv a moderační projekci. Samotná existence staršího card-state testu nedokládá souběh s archivem: v emulátoru je archiv ve výchozím deployment profilu vypnutý. |
+| Archiv | Geografie je součástí [lifecycleBodyHash](../../functions/content_lifecycle.js). Obohacení tudíž vytvoří nový archivní klíč i verzi feedového těla a zachová původní textovou verzi. |
+| Backfill | [backfill_shout_geography.mjs](../../tools/backfill_shout_geography.mjs) nejdřív používá legacy guard. Při spravovaném feedu se odmítne ještě před voláním poskytovatele. Tento zákaz je správný; neodstraňovat ho. Starý nástroj navíc není stránkovaný ani obnovitelný. |
+| ISO | Zkratka kraje od poskytovatele není obecně ISO 3166-2. Starý normalizér správně nevydává `CA` za kanonické `US-CA`; zůstane jen doložená země. Nesmí se doplňovat odhadem. |
+
+## Emulátorová diagnóza
+
+Samostatný průchod nad skutečnými současnými moduly měl výslovně zapnutý
+card publisher, content capture/reader a moderační queue. Pouze projekt
+`shoutout-rules-test` na `127.0.0.1:8080`; syntetické zdroje bez živých Auth.
+
+1. Nový Shout bez geografie vytvořil archiv. Dopsání CZ/CZ-42 atomicky změnilo
+   zdroj, cardRevision na 2 a hlavičku archivu; vznikly dvě archivní verze.
+   Původní originál a termíny zůstaly zachované.
+2. Hlášení vytvořené před obohacením si správně ponechalo svůj původní
+   archivní klíč a `moderationGeography=null`. Case zůstal bez regionu.
+3. **Rozhodnutí nad tímto původním hlášením odmítl sdílený resolver chybou
+   `The live report target changed.`**, protože současný zdroj odkazuje na
+   jinou archivní verzi. Text ani autor se přitom nezměnily.
+4. **Druhé hlášení po obohacení se odmítlo
+   `moderation-report-evidence-conflict`**; zachovaný case má jinou identitu
+   důkazu. Transakce nového hlášení se celá vrátila, nic se neztratilo napůl.
+5. Opakované doplnění nezapisuje; pending smazání účtu způsobilo rollback
+   a expirovaný zdroj se nepřepsal.
+6. Legacy backfill je při aktivním indexu blokovaný.
+7. `zeroResults` se schemaVersion1 dnes brání jakémukoli dalšímu doplnění,
+   včetně pozdější úspěšné odpovědi. Je potřeba rozlišit pokus a konečné rozlišení.
+8. Syntetický americký výsledek s `CA` zachoval pouze US; přidělení oprávnění
+   kraje z neprokázané zkratky neproběhlo.
+
+Audit má **10 úspěšně provedených kontrol/pozorování**, z toho pět záměrně
+zachycuje omezení. To neznamená deset úspěšných akceptačních testů cílového
+řešení. Doplňkových **8/8 existujících unit testů** normalizace, geografických
+filtrů a admin guardu prošlo bez skipů. Výsledek navazující společné emulátorové
+regrese je uveden v závěrečném checkpointu níže.
+
+Soukromé reprodukční podklady v pracovní kopii:
+`build/geography-readiness-audit.mjs`, `geography-readiness-audit.json`,
+`geography-existing-unit.log`, `geography-emulator-regression.log`,
+`geography-cloud-readiness.json`. Příprava emulátoru jednou zastavila na chybějící
+Java cestě; po doplnění PATH běžela. První vlastní fixture měla nesprávné ID
+hlášení a byla opravená; tyto neúspěchy nejsou vydávány za závadu aplikace.
+Všechny přístupy do DEV byly pouze čtecí; testovací zápisy proběhly v emulátoru.
+
+## Proč původní provozní návrh nestačí
+
+- Google cesta nemá sdílenou cache. Jedna nová publikace bez geografie
+  rezervuje požadavek, i když se nachází na stejném místě jako tisíc předchozích.
+  Úspěšná nová rezervace provádí nejméně 2 dokumentová čtení a 2 zápisy před
+  samotným obohacením; zamítnutí měsíčním limitem dál provádí 2 čtení.
+  Jeden globální měsíční čítač je společný transakční bod souběhu.
+- Limit rezervací chrání počet externích požadavků, ne počet spuštění triggeru,
+  Firestore operací či celkovou útratu. Není to prokázaná kapacita pro 5 000 relací.
+- HTTP fetch nemá vlastní kratší timeout/obnovitelný journal. Po rezervaci a
+  výpadku s retry false nezůstává řízené pokračování. Událost opakovaná v jiném
+  měsíci může mít jiný rezervovací dokument. ServiceUsage eventy nemají v této
+  implementaci termín úklidu.
+- Provider se volá před konečnou kontrolou živé platnosti zdroje; opožděná
+  událost může spotřebovat požadavek a až potom zjistit expiraci/mazání.
+- Původní `index.js` exportuje i createShout. Nový selektivní artefakt musí
+  oddělit geografický endpoint, nepoužívat obecné `--only functions` z historického
+  návodu a nepřenést vedlejší endpointy/neschválené runtime profily.
+
+## Poskytovatel a náklady – ověřené veřejné podklady
+
+Podklady ověřené 29.11.2026, nejde o konkrétní nabídku či nastavení účtu.
+
+| Varianta | Doložená cena/omezení | Dopad na návrh |
+|---|---|---|
+| Připravený Google Geocoding | Globální pay-as-you-go ceník: prvních 10 000 událostí měsíčně bez poplatku, poté 5 USD/1 000 do 100 000 událostí. | Bez sdílení 30 000 volání odpovídá ilustrativně 100 USD a 100 000 volání 450 USD za tuto SKU; bez daní, Firebase a jiné spotřeby stejného billing účtu. Aplikační cap 9 500 tyto objemy zatím nepovolí. |
+| Geoapify, již používané pro adresní nabídku | Reverse požadavek = 1 credit; veřejný Free profil 3 000 credits/den a nejvýše 5 req/s. Například API10 uvádí 59 USD/měsíc za 10 000 credits/den. | Kreditová kapacita se sdílí s autocomplete a ostatním použitím účtu; dostupný tarif a skutečná spotřeba neověřené. Limity nejsou záruka tvrdého finančního stropu. |
+
+[Google ceník](https://developers.google.com/maps/billing-and-pricing/pricing),
+[Geoapify ceník](https://www.geoapify.com/pricing/),
+[Geoapify kredity](https://www.geoapify.com/pricing-details/).
+
+U Googlu je potřeba posoudit také ukládání a sdílení geografických výsledků.
+[Pravidla Geocoding](https://developers.google.com/maps/documentation/geocoding/policies)
+odkazují na konkrétní smlouvu. [EEA podmínky, §6.2](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms)
+obsahují podmíněnou výjimku pro trvalé uživatelské ukládání, která současně
+omezuje použití mezi různými uživateli. Neznáme smluvní profil/billing adresu;
+netvrdíme porušení ani automatickou použitelnost výjimky na společný index a archiv.
+Sdílenou neomezenou cache Google výsledků proto nelze prostě předpokládat.
+
+[Geoapify dovoluje ukládání výsledků při zachování atribucí](https://www.geoapify.com/geocoding-api/)
+a [podmínky](https://www.geoapify.com/terms-and-conditions/) vyžadují odpovídající
+uvedení zdrojů. Jeho [reverse API](https://apidocs.geoapify.com/docs/geocoding/reverse-geocoding/)
+vrací kód země a dostupné administrativní údaje; `state_code` sám není obecná
+záruka ISO 3166-2. Schéma a fallback se musí ověřit na konkrétních testovaných zemích.
+**Doporučení k rozhodnutí:** použít pro serverové obohacení Geoapify a přesnou
+sdílenou cache, bez rozšiřování klientského klíče na serverové oprávnění.
+Toto doporučení dosud nemění poskytovatele v kódu nebo konfiguraci.
+
+<a id="local-integration-proposal"></a>
+
+## Jeden navazující místní implementační balík – čeká schválení
+
+1. Oddělit provider/request runtime od transakčního dokončení a od ostatních
+   callable exportů. Připravit Geoapify adaptér s podvrženými odpověďmi v testech,
+   striktní validací země/ISO/fallback, timeoutem a bez klíčů či URL v logách.
+2. Přesná cache klíčovaná pouze verzí resolveru a již uloženými souřadnicemi
+   Shoutu, nikoli uživatelskou GPS navíc. Neaproximovat přes hranice oblastí
+   hrubým geohashem. Slučovat shodné požadavky a měřit cold/warm/souběh;
+   žádné kontakty, texty ani autorské identity v cache. Doba platnosti/cache
+   úklid a parametry omezení budou součástí konkrétního místního kontraktu,
+   před živou aktivací se doloží rozpočet a profil. Bez aktivní konfigurace
+   žádné externí volání, konzervativní mez 9 500 nesmí být potichu zvýšena.
+3. Prokazatelnou návaznost geografických verzí zapojit do společného archivu
+   a moderačního case/resolveru: pouze stejná inkarnace/autorství, identický
+   původní text, poloha a všechny ostatní původní hodnoty, rozdíl jen v důvěryhodně
+   doplněné geografii. Původní důkaz nesmí být přepsán ani vydáván za novější.
+   Doklady návaznosti musí mít původní či dřívější účtový retenční termín.
+4. Hlášení před/po doplnění nesmějí blokovat další hlášení nebo bezpečné vyřízení.
+   Každému zůstane původní serverový geografický rozsah; neznámý starší region
+   se zpětně nedoplní do oprávnění. Bezpečná výjimka nesmí přijmout změněný text,
+   autora, polohu, novou inkarnaci nebo obnovit smazané/purgeované vazby.
+5. Nahradit použití starého backfillu samostatným řízeným operátorem: plán/digest,
+   přesný projekt/zdroj, nejvýše 50 zdrojů a 450 zápisů v transakci, trvalý checkpoint,
+   audit a stejný společný writer. Stará legacy blokace zůstane zachovaná.
+6. Ověřit restart, ztracenou odpověď, dvě instance, pauzu, neplatné/zero výsledky,
+   expiraci, pending/smazání účtu, souběh hlášení a rozhodnutí, archivní návrat,
+   přesné databázové operace a cache úsporu. Přidat trvalé regresní testy;
+   společný commit/push a úplné CI připraveného balíku.
+
+Pouze místně/emulátor a výchozí vypnuto; bez změny živých Rules, nasazení,
+API/účtů, klíčů, kvót, Scheduleru, nových Auth účtů nebo produkce/main.
+Nový návrh obsahuje podstatné rozšíření do identity moderačního důkazu a volbu
+poskytovatele; vyžaduje konkrétní souhlas podle AGENTS.md. Předchozí schválení
+průzkumu/nákladového plánu toto rozšíření samo neurčuje.
+
+## Následný DEV postup po místní přípravě
+
+- Čtecí inventura pokrytí bez textů a kontaktů; určit skutečný počet aktivních,
+  historických a již nahlášených zdrojů. Vymezit migraci všech dotčených generací
+  a původních archivních verzí; neodhadovat chybějící původ/geografii.
+- Z přesného úplného CI připravit selektivní artefakt a plán návratu. Potvrdit
+  konkrétního poskytovatele/tarif, oddělený serverový secret, kvóty a atribuce;
+  novou službu/klíč ani placenou spotřebu nezapínat obecným souhlasem s rollouty.
+- Aktivovat nejdřív kompatibilní writery/čtení, ověřit doběhnutí starých revizí,
+  pak podle čerstvého digestu řízeně doplnit vymezená data a porovnat pokrytí.
+  Nové indexy jen podle skutečných dotazů; žádné automatické TTL či prodlužování retence.
+- Jeden společný pilot až na konci: report před a po doplnění, regionální scope,
+  nový/archivní obsah, výpadek a návrat. Přesné fixture, Auth a nákladový limit
+  budou v živém plánu; nyní není žádná nová živá fixture schválená.
+
+MVP-13 zůstává otevřený. Výpočet ani váhy stupnic se nemění; čtecí průzkum,
+reprodukce závady a návrh nejsou hotové nasazení nebo živá akceptace.
+
+
+<a id="readiness-complete"></a>
+
+## Dokončený přípravný checkpoint
+
+- Čtecí cloudová inventura: STANDARD/europe-west3, 35 Functions, geografický
+  trigger nenalezený; **0 živých zápisů/0 provider volání**.
+- **8/8 unit testů**, žádný skip: index normalizace, moderační geografické filtry,
+  legacy admin guard.
+- **43/43 emulátorových testů** (176,174 s), žádný skip: card-state publisher,
+  managed moderační queue/rozhodnutí, admin guard a moderační indexový writer.
+  Samostatná reprodukce má **10 kontrol/pozorování**, včetně potvrzení dvou
+  blokací po geografické změně archivní verze; nejsou označené za opravené.
+- Podklady nákladů/licence porovnané pouze z oficiálních veřejných dokumentů.
+  Žádná skutečná geocoding data ani API klíč se neodesílaly/nevytvářely.
+- Zdrojové Functions/web/Rules ani konfigurační limity se nezměnily.
+  Místní reprodukce zůstává vymezená na emulátor. Dokumentace a důkazy
+  budou publikované společně s kontrolou odkazů/metrik; nejde o release artefakt.
+
+Další krok je jediný společný místní balík výše: kompatibilita archivních
+geografických verzí/moderace, úsporný provider/cache/runtime a obnovitelný
+backfill. Před jeho implementací potvrdit rozšíření a volbu Geoapify.
+Živý rozsah, prostředky, kvóty, datová inventura a ruční pilot následují
+až z ověřeného výsledku; žádný číselný kapacitní příslib se tímto nedokládá.

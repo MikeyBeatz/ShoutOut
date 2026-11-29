@@ -49,6 +49,13 @@ filtr CZ/DE a pauza/návrat otevřené karty; control active 4. Testovací
 obsah odstraněný, původní obsah/žádosti a 8 sedmidenních potvrzení zachované.
 Celá společná regrese moderace zůstává otevřená; pevné váhy se nemění.
 
+**Aktuálně: geografie MVP-13 – průzkum a plán hotové.**
+[Výsledky a konkrétní místní návrh](plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete):
+8 unit +43 emulátorových testů prošlo, samostatně reprodukovaný konflikt
+archivní verze s moderačním podkladem. Starý trigger/backfill nyní nezapínat.
+Čeká schválení společné místní opravy a Geoapify/cache; bez nových klíčů,
+API volání, nasazení či změny rolí/retence. Ruční test až po dokončení zapojení.
+
 1. **F-03 Business logo má uzavřený DEV pilot i úklid.**
    [Důkazy](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete): A/B, obnova/druhá karta,
    neutrální načítání, CAS HTTP412, pauza/čtení/návrat a finální sova potvrzené.
