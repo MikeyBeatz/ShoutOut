@@ -6,7 +6,8 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Schválený místní kapacitní balík je dokončený; zbývá společné úplné CI.**
+**Schválený místní kapacitní balík je dokončený a má úspěšné úplné CI.**
+[Zdroj5e483a9 / CI46322518531 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46322518531).
 [Rozsah, metodika, výsledky a návrh další práce](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).
 Model nyní používá současné adaptéry B2–B4, archiv, moderaci, geografii a obě
 minutové úlohy. Sada porovnává jednu/tři generace bez jejich rušení a uchovává
@@ -15,6 +16,9 @@ dostupnost autorů dál vyžaduje reads; společné zápisy vykazují konflikty.
 Dlouhé fronty i úklid se měří přes skutečné adaptéry, nikoli jen laboratorní jádra.
 11/11 závěrečných emulátorových testů bez skipů (43 čtecích a 40 zapisovacích
 měření), 192 tools a 10 cílených modelových/měřicích testů prošlo.
+Stejná čtecí práce v Linux CI; všechny sady16 zápisů zde dokončily16/16
+s retry. Místní Windows odmítnutí proto nejsou cloudový limit ani důvod
+samotná o sobě přepisovat trvalé schéma.
 Žádné nasazení, živé zápisy, nové Auth, Rules nebo změny prostředků/retence.
 Kapacita5 000 cloudových relací není doložená. Následuje návrh konkrétního
 lokálního optimalizačního úseku a podmínek samostatně schvalovaného cloudového testu;
