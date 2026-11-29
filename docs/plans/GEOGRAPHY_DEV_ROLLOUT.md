@@ -150,6 +150,11 @@ selektivní compatibility deploy/web a `verify-compatibility`, active deploy,
 Migrace navíc vyžaduje oba manifests a release web manifest. Pilot a vymezený
 úklid zůstávají poslední samostatně ověřenou částí schváleného rozsahu.
 
+Compatibility zdroj je `0a65134b84c1c2007a2c031b5e31c9eb95507a29` na větvi
+`feature/geography-dev-compatibility`. Navazující active commit mění pouze
+konstantu zdrojové fáze a dokumentaci. Oba vyžadují vlastní úplné CI; samotné
+uložení těchto zdrojů nemění živou geografii ani nevytváří secret.
+
 Jeden společný živý úsek bude používat pouze **shoutout-dev-46c81**:
 
 1. Po přesném úplném CI připravit živý operátor nad ověřeným jádrem: plán,
