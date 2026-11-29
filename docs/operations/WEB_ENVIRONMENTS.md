@@ -1,6 +1,6 @@
 # Vývojový a produkční web
 
-## Současný ověřený DEV stav – 28. listopadu 2026
+## Současný ověřený DEV stav – 29. listopadu 2026
 
 Aktuální tabulku vrstev určuje [PROJECT_STATUS](../PROJECT_STATUS.md#posledni-overene-nasazeni).
 Po [DEV přechodu Business loga F-03](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results)
@@ -14,20 +14,19 @@ původní token A zneplatněný; nyní žádná další CORS/Storage konfigurace
 35 ACTIVE Functions/dva minutové joby beze změny; updateBusinessLogo a
 cleanupOperationReceipts nadále **978bd726a1baba356c7df04406a77fee1e44ba78**,
 úplné CI **46175782152 success**. Rules a index beze změny; control pilotu viz níže.
-Snapshot po nasazení zachoval původní A/jedno potvrzení. Následně vlastník UI
-přijal a provedl návraty: nyní 5 complete operací s původními 7 dny a jedno
-nové zelené A se stejným obsahem. Sladění schválené, po úklidu zachovat sovu;
-operátor81e746f /úplné CI46199090891 success, čtecí accept5/1 A/sova prošel.
-B potvrzené uživatelem i serverem (6 potvrzení/1 B), CAS HTTP412/generace stejná.
-Control je nyní paused3; čeká čtecí kontrola klienta a návrat active4, pak finální
-odebrání se sovou. Žádné nové nasazení, původní stav/lhůty zachované.
+[DEV pilot je dokončený a uklizený](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
+Operátor81e746f /úplné CI46199090891 znovu ověřil nezměněné vrstvy.
+Control **active4**, 7 complete potvrzení s původními lhůtami, 0 logo souborů,
+obě profilové reference bez loga a vybraná sova zachovaná; journal bez pending/cleanupAt.
+Vlastník potvrdil čtení B během paused3 i finální návrat sovy po Ctrl+R.
+CAS HTTP412/generace stejná, kvóty bez resetu. Další ruční logo test není otevřený.
 Firestore Rules **95af9e6a-63d6-4e07-ae76-43c940c4e0eb**, Storage
 **012b8e9c-e015-4a63-afac-fe092766a520**; přesné hashe ověřené.
 Zbývajících 33 Functions: 10 ze zdroje 9df1b1b, 21 ze 5435855 a
 getFeedPage/getSavedShouts z ec371188, beze změny.
 F-04 pilot, archiv/právo 2026-11-27, feed i vydaná hra/hudba zachované.
 Produkce/main se neměnily. Návrat F-03 použije připravený kompatibilní serverový
-profil; nikdy znovu neotevírá přímé uploady. Živá akceptace návratu čeká na klienta.
+profil; nikdy znovu neotevírá přímé uploady. Schválený návrat active4 klientsky ověřený.
 
 ## Historické checkpointy DEV
 

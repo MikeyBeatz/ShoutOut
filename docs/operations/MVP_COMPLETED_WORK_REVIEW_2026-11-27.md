@@ -87,6 +87,12 @@ Ověřit aktivní i expirovaný zdroj, replay a souběh s účtovým úklidem.
 
 ### F-03 – střední priorita: Business loga nemají omezený počet platných objektů
 
+**Následné uzavření v DEV 29.11.2026:** [serverová oprava, přesná CI a dokončený
+pilot](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete). A/B/čtení/pauza/návrat
+a úklid potvrzené, control active4, 7 zachovaných potvrzení/0 souborů/journal čistý.
+Původní nález níže popisuje stav při revizi, nikoli dnešní DEV. Produkční
+a společná startovní akceptace zůstávají otevřené.
+
 **Fakt:** [Storage Rules](../../storage.rules) povolují Business vlastníkovi
 nové názvy `logo-[0-9]+.png` s limitem 2 MiB na soubor. Nový objekt není
 svázaný s aktuální verzí loga ve Firestore; není zde početní/četnostní kontrola

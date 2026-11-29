@@ -49,31 +49,16 @@ filtr CZ/DE a pauza/návrat otevřené karty; control active 4. Testovací
 obsah odstraněný, původní obsah/žádosti a 8 sedmidenních potvrzení zachované.
 Celá společná regrese moderace zůstává otevřená; pevné váhy se nemění.
 
-1. Dokončit zbývající již otevřenou moderaci a Business:
-   [F-03: Business logo je nasazené a serverově ověřené v DEV](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results).
-   Zdroj 978bd72 /úplné CI 46175782152 success; index READY bez TTL, control active2,
-   přesné zdroje/Rules/web i přirozený běh údržby ověřené.
-   [Webová oprava editoru](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
-   je nasazená: ec677b0 /úplné CI 46180094142 pokus 2.
-   [SDK/CORS oprava čtení](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#authenticated-logo-read-results)
-   je nasazená: 454475a /úplné CI 46188150564 success, Hosting 206868e1964b4dec.
-   68 HTTP hashů, původní token A revokovaný, server/Rules/control zachované.
-   [Oprava probliknutí](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-results)
-   je nasazená: 74cf1af /úplné CI 46192698961 success, Hosting b82a76166649355a.
-   24 cílených a 6 Chrome regresí prošlo; 68 hashů a zachování serveru/dat ověřené.
-   Vlastník opravu přijal včetně návratů. [Aktuální inventura](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-acceptance):
-   5 complete operací se 7 dny, nyní jedno nové A se stejným obsahem, reference souhlasí.
-   Sladění pěti operací schválené; po úklidu ponechat novou sovu. [Operátor](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-approved)
-   81e746f má 18 nástrojových/26 emulátorových testů a úplné CI46199090891 success.
-   [Čtecí accept hotový](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-accepted): 5 přesných potvrzení/1 A/sova/0 cloudových zápisů.
-   [B potvrzené](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-b-confirmed-paused) po obnově/druhé kartě, server second6/1 B.
-   CAS HTTP412 beze změny generace; control paused3, čeká čtecí klientská kontrola,
-   pak active4 a sedmé finální odebrání se sovou. Původní state neměnit.
-   Historie, všechna potvrzení a kvóty zůstávají beze změny.
-   Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
-   F-05 je produktově upřesněné: firma si volí
-   přesnou adresu nebo oblast/město sama, bez dalšího ověřování; funkční
-   výběr poboček se nemění.
+1. **F-03 Business logo má uzavřený DEV pilot i úklid.**
+   [Důkazy](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete): A/B, obnova/druhá karta,
+   neutrální načítání, CAS HTTP412, pauza/čtení/návrat a finální sova potvrzené.
+   Server finished: 7 complete potvrzení s původními 7 dny, 0 logo souborů,
+   obě profilové reference prázdné, journal bez pending/cleanupAt; control active4.
+   Operátor81e746f /úplné CI46199090891; web74cf1af a server978bd72 zachované.
+   Žádný další ruční logo test, kvóty se neresetovaly. Nyní ověřit zbývající
+   již plánovaná Business/geografická kritéria a připravit další ucelený úsek.
+   F-05: firma si volí přesnou adresu nebo oblast/město sama bez dalšího ověření.
+   Celé Business/MVP, geografie mvp-13 a společná regrese zůstávají otevřené.
 2. Současný kapacitní model a provozní pojistky, právní/UX/překladové minimum;
    poté společný ruční blok mvp-20 a startovní brána mvp-24. Pro 5 000 aktivních
    uživatelů zatím nejsou cloudové důkazy. Ruční testy seskupit až po opravách.

@@ -1,5 +1,10 @@
 # F-03 – obnova uploadu a provozní příprava
 
+**Aktuální stav 29.11.2026: DEV pilot je dokončený a uklizený.**
+[Závěrečný důkaz a meze akceptace](#dev-pilot-complete). Následující datované
+části zachovávají jednotlivé fáze přípravy; jejich někdejší „vypnuto/čeká“
+není aktuální provozní stav. Celé Business/MVP tím nejsou uzavřené.
+
 ## Schválení a aktuální stav
 
 Vlastník schválil společný místní balík: trvalá obnova stejného uploadu po
@@ -823,3 +828,51 @@ nasazení, Functions/Rules/CORS, PNG, Auth ani kvóty se neměnily.
 Důkazy v čistém operátorovém releasu: `build/reconciled-pilot-second.log`,
 `build/reconciled-pilot-probe.log`, `build/reconciled-pilot-pause.log` a
 `build/reconciled-pilot-state.json` (phase paused). Celý pilot není ještě hotový.
+
+
+Čtecí kontrolu B po Ctrl+R během paused3 vlastník následně potvrdil bez chyby.
+Stejný připnutý operátor obnovil **active4**: `phase resumed`, `changed true`,
+**6 potvrzení zachovaných**. Doklad: `build/reconciled-pilot-resume.log`,
+`build/reconciliation-pause-resume-acceptance.json` a nový state phase resumed.
+Nyní čeká pouze výslovný klientský výběr sovy bez změny barev/směru a jedno
+uložení (sedmá operace), potom obnova a serverový finish/ověření úklidu.
+
+
+<a id="dev-pilot-complete"></a>
+
+## DEV pilot dokončený a uklizený – 29. listopadu 2026
+
+Vlastník potvrdil finální výběr sovy a její zachování po Ctrl+R. Přesný
+operátor **81e746f70050bc2b6f87de122beeaebbe914bd7f** s
+[úspěšným úplným CI46199090891](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46199090891)
+provedl pouze závěrečné čtení a validaci, bez cloudových zápisů:
+
+- `phase finished`, **7 complete potvrzení**, všechna s původní sedmidenní
+  lhůtou; původní pětice se nezměnila, šesté je B a sedmé jeho odebrání.
+- **0 logo souborů** pod vymezeným účtem; users/publicProfiles mají shodná
+  avatarová pole a žádnou referenci businessLogoPath/businessLogoVersion.
+- Zachovaný avatar **owl /teal /navy /diagonal**, podle výslovné volby vlastníka.
+- Control **active /revize4**, původní schválený cyklus active2 → paused3 →
+  active4. Čtení B během pauzy a návrat s následnou klientskou operací potvrzené.
+- Doplňkový čtecí audit v **13:33:34 UTC**: journal existuje, **pending=null**,
+  **cleanupAt není**, tedy žádný rozpracovaný upload/úklid. Kvóty se neresetovaly.
+
+A/B výměna, obnova/stejný účet ve druhé kartě, neutrální načítání místo
+probliknutí původního avatara, explicitní návrat na zvolenou sovu a její
+obnova jsou klientsky přijaté. Create-only ochrana přesného B dříve vrátila
+HTTP412 beze změny generace a bez úspěšného cloudového zápisu. Zákaz mutace
+při pauze dokládají testy; živý klient během pauzy prováděl pouze čtení.
+Nedokládáme tím cloudový zátěžový závod, nativní distribuci ani produkční akceptaci.
+
+Nezměněné vrstvy se znovu porovnaly v příkazu finish: web **74cf1af**, Hosting
+**b82a76166649355a**, serverový zdroj **978bd72**, všech 35 Functions a oba
+minutové joby, Rules i přesný GET CORS dvou DEV originů. Žádné nové nasazení
+ani Auth/PNG nad původní A/B; původní plán, state, návrh i časové důkazy jsou
+zachované. Technická potvrzení zůstávají běžnému úklidu, ručně se nemažou.
+
+Soukromé doklady v čistém release `build/releases/business-logo-pilot-reconcile-81e746f`:
+`build/reconciled-pilot-finish.log`, `build/reconciled-pilot-state.json` (finished),
+`build/reconciliation-final-audit.json` a předchozí second/probe/pause/resume logy.
+Handoff již nepožaduje další ruční logo test. **F-03 je pro DEV uzavřený**;
+zbývající obecná Business kritéria, geografie mvp-13, produkční kapacita a
+společná/startovní akceptace zůstávají samostatně otevřené.
