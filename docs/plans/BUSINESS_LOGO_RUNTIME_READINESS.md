@@ -765,3 +765,40 @@ Navazující pořadí: po úplném CI připravit čistý operátorový checkout 
 neměnných důkazů, `accept`, klient B (jednou), `second/probe`, pauza a čtecí
 kontrola B, návrat active4 a klientská obnova, poslední odebrání loga se sovou,
 `finish`. Nemění se produkce/main, role, původní retence ani další prostředí.
+
+
+<a id="pilot-reconciliation-accepted"></a>
+
+## Sladění přijato – čtecí DEV accept 29. listopadu
+
+Operátor **81e746f70050bc2b6f87de122beeaebbe914bd7f** má
+[úspěšné úplné CI 46199090891](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46199090891).
+Včetně nových transakčních regresí, všech dosavadních Rules/serverových/
+archivních/B2/Storage sad a browserových testů; žádné přeskočení kontrol.
+Čistý detached checkout `build/releases/business-logo-pilot-reconcile-81e746f`
+obsahuje kopie původních důkazů a nový navazující stav mimo původní manifest.
+Web zůstává 74cf1af/Hosting b82a76166649355a, Functions/Rules ani CORS se
+nenasazovaly ani neměnily. Nevznikl nový obrázek ani Auth účet.
+
+Živý `accept` po ověření přesného CI prošel: **phase first, 5 potvrzení,
+1 současné zelené A, zvolená sova zachovaná, 0 cloudových zápisů**.
+Ověřil přesný návrh fa6a00ef…2dfa306, všechna původní ID/result/časy,
+aktuální inkarnaci a pixely A, shodu soukromé/veřejné reference, původní
+serverový důkaz a skutečný UI Hosting. Původní state soubor je bajtově
+shodný s uloženým reader releasem; žádné priorReceiptIds se neodstraňují.
+
+Nový autoritativní pokračovací stav:
+`build/releases/business-logo-pilot-reconcile-81e746f/build/reconciled-pilot-state.json`.
+Původní state má historicky phase first/starší A a nesmí být omylem použit
+jako nový jednoreceiptový baseline. V operátorovém checkoutu jsou také
+`build/reconciliation-ci-proof.json`, `build/reconciliation-accept-proof.json`
+a `build/reconciled-pilot-accept.log`; původní plán/návrh/oba serverové a UI
+důkazy zůstávají zachované. Čtecí accept není potvrzením zbytku pilotu.
+
+Vlastník nyní dostal jeden klientský krok: pod TestBusiness použít původní
+fialový business-logo-B.png (stávající soubor v původním releasu4480ce3),
+jednou uložit, ověřit po Ctrl+R a v druhé kartě téhož okna. Další změnu stylu
+zatím nedělat; sova/barvy/směr zůstávají. B zatím neověřené, probe/pauza/
+návrat a závěrečné odebrání jsou otevřené. Po nich nástroj vyžaduje právě
+7 complete potvrzení s nezměněnou původní retenční lhůtou a nulové logo objekty.
+Business/MVP se tímto dílčím přijetím neuzavírají.

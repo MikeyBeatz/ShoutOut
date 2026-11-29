@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 28. listopadu 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 29. listopadu 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -64,8 +64,10 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    Vlastník opravu přijal včetně návratů. [Aktuální inventura](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#logo-avatar-placeholder-acceptance):
    5 complete operací se 7 dny, nyní jedno nové A se stejným obsahem, reference souhlasí.
    Sladění pěti operací schválené; po úklidu ponechat novou sovu. [Operátor](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-approved)
-   připravený, 18 nástrojových/26 emulátorových testů prošlo. Čeká úplné CI/accept,
-   B zatím nevkládat; potom původní B/CAS/pauza/návrat a sedmé finální odebrání.
+   81e746f má 18 nástrojových/26 emulátorových testů a úplné CI46199090891 success.
+   [Čtecí accept hotový](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-accepted): 5 přesných potvrzení/1 A/sova/0 cloudových zápisů.
+   Čeká jediný klientský upload původního B, obnova/druhá karta, pak CAS/pauza/návrat
+   a sedmé finální odebrání. Pokračovat novým reconciled state, původní neměnit.
    Historie, všechna potvrzení a kvóty zůstávají beze změny.
    Odděleně geografie mvp-13; Business/MVP se předčasně neuzavírají.
    F-05 je produktově upřesněné: firma si volí

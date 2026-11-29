@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Souhrn k 28. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
+Souhrn k 29. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
 před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](archive/README.md),
 [výsledek právě dokončené revize](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
 
@@ -45,8 +45,11 @@ nezměněné vrstvy; je zachovaný jako časový snapshot, ne aktuální pilotn�
 novou cestou/generací a změněným uloženým stylem. Obě reference souhlasí.
 Žádné potvrzení/kvóta/audit se nerušily. Vlastník schválil sladění přesně pěti
 operací a ponechání nové sovy (owl). [Připravený navazující operátor](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-approved)
-prošel 18 nástrojovými a 26 emulátorovými testy; čeká úplné CI a čtecí accept.
-B zatím nevkládat. Pak původní B/CAS/pauza/návrat/úklid, celkem přesně 7
+prošel 18 nástrojovými a 26 emulátorovými testy. [CI a čtecí accept jsou hotové](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#pilot-reconciliation-accepted):
+81e746f /úplné CI46199090891 success, accept first/5 potvrzení/1 A, 0 cloudových zápisů.
+Nyní čeká právě jedno nahrání původního fialového B a potvrzení po obnově/druhé kartě.
+Pokračuje nový reconciled-pilot-state v čistém operátorovém releasu; starý manifest
+zůstává historický. Potom původní CAS/pauza/návrat/úklid, celkem přesně 7
 potvrzení s původními lhůtami; žádný reset, jiný avatar ani nový seed. UI oprava hotová; nové fixture/Auth/produkce/main se nemění.
 Business milník/MVP nejsou celé uzavřené; soukromý stav `build/business-logo-handoff.json`.
 F-05 vlastník upřesnil: firma si volí provozovnu nebo oblast působení
