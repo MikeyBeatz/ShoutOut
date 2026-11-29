@@ -205,8 +205,9 @@ až z ověřeného výsledku; žádný číselný kapacitní příslib se tímto
 
 ## Místní implementace Geoapify – 29.11.2026
 
-Kód je připravený a cílené kontroly procházejí. Závěrečné úplné CI přesného
-commitu čeká; před jeho úspěchem se nejedná o vydatelný zdroj. Žádné provider
+Místní balík je dokončený: zdroj **cc050ecb9ba96e81ef31ead495b5606508892c77**,
+[úplné CI46283302929 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46283302929)
+včetně nové geografické sady, všech ostatních sad a sestavení webu. Žádné provider
 volání ani živá mutace/deploy, nový Auth, klíč nebo tarif se neprovedly.
 
 ### Provider a bezpečná příprava
@@ -341,12 +342,14 @@ result/location/payload polí; žádná změna TTL. Nyní se žádný index nem�
 - 8 cílených Flutter testů a analyzátor bez chyb. Widget ve světlém i tmavém
   vzhledu; opravený místní přepis UTF-8 oddělovače před posledním úspěšným během.
 - Měření pro jeden studený a další Shout se stejným bodem: 1 → 0 provider volání.
-  Přesné SDK transakční reads/writes jsou v `build/geography-local-measurements.json`;
+  Studená cesta: 4 transakce /34 čtených dokumentů /12 zápisů; další shodný bod:
+  3 transakce /31 čtených dokumentů /9 zápisů. Detail je v `build/geography-local-measurements.json`;
   nezahrnují index-entry billing ani ověřovací čtení a nejsou cloudovým load testem.
 - Bez živých provider callů, klíčů, nových účtů, Rules/retence/prostředků,
   Scheduleru, indexů, migrace, nasazení, main či produkce.
 
-Závěrečné úplné CI přesného commitu a jeho zdroj budou doplněné po dokončení.
+Úplné CI ověřuje výchozí vypnutý zdroj a emulátorové zapnutí; nedokládá
+skutečný provider výsledek, živé kvóty ani provozní kapacitu.
 Živý přechod potřebuje nově schválený konkrétní plán klíče/tarifu/kvót,
 společného workeru, inventury dat, dávkového operátoru a malého pilotu.
 MVP-13 tímto místním výsledkem není uzavřený; počítání se nepřepracovává.

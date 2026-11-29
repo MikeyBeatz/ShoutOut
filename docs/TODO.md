@@ -54,8 +54,10 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
 přesná cache/fronta/limity, opravený archivní a moderační průchod, obnovitelný
 emulátorový backfill, atribuce a kompatibilní rollback. 21 unit/tool +14 cílených
 emulátorových +8 Flutter testů, doplňkové překrývající se regrese 63/58 prošly.
-Čeká úplné CI přesného zdroje. Fáze off; bez klíče/API volání/živých dat či
-nasazení. Potom jeden konkrétní DEV plán celého přechodu, ruční test na konec.
+Zdroj **cc050ecb9ba96e81ef31ead495b5606508892c77** má
+[úspěšné úplné CI46283302929](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46283302929).
+Fáze off; bez klíče/API volání/živých dat či nasazení. Další krok: konkrétní
+DEV plán včetně zapojení obnovy fronty do stávající údržby, ruční test na konec.
 Živá geografie/backfill/akceptace zůstávají otevřené; žádné nové dělení stupnic.
 
 1. **F-03 Business logo má uzavřený DEV pilot i úklid.**

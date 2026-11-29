@@ -16,8 +16,10 @@ Cíleně 21 unit/tool, 14 emulátorových a 8 Flutter testů; také společná r
 63 a přechodová 58 (překryv), bez skipů. Analyzátor čistý. Provider volání
 pro stejné souřadnice při místním měření 1 → 0; produkční kapacita neprokázaná.
 Release fáze **off**, žádné živé API/klíče/nové účty, deploy či změna prostředků,
-Rules, kvót, Scheduleru, retence, indexů, main nebo produkce. Úplné CI přesného
-commitu ještě čeká. Potom připravit jeden konkrétní DEV plán včetně rozpočtu
+Rules, kvót, Scheduleru, retence, indexů, main nebo produkce. Zdroj
+**cc050ecb9ba96e81ef31ead495b5606508892c77** má
+[úspěšné úplné CI46283302929](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46283302929)
+včetně všech sad a sestavení webu. Nyní připravit jeden konkrétní DEV plán včetně rozpočtu
 stávajícího workeru a klíče; samotný trigger nestačí, dotčené čtenáře/writery
 je nutné převést společně. Počítání se nemění, MVP-13 zůstává otevřený.
 
