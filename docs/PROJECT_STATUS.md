@@ -12,7 +12,13 @@ Obnova fronty a úklid sdílí 10s rozpočet; geografická fáze se nepřidá po
 dosavadní údržby. Limity 32 kroků/50 technických dokumentů a prostředky zůstávají.
 Připraveno 9 selektivních field změn bez TTL, seznam 25 existujících Functions +1
 nové a brána úplného CI/drain; read-only inventura nečte těla ani kontakty.
-Úplné CI tohoto navazujícího balíku ještě čeká. Vše off; žádný živý zápis,
+Zdroj **41acbdcd976a9e51fc26ab035ae13d588c79a25a** má
+[úspěšné úplné CI46288477779](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46288477779).
+28 cílených unit/tool a19 emulátorových testů, lint i dokladová kontrola prošly.
+Čtecí DEV inventura: 1 vyloučený Shout /0 aktivních, 35 ACTIVE Functions,
+všech 25 selektorů přítomných, nový trigger chybí, 2 minutové joby. Indexový
+plán má 9 akcí bez TTL; přesné digesty a čas jsou v podrobném plánu.
+Vše off; žádný živý zápis,
 provider call, secret, nový Auth, nasazení nebo změna produkce/main/retence.
 Následující cc050ec dokládá předchozí jádro, nikoli úplné CI těchto nových změn.
 

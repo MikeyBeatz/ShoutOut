@@ -52,8 +52,10 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
 **Aktuálně: geografie MVP-13 – připravená společná údržba a DEV plán.**
 [Navazující příprava](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results): vypnuté zapojení
 do stávající údržby, společný časový rozpočet, 9 field změn bez TTL, přesných
-25 existujících selektorů +1 nový a metadatová inventura. Čeká úplné CI nového
-balíku; původní jádro má doložené CI níže. Žádné nové živé zápisy/klíče/účty,
+25 existujících selektorů +1 nový a metadatová inventura. Zdroj41acbdc má
+[úspěšné úplné CI46288477779](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46288477779).
+Čtecí inventura: 0 aktivních Shoutů /35 ACTIVE Functions /2 původní joby.
+Žádné nové živé zápisy/klíče/účty,
 změny prostředků, retence, Rules, Scheduleru nebo produkce/main.
 [Výsledek a brány](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results): Geoapify,
 přesná cache/fronta/limity, opravený archivní a moderační průchod, obnovitelný

@@ -58,7 +58,9 @@ Vše zůstává výchozí **off**. Produkce, main, Rules a obecná retence se ne
 Cílených **28 unit/nástrojových a 19 emulátorových testů** ověřuje tento balík.
 Jednotlivé běhy jsou uložené v
 `build/geography-preparation-unit.log` a `build/geography-preparation-emulator.log`.
-Závěrečné úplné CI tohoto balíku se doplní po dokončení. Ověření zahrnuje restart,
+Zdroj **41acbdcd976a9e51fc26ab035ae13d588c79a25a** má
+[úspěšné úplné CI46288477779](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46288477779),
+včetně geografické sady, všech ostatních sad a sestavení webu. Ověření zahrnuje restart,
 společnou časovou mez, 32 jobů, 50 technických záznamů, vadný job, kontrolu
 vypnutého/pauznutého režimu, zachování starých fází a metadatovou inventuru.
 
@@ -69,6 +71,25 @@ za den navíc** ke stávající úloze, ne 7 200 nových Function volání. Nen�
 cloudové účtování: není zahrnut index-entry billing, existující rodičovská
 údržba ani start instance. Důkaz je `build/geography-maintenance-measurements.json`.
 Konečné cloudové náklady či kapacita 5 000 aktivních lidí tím nejsou doložené.
+
+### Skutečná čtecí inventura 29.11.2026
+
+Příkaz ze zdroje **41acbdcd976a9e51fc26ab035ae13d588c79a25a** provedl
+v **17:14:47 UTC** pouze metadatové čtení DEV: 1 Shout, z toho **0 aktivních**,
+0 k obohacení a 0 nejasných způsobilých zdrojů. Jediný záznam je vyloučený;
+nevyplývá z toho oprávnění jej smazat nebo upravovat. Geography control chybí.
+Úplná inventura má digest
+`5923f3595d8613f7a7159cd30a5c2dddaec0decdca9679c4555b8c3f0a90f39e`.
+
+Navazující čtení cloudových metadat: **35 ACTIVE Functions**, všech 25
+navržených existujících selektorů přítomných, nový trigger stále není nasazený,
+**2 stávající minutové joby**. Čerstvý indexový plán připravil **9 PATCH akcí,
+0 pending indexů**, bez TTL; digest
+`6a8c476ffc7eca51e0a207f0ae8172559848020733e9896e0116f4bef999bea5`.
+Doklady v `build/geography-dev-inventory-41acbdc.json`,
+`geography-cloud-preparation-41acbdc.json` a `geography-index-plan-41acbdc.json`.
+0 cloudových zápisů a 0 provider volání. Inventura není živá migrace,
+nezaručuje budoucí prázdný stav; před skutečnou změnou ji znovu obnovit.
 
 <a id="dev-transition-proposal"></a>
 ## Konkrétní navazující DEV úsek ke schválení
@@ -84,7 +105,13 @@ Jeden společný živý úsek bude používat pouze **shoutout-dev-46c81**:
 2. Zřídit **GEOAPIFY_SERVER_KEY** ze skutečného backendového klíče vlastníka;
    nepřevzít potichu veřejný klíč autocomplete. Klíč nebude v Gitu, klientu,
    Firestore ani protokolu. Přístup omezit na provozní identity dvou uvedených
-   Functions, bez nových aplikačních rolí a servisních účtů. Skutečný Geoapify
+   Functions, bez nových aplikačních rolí a servisních účtů. Čtecí metadata
+   potvrzují, že dnešní cleanupOperationReceipts sdílí runtime identitu se všemi
+   35 Functions. Montování do prostředí se omezí na dvě Functions; IAM oprávnění
+   jen na tento nový secret a existující runtime identitu. Nejde o IAM izolaci
+   jednotlivých Functions; tu by vyžadoval samostatný servisní účet a další
+   schválené role. Doklad bez adresy účtu je v
+   `build/geography-runtime-identity-preparation.json`. Skutečný Geoapify
    projekt/tarif/omezení je nutné ověřit; placený tarif není vybraný ani schválený.
 3. Pro první DEV aktivaci navrhnout dosavadní připravené hodnoty: provider
    100 rezervací/UTC den, 10/UTC minutu, nejvýše 9 500/měsíc; cache 24 h,
@@ -114,7 +141,7 @@ Jeden společný živý úsek bude používat pouze **shoutout-dev-46c81**:
 8. Pilot až při dostupném klientu: nejvýše 2 nové 24h syntetické Shouty pod
    Bright_Otter_182/TestBusiness, 1 veřejný komentář a 1 hlášení; žádný nový
    Auth účet. Ověřit skutečný provider výsledek a country/subdivision fallback,
-   dvě publikace ve stejném bodě/cache, hlášení před a po obohacení, feed,
+   dvě publikace ve stejném bodě/cache, návaznost dřívějšího hlášení po obohacení, feed,
    archiv/moderaci, restart/pauzu/návrat a agregované provozní měření. Jeden
    společný ruční blok na konci; vymezený obsah odstranit přes společný writer.
    Potvrzení operací a jejich původní termíny ponechat, kvóty neresetovat.

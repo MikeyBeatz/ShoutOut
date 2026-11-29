@@ -1,7 +1,8 @@
 # Serverový a produkční plán webového MVP
 
 **MVP-13, navazující příprava:** [společná údržba a DEV návrh](plans/GEOGRAPHY_DEV_ROLLOUT.md)
-jsou místně připravené za off volbou; úplné CI nového balíku čeká. Sdílená
+jsou dokončené místně za off volbou: zdroj41acbdc,
+[úplné CI46288477779 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46288477779). Sdílená
 geografická factory, časová rezerva, 9 selektivních field změn bez TTL a přesný
 release/drain kontrakt; žádný živý klíč, provider operace nebo deploy.
 
