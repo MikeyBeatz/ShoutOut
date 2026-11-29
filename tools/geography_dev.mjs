@@ -69,6 +69,13 @@ function compatibilityProof(commit, ci) {
   assertGeographyRelease(project, { commit, dirty: '', branch: 'feature/geography-dev-compatibility', ci: workflow },
     { sourcePhase: 'compatibility', desiredPhase: 'compatibility', approvedSource: commit });
 }
+// Admission only enqueues durable private jobs. Auth/provider work belongs to
+// the deployed worker; the feed wrapper still requires an explicit capability.
+export function geographyQueueRuntime(db, { clock = () => new Date() } = {}) {
+  const noAuth = { async getUser() { fail('local-auth-forbidden'); } };
+  const feed = createFeedRuntime(db, noAuth, { geographyCompatibilityEnabled: true, clock });
+  return createGeographyRuntime(feed.database, { enabled: true, clock, resolve: async () => fail('local-provider-forbidden') });
+}
 export async function applyGeographyIndexPlan(plan, call) {
   const current = await geographyIndexSnapshot(call);
   for (const row of current.observations) {
@@ -155,8 +162,7 @@ export async function geographyDevMain(argv, { inspectRelease = inspectTransitio
     const ordinal = Number(o['--ordinal']);
     if (action === 'audit') return await transition.auditGeographyPage(db, plan, catalogue, { ordinal });
     if (action === 'queue') {
-      const feed = createFeedRuntime(db, {}, { geographyCompatibilityEnabled: true });
-      const runtime = createGeographyRuntime(feed.database, { enabled: true, resolve: async () => fail('local-provider-forbidden') });
+      const runtime = geographyQueueRuntime(db);
       return await transition.queueGeographyPage(db, plan, catalogue, runtime, { ordinal });
     }
     fail('unsupported-action');

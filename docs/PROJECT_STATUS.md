@@ -6,54 +6,22 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**DEV přechod geografie i pilot jsou schválené; probíhá příprava operátoru.**
-Vlastník potvrdil [registrační účet Geoapify](operations/SETUP_AND_OPERATIONS.md#geoapify-account).
-Samostatný backendový klíč je předaný v ignorovaném místním souboru a je odlišný
-od klientského klíče. Hodnota není v dokumentaci/protokolu. Secret ještě nevznikl.
-Nový operátor má cílené kontroly a 23 emulátorových testů bez skipů; 186 tool testů
-i lint prošly. První compatibility CI46304070273 zastavily dvě staré capture-only
-fixture (192/194); aplikační kód se v nich neměnil. Doplněné prokazatelné pořadí
-serverové fence prošlo 16 staging testy, nyní běží celá archivační sada. Původní
-active CI46304115748 bylo zastavené jako nahrazené; připravit oba nové přesné
-commity a úplná CI. Žádný z těchto zdrojů není nasazený, živý secret nevznikl.
+**Geografie je nasazená a aktivní pouze v DEV shoutout-dev-46c81.**
+Compatibility68f7908 / [úplné CI46306410611 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46306410611),
+active28aa66a / [úplné CI46306433947 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46306433947).
+36 ACTIVE Functions, ověřené zdroje 26 dotčených, 9 indexových změn READY bez TTL,
+secret v1 pouze ve dvou Functions. Web Hosting b218143807db4d9e: 68 HTTP hashů
+souhlasí. Control active2, auditovaný journal complete (1 prázdná stránka,
+0 způsobilých zdrojů); původní vyloučený zdroj nezměněný. Minutová údržba checked,
+providerCalls0. Rules, oba plánovače, prostředky, main a produkce se neměnily.
+Nalezená chyba lokálního queue adaptéru opravena; 24/24 geografických testů
+prošlo, nasazené Functions tuto chybu nemají. Dřívější regrese: 186 tool a194 archivních.
 
-Nový compatibility zdroj **68f790855a8094f4b0a3b5901ee1d20e4a6baed7** je
-odeslaný na feature/geography-dev-compatibility. Navazující active mění pouze
-konstantu fáze a tento záznam; obě nové přesné CI musí uspět. Lokální celá
-archivační sada ještě běží; 16 cílených staging testů a lint opravy prošly.
-
-**Navazující příprava společné údržby a DEV přechodu je připravená místně.**
-[Přesný rozsah, měření a návrh aktivace](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results).
-Obnova fronty a úklid sdílí 10s rozpočet; geografická fáze se nepřidá po 35. sekundě
-dosavadní údržby. Limity 32 kroků/50 technických dokumentů a prostředky zůstávají.
-Připraveno 9 selektivních field změn bez TTL, seznam 25 existujících Functions +1
-nové a brána úplného CI/drain; read-only inventura nečte těla ani kontakty.
-Zdroj **41acbdcd976a9e51fc26ab035ae13d588c79a25a** má
-[úspěšné úplné CI46288477779](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46288477779).
-28 cílených unit/tool a19 emulátorových testů, lint i dokladová kontrola prošly.
-Čtecí DEV inventura: 1 vyloučený Shout /0 aktivních, 35 ACTIVE Functions,
-všech 25 selektorů přítomných, nový trigger chybí, 2 minutové joby. Indexový
-plán má 9 akcí bez TTL; přesné digesty a čas jsou v podrobném plánu.
-Vše off; žádný živý zápis,
-provider call, secret, nový Auth, nasazení nebo změna produkce/main/retence.
-Následující cc050ec dokládá předchozí jádro, nikoli úplné CI těchto nových změn.
-
-**Geografie MVP-13: schválená náhrada Googlu Geoapify je připravená místně.**
-[Implementace, kontroly a meze](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
-Provider s omezenou odpovědí/timeoutem, přesná cache, trvalé joby/limity/úklid,
-bezpečné archivní vazby a obnovitelný emulátorový backfill. Původní hlášení
-nepřepsaná, regionální scope se nerozšiřuje; celý case průchod po geozměně,
-komentáře/soukromé odpovědi i rozpracované odstranění ověřené.
-Cíleně 21 unit/tool, 14 emulátorových a 8 Flutter testů; také společná regrese
-63 a přechodová 58 (překryv), bez skipů. Analyzátor čistý. Provider volání
-pro stejné souřadnice při místním měření 1 → 0; produkční kapacita neprokázaná.
-Release fáze **off**, žádné živé API/klíče/nové účty, deploy či změna prostředků,
-Rules, kvót, Scheduleru, retence, indexů, main nebo produkce. Zdroj
-**cc050ecb9ba96e81ef31ead495b5606508892c77** má
-[úspěšné úplné CI46283302929](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46283302929)
-včetně všech sad a sestavení webu. Nyní připravit jeden konkrétní DEV plán včetně rozpočtu
-stávajícího workeru a klíče; samotný trigger nestačí, dotčené čtenáře/writery
-je nutné převést společně. Počítání se nemění, MVP-13 zůstává otevřený.
+**Další krok:** společný schválený pilot (nejvýše 2 nové 24h Shouty, 1 komentář,
+1 hlášení, existující účty), skutečné API/cache/archivní návaznost a úklid.
+Zatím žádné provider volání ani nové fixture, živá akceptace MVP-13 otevřená.
+[Účet/projekt Free potvrzený vlastníkem](operations/SETUP_AND_OPERATIONS.md#geoapify-account).
+[Podrobné důkazy a meze](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
 
 **F-03 Business logo má dokončený DEV pilot i úklid.**
 [Závěrečné důkazy a meze akceptace](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
@@ -117,33 +85,23 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 ## Poslední ověřené nasazení
 
-| Vrstva | Ověřený DEV stav, kontrola po pilotu 29.11.2026 |
+| Vrstva | Ověřený DEV stav 29.11.2026 |
 |---|---|
-| Projekt / site | shoutout-dev-46c81; https://shoutout-dev-46c81.web.app |
-| Web | 74cf1afdd048417a3e32ff2385f0acf49459c828 / [úplné CI 46192698961 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46192698961); skutečné hashe ověřené |
-| Logo / cleanup Functions | 978bd726a1baba356c7df04406a77fee1e44ba78 / [úplné CI 46175782152 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46175782152); skutečné zdroje ověřené |
-| Zbývajících 10 F-04 Functions | 9df1b1bddfb4a6766a41c61732e8366a7eceadd6 / úplné CI 46137813905 success; beze změny |
-| Ostatních 21 Functions ze staršího základu | 5435855847bc81c76a05f1e6f18d5b68b636367b / [úplné CI 46013597685 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46013597685); beze změny |
-| Dva účtové workery | Součást F-04 zdroje 9df1b1b; revize 00020-riq /00020-jab, prostředky zachované |
-| getFeedPage / getSavedShouts | ec371188b5aa82c04002b17210f11a1b265c317f / [úplné CI 46117687063 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46117687063); revize 00010-nay /00004-biv, zdroje ověřené |
-| Hosting | b82a76166649355a; všech 68 veřejných souborů shodných; změněný jen main.dart.js, hra/hudba zachované |
-| Firestore Rules | 95af9e6a-63d6-4e07-ae76-43c940c4e0eb; cílená logo brána, přesný hash ověřený |
-| Storage Rules | 012b8e9c-e015-4a63-afac-fe092766a520; cílená logo brána, přesný hash ověřený |
-| Vlastní historie / index | 7c6a1229ced05803498a7f6f9bba7acb1045ea93 / [úplné CI 46065640727 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46065640727); nový publicUntil dotaz funkční |
-| Functions / prostředky | 35 ACTIVE /Node22 /europe-west3; min0/max1, concurrency1, 256 MiB; 32 callables 15 s /3 workery 60 s |
-| Business logo | Control active4; index READY bez TTL; updateBusinessLogo 00001-yuy /cleanup 00013-wof; pilot přijatý/uklizený, 0 souborů/7 původních potvrzení, sova zachovaná |
-| Moderační fronta | Control active revize 4; 4 indexy READY, klientský pilot 50→52/rozhodnutí/filtr/pauza/návrat i úklid dokončené |
-| Plánovače | Dvě ENABLED minutové úlohy cleanupOperationReceipts a resumeAccountDeletionJobsDev; nezměněné |
-| Archiv / právo | Capture/reader/identita/údržba a verze 2026-11-27 zapnuté; skutečné právní přijetí bez automatického potvrzení |
-| Účtový pilot | Oba nové Auth pryč, primární úlohy content-archived, privátní purge scheduled na 26.01.2027 podle původních žádostí |
-| Jiné prostředí | Oprava nasazena pouze do DEV; main/produkce se neměnily, první produkční app release není doložený |
+| Projekt / Hosting | shoutout-dev-46c81 / b218143807db4d9e / 68 veřejných souborů HTTP hashově shodných |
+| Web | 68f790855a8094f4b0a3b5901ee1d20e4a6baed7 / úplné CI46306410611 success |
+| Geograficky kompatibilní Functions | 24 ze zdroje68f7908; cleanup nahrazen aktivní verzí28aa66a |
+| Aktivní geografie | cleanupOperationReceipts + enrichShoutGeography ze zdroje28aa66a / úplné CI46306433947 success |
+| Functions | 36 ACTIVE; 26 dotčených ověřených včetně zdrojů/IAM/prostředků a drain; ostatních10 zachováno |
+| Control / backfill | active2 / complete; stránky queued/audited1/1, 0 způsobilých zdrojů |
+| Secret / indexy | GEOAPIFY_SERVER_KEY v1 pouze ve dvou Functions / 9 field změn READY, TTL nezměněné |
+| Firestore / Storage Rules | 95af9e6a-63d6-4e07-ae76-43c940c4e0eb / 012b8e9c-e015-4a63-afac-fe092766a520, shodné |
+| Plánovače | Obě původní ENABLED minutové úlohy beze změny |
+| Logo / archiv / feed / hra | Dosavadní funkce, konfigurace a retence zachované; logo pilot již uzavřený |
+| Otevřené | Skutečné Geoapify API/cache/archivní pilot, společná regrese, kapacita a startovní brána |
+| Jiné prostředí | Main/produkce/tagy se neměnily |
 
-Nejnovější logo hashe a doklady jsou v [protokolu F-03](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results);
-předchozí zdroje vrstev v
-[protokolu opravy](operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md#dokončené-dev-nasazení-a-ověření). Před dalším rolloutem
-znovu ověřit přesný commit, jeho CI, čistý artefakt a cíl podle
-[RELEASING](operations/RELEASING.md). Žádné historické označení „aktuální“
-ve starém checkpointu nemá přednost před touto tabulkou.
+[Přesné důkazy a hranice](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
+Historické protokoly nepopisují současné revize Functions.
 
 <a id="serverova-brana"></a>
 
@@ -156,7 +114,7 @@ ve starém checkpointu nemá přednost před touto tabulkou.
 | Moderace / Business | Serverová rozhodnutí, sankce/revokace a Business stav mají audit/piloty; F-01 čtení při banu opravené. F-04 nasazené v DEV s globálními metadaty a filtry. | F-04 klientský pilot 50→52 a úklid; bezpečná loga F-03 a provozní kritéria; Storage má popsanou hranici dvou autorizačních dokumentů. |
 | Archiv / životnost | Platnost → 7 dní vlastní historie → 60 dní archivu, dohledání admin/ownerem, podklad hlášení po smazání a omezený purge v DEV přijaty. | Produkční aktivace a společná regrese; původní termíny a otevřený povinný úklid respektovat. |
 | Mazání účtu | Příprava/finalizace, Auth, archivace, původní purge a smazání bez přijetí nových podmínek ověřené v DEV. | Produkční brána a dohled nad potřebou ručního řešení; neplést naplánovaný purge s již provedeným. |
-| Geografie | Serverový kód a místní ochrany existují. | enrichShoutGeography není mezi 34 Functions; bezpečný backfill a regionální akceptace mvp-13 otevřené. |
+| Geografie | DEV aktivní, 36 Functions, indexy/secret a auditovaný prázdný backfill ověřené. | Skutečné API, cache a regionální/archivní klientská akceptace mvp-13 otevřené. |
 | Provoz / produkce | Oddělený app site a SDK konfigurace mají starší přípravné důkazy. | Kapacita 5 000 relací, monitoring, rozpočty, obnova, Auth/App Check, právní údaje a první release gate. |
 
 ## Poslední ověření a jeho hranice

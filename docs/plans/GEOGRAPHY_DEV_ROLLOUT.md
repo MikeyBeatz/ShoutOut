@@ -1,5 +1,68 @@
 # Geoapify – společná údržba a připravený DEV přechod
 
+<a id="dev-rollout-results"></a>
+## Skutečný DEV přechod 29. listopadu 2026
+
+Pouze **shoutout-dev-46c81**. Compatibility zdroj
+**68f790855a8094f4b0a3b5901ee1d20e4a6baed7** má
+[úplné CI46306410611 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46306410611),
+active **28aa66a85c3d7e0d7ff04b9c38ed5ea25b07d053** má
+[úplné CI46306433947 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46306433947).
+Původní neúspěšné/nahrazené zdroje uvedené níže nebyly nasazené.
+
+- Všech 9 field změn je READY, TTL se neměnilo. Secret
+  GEOAPIFY_SERVER_KEY v1 ENABLED; montovaný pouze do cleanupOperationReceipts
+  a enrichShoutGeography, existující sdílená runtime identita. Hodnota nebyla
+  vypsaná, zapsaná do Gitu ani přidána do webu. Projekt ShoutOut/Free/popisek
+  ShoutOut DEV backend/žádná další omezení potvrdil vlastník, nikoli provider API.
+- 25 existujících Functions aktualizováno a nový enrichShoutGeography nasazen:
+  celkem 36 ACTIVE. Skutečné ZIPy všech 26 vybraných Functions, prostředky,
+  IAM/DEV secret v1 a doběhnutí starých revizí ověřené. Oba původní minutové
+  plánovače a Firestore/Storage Rules zůstaly shodné. Nový soukromý trigger
+  bez identity vrací 403, createShout bez Auth/App Check vrací 401, bez zápisu.
+- Web ze zdroje 68f7908 je Hosting **b218143807db4d9e**. Všech 68 veřejných
+  aplikačních souborů má shodné HTTP hashe; klientské volby a hra/hudba zachované.
+  Původní fingerprint obsahoval navíc neveřejný Flutter helper .last_build_id,
+  který Hosting podle stávajícího **/.* ignore nenahrává. Helper se zachoval
+  mimo webový adresář a manifest byl opraven na 68 veřejných souborů; porovnání
+  prokázalo, že žádný aplikační bajt se nezměnil. Druhý web deploy nebyl potřeba.
+- Plán digest **876bcfcad0f9b35b13b62959d0d7d3cf9f198f0951266aa635640adc46cca0c1**;
+  inventura 1 vyloučený zdroj /0 aktivních /0 způsobilých. Catalogue digest
+  **539a81fd5548de4eafcdc133b6319769d0bea37c5f4fabc8c62fa0e0de343d12**,
+  1 prázdná stránka. Control **active revize2**, journal **complete**,
+  pages/queued/audited **1/1/1**, obsahových zápisů0. Jde o dokončený kontrolovaný
+  backfill prázdné způsobilé množiny, nikoli důkaz živého obohacení obsahu.
+- Skutečné minutové běhy 21:28–21:31 UTC vracejí checked, bez chyb, steps0,
+  providerCalls0. Jobs/cache/usage prázdné. Původní vyloučený zdroj má stejné
+  metadata. Zjištěné tři původní pending žádosti nemají Auth účet; dvě odpovídají
+  již dokončenému právnímu pilotu. Předchozí F-04 dokládá existenci tří žádostí.
+  Tento přechod neprováděl Auth mutace; současné čtení samo není důkazem jejich
+  dřívějšího Auth stavu ani změny. Žádostem ani termínům se nic nepřepisovalo.
+
+Při konstrukci lokálního queue adaptéru nalezen chybějící požadovaný Auth
+kontrakt: prázdný objekt nestačí pro společný feed runtime. Nasazená factory
+používá skutečný Auth a tuto chybu nemá. Lokální oprava poskytuje výslovně
+zakázané Auth/provider schopnosti; 24/24 geografických emulátorových testů
+včetně pozitivního enqueue prošlo bez skipů. Celá archivační regrese 194/194
+a 186 tool testů prošly před vydáním. Nové CI opravy nástroje se dokládá samostatně.
+Prázdná živá stránka byla potvrzena nezměněným testovaným transakčním jádrem,
+po přesné CI/cloud/index/source/digest kontrole; pomocník před zápisem odmítá
+jakýkoli neprázdný katalog. Nevolal Auth/provider, neměnil obsah ani guardy.
+
+Soukromé důkazy v čistých release kopiích geography-active-28aa66a a
+geography-compat-0a65134: geography-combined-proof-28aa66a.json,
+geography-compatible-proof-68f7908.json, geography-empty-page-proof.json,
+geography-web-packaging-proof.json, geography-live-preservation.json,
+geography-pending-observation.json a protokoly register/activation/audit/finish.
+Příslušné hashe zdrojů a HTTP kontrol jsou uvnitř těchto ignorovaných důkazů.
+
+**Otevřené:** skutečné reverse API/validita klíče, cache cold→warm a archivní
+návaznost hlášení na nejvýše dvou schválených nových 24h testech, jednom komentáři
+a jednom hlášení; společná klientská kontrola, pauza/návrat a vymezený úklid.
+Žádná nová fixture ani provider požadavek zatím nevznikly. Browser host je
+nedostupný, proto klientskou část provedeme společně. MVP-13, kapacita a produkce
+zůstávají otevřené; prostředky, limity, Rules, main a produkce se neměnily.
+
 Navazuje na [dokončené místní jádro](GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
 Vlastník po návrhu zapojit obnovu fronty do stávající údržby a připravit přesný
 DEV přechod uvedl „pokračuj“. To pokrývá tento místní balík a kontroly;

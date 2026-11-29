@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`████████████████████████░░░░░░░░░░░░░░░░` **62,26 %** — vážené dokončení podúseků
+`█████████████████████████░░░░░░░░░░░░░░░` **63,30 %** — vážené dokončení podúseků
 
-Hotové úseky: **243/294**. Celé milníky: **9/24**; rozpracované: 11.
+Hotové úseky: **245/294**. Celé milníky: **9/24**; rozpracované: 11.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **70,14 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **70,77 %** — vážené dokončení podúseků
 
-Hotové úseky: **210/313**. Celé položky: **108/158**; rozpracované: 7.
+Hotové úseky: **212/313**. Celé položky: **108/158**; rozpracované: 9.
 <!-- progress:backlog:end -->
 
 Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyla
@@ -33,11 +33,12 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-Geografie: celý DEV přechod a pilot jsou schválené. Registrační účet je
-[potvrzen vlastníkem](operations/SETUP_AND_OPERATIONS.md#geoapify-account);
-nyní je samostatný backendový klíč předaný místně. Následuje přesné úplné CI
-operátoru a obou vydávacích fází, potom schválený DEV přechod.
-Živé nasazení, backfill a akceptace zůstávají otevřené.
+Geografie: DEV nasazení i auditovaný backfill jsou dokončené, control active2.
+Web68f7908/Hostingb218143807db4d9e, Functions compatibility68f7908/active28aa66a,
+obě přesná úplná CI úspěšná. Devět indexových změn READY, 36 ACTIVE Functions,
+prázdná způsobilá množina doplnění; původní zdroj zachovaný.
+Zbývá jeden společný pilot skutečného Geoapify/cache/archivní návaznosti a úklid
+v již schváleném rozsahu. ProviderCalls0, nové fixture0; MVP-13 není uzavřený.
 
 **Souhrnná revize je dokončená.** [Nálezy, důkazy a navazující matice](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
 DEV feed a archivní pilot jsou uzavřené; celé MVP, produkce a společná ruční
@@ -55,23 +56,7 @@ filtr CZ/DE a pauza/návrat otevřené karty; control active 4. Testovací
 obsah odstraněný, původní obsah/žádosti a 8 sedmidenních potvrzení zachované.
 Celá společná regrese moderace zůstává otevřená; pevné váhy se nemění.
 
-**Aktuálně: geografie MVP-13 – připravená společná údržba a DEV plán.**
-[Navazující příprava](plans/GEOGRAPHY_DEV_ROLLOUT.md#local-preparation-results): vypnuté zapojení
-do stávající údržby, společný časový rozpočet, 9 field změn bez TTL, přesných
-25 existujících selektorů +1 nový a metadatová inventura. Zdroj41acbdc má
-[úspěšné úplné CI46288477779](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46288477779).
-Čtecí inventura: 0 aktivních Shoutů /35 ACTIVE Functions /2 původní joby.
-Žádné nové živé zápisy/klíče/účty,
-změny prostředků, retence, Rules, Scheduleru nebo produkce/main.
-[Výsledek a brány](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results): Geoapify,
-přesná cache/fronta/limity, opravený archivní a moderační průchod, obnovitelný
-emulátorový backfill, atribuce a kompatibilní rollback. 21 unit/tool +14 cílených
-emulátorových +8 Flutter testů, doplňkové překrývající se regrese 63/58 prošly.
-Zdroj **cc050ecb9ba96e81ef31ead495b5606508892c77** má
-[úspěšné úplné CI46283302929](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46283302929).
-Fáze off; bez klíče/API volání/živých dat či nasazení. Další krok: konkrétní
-schválení připraveného DEV přechodu a skutečného provider klíče/profilu; ruční test na konec.
-Živá geografie/backfill/akceptace zůstávají otevřené; žádné nové dělení stupnic.
+[Aktuální geografické nasazení a otevřený pilot](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
 
 1. **F-03 Business logo má uzavřený DEV pilot i úklid.**
    [Důkazy](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete): A/B, obnova/druhá karta,

@@ -1,16 +1,11 @@
 # Serverový a produkční plán webového MVP
 
-**MVP-13, navazující příprava:** [společná údržba a DEV návrh](plans/GEOGRAPHY_DEV_ROLLOUT.md)
-jsou dokončené místně za off volbou: zdroj41acbdc,
-[úplné CI46288477779 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46288477779). Sdílená
-geografická factory, časová rezerva, 9 selektivních field změn bez TTL a přesný
-release/drain kontrakt; žádný živý klíč, provider operace nebo deploy.
-
-**MVP-13, 29.11.2026:** [místní Geoapify balík](plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results)
-opravuje archivní návaznost při změně geografie a připravuje cache, trvalé
-joby, limity a obnovitelný emulátorový backfill. Zdrojcc050ec má
-[úspěšné úplné CI46283302929](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46283302929).
-Fáze off; nejde o živé zapojení, nový klíč nebo hotovou akceptaci mvp-13.
+**MVP-13, 29.11.2026:** [DEV geografie nasazená a aktivní](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
+Compatibility68f7908 a active28aa66a mají úspěšné přesné úplné CI, indexy READY,
+secret v1 a 36 ACTIVE Functions. Control active2, auditovaný backfill0 způsobilých
+zdrojů complete. Skutečné Geoapify API/cache a archivní pilot zůstávají otevřené;
+žádné nové fixture/provider volání. Rules, prostředky, retence, oba plánovače,
+main a produkce nezměněné. Milník13 se zatím neuzavírá.
 
 Aktuálně 28. listopadu: [DEV archivní pilot a úklid uzavřené](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results).
 [Souhrnná revize](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md) je dokončená;

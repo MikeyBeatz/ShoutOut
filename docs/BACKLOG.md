@@ -200,9 +200,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **70,14 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **70,77 %** — vážené dokončení podúseků
 
-Hotové úseky: **210/313**. Celé položky: **108/158**; rozpracované: 7.
+Hotové úseky: **212/313**. Celé položky: **108/158**; rozpracované: 9.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.
@@ -248,7 +248,7 @@ blokující body nelze vyvážit dokončením většího počtu méně kritický
   `enrichShoutGeography`, provést dávkový geografický backfill, aktivovat po
   cenové kontrole TTL a poté implementovat serverovou expiraci Shoutů a mazání
   účtů. Přesná výstupní kritéria jsou v `docs/operations/COST_SAFETY.md`.
-- [ ] <a id="bl-035"></a> **MVP** — Zapnout Geocoding API, nastavit `GOOGLE_MAPS_API_KEY` jako Functions secret
+- [ ] <a id="bl-035"></a> **MVP** — Zapnout Geoapify reverse API, nastavit `GEOAPIFY_SERVER_KEY` jako Functions secret
   a nasadit Functions, pravidla a indexy.
 - [ ] <a id="bl-036"></a> **MVP** — Spustit backfill a zkontrolovat země, kde Google neposkytne ISO 3166-2;
   případné mapování udržovat v serverové vrstvě.

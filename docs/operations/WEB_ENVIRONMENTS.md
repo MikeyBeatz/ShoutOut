@@ -1,6 +1,17 @@
 # Vývojový a produkční web
 
-## Současný ověřený DEV stav – 29. listopadu 2026
+## Současný ověřený DEV stav – geografie 29. listopadu 2026
+
+[Skutečný přechod a otevřený pilot](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results). Web68f7908/úplné CI46306410611,
+Hostingb218143807db4d9e, všech68 veřejných hashů ověřeno. 25 existujících Functions
+aktualizováno, nový enrichShoutGeography; 36 ACTIVE celkem. Compatibility68f7908,
+aktivní cleanup/trigger28aa66a/úplné CI46306433947. Control active2, prázdný
+backfill complete, 9 field změn READY bez TTL, secretv1 pouze ve dvou Functions.
+Rules a obě původní minutové úlohy shodné. ProviderCalls0, skutečný klientský
+pilot ještě neproveden. Hra/hudba, dosavadní funkce a retence zachované.
+Main/produkce se neměnily. Následující logo snapshot předchází geografii.
+
+## Historický logo checkpoint – 29. listopadu 2026
 
 Aktuální tabulku vrstev určuje [PROJECT_STATUS](../PROJECT_STATUS.md#posledni-overene-nasazeni).
 Po [DEV přechodu Business loga F-03](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results)

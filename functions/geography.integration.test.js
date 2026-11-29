@@ -16,6 +16,7 @@ import { createGeographyBackfill } from '../tools/geography_backfill.mjs';
 import { encodeGeohash } from './geohash.js';
 import { runScheduledRetention } from './receipt_cleanup_handler.js';
 import { collectGeographyInventory } from '../tools/geography_dev_inventory.mjs';
+import { geographyQueueRuntime } from '../tools/geography_dev.mjs';
 import { geographyTransitionHash, geographyTransitionParents, installGeographyTransition, planGeographyCatalogue, registerGeographyCatalogue,
   queueGeographyPage, changeGeographyMode, auditGeographyPage, finishGeographyTransition } from '../tools/geography_transition_core.mjs';
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
@@ -406,4 +407,14 @@ test('migration enqueue pins the exact control source and revision inside its tr
   assert.equal((await queueGeographyPage(f.raw, plan, catalogue, f.runtime, { ordinal: 0, clock: f.clock })).queued, true);
   await changeGeographyMode(f.raw, plan, catalogue, { from: 'paused', revision: 2, to: 'active' });
   assert.equal((await f.makeRuntime().run()).providerCalls, 1);
+});
+
+test('DEV queue admission adapter constructs with a forbidden Auth capability and only enqueues private work', { skip: !enabled }, async t => {
+  const f = await fixture(t), root = await f.add(), before = await root.get();
+  const { plan, catalogue } = await transition(f), runtime = geographyQueueRuntime(f.raw, { clock: f.clock });
+  assert.equal(runtime.enabled, true);
+  const result = await queueGeographyPage(f.raw, plan, catalogue, runtime, { ordinal: 0, clock: f.clock });
+  assert.equal(result.queued, true); assert.equal(result.providerCalls, 0); assert.equal(f.calls(), 0);
+  assert.equal((await f.raw.collection('geographyJobs').get()).size, 1);
+  assert((await root.get()).updateTime.isEqual(before.updateTime));
 });
