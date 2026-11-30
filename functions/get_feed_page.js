@@ -39,13 +39,15 @@ function filters(input) {
 // Internal operation: limits/key must be supplied by its trusted host. No
 // environment key/default signing secret, collection creation or writes here.
 export async function getFeedPageOperation(request, db, { key, workNodes = 32, clock = () => new Date(),
-  readOrdering = null, compatibleGenerations = false, observeMetrics = () => {}, cardProjection = false, onSelected = null, onLegacy = null } = {}) {
+  readOrdering = null, compatibleGenerations = false, observeMetrics = () => {}, cardProjection = false, onSelected = null, onLegacy = null,
+  consolidateAuthorChecks = false } = {}) {
   assertFeedRuntimeTarget(db);
   const identity = requireCallableIdentity(request), input = request?.data;
   if (!plain(input) || Object.keys(input).some(key => !['expectedUserId', 'context', 'cursor'].includes(key)) ||
       input.expectedUserId !== identity.uid || !(input.cursor === undefined || input.cursor === null || typeof input.cursor === 'string') ||
       input.cursor && input.context !== undefined) fail('invalid-argument', 'Invalid feed request.');
-  if (!Number.isInteger(workNodes) || workNodes < 1 || workNodes > 128 || typeof clock !== 'function' || typeof compatibleGenerations !== 'boolean') throw new Error('invalid-feed-host-options');
+  if (!Number.isInteger(workNodes) || workNodes < 1 || workNodes > 128 || typeof clock !== 'function' || typeof compatibleGenerations !== 'boolean' ||
+      typeof consolidateAuthorChecks !== 'boolean') throw new Error('invalid-feed-host-options');
   if (readOrdering !== null && (!Number.isSafeInteger(readOrdering.maxBlockReads) || readOrdering.maxBlockReads < 1)) {
     throw new Error('invalid-feed-read-options');
   }
@@ -124,18 +126,22 @@ export async function getFeedPageOperation(request, db, { key, workNodes = 32, c
     const store = createFeedGenerationStore(db, binding.generation, { contentIdentity: compatibleGenerations ? binding.contentIdentity : readOrdering !== null, cardProjection: useCard });
     const reading = snapshot.context.unreadFirst ? feedReadClassifier(db, identity.uid, snapshot, readOrdering) : null;
     const position = packed ? await store.restorePosition(snapshot, decoded.position) : decoded.position;
+    const selectedReply = (page, authorFence = null) => {
+      if (typeof onSelected !== 'function') throw new Error('delta-page-responder-required');
+      observeMetrics({ ...page.metrics, ...reading?.metrics, phase: 'delta-selection' });
+      return onSelected({ snapshot, binding, decoded, store, baseline, rows: page.rows, authorFence,
+        readIds: reading?.readIds ?? new Set(), reading: !!reading,
+        next: page.position ? codec.advance(cursor, packed ? packDeltaPosition(page.position) : page.position, { uid: identity.uid, project: db.projectId, now: now() }) : null });
+    };
     const page = await store.portablePage(snapshot, position, { uid: identity.uid, assertSessionAlive: alive, nodes: workNodes,
+      ...(useCard && consolidateAuthorChecks ? { finishReady: selectedReply } : {}),
       ...(reading ? { readIds: reading.readIds, classifyRead: reading.classify } : {}) });
     let items = [];
     const current = useCard && page.state !== 'preparing' ? null : await privateIds();
     if (page.state === 'preparing' && [...(page.position?.pending ?? []), ...(page.position?.candidates ?? [])]
       .some(row => current.blocked.includes(row.authorId))) throw new FeedSessionExpired();
     if (useCard && page.state !== 'preparing') {
-      if (typeof onSelected !== 'function') throw new Error('delta-page-responder-required');
-      observeMetrics({ ...page.metrics, ...reading?.metrics, phase: 'delta-selection' });
-      return onSelected({ snapshot, binding, decoded, store, baseline, rows: page.rows,
-        readIds: reading?.readIds ?? new Set(), reading: !!reading,
-        next: page.position ? codec.advance(cursor, packed ? packDeltaPosition(page.position) : page.position, { uid: identity.uid, project: db.projectId, now: now() }) : null });
+      return consolidateAuthorChecks ? page.finished : selectedReply(page);
     }
     if (page.state !== 'preparing') {
       const hydrated = await store.hydratePortable(snapshot, page.rows.map(row => row.id), now(), { blocked: current.blocked });

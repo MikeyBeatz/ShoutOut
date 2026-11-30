@@ -1,6 +1,7 @@
 import 'feed_session.dart';
 import 'feed_body_cache.dart';
 import 'feed_news_runtime.dart';
+import 'feed_wire.dart';
 
 /// Existing gateway adapter: V2 transport is assembled into its V1 page model.
 /// Cache and state belong to one project/viewer; no persistent body storage.
@@ -14,12 +15,17 @@ class FeedDeltaClient {
     this.onBaseline,
     this.currentState,
     this.newsRecovery = false,
+    this.compactWire = false,
   });
   final String project;
   final String? Function() currentUserId;
   final Future<Object?> Function(Map<String, Object?>) send;
   final FeedBodyCache cache;
   final bool newsRecovery;
+  final bool compactWire;
+  Future<Object?> _send(Map<String, Object?> request) async => unpackFeedReply(
+    await send({...request, if (compactWire) 'wireFormat': packedFeedFormat}),
+  );
   final void Function(Map<String, dynamic>)? onContext;
   final void Function(String, Map<String, dynamic>, String)? onBaseline;
   final Map<String, dynamic>? Function(String, String)? currentState;
@@ -127,7 +133,7 @@ class FeedDeltaClient {
       }
     }
 
-    final response = await send({
+    final response = await _send({
       ...payload,
       'format': 'delta-v1',
       'expectedUserId': uid,
@@ -219,7 +225,7 @@ class FeedDeltaClient {
     final epoch = _epoch;
     var cursor = checkpoint;
     for (var work = 0; work < 32; work++) {
-      final response = await send({
+      final response = await _send({
         'format': 'delta-v1',
         'expectedUserId': uid,
         'mode': 'news',
@@ -285,7 +291,7 @@ class FeedDeltaClient {
       throw StateError('No news viewer');
     }
     final epoch = _epoch;
-    final value = await send({
+    final value = await _send({
       'format': 'delta-v1',
       'mode': 'news-signals',
       'expectedUserId': uid,
@@ -334,7 +340,7 @@ class FeedDeltaClient {
     for (final entry in pages.entries) {
       final selected = entry.value.intersection(remaining);
       if (selected.isEmpty) continue;
-      final reply = await send({
+      final reply = await _send({
         'format': 'delta-v1',
         'mode': 'movement-state',
         'expectedUserId': uid,
@@ -397,7 +403,7 @@ class FeedDeltaClient {
       }
     }
 
-    final response = await send({
+    final response = await _send({
       'format': 'delta-v1',
       'expectedUserId': uid,
       'mode': 'presentation',
@@ -471,7 +477,7 @@ class FeedDeltaClient {
       page,
       complete: (token, missing) async {
         guard();
-        final response = await send({
+        final response = await _send({
           'format': 'delta-v1',
           'expectedUserId': scope.uid,
           'mode': 'complete',

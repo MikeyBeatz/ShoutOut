@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHmac } from 'node:crypto';
+import { deflateRawSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 import { feedCursorCodec, InvalidFeedCursor } from './feed_cursor.js';
 import { feedSessionLifetimeMillis as hour, FeedSessionExpired } from './feed_session_policy.js';
@@ -55,4 +56,38 @@ test('a snapshot captured earlier cannot acquire a fresh hour of database histor
   const body = codec.decode(codec.start({ ...start, now }), { ...scope, now });
   assert.equal(body.expiresAt, scope.now + hour);
   assert.throws(() => codec.start({ ...start, now: scope.now + hour }), FeedSessionExpired);
+});
+
+test('compact proofs preserve f1 scope, deadline and compatibility when emission is off', () => {
+  const key = randomBytes(32), legacy = feedCursorCodec({ key }), compact = feedCursorCodec({ key, compact: true });
+  const old = legacy.start(start), small = compact.start(start);
+  assert(old.startsWith('f1.')); assert(small.startsWith('f2.'));
+  assert.deepEqual(legacy.decode(small, scope), compact.decode(old, scope));
+  const next = compact.advance(old, { phase: 'page' }, scope);
+  assert.equal(legacy.decode(next, scope).expiresAt, scope.now + hour);
+  for (const codec of [legacy, compact]) {
+    assert.throws(() => codec.decode(small, { ...scope, uid: 'wrong' }), InvalidFeedCursor);
+    assert.throws(() => codec.decode(small, { ...scope, project: 'another-project' }), InvalidFeedCursor);
+    assert.throws(() => codec.decode(small, { ...scope, now: scope.now + hour }), FeedSessionExpired);
+  }
+  assert.throws(() => feedCursorCodec({ key: randomBytes(32) }).decode(small, scope), InvalidFeedCursor);
+});
+
+test('authenticated compact envelopes reject bombs, junk, invalid data and tampering within original budget', () => {
+  const key = randomBytes(32), codec = feedCursorCodec({ key, compact: true, maximumBytes: 1024 });
+  const signed = bytes => {
+    const content = `f2.${bytes.toString('base64url')}`;
+    return `${content}.${createHmac('sha256', key).update(content).digest('base64url')}`;
+  };
+  const old = feedCursorCodec({ key }).decode(feedCursorCodec({ key }).start(start), scope);
+  const payload = deflateRawSync(Buffer.from(JSON.stringify(old)));
+  for (const bytes of [deflateRawSync(Buffer.alloc(1024 * 1024)), payload.subarray(0, -1),
+    Buffer.concat([payload, Buffer.from('junk')]), deflateRawSync(Buffer.from('not json')), Buffer.from('invalid')]) {
+    assert.throws(() => codec.decode(signed(bytes), scope), InvalidFeedCursor);
+  }
+  const valid = codec.start(start), parts = valid.split('.');
+  assert.throws(() => codec.decode(`f1.${parts[1]}.${parts[2]}`, scope), InvalidFeedCursor);
+  assert.throws(() => codec.decode(`${valid.slice(0, -10)}tampered12`, scope), InvalidFeedCursor);
+  assert.throws(() => codec.start({ ...start, position: { data: 'x'.repeat(10000) } }), /feed-cursor-too-large/);
+  assert.throws(() => codec.decode('f2.' + 'x'.repeat(1025), scope), InvalidFeedCursor);
 });

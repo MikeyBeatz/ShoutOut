@@ -184,7 +184,8 @@ export function projectCurrentCapacity(measurements, overrides = {}) {
     ['32-marker sample for new reading at refresh boundaries; partial batches and different tree depth change work.']);
   add('readDownload', n * (refresh + (backlog ? 0 : 1)), n / (refresh ? Math.min(p.initialArrivalSeconds, p.refreshArrivalSeconds) : p.initialArrivalSeconds),
     ['Measured32-marker snapshot; long startup backlog uses its own full workflow. Existing deeper remote trees may cost more.']);
-  add('feedMovement', n * p.movementEventsPerUser, n * p.movementEventsPerUser / p.windowSeconds);
+  add('feedMovement', n * p.movementEventsPerUser, n * p.movementEventsPerUser / p.windowSeconds,
+    ['Initial recenter only. Retained-page checks and missing-body hydration are separately measured/projected by feed_read_projection.mjs.']);
   for (const [name, frequency] of [['reactionSameShout', p.reactionsPerUser], ['save', p.savesPerUser],
     ['comment', p.commentsPerUser], ['publicationForNews', p.publicationsPerUser], ['report', p.reportsPerUser]]) {
     add(name, n * frequency, n * frequency / p.windowSeconds,
@@ -231,6 +232,7 @@ export function projectCurrentCapacity(measurements, overrides = {}) {
       serviceMillis, concurrency, utilization: .6, endpoints: paths.filter(r => r.averageCallableRps !== null)
         .map(r => ({ name: r.name, requiredInstancesArithmetic: requiredInstances(r.averageCallableRps, serviceMillis, concurrency) })) }))),
     exclusions: ['No platform Auth/AppCheck, Rules-dependent listener reads, index-entry billing or wire framing costs.',
+      'Movement follow-ups are excluded here; use the separate complete measured movement workflow comparison.',
       'Client listener deliveries/reconnects and5000-cloud-session latency are not inferred from emulator.',
       'Partial/empty pages, different author distribution, retry shape and permission failures change costs.',
       'Max1/concurrency1 is current DEV only. No production limits or budget are changed.',

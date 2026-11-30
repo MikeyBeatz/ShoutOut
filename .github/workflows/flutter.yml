@@ -176,6 +176,24 @@ jobs:
         working-directory: tools
         run: npm run test:card-transition
 
+      - name: Test inactive feed read optimization and local HTTP costs
+        if: steps.scope.outputs.full != 'false'
+        timeout-minutes: 5
+        working-directory: tools
+        env:
+          CAPACITY_SOURCE_COMMIT: ${{ github.sha }}
+          FEED_OPTIMIZATION_REPORT: ../build/feed-read-optimization-ci.json
+        run: npm run test:feed-optimization
+
+      - name: Upload feed read optimization measurements
+        if: ${{ always() && steps.scope.outputs.full != 'false' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: feed-read-optimization-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/feed-read-optimization-ci.json
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Test B4 news count and refresh fence
         if: steps.scope.outputs.full != 'false'
         timeout-minutes: 5

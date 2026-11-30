@@ -6,6 +6,13 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
+**Probíhá schválený místní optimalizační balík čtení feedu, vše výchozí vypnuté.**
+[Kontrakt, bezpečnost, měření a audit generací](operations/FEED_READ_OPTIMIZATION_2026-11-30.md).
+Společná závěrečná kontrola autorů, volitelný kompaktní přenos a úplnější
+pohybové měření jsou připravené. Cílená kombinace server/Chrome26/26 bez skipů,
+Dart klient18/18 a analyzátor prošly; doplňuje se přesné zdrojové měření a CI.
+Žádné nasazení, živá data, Auth, Rules či změna retence/prostředků.
+
 **Schválený místní kapacitní balík je dokončený a má úspěšné úplné CI.**
 [Zdroj5e483a9 / CI46322518531 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46322518531).
 [Rozsah, metodika, výsledky a návrh další práce](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).

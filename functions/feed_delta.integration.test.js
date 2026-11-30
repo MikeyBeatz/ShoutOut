@@ -206,7 +206,7 @@ test('full API measurements with fresh per-request stores at 50/200/2000 sources
 
 test('Chrome delta transport against real Firestore emulator, disconnect and refill retry', { skip: !enabled || process.env.B4_BROWSER !== '1', timeout: 180000 }, async t => {
   const f = await fixture(t, 120); let failNext = false;
-  const step=f.step;f.step=(data,options={})=>step(data,{newsEnabled:true,...options});
+  const step=f.step;f.step=(data,options={})=>step(data,{newsEnabled:true,compactResponsesEnabled:true,consolidateAuthorChecks:data.wireFormat==='feed-packed-v1',...options});
   const newsRef=db.doc(`shouts/${f.uid}-news`);f.roots.push(newsRef);
   const server = createServer(async (request, response) => {
     response.setHeader('Access-Control-Allow-Origin', '*'); response.setHeader('Access-Control-Allow-Headers', 'content-type');

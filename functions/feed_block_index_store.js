@@ -624,7 +624,8 @@ export function createBlockIndexStore(db, { binding, cache = blockCache(), elaps
         unreadFirst: c.unreadFirst, blocked: [...c.blocked], followed: [...c.followed], category: c.category,
         readDigest: readDigest(readIds) } });
   }
-  async function portablePage(snapshot, position, { uid, readIds = [], classifyRead, assertSessionAlive, nodes: workNodes = 32 } = {}) {
+  async function portablePage(snapshot, position, { uid, readIds = [], classifyRead, assertSessionAlive, nodes: workNodes = 32, finishReady = null } = {}) {
+    if (finishReady !== null && (typeof finishReady !== 'function' || !cardFormat)) throw new Error('invalid-page-finisher');
     if (snapshot?.v !== 1 || snapshot.project !== db.projectId || snapshot.namespace !== namespace ||
         uid !== snapshot.context?.uid || (classifyRead ? !contentIdentity || snapshot.context.readPolicy !== 'content-v1' :
           readDigest(readIds) !== snapshot.context?.readDigest)) throw new Error('incompatible-portable-context');
@@ -641,8 +642,16 @@ export function createBlockIndexStore(db, { binding, cache = blockCache(), elaps
     // Preparing cursors carry buffered metadata too. A signature does not
     // encrypt it: apply the same deleted-author fence before returning it.
     const exposed = [...result.rows, ...(result.position?.pending ?? []), ...(result.position?.candidates ?? [])];
-    await checkRetention(snapshot, exposed, metrics); assertSessionAlive();
-    return { ...result, metrics: { ...result.metrics, ...metrics } };
+    const finish = result.state !== 'preparing' && finishReady !== null;
+    // Only a trusted final responder may consolidate the author fence. It
+    // receives ALL exposed rows, including the next cursor's buffered rows,
+    // and must finish before any of this metadata can leave the store.
+    await checkRetention(snapshot, finish ? [] : exposed, metrics); assertSessionAlive();
+    const page = { ...result, metrics: { ...result.metrics, ...metrics } };
+    if (!finish) return page;
+    const finished = await finishReady(page, exposed); assertSessionAlive();
+    if (!finished || typeof finished !== 'object') throw new Error('invalid-finished-page');
+    return { ...page, finished };
   }
 
   // Current full bodies are read only for the selected page. Selection/order

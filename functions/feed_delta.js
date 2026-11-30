@@ -16,6 +16,7 @@ import { readContentHash } from './read_content_identity.js';
 import { assertFeedRuntimeTarget } from './feed_index_paths.js';
 import { feedNewsBaseline, getFeedNewsOperation } from './feed_news.js';
 import { captureNewsSignals } from './feed_news_signals.js';
+import { packFeedReply, packedFeedFormat } from './feed_wire.js';
 
 const fail = (code, message) => { throw new HttpsError(code, message); };
 const stamp = time => [time.seconds, time.nanoseconds];
@@ -44,15 +45,26 @@ export async function getCompatibleFeedPageOperation(request, db, options) {
   return getFeedPageOperation(request, db, options);
 }
 
-export async function getFeedDeltaOperation(request, db, { key, enabled = false, clock = () => new Date(),
+export async function getFeedDeltaOperation(request, db, { compactResponsesEnabled = false, ...options } = {}) {
+  if (typeof compactResponsesEnabled !== 'boolean') throw Error('invalid-compact-host-option');
+  const { wireFormat, ...data } = request.data ?? {};
+  if (wireFormat !== undefined && wireFormat !== packedFeedFormat) fail('invalid-argument', 'Invalid feed wire format.');
+  // A prepared rollback/pause host accepts the opt-in but returns legacy JSON.
+  // Compact proof decoding remains available independently of emission.
+  const compact = compactResponsesEnabled && wireFormat === packedFeedFormat;
+  const reply = await deltaOperation({ ...request, data }, db, { ...options, compact });
+  return compact ? packFeedReply(reply) : reply;
+}
+
+async function deltaOperation(request, db, { key, enabled = false, clock = () => new Date(),
   workNodes = 32, readOrdering = null, observeMetrics = () => {}, preserveRetiredCursor = false, newsEnabled = false, newsRuntimeEnabled = false,
-  recenterEnabled = false } = {}) {
+  recenterEnabled = false, consolidateAuthorChecks = false, compact = false } = {}) {
   const { uid } = requireCallableIdentity(request), input = request.data;
   if (!enabled) fail('failed-precondition', 'Delta feed is not enabled.');
   assertFeedRuntimeTarget(db);
   if (!input || input.format !== 'delta-v1' || input.expectedUserId !== uid) fail('invalid-argument', 'Invalid delta request.');
   const now = () => clock().getTime();
-  const cursorKey = scopedKey(key, 'cursor'), bodyCodec = feedCursorCodec({ key: scopedKey(key, 'body') });
+  const cursorKey = scopedKey(key, 'cursor'), bodyCodec = feedCursorCodec({ key: scopedKey(key, 'body'), compact });
   const movementCodec = recenterEnabled ? feedCursorCodec({ key: scopedKey(key, 'movement') }) : null;
   const liveContext = (generation, incarnation, revision) => ({ project: db.projectId, uid, generation, incarnation: JSON.stringify(incarnation), mode: 'card-v1', revision });
   async function capability(tx, state = null) {
@@ -79,14 +91,17 @@ export async function getFeedDeltaOperation(request, db, { key, enabled = false,
     return { marker, control, binding: { generation: id, incarnation: stamp(marker.createTime), contentIdentity: true } };
   }
   async function actor(tx) { await requireEligibleActor({ request, db, reader: tx, now: new Date(now()) }); }
-  async function policy(tx, rows) {
+  async function policy(tx, rows, authorFence = []) {
     const blocked = await tx.get(db.collection(`users/${uid}/blocked`).limit(200));
     const blockedIds = new Set(blocked.docs.map(doc => doc.id));
     const authors = rows.filter(row => !blockedIds.has(row.authorId)).map(row => row.authorId);
-    const { unavailable } = await readPublicAuthorAvailability(tx, db, authors);
+    const { unavailable } = await readPublicAuthorAvailability(tx, db, [...authors, ...authorFence.map(row => row.authorId)]);
+    // Continuation cursors are signed, not encrypted. Never return a buffered
+    // row whose author became unavailable during selection, even off-page.
+    if (authorFence.some(row => unavailable.has(row.authorId))) throw new FeedSessionExpired();
     return row => !blockedIds.has(row.authorId) && !unavailable.has(row.authorId);
   }
-  async function finish(context, missing, token = null) {
+  async function finish(context, missing, token = null, authorFence = []) {
     const { snapshot, binding, rows, baseline } = context;
     if (!snapshot || !binding || !Array.isArray(rows) || rows.length > 50 || !Array.isArray(missing) || missing.length > 50 ||
         new Set(rows.map(row => row.id)).size !== rows.length || new Set(missing).size !== missing.length || missing.some(id => !rows.some(row => row.id === id))) fail('invalid-argument', 'Invalid completion.');
@@ -98,7 +113,7 @@ export async function getFeedDeltaOperation(request, db, { key, enabled = false,
       if (!preserveRetiredCursor && current.control.cardReadGenerationId !== binding.generation) return { redirect: await capability(tx, current.control) };
       const store = createFeedGenerationStore(db, binding.generation, { cardProjection: true, contentIdentity: true });
       const headers = await store.readHeaderRows(tx, rows, { marker: current.marker, fenceSnapshot: snapshot });
-      const allowed = await policy(tx, [...headers.values()]);
+      const allowed = await policy(tx, [...headers.values()], authorFence);
       const c = snapshot.context;
       const descriptors = rows.map(frozen => {
         const row = headers.get(frozen.id);
@@ -219,9 +234,9 @@ export async function getFeedDeltaOperation(request, db, { key, enabled = false,
       const baseline = bodyDigest([prior.binding, snapshot]);
       const cursor = feedCursorCodec({ key: cursorKey }).start({ uid, project: db.projectId,
         readTime: snapshot.readTime, context: { snapshot, binding: prior.binding, baseline }, now: parent.startedAt });
-      return await getFeedDeltaOperation({ ...request, data: { format: 'delta-v1', expectedUserId: uid, cursor, cold: input.cold,
+      return await deltaOperation({ ...request, data: { format: 'delta-v1', expectedUserId: uid, cursor, cold: input.cold,
         ...(input.newsRecovery === true ? { newsRecovery: true } : {}) } }, db,
-        { key, enabled, clock, workNodes, readOrdering, observeMetrics, preserveRetiredCursor, newsEnabled, newsRuntimeEnabled, recenterEnabled });
+        { key, enabled, clock, workNodes, readOrdering, observeMetrics, preserveRetiredCursor, newsEnabled, newsRuntimeEnabled, recenterEnabled, consolidateAuthorChecks, compact });
     }
     if (['news', 'news-signals'].includes(input.mode)) return await getFeedNewsOperation(request, db, { key, enabled: newsEnabled, runtime: newsRuntimeEnabled, clock, workNodes, observeMetrics });
     if (input.mode === 'liveContext') {
@@ -271,17 +286,17 @@ export async function getFeedDeltaOperation(request, db, { key, enabled = false,
         typeof input.cold !== 'boolean') fail('invalid-argument', 'Invalid delta request.');
     const data = { expectedUserId: uid, ...(input.cursor ? { cursor: input.cursor } : { context: input.context }) };
     return await getFeedPageOperation({ ...request, data }, db, { key: cursorKey, clock, workNodes, readOrdering,
-      compatibleGenerations: true, cardProjection: 'generation', observeMetrics,
+      compatibleGenerations: true, cardProjection: 'generation', observeMetrics, consolidateAuthorChecks,
       onLegacy: async (reply, binding) => {
         if (!preserveRetiredCursor && binding.currentReader !== binding.generation) return reset(await currentCapability());
         return { ...reply, capability: { ...liveContext(binding.generation, binding.incarnation, binding.controlRevision), mode: 'source-v1' } };
       },
-      onSelected: async ({ snapshot, binding, decoded, rows, baseline, reading, readIds, next }) => {
+      onSelected: async ({ snapshot, binding, decoded, rows, baseline, reading, readIds, next, authorFence }) => {
         const selected = rows.map(row => routeOf({ ...row, read: reading && readIds.has(row.id) }));
         const context = { snapshot, binding, rows: selected, baseline, reading,
           ...(input.newsRecovery === true ? { newsRecovery: true } : {}),
           startedAt: decoded.startedAt, expiresAt: decoded.expiresAt };
-        const bodyPage = await finish(context, input.cold ? selected.map(row => row.id) : []);
+        const bodyPage = await finish(context, input.cold ? selected.map(row => row.id) : [], null, authorFence ?? []);
         if (bodyPage.redirect) return reset(bodyPage.redirect);
         return { version: 2, state: 'ready', baseline, expiresAt: decoded.expiresAt, next,
           ...(reading ? { readOrdering: 'unread-first' } : {}),

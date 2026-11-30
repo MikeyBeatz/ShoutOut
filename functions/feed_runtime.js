@@ -14,6 +14,7 @@ import { currentLegalPolicy, assertCaptureDisclosure } from './legal_policy.js';
 import { createModerationQueueDatabase, moderationQueueConfiguration } from './moderation_queue.js';
 
 export const feedRuntimeConfiguration = Object.freeze({ enabled: true, compatibleGenerations: true,
+  consolidateAuthorChecks: false, compactResponsesEnabled: false, // Local optimization; no live activation.
   cardStateEnabled: true, deltaResponsesEnabled: true, newsEnabled: true, newsRuntimeEnabled: true, recenterEnabled: true, unreadFirst: true, maxReadBlockReads: 256 }); // Approved DEV pilot, not production capacity.
 export const feedTransactionWriteBudget = 450; // Existing conservative planner limit, now shared across generations/caller writes.
 const transactionBudgets = new WeakMap();
