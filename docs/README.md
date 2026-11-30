@@ -40,7 +40,8 @@ Serverové fáze, klientský přechod, Rules cutover i závěrečný účtový t
 [Rozcestník feedu](plans/feed/README.md).
 
 [Místní optimalizace čtení, přenosů a audit generací](operations/FEED_READ_OPTIMIZATION_2026-11-30.md)
-navazuje na kapacitní měření; nové cesty jsou vypnuté, nejde o další nasazení.
+navazuje na kapacitní měření. [Navazující DEV zapojení](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md)
+už je nasazené; společný klientský pilot zůstává odložený na přání vlastníka.
 
 Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci a úklid](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete): prostorové API/index, relace/stránkování, místní i cloudové přečtení, unread-first, delta/cache, číslovka novinek a pohyb s živým pořadím/stabilní kartou. B2 má vlastní [důkazy synchronizace/recovery](plans/feed/B2_DEV_ROLLOUT.md#b2-acceptance-complete), B3 [živou akceptaci](plans/feed/B3_DEV_ROLLOUT.md#b3-acceptance-complete). Produkční kapacita a vydání mají samostatnou startovní bránu; přesné revize a další serverovou práci určuje PROJECT_STATUS.
 

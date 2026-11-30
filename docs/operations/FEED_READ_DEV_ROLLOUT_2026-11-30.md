@@ -116,6 +116,12 @@ komprese a5 000 relací tím nejsou ověřené.
 
 ## Skutečné DEV nasazení a hranice
 
+Navazující [UI oprava soukromých odpovědí](PRIVATE_REPLY_UI_2026-11-30.md) vydala
+web4f97e3a/Hosting5ffbd2f1496bc20f se stejným app-config a zachovaným serverem.
+Při pozdějším pilotu vrátit po dočasném rollbacku tento aktuální aktivní web,
+nikoli staré UI13c4212. Serverový operátor/jeho úplné CI zůstávají připnuté
+na13c4212; klientský pilot a nové fixture zůstávají odložené vlastníkem.
+
 Nasazený je pouze getFeedPage a web ze zdroje13c4212, projekt/site
 `shoutout-dev-46c81`. Function `getfeedpage-00012-sef`:108 souborů vydaného
 zdrojového ZIP shodných,100% provozu a všech11 starších revizí RETIRED.

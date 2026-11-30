@@ -33,10 +33,11 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Dokončit schválenou opravu vzhledu soukromých odpovědí.**
+**Soukromé odpovědi: oprava je v DEV, vizuální kontrola odložená.**
 [Příčina, implementace a ověření](operations/PRIVATE_REPLY_UI_2026-11-30.md).
 Místně17 cílených/660 celkových klientských testů a analyzátor prošly.
-Po společném úplném CI pouze DEV web; ruční vizuální kontrola až ve společném bloku.
+4f97e3a / úplné CI46388107260 success, Hosting5ffbd2f1496bc20f; veřejné hashe
+a zachování serveru/dat ověřené. Ruční vizuální kontrola až ve společném bloku.
 Odložený feedový pilot zůstává samostatný a bez testovacích Shoutů.
 
 **Dokončit společný klientský pilot optimalizovaného čtení; nasazení je ověřené.**
@@ -105,7 +106,7 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    poté společný ruční blok mvp-20 a startovní brána mvp-24. Pro 5 000 aktivních
    uživatelů zatím nejsou cloudové důkazy. Ruční testy seskupit až po opravách.
 
-Známé menší body: schválená oprava motivu/akcí soukromých odpovědí probíhá výše;
+Známé menší body: oprava motivu/akcí soukromých odpovědí je v DEV, živá kontrola čeká;
 diagnostika code=unknown zůstává otevřená a chybu jednoho prohlížeče vlastník odložil.
 Ostatní nálezy nejsou automaticky schválenou implementací. Žádné nové Auth/fixture
 se pro revizi ani opravu nevytvářely, produkce/main zůstaly beze změny.

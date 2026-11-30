@@ -6,12 +6,16 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Probíhá schválená oprava soukromých odpovědí.**
+**Oprava soukromých odpovědí je nasazená a automaticky ověřená v DEV.**
 [Rozsah, příčina, zachované podmínky a důkazy](operations/PRIVATE_REPLY_UI_2026-11-30.md).
 Pevné světlé barvy nahrazené aktivním motivem, akce sjednocené s veřejnými
 komentáři.17 cílených/660 celkových klientských testů a analyzátor prošly,
-náhledy obou motivů zkontrolované. Čeká společné úplné CI a pouze DEV web;
-živá vizuální kontrola zůstane na pozdější společný blok. Bez nových fixture/Auth,
+náhledy obou motivů zkontrolované. Zdroj4f97e3ae6e064c40f3ef79da0656fd9f2bfdd6b0 /
+[úplné CI46388107260 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46388107260),
+Hosting5ffbd2f1496bc20f.68 veřejných hashů +5 kontrol druhé domény shodných,
+konfigurace všech36 Functions/Rules/jobů a4 původní zdroje/3 žádosti včetně časů
+beze změny. Stejné event filtry se porovnaly nezávisle na pořadí z API.
+Živá vizuální kontrola zůstane na pozdější společný blok. Bez nových fixture/Auth,
 změn Functions/Rules, retence nebo vah. Pracovní kopie build/reviews/private-replies-ui,
 větev fix/private-replies-theme-actions. Následující odložený feedový pilot
 neblokuje tuto nezávislou opravu.

@@ -6,7 +6,7 @@ je pouze DEV web `shoutout-dev-46c81`, po úplném CI přesného zdroje.
 
 ## Příčina a změna
 
-[Původní karta](../../lib/src/private_replies.dart) používala pevné světlé
+[Původní karta ve vydaném13c4212](https://github.com/MikeyBeatz/ShoutOut/blob/13c4212ee8018605bd0d36f518ffe1fd0a35a459/lib/src/private_replies.dart) používala pevné světlé
 pozadí `_shoutAccentLight`, pevný text `_shoutText` a pevnou barvu označení
 odpovědi. Tím obcházela aktivní tmavý motiv. Odpověď/hlášení byly navíc
 textová tlačítka vlevo, zatímco [veřejné komentáře](../../lib/src/comments.dart)
@@ -48,15 +48,41 @@ Přesun soukromých odpovědí do Mé shouty není součást této opravy.
   Jde o místní render skutečné zobrazovací komponenty, nikoli živou kartu
   přihlášeného klienta. Při potřebě reprodukce nastavit
   `PRIVATE_REPLY_RENDER_DIR=build/private-reply-preview` a spustit uvedený test.
+  Místní build cesty v tomto záznamu vycházejí z pracovní kopie
+  `build/reviews/private-replies-ui`.
 
 ## Vydání a zbývající kontrola
 
-Kód je připravený ve větvi `fix/private-replies-theme-actions`, navazující
-na dosud vydaný kompaktní feed. Úplné CI přesného commitu a DEV vydání čekají.
-Před vydáním ověřit čistý checkout/artefakt, nezměněný app-config, Functions,
-Rules, oba joby a původní data; po vydání skutečné veřejné hashe obou DEV adres.
+Zdroj `4f97e3ae6e064c40f3ef79da0656fd9f2bfdd6b0` ve větvi
+`fix/private-replies-theme-actions` má
+[úspěšné úplné CI46388107260](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46388107260),
+včetně660 klientských testů, Chrome/Rules/serveru/archivu/B2/údržby/kapacity a buildu.
+Vydání proběhlo z čistého checkoutu4f97e3a pouze na projekt/site
+`shoutout-dev-46c81`: Hosting `5ffbd2f1496bc20f`. Souhlasí68 veřejných hashů
+na web.app a dalších5 na firebaseapp.com. Veřejně se změnil pouze main.dart.js;
+app-config, hra, MP3 a ostatní soubory jsou shodné s předchozím13c4212.
+Lokální `.last_build_id` se podle ověřených Hosting ignore pravidel nevydává.
+
+Před/po vydání jsou shodné konfigurace všech36 Functions (včetně revizí,
+prostředků, IAM a secret referencí), oboje Rules, oba joby, control/inkarnace
+feed-v3 a původní4 Shouty/3 žádosti včetně ID/createTime/updateTime.
+Jediný původní rozdíl porovnání byl v pořadí3 event filtrů enrichShoutGeography
+z Cloud API. [Firebase popisuje filtry jako společné podmínky](https://firebase.google.com/docs/reference/functions/2nd-gen/node/firebase-functions.eventhandleroptions#eventfilters);
+porovnání seřadilo celé záznamy attribute/value/operator pouze v kopiích.
+Původní snímky a jejich pořadí jsou zachované, žádný filtr, role nebo trigger
+se neměnil. První přísné porovnání se na tomto rozdílu zastavilo; následný
+důkaz zaznamenává normalizaci otevřeně.
+
+Důkazy: `build/releases/private-replies-4f97e3a/build/` obsahuje
+`private-reply-artifact-proof.json`, `private-reply-scope-proof.json`,
+`private-reply-baseline.json` a `private-reply-verify.json`.
 Kompatibilní návrat je předchozí web13c4212 s jeho úplným CI46375422018;
 server getFeedPage00012-sef ani jeho nová čtecí cesta se při tomto kroku nemění.
+
+Pro pozdější feedový pilot zůstává serverový/pilotní operátor připnutý na13c4212,
+ale po jeho dočasném rollbacku obnovit aktuální ověřený UI web4f97e3a, aby se
+nevzal zpět tento již vydaný motiv/ovládání. Klientský kontrakt a app-config
+jsou mezi těmito aktivními weby stejné. Samotný pilot zůstává odložený.
 
 Ruční vizuální kontrola na dostupné existující odpovědi zůstává odložená
 do společného klientského bloku. Touto opravou nevznikají nové živé Shouty,
