@@ -11,7 +11,6 @@ import 'feed_news_runtime.dart';
 import 'live_data.dart';
 import 'live_shout_state.dart';
 import 'web_environment.dart';
-import 'feed_wire.dart';
 
 FeedDeltaRuntime? _runtime;
 FeedDeltaRuntime? get feedDeltaRuntime =>
@@ -84,7 +83,7 @@ class FeedDeltaRuntime {
       },
     );
     client = FeedDeltaClient(
-      compactWire: compactFeedTransportEnabled,
+      compactWire: WebEnvironment.current.serverCompactFeed,
       newsRecovery: WebEnvironment.current.serverFeedNews,
       project: project,
       currentUserId: () => auth.currentUser?.uid,

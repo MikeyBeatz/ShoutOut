@@ -8,6 +8,7 @@ Map<String, dynamic> gatewayFixture() => {
   ...jsonDecode(File('config/dev.json').readAsStringSync())
       as Map<String, dynamic>,
   'serverDeltaFeed': false,
+  'serverCompactFeed': false,
   'serverFeedNews': false,
   'serverFeedMovement': false,
   'serverSpatialFeed': false,
@@ -20,6 +21,27 @@ Map<String, dynamic> gatewayFixture() => {
 };
 
 void main() {
+  test(
+    'compact transport is opt-in DEV only and old configurations remain valid',
+    () {
+      final config =
+          jsonDecode(File('config/dev.json').readAsStringSync())
+              as Map<String, dynamic>;
+      expect(WebEnvironment.fromJson(config).serverCompactFeed, isTrue);
+      final legacy = {...config}..remove('serverCompactFeed');
+      expect(WebEnvironment.fromJson(legacy).serverCompactFeed, isFalse);
+      for (final patch in [
+        {'serverCompactFeed': 'true'},
+        {'serverDeltaFeed': false},
+        {'environment': 'prod'},
+      ]) {
+        expect(
+          () => WebEnvironment.fromJson({...config, ...patch}),
+          throwsStateError,
+        );
+      }
+    },
+  );
   test(
     'Business logo processing stays off and only accepts checked DEV App Check',
     () {
@@ -198,6 +220,7 @@ void main() {
             as Map<String, dynamic>;
     expect(WebEnvironment.fromJson(dev).serverUnreadFeed, isTrue);
     dev['serverDeltaFeed'] = false;
+    dev['serverCompactFeed'] = false;
     dev['serverFeedNews'] = false;
     dev['serverFeedMovement'] = false;
     expect(
@@ -661,6 +684,7 @@ void main() {
     config['serverReadSynchronization'] = false;
     config['serverUnreadFeed'] = false;
     config['serverDeltaFeed'] = false;
+    config['serverCompactFeed'] = false;
     config['serverFeedNews'] = false;
     config['serverFeedMovement'] = false;
     config['appUrl'] = 'https://go.shoutout-app.eu';
@@ -714,6 +738,7 @@ void main() {
       ..remove('serverCommentCreation')
       ..['serverFeedNews'] = false
       ..['serverFeedMovement'] = false
+      ..['serverCompactFeed'] = false
       ..['serverDeltaFeed'] = false;
     expect(WebEnvironment.fromJson(config).serverCommentCreation, isFalse);
     expect(

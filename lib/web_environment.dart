@@ -256,6 +256,14 @@ class WebEnvironment {
       throw StateError('serverDeltaFeed must be a boolean.');
     }
     serverDeltaFeed = json['serverDeltaFeed'] == true;
+    if (json.containsKey('serverCompactFeed') &&
+        json['serverCompactFeed'] is! bool) {
+      throw StateError('serverCompactFeed must be a boolean.');
+    }
+    serverCompactFeed = json['serverCompactFeed'] == true;
+    if (serverCompactFeed && (name != 'dev' || !serverDeltaFeed)) {
+      throw StateError('Compact feed requires checked DEV delta feed.');
+    }
     if (json.containsKey('serverFeedNews') && json['serverFeedNews'] is! bool) {
       throw StateError('serverFeedNews must be a boolean.');
     }
@@ -398,6 +406,7 @@ class WebEnvironment {
   late final bool serverReadSynchronization;
   late final bool serverSpatialFeed;
   late final bool serverDeltaFeed;
+  late final bool serverCompactFeed;
   late final bool serverFeedNews;
   late final bool serverFeedMovement;
   late final bool serverUnreadFeed;

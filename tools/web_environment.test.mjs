@@ -124,11 +124,11 @@ test('B4 delta client is enabled only in DEV and requires all parent-counter gat
 });
 // Individual optional-gateway tests must not inherit the active feed's
 // dependencies. The complete actual DEV configuration is checked separately.
-const dev = { ...actualDev, serverBusinessReview: false, serverContentSanctions: false, serverPublicReportRemoval: false, serverContentReportDecisions: false, serverPrivateReportRemoval: false, serverFeedMovement:false, serverFeedNews: false, serverDeltaFeed: false, serverSpatialFeed: false, serverReadSynchronization: false, serverUnreadFeed: false };
+const dev = { ...actualDev, serverCompactFeed: false, serverBusinessReview: false, serverContentSanctions: false, serverPublicReportRemoval: false, serverContentReportDecisions: false, serverPrivateReportRemoval: false, serverFeedMovement:false, serverFeedNews: false, serverDeltaFeed: false, serverSpatialFeed: false, serverReadSynchronization: false, serverUnreadFeed: false };
 
 test('B3 is enabled in DEV and requires the DEV spatial/read pair', () => {
   assert.equal(actualDev.serverUnreadFeed, true);
-  const without = { ...actualDev, serverFeedMovement:false, serverFeedNews: false, serverDeltaFeed: false }; delete without.serverUnreadFeed;
+  const without = { ...actualDev, serverCompactFeed: false, serverFeedMovement:false, serverFeedNews: false, serverDeltaFeed: false }; delete without.serverUnreadFeed;
   assert.doesNotThrow(() => validateConfig(without, 'dev'));
   assert.doesNotThrow(() => validateConfig({ ...actualDev, serverUnreadFeed: true }, 'dev'));
   for (const options of [{ serverUnreadFeed: 'true' }, { serverUnreadFeed: true, serverReadSynchronization: false },

@@ -6,7 +6,17 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Schválený místní optimalizační balík čtení feedu je dokončený, vše výchozí vypnuté.**
+**Navazujeme připraveným DEV zapojením čtení.**
+[Aktivační konfigurace, přesný rollout a pilot](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
+Read-only baseline:36 Functions, getFeedPage00011-fov, reader v3/writery v1/v2/v3,
+4 původní zdroje a3 žádosti. Nový serverový profil je DEV-only, klientský přepínač
+volitelný.17/17 emulátorových,650 klientských a199 nástrojových testů prošlo;
+nová5testová kontrola navíc chrání přesné převzetí skutečného environmentu.
+Serverové unit264/264 prošly (1002 emulátorových testů bez hostu přeskočeno); čeká plné CI,
+nasazení pouze getFeedPage/webu a následný pilot. Žádná nová živá fixture/Auth.
+Chrome zastavila automatická kontrola URL; klientský průchod zůstává na konec.
+
+**Místní základ optimalizace čtení feedu je dokončený; jeho zdroj měl nové volby vypnuté.**
 [Kontrakt, bezpečnost, měření a audit generací](operations/FEED_READ_OPTIMIZATION_2026-11-30.md).
 Zdroj `e0789acc8e7dddeaa2dc25d0359871877909594a` má
 [úspěšné úplné CI46363909690](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46363909690),
@@ -18,7 +28,7 @@ Dart klient18/18,tools195/195 a analyzátor prošly. Linux CI potvrdilo stejné 
 Warm50 odlišných autorů:274→174 reads; gzip21 309→16 271 B. Celý měřený
 pohyb má4 požadavky,713→613 reads; nejde o důkaz cloudové kapacity.
 Žádné nasazení, živá data, Auth, Rules či změna retence/prostředků.
-**Další krok:** schválit konkrétní [DEV aktivaci getFeedPage/webu a pilot](operations/FEED_READ_OPTIMIZATION_2026-11-30.md#future-dev-proposal).
+**Další krok:** dokončit výše popsanou [DEV aktivaci getFeedPage/webu a pilot](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
 Žádná stará generace se neruší; cloudová kapacita/startovní brána zůstávají otevřené.
 
 **Schválený místní kapacitní balík je dokončený a má úspěšné úplné CI.**

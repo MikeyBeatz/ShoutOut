@@ -172,7 +172,12 @@ ověřené podklady k již existujícím místním kapacitním položkám.
 
 <a id="future-dev-proposal"></a>
 
-### Konkrétní návrh následného DEV úseku – zatím neschválený
+### Konkrétní návrh následného DEV úseku
+
+Po předložení tohoto postupu vlastník navázal pokynem pokračovat. Konkrétní
+[prováděcí stav a důkazy](FEED_READ_DEV_ROLLOUT_2026-11-30.md) odlišují místní
+přípravu, skutečný DEV rollout a dosud čekající klientský pilot. Následující
+body zachovávají původní předložený rozsah.
 
 1. Připravit aktivační konfiguraci a odpovídající regresní kontroly, řízený
    měřicí/pilotní nástroj a přesné návratové artefakty. Pro nový aktivační
@@ -199,7 +204,6 @@ ověřené podklady k již existujícím místním kapacitním položkám.
    Auth účty, reset kvót ani zásah do původního obsahu/pending žádosti.
    Případné ruční úkony seskupit až na konec při nedostupném klientském ovládání.
 
-Tento návrh sám nic neaktivuje a nezavádí placený zátěžový test. Vyžaduje
-samostatný souhlas s konkrétními živými daty/aktivací podle AGENTS.md.
+Tento dokument sám nic neaktivuje a nezavádí placený zátěžový test.
 Cloudový kapacitní cíl, nákladový rozpočet a ukončení starých generací mají
 vlastní navazující rozhodnutí; nejsou skrytou součástí tohoto DEV pilotu.

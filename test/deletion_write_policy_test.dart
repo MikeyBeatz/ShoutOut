@@ -30,6 +30,7 @@ void main() {
     for (final enabled in [false, true]) {
       final web = WebEnvironment.fromJson({
         ...config('dev'),
+        'serverCompactFeed': false,
         'serverDeltaFeed': false,
         'serverFeedNews': false,
         'serverFeedMovement': false,

@@ -148,6 +148,7 @@ void main() {
             ..remove('serverCommentDeletion')
             ..['serverFeedNews'] = false
             ..['serverFeedMovement'] = false
+            ..['serverCompactFeed'] = false
             ..['serverDeltaFeed'] = false;
       expect(WebEnvironment.fromJson(config).serverCommentDeletion, isFalse);
       expect(

@@ -1,4 +1,5 @@
 import { geographyConfiguration, geographyCompatibilityBinding } from './geography_configuration.js';
+import { feedReadConfiguration } from './feed_read_deployment.js';
 // Shared runtime. Activation requires the checked installation and live writer cutover.
 import { createBlockIndexStore, blockCache } from './feed_block_index_store.js';
 import { createEarlyErasureQueueStore } from './feed_early_erasure_queue.js';
@@ -14,7 +15,7 @@ import { currentLegalPolicy, assertCaptureDisclosure } from './legal_policy.js';
 import { createModerationQueueDatabase, moderationQueueConfiguration } from './moderation_queue.js';
 
 export const feedRuntimeConfiguration = Object.freeze({ enabled: true, compatibleGenerations: true,
-  consolidateAuthorChecks: false, compactResponsesEnabled: false, // Local optimization; no live activation.
+  consolidateAuthorChecks: feedReadConfiguration.enabled, compactResponsesEnabled: feedReadConfiguration.enabled,
   cardStateEnabled: true, deltaResponsesEnabled: true, newsEnabled: true, newsRuntimeEnabled: true, recenterEnabled: true, unreadFirst: true, maxReadBlockReads: 256 }); // Approved DEV pilot, not production capacity.
 export const feedTransactionWriteBudget = 450; // Existing conservative planner limit, now shared across generations/caller writes.
 const transactionBudgets = new WeakMap();

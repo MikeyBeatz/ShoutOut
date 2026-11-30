@@ -130,6 +130,7 @@ void main() {
             ..remove('serverShoutDeletion')
             ..['serverFeedNews'] = false
             ..['serverFeedMovement'] = false
+            ..['serverCompactFeed'] = false
             ..['serverDeltaFeed'] = false
             ..['serverSpatialFeed'] = false
             ..['serverUnreadFeed'] = false;

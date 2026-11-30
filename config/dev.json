@@ -4,6 +4,7 @@
   "serverReadSynchronization": true,
   "serverUnreadFeed": true,
   "serverDeltaFeed": true,
+  "serverCompactFeed": true,
   "serverFeedNews": true,
   "serverFeedMovement": true,
   "serverSpatialFeed": true,
