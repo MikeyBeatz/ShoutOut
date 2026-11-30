@@ -1,15 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Blokace feedu odloženým přečtením – klientská oprava
+## Oprava blokace feedu – ověřené DEV, klientská kontrola čeká
 
 [Příčina, chování a regrese](operations/FEED_DEFERRED_READ_2026-11-30.md).
 Pilot byl obnoven; oba A/B jsou uložené a archivované. Bright má čekající
 přečtení smazaného zdroje, které původní B3 brána vyžadovala odeslat před
 načtením celého feedu. Oprava zachovává frontu a chrání řazení při návratu obsahu.
-Místně 734 klientských a následně 60 cílených/21 Chrome/200 nástrojových testů,
-analyzátor, formát i metriky prošly. Společný push/úplné CI a DEV web následují.
-Zatím žádné nové nasazení, další
-fixture nebo změna serveru/dat. Ostatní ruční pilotní body zůstávají otevřené.
+Zdroj f75259b / [úplné CI 46467301705 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46467301705)
+je nasazený pouze na DEV Hosting e78997b97b033e01. Veřejných 68 hashů + 5 kontrol
+druhé adresy odpovídá čistému buildu; konfigurace, hudba, všech 36 Functions,
+Rules, oba joby, 4 původní zdroje, 2 A/B a 3 žádosti zůstaly zachované.
+Bez dalších fixture/Auth či změn serveru. Čeká Bright ve stejném prohlížeči,
+potom dokončení původního HTTP/cache/kompatibilního pilotu a vlastní smazání A/B.
+Při dočasném rollbacku obnovit tento opravený web; serverový operátor zůstává 13c4212.
 
 Souhrn k 30. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
 před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](archive/README.md),

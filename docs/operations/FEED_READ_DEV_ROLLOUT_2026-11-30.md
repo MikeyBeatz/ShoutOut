@@ -7,9 +7,12 @@ Vlastník obnovil skutečný klientský pilot; A/B byly jednou publikované a
 Bright má čekající přečtení staršího deleted zdroje a původní B3
 kvůli tomu odmítal celý feed i po Ctrl+R. [Schválená klientská oprava a
 regrese](FEED_DEFERRED_READ_2026-11-30.md) předcházejí dokončení pilotu.
-Dosavadní údaje bez fixture níže popisují původní nasazení. Po úspěšném
-CI/DEV vydání bude aktivním obnovovacím webem opravená verze; serverový/pilotní
-zdroj zůstává 13c4212. Cloudové HTTP/cache/živý návrat a vlastní smazání A/B otevřené.
+Dosavadní údaje bez fixture níže popisují původní nasazení. Opravený web
+f75259b / úplné CI 46467301705 / Hosting e78997b97b033e01 je vydaný a automaticky
+ověřený; při dočasném rollbacku obnovit právě jej, nikoli starší jazykové verze
+uvedené v historických checkpointech níže. Serverový/pilotní zdroj zůstává 13c4212.
+Bright ve stejném prohlížeči, cloudové HTTP/cache, živý návrat a vlastní smazání
+A/B zůstávají otevřené.
 
 Navazuje na [dokončený místní balík a předložený DEV postup](FEED_READ_OPTIMIZATION_2026-11-30.md#future-dev-proposal).
 Po jeho předložení vlastník zadal „můžeš pokračovat v práci“. Navazujeme přesně

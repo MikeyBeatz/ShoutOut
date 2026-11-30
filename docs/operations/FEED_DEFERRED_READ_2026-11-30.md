@@ -67,14 +67,30 @@ Místní společný průchod: 734 klientských testů. Po závěrečné revizi d
 60 cílených regresí, 21 skutečných Chrome testů a 200 nástrojových testů;
 analyzátor, formát, odkazy a metriky bez nálezů. Úpravy stávajících vah/stavů
 neproběhly; přibyly pouze důkazy v existujících úsecích B2 v3/B3.
-Úplné CI a DEV vydání zatím čekají; nová živá akceptace není uzavřená.
+Zdroj `f75259b99c738c74746202f4e4ee559da98172e9` má
+[úspěšné úplné CI 46467301705](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46467301705).
+Nová živá klientská akceptace není uzavřená.
 
-Po úspěšném CI vydat pouze DEV Hosting, ověřit veřejné hashe a zachování
-36 Functions, Rules, obou jobů, původních zdrojů/žádostí a A/B.
+Pouze DEV Hosting `shoutout-dev-46c81` byl vydán jako `e78997b97b033e01`.
+Čistý release `build/releases/feed-deferred-f75259b` má odpovídající manifest;
+proti předchozímu webu se mění jen main.dart.js. Čerstvá kontrola před vydáním
+a úplná kontrola po něm: 68 veřejných hashů + 5 souborů druhé DEV adresy,
+všech 36 Functions, Firestore/Storage Rules, oba joby, konfigurace a hudba,
+4 původní zdroje + 2 stávající A/B, 3 žádosti včetně updateTime, feed control
+a inkarnace feed-v3 zachované. Tento úsek neměl živé datové ani Auth zápisy.
+Soukromé důkazy v release: build/deferred-predeploy.json,
+build/deferred-verify.json a build/deferred-ci-success.json. První veřejné
+čtení pomocného symbols souboru nebylo úspěšné; samostatné opakování i celý
+další hashový průchod prošly. Podmínky ověření nebyly zmírněné.
+
+Nejprve ověřit původně chybující Bright feed ve stejném prohlížeči bez mazání
+IndexedDB. Žádost o tento výsledek je otevřená. Potom skutečným přihlášeným SDK
+ověřit cold/warm/doplnění a HTTP Content-Encoding pouze stávajících A/B.
 Při původním kompatibilním pilotu použít pro starý e0789ac web TestBusiness
-s prázdnou frontou; tato historická verze známou chybu neřeší. Již otevřený
-nový klient otestovat také pod Bright. Po dočasném návratu vrátit nový
-opravený web. Serverový operátor zůstává 13c4212. Potom vlastní smazání A/B
+s prázdnou frontou; tato historická verze známou chybu neřeší. Nový klient
+musí zůstat otevřený pod stejným TestBusiness pro důkazy kurzorů přes obě
+serverové fáze; druhá karta nesmí změnit sdílený Auth účet. Po dočasném návratu
+vrátit opravený f75259b web. Serverový operátor zůstává 13c4212. Potom vlastní smazání A/B
 běžným klientem a ověření normálních lhůt.
 
 Váhy/stavy stupnic se nemění: doplňujeme důkaz opravy existujícího B2/B3.
