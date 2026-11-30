@@ -156,6 +156,13 @@ Plán/fixture se založí až při dostupném klientu. Čistý aktivační check
 zůstává na13c4212 a e0789ac checkout s vypnutým klientem má vlastní úspěšné
 úplné CI46363909690; závěrečný dokumentační commit není novým releasem.
 
+Závěrečný zápis8a2769d mění pouze docs, včetně nového JSON souhrnu měření.
+Jeho automaticky zvolený plný běh46380526783 byl zrušen jako nadbytečný;
+dokumentační kontroly už prošly a tento commit se nenasazuje. Navazující
+čistě textový checkpoint používá dokumentační CI. Úplná aplikační podmínka
+nadále odkazuje výhradně na nasazený13c4212 /46375422018, nikoli na zelený
+výsledek omezeného dokumentačního workflow.
+
 Ovládání nativního Chrome zastavila automatická kontrola kvůli neověřitelné URL.
 Žádné další UI ovládání v tomto tahu; ruční průchod a fixture až po samostatných
 automatických krocích. Nezaměnit připravený kód, skutečné nasazení a živou akceptaci.
