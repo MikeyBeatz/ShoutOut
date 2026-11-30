@@ -132,3 +132,12 @@ První běh 46438630334 zdroje 61bf086 byl vědomě zrušen po nálezu polského
 tvaru osobního počtu; nic z něj nebylo nasazeno. Důkaz vydání je pouze nové
 úspěšné úplné CI 46441120608. Technický úsek translation-full-audit je doložený;
 ostatní akceptační brány a váhy zůstávají zachované. Main, tagy a produkce se neměnily.
+
+## Dokumentační checkpoint
+
+Zápis 7ad1635 mění pouze dokumentaci a měřicí JSON. Konzervativní výběr CI
+řadí obecné JSON soubory mimo zvlášť povolené progress/snapshots do plného
+režimu. Nadbytečný běh 46447722645 byl proto zastaven; žádný nový rollout
+z něj neproběhl. Místní kontroly dokumentace a metrik již prošly.
+Navazující čistě textový checkpoint používá lehký režim. Nejde o náhradu
+aplikačního ověření: skutečně vydaný d1abd11 má úspěšné úplné CI 46441120608.
