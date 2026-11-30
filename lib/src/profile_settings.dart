@@ -42,63 +42,74 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(tr(context, 'Změnit heslo')),
-    content: Form(
-      key: _formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _currentPassword,
-            obscureText: true,
-            decoration: _passwordDecoration(tr(context, 'Aktuální heslo')),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _newPassword,
-            focusNode: _newPasswordFocus,
-            obscureText: _obscureNewPassword,
-            obscuringCharacter: '•',
-            autofillHints: const [AutofillHints.newPassword],
-            textInputAction: TextInputAction.next,
-            validator: _validateNewPassword,
-            onChanged: (_) => _validateActiveFields(),
-            decoration: _passwordDecoration(
-              tr(context, 'Nové heslo'),
-              obscure: _obscureNewPassword,
-              onToggleVisibility: () =>
-                  setState(() => _obscureNewPassword = !_obscureNewPassword),
-              helperText: tr(context, 'Alespoň 10 znaků'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _confirmPassword,
-            focusNode: _confirmPasswordFocus,
-            obscureText: _obscureConfirmPassword,
-            obscuringCharacter: '•',
-            autofillHints: const [AutofillHints.newPassword],
-            textInputAction: TextInputAction.done,
-            validator: _validateConfirmedPassword,
-            onChanged: (_) => _validateActiveFields(),
-            onFieldSubmitted: _saving ? null : (_) => _changePassword(),
-            decoration: _passwordDecoration(
-              tr(context, 'Potvrdit nové heslo'),
-              obscure: _obscureConfirmPassword,
-              onToggleVisibility: () => setState(
-                () => _obscureConfirmPassword = !_obscureConfirmPassword,
+    content: SingleChildScrollView(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _labelledPasswordField(
+              label: tr(context, 'Aktuální heslo'),
+              child: TextField(
+                controller: _currentPassword,
+                obscureText: true,
+                decoration: _passwordDecoration(),
               ),
             ),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+            const SizedBox(height: 12),
+            _labelledPasswordField(
+              label: tr(context, 'Nové heslo'),
+              child: TextFormField(
+                controller: _newPassword,
+                focusNode: _newPasswordFocus,
+                obscureText: _obscureNewPassword,
+                obscuringCharacter: '•',
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.next,
+                validator: _validateNewPassword,
+                onChanged: (_) => _validateActiveFields(),
+                decoration: _passwordDecoration(
+                  obscure: _obscureNewPassword,
+                  onToggleVisibility: () => setState(
+                    () => _obscureNewPassword = !_obscureNewPassword,
+                  ),
+                  helperText: tr(context, 'Alespoň 10 znaků'),
+                ),
               ),
             ),
-        ],
+            const SizedBox(height: 12),
+            _labelledPasswordField(
+              label: tr(context, 'Potvrď heslo'),
+              child: TextFormField(
+                controller: _confirmPassword,
+                focusNode: _confirmPasswordFocus,
+                obscureText: _obscureConfirmPassword,
+                obscuringCharacter: '•',
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.done,
+                validator: _validateConfirmedPassword,
+                onChanged: (_) => _validateActiveFields(),
+                onFieldSubmitted: _saving ? null : (_) => _changePassword(),
+                decoration: _passwordDecoration(
+                  obscure: _obscureConfirmPassword,
+                  onToggleVisibility: () => setState(
+                    () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                  ),
+                ),
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
     actions: [
@@ -113,13 +124,27 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     ],
   );
 
-  InputDecoration _passwordDecoration(
-    String label, {
+  Widget _labelledPasswordField({
+    required String label,
+    required Widget child,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ExcludeSemantics(
+        child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+      ),
+      const SizedBox(height: 6),
+      Semantics(label: label, child: child),
+    ],
+  );
+
+  InputDecoration _passwordDecoration({
     bool? obscure,
     VoidCallback? onToggleVisibility,
     String? helperText,
   }) => InputDecoration(
-    labelText: label,
+    errorMaxLines: 5,
+    helperMaxLines: 5,
     helperText: helperText,
     isDense: true,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -479,6 +504,8 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
           maxLength: 24,
           onChanged: _checkAvailabilityLater,
           decoration: InputDecoration(
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            errorMaxLines: 5,
             labelText: tr(context, 'Přezdívka'),
             border: const OutlineInputBorder(),
             helperText: tr(

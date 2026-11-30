@@ -256,7 +256,7 @@ const _english = <String, String>{
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'This shout was collapsed because of strongly negative ratings.',
   'Změnit heslo': 'Change password',
-  'Aktuální heslo': 'Current password',
+  'Aktuální heslo': "Old password",
   'Nové heslo': 'New password',
   'Potvrdit nové heslo': 'Confirm new password',
   'Hesla se neshodují.': 'Passwords do not match.',

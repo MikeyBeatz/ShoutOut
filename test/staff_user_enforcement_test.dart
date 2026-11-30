@@ -210,8 +210,8 @@ void main() {
         ),
       );
       expect(find.text('Ban'), findsOneWidget);
-      expect(find.text('Omezení tvorby'), findsOneWidget);
-      expect(find.text('Aktivní kvůli banu'), findsOneWidget);
+      expect(find.text('Posting restriction'), findsOneWidget);
+      expect(find.text('Active because of a ban'), findsOneWidget);
       final icons = tester.widgetList<Icon>(find.byIcon(Icons.check_circle));
       expect(icons.length, 2);
       expect(
@@ -220,7 +220,10 @@ void main() {
       );
       final card = tester.widget<Card>(
         find
-            .ancestor(of: find.text('Dočasný ban'), matching: find.byType(Card))
+            .ancestor(
+              of: find.text('Temporary ban'),
+              matching: find.byType(Card),
+            )
             .first,
       );
       expect(card.color, isNot(theme.colorScheme.surface));
@@ -259,13 +262,13 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Není aktivní'), findsNWidgets(2));
+      expect(find.text('Inactive'), findsNWidgets(2));
       expect(find.byIcon(Icons.check_circle), findsNothing);
       expect(find.text('24.11.2026–25.11.2026'), findsOneWidget);
-      await tester.tap(find.text('Dočasný ban'));
+      await tester.tap(find.text('Temporary ban'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Původní platnost: 24.11.2026–01.12.2026'),
+        find.text('Original validity: 24.11.2026–01.12.2026'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

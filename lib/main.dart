@@ -33,6 +33,8 @@ import 'interactive_tutorial.dart';
 import 'app_locale.dart';
 import 'language_picker.dart';
 import 'l10n/delegates.dart';
+import 'l10n/count_text.dart';
+import 'l10n/vietnamese_countries.dart';
 import 'app_theme.dart';
 import 'avatar_style.dart';
 import 'firebase_options.dart';
@@ -142,6 +144,11 @@ const _shoutSecondaryText = Color(0xFF697A84);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks([
+      'Unicode CLDR',
+    ], cldrCountryDataLicense);
+  });
   await appLocale.restore();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Firebase.initializeApp(

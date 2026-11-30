@@ -134,7 +134,8 @@ class _BannedAccountPage extends StatelessWidget {
     final permanent = ban['permanent'] == true || expiresAt == null;
     final end = expiresAt is Timestamp ? expiresAt.toDate().toLocal() : null;
     final decisionId = ban['sanctionId'] as String? ?? '';
-    final reason = ban['reason'] as String? ?? 'Porušení pravidel komunity.';
+    final reason =
+        ban['reason'] as String? ?? tr(context, 'Porušení pravidel komunity.');
     final localizations = MaterialLocalizations.of(context);
     final endLabel = end == null
         ? null
@@ -824,30 +825,15 @@ class _OnboardingHelpGateState extends State<OnboardingHelpGate> {
   }
 
   Future<void> _confirmSkip() async {
-    final cs = {
-      'cs',
-      'it',
-      'fr',
-      'eo',
-    }.contains(Localizations.localeOf(context).languageCode);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          cs
-              ? tr(context, 'Přeskočit tutorial?')
-              : tr(context, 'Skip tutorial?'),
-        ),
+        title: Text(tr(context, 'Přeskočit tutorial?')),
         content: Text(
-          cs
-              ? tr(
-                  context,
-                  'Tutorial se při dalším spuštění už automaticky nezobrazí.',
-                )
-              : tr(
-                  context,
-                  'The tutorial will not open automatically next time.',
-                ),
+          tr(
+            context,
+            'Tutorial se při dalším spuštění už automaticky nezobrazí.',
+          ),
         ),
         actions: [
           TextButton(
@@ -856,7 +842,7 @@ class _OnboardingHelpGateState extends State<OnboardingHelpGate> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(cs ? tr(context, 'Přeskočit') : tr(context, 'Skip')),
+            child: Text(tr(context, 'Přeskočit')),
           ),
         ],
       ),
@@ -873,27 +859,13 @@ class _InteractiveTutorialBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = {
-      'cs',
-      'it',
-      'fr',
-      'eo',
-    }.contains(Localizations.localeOf(context).languageCode);
-    final instructions = cs
-        ? const [
-            'Vyber ve feedu jednu kategorii.',
-            'Otevři detail některého Shoutu.',
-            'Vrať se z detailu zpět do feedu.',
-            'Otevři formulář Přidat shout. Publikovat nemusíš.',
-            'Otevři záložku Profil.',
-          ]
-        : const [
-            'Choose a category in the feed.',
-            'Open the detail of any Shout.',
-            'Return from the detail to the feed.',
-            'Open the Add Shout form. You do not need to publish.',
-            'Open the Profile tab.',
-          ];
+    final instructions = const [
+      'Vyber ve feedu jednu kategorii.',
+      'Otevři detail některého Shoutu.',
+      'Vrať se z detailu zpět do feedu.',
+      'Otevři formulář Přidat shout. Publikovat nemusíš.',
+      'Otevři záložku Profil.',
+    ];
     return Material(
       elevation: 10,
       borderRadius: BorderRadius.circular(16),
@@ -919,11 +891,7 @@ class _InteractiveTutorialBanner extends StatelessWidget {
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'skip',
-                  child: Text(
-                    cs
-                        ? tr(context, 'Přeskočit tutorial')
-                        : tr(context, 'Skip tutorial'),
-                  ),
+                  child: Text(tr(context, 'Přeskočit tutorial')),
                 ),
               ],
             ),
@@ -976,7 +944,7 @@ class _OnboardingHelpPageState extends State<OnboardingHelpPage> {
                 onPageChanged: (value) => setState(() => _page = value),
                 itemBuilder: (context, index) {
                   final page = pages[index];
-                  return Padding(
+                  return SingleChildScrollView(
                     padding: const EdgeInsets.all(28),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1108,7 +1076,7 @@ List<(IconData, String, String)> _onboardingPages(String language) {
       'Report harmful content from its menu. Moderators review reports without revealing who submitted them.',
     ),
   ];
-  if (!{'cs', 'it', 'fr', 'eo'}.contains(language)) return english;
+  if (language == 'en') return english;
   return [
     (
       Icons.location_on_outlined,
@@ -1437,10 +1405,16 @@ class ContentRestrictionGate extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Tvorba Shoutů, komentářů a soukromých odpovědí '
-                        'je omezena do '
-                        '${MaterialLocalizations.of(context).formatMediumDate(expiry)}. '
-                        'Důvod: ${restriction['reason'] ?? ''}',
+                        trArgs(
+                          context,
+                          'Tvorba Shoutů, komentářů a soukromých odpovědí je omezena do {value0}. Důvod: {value1}',
+                          {
+                            'value0': MaterialLocalizations.of(
+                              context,
+                            ).formatMediumDate(expiry),
+                            'value1': restriction['reason'] ?? '',
+                          },
+                        ),
                       ),
                     ),
                   ],
@@ -1557,30 +1531,34 @@ class _SignInPageState extends State<SignInPage> {
                                 controller: widget.localeController,
                               ),
                             ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/branding/feed_mark.png',
-                                  width: 44,
-                                  height: 44,
-                                  fit: BoxFit.contain,
-                                  cacheWidth: 160,
-                                  filterQuality: FilterQuality.high,
-                                  semanticLabel: 'ShoutOut',
-                                ),
-                                const SizedBox(width: 7),
-                                const Text(
-                                  'ShoutOut',
-                                  style: TextStyle(
-                                    fontFamily: 'Urbanist',
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 28,
-                                    letterSpacing: -.8,
-                                    color: Colors.white,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/branding/feed_mark.png',
+                                    width: 44,
+                                    height: 44,
+                                    fit: BoxFit.contain,
+                                    cacheWidth: 160,
+                                    filterQuality: FilterQuality.high,
+                                    semanticLabel: 'ShoutOut',
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 7),
+                                  const Text(
+                                    'ShoutOut',
+                                    style: TextStyle(
+                                      fontFamily: 'Urbanist',
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 28,
+                                      letterSpacing: -.8,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 10),
                             Text(
@@ -1669,6 +1647,10 @@ class _SignInPageState extends State<SignInPage> {
                                 }
                               },
                               decoration: InputDecoration(
+                                floatingLabelBehavior:
+                                    FloatingLabelBehavior.always,
+                                errorMaxLines: 5,
+                                helperMaxLines: 5,
                                 labelText: tr(context, 'E-mail'),
                                 border: OutlineInputBorder(),
                               ),
@@ -1702,6 +1684,10 @@ class _SignInPageState extends State<SignInPage> {
                                   ? null
                                   : (_) => _emailAuth(),
                               decoration: InputDecoration(
+                                floatingLabelBehavior:
+                                    FloatingLabelBehavior.always,
+                                errorMaxLines: 5,
+                                helperMaxLines: 5,
                                 labelText: tr(context, 'Heslo'),
                                 helperText: _register
                                     ? tr(context, 'Alespoň 10 znaků')
@@ -1748,6 +1734,10 @@ class _SignInPageState extends State<SignInPage> {
                                     ? null
                                     : (_) => _emailAuth(),
                                 decoration: InputDecoration(
+                                  floatingLabelBehavior:
+                                      FloatingLabelBehavior.always,
+                                  errorMaxLines: 5,
+                                  helperMaxLines: 5,
                                   labelText: tr(context, 'Zopakovat heslo'),
                                   border: const OutlineInputBorder(),
                                   suffixIcon: IconButton(
@@ -2291,6 +2281,9 @@ Future<String?> _requestRegistrationPassword(BuildContext context) async {
             controller: controller,
             obscureText: true,
             decoration: InputDecoration(
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              errorMaxLines: 5,
+              helperMaxLines: 5,
               labelText: tr(dialogContext, 'Potvrď heslo'),
             ),
           ),
@@ -2517,6 +2510,8 @@ class _NicknamePageState extends State<NicknamePage> {
                   maxLength: 24,
                   onChanged: _scheduleAvailabilityCheck,
                   decoration: InputDecoration(
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
+                    errorMaxLines: 5,
                     labelText: tr(context, 'Přezdívka'),
                     border: OutlineInputBorder(),
                     helperText: tr(

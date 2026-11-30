@@ -87,12 +87,18 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
             Text(widget.companyName ?? widget.applicationId),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              isDense: false,
+              itemHeight: null,
               initialValue: _decision,
               items: widget.decisions
                   .map(
                     (v) => DropdownMenuItem(
                       value: v,
-                      child: Text(tr(context, businessDecisionLabel(v))),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(tr(context, businessDecisionLabel(v))),
+                      ),
                     ),
                   )
                   .toList(),
@@ -109,6 +115,9 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
               maxLength: 500,
               maxLines: 3,
               decoration: InputDecoration(
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                errorMaxLines: 5,
+                helperMaxLines: 5,
                 labelText: tr(context, 'Důvod rozhodnutí'),
               ),
             ),

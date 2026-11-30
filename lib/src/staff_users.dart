@@ -103,7 +103,7 @@ class _StaffUserSearchState extends State<_StaffUserSearch> {
       if (_error != null) ...[
         const SizedBox(height: 12),
         Text(
-          _error!,
+          tr(context, _error!),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       ],
@@ -365,7 +365,7 @@ class _UserSanctionCard extends StatelessWidget {
     return StaffSanctionHistoryCard(
       record: sanction,
       active: sanction.active(activeSanctionIds, DateTime.now()),
-      sourceText: _snapshotText(data['contentSnapshot']),
+      sourceText: _snapshotText(context, data['contentSnapshot']),
       revokeButton: canRevoke
           ? OutlinedButton.icon(
               onPressed: () => _revoke(context),
@@ -463,9 +463,11 @@ class _StaffUserData {
   final Map<String, Map<String, dynamic>> revocations;
 }
 
-String _snapshotText(Object? snapshot) {
-  if (snapshot is! Map) return 'Snímek obsahu není dostupný.';
+String _snapshotText(BuildContext context, Object? snapshot) {
+  if (snapshot is! Map) return tr(context, 'Snímek obsahu není dostupný.');
   final title = snapshot['title']?.toString();
   final text = snapshot['text']?.toString() ?? '';
-  return title == null ? 'Snímek: $text' : 'Snímek: $title\n$text';
+  return title == null
+      ? '${tr(context, 'Obsah')}: $text'
+      : '${tr(context, 'Nadpis')}: $title\n${tr(context, 'Obsah')}: $text';
 }

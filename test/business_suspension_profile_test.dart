@@ -167,7 +167,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(SnackBar),
-          matching: find.text(businessSuspendedLabel),
+          matching: find.text('Account suspended'),
         ),
         findsOneWidget,
       );

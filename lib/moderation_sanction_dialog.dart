@@ -102,13 +102,24 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
               ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              isDense: false,
+              itemHeight: null,
               initialValue: _action,
-              decoration: InputDecoration(labelText: tr(context, 'Rozhodnutí')),
+              decoration: InputDecoration(
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                errorMaxLines: 5,
+                helperMaxLines: 5,
+                labelText: tr(context, 'Rozhodnutí'),
+              ),
               items: [
                 for (final action in widget.actions)
                   DropdownMenuItem(
                     value: action,
-                    child: Text(tr(context, widget.label(action))),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(tr(context, widget.label(action))),
+                    ),
                   ),
               ],
               onChanged:
@@ -125,6 +136,9 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
               maxLength: 500,
               maxLines: 3,
               decoration: InputDecoration(
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                errorMaxLines: 5,
+                helperMaxLines: 5,
                 labelText: tr(context, 'Důvod rozhodnutí'),
               ),
             ),

@@ -187,7 +187,7 @@ class _StaffReportsState extends State<_StaffReports> {
         if (loading) const LinearProgressIndicator(),
         if (_error != null)
           MaterialBanner(
-            content: Text(_error!),
+            content: Text(tr(context, _error!)),
             actions: [
               TextButton(
                 onPressed: () => setState(() => _error = null),
@@ -230,10 +230,12 @@ class _StaffReportCard extends StatelessWidget {
           label: Text('${group.reports.length}'),
           child: Icon(_categoryIcon(group.category), size: 30),
         ),
-        title: Text(data['reason'] as String? ?? 'Bez uvedeného důvodu'),
+        title: Text(
+          data['reason'] as String? ?? tr(context, 'Bez uvedeného důvodu'),
+        ),
         subtitle: Text(
-          '${_categoryLabel(group.category)} · ${group.reports.length}× nahlášeno\n'
-          '${group.isEscalated ? 'Předáno senior moderátorovi' : 'Poslední hlášení: ${_reportDateLabel(context, group.newestAt)}'}',
+          '${tr(context, _categoryLabel(group.category))} · ${trArgs(context, 'Celkem {value0} hlášení', {'value0': group.reports.length})}\n'
+          '${group.isEscalated ? tr(context, 'Předáno senior moderátorovi') : trArgs(context, 'Poslední hlášení: {value0}', {'value0': _reportDateLabel(context, group.newestAt)})}',
         ),
         isThreeLine: true,
         onTap: () => showDialog<void>(
@@ -614,6 +616,9 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
     mainAxisSize: MainAxisSize.min,
     children: [
       DropdownButtonFormField<String>(
+        isExpanded: true,
+        isDense: false,
+        itemHeight: null,
         initialValue: _decision,
         decoration: InputDecoration(labelText: tr(context, 'Rozhodnutí')),
         items: staffReportDecisionItems(
@@ -649,7 +654,7 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
       ),
       if (_error != null)
         Text(
-          _error!,
+          tr(context, _error!),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       Align(

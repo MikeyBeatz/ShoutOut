@@ -1010,6 +1010,9 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 initialValue: selected,
                 items: reasons
                     .map(

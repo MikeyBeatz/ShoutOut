@@ -30,9 +30,10 @@ class _ModerationContent extends StatelessWidget {
             title: Text(tr(context, 'Moderace')),
             bottom: TabBar(
               tabs: [
-                const Tab(text: 'Hlášení'),
-                const Tab(text: 'Postihy'),
-                if (canVerifyBusiness) const Tab(text: 'Business žádosti'),
+                Tab(text: tr(context, 'Hlášení')),
+                Tab(text: tr(context, 'Postihy')),
+                if (canVerifyBusiness)
+                  Tab(text: tr(context, 'Business žádosti')),
               ],
             ),
           ),
@@ -57,8 +58,8 @@ class _ModerationContent extends StatelessWidget {
               Tab(text: tr(context, 'Shouty')),
               Tab(text: tr(context, 'Komentáře')),
               Tab(text: tr(context, 'Soukromé')),
-              const Tab(text: 'Postihy'),
-              if (canVerifyBusiness) const Tab(text: 'Business žádosti'),
+              Tab(text: tr(context, 'Postihy')),
+              if (canVerifyBusiness) Tab(text: tr(context, 'Business žádosti')),
             ],
           ),
         ),
@@ -101,7 +102,7 @@ class _BusinessApplicationListState extends State<_BusinessApplicationList> {
                 'Pozastavené Business',
               ].asMap().entries)
                 ChoiceChip(
-                  label: Text(entry.value),
+                  label: Text(tr(context, entry.value)),
                   selected: _view == entry.key,
                   onSelected: (_) => setState(() => _view = entry.key),
                 ),
@@ -147,7 +148,7 @@ class _BusinessApplicationListState extends State<_BusinessApplicationList> {
                     leading: const Icon(Icons.storefront_outlined),
                     title: Text(data['submittedCompanyName'] as String? ?? ''),
                     subtitle: Text(
-                      '${awaitingEmailState ? 'E-mail ještě není potvrzený nebo se jeho stav dosud nesynchronizoval.\n' : ''}'
+                      '${awaitingEmailState ? '${tr(context, 'E-mail ještě není potvrzený nebo se jeho stav dosud nesynchronizoval.')}\n' : ''}'
                       '${data['registrationNumber'] ?? ''}\n'
                       '${data['initialLocationName'] ?? ''} • ${data['initialLocationAddress'] ?? ''}',
                     ),
@@ -191,7 +192,7 @@ class _BusinessApplicationDialogState
       padding: const EdgeInsets.only(bottom: 8),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Text('$label: ${value ?? ''}'),
+        child: Text('${tr(context, label)}: ${value ?? ''}'),
       ),
     );
     return AlertDialog(
@@ -218,8 +219,8 @@ class _BusinessApplicationDialogState
               'Stav e-mailu',
               readyForReview ||
                       useServerBusinessReview && data['emailVerifiedAt'] != null
-                  ? 'potvrzený'
-                  : 'nepotvrzený nebo dosud nesynchronizovaný',
+                  ? tr(context, 'potvrzený')
+                  : tr(context, 'nepotvrzený nebo dosud nesynchronizovaný'),
             ),
             const Divider(),
             row('Pobočka', data['initialLocationName']),
@@ -1195,12 +1196,12 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         label: 'Obsah',
                         value:
                             target?['text'] as String? ??
-                            'Obsah byl odstraněn.',
+                            tr(context, 'Obsah byl odstraněn.'),
                       ),
                       _ReportDetailRow(
                         label: 'Autor',
                         value:
-                            '${target?['authorNickname'] ?? 'Neznámý'} (${target?['authorId'] ?? 'bez ID'})',
+                            '${target?['authorNickname'] ?? tr(context, 'Neznámý')} (${target?['authorId'] ?? 'bez ID'})',
                       ),
                       if (createdAt != null)
                         _ReportDetailRow(
@@ -1222,7 +1223,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         value:
                             (details.shout?.geography.regionLabel.isEmpty ??
                                 true)
-                            ? 'Region není doplněný'
+                            ? tr(context, 'Region není doplněný')
                             : details.shout!.geography.regionLabel,
                       ),
                       if (details.shout != null)
@@ -1296,7 +1297,7 @@ class _ReportDetailRow extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        Text(tr(context, label), style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 3),
         SelectableText(value),
       ],
@@ -1400,6 +1401,9 @@ Future<void> _showDirectModerationDialog(
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                isDense: false,
+                itemHeight: null,
                 initialValue: action,
                 decoration: InputDecoration(
                   labelText: tr(context, 'Druh postihu'),
@@ -1598,7 +1602,7 @@ class _SanctionHistoryList extends StatelessWidget {
                 final validity = data['permanent'] == true
                     ? 'trvale'
                     : expiresAt == null
-                    ? 'bez časového omezení'
+                    ? tr(context, 'bez časového omezení')
                     : 'do ${MaterialLocalizations.of(context).formatMediumDate(expiresAt)}';
                 return Card(
                   child: ListTile(

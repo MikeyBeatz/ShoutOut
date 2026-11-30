@@ -210,7 +210,7 @@ class _RegionFilter extends StatelessWidget {
                   selectedCountry ??
                   (selectedSubdivision?.split('-').first) ??
                   (countries.isNotEmpty ? countries.first : ''),
-              label: 'Ruční poloha pro náhled',
+              label: tr(context, 'Ruční poloha pro náhled'),
               onSelected: onPreviewSelected,
             ),
           ),
@@ -423,7 +423,7 @@ class _RegionalShoutList extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${shout.author} · ${region.isEmpty ? 'region se zpracovává' : region}\n${shout.text}',
+                      '${shout.author} · ${region.isEmpty ? tr(context, 'region se zpracovává') : region}\n${shout.text}',
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),

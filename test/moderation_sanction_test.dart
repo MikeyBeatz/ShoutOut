@@ -375,7 +375,7 @@ void main() {
         pending: () => false,
         result: (v) => result = v,
       );
-      await tester.tap(find.text('Potvrdit rozhodnutí'));
+      await tester.tap(find.text('Confirm decision'));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, false);
@@ -417,11 +417,11 @@ void main() {
           payload: {...payload(), 'decision': action, 'note': reason},
         ),
       );
-      await tester.tap(find.text('Potvrdit rozhodnutí'));
+      await tester.tap(find.text('Confirm decision'));
       await tester.pumpAndSettle();
-      expect(find.text('Zopakovat původní rozhodnutí'), findsOneWidget);
+      expect(find.text('Retry original decision'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, false);
-      await tester.tap(find.text('Zopakovat původní rozhodnutí'));
+      await tester.tap(find.text('Retry original decision'));
       await tester.pumpAndSettle();
       expect(sent, hasLength(2));
       expect(identical(sent[0], sent[1]), true);
@@ -442,7 +442,7 @@ void main() {
       },
       result: (v) => result = v,
     );
-    await tester.tap(find.text('Potvrdit rozhodnutí'));
+    await tester.tap(find.text('Confirm decision'));
     await tester.pumpAndSettle();
     expect(sends, 0);
     await tester.tap(find.text('Cancel'));
@@ -463,7 +463,7 @@ void main() {
         submit: (_, _) => done.future,
         result: (v) => result = v,
       );
-      await tester.tap(find.text('Potvrdit rozhodnutí'));
+      await tester.tap(find.text('Confirm decision'));
       await tester.pump();
       current = false;
       done.complete();

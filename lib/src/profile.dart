@@ -37,7 +37,8 @@ class ProfileContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nickname = profile?['nickname'] as String? ?? 'Načítání…';
+    final nickname =
+        profile?['nickname'] as String? ?? tr(context, 'Načítání…');
     final createdAt = (profile?['createdAt'] as Timestamp?)?.toDate();
     final avatarStyle = profile == null
         ? null
@@ -159,8 +160,7 @@ class ProfileHeader extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           _profileCreatedLabel(context, createdAt),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          softWrap: true,
                           style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 13,
@@ -338,18 +338,20 @@ class ProfileTileGrid extends StatelessWidget {
       final arrangedTiles = arrangeProfileTiles(
         tiles,
       ).map((tile) => tile ?? const SizedBox.shrink()).toList();
+      final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+      final columns = scale > 1.3 ? 2 : 3;
       return LayoutBuilder(
         builder: (context, constraints) => Center(
           child: SizedBox(
             width: constraints.maxWidth > 317 ? 317 : constraints.maxWidth,
             child: GridView.count(
-              crossAxisCount: 3,
+              crossAxisCount: columns,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
-              mainAxisExtent: 92,
-              children: arrangedTiles,
+              mainAxisExtent: 92 + (scale - 1).clamp(0, 2) * 58,
+              children: columns == 3 ? arrangedTiles : tiles,
             ),
           ),
         ),
@@ -544,8 +546,7 @@ class ProfileActionTile extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              softWrap: true,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
@@ -602,11 +603,13 @@ class _ProfileWideAction extends StatelessWidget {
           children: [
             Icon(icon, color: color),
             const SizedBox(width: 14),
-            Text(
-              title,
-              style: TextStyle(color: color, fontWeight: FontWeight.w700),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(color: color, fontWeight: FontWeight.w700),
+              ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             Icon(Icons.chevron_right_rounded, color: color),
           ],
         ),

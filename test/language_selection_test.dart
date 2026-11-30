@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:country_picker/country_picker.dart';
+import 'package:shoutout/l10n/vietnamese_countries.dart';
 import 'package:shoutout/app_locale.dart';
 import 'package:shoutout/auth_gate.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
@@ -56,6 +57,21 @@ void main() {
       isEmpty,
     );
   });
+  test(
+    'Vietnamese names cover provider identifiers without English fallback',
+    () {
+      expect(
+        CountryService()
+            .getAll()
+            .where((c) => !vietnameseCountries.containsKey(c.countryCode))
+            .map((c) => c.countryCode),
+        isEmpty,
+      );
+      expect(vietnameseCountries['CZ'], 'Séc');
+      expect(vietnameseCountries['DE'], 'Đức');
+      expect(cldrCountryDataLicense, contains('UNICODE LICENSE V3'));
+    },
+  );
   test(
     'a device choice survives restart and sign-out and wins over profile defaults',
     () async {

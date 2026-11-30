@@ -1,5 +1,324 @@
+import 'supplemental_translations.dart';
+
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  "Obsah": ["Contenuto", "Contenu", "Enhavo"],
+  "DIČ / VAT ID": ["Partita IVA", "Numéro de TVA", "VAT-identigilo"],
+  "Porušení pravidel komunity.": [
+    "Violazione delle regole della comunità.",
+    "Violation des règles de la communauté.",
+    "Malobservo de la komunumaj reguloj.",
+  ],
+  "Tvorba Shoutů, komentářů a soukromých odpovědí je omezena do {value0}. Důvod: {value1}": [
+    "La creazione di Shout, commenti e risposte private è limitata fino al {value0}. Motivo: {value1}",
+    "La création de Shouts, commentaires et réponses privées est limitée jusqu’au {value0}. Motif : {value1}",
+    "Kreado de Shout, komentoj kaj privataj respondoj estas limigita ĝis {value0}. Kialo: {value1}",
+  ],
+  "Poslední hlášení: {value0}": [
+    "Ultima segnalazione: {value0}",
+    "Dernier signalement : {value0}",
+    "Lasta raporto: {value0}",
+  ],
+  "Heslo není správné.": [
+    "La password non è corretta.",
+    "Le mot de passe est incorrect.",
+    "La pasvorto estas malĝusta.",
+  ],
+  "Zkontroluj důvod zamítnutí, oprav údaje a odešli žádost znovu.": [
+    "Controlla il motivo del rifiuto, correggi i dati e invia di nuovo la richiesta.",
+    "Consultez le motif du refus, corrigez les données et renvoyez la demande.",
+    "Kontrolu la rifuzkialon, korektu la datumojn kaj resendu la peton.",
+  ],
+  "Odesílám opravenou žádost…": [
+    "Invio della richiesta corretta…",
+    "Envoi de la demande corrigée…",
+    "Sendado de la korektita peto…",
+  ],
+  "Opravenou žádost se nepodařilo odeslat. Zkontroluj údaje a zkus to znovu.": [
+    "Impossibile inviare la richiesta corretta. Controlla i dati e riprova.",
+    "Impossible d’envoyer la demande corrigée. Vérifiez les données et réessayez.",
+    "Ne eblis sendi la korektitan peton. Kontrolu la datumojn kaj reprovu.",
+  ],
+  "Uveď konkrétní důvod rozhodnutí.": [
+    "Indica un motivo specifico per la decisione.",
+    "Indiquez un motif précis pour la décision.",
+    "Indiku konkretan kialon por la decido.",
+  ],
+  "Vyplň důvod postihu.": [
+    "Indica il motivo della sanzione.",
+    "Indiquez le motif de la sanction.",
+    "Indiku la kialon de la puno.",
+  ],
+  "Vyplň konkrétní důvod, nejvýše 500 znaků.": [
+    "Indica un motivo specifico, massimo 500 caratteri.",
+    "Indiquez un motif précis, 500 caractères maximum.",
+    "Indiku konkretan kialon, maksimume 500 signojn.",
+  ],
+  "Výsledek se nepodařilo potvrdit. Zopakuj původní rozhodnutí.": [
+    "Impossibile confermare il risultato. Riprova la decisione originale.",
+    "Impossible de confirmer le résultat. Réessayez la décision initiale.",
+    "Ne eblis konfirmi la rezulton. Ripetu la originalan decidon.",
+  ],
+  "Rozhodnutí se nepodařilo uložit. Ověř oprávnění a zkus to znovu.": [
+    "Impossibile salvare la decisione. Verifica i permessi e riprova.",
+    "Impossible d’enregistrer la décision. Vérifiez vos droits et réessayez.",
+    "Ne eblis konservi la decidon. Kontrolu viajn permesojn kaj reprovu.",
+  ],
+  "Před dalším Shoutem počkejte jednu sekundu.": [
+    "Attendi un secondo prima di pubblicare un altro Shout.",
+    "Attendez une seconde avant de publier un autre Shout.",
+    "Atendu unu sekundon antaŭ ol publikigi plian Shout.",
+  ],
+  "Byl dosažen denní limit Business účtu.": [
+    "È stato raggiunto il limite giornaliero dell’account Business.",
+    "La limite quotidienne du compte Business est atteinte.",
+    "La ĉiutaga limo de la Business-konto estas atingita.",
+  ],
+  "Byl dosažen denní limit 50 Shoutů.": [
+    "È stato raggiunto il limite giornaliero di 50 Shout.",
+    "La limite quotidienne de 50 Shouts est atteinte.",
+    "La ĉiutaga limo de 50 Shout estas atingita.",
+  ],
+  "Zapněte polohové služby a zkuste to znovu.": [
+    "Attiva i servizi di localizzazione e riprova.",
+    "Activez la localisation et réessayez.",
+    "Ŝaltu lokservojn kaj reprovu.",
+  ],
+  "Pro publikování Shoutu povolte přístup k poloze.": [
+    "Consenti l’accesso alla posizione per pubblicare uno Shout.",
+    "Autorisez l’accès à la position pour publier un Shout.",
+    "Permesu aliron al la loko por publikigi Shout.",
+  ],
+  "Poloha není dostupná. Používáme poslední potvrzené okolí.": [
+    "Posizione non disponibile. Usiamo l’ultima area confermata.",
+    "Position indisponible. Nous utilisons la dernière zone confirmée.",
+    "La loko ne disponeblas. Ni uzas la lastan konfirmitan ĉirkaŭaĵon.",
+  ],
+  "Okolí se nepodařilo aktualizovat. Používáme poslední potvrzené okolí.": [
+    "Impossibile aggiornare l’area. Usiamo l’ultima area confermata.",
+    "Impossible d’actualiser la zone. Nous utilisons la dernière zone confirmée.",
+    "Ne eblis ĝisdatigi la ĉirkaŭaĵon. Ni uzas la lastan konfirmitan ĉirkaŭaĵon.",
+  ],
+  "Business žádosti": [
+    "Richieste Business",
+    "Demandes Business",
+    "Business-petoj",
+  ],
+  "Čekající žádosti": [
+    "Richieste in attesa",
+    "Demandes en attente",
+    "Atendantaj petoj",
+  ],
+  "Aktivní Business": [
+    "Account Business attivi",
+    "Comptes Business actifs",
+    "Aktivaj Business-kontoj",
+  ],
+  "Pozastavené Business": [
+    "Account Business sospesi",
+    "Comptes Business suspendus",
+    "Suspenditaj Business-kontoj",
+  ],
+  "E-mail ještě není potvrzený nebo se jeho stav dosud nesynchronizoval.": [
+    "L’email non è ancora verificata o il suo stato non è sincronizzato.",
+    "L’e-mail n’est pas encore confirmé ou son état n’a pas été synchronisé.",
+    "La retpoŝtadreso ankoraŭ ne estas konfirmita aŭ ĝia stato ne estas sinkronigita.",
+  ],
+  "Země": ["Paese", "Pays", "Lando"],
+  "Registrační číslo": [
+    "Numero di registrazione",
+    "Numéro d’immatriculation",
+    "Registra numero",
+  ],
+  "Sídlo": ["Sede legale", "Siège social", "Registrita adreso"],
+  "Město a PSČ": ["Città e CAP", "Ville et code postal", "Urbo kaj poŝtkodo"],
+  "Stav žádosti": [
+    "Stato della richiesta",
+    "État de la demande",
+    "Stato de la peto",
+  ],
+  "Důvod posledního rozhodnutí": [
+    "Motivo dell’ultima decisione",
+    "Motif de la dernière décision",
+    "Kialo de la lasta decido",
+  ],
+  "potvrzený": ["verificata", "confirmé", "konfirmita"],
+  "nepotvrzený nebo dosud nesynchronizovaný": [
+    "non verificata o non ancora sincronizzata",
+    "non confirmé ou pas encore synchronisé",
+    "nekonfirmita aŭ ankoraŭ ne sinkronigita",
+  ],
+  "Rozhodnutí se nepodařilo uložit.": [
+    "Impossibile salvare la decisione.",
+    "Impossible d’enregistrer la décision.",
+    "Ne eblis konservi la decidon.",
+  ],
+  "Kliknutím zobrazíte obsah a podrobnosti.": [
+    "Fai clic per vedere contenuto e dettagli.",
+    "Cliquez pour voir le contenu et les détails.",
+    "Alklaku por vidi la enhavon kaj detalojn.",
+  ],
+  "Původní Shout": ["Shout originale", "Shout d’origine", "Originala Shout"],
+  "Obsah byl odstraněn.": [
+    "Il contenuto è stato rimosso.",
+    "Le contenu a été supprimé.",
+    "La enhavo estis forigita.",
+  ],
+  "Neznámý": ["Sconosciuto", "Inconnu", "Nekonata"],
+  "Vytvořeno": ["Creato", "Créé", "Kreita"],
+  "Nahlásil": ["Segnalato da", "Signalé par", "Raportinto"],
+  "Region není doplněný": [
+    "Regione non disponibile",
+    "Région non renseignée",
+    "Regiono ne disponeblas",
+  ],
+  "bez časového omezení": [
+    "senza limite di tempo",
+    "sans limite de durée",
+    "sen tempolimo",
+  ],
+  "Rozhodnutí se nepodařilo dokončit.": [
+    "Impossibile completare la decisione.",
+    "Impossible de terminer la décision.",
+    "Ne eblis fini la decidon.",
+  ],
+  "Pro vybrané místo chybí hranice. Použij kód země/oblasti nebo geohash.": [
+    "Il luogo selezionato non ha confini. Usa un codice paese/regione o un geohash.",
+    "Le lieu choisi n’a pas de limites. Utilisez un code pays/région ou un geohash.",
+    "La elektita loko ne havas limojn. Uzu landan/regionan kodon aŭ geohash.",
+  ],
+  "Zadej platný geohash nebo kód země/oblasti.": [
+    "Inserisci un geohash o un codice paese/regione valido.",
+    "Saisissez un geohash ou un code pays/région valide.",
+    "Enigu validan geohash aŭ landan/regionan kodon.",
+  ],
+  "Vyhledat místo": ["Cerca un luogo", "Rechercher un lieu", "Serĉi lokon"],
+  "Avatar se nepodařilo uložit kvůli oprávnění. Aktualizuj aplikaci a zkus to znovu.": [
+    "Impossibile salvare l’avatar per un problema di permessi. Aggiorna l’app e riprova.",
+    "Impossible d’enregistrer l’avatar en raison des autorisations. Mettez l’application à jour et réessayez.",
+    "Ne eblis konservi la avataron pro la permesoj. Ĝisdatigu la apon kaj reprovu.",
+  ],
+  "Avatar se nepodařilo uložit. Zkontroluj připojení a zkus to znovu.": [
+    "Impossibile salvare l’avatar. Controlla la connessione e riprova.",
+    "Impossible d’enregistrer l’avatar. Vérifiez la connexion et réessayez.",
+    "Ne eblis konservi la avataron. Kontrolu la konekton kaj reprovu.",
+  ],
+  "Nahlásit Shout": ["Segnala Shout", "Signaler le Shout", "Raporti Shout"],
+  "Komentář": ["Commento", "Commentaire", "Komento"],
+  "Neznámé": ["Sconosciuto", "Inconnu", "Nekonata"],
+  "Některá hlášení se nepodařilo načíst.": [
+    "Impossibile caricare alcune segnalazioni.",
+    "Impossible de charger certains signalements.",
+    "Ne eblis ŝargi kelkajn raportojn.",
+  ],
+  "Bez uvedeného důvodu": [
+    "Nessun motivo indicato",
+    "Aucun motif indiqué",
+    "Neniu kialo donita",
+  ],
+  "Předáno senior moderátorovi": [
+    "Inoltrato a un moderatore senior",
+    "Transmis à un modérateur senior",
+    "Plusendita al altranga moderiganto",
+  ],
+  "Ruční poloha pro náhled": [
+    "Posizione manuale per l’anteprima",
+    "Position manuelle pour l’aperçu",
+    "Mana loko por antaŭrigardo",
+  ],
+  "region se zpracovává": [
+    "regione in elaborazione",
+    "région en cours de traitement",
+    "regiono estas prilaborata",
+  ],
+  "Uživatel nebyl nalezen.": [
+    "Utente non trovato.",
+    "Utilisateur introuvable.",
+    "Uzanto ne trovita.",
+  ],
+  "Vyhledávání se nepodařilo.": [
+    "La ricerca non è riuscita.",
+    "La recherche a échoué.",
+    "La serĉo malsukcesis.",
+  ],
+  "Snímek obsahu není dostupný.": [
+    "L’istantanea del contenuto non è disponibile.",
+    "La capture du contenu est indisponible.",
+    "La enhavkopio ne disponeblas.",
+  ],
+  "Hlášení chyb": [
+    "Segnalazioni di errori",
+    "Signalements de bugs",
+    "Erarraportoj",
+  ],
+  "Dohled nad moderátorskou frontou.": [
+    "Supervisione della coda di moderazione.",
+    "Supervision de la file de modération.",
+    "Superrigardo de la moderiga atendovico.",
+  ],
+  "Otevřená hlášení Shoutů, komentářů a soukromých odpovědí.": [
+    "Segnalazioni aperte su Shout, commenti e risposte private.",
+    "Signalements ouverts sur les Shouts, commentaires et réponses privées.",
+    "Malfermitaj raportoj pri Shout, komentoj kaj privataj respondoj.",
+  ],
+  "Historie rozhodnutí, důvody a uložené snímky obsahu.": [
+    "Cronologia delle decisioni, motivi e istantanee del contenuto salvate.",
+    "Historique des décisions, motifs et captures du contenu enregistrées.",
+    "Historio de decidoj, kialoj kaj konservitaj enhavkopioj.",
+  ],
+  "Kontrola firem a poboček podle veřejně dostupných informací.": [
+    "Verifica di aziende e sedi tramite informazioni pubbliche.",
+    "Contrôle des entreprises et établissements à partir d’informations publiques.",
+    "Kontrolo de firmaoj kaj filioj laŭ publikaj informoj.",
+  ],
+  "Zprávy uživatelů o nalezených chybách aplikace.": [
+    "Segnalazioni degli utenti sugli errori dell’app.",
+    "Signalements des utilisateurs concernant les bugs de l’application.",
+    "Uzantaj raportoj pri eraroj de la apo.",
+  ],
+  "Předáno seniorovi": [
+    "Inoltrato al senior",
+    "Transmis au senior",
+    "Plusendita al altrangulo",
+  ],
+  "Rozpracované rozhodnutí": [
+    "Decisione in corso",
+    "Décision en cours",
+    "Decido en progreso",
+  ],
+  "Pokračovat v původním rozhodnutí": [
+    "Continua la decisione originale",
+    "Poursuivre la décision initiale",
+    "Daŭrigi la originalan decidon",
+  ],
+  "Ukládání…": ["Salvataggio…", "Enregistrement…", "Konservado…"],
+  "Oprava Business žádosti": [
+    "Correggi la richiesta Business",
+    "Corriger la demande Business",
+    "Korekti la Business-peton",
+  ],
+  "Publikuji…": ["Pubblicazione…", "Publication…", "Publikigado…"],
+  "Shout se nepodařilo publikovat kvůli oprávnění účtu.": [
+    "Impossibile pubblicare lo Shout a causa dei permessi dell’account.",
+    "Impossible de publier le Shout en raison des autorisations du compte.",
+    "La Shout ne povis esti publikigita pro la permesoj de la konto.",
+  ],
+  "Shout se nepodařilo publikovat. Zkuste to znovu.": [
+    "Impossibile pubblicare lo Shout. Riprova.",
+    "Impossible de publier le Shout. Réessayez.",
+    "La Shout ne povis esti publikigita. Provu denove.",
+  ],
+  "Načítání…": ["Caricamento…", "Chargement…", "Ŝargado…"],
+  "Roli se nepodařilo načíst. Obnovte stránku.": [
+    "Impossibile caricare il ruolo. Ricarica la pagina.",
+    "Impossible de charger le rôle. Actualisez la page.",
+    "La rolo ne povis esti ŝargita. Reŝargu la paĝon.",
+  ],
+  "Business žádosti vyřizuj v odpovídající části moderace.": [
+    "Gestisci le richieste Business nella sezione di moderazione dedicata.",
+    "Traitez les demandes Business dans la section de modération correspondante.",
+    "Traktu Business-petojn en la koncerna moderada sekcio.",
+  ],
   'Blokace končí {date} v {time}.': [
     'Il blocco termina il {date} alle {time}.',
     'Le blocage prend fin le {date} à {time}.',
@@ -1133,11 +1452,7 @@ const additionalTranslations = <String, List<String>>{
     'Changer le mot de passe',
     'Ŝanĝi la pasvorton',
   ],
-  'Aktuální heslo': [
-    'Password attuale',
-    'Mot de passe actuel',
-    'Nuna pasvorto',
-  ],
+  'Aktuální heslo': ["In uso", "Mot de passe actuel", "Nuna pasvorto"],
   'Nové heslo': ['Nuova password', 'Nouveau mot de passe', 'Nova pasvorto'],
   'Potvrdit nové heslo': [
     'Conferma nuova password',
@@ -1674,11 +1989,7 @@ const additionalTranslations = <String, List<String>>{
     'L’accès sera supprimé immédiatement et cette adresse e-mail pourra être réutilisée. Les archives et données de sécurité seront conservées 60 jours, puis supprimées ou anonymisées.',
     'La ensaluto estos tuj forigita kaj ĉi tiu retadreso povos esti reuzata. Arkivaj kaj sekurecaj datumoj restos dum 60 tagoj, poste estos forigitaj aŭ anonimigitaj.',
   ],
-  'Potvrď heslo': [
-    'Conferma la password',
-    'Confirmez le mot de passe',
-    'Konfirmu la pasvorton',
-  ],
+  'Potvrď heslo': ["Ripeti password", "Confirmer", "Ripetu pasvorton"],
   'Zrušit registraci a začít znovu': [
     'Annulla la registrazione e ricomincia',
     'Annuler l’inscription et recommencer',
@@ -1785,11 +2096,7 @@ const additionalTranslations = <String, List<String>>{
     'Décision Business',
     'Business-decido',
   ],
-  'Důvod rozhodnutí': [
-    'Motivo della decisione',
-    'Motif de la décision',
-    'Kialo de la decido',
-  ],
+  'Důvod rozhodnutí': ["Motivo", "Motif de la décision", "Kialo de la decido"],
   'FPS': ['FPS', 'FPS', 'FPS'],
   'Potvrdit postih': [
     'Conferma sanzione',
@@ -2762,5 +3069,7 @@ String? additionalTranslation(String language, String czech) {
     'eo' => 2,
     _ => null,
   };
-  return index == null ? null : additionalTranslations[czech]?[index];
+  return index == null
+      ? supplementalTranslation(language, czech)
+      : additionalTranslations[czech]?[index];
 }

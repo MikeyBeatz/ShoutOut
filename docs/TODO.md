@@ -33,6 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+**Schválená oprava překladů a rozložení je připravená místně; čeká přesné CI a DEV web.**
+[Audit, nalezené příčiny, opravy a hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
+Deset jazyků, úplnost krátkých katalogů/parametrů, archivní popisky a tvary počtů;
+1 520 variant rozložení a 60 s klávesnicí bez přetečení. Finální místní zdroj prošel 717 klientskými a 200 nástrojovými testy,
+analyzátorem a kontrolou formátu. Přesné úplné CI doplníme před vydáním. Pouze DEV Hosting
+shoutout-dev-46c81, bez Functions/Rules, živých fixture/Auth či změny právní verze.
+Auditní důkazy se doplňují; finální vizuální/rodilá/právní/přístupnostní a nativní
+akceptace zůstává otevřená. Dosud nasazený web je 1480ca0, žádný nový rollout zatím.
+
 **Deset jazyků a výběr před přihlášením jsou v DEV.**
 [Rozsah a důkazy](operations/LANGUAGE_EXPANSION_2026-11-30.md). 1480ca0 / úplné CI 46413679853 success,
 Hosting 7b42e65db4d27566. Rules mění pouze tři seznamy jazyků; server a původní data zachované.

@@ -269,7 +269,7 @@ class _PagedStaffSanctionsState extends State<_PagedStaffSanctions> {
         record: record,
         active: false,
         sourceText:
-            'Uživatel: ${record.data['userId'] ?? ''}\n${_snapshotText(record.data['contentSnapshot'])}',
+            'Uživatel: ${record.data['userId'] ?? ''}\n${_snapshotText(context, record.data['contentSnapshot'])}',
         revokeButton: record.data['userId'] is String
             ? TextButton(
                 onPressed: () => Navigator.push(
@@ -416,7 +416,7 @@ class _ModerationQueueLocationFilterState
                   controller: _text,
                   countryCode: '',
                   searchType: _kind,
-                  label: 'Vyhledat místo',
+                  label: tr(context, 'Vyhledat místo'),
                   onSelected: (selection) => unawaited(_selected(selection)),
                 ),
               if (['code', 'geohash'].contains(_kind))
@@ -447,7 +447,7 @@ class _ModerationQueueLocationFilterState
                 ),
               if (_error != null)
                 Text(
-                  _error!,
+                  tr(context, _error!),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
             ],

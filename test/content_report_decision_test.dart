@@ -273,7 +273,7 @@ void main() {
       expect(errors, 1);
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
-      expect(find.text('Zopakovat původní rozhodnutí'), findsOneWidget);
+      expect(find.text('Retry original decision'), findsOneWidget);
       expect(find.text('Remove'), findsNothing);
     },
   );
@@ -333,15 +333,15 @@ void main() {
       );
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
-      expect(find.text('Zopakovat původní rozhodnutí'), findsOneWidget);
+      expect(find.text('Retry original decision'), findsOneWidget);
       expect(find.text('Remove'), findsNothing);
-      await tester.tap(find.text('Zopakovat původní rozhodnutí'));
+      await tester.tap(find.text('Retry original decision'));
       await tester.pumpAndSettle();
       pending = 'approve';
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
       expect(
-        find.text('Dokonči původní rozhodnutí v Hlášení.'),
+        find.text('Complete the original decision in Reports.'),
         findsOneWidget,
       );
       expect(find.text('Remove'), findsNothing);

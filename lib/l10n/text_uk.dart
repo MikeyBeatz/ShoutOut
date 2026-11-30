@@ -135,7 +135,7 @@ const ukrainianTranslations = <String, String>{
       'Створіть обліковий запис для локальної діяльності.',
   'Přihlas se a zjisti, co se děje v okolí.':
       'Увійдіть і дізнайтеся, що відбувається поблизу.',
-  'E-mail': 'Електронна пошта',
+  'E-mail': "Ел. пошта",
   'Heslo': 'Пароль',
   'Zopakovat heslo': 'Повторіть пароль',
   'Alespoň 10 znaků': 'Мінімум 10 символів',

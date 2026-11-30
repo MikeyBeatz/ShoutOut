@@ -68,7 +68,7 @@ class _StaffLoadError extends StatelessWidget {
           children: [
             const Icon(Icons.cloud_off_outlined, size: 52),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            Text(tr(context, message), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: onRetry,
@@ -496,9 +496,12 @@ class _StaffInfoCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                tr(context, title),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 6),
-              Text(description),
+              Text(tr(context, description)),
             ],
           ),
         ),
@@ -612,7 +615,10 @@ class _SystemOversightState extends State<_SystemOversight> {
         leading: Icon(Icons.business_outlined),
         title: Text(tr(context, 'Business účty')),
         subtitle: Text(
-          tr(context, 'Schvalovací proces zatím není implementovaný.'),
+          tr(
+            context,
+            'Business žádosti vyřizuj v odpovídající části moderace.',
+          ),
         ),
       ),
       ListTile(

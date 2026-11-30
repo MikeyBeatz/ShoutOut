@@ -237,7 +237,7 @@ class _StaffArchiveState extends State<_StaffArchive> {
     }
     return ListTile(
       title: Text(
-        '${row['kind'] == 'shout' ? 'Shout' : 'Komentář'} — ${_date(row['createdAtMillis'])}',
+        '${row['kind'] == 'shout' ? 'Shout' : tr(context, 'Komentář')} — ${_date(row['createdAtMillis'])}',
       ),
       subtitle: Text(row['threadId'] as String? ?? ''),
       trailing: const Icon(Icons.chevron_right),
@@ -253,5 +253,5 @@ class _StaffArchiveState extends State<_StaffArchive> {
 
   String _date(Object? value) => value is num
       ? DateTime.fromMillisecondsSinceEpoch(value.toInt()).toLocal().toString()
-      : 'Neznámé';
+      : tr(context, 'Neznámé');
 }

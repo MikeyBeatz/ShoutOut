@@ -273,9 +273,9 @@ void main() {
       );
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
-      expect(find.text('Zopakovat původní rozhodnutí'), findsOneWidget);
+      expect(find.text('Retry original decision'), findsOneWidget);
       expect(find.text('Resolve'), findsNothing);
-      await tester.tap(find.text('Zopakovat původní rozhodnutí'));
+      await tester.tap(find.text('Retry original decision'));
       await tester.pump();
       active = false;
       done.completeError(

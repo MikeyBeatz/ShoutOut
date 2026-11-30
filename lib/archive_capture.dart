@@ -31,6 +31,9 @@ class ArchiveCaptureInfo {
   final int? capturedAtMillis;
 
   String dateLabel(String language) => switch (language) {
+    'it' => 'Conservato',
+    'fr' => 'Conservé',
+    'eo' => 'Konservita',
     'en' => 'Preserved',
     'de' => 'Gesichert',
     'pl' => 'Zachowano',
@@ -42,6 +45,24 @@ class ArchiveCaptureInfo {
 
   String label(String language, {bool privacyRedacted = false}) {
     final labels = switch (language) {
+      'it' => (
+        'Copia archiviata',
+        'Archiviato alla scrittura del contenuto',
+        'Conservato durante la transizione del sistema',
+        'riferimento anonimizzato',
+      ),
+      'fr' => (
+        'Copie archivée',
+        'Archivé lors de l’écriture du contenu',
+        'Conservé lors de la transition du système',
+        'référence anonymisée',
+      ),
+      'eo' => (
+        'Arkivita kopio',
+        'Arkivita dum la skribo de la enhavo',
+        'Konservita dum la sistema transiro',
+        'referenco anonimigita',
+      ),
       'en' => (
         'Archived copy',
         'Archived when the content was written',
@@ -89,6 +110,9 @@ class ArchiveCaptureInfo {
       'atomic-write' => labels.$2,
       'transition' => labels.$3,
       'account-archive' => switch (language) {
+        'it' => 'Conservato durante la pulizia dell’account',
+        'fr' => 'Conservé lors du nettoyage du compte',
+        'eo' => 'Konservita dum la konta purigado',
         'en' => 'Preserved during account cleanup',
         'de' => 'Bei der Kontobereinigung gesichert',
         'pl' => 'Zachowano podczas usuwania konta',

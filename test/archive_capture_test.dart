@@ -9,7 +9,18 @@ void main() {
       'capturedAtMillis': 1795700000000,
     });
     expect(info.label('cs'), 'Zachováno při úklidu účtu');
-    for (final language in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi']) {
+    for (final language in [
+      'cs',
+      'en',
+      'de',
+      'pl',
+      'sk',
+      'uk',
+      'vi',
+      'it',
+      'fr',
+      'eo',
+    ]) {
       expect(
         info.label(language),
         isNot(const ArchiveCaptureInfo(mode: 'atomic-write').label(language)),
@@ -46,7 +57,18 @@ void main() {
       expect(info.capturedAtMillis, 1795700000000);
       expect(info.label('cs'), 'Zachováno při přechodu systému');
       expect(info.label('en'), 'Preserved during the system transition');
-      for (final language in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi']) {
+      for (final language in [
+        'cs',
+        'en',
+        'de',
+        'pl',
+        'sk',
+        'uk',
+        'vi',
+        'it',
+        'fr',
+        'eo',
+      ]) {
         final ordinary = const ArchiveCaptureInfo(
           mode: 'atomic-write',
         ).label(language);

@@ -253,18 +253,14 @@ String titleWithInitialCapital(String value) {
 
 String localizedDurationLabel(BuildContext context, Duration duration) {
   final language = Localizations.localeOf(context).languageCode;
-  final (days, hours, minutes) = switch (language) {
-    'it' => (duration.inDays == 1 ? 'giorno' : 'giorni', 'h', 'min'),
-    'fr' => (duration.inDays == 1 ? 'jour' : 'jours', 'h', 'min'),
-    'eo' => (duration.inDays == 1 ? 'tago' : 'tagoj', 'h', 'min'),
-    'en' => ('days', 'h', 'min'),
-    'de' => ('Tagen', 'Std.', 'Min.'),
-    'pl' => ('dni', 'godz.', 'min'),
-    'sk' => ('dní', 'h', 'min'),
-    'uk' => ('дн.', 'год', 'хв'),
-    'vi' => ('ngày', 'giờ', 'phút'),
-    _ => ('dny', 'h', 'min'),
+  final (hours, minutes) = switch (language) {
+    'de' => ('Std.', 'Min.'),
+    'pl' => ('godz.', 'min'),
+    'uk' => ('год', 'хв'),
+    'vi' => ('giờ', 'phút'),
+    _ => ('h', 'min'),
   };
+  final days = durationDayUnit(language, duration.inDays);
   if (duration.inDays >= 1) {
     final remainingHours = duration.inHours.remainder(24);
     return remainingHours == 0

@@ -215,7 +215,7 @@ const vietnameseTranslations = <String, String>{
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'Cái này shout đã bị sụp đổ vì xếp hạng tiêu cực mạnh mẽ.',
   'Změnit heslo': 'Thay đổi mật khẩu',
-  'Aktuální heslo': 'Mật khẩu hiện tại',
+  'Aktuální heslo': "Mật khẩu cũ",
   'Nové heslo': 'Mật khẩu mới',
   'Potvrdit nové heslo': 'Xác nhận mật khẩu mới',
   'Hesla se neshodují.': 'Mật khẩu không khớp.',

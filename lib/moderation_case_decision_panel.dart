@@ -207,6 +207,9 @@ class _ModerationCaseDecisionPanelState
           ),
         if (!continuing && !recovery && pending == null)
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            isDense: false,
+            itemHeight: null,
             initialValue: _decision,
             decoration: InputDecoration(labelText: tr(context, 'Rozhodnutí')),
             items: widget.decisionItems(_decision),
@@ -221,7 +224,11 @@ class _ModerationCaseDecisionPanelState
             maxLength: 500,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: tr(context, 'Interní poznámka nebo důvod'),
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              label: Text(
+                tr(context, 'Interní poznámka nebo důvod'),
+                softWrap: true,
+              ),
             ),
           ),
         if (_saving) ...[

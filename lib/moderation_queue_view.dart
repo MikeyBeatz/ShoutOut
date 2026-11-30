@@ -82,33 +82,38 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                     ),
                   ),
                 ),
-              DropdownButton<String>(
-                value: c.query.order,
-                items: [
-                  DropdownMenuItem(
-                    value: 'mostReported',
-                    child: Text(tr(context, 'Nejvíce hlášení')),
-                  ),
-                  DropdownMenuItem(
-                    value: 'newest',
-                    child: Text(tr(context, 'Nejnovější')),
-                  ),
-                  DropdownMenuItem(
-                    value: 'oldest',
-                    child: Text(tr(context, 'Nejstarší')),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    _refresh(
-                      query: ModerationQueueQuery(
-                        category: c.query.category,
-                        order: value,
-                        area: c.query.area,
-                      ),
-                    );
-                  }
-                },
+              SizedBox(
+                width: 280,
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  itemHeight: null,
+                  value: c.query.order,
+                  items: [
+                    DropdownMenuItem(
+                      value: 'mostReported',
+                      child: Text(tr(context, 'Nejvíce hlášení')),
+                    ),
+                    DropdownMenuItem(
+                      value: 'newest',
+                      child: Text(tr(context, 'Nejnovější')),
+                    ),
+                    DropdownMenuItem(
+                      value: 'oldest',
+                      child: Text(tr(context, 'Nejstarší')),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      _refresh(
+                        query: ModerationQueueQuery(
+                          category: c.query.category,
+                          order: value,
+                          area: c.query.area,
+                        ),
+                      );
+                    }
+                  },
+                ),
               ),
               IconButton(
                 tooltip: tr(context, 'Obnovit hlášení'),
@@ -174,12 +179,12 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                     trArgs(context, '{value0}× nahlášeno{value1}{value2}', {
                       'value0': row.pendingCount,
                       'value1': row.escalatedCount > 0
-                          ? ' · Předáno seniorovi'
+                          ? ' · ${tr(context, 'Předáno seniorovi')}'
                           : '',
                       'value2': row.activeJobId != null
-                          ? '\nRozpracované rozhodnutí'
+                          ? '\n${tr(context, 'Rozpracované rozhodnutí')}'
                           : row.appliedDecision != null
-                          ? '\nPokračovat v původním rozhodnutí'
+                          ? '\n${tr(context, 'Pokračovat v původním rozhodnutí')}'
                           : '',
                     }),
                   ),

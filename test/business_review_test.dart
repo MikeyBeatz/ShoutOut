@@ -272,17 +272,20 @@ void main() {
           return result.future;
         },
       );
-      await tester.tap(find.text('Uložit rozhodnutí'));
+      await tester.tap(find.text('Save decision'));
       await tester.pump();
       expect(calls, 0);
-      expect(find.text('Uveď konkrétní důvod rozhodnutí.'), findsOneWidget);
+      expect(
+        find.text('Enter a specific reason for the decision.'),
+        findsOneWidget,
+      );
       await tester.enterText(find.byType(TextField), ' Concrete reason ');
-      await tester.tap(find.text('Uložit rozhodnutí'));
+      await tester.tap(find.text('Save decision'));
       await tester.pump();
       expect(calls, 1);
       expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Zpět'))
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Back'))
             .onPressed,
         null,
       );
@@ -308,16 +311,16 @@ void main() {
           pending = false;
         },
       );
-      await tester.tap(find.text('Zpět'));
+      await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
       expect(calls, 0);
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Keep this reason');
-      await tester.tap(find.text('Uložit rozhodnutí'));
+      await tester.tap(find.text('Save decision'));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, false);
-      await tester.tap(find.text('Zopakovat původní požadavek'));
+      await tester.tap(find.text('Retry original request'));
       await tester.pumpAndSettle();
       expect(calls, 2);
       expect(find.byType(BusinessReviewDialog), findsNothing);
@@ -345,11 +348,11 @@ void main() {
       active.value = false;
       await tester.pumpAndSettle();
       expect(find.text('Profile 1 false'), findsOneWidget);
-      expect(find.text(businessSuspendedLabel), findsOneWidget);
+      expect(find.text('Account suspended'), findsOneWidget);
       expect(find.text('Review required'), findsNothing);
-      await tester.tap(find.text('Detail'));
+      await tester.tap(find.text('Details'));
       await tester.pumpAndSettle();
-      expect(find.text('Pozastavení Business účtu'), findsOneWidget);
+      expect(find.text('Business account suspension'), findsOneWidget);
       expect(find.text('Review required'), findsOneWidget);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
@@ -403,7 +406,7 @@ void main() {
       );
       final submit = find.widgetWithText(
         FilledButton,
-        'Odeslat opravenou žádost',
+        'Submit corrected application',
       );
       await tester.ensureVisible(submit);
       await tester.tap(submit);
@@ -444,7 +447,7 @@ void main() {
       await tester.pumpAndSettle();
       final submit = find.widgetWithText(
         FilledButton,
-        'Odeslat opravenou žádost',
+        'Submit corrected application',
       );
       await tester.ensureVisible(submit);
       await tester.tap(submit);
@@ -464,7 +467,7 @@ void main() {
             .every((field) => field.enabled == false),
         true,
       );
-      await tester.tap(find.text('Zopakovat původní požadavek'));
+      await tester.tap(find.text('Retry original request'));
       await tester.pumpAndSettle();
       expect(sent.length, 2);
       expect(sent[1], sent[0]);
@@ -483,10 +486,10 @@ void main() {
         },
       );
       current = false;
-      await tester.tap(find.text('Uložit rozhodnutí'));
+      await tester.tap(find.text('Save decision'));
       await tester.pumpAndSettle();
       expect(calls, 0);
-      await tester.tap(find.text('Zpět'));
+      await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
       await tester.pumpWidget(
         MaterialApp(

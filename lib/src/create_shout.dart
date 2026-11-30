@@ -260,6 +260,9 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
                     });
                   }
                   return DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    isDense: false,
+                    itemHeight: null,
                     initialValue:
                         locations.any(
                           (document) => document.id == _businessLocationId,

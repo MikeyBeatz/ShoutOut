@@ -29,7 +29,8 @@ retenčních lhůt, produkce nebo `main`.
   esperantské standardní ovládání. Flutter/intl nemají kompletní esperantská
   data; samostatné delegáty proto dodávají měsíce, dny, datumy, plurály,
   standardní akce a názvy zemí bez úprav SDK nebo globálních tabulek intl.
-  Dosavadní vietnamský anglický fallback názvů zemí zůstává výslovný.
+  Původní vydání ponechalo vietnamský anglický fallback názvů zemí;
+  [navazující audit](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md) jej nahrazuje místním seznamem.
 - `intl` je přiznaná přímá závislost ve stejné již uzamčené verzi 0.20.2.
 
 ## Rules a bezpečný rollout
@@ -114,3 +115,5 @@ Odložený feedový pilot dál používá serverový/pilotní zdroj 13c4212. Po 
 budoucím dočasném návratu obnovit dnešní web `1480ca00eb10828badd2e4931940ba1041a4afd3`, nikoli starší
 13c4212 nebo 4f97e3a, aby zůstala oprava soukromých odpovědí i deset jazyků.
 Main, tagy ani produkce se tímto úsekem nemění.
+
+Navazující [audit a oprava všech deseti jazyků](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md) zachovává toto vydání jako historický důkaz, nikoli aktuální úplný audit.

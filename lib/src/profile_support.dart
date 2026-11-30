@@ -308,13 +308,13 @@ class _NotificationTile extends StatelessWidget {
             ? Icons.thumb_down_outlined
             : Icons.thumb_up_outlined,
         count > 1
-            ? '$count ${tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému Shoutu' : 'uživatelů dalo like tvému Shoutu')}$target.'
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému Shoutu' : 'uživatelů dalo like tvému Shoutu'), dislike: reactionType == 'dislike')}$target.'
             : '$actor ${tr(context, reactionType == 'dislike' ? 'dal dislike tvému Shoutu' : 'dal like tvému Shoutu')}$target.',
       ),
       'comment' => (
         Icons.chat_bubble_outline,
         count > 1
-            ? '$count ${tr(context, 'uživatelů komentovalo tvůj Shout')}$target.'
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů komentovalo tvůj Shout'), dislike: reactionType == 'dislike')}$target.'
             : '$actor ${tr(context, 'okomentoval tvůj Shout')}$target.',
       ),
       'commentReaction' => (
@@ -322,19 +322,19 @@ class _NotificationTile extends StatelessWidget {
             ? Icons.thumb_down_outlined
             : Icons.thumb_up_outlined,
         count > 1
-            ? '$count ${tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému komentáři' : 'uživatelů dalo like tvému komentáři')}$target.'
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému komentáři' : 'uživatelů dalo like tvému komentáři'), dislike: reactionType == 'dislike')}$target.'
             : '$actor ${tr(context, reactionType == 'dislike' ? 'dal dislike tvému komentáři' : 'dal like tvému komentáři')}$target.',
       ),
       'reply' => (
         Icons.reply,
         count > 1
-            ? '$count ${tr(context, 'uživatelů odpovědělo na tvůj komentář')}$target.'
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů odpovědělo na tvůj komentář'), dislike: reactionType == 'dislike')}$target.'
             : '$actor ${tr(context, 'odpověděl na tvůj komentář')}$target.',
       ),
       'privateReply' => (
         Icons.lock_outline,
         count > 1
-            ? '$count ${tr(context, 'uživatelů ti poslalo soukromou odpověď')}$target.'
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů ti poslalo soukromou odpověď'), dislike: reactionType == 'dislike')}$target.'
             : '$actor ${tr(context, 'ti poslal soukromou odpověď')}$target.',
       ),
       'followedShout' => (

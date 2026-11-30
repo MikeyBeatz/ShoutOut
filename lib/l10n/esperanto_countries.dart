@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:country_picker/country_picker.dart';
+import 'vietnamese_countries.dart';
 
 class AdditionalCountryDelegate
     extends LocalizationsDelegate<CountryLocalizations> {
@@ -7,15 +8,23 @@ class AdditionalCountryDelegate
   @override
   bool isSupported(Locale locale) =>
       const ['eo', 'vi'].contains(locale.languageCode);
-  // The provider has no Vietnamese bundle: retain its existing English country
-  // name fallback explicitly, without an unsupported-delegate framework warning.
   @override
   Future<CountryLocalizations> load(Locale locale) async =>
       locale.languageCode == 'eo'
       ? _EsperantoCountries()
-      : CountryLocalizations(const Locale('en'));
+      : _VietnameseCountries();
   @override
   bool shouldReload(AdditionalCountryDelegate old) => false;
+}
+
+class _VietnameseCountries extends CountryLocalizations {
+  _VietnameseCountries() : super(const Locale('vi'));
+  @override
+  String? countryName({required String countryCode}) =>
+      vietnameseCountries[countryCode] ??
+      CountryLocalizations(
+        const Locale('en'),
+      ).countryName(countryCode: countryCode);
 }
 
 class _EsperantoCountries extends CountryLocalizations {

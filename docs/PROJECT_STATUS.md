@@ -6,6 +6,15 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
+**Schválená oprava překladů a rozložení je připravená místně; čeká přesné CI a DEV web.**
+[Audit, nalezené příčiny, opravy a hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
+Deset jazyků, úplnost krátkých katalogů/parametrů, archivní popisky a tvary počtů;
+1 520 variant rozložení a 60 s klávesnicí bez přetečení. Finální místní zdroj prošel 717 klientskými a 200 nástrojovými testy,
+analyzátorem a kontrolou formátu. Přesné úplné CI doplníme před vydáním. Pouze DEV Hosting
+shoutout-dev-46c81, bez Functions/Rules, živých fixture/Auth či změny právní verze.
+Auditní důkazy se doplňují; finální vizuální/rodilá/právní/přístupnostní a nativní
+akceptace zůstává otevřená. Dosud nasazený web je 1480ca0, žádný nový rollout zatím.
+
 **Deset jazyků a volba před přihlášením jsou nasazené v DEV.**
 [Chování, testy, rozsah Rules a ověřené nasazení](operations/LANGUAGE_EXPANSION_2026-11-30.md).
 Italština/francouzština/esperanto, společný posuvný výběr na přihlášení a v Profilu,

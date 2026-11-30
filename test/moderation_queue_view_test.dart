@@ -44,8 +44,8 @@ void main() {
         ),
       );
       expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-      expect(find.text('Původní rozhodnutí'), findsOneWidget);
-      await tester.tap(find.text('Pokračovat v rozhodnutí'));
+      expect(find.text('Original decision'), findsOneWidget);
+      await tester.tap(find.text('Continue decision'));
       await tester.pumpAndSettle();
       expect(completed, 1);
       expect(tester.takeException(), null);
@@ -89,7 +89,7 @@ void main() {
       expect(controller.items.length, 51);
       await tester.tap(find.byType(ListTile).last);
       await tester.pumpAndSettle();
-      expect(find.text('Případ se nepodařilo otevřít.'), findsOneWidget);
+      expect(find.text('The case could not be opened.'), findsOneWidget);
       expect(tester.takeException(), null);
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
@@ -141,21 +141,21 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Varování').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Uložit rozhodnutí'));
+      await tester.tap(find.text('Save decision'));
       await tester.pumpAndSettle();
-      expect(find.text('Vyplň důvod postihu.'), findsOneWidget);
+      expect(find.text('Enter a reason for the sanction.'), findsOneWidget);
       expect(starts, 0);
       await tester.enterText(find.byType(TextField), 'Synthetic reason');
-      await tester.tap(find.text('Uložit rozhodnutí'));
+      await tester.tap(find.text('Save decision'));
       await tester.pumpAndSettle();
-      expect(find.text('Potvrdit postih'), findsOneWidget);
-      await tester.tap(find.text('Potvrdit rozhodnutí'));
+      expect(find.text('Confirm sanction'), findsOneWidget);
+      await tester.tap(find.text('Confirm decision'));
       await tester.pumpAndSettle();
       expect(find.text('Synthetic failure'), findsOneWidget);
-      await tester.tap(find.text('Pokračovat v rozhodnutí'));
+      await tester.tap(find.text('Continue decision'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 20));
-      expect(find.text('Potvrdit postih'), findsNothing);
+      expect(find.text('Confirm sanction'), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(payloads[0], payloads[1]);
       step.complete({'status': 'complete'});
