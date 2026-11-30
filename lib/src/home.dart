@@ -16,8 +16,7 @@ enum _LocationRefreshResult {
   unavailable,
 }
 
-class _ShoutOutHomeState extends State<ShoutOutHome>
-    with WidgetsBindingObserver {
+class _ShoutOutHomeState extends State<ShoutOutHome> {
   final List<Shout> _shouts = [];
   late final _saveGateway = SaveGateway(
     currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
@@ -58,6 +57,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
   bool get _useMovement =>
       _useSpatialFeed && WebEnvironment.current.serverFeedMovement;
   bool _newsForeground = true;
+  late final VisiblePageActivity _pageActivity;
   final Map<String, double> _spatialHeights = {};
   StreamSubscription<void>? _deltaContexts;
   String? _promoGeneration, _promoSignature;
@@ -93,9 +93,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
   @override
   void initState() {
     super.initState();
-    _newsForeground =
-        WidgetsBinding.instance.lifecycleState == null ||
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    _pageActivity = VisiblePageActivity()..addListener(_pageVisibilityChanged);
+    _newsForeground = _pageActivity.value;
     _useSpatialFeed = kIsWeb && WebEnvironment.current.serverSpatialFeed;
     _movement = FeedMovementController(
       clock: () => DateTime.now().millisecondsSinceEpoch,
@@ -166,7 +165,6 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
     if (_useInteractionFeedback) {
       interactionFeedback.addListener(_confirmedDeletions);
     }
-    WidgetsBinding.instance.addObserver(this);
     if (_useSpatialFeed && WebEnvironment.current.serverFeedNews) {
       _newsRuntime = FeedNewsRuntime(
         check: () => _checkSpatialNews(propagate: true),
@@ -659,7 +657,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
     unawaited(_movementPositions?.cancel());
     _newsRuntime?.dispose();
     interactionFeedback.removeListener(_confirmedDeletions);
-    WidgetsBinding.instance.removeObserver(this);
+    _pageActivity.dispose();
     _spatialGateway.dispose();
     _spatialSession.dispose();
     _spatialScroll.dispose();
@@ -706,6 +704,9 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
   }
 
   Future<void> _refreshSpatialFeed([FeedFilters? requested]) async {
+    // Hidden startup resumes from the visibility listener, without showing a
+    // transport failure or starting a request that cannot commit.
+    if (!mounted || !_newsForeground || _tab != 0) return;
     _movement.setActive(false);
     _newsRuntime?.setActive(false);
     final unreadFirst =
@@ -720,17 +721,20 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
       _spatialFailed = false;
       _spatialMessage = null;
     });
+    var stage = 'read-sync';
     try {
       if (unreadFirst) {
         final uid = FirebaseAuth.instance.currentUser?.uid;
         if (uid == null) throw StateError('No active feed account');
         await readSessions.synchronizeForFeed(uid);
       }
+      if (!_currentSpatialRequest(attempt, viewer)) return;
+      stage = 'location';
       _LocationRefreshResult? result;
       if (requested == null || _currentPosition == null) {
         result = await _refreshLocation();
       }
-      if (!mounted || attempt != _spatialRequest) return;
+      if (!_currentSpatialRequest(attempt, viewer)) return;
       final position = _currentPosition;
       if (position == null) {
         setState(() => _spatialMessage = 'Pro zobrazení okolí povol polohu.');
@@ -748,11 +752,10 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
         order: nextFilters.order.name,
         category: nextFilters.selectedCategory,
       );
-      if (FirebaseAuth.instance.currentUser?.uid != viewer) {
-        throw StateError('Feed viewer changed during refresh');
-      }
+      stage = 'page';
       await _spatialSession.refresh(context);
-      if (!mounted || attempt != _spatialRequest) return;
+      if (!_currentSpatialRequest(attempt, viewer)) return;
+      stage = 'commit';
       if (_useMovement) {
         _movement.seed(_movementFix(position));
         feedDeltaRuntime?.client.adoptMovementBaseline(
@@ -769,29 +772,37 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
             : null;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            attempt == _spatialRequest &&
+        if (_currentSpatialRequest(attempt, viewer) &&
             _spatialScroll.hasClients) {
           _spatialScroll.jumpTo(0);
         }
       });
     } catch (error) {
-      if (!mounted || attempt != _spatialRequest) return;
+      if (!_currentSpatialRequest(attempt, viewer)) return;
       setState(() {
         _spatialFailed = true;
         _spatialMessage = error is FeedSessionExpired
             ? 'Pro další stránku obnov feed.'
             : 'Feed se nepodařilo načíst. Zkus to znovu.';
       });
-      debugPrint('Feed request failed: code=${liveDataFailureCode(error)}');
+      debugPrint(
+        'Feed request failed: code=${liveDataFailureCode(error)} stage=$stage',
+      );
     } finally {
-      if (mounted && attempt == _spatialRequest) {
+      if (_currentSpatialRequest(attempt, viewer)) {
         setState(() => _spatialLoading = false);
         _syncSpatialNews(freshBaseline: !_spatialFailed);
         _syncMovement();
       }
     }
   }
+
+  bool _currentSpatialRequest(int attempt, String? viewer) =>
+      mounted &&
+      _newsForeground &&
+      _tab == 0 &&
+      attempt == _spatialRequest &&
+      FirebaseAuth.instance.currentUser?.uid == viewer;
 
   Future<void> _checkSpatialNews({bool propagate = false}) async {
     if (!_useSpatialFeed ||
@@ -829,6 +840,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
 
   Future<void> _spatialMore({bool prefetchOnly = false}) async {
     if (!_useSpatialFeed ||
+        !_newsForeground ||
         _movementBusy ||
         _tab != 0 ||
         _spatialFailed ||
@@ -861,7 +873,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
 
   void _selectTab(int index) {
     if (_useSpatialFeed) {
-      _spatialSession.setActive(index == 0);
+      _spatialSession.setActive(index == 0 && _newsForeground);
       if (index != 0) {
         _spatialGateway.cancelPending();
         _spatialSession.cancelPending();
@@ -880,11 +892,10 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
     }
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void _pageVisibilityChanged() {
     if (!_useSpatialFeed) return;
-    final active = state == AppLifecycleState.resumed && _tab == 0;
-    _newsForeground = state == AppLifecycleState.resumed;
+    _newsForeground = _pageActivity.value;
+    final active = _newsForeground && _tab == 0;
     _syncMovement();
     _spatialSession.setActive(active);
     if (!active) {

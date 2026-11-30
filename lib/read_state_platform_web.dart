@@ -12,6 +12,20 @@ Future<void> maintainReadNamespaces() async {
   await pruneIndexedReadNamespaces(DateTime.now());
 }
 
+ValueListenable<bool> get browserPageVisibility =>
+    _visibility ??= _createVisibility();
+ValueNotifier<bool>? _visibility;
+ValueNotifier<bool> _createVisibility() {
+  final result = ValueNotifier(web.document.visibilityState == 'visible');
+  web.document.addEventListener(
+    'visibilitychange',
+    ((web.Event _) {
+      result.value = web.document.visibilityState == 'visible';
+    }).toJS,
+  );
+  return result;
+}
+
 ValueListenable<bool> get browserReadActivity =>
     _activity ??= _createActivity();
 ValueNotifier<bool>? _activity;

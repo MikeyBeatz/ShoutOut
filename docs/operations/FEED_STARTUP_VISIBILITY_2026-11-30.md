@@ -34,7 +34,11 @@ serverový ERROR, bez další stránky logů. Uchovány jen povolené technické
 konkrétní fokus při uživatelově selhání; jde o reprodukovanou cestu odpovídající
 projevu, ne o prokázání jediné možné příčiny živého pokusu.
 
-## Navržený společný úsek – čeká na souhlas
+## Schválený společný úsek
+
+Vlastník výslovně schválil opravu a právě jeden další DEV testovací Shout.
+Samostatná větev fix/feed-startup-visibility vychází z čistého 29d3039;
+nesouvisející změny hlavní pracovní kopie se nepřebírají.
 
 - Oddělit povolení načítání viditelného webu od fokusu potřebného pro měření
   přečtení. Viditelná stránka se má při startu načíst i s fokusem v DevTools;
@@ -55,5 +59,56 @@ projevu, ne o prokázání jediné možné příčiny živého pokusu.
 
 Jde o nové řízení viditelnosti/fokusu a další testovací obsah nad původními
 dvěma již smazanými fixture. [AGENTS.md](../../AGENTS.md), Práce se změnami:
-„při podstatném rozšíření si vyžádej nový souhlas“. Produkční zdroje aplikace
-zatím změněné nejsou; proběhl pouze průzkum a dočasná diagnostika.
+„při podstatném rozšíření si vyžádej nový souhlas“. Tento konkrétní souhlas
+už byl udělen; další rutinní DEV rollout se znovu neschvaluje.
+
+## Implementace a ověření
+
+[VisiblePageActivity](../../lib/visible_page_activity.dart) odděluje viditelnou
+stránku od vstupního fokusu. Na webu povolí práci i v inactive, ale hidden,
+paused, detached nebo skrytý DOM práci pozastaví. Nativní inactive zůstává
+pozastavený. [Platformní adaptér](../../lib/read_state_platform_web.dart) má
+samostatný signál viditelnosti a původní přísný signál fokusu pro přečtení.
+
+[ReadTrackingRoot](../../lib/read_tracking_widgets.dart) řídí B2 viditelností;
+samotné ReadTrackedContent stále vyžaduje fokus, resumed, celý obsah a jednu
+sekundu. [Home](../../lib/src/home.dart) používá stejnou aktivitu pro start,
+novinky a pohyb. Změny fokusu hodnotu nemění, proto neruší první požadavek ani
+nepřidávají nové synchronizace, časovače nebo změny dosavadních četností.
+Skrytý první start počká na návrat; skutečné skrytí ruší rozpracované stránky.
+Před další fází i zobrazením/scrollováním se kontroluje původní požadavek a účet.
+
+Konzolové „Feed request failed: code=…“ nově obsahuje pouze pevnou fázi
+stage=read-sync/location/page/commit. Nevypisuje identitu, polohu, text ani token.
+Síťová nebo neplatná read odpověď dál zastaví novou hranici řazení, bez
+automatického opakování při pouhém návratu fokusu.
+
+[Nativní test](../../test/visible_page_activity_test.dart) kontroluje přechody
+viditelnosti/fokusu, nativní pozastavení a odpojení posluchačů.
+[Chrome suite](../../test/feed_startup_visibility_browser.dart) používá skutečné
+ReadTrackingRoot + ReadSessions + DOM události a paměťový transport. Pokrývá
+viditelný inactive start, skrytý start/návrat, přerušení během požadavku, změnu
+účtu, chybnou a nedostupnou odpověď a nezměněnou sekundovou podmínku přečtení.
+Je součástí úplného CI; žádná Firebase služba ani přihlašovací údaje se v ní
+nepoužívají. Dosavadní regrese hranic/front/souběhu zůstávají zachované.
+
+Místní průchod: 75 cílených nativních testů, všech 737 klientských testů a
+7 Chrome scénářů prošlo. Úplná analýza bez nálezů; konečné CI ještě neproběhlo.
+Lokální Windows Flutter test server měl problém s cestou CanvasKit: přes
+izolované testovací Chrome byly dodány jen dva původní soubory SDK, s ověřenými
+hashi. SDK ani aplikace se kvůli tomu neměnily; Ubuntu CI použije běžný server.
+Soukromé logy jsou v build/reviews/feed-startup-visibility/build/startup-*.log.
+
+## DEV a poslední klientská kontrola
+
+Nasazení nové opravy zatím neproběhlo. Podmínkou je úspěšné úplné CI přesného
+commitu, čistý release, shoda konfigurace a artefaktu; cíl pouze projekt/site
+shoutout-dev-46c81. Návratový web je f75259b / Hosting d40caca7255e80a8.
+Aktivní getfeedpage-00014-zaw, Rules, oba joby, indexy, generace, čtyři původní
+zdroje a tři účtové žádosti se mají nezávisle ověřit před a po nasazení.
+
+Po automatických kontrolách zbývá jeden společný klientský blok: první načtení
+po Ctrl+R s fokusem v konzoli i po přechodu do aplikace, druhý původní účet,
+přečtení a běžné vlastní smazání nejvýše jednoho nového 24h Shoutu pod
+TestBusiness. Založit až při dostupném klientu; původní A/B nikdy neobnovovat.
+Celý přenosový pilot zůstává do úspěchu prvního načtení otevřený.

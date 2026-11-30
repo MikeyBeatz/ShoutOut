@@ -1,21 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Start feedu – otevřená závada, testovací data uklizena
+## Start feedu – oprava připravená, před CI a DEV
 
 [Diagnóza a konkrétní návrh](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
-Na aktuálním DEV f75259b / CI46467301705 / Hostingd40caca7255e80a8 uživatel
-po Ctrl+R potvrdil skutečnou chybu feedu; ruční obnova fungovala. Tento první
-start není přijatý a celý klientský pilot zůstává otevřený.
-Aktivní getFeedPage13c4212 / CI46375422018 / getfeedpage-00014-zaw a oba směry
-podpisové kompatibility jsou ověřené. HTTP odpověď byla bez Content-Encoding
-(7927 B); lokální gzip neprokazuje cloudovou kompresi.
-Oba A/B jsou autorově smazané, archivy i přesná 7denní historie zachované;
-4 původní zdroje a 3 žádosti zůstaly beze změny. Pilot nebyl označen finished.
-Místní test reprodukoval odmítnutí startovací brány při inactive; fokus živého
-pokusu nebyl zaznamenaný, proto nelze tuto cestu vydávat za jedinou prokázanou příčinu.
-Navržené oddělení viditelnosti pro načtení od fokusu pro přečtení a nejvýše
-jeden nový 24h DEV Shout čekají na souhlas. Zdroj aplikace ani prostředí se
-při této diagnóze neměnily; další ruční test teď není požadovaný.
+Vlastník schválil navazující opravu a právě jeden nový 24h DEV Shout.
+Větev fix/feed-startup-visibility odděluje viditelný web bez fokusu od měření
+přečtení; skrytí ruší staré požadavky, samotný fokus je nerestartuje.
+737 místních klientských testů, 75 cílených, 7 Chrome scénářů a úplná analýza
+prošly. Finální CI/push a DEV rollout zatím neproběhly; ruční kontrola až na konec.
+Přečtení stále vyžaduje celý aktivní obsah +1 sekundu. Žádné nové časovače.
+Současný DEV zůstává f75259b / CI46467301705 / Hostingd40caca7255e80a8;
+jeho první Ctrl+R nebyl přijatý. Aktivní getfeedpage-00014-zaw ze 13c4212,
+oba směry podpisové kompatibility, HTTP bez Content-Encoding jsou doložené.
+A/B jsou autorově smazané, archivy/7denní historie a původní 4 zdroje/3 žádosti
+zachované. Celý pilot zůstává otevřený. Žádný nový Shout ani Auth ještě nevznikl;
+Functions/Rules/prostředky/retence se touto opravou nemění.
 
 Souhrn k 30. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
 před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](archive/README.md),

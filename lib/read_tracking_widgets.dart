@@ -7,6 +7,7 @@ import 'read_exposure.dart';
 import 'read_state_platform.dart';
 import 'read_state_store.dart';
 import 'read_tracking_controller.dart';
+import 'visible_page_activity.dart';
 
 class ReadVisibility extends ChangeNotifier {
   int overlays = 0;
@@ -171,12 +172,13 @@ class ReadTrackingRoot extends StatefulWidget {
 class _ReadTrackingRootState extends State<ReadTrackingRoot>
     with WidgetsBindingObserver {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late final VisiblePageActivity _pageActivity;
   ReadTrackingController? _observed;
   @override
   void initState() {
     super.initState();
+    _pageActivity = VisiblePageActivity()..addListener(_syncActivity);
     WidgetsBinding.instance.addObserver(this);
-    browserReadActivity.addListener(_syncActivity);
     widget.sessions.addListener(_changed);
     _changed();
   }
@@ -188,12 +190,7 @@ class _ReadTrackingRootState extends State<ReadTrackingRoot>
     _syncActivity();
   }
 
-  void _syncActivity() => widget.sessions.setForeground(
-    browserReadActivity.value &&
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused &&
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.hidden &&
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.inactive,
-  );
+  void _syncActivity() => widget.sessions.setForeground(_pageActivity.value);
 
   @override
   void didUpdateWidget(ReadTrackingRoot oldWidget) {
@@ -239,7 +236,7 @@ class _ReadTrackingRootState extends State<ReadTrackingRoot>
   @override
   void dispose() {
     widget.sessions.removeListener(_changed);
-    browserReadActivity.removeListener(_syncActivity);
+    _pageActivity.dispose();
     widget.sessions.setForeground(false);
     _observed?.removeListener(_fault);
     WidgetsBinding.instance.removeObserver(this);

@@ -33,17 +33,17 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Otevřený start feedu po Ctrl+R – nejprve schválení navazující opravy.**
+**Start feedu po Ctrl+R – schválená oprava připravená, následuje CI a DEV.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
-Aktuální f75259b / Hostingd40caca7255e80a8 po Ctrl+R hlásil chybu, po obnově
-fungoval. Oprava odložených značek a oba směry podpisové kompatibility jsou
-doložené samostatně; celý pilot nemá úspěšnou klientskou akceptaci.
-Data A/B už jsou uklizená běžným vlastním smazáním, archivy/historie a původní
-4 zdroje/3 žádosti ověřené. Bez clients-complete a bez nových Auth či dat.
-Do souhlasu pouze diagnóza: oddělení viditelnosti a fokusu, testy a bezpečná
-diagnostika; po přesném úplném CI jen DEV web a nejvýše jeden nový 24h Shout
-vytvořený běžným klientem, včetně vlastního smazání. Pravidlo celé zobrazení
-+1 sekunda zůstává, stejně jako Functions/Rules/prostředky/retence.
+Viditelnost pro načítání je oddělená od fokusu pro přečtení; skryté a cizí
+požadavky se nezveřejní. Prošlo 737 klientských, 75 cílených a 7 Chrome testů,
+úplná analýza bez nálezů. Následuje společný push/úplné CI a pouze DEV web.
+Právě jeden schválený nový 24h Shout vytvořit běžným klientem až před konečnou
+ruční kontrolou, pak vlastní smazání. Původní A/B už jsou deleted s archivem
+a historií; čtyři původní zdroje/tři žádosti zachované. Aktuální f75259b po
+Ctrl+R neprošel akceptací, celý přenosový pilot proto stále zůstává otevřený.
+Pravidlo celé aktivní zobrazení +1 sekunda, Functions/Rules/prostředky/retence
+se nemění; nový Shout/Auth ani rollout zatím neproběhl.
 
 **Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**
 [Opravy, důkazy a zbývající hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).

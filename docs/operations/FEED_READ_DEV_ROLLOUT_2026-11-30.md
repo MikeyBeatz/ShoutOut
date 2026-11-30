@@ -12,8 +12,9 @@ A/B byly vlastními autory smazány. Nezávislá data-only kontrola potvrdila
 deleted, vlastní potvrzení, archivy a přesnou sedmidenní historii, původní
 4 zdroje a 3 žádosti beze změny. Nepoužili jsme clients-complete ani finished.
 Žádné nové fixture/Auth, úpravy zdrojů aplikace či další rollout při diagnóze.
-Další práce vyžaduje souhlas s řízením startu/viditelnosti a nejvýše jedním
-novým 24h Shoutem pro pozdější živý test. Následující checkpointy zachovávají
+Vlastník už schválil opravu startu/viditelnosti a nejvýše jeden nový 24h
+Shout pro pozdější živý test. Oprava je místně připravená, před CI a nasazením.
+Následující checkpointy zachovávají
 časový průběh; dřívější „čeká UI/úklid“ není současný stav.
 
 ## Obnovený pilot a nalezená blokace

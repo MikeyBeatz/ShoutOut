@@ -99,7 +99,7 @@ jobs:
         run: |
           dart test --platform chrome test/read_state_store_browser.dart
           dart test --platform chrome test/business_logo_browser.dart test/business_logo_reader_browser.dart
-          flutter test --platform chrome test/business_logo_editor_test.dart test/business_logo_image_test.dart
+          flutter test --platform chrome test/business_logo_editor_test.dart test/business_logo_image_test.dart test/feed_startup_visibility_browser.dart
           node tools/run_read_sync_transport_tests.mjs
 
       - name: Install Firestore Rules test dependencies

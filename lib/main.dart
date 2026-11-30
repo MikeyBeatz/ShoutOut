@@ -98,6 +98,7 @@ import 'shout_interaction_gate.dart';
 import 'read_state_store.dart';
 import 'read_tracking_controller.dart';
 import 'read_tracking_widgets.dart';
+import 'visible_page_activity.dart';
 
 part 'src/create_shout.dart';
 part 'src/comments.dart';
