@@ -247,6 +247,9 @@ String? publicRoleLabel(Locale locale, String? role) {
   return switch (role) {
     'business' => 'Business',
     'moderator' || 'seniorModerator' => switch (language) {
+      'it' => 'Moderatore',
+      'fr' => 'Modérateur',
+      'eo' => 'Moderanto',
       'cs' => 'Moderátor',
       'de' => 'Moderator',
       'pl' => 'Moderator',
@@ -256,7 +259,12 @@ String? publicRoleLabel(Locale locale, String? role) {
       _ => 'Moderator',
     },
     'administrator' => 'Admin',
-    'owner' => 'Owner',
+    'owner' => switch (language) {
+      'it' => 'Proprietario',
+      'fr' => 'Propriétaire',
+      'eo' => 'Posedanto',
+      _ => 'Owner',
+    },
     _ => null,
   };
 }

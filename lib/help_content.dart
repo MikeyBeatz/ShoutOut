@@ -1,3 +1,4 @@
+import 'l10n/help_additional.dart';
 import 'package:flutter/widgets.dart';
 
 class HelpTopic {
@@ -9,6 +10,10 @@ class HelpTopic {
 
 List<HelpTopic> helpTopics(BuildContext context) =>
     switch (Localizations.localeOf(context).languageCode) {
+      'it' || 'fr' || 'eo' =>
+        additionalHelp[Localizations.localeOf(context).languageCode]!
+            .map((v) => HelpTopic(v.$1, v.$2))
+            .toList(growable: false),
       'en' => _en,
       'de' => _de,
       'pl' => _pl,

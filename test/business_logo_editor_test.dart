@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'dart:convert';
@@ -210,7 +211,7 @@ void main() {
       const MaterialApp(
         locale: Locale('cs'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         home: Scaffold(
           body: AvatarPickerSheet(
             initialStyle: AvatarStyle.fallback,
@@ -219,6 +220,9 @@ void main() {
         ),
       ),
     );
+    // Complete asynchronous localization delegates without advancing clocks.
+    await tester.pump();
+    await tester.pump();
 
     expect(find.byKey(const Key('business-logo-action')), findsOneWidget);
     expect(find.text('Nahrát vlastní logo'), findsOneWidget);
@@ -242,6 +246,9 @@ void main() {
         ),
       ),
     );
+    // Complete asynchronous localization delegates without advancing clocks.
+    await tester.pump();
+    await tester.pump();
 
     expect(find.byKey(const Key('business-logo-action')), findsNothing);
   });
@@ -268,6 +275,9 @@ void main() {
         ),
       ),
     );
+    // Complete asynchronous localization delegates without advancing clocks.
+    await tester.pump();
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('business-logo-action')));
     await tester.pumpAndSettle();
@@ -305,6 +315,9 @@ void main() {
         ),
       ),
     );
+    // Complete asynchronous localization delegates without advancing clocks.
+    await tester.pump();
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('business-logo-action')));
     await tester.pumpAndSettle();
@@ -333,6 +346,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
 
       expect(find.byKey(const Key('current-business-logo')), findsOneWidget);
 

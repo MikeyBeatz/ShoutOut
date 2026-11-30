@@ -13,5 +13,8 @@
   "changeNickname": "Change nickname",
   "nicknameChangeHint": "You can change your nickname again in 30 days.",
   "logout": "Log out",
-  "deleteAccount": "Delete account"
+  "deleteAccount": "Delete account",
+  "italian": "Italian",
+  "french": "French",
+  "esperanto": "Esperanto"
 }

@@ -1,0 +1,20 @@
+{
+  "@@locale": "eo",
+  "appTitle": "ShoutOut",
+  "profile": "Profilo",
+  "language": "Lingvo",
+  "czech": "Ĉeĥa",
+  "english": "Angla",
+  "german": "Germana",
+  "polish": "Pola",
+  "slovak": "Slovaka",
+  "ukrainian": "Ukraina",
+  "vietnamese": "Vjetnama",
+  "changeNickname": "Ŝanĝi kromnomon",
+  "nicknameChangeHint": "Vi povas ŝanĝi vian kromnomon denove post 30 tagoj.",
+  "logout": "Elsaluti",
+  "deleteAccount": "Forigi konton",
+  "italian": "Itala",
+  "french": "Franca",
+  "esperanto": "Esperanto"
+}

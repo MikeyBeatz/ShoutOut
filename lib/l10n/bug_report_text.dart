@@ -1,3 +1,4 @@
+import 'additional_translations.dart';
 import 'package:flutter/widgets.dart';
 
 const bugReportTextKeys = <String>[
@@ -21,7 +22,9 @@ const bugReportTextKeys = <String>[
 
 String bugReportTr(BuildContext context, String czech) {
   final language = Localizations.localeOf(context).languageCode;
-  return _translations[language]?[czech] ?? czech;
+  return additionalTranslation(language, czech) ??
+      _translations[language]?[czech] ??
+      czech;
 }
 
 const _translations = <String, Map<String, String>>{

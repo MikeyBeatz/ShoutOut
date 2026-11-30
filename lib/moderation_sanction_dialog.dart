@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 
 /// Keeps the decision visible while the server confirms it. An uncertain
@@ -84,24 +85,30 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: AlertDialog(
-      title: Text(widget.title),
+      title: Text(tr(context, widget.title)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Uživatel: ${widget.userId}'),
+            Text(
+              trArgs(context, 'Uživatel: {value0}', {'value0': widget.userId}),
+            ),
             if (widget.previousCount != null)
-              Text('Dřívější postihy: ${widget.previousCount}'),
+              Text(
+                trArgs(context, 'Dřívější postihy: {value0}', {
+                  'value0': widget.previousCount,
+                }),
+              ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _action,
-              decoration: const InputDecoration(labelText: 'Rozhodnutí'),
+              decoration: InputDecoration(labelText: tr(context, 'Rozhodnutí')),
               items: [
                 for (final action in widget.actions)
                   DropdownMenuItem(
                     value: action,
-                    child: Text(widget.label(action)),
+                    child: Text(tr(context, widget.label(action))),
                   ),
               ],
               onChanged:
@@ -117,11 +124,13 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
               enabled: !_busy && !widget.hasPending(),
               maxLength: 500,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Důvod rozhodnutí'),
+              decoration: InputDecoration(
+                labelText: tr(context, 'Důvod rozhodnutí'),
+              ),
             ),
             if (_error != null)
               Text(
-                _error!,
+                tr(context, _error!),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
           ],
@@ -130,7 +139,7 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: const Text('Zrušit'),
+          child: Text(tr(context, 'Zrušit')),
         ),
         FilledButton.icon(
           onPressed: _busy ? null : _submit,
@@ -142,8 +151,8 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
               : const Icon(Icons.check),
           label: Text(
             widget.hasPending()
-                ? 'Zopakovat původní rozhodnutí'
-                : 'Potvrdit rozhodnutí',
+                ? tr(context, 'Zopakovat původní rozhodnutí')
+                : tr(context, 'Potvrdit rozhodnutí'),
           ),
         ),
       ],

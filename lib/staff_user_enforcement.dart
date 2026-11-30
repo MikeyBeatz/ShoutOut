@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -145,13 +146,13 @@ class StaffEnforcementSummary extends StatelessWidget {
             ? Theme.of(context).colorScheme.error
             : Theme.of(context).colorScheme.onSurfaceVariant,
       ),
-      title: Text(title),
+      title: Text(tr(context, title)),
       subtitle: Text(
         !active
-            ? 'Není aktivní'
+            ? tr(context, 'Není aktivní')
             : becauseOfBan
-            ? 'Aktivní kvůli banu'
-            : 'Aktivní',
+            ? tr(context, 'Aktivní kvůli banu')
+            : tr(context, 'Aktivní'),
       ),
     ),
   );
@@ -202,24 +203,31 @@ class StaffSanctionHistoryCard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              record.title,
+              tr(context, record.title),
               style: TextStyle(fontWeight: active ? FontWeight.bold : null),
             ),
-            Text(record.period),
+            Text(
+              record.period
+                  .replaceAll('trvale', tr(context, 'trvale'))
+                  .replaceAll(
+                    'Datum udělení neuvedeno',
+                    tr(context, 'Datum udělení neuvedeno'),
+                  ),
+            ),
           ],
         ),
         subtitle: Text(
-          '${active ? 'Aktivní · ' : ''}'
-          '${record.revocation == null ? record.data['reason'] ?? '' : 'Zrušeno: ${record.revocation?['reason'] ?? ''}'}',
+          '${active ? '${tr(context, 'Aktivní')} · ' : ''}'
+          '${record.revocation == null ? record.data['reason'] ?? '' : '${tr(context, 'Zrušeno')}: ${record.revocation?['reason'] ?? ''}'}',
           style: TextStyle(color: foreground),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           for (final text in [
-            'Rozhodnutí: ${record.id}',
-            'Zdroj: ${record.data['sourceType'] ?? ''}',
+            '${tr(context, 'Rozhodnutí')}: ${record.id}',
+            '${tr(context, 'Zdroj')}: ${record.data['sourceType'] ?? ''}',
             if (record.revokedAt != null)
-              'Původní platnost: ${record.plannedPeriod}',
+              '${tr(context, 'Původní platnost')}: ${record.plannedPeriod.replaceAll('trvale', tr(context, 'trvale'))}',
             sourceText,
           ])
             Padding(

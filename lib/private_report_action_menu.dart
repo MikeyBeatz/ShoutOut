@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 
 /// Reusable legacy report row action: busy state and errors remain account-bound.
@@ -49,9 +50,11 @@ class _PrivateReportActionMenuState extends State<PrivateReportActionMenu> {
           itemBuilder: (_) => [
             if (widget.pendingDecision?.call() case final decision?
                 when decision != 'resolve')
-              const PopupMenuItem(
+              PopupMenuItem(
                 enabled: false,
-                child: Text('Dokonči původní rozhodnutí v Hlášení.'),
+                child: Text(
+                  tr(context, 'Dokonči původní rozhodnutí v Hlášení.'),
+                ),
               )
             else ...[
               if (!widget.hasPendingRemoval())
@@ -59,7 +62,7 @@ class _PrivateReportActionMenuState extends State<PrivateReportActionMenu> {
                   value: 'resolve',
                   child: Text(
                     widget.pendingDecision?.call() == 'resolve'
-                        ? 'Zopakovat původní rozhodnutí'
+                        ? tr(context, 'Zopakovat původní rozhodnutí')
                         : widget.resolveLabel,
                   ),
                 ),

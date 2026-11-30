@@ -50,4 +50,13 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Usuń konto';
+
+  @override
+  String get italian => 'Włoski';
+
+  @override
+  String get french => 'Francuski';
+
+  @override
+  String get esperanto => 'Esperanto';
 }

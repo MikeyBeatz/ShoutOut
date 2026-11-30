@@ -13,5 +13,8 @@
   "changeNickname": "Zmień pseudonim",
   "nicknameChangeHint": "Pseudonim można zmienić ponownie za 30 dni.",
   "logout": "Wyloguj się",
-  "deleteAccount": "Usuń konto"
+  "deleteAccount": "Usuń konto",
+  "italian": "Włoski",
+  "french": "Francuski",
+  "esperanto": "Esperanto"
 }

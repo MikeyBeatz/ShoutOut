@@ -351,7 +351,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pozastavení Business účtu'), findsOneWidget);
       expect(find.text('Review required'), findsOneWidget);
-      await tester.tap(find.text('Zavřít'));
+      await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       active.value = true;
       await tester.pumpAndSettle();

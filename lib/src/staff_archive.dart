@@ -62,7 +62,7 @@ class _StaffArchiveState extends State<_StaffArchive> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Neveřejný archiv')),
+          appBar: AppBar(title: Text(tr(context, 'Neveřejný archiv'))),
           body: _StaffArchive(selection: selection, caseReference: _case.text),
         ),
       ),
@@ -80,27 +80,39 @@ class _StaffArchiveState extends State<_StaffArchive> {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Doložené kontaktní vazby nejsou důkazem totožnosti. Nezachycenou minulost ani definitivně smazaný obsah nelze dohledat. Každý přístup se audituje.',
+          Text(
+            tr(
+              context,
+              'Doložené kontaktní vazby nejsou důkazem totožnosti. Nezachycenou minulost ani definitivně smazaný obsah nelze dohledat. Každý přístup se audituje.',
+            ),
           ),
-          const Text(
-            'Seznam obsahuje jen archivní záznamy s doloženou vazbou na konkrétní účet; starší dosud nepřevedené záznamy mohou chybět.',
+          Text(
+            tr(
+              context,
+              'Seznam obsahuje jen archivní záznamy s doloženou vazbou na konkrétní účet; starší dosud nepřevedené záznamy mohou chybět.',
+            ),
           ),
           if (widget.selection == null) ...[
             TextField(
               controller: _case,
               maxLength: 200,
-              decoration: const InputDecoration(
-                labelText: 'Identifikátor případu (bez osobních údajů)',
+              decoration: InputDecoration(
+                labelText: tr(
+                  context,
+                  'Identifikátor případu (bez osobních údajů)',
+                ),
               ),
             ),
             DropdownButton<String>(
               value: _type,
-              items: const [
-                DropdownMenuItem(value: 'email', child: Text('E-mail')),
+              items: [
+                DropdownMenuItem(
+                  value: 'email',
+                  child: Text(tr(context, 'E-mail')),
+                ),
                 DropdownMenuItem(
                   value: 'phone',
-                  child: Text('Telefon včetně + a předvolby'),
+                  child: Text(tr(context, 'Telefon včetně + a předvolby')),
                 ),
               ],
               onChanged: _controller.loading
@@ -110,8 +122,8 @@ class _StaffArchiveState extends State<_StaffArchive> {
             TextField(
               controller: _contact,
               maxLength: 320,
-              decoration: const InputDecoration(
-                labelText: 'Přesný ověřený kontakt',
+              decoration: InputDecoration(
+                labelText: tr(context, 'Přesný ověřený kontakt'),
               ),
             ),
             FilledButton(
@@ -131,16 +143,20 @@ class _StaffArchiveState extends State<_StaffArchive> {
                         }),
                       );
                     },
-              child: const Text('Dohledat účty'),
+              child: Text(tr(context, 'Dohledat účty')),
             ),
           ],
           if (_controller.loading) const LinearProgressIndicator(),
           if (_controller.expired)
-            const Text('Platnost načteného archivního podkladu skončila.'),
+            Text(
+              tr(context, 'Platnost načteného archivního podkladu skončila.'),
+            ),
           if (_controller.failed)
             TextButton(
               onPressed: _controller.loading ? null : _controller.retry,
-              child: const Text('Archiv se nepodařilo načíst. Zkusit znovu'),
+              child: Text(
+                tr(context, 'Archiv se nepodařilo načíst. Zkusit znovu'),
+              ),
             ),
           for (final row in _controller.items) _row(row),
           if (_controller.next != null)
@@ -148,7 +164,7 @@ class _StaffArchiveState extends State<_StaffArchive> {
               alignment: Alignment.center,
               child: OutlinedButton(
                 onPressed: _controller.loading ? null : _controller.more,
-                child: const Text('Načíst další'),
+                child: Text(tr(context, 'Načíst další')),
               ),
             ),
         ],
@@ -160,7 +176,11 @@ class _StaffArchiveState extends State<_StaffArchive> {
     if (selection == null) {
       return ListTile(
         title: Text(row['userId'] as String? ?? ''),
-        subtitle: Text('Doloženo: ${_date(row['observedAtMillis'])}'),
+        subtitle: Text(
+          trArgs(context, 'Doloženo: {value0}', {
+            'value0': _date(row['observedAtMillis']),
+          }),
+        ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () =>
             _open({'action': 'shouts', 'accountKey': row['accountKey']}),
@@ -174,21 +194,33 @@ class _StaffArchiveState extends State<_StaffArchive> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Archivní podklad',
+              Text(
+                tr(context, 'Archivní podklad'),
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               Text(
-                'Publikováno: ${_date(row['createdAtMillis'])}\nZachyceno: ${_date(row['capturedAtMillis'])}\nVýmaz: ${_date(row['retainUntilMillis'])}',
+                trArgs(
+                  context,
+                  'Publikováno: {value0}\nZachyceno: {value1}\nVýmaz: {value2}',
+                  {
+                    'value0': _date(row['createdAtMillis']),
+                    'value1': _date(row['capturedAtMillis']),
+                    'value2': _date(row['retainUntilMillis']),
+                  },
+                ),
               ),
               if (row['captureMode'] == 'transition')
-                const Text('Pozdější doložený záchyt původního obsahu.'),
+                Text(tr(context, 'Pozdější doložený záchyt původního obsahu.')),
               if (row['privacyRedacted'] == true)
-                const Text('Osobní reference byly odstraněny.'),
+                Text(tr(context, 'Osobní reference byly odstraněny.')),
               if (content['title'] is String)
                 SelectableText(content['title'] as String),
               SelectableText(content['text'] as String? ?? ''),
-              Text('Autor: ${content['authorId'] ?? ''}'),
+              Text(
+                trArgs(context, 'Autor: {value0}', {
+                  'value0': content['authorId'] ?? '',
+                }),
+              ),
               if (row['kind'] == 'shout')
                 TextButton(
                   onPressed: () => _open({
@@ -196,7 +228,7 @@ class _StaffArchiveState extends State<_StaffArchive> {
                     'accountKey': selection['accountKey'],
                     'archiveKey': row['archiveKey'],
                   }),
-                  child: const Text('Veřejné komentáře'),
+                  child: Text(tr(context, 'Veřejné komentáře')),
                 ),
             ],
           ),

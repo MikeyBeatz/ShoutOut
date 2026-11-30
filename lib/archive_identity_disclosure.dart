@@ -1,5 +1,8 @@
+import 'l10n/legal_additional.dart';
+
 /// Inactive wording; activation and its public version require a separate decision.
 String archiveIdentityDisclosure(String language) => switch (language) {
+  'it' || 'fr' || 'eo' => additionalIdentityDisclosure[language]!,
   'en' =>
     'We retain proven links between verified contacts and account incarnations until the applicable account deletion deadline. Only administrators and the owner may use an exact contact to find retained accounts and their public-content archive. Access is audited. This does not provide general access to private conversations and cannot restore deleted data or contact history that was never captured.',
   'de' =>

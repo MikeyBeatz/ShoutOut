@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 import 'moderation_queue_client.dart';
 
@@ -71,7 +72,7 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                 'privateReply': 'Soukromé odpovědi',
               }.entries)
                 ChoiceChip(
-                  label: Text(entry.value),
+                  label: Text(tr(context, entry.value)),
                   selected: c.query.category == entry.key,
                   onSelected: (_) => _refresh(
                     query: ModerationQueueQuery(
@@ -83,13 +84,19 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                 ),
               DropdownButton<String>(
                 value: c.query.order,
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: 'mostReported',
-                    child: Text('Nejvíce hlášení'),
+                    child: Text(tr(context, 'Nejvíce hlášení')),
                   ),
-                  DropdownMenuItem(value: 'newest', child: Text('Nejnovější')),
-                  DropdownMenuItem(value: 'oldest', child: Text('Nejstarší')),
+                  DropdownMenuItem(
+                    value: 'newest',
+                    child: Text(tr(context, 'Nejnovější')),
+                  ),
+                  DropdownMenuItem(
+                    value: 'oldest',
+                    child: Text(tr(context, 'Nejstarší')),
+                  ),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -104,7 +111,7 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                 },
               ),
               IconButton(
-                tooltip: 'Obnovit hlášení',
+                tooltip: tr(context, 'Obnovit hlášení'),
                 onPressed: c.loading ? null : _refresh,
                 icon: const Icon(Icons.refresh),
               ),
@@ -118,10 +125,12 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
-                const Expanded(child: Text('Hlášení se nepodařilo načíst.')),
+                Expanded(
+                  child: Text(tr(context, 'Hlášení se nepodařilo načíst.')),
+                ),
                 TextButton(
                   onPressed: c.loading ? null : c.retry,
-                  child: const Text('Zkusit znovu'),
+                  child: Text(tr(context, 'Zkusit znovu')),
                 ),
               ],
             ),
@@ -140,10 +149,10 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                         ? FilledButton.tonalIcon(
                             onPressed: c.loading ? null : c.loadMore,
                             icon: const Icon(Icons.expand_more),
-                            label: const Text('Načíst další'),
+                            label: Text(tr(context, 'Načíst další')),
                           )
                         : c.items.isEmpty && !c.loading && c.error == null
-                        ? const Text('Žádná otevřená hlášení.')
+                        ? Text(tr(context, 'Žádná otevřená hlášení.'))
                         : const SizedBox.shrink(),
                   ),
                 );
@@ -162,11 +171,17 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                   ),
                   title: Text(row.representative['reason'] as String),
                   subtitle: Text(
-                    '${row.pendingCount}× nahlášeno${row.escalatedCount > 0 ? ' · Předáno seniorovi' : ''}${row.activeJobId != null
-                        ? '\nRozpracované rozhodnutí'
-                        : row.appliedDecision != null
-                        ? '\nPokračovat v původním rozhodnutí'
-                        : ''}',
+                    trArgs(context, '{value0}× nahlášeno{value1}{value2}', {
+                      'value0': row.pendingCount,
+                      'value1': row.escalatedCount > 0
+                          ? ' · Předáno seniorovi'
+                          : '',
+                      'value2': row.activeJobId != null
+                          ? '\nRozpracované rozhodnutí'
+                          : row.appliedDecision != null
+                          ? '\nPokračovat v původním rozhodnutí'
+                          : '',
+                    }),
                   ),
                   trailing: _opening == row.caseId
                       ? const SizedBox.square(
@@ -183,9 +198,12 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
                           } catch (_) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: Text(
-                                    'Případ se nepodařilo otevřít.',
+                                    tr(
+                                      context,
+                                      'Případ se nepodařilo otevřít.',
+                                    ),
                                   ),
                                 ),
                               );

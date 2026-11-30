@@ -49,4 +49,13 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Odstrániť účet';
+
+  @override
+  String get italian => 'Taliančina';
+
+  @override
+  String get french => 'Francúzština';
+
+  @override
+  String get esperanto => 'Esperanto';
 }

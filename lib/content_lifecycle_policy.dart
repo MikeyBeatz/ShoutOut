@@ -1,6 +1,9 @@
+import 'l10n/legal_additional.dart';
+
 /// Prepared disclosure for the inactive content lifecycle. Selecting a new
 /// legal version and its acceptance transition belongs to the activation plan.
 String contentLifecyclePrivacyBody(String language) => switch (language) {
+  'it' || 'fr' || 'eo' => additionalLifecyclePrivacy[language]!,
   'en' =>
     'Data is stored in Google Firebase. An active account is retained while the service is used. A private copy of each Shout, public comment and private reply is created when published. A Shout is public until expiry or earlier deletion, then remains in its author’s read-only history for 7 days. Content remains in a private archive for a further 60 days and is then deleted. Reporting, moderation and repeated reports do not extend this deadline. A private reply is available to a moderator only through a specific report, without browsing conversations. Account deletion hides public content and retains necessary security records for 60 days from the deletion request; any earlier binding content deadline still applies.',
   'de' =>

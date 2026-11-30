@@ -13,5 +13,8 @@
   "changeNickname": "Spitznamen ändern",
   "nicknameChangeHint": "Du kannst deinen Spitznamen in 30 Tagen wieder ändern.",
   "logout": "Abmelden",
-  "deleteAccount": "Konto löschen"
+  "deleteAccount": "Konto löschen",
+  "italian": "Italienisch",
+  "french": "Französisch",
+  "esperanto": "Esperanto"
 }

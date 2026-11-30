@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'l10n/text.dart';
 import 'package:flutter/rendering.dart';
 import 'read_exposure.dart';
 import 'read_state_platform.dart';
@@ -212,7 +213,13 @@ class _ReadTrackingRootState extends State<ReadTrackingRoot>
       final language = Localizations.localeOf(context).languageCode;
       _messenger.currentState?.showSnackBar(
         SnackBar(
-          content: Text(_storageFailure[language] ?? _storageFailure['en']!),
+          content: Text(
+            translatedOr(
+              context,
+              _storageFailure['cs']!,
+              _storageFailure[language] ?? _storageFailure['en']!,
+            ),
+          ),
         ),
       );
     });

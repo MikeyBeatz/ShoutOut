@@ -31,7 +31,10 @@ akcí jsou v `PRODUCT_FLOWS.md`.
 
 ## Globální rámec
 
-- Aplikace je Material 3, podporuje light/dark/system a sedm jazyků.
+- Aplikace je Material 3, podporuje light/dark/system a deset jazyků
+  (cs/en/de/pl/sk/uk/vi/it/fr/eo). Výběr je dostupný již při přihlášení;
+  výslovná volba zařízení přežije restart a odhlášení a má přednost před
+  výchozím jazykem profilu. [Kontrakt a ověření](../operations/LANGUAGE_EXPANSION_2026-11-30.md).
 - Android je portrait. Webový obsah je centrovaný a má maximum 840 px; okolí
   vyplňuje barva pozadí. Dialogy a formuláře mají užší stabilní šířku a při
   otevření našeptávače adres nesmějí měnit rozměr.

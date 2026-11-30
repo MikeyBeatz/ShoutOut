@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 
 String businessDecisionLabel(String action) => switch (action) {
@@ -78,7 +79,7 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: AlertDialog(
-      title: const Text('Business rozhodnutí'),
+      title: Text(tr(context, 'Business rozhodnutí')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -91,7 +92,7 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
                   .map(
                     (v) => DropdownMenuItem(
                       value: v,
-                      child: Text(businessDecisionLabel(v)),
+                      child: Text(tr(context, businessDecisionLabel(v))),
                     ),
                   )
                   .toList(),
@@ -107,9 +108,11 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
               enabled: !_busy && !_pending,
               maxLength: 500,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Důvod rozhodnutí'),
+              decoration: InputDecoration(
+                labelText: tr(context, 'Důvod rozhodnutí'),
+              ),
             ),
-            if (_error != null) Text(_error!),
+            if (_error != null) Text(tr(context, _error!)),
             if (_busy) const LinearProgressIndicator(),
           ],
         ),
@@ -117,12 +120,14 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: const Text('Zpět'),
+          child: Text(tr(context, 'Zpět')),
         ),
         FilledButton(
           onPressed: _busy ? null : _submit,
           child: Text(
-            _pending ? 'Zopakovat původní požadavek' : 'Uložit rozhodnutí',
+            _pending
+                ? tr(context, 'Zopakovat původní požadavek')
+                : tr(context, 'Uložit rozhodnutí'),
           ),
         ),
       ],

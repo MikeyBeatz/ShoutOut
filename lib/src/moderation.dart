@@ -122,15 +122,17 @@ class _BusinessApplicationListState extends State<_BusinessApplicationList> {
               .liveSnapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const Center(child: Text('Žádosti se nepodařilo načíst.'));
+              return Center(
+                child: Text(tr(context, 'Žádosti se nepodařilo načíst.')),
+              );
             }
             if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
             final applications = snapshot.data!.docs;
             if (applications.isEmpty) {
-              return const Center(
-                child: Text('Žádné Business žádosti nečekají.'),
+              return Center(
+                child: Text(tr(context, 'Žádné Business žádosti nečekají.')),
               );
             }
             return ListView.builder(
@@ -193,7 +195,7 @@ class _BusinessApplicationDialogState
       ),
     );
     return AlertDialog(
-      title: const Text('Ověřit Business účet'),
+      title: Text(tr(context, 'Ověřit Business účet')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -228,19 +230,19 @@ class _BusinessApplicationDialogState
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Zavřít'),
+          child: Text(tr(context, 'Zavřít')),
         ),
         if (!readyForReview && !useServerBusinessReview)
           OutlinedButton.icon(
             onPressed: _busy ? null : _confirmEmailManually,
             icon: const Icon(Icons.mark_email_read_outlined),
-            label: const Text('Potvrdit stav e-mailu ručně'),
+            label: Text(tr(context, 'Potvrdit stav e-mailu ručně')),
           ),
         if (useServerBusinessReview)
           FilledButton.icon(
             onPressed: _busy ? null : _decideOnServer,
             icon: const Icon(Icons.rule_outlined),
-            label: const Text('Rozhodnout'),
+            label: Text(tr(context, 'Rozhodnout')),
           )
         else
           FilledButton.icon(
@@ -253,8 +255,8 @@ class _BusinessApplicationDialogState
                 : const Icon(Icons.verified_outlined),
             label: Text(
               readyForReview
-                  ? 'Schválit a aktivovat'
-                  : 'Čeká na potvrzení e-mailu',
+                  ? tr(context, 'Schválit a aktivovat')
+                  : tr(context, 'Čeká na potvrzení e-mailu'),
             ),
           ),
       ],
@@ -265,18 +267,21 @@ class _BusinessApplicationDialogState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Nouzové ruční potvrzení'),
-        content: const Text(
-          'Použij pouze tehdy, když jsi samostatně ověřil/a, že kontaktní e-mail patří žadateli. Operace se zapíše do žádosti. Pokud Firebase e-mail skutečně potvrzený není, uživatel se bez nového odkazu do aplikace nedostane.',
+        title: Text(tr(context, 'Nouzové ruční potvrzení')),
+        content: Text(
+          tr(
+            context,
+            'Použij pouze tehdy, když jsi samostatně ověřil/a, že kontaktní e-mail patří žadateli. Operace se zapíše do žádosti. Pokud Firebase e-mail skutečně potvrzený není, uživatel se bez nového odkazu do aplikace nedostane.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Zrušit'),
+            child: Text(tr(context, 'Zrušit')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Potvrdit ručně'),
+            child: Text(tr(context, 'Potvrdit ručně')),
           ),
         ],
       ),
@@ -294,7 +299,9 @@ class _BusinessApplicationDialogState
     } on FirebaseException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ruční potvrzení se nepodařilo.')),
+          SnackBar(
+            content: Text(tr(context, 'Ruční potvrzení se nepodařilo.')),
+          ),
         );
         setState(() => _busy = false);
       }
@@ -355,18 +362,21 @@ class _BusinessApplicationDialogState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Potvrdit aktivaci?'),
-        content: const Text(
-          'Potvrzuješ, že jsi zkontroloval/a firmu i adresu první pobočky.',
+        title: Text(tr(context, 'Potvrdit aktivaci?')),
+        content: Text(
+          tr(
+            context,
+            'Potvrzuješ, že jsi zkontroloval/a firmu i adresu první pobočky.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Zrušit'),
+            child: Text(tr(context, 'Zrušit')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Aktivovat'),
+            child: Text(tr(context, 'Aktivovat')),
           ),
         ],
       ),
@@ -441,7 +451,7 @@ class _BusinessApplicationDialogState
     } on FirebaseException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Aktivace se nepodařila.')),
+          SnackBar(content: Text(tr(context, 'Aktivace se nepodařila.'))),
         );
         setState(() => _busy = false);
       }
@@ -685,35 +695,35 @@ class _ReportList extends StatelessWidget {
                     child: Text(tr(context, 'Udělit varování')),
                   ),
                   const PopupMenuDivider(),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'restrict1d',
-                    child: Text('Omezit tvorbu na 1 den'),
+                    child: Text(tr(context, 'Omezit tvorbu na 1 den')),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'restrict7d',
-                    child: Text('Omezit tvorbu na 7 dnů'),
+                    child: Text(tr(context, 'Omezit tvorbu na 7 dnů')),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'restrict30d',
-                    child: Text('Omezit tvorbu na 30 dnů'),
+                    child: Text(tr(context, 'Omezit tvorbu na 30 dnů')),
                   ),
                   const PopupMenuDivider(),
                   PopupMenuItem(
                     value: 'ban1d',
                     child: Text(tr(context, 'Ban na 1 den')),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'ban7d',
-                    child: Text('Ban na 7 dnů'),
+                    child: Text(tr(context, 'Ban na 7 dnů')),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'ban30d',
-                    child: Text('Ban na 30 dnů'),
+                    child: Text(tr(context, 'Ban na 30 dnů')),
                   ),
                   if (role.isAtLeast(AccountRole.seniorModerator))
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'ban90d',
-                      child: Text('Ban na 90 dnů'),
+                      child: Text(tr(context, 'Ban na 90 dnů')),
                     ),
                   if (role.isAtLeast(AccountRole.seniorModerator))
                     PopupMenuItem(
@@ -839,27 +849,31 @@ class _ReportList extends StatelessWidget {
     return await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Potvrdit postih'),
+            title: Text(tr(context, 'Potvrdit postih')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(description),
                 const SizedBox(height: 8),
-                Text('Uživatel: $userId'),
-                Text('Dřívější postihy: ${previous.size}'),
+                Text(trArgs(context, 'Uživatel: {value0}', {'value0': userId})),
+                Text(
+                  trArgs(context, 'Dřívější postihy: {value0}', {
+                    'value0': previous.size,
+                  }),
+                ),
                 const SizedBox(height: 8),
-                Text('Důvod: $reason'),
+                Text(trArgs(context, 'Důvod: {value0}', {'value0': reason})),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Zrušit'),
+                child: Text(tr(context, 'Zrušit')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Potvrdit'),
+                child: Text(tr(context, 'Potvrdit')),
               ),
             ],
           ),
@@ -1105,8 +1119,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
   Widget build(BuildContext context) => AlertDialog(
     title: Text(
       widget.collection == 'commentReports'
-          ? 'Detail komentáře'
-          : 'Detail Shoutu',
+          ? tr(context, 'Detail komentáře')
+          : tr(context, 'Detail Shoutu'),
     ),
     content: SizedBox(
       width: 560,
@@ -1118,8 +1132,11 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               future: _data,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Text(
-                    'Původní obsah už není dostupný. Hlášení lze stále uzavřít.',
+                  return Text(
+                    tr(
+                      context,
+                      'Původní obsah už není dostupný. Hlášení lze stále uzavřít.',
+                    ),
                   );
                 }
                 if (!snapshot.hasData) {
@@ -1228,7 +1245,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Zavřít'),
+        child: Text(tr(context, 'Zavřít')),
       ),
       FutureBuilder<_ReportTargetDetails>(
         future: _data,
@@ -1256,10 +1273,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
           label: Text(
             widget.collection == 'commentReports' &&
                     snapshot.data?.focusCommentId != null
-                ? 'Otevřít u komentáře'
+                ? tr(context, 'Otevřít u komentáře')
                 : widget.collection == 'privateReplyReports'
-                ? 'Otevřít související místo'
-                : 'Otevřít celý Shout',
+                ? tr(context, 'Otevřít související místo')
+                : tr(context, 'Otevřít celý Shout'),
           ),
         ),
       ),
@@ -1326,9 +1343,9 @@ Future<void> _showDirectModerationDialog(
             ?.millisecondsSinceEpoch,
       );
       if (completed && context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Postih byl zaznamenán.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr(context, 'Postih byl zaznamenán.'))),
+        );
       }
     } on FirebaseException catch (error) {
       if (context.mounted) {
@@ -1370,22 +1387,28 @@ Future<void> _showDirectModerationDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: const Text('Moderovat obsah'),
+        title: Text(tr(context, 'Moderovat obsah')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Předchozí postihy uživatele: ${previous.size}'),
+              Text(
+                trArgs(context, 'Předchozí postihy uživatele: {value0}', {
+                  'value0': previous.size,
+                }),
+              ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: action,
-                decoration: const InputDecoration(labelText: 'Druh postihu'),
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Druh postihu'),
+                ),
                 items: actions
                     .map(
                       (value) => DropdownMenuItem(
                         value: value,
-                        child: Text(_sanctionActionLabel(value)),
+                        child: Text(tr(context, _sanctionActionLabel(value))),
                       ),
                     )
                     .toList(),
@@ -1398,9 +1421,9 @@ Future<void> _showDirectModerationDialog(
                 controller: reasonController,
                 maxLength: 500,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Důvod postihu',
-                  hintText: 'Popište konkrétní porušení pravidel.',
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Důvod postihu'),
+                  hintText: tr(context, 'Popište konkrétní porušení pravidel.'),
                 ),
               ),
             ],
@@ -1409,7 +1432,7 @@ Future<void> _showDirectModerationDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Zrušit'),
+            child: Text(tr(context, 'Zrušit')),
           ),
           FilledButton(
             onPressed: () {
@@ -1417,7 +1440,7 @@ Future<void> _showDirectModerationDialog(
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('Potvrdit postih'),
+            child: Text(tr(context, 'Potvrdit postih')),
           ),
         ],
       ),
@@ -1437,14 +1460,14 @@ Future<void> _showDirectModerationDialog(
       contentSnapshot: contentSnapshot,
     );
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Postih byl zaznamenán.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(context, 'Postih byl zaznamenán.'))),
+      );
     }
   } on FirebaseException {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Postih se nepodařilo uložit.')),
+        SnackBar(content: Text(tr(context, 'Postih se nepodařilo uložit.'))),
       );
     }
   }
@@ -1545,15 +1568,17 @@ class _SanctionHistoryList extends StatelessWidget {
               .liveSnapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const Center(child: Text('Postihy se nepodařilo načíst.'));
+              return Center(
+                child: Text(tr(context, 'Postihy se nepodařilo načíst.')),
+              );
             }
             if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
             final sanctions = snapshot.data!.docs;
             if (sanctions.isEmpty) {
-              return const Center(
-                child: Text('Zatím nejsou zaznamenané postihy.'),
+              return Center(
+                child: Text(tr(context, 'Zatím nejsou zaznamenané postihy.')),
               );
             }
             return ListView.builder(

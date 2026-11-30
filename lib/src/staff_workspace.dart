@@ -33,12 +33,12 @@ class StaffWorkspace extends StatelessWidget {
                 children: [
                   const Icon(Icons.lock_outline, size: 56),
                   const SizedBox(height: 12),
-                  const Text('Pro tuto část nemáte oprávnění.'),
+                  Text(tr(context, 'Pro tuto část nemáte oprávnění.')),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () =>
                         Navigator.pushReplacementNamed(context, '/'),
-                    child: const Text('Zpět do aplikace'),
+                    child: Text(tr(context, 'Zpět do aplikace')),
                   ),
                 ],
               ),
@@ -70,7 +70,10 @@ class _StaffLoadError extends StatelessWidget {
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton(onPressed: onRetry, child: const Text('Zkusit znovu')),
+            FilledButton(
+              onPressed: onRetry,
+              child: Text(tr(context, 'Zkusit znovu')),
+            ),
           ],
         ),
       ),
@@ -172,14 +175,18 @@ class _StaffShellState extends State<_StaffShell> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text('ShoutOut – ${destinations[_selectedIndex].label}'),
+        title: Text(
+          trArgs(context, 'ShoutOut – {value0}', {
+            'value0': destinations[_selectedIndex].label,
+          }),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Center(child: Text(_staffRoleLabel(widget.role))),
           ),
           IconButton(
-            tooltip: 'Běžná aplikace',
+            tooltip: tr(context, 'Běžná aplikace'),
             onPressed: () => Navigator.pushReplacementNamed(context, '/'),
             icon: const Icon(Icons.campaign_outlined),
           ),
@@ -197,7 +204,7 @@ class _StaffShellState extends State<_StaffShell> {
                       .map(
                         (destination) => NavigationRailDestination(
                           icon: Icon(destination.icon),
-                          label: Text(destination.label),
+                          label: Text(tr(context, destination.label)),
                         ),
                       )
                       .toList(),
@@ -217,7 +224,7 @@ class _StaffShellState extends State<_StaffShell> {
                   .map(
                     (destination) => NavigationDestination(
                       icon: Icon(destination.icon),
-                      label: destination.label,
+                      label: tr(context, destination.label),
                     ),
                   )
                   .toList(),
@@ -246,16 +253,19 @@ class _StaffOverview extends StatelessWidget {
     padding: const EdgeInsets.all(24),
     children: [
       Text(
-        'Pracovní prostředí',
+        tr(context, 'Pracovní prostředí'),
         style: Theme.of(context).textTheme.headlineMedium,
       ),
       const SizedBox(height: 8),
       Text(
         role.isAtLeast(AccountRole.administrator)
-            ? 'Systémový dohled, audit a správa provozu.'
+            ? tr(context, 'Systémový dohled, audit a správa provozu.')
             : role.isAtLeast(AccountRole.seniorModerator)
-            ? 'Vedení moderace, dlouhé postihy a kontrola rozhodnutí.'
-            : 'Zpracování hlášení a každodenní ochrana komunity.',
+            ? tr(
+                context,
+                'Vedení moderace, dlouhé postihy a kontrola rozhodnutí.',
+              )
+            : tr(context, 'Zpracování hlášení a každodenní ochrana komunity.'),
       ),
       const SizedBox(height: 24),
       Wrap(
@@ -312,7 +322,9 @@ class _StaffBugReports extends StatelessWidget {
         .liveSnapshots(),
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return const Center(child: Text('Hlášení chyb se nepodařilo načíst.'));
+        return Center(
+          child: Text(tr(context, 'Hlášení chyb se nepodařilo načíst.')),
+        );
       }
       if (!snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
@@ -326,7 +338,7 @@ class _StaffBugReports extends StatelessWidget {
           );
         });
       if (reports.isEmpty) {
-        return const Center(child: Text('Žádná otevřená hlášení chyb.'));
+        return Center(child: Text(tr(context, 'Žádná otevřená hlášení chyb.')));
       }
       return ListView.builder(
         padding: const EdgeInsets.all(24),
@@ -343,7 +355,12 @@ class _StaffBugReports extends StatelessWidget {
             child: ExpansionTile(
               leading: const Icon(Icons.bug_report_outlined),
               title: Text(data['description'] as String? ?? ''),
-              subtitle: Text('$date • UID: ${data['userId'] ?? '—'}'),
+              subtitle: Text(
+                trArgs(context, '{value0} • UID: {value1}', {
+                  'value0': date,
+                  'value1': data['userId'] ?? '—',
+                }),
+              ),
               childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
                 Align(
@@ -406,9 +423,11 @@ class _BugReportScreenshotState extends State<_BugReportScreenshot> {
   @override
   Widget build(BuildContext context) {
     if (!widget.canRead) {
-      return const Align(
+      return Align(
         alignment: Alignment.centerLeft,
-        child: Text('Obrázek mohou zobrazit pouze administrátor a owner.'),
+        child: Text(
+          tr(context, 'Obrázek mohou zobrazit pouze administrátor a owner.'),
+        ),
       );
     }
     if (_bytes != null) {
@@ -419,7 +438,8 @@ class _BugReportScreenshotState extends State<_BugReportScreenshot> {
           width: 640,
           height: 360,
           fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const Text('Obrázek nelze zobrazit.'),
+          errorBuilder: (_, _, _) =>
+              Text(tr(context, 'Obrázek nelze zobrazit.')),
         ),
       );
     }
@@ -434,7 +454,9 @@ class _BugReportScreenshotState extends State<_BugReportScreenshot> {
               onPressed: _load,
               icon: const Icon(Icons.image_outlined),
               label: Text(
-                _failed ? 'Zkusit načíst obrázek znovu' : 'Načíst obrázek',
+                _failed
+                    ? tr(context, 'Zkusit načíst obrázek znovu')
+                    : tr(context, 'Načíst obrázek'),
               ),
             ),
     );
@@ -575,28 +597,34 @@ class _SystemOversightState extends State<_SystemOversight> {
     padding: const EdgeInsets.all(24),
     children: [
       Text(
-        'Systémový dohled',
+        tr(context, 'Systémový dohled'),
         style: Theme.of(context).textTheme.headlineMedium,
       ),
       const SizedBox(height: 16),
-      const ListTile(
+      ListTile(
         leading: Icon(Icons.manage_accounts_outlined),
-        title: Text('Role pracovníků'),
-        subtitle: Text('Zápis rolí čeká na chráněnou serverovou operaci.'),
+        title: Text(tr(context, 'Role pracovníků')),
+        subtitle: Text(
+          tr(context, 'Zápis rolí čeká na chráněnou serverovou operaci.'),
+        ),
       ),
-      const ListTile(
+      ListTile(
         leading: Icon(Icons.business_outlined),
-        title: Text('Business účty'),
-        subtitle: Text('Schvalovací proces zatím není implementovaný.'),
+        title: Text(tr(context, 'Business účty')),
+        subtitle: Text(
+          tr(context, 'Schvalovací proces zatím není implementovaný.'),
+        ),
       ),
-      const ListTile(
+      ListTile(
         leading: Icon(Icons.policy_outlined),
-        title: Text('Audit a monitoring'),
-        subtitle: Text('Přístupy se auditují a záznamy mají 60denní retenci.'),
+        title: Text(tr(context, 'Audit a monitoring')),
+        subtitle: Text(
+          tr(context, 'Přístupy se auditují a záznamy mají 60denní retenci.'),
+        ),
       ),
       const Divider(height: 32),
       Text(
-        'Poslední technické chyby',
+        tr(context, 'Poslední technické chyby'),
         style: Theme.of(context).textTheme.titleLarge,
       ),
       const SizedBox(height: 8),
@@ -604,13 +632,13 @@ class _SystemOversightState extends State<_SystemOversight> {
         controller: _searchController,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          labelText: 'Filtrovat načtené záznamy',
-          hintText: 'Akce, kód, zpráva nebo UID',
+          labelText: tr(context, 'Filtrovat načtené záznamy'),
+          hintText: tr(context, 'Akce, kód, zpráva nebo UID'),
           prefixIcon: const Icon(Icons.search),
           suffixIcon: _searchController.text.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Vymazat filtr',
+                  tooltip: tr(context, 'Vymazat filtr'),
                   onPressed: () {
                     _searchController.clear();
                     setState(() {});
@@ -623,16 +651,18 @@ class _SystemOversightState extends State<_SystemOversight> {
       if (_loadError != null)
         ListTile(
           leading: const Icon(Icons.error_outline),
-          title: const Text('Technické chyby se nepodařilo načíst.'),
+          title: Text(tr(context, 'Technické chyby se nepodařilo načíst.')),
           trailing: TextButton(
             onPressed: _loading ? null : _loadNextPage,
-            child: const Text('Zkusit znovu'),
+            child: Text(tr(context, 'Zkusit znovu')),
           ),
         )
       else if (!_loading && _logs.isEmpty)
-        const ListTile(title: Text('Žádné zaznamenané technické chyby.'))
+        ListTile(title: Text(tr(context, 'Žádné zaznamenané technické chyby.')))
       else if (_visibleLogs.isEmpty)
-        const ListTile(title: Text('Filtru neodpovídá žádný načtený záznam.'))
+        ListTile(
+          title: Text(tr(context, 'Filtru neodpovídá žádný načtený záznam.')),
+        )
       else
         ..._visibleLogs.map((document) {
           final data = document.data();
@@ -668,7 +698,7 @@ class _SystemOversightState extends State<_SystemOversight> {
           child: OutlinedButton.icon(
             onPressed: _loadNextPage,
             icon: const Icon(Icons.expand_more),
-            label: const Text('Načíst dalších 25'),
+            label: Text(tr(context, 'Načíst dalších 25')),
           ),
         ),
       Align(
@@ -676,14 +706,16 @@ class _SystemOversightState extends State<_SystemOversight> {
         child: TextButton.icon(
           onPressed: _loading ? null : () => _loadNextPage(refresh: true),
           icon: const Icon(Icons.refresh),
-          label: const Text('Obnovit'),
+          label: Text(tr(context, 'Obnovit')),
         ),
       ),
       if (widget.role == AccountRole.owner)
-        const ListTile(
+        ListTile(
           leading: Icon(Icons.security_outlined),
-          title: Text('Bezpečnost vlastníka'),
-          subtitle: Text('Citlivé operace budou vyžadovat nové ověření a 2FA.'),
+          title: Text(tr(context, 'Bezpečnost vlastníka')),
+          subtitle: Text(
+            tr(context, 'Citlivé operace budou vyžadovat nové ověření a 2FA.'),
+          ),
         ),
     ],
   );

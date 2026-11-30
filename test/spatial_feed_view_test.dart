@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -42,7 +43,7 @@ Widget harness(
   VoidCallback? onNotifications,
 }) => MaterialApp(
   locale: const Locale('cs'),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
     body: FeedRefreshOverlay(

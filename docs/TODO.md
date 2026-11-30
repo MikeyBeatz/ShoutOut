@@ -33,6 +33,12 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+**Dokončit ověření a DEV nasazení rozšíření jazyků.**
+[Připravené přihlášení, perzistence a it/fr/eo](operations/LANGUAGE_EXPANSION_2026-11-30.md).
+Tři rozšířené jazykové seznamy v Rules, bez změny právní verze a rolí.
+Celkový audit všech deseti jazyků zůstává samostatným kritériem mvp-19;
+nasazení a cílené ověření nejsou jeho automatickým uzavřením.
+
 **Soukromé odpovědi: oprava je v DEV, vizuální kontrola odložená.**
 [Příčina, implementace a ověření](operations/PRIVATE_REPLY_UI_2026-11-30.md).
 Místně17 cílených/660 celkových klientských testů a analyzátor prošly.
@@ -181,7 +187,7 @@ provozní minimum v `docs/LAUNCH_READINESS.md`.
 9. ⬜ <a id="mvp-18"></a> Serverově vynutit pravidla současných bezplatných Business funkcí a
     zachovat oddělení oprávnění od budoucí ceny.
 10. ⬜ <a id="mvp-19"></a> Dokončit audit překladů, přístupnosti a rozložení webu v mobilní i
-    desktopové šířce pro všech sedm jazyků.
+    desktopové šířce pro všech deset jazyků.
 11. ⬜ <a id="mvp-20"></a> Projít všechny webové ruční regresní scénáře běžného, Business i
     moderačního účtu včetně pomalé nebo přerušované sítě.
 12. ⬜ <a id="mvp-21"></a> Doplnit skutečného provozovatele, podporu, právní kontrolu a proces práv

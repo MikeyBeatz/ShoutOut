@@ -75,14 +75,14 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Načíst další'), findsNothing);
+      expect(find.text('Load more'), findsNothing);
       await tester.drag(find.byType(ListView), const Offset(0, -20000));
       await tester.pumpAndSettle();
       final position = tester
           .state<ScrollableState>(find.byType(Scrollable))
           .position;
       final before = position.pixels;
-      await tester.tap(find.text('Načíst další'));
+      await tester.tap(find.text('Load more'));
       await tester.pumpAndSettle();
       expect(calls, 2);
       expect(position.pixels, before);

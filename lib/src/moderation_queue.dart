@@ -76,6 +76,7 @@ class _ServerStaffReportsState extends State<_ServerStaffReports> {
             client: _moderationCaseDecisions,
             currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
             decisionItems: (pending) => staffReportDecisionItems(
+              context: context,
               serverDecisions: true,
               isEscalated: record.escalatedCount > 0,
               role: widget.role,
@@ -280,7 +281,7 @@ class _PagedStaffSanctionsState extends State<_PagedStaffSanctions> {
                     ),
                   ),
                 ),
-                child: const Text('Otevřít uživatele'),
+                child: Text(tr(context, 'Otevřít uživatele')),
               )
             : null,
       );
@@ -360,7 +361,7 @@ class _ModerationQueueLocationFilterState
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
-    title: const Text('Filtr místa'),
+    title: Text(tr(context, 'Filtr místa')),
     children: [
       ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 260),
@@ -371,19 +372,31 @@ class _ModerationQueueLocationFilterState
               DropdownButton<String>(
                 value: _kind,
                 isExpanded: true,
-                items: const [
-                  DropdownMenuItem(value: 'all', child: Text('Celý svět')),
-                  DropdownMenuItem(value: 'city', child: Text('Město')),
+                items: [
+                  DropdownMenuItem(
+                    value: 'all',
+                    child: Text(tr(context, 'Celý svět')),
+                  ),
+                  DropdownMenuItem(
+                    value: 'city',
+                    child: Text(tr(context, 'Město')),
+                  ),
                   DropdownMenuItem(
                     value: 'state',
-                    child: Text('Kraj / oblast'),
+                    child: Text(tr(context, 'Kraj / oblast')),
                   ),
-                  DropdownMenuItem(value: 'country', child: Text('Stát')),
+                  DropdownMenuItem(
+                    value: 'country',
+                    child: Text(tr(context, 'Stát')),
+                  ),
                   DropdownMenuItem(
                     value: 'code',
-                    child: Text('Kód země / oblasti'),
+                    child: Text(tr(context, 'Kód země / oblasti')),
                   ),
-                  DropdownMenuItem(value: 'geohash', child: Text('Geohash')),
+                  DropdownMenuItem(
+                    value: 'geohash',
+                    child: Text(tr(context, 'Geohash')),
+                  ),
                 ],
                 onChanged: (value) {
                   if (value == null) return;
@@ -414,17 +427,23 @@ class _ModerationQueueLocationFilterState
                         controller: _text,
                         decoration: InputDecoration(
                           labelText: _kind == 'code'
-                              ? 'Např. CZ nebo CZ-42'
-                              : 'Geohash oblasti',
+                              ? tr(context, 'Např. CZ nebo CZ-42')
+                              : tr(context, 'Geohash oblasti'),
                         ),
                       ),
                     ),
-                    TextButton(onPressed: _manual, child: const Text('Použít')),
+                    TextButton(
+                      onPressed: _manual,
+                      child: Text(tr(context, 'Použít')),
+                    ),
                   ],
                 ),
               if (['city', 'state'].contains(_kind))
-                const Text(
-                  'Filtr okolí podle geohashů může zahrnout i okraj sousední obce. Pro přesnou správní oblast použij její kód.',
+                Text(
+                  tr(
+                    context,
+                    'Filtr okolí podle geohashů může zahrnout i okraj sousední obce. Pro přesnou správní oblast použij její kód.',
+                  ),
                 ),
               if (_error != null)
                 Text(

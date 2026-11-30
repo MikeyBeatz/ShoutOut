@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/feed_page_gateway.dart';
@@ -38,7 +39,7 @@ void main() {
               theme: ThemeData.light(),
               darkTheme: ThemeData.dark(),
               themeMode: automatic ? ThemeMode.dark : ThemeMode.light,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              localizationsDelegates: appLocalizationDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: Scaffold(
                 body: FeedPage(
@@ -167,7 +168,7 @@ void main() {
         bool automatic = false,
       }) => MaterialApp(
         locale: const Locale('cs'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: FeedPage(
@@ -232,7 +233,7 @@ void main() {
       FeedFilters? requested;
       Widget view(List<Shout> rows) => MaterialApp(
         locale: const Locale('cs'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: FeedPage(

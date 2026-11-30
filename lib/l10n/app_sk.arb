@@ -13,5 +13,8 @@
   "changeNickname": "Zmeniť prezývku",
   "nicknameChangeHint": "Prezývku možno znovu zmeniť o 30 dní.",
   "logout": "Odhlásiť sa",
-  "deleteAccount": "Odstrániť účet"
+  "deleteAccount": "Odstrániť účet",
+  "italian": "Taliančina",
+  "french": "Francúzština",
+  "esperanto": "Esperanto"
 }

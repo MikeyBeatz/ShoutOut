@@ -1,3 +1,4 @@
+import 'l10n/legal_additional.dart';
 import 'live_data.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -407,6 +408,8 @@ List<LegalSection> _document(String language, LegalDocumentType type) {
 
 List<LegalSection> _legacyDocument(String language, LegalDocumentType type) {
   final terms = type == LegalDocumentType.terms;
+  final extra = (terms ? additionalTerms : additionalPrivacy)[language];
+  if (extra != null) return _legalSections(extra);
   if (language == 'en') return terms ? _enTerms : _enPrivacy;
   if (language == 'de') return terms ? _deTerms : _dePrivacy;
   if (language == 'pl') return terms ? _plTerms : _plPrivacy;

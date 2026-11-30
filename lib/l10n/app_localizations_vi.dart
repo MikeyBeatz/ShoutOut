@@ -49,4 +49,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Xóa tài khoản';
+
+  @override
+  String get italian => 'Tiếng Ý';
+
+  @override
+  String get french => 'Tiếng Pháp';
+
+  @override
+  String get esperanto => 'Esperanto';
 }

@@ -381,7 +381,7 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, false);
       expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Zrušit'))
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Cancel'))
             .onPressed,
         null,
       );
@@ -445,7 +445,7 @@ void main() {
     await tester.tap(find.text('Potvrdit rozhodnutí'));
     await tester.pumpAndSettle();
     expect(sends, 0);
-    await tester.tap(find.text('Zrušit'));
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(result, false);
     expect(sends, 0);

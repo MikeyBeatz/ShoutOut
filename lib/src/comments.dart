@@ -214,7 +214,7 @@ class _CommentTileState extends State<CommentTile> {
                                   return const SizedBox.shrink();
                                 }
                                 return IconButton(
-                                  tooltip: 'Moderovat',
+                                  tooltip: tr(context, 'Moderovat'),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _showDirectModerationDialog(
                                     context,

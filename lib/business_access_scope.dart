@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 
 const businessSuspendedLabel = 'Účet pozastaven';
@@ -8,7 +9,7 @@ bool showBusinessPublishingRestriction(BuildContext context) {
   }
   ScaffoldMessenger.of(
     context,
-  ).showSnackBar(const SnackBar(content: Text(businessSuspendedLabel)));
+  ).showSnackBar(SnackBar(content: Text(tr(context, businessSuspendedLabel))));
   return true;
 }
 
@@ -56,7 +57,7 @@ class BusinessAccessBoundary extends StatelessWidget {
                 iconColor: Theme.of(context).colorScheme.onSurface,
                 textColor: Theme.of(context).colorScheme.onSurface,
                 leading: const Icon(Icons.pause_circle_outline),
-                title: const Text(businessSuspendedLabel),
+                title: Text(tr(context, businessSuspendedLabel)),
                 trailing: TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.onSurface,
@@ -64,21 +65,24 @@ class BusinessAccessBoundary extends StatelessWidget {
                   onPressed: () => showDialog<void>(
                     context: context,
                     builder: (context) => AlertDialog(
-                      title: const Text('Pozastavení Business účtu'),
+                      title: Text(tr(context, 'Pozastavení Business účtu')),
                       content: Text(
                         reason.isEmpty
-                            ? 'Pro další informace kontaktuj podporu.'
+                            ? tr(
+                                context,
+                                'Pro další informace kontaktuj podporu.',
+                              )
                             : reason,
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Zavřít'),
+                          child: Text(tr(context, 'Zavřít')),
                         ),
                       ],
                     ),
                   ),
-                  child: const Text('Detail'),
+                  child: Text(tr(context, 'Detail')),
                 ),
               ),
             ),

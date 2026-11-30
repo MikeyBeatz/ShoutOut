@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -22,10 +23,12 @@ void main() {
         MaterialApp(
           locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: const BusinessPage(userId: 'business-test'),
         ),
       );
+      await tester.pump();
+      await tester.pump();
       expect(find.byType(ListTile), findsNWidgets(3));
       expect(find.byIcon(Icons.badge_outlined), findsOneWidget);
       expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
@@ -40,6 +43,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(locale: Locale('cs'), home: ShoutOutHome()),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('ShoutOut'), findsOneWidget);
     expect(find.byType(DropdownButton<double>), findsOneWidget);
@@ -60,6 +65,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(
       [0, 15, 30, 45].map(
@@ -82,7 +89,7 @@ void main() {
       MaterialApp(
         locale: const Locale('cs'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         home: Scaffold(
           body: CommentAuthorIdentity(
             identity: PublicIdentity(
@@ -96,6 +103,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     await tester.tap(find.text('Sousedka'));
 
@@ -128,6 +137,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     await tester.tap(find.byType(PublicProfileCard));
 
@@ -143,6 +154,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(locale: Locale('cs'), home: ShoutOutHome()),
     );
+    await tester.pump();
+    await tester.pump();
 
     await tester.tap(find.byType(DropdownButton<double>));
     await tester.pump(const Duration(milliseconds: 500));
@@ -175,6 +188,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: AvatarImage(avatarId: null)),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.byIcon(Icons.person_outline), findsOneWidget);
     expect(find.byType(Image), findsNothing);
@@ -182,6 +197,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: AvatarImage(avatarId: 'owl')),
     );
+    await tester.pump();
+    await tester.pump();
     await tester.pump();
 
     expect(find.byIcon(Icons.person_outline), findsNothing);
@@ -223,6 +240,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Dnešní nabídka'), findsOneWidget);
     expect(find.text('Vzdálenost od podniku: 1.3 km'), findsOneWidget);
@@ -262,6 +281,8 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
+      await tester.pump();
 
       final body = tester.widget<Text>(
         find.byKey(const Key('shout-card-body')),
@@ -327,6 +348,8 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
+      await tester.pump();
       final title = tester.renderObject<RenderParagraph>(
         find.text(shout.title),
       );
@@ -393,6 +416,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     final startsWithFirst = find.text('První nabídka').evaluate().isNotEmpty;
     final initialTitle = startsWithFirst ? 'První nabídka' : 'Druhá nabídka';
@@ -428,6 +453,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.textContaining('Členem od'), findsOneWidget);
     expect(find.textContaining('2026'), findsOneWidget);
@@ -451,6 +478,8 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Tvoje okolí'), findsOneWidget);
     for (var index = 0; index < 4; index++) {
@@ -468,6 +497,8 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: HelpPage()));
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Location and privacy'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -511,6 +542,8 @@ void main() {
         home: SystemSettingsPage(userId: 'test-user'),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Systém'), findsOneWidget);
     expect(find.text('Jazyk'), findsOneWidget);
@@ -536,6 +569,8 @@ void main() {
         home: HelpPage(),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     await tester.scrollUntilVisible(
       find.text('Shout Flight'),
@@ -565,6 +600,8 @@ void main() {
         home: ShoutFlightPage(),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Klepni pro vzlet'), findsOneWidget);
     await tester.pump();
@@ -579,6 +616,8 @@ void main() {
     expect(find.byKey(const Key('flight-score')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
   });
 
   testWidgets('Shout Flight keeps a new record after reopening', (
@@ -599,11 +638,15 @@ void main() {
 
     await tester.pumpWidget(game);
     await tester.pump();
+    await tester.pump();
+    await tester.pump();
     await tester.tap(find.text('Klepni pro vzlet'));
     for (var frame = 0; frame < 188; frame++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
     await tester.pump();
 
     final preferences = await SharedPreferences.getInstance();
@@ -613,8 +656,12 @@ void main() {
 
     await tester.pumpWidget(game);
     await tester.pump();
+    await tester.pump();
+    await tester.pump();
     expect(find.text('Nejlepší: $stored'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
   });
 
   testWidgets('Shout Flight requires a separate restart confirmation', (
@@ -634,6 +681,8 @@ void main() {
         home: ShoutFlightPage(),
       ),
     );
+    await tester.pump();
+    await tester.pump();
     await tester.pump();
     await tester.tap(find.text('Klepni pro vzlet'));
     for (var frame = 0; frame < 188; frame++) {
@@ -657,6 +706,8 @@ void main() {
       0,
     );
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
   });
 
   testWidgets('bug report offers a cost-limited image attachment', (
@@ -666,10 +717,12 @@ void main() {
       MaterialApp(
         locale: const Locale('cs'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         home: const BugReportPage(),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.text('Co se stalo?'), findsOneWidget);
     expect(find.text('Přidat obrázek'), findsOneWidget);
@@ -693,6 +746,8 @@ void main() {
         home: Scaffold(body: ChangePasswordDialog()),
       ),
     );
+    await tester.pump();
+    await tester.pump();
 
     expect(find.byIcon(Icons.visibility_off_outlined), findsNWidgets(2));
 

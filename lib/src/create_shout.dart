@@ -266,8 +266,8 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
                         )
                         ? _businessLocationId
                         : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Vybrat pobočku',
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'Vybrat pobočku'),
                       border: OutlineInputBorder(),
                     ),
                     items: locations
@@ -286,8 +286,8 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
                               setState(() => _businessLocationId = value),
                     hint: Text(
                       locations.isEmpty
-                          ? 'Nejdříve přidejte aktivní pobočku'
-                          : 'Zvolte pobočku',
+                          ? tr(context, 'Nejdříve přidejte aktivní pobočku')
+                          : tr(context, 'Zvolte pobočku'),
                     ),
                   );
                 },

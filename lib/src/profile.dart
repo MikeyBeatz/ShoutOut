@@ -214,6 +214,9 @@ String _profileCreatedLabel(BuildContext context, DateTime? createdAt) {
   final languageCode = Localizations.localeOf(context).languageCode;
   if (createdAt == null) {
     return switch (languageCode) {
+      'it' => 'Data di creazione del profilo non disponibile',
+      'fr' => 'Date de création du profil indisponible',
+      'eo' => 'La dato de profilkreado ne disponeblas',
       'cs' => 'Datum založení profilu není dostupné',
       'de' => 'Profilerstellungsdatum nicht verfügbar',
       'pl' => 'Data utworzenia profilu jest niedostępna',
@@ -228,6 +231,9 @@ String _profileCreatedLabel(BuildContext context, DateTime? createdAt) {
     context,
   ).formatCompactDate(createdAt.toLocal());
   return switch (languageCode) {
+    'it' => 'Membro dal $date',
+    'fr' => 'Membre depuis le $date',
+    'eo' => 'Membro ekde $date',
     'cs' => 'Členem od $date',
     'de' => 'Mitglied seit $date',
     'pl' => 'Użytkownik od $date',
@@ -404,6 +410,9 @@ class SystemSettingsPage extends StatelessWidget {
 
 String _systemSettingsTitle(BuildContext context) =>
     switch (Localizations.localeOf(context).languageCode) {
+      'it' => tr(context, 'Systém'),
+      'fr' => tr(context, 'Systém'),
+      'eo' => tr(context, 'Systém'),
       'cs' => 'Systém',
       'de' => 'System',
       'pl' => 'System',
@@ -450,6 +459,9 @@ Future<void> _selectThemeMode(BuildContext context, String userId) async {
 
 String _themeSettingsTitle(BuildContext context) =>
     switch (Localizations.localeOf(context).languageCode) {
+      'it' => tr(context, 'Vzhled aplikace'),
+      'fr' => tr(context, 'Vzhled aplikace'),
+      'eo' => tr(context, 'Vzhled aplikace'),
       'cs' => 'Vzhled aplikace',
       'de' => 'Erscheinungsbild',
       'pl' => 'Wygląd aplikacji',
@@ -462,6 +474,9 @@ String _themeSettingsTitle(BuildContext context) =>
 String _themeModeLabel(BuildContext context, ThemeMode mode) {
   final language = Localizations.localeOf(context).languageCode;
   return switch ((language, mode)) {
+    ('it' || 'fr' || 'eo', ThemeMode.system) => tr(context, 'Podle systému'),
+    ('it' || 'fr' || 'eo', ThemeMode.light) => tr(context, 'Světlý'),
+    ('it' || 'fr' || 'eo', ThemeMode.dark) => tr(context, 'Tmavý'),
     ('cs', ThemeMode.system) => 'Podle systému',
     ('cs', ThemeMode.light) => 'Světlý',
     ('cs', ThemeMode.dark) => 'Tmavý',
@@ -486,10 +501,13 @@ String _themeModeLabel(BuildContext context, ThemeMode mode) {
   };
 }
 
-String _themeSaveFailed(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'cs'
-    ? 'Nastavení vzhledu se nepodařilo uložit.'
-    : 'The appearance setting could not be saved.';
+String _themeSaveFailed(BuildContext context) => translatedOr(
+  context,
+  'Nastavení vzhledu se nepodařilo uložit.',
+  Localizations.localeOf(context).languageCode == 'cs'
+      ? 'Nastavení vzhledu se nepodařilo uložit.'
+      : 'The appearance setting could not be saved.',
+);
 
 class ProfileActionTile extends StatelessWidget {
   const ProfileActionTile({
@@ -954,58 +972,23 @@ Future<bool> _storeServerBusinessLogo(
 }
 
 Future<void> _selectProfileLanguage(BuildContext context, String userId) async {
-  final l10n = AppLocalizations.of(context)!;
-  final language = await showModalBottomSheet<String>(
-    context: context,
-    builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(l10n.czech),
-            trailing: const Text('CS'),
-            onTap: () => Navigator.pop(sheetContext, 'cs'),
-          ),
-          ListTile(
-            title: Text(l10n.english),
-            trailing: const Text('EN'),
-            onTap: () => Navigator.pop(sheetContext, 'en'),
-          ),
-          ListTile(
-            title: Text(l10n.german),
-            trailing: const Text('DE'),
-            onTap: () => Navigator.pop(sheetContext, 'de'),
-          ),
-          ListTile(
-            title: Text(l10n.polish),
-            trailing: const Text('PL'),
-            onTap: () => Navigator.pop(sheetContext, 'pl'),
-          ),
-          ListTile(
-            title: Text(l10n.slovak),
-            trailing: const Text('SK'),
-            onTap: () => Navigator.pop(sheetContext, 'sk'),
-          ),
-          ListTile(
-            title: Text(l10n.ukrainian),
-            trailing: const Text('UK'),
-            onTap: () => Navigator.pop(sheetContext, 'uk'),
-          ),
-          ListTile(
-            title: Text(l10n.vietnamese),
-            trailing: const Text('VI'),
-            onTap: () => Navigator.pop(sheetContext, 'vi'),
-          ),
-        ],
-      ),
-    ),
-  );
+  final language = await showLanguagePicker(context);
   if (language == null) return;
   try {
     await FirebaseFirestore.instance.collection('users').doc(userId).update({
       'language': language,
     });
-    appLocale.value = Locale(language);
+    if (FirebaseAuth.instance.currentUser?.uid != userId) return;
+    final saved = await appLocale.select(language);
+    if (!saved && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(context, 'Volbu jazyka se nepodařilo uložit do zařízení.'),
+          ),
+        ),
+      );
+    }
   } on FirebaseException {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

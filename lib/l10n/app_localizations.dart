@@ -8,6 +8,9 @@ import 'package:intl/intl.dart' as intl;
 import 'app_localizations_cs.dart';
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_eo.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_it.dart';
 import 'app_localizations_pl.dart';
 import 'app_localizations_sk.dart';
 import 'app_localizations_uk.dart';
@@ -102,6 +105,9 @@ abstract class AppLocalizations {
     Locale('cs'),
     Locale('de'),
     Locale('en'),
+    Locale('eo'),
+    Locale('fr'),
+    Locale('it'),
     Locale('pl'),
     Locale('sk'),
     Locale('uk'),
@@ -191,6 +197,24 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Smazat účet'**
   String get deleteAccount;
+
+  /// No description provided for @italian.
+  ///
+  /// In cs, this message translates to:
+  /// **'Italština'**
+  String get italian;
+
+  /// No description provided for @french.
+  ///
+  /// In cs, this message translates to:
+  /// **'Francouzština'**
+  String get french;
+
+  /// No description provided for @esperanto.
+  ///
+  /// In cs, this message translates to:
+  /// **'Esperanto'**
+  String get esperanto;
 }
 
 class _AppLocalizationsDelegate
@@ -207,6 +231,9 @@ class _AppLocalizationsDelegate
     'cs',
     'de',
     'en',
+    'eo',
+    'fr',
+    'it',
     'pl',
     'sk',
     'uk',
@@ -226,6 +253,12 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'eo':
+      return AppLocalizationsEo();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'it':
+      return AppLocalizationsIt();
     case 'pl':
       return AppLocalizationsPl();
     case 'sk':

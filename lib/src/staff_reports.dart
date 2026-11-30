@@ -162,7 +162,7 @@ class _StaffReportsState extends State<_StaffReports> {
                 for (final category in _StaffReportCategory.values)
                   FilterChip(
                     selected: _category == category,
-                    label: Text(_categoryLabel(category)),
+                    label: Text(tr(context, _categoryLabel(category))),
                     onSelected: (_) => setState(() => _category = category),
                   ),
                 const SizedBox(width: 12),
@@ -175,7 +175,7 @@ class _StaffReportsState extends State<_StaffReports> {
                       .map(
                         (order) => DropdownMenuItem(
                           value: order,
-                          child: Text(_orderLabel(order)),
+                          child: Text(tr(context, _orderLabel(order))),
                         ),
                       )
                       .toList(),
@@ -191,15 +191,17 @@ class _StaffReportsState extends State<_StaffReports> {
             actions: [
               TextButton(
                 onPressed: () => setState(() => _error = null),
-                child: const Text('Skrýt'),
+                child: Text(tr(context, 'Skrýt')),
               ),
             ],
           ),
         Expanded(
           child: loading && groups.isEmpty
-              ? const Center(child: Text('Načítám moderátorskou frontu…'))
+              ? Center(
+                  child: Text(tr(context, 'Načítám moderátorskou frontu…')),
+                )
               : groups.isEmpty
-              ? const Center(child: Text('Žádná otevřená hlášení.'))
+              ? Center(child: Text(tr(context, 'Žádná otevřená hlášení.')))
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: groups.length,
@@ -485,6 +487,7 @@ List<DropdownMenuItem<String>> staffReportDecisionItems({
   required bool isEscalated,
   required AccountRole role,
   String? pendingDecision,
+  BuildContext? context,
 }) {
   final options = [
     if (serverDecisions || pendingDecision == 'resolve')
@@ -510,8 +513,12 @@ List<DropdownMenuItem<String>> staffReportDecisionItems({
   ];
   return options
       .map(
-        (option) =>
-            DropdownMenuItem(value: option.value, child: Text(option.label)),
+        (option) => DropdownMenuItem(
+          value: option.value,
+          child: context == null
+              ? Text(option.label)
+              : Text(tr(context, option.label)),
+        ),
       )
       .toList();
 }
@@ -608,8 +615,9 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
     children: [
       DropdownButtonFormField<String>(
         initialValue: _decision,
-        decoration: const InputDecoration(labelText: 'Rozhodnutí'),
+        decoration: InputDecoration(labelText: tr(context, 'Rozhodnutí')),
         items: staffReportDecisionItems(
+          context: context,
           serverDecisions: _useServerContentReportDecisions,
           isEscalated: widget.group.isEscalated,
           role: widget.role,
@@ -635,8 +643,8 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
             _pendingSanction == null,
         maxLength: 500,
         maxLines: 2,
-        decoration: const InputDecoration(
-          labelText: 'Interní poznámka nebo důvod předání',
+        decoration: InputDecoration(
+          labelText: tr(context, 'Interní poznámka nebo důvod předání'),
         ),
       ),
       if (_error != null)
@@ -656,8 +664,8 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
               : const Icon(Icons.check),
           label: Text(
             _pendingDecision == null && _pendingSanction == null
-                ? 'Uložit rozhodnutí'
-                : 'Zopakovat původní rozhodnutí',
+                ? tr(context, 'Uložit rozhodnutí')
+                : tr(context, 'Zopakovat původní rozhodnutí'),
           ),
         ),
       ),

@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
@@ -30,7 +31,7 @@ void main() {
         MaterialApp(
           locale: Locale(expectation.$1),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: Builder(
             builder: (context) {
               localizedContext = context;
@@ -39,6 +40,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
       expect(businessTr(localizedContext, 'Pobočky'), expectation.$2);
       expect(businessTr(localizedContext, 'Na více než 24 hodin'), isNotEmpty);
       expect(businessTr(localizedContext, 'Propagační okénko'), isNotEmpty);
@@ -90,7 +94,7 @@ void main() {
         MaterialApp(
           locale: Locale(expectation.$1),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: Builder(
             builder: (context) {
               localizedContext = context;
@@ -99,6 +103,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
       expect(
         businessTr(localizedContext, 'Upravit business logo'),
         expectation.$2,
@@ -134,7 +141,7 @@ void main() {
         MaterialApp(
           locale: Locale(language),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: Builder(
             builder: (context) {
               localizedContext = context;
@@ -143,6 +150,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
 
       final topics = helpTopics(localizedContext);
       expect(topics, hasLength(8));
@@ -160,7 +170,7 @@ void main() {
         MaterialApp(
           locale: Locale(language),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: Builder(
             builder: (context) {
               localizedContext = context;
@@ -169,6 +179,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
 
       for (final key in bugReportTextKeys) {
         expect(bugReportTr(localizedContext, key), isNot(key));
@@ -189,7 +202,7 @@ void main() {
         MaterialApp(
           locale: Locale(expectation.$1),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: Builder(
             builder: (context) {
               localizedContext = context;
@@ -198,6 +211,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
 
       expect(tr(localizedContext, 'Oznámení'), expectation.$2);
     });
@@ -220,7 +236,7 @@ void main() {
         MaterialApp(
           locale: Locale(expectation.$1),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: Builder(
             builder: (context) {
               localizedContext = context;
@@ -229,6 +245,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
 
       expect((
         tr(localizedContext, 'Nejblíž'),
@@ -244,9 +263,9 @@ void main() {
     late BuildContext localizedContext;
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('fr'),
+        locale: const Locale('zz'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationDelegates,
         home: Builder(
           builder: (context) {
             localizedContext = context;
@@ -255,6 +274,9 @@ void main() {
         ),
       ),
     );
+    // Complete asynchronous localization delegates without advancing clocks.
+    await tester.pump();
+    await tester.pump();
 
     expect(tr(localizedContext, 'Oznámení'), 'Oznámení');
   });

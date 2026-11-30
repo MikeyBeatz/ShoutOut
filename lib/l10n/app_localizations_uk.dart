@@ -50,4 +50,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Видалити обліковий запис';
+
+  @override
+  String get italian => 'Італійська';
+
+  @override
+  String get french => 'Французька';
+
+  @override
+  String get esperanto => 'Есперанто';
 }

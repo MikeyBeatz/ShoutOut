@@ -89,6 +89,8 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 
 ## Provoz, testování a vydávání
 
+- [Jazyky a volba před přihlášením – it/fr/eo, testy a DEV postup](operations/LANGUAGE_EXPANSION_2026-11-30.md)
+
 [Provozní rozcestník](operations/README.md).
 
 - [Nákladové pojistky Firebase a Google Cloud](operations/COST_SAFETY.md)

@@ -66,11 +66,11 @@ class _StaffUserSearchState extends State<_StaffUserSearch> {
     padding: const EdgeInsets.all(24),
     children: [
       Text(
-        'Vyhledat uživatele',
+        tr(context, 'Vyhledat uživatele'),
         style: Theme.of(context).textTheme.headlineMedium,
       ),
       const SizedBox(height: 8),
-      const Text('Zadejte přesné UID nebo přesnou přezdívku.'),
+      Text(tr(context, 'Zadejte přesné UID nebo přesnou přezdívku.')),
       const SizedBox(height: 20),
       ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
@@ -80,8 +80,8 @@ class _StaffUserSearchState extends State<_StaffUserSearch> {
               child: TextField(
                 controller: _controller,
                 onSubmitted: (_) => _search(),
-                decoration: const InputDecoration(
-                  labelText: 'UID nebo přezdívka',
+                decoration: InputDecoration(
+                  labelText: tr(context, 'UID nebo přezdívka'),
                   prefixIcon: Icon(Icons.search),
                 ),
               ),
@@ -95,7 +95,7 @@ class _StaffUserSearchState extends State<_StaffUserSearch> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.search),
-              label: const Text('Vyhledat'),
+              label: Text(tr(context, 'Vyhledat')),
             ),
           ],
         ),
@@ -234,12 +234,14 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Detail uživatele')),
+    appBar: AppBar(title: Text(tr(context, 'Detail uživatele'))),
     body: FutureBuilder<_StaffUserData>(
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(child: Text('Detail se nepodařilo načíst.'));
+          return Center(
+            child: Text(tr(context, 'Detail se nepodařilo načíst.')),
+          );
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -271,13 +273,19 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
                   data.profile?['nickname'] as String? ?? widget.userId,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                Text('UID: ${widget.userId}'),
-                Text('Role: ${_staffRoleLabel(data.role)}'),
+                Text(
+                  trArgs(context, 'UID: {value0}', {'value0': widget.userId}),
+                ),
+                Text(
+                  trArgs(context, 'Role: {value0}', {
+                    'value0': _staffRoleLabel(data.role),
+                  }),
+                ),
                 const SizedBox(height: 20),
                 StaffEnforcementSummary(state: enforcement),
                 const SizedBox(height: 20),
                 Text(
-                  'Historie postihů',
+                  tr(context, 'Historie postihů'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ],
@@ -291,18 +299,24 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
               data.profile?['nickname'] as String? ?? widget.userId,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            Text('UID: ${widget.userId}'),
-            Text('Role: ${_staffRoleLabel(data.role)}'),
+            Text(trArgs(context, 'UID: {value0}', {'value0': widget.userId})),
+            Text(
+              trArgs(context, 'Role: {value0}', {
+                'value0': _staffRoleLabel(data.role),
+              }),
+            ),
             const SizedBox(height: 20),
             StaffEnforcementSummary(state: enforcement),
             const SizedBox(height: 20),
             Text(
-              'Historie postihů (${data.sanctions.length})',
+              trArgs(context, 'Historie postihů ({value0})', {
+                'value0': data.sanctions.length,
+              }),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             if (data.sanctions.isEmpty)
-              const Text('Uživatel nemá zaznamenané postihy.'),
+              Text(tr(context, 'Uživatel nemá zaznamenané postihy.')),
             for (final sanction in data.sanctions)
               _UserSanctionCard(
                 sanction: sanction,
@@ -356,7 +370,7 @@ class _UserSanctionCard extends StatelessWidget {
           ? OutlinedButton.icon(
               onPressed: () => _revoke(context),
               icon: const Icon(Icons.undo),
-              label: const Text('Zrušit postih'),
+              label: Text(tr(context, 'Zrušit postih')),
             )
           : null,
     );
@@ -376,17 +390,17 @@ class _UserSanctionCard extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Zrušit postih'),
+        title: Text(tr(context, 'Zrušit postih')),
         content: TextField(
           controller: reasonController,
           maxLength: 500,
           maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Důvod zrušení'),
+          decoration: InputDecoration(labelText: tr(context, 'Důvod zrušení')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Zpět'),
+            child: Text(tr(context, 'Zpět')),
           ),
           FilledButton(
             onPressed: () {
@@ -394,7 +408,7 @@ class _UserSanctionCard extends StatelessWidget {
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('Potvrdit zrušení'),
+            child: Text(tr(context, 'Potvrdit zrušení')),
           ),
         ],
       ),
@@ -424,7 +438,7 @@ class _UserSanctionCard extends StatelessWidget {
     } on FirebaseException {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Postih se nepodařilo zrušit.')),
+          SnackBar(content: Text(tr(context, 'Postih se nepodařilo zrušit.'))),
         );
       }
     }

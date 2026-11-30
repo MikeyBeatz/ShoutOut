@@ -212,6 +212,9 @@ class Shout {
     final difference = expiresAt.difference(DateTime.now());
     if (!difference.isNegative) {
       return switch (Localizations.localeOf(context).languageCode) {
+        'it' => 'scade tra ${localizedDurationLabel(context, difference)}',
+        'fr' => 'expire dans ${localizedDurationLabel(context, difference)}',
+        'eo' => 'finiĝos post ${localizedDurationLabel(context, difference)}',
         'en' => 'ending in ${localizedDurationLabel(context, difference)}',
         'de' => 'endet in ${localizedDurationLabel(context, difference)}',
         'pl' => 'wygasa za ${localizedDurationLabel(context, difference)}',
@@ -224,6 +227,9 @@ class Shout {
     }
     final past = localizedDurationLabel(context, difference.abs());
     return switch (Localizations.localeOf(context).languageCode) {
+      'it' => 'scaduto da $past',
+      'fr' => 'expiré depuis $past',
+      'eo' => 'eksvalidiĝis antaŭ $past',
       'en' => 'expired $past ago',
       'de' => 'vor $past abgelaufen',
       'pl' => 'wygasł $past temu',
@@ -248,6 +254,9 @@ String titleWithInitialCapital(String value) {
 String localizedDurationLabel(BuildContext context, Duration duration) {
   final language = Localizations.localeOf(context).languageCode;
   final (days, hours, minutes) = switch (language) {
+    'it' => (duration.inDays == 1 ? 'giorno' : 'giorni', 'h', 'min'),
+    'fr' => (duration.inDays == 1 ? 'jour' : 'jours', 'h', 'min'),
+    'eo' => (duration.inDays == 1 ? 'tago' : 'tagoj', 'h', 'min'),
     'en' => ('days', 'h', 'min'),
     'de' => ('Tagen', 'Std.', 'Min.'),
     'pl' => ('dni', 'godz.', 'min'),

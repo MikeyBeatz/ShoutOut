@@ -13,5 +13,8 @@
   "changeNickname": "Đổi biệt danh",
   "nicknameChangeHint": "Có thể đổi lại biệt danh sau 30 ngày.",
   "logout": "Đăng xuất",
-  "deleteAccount": "Xóa tài khoản"
+  "deleteAccount": "Xóa tài khoản",
+  "italian": "Tiếng Ý",
+  "french": "Tiếng Pháp",
+  "esperanto": "Esperanto"
 }

@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -47,7 +48,7 @@ Widget view(
   Map<String, VoidCallback>? unavailable,
 }) => MaterialApp(
   locale: const Locale('cs'),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
     body: OwnShoutsLibrary(

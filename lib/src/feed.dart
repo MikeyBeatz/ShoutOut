@@ -439,7 +439,9 @@ class _FeedPageState extends State<FeedPage> {
                                           value: value.toDouble(),
                                           child: Center(
                                             child: Text(
-                                              '$value km',
+                                              trArgs(context, '{value0} km', {
+                                                'value0': value,
+                                              }),
                                               style: filterValueStyle,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -452,7 +454,9 @@ class _FeedPageState extends State<FeedPage> {
                                       for (final radius in feedRadiusOptions)
                                         Center(
                                           child: Text(
-                                            '$radius km',
+                                            trArgs(context, '{value0} km', {
+                                              'value0': radius,
+                                            }),
                                             style: filterValueStyle,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,

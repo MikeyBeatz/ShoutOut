@@ -6,6 +6,16 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
+**Rozšíření jazyků a volba před přihlášením je připravené místně.**
+[Kontrakt, testy a přesný DEV postup](operations/LANGUAGE_EXPANSION_2026-11-30.md).
+Deset jazyků včetně it/fr/eo, společný výběr na přihlášení a v Profilu,
+uchování volby zařízení. Právní verze a pravidla používání se nemění.
+702 klientských,21 emulátorových Rules a200 nástrojových testů prošlo;
+analyzátor bez chyb. Úplné CI se připravuje. Nasazení tohoto úseku zatím neproběhlo.
+Následovat smí jen DEV web a tři jazykové seznamy v současných aktivních Rules;
+bez nových Auth/fixture, Functions, indexů, prostředků nebo produkce.
+Celkový jazykový/právní audit a odložené ruční průchody zůstávají otevřené.
+
 **Oprava soukromých odpovědí je nasazená a automaticky ověřená v DEV.**
 [Rozsah, příčina, zachované podmínky a důkazy](operations/PRIVATE_REPLY_UI_2026-11-30.md).
 Pevné světlé barvy nahrazené aktivním motivem, akce sjednocené s veřejnými

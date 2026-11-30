@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 
 /// Account-bound busy/error handling for the legacy public report menus.
@@ -58,13 +59,15 @@ class _ReportDecisionActionMenuState extends State<ReportDecisionActionMenu> {
                     PopupMenuItem<String>(
                       value: pending,
                       enabled: filtered.first.enabled,
-                      child: const Text('Zopakovat původní rozhodnutí'),
+                      child: Text(tr(context, 'Zopakovat původní rozhodnutí')),
                     ),
                   ]
                 : [
-                    const PopupMenuItem<String>(
+                    PopupMenuItem<String>(
                       enabled: false,
-                      child: Text('Dokonči původní rozhodnutí v Hlášení.'),
+                      child: Text(
+                        tr(context, 'Dokonči původní rozhodnutí v Hlášení.'),
+                      ),
                     ),
                   ];
           },

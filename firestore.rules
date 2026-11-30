@@ -448,7 +448,7 @@ service cloud.firestore {
         request.resource.data.nicknameChangeCount == 0 &&
         request.resource.data.emailVerified ==
           request.auth.token.email_verified &&
-        request.resource.data.language in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi'] &&
+        request.resource.data.language in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi', 'it', 'fr', 'eo'] &&
         request.resource.data.themeMode in ['system', 'light', 'dark'] &&
         request.resource.data.showOnboardingHelp == true &&
         request.resource.data.onboardingStep == 0 &&
@@ -1253,7 +1253,7 @@ service cloud.firestore {
           (
             request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['language']) &&
-            request.resource.data.language in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi']
+            request.resource.data.language in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi', 'it', 'fr', 'eo']
           ) ||
           (
             request.resource.data.diff(resource.data).affectedKeys()
@@ -1633,7 +1633,7 @@ service cloud.firestore {
           request.resource.data.communityRulesVersion == '2026-07-25' &&
           request.resource.data.ageConfirmed == true &&
           request.resource.data.acceptedAt == request.time &&
-          request.resource.data.acceptedLanguage in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi'];
+          request.resource.data.acceptedLanguage in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi', 'it', 'fr', 'eo'];
         allow update, delete: if false;
       }
     }

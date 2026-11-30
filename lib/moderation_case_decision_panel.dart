@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 import 'moderation_queue_client.dart';
 import 'moderation_sanction_gateway.dart';
@@ -87,18 +88,21 @@ class _ModerationCaseDecisionPanelState
       final confirmation = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Potvrdit postih'),
-          content: const Text(
-            'Potvrdit zvolený postih autora tohoto nahlášeného obsahu?',
+          title: Text(tr(context, 'Potvrdit postih')),
+          content: Text(
+            tr(
+              context,
+              'Potvrdit zvolený postih autora tohoto nahlášeného obsahu?',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Zrušit'),
+              child: Text(tr(context, 'Zrušit')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Potvrdit rozhodnutí'),
+              child: Text(tr(context, 'Potvrdit rozhodnutí')),
             ),
           ],
         ),
@@ -172,7 +176,7 @@ class _ModerationCaseDecisionPanelState
         !continuing &&
         !recovery &&
         pending == null) {
-      return const Text('Tento případ vyžaduje senior moderátora.');
+      return Text(tr(context, 'Tento případ vyžaduje senior moderátora.'));
     }
     final selected = widget
         .decisionItems(_decision)
@@ -182,22 +186,29 @@ class _ModerationCaseDecisionPanelState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Celkem ${record.pendingCount} hlášení'),
+        Text(
+          trArgs(context, 'Celkem {value0} hlášení', {
+            'value0': record.pendingCount,
+          }),
+        ),
         if (continuing || recovery)
-          const Text(
-            'Pokračuje se pouze v původním rozhodnutí; postih se neopakuje.',
+          Text(
+            tr(
+              context,
+              'Pokračuje se pouze v původním rozhodnutí; postih se neopakuje.',
+            ),
           ),
         if (!continuing && (recovery || pending != null))
           InputDecorator(
-            decoration: const InputDecoration(labelText: 'Rozhodnutí'),
+            decoration: InputDecoration(labelText: tr(context, 'Rozhodnutí')),
             child: selected.isEmpty
-                ? const Text('Původní rozhodnutí')
+                ? Text(tr(context, 'Původní rozhodnutí'))
                 : selected.first.child,
           ),
         if (!continuing && !recovery && pending == null)
           DropdownButtonFormField<String>(
             initialValue: _decision,
-            decoration: const InputDecoration(labelText: 'Rozhodnutí'),
+            decoration: InputDecoration(labelText: tr(context, 'Rozhodnutí')),
             items: widget.decisionItems(_decision),
             onChanged: _saving || recovery || pending != null
                 ? null
@@ -209,21 +220,24 @@ class _ModerationCaseDecisionPanelState
             enabled: !_saving && pending == null,
             maxLength: 500,
             maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'Interní poznámka nebo důvod',
+            decoration: InputDecoration(
+              labelText: tr(context, 'Interní poznámka nebo důvod'),
             ),
           ),
         if (_saving) ...[
           const LinearProgressIndicator(),
           Text(
             _total > 0
-                ? 'Vyřizuji $_processed z $_total hlášení…'
-                : 'Připravuji rozhodnutí…',
+                ? trArgs(context, 'Vyřizuji {value0} z {value1} hlášení…', {
+                    'value0': _processed,
+                    'value1': _total,
+                  })
+                : tr(context, 'Připravuji rozhodnutí…'),
           ),
         ],
         if (_error != null)
           Text(
-            _error!,
+            tr(context, _error!),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         Align(
@@ -235,8 +249,8 @@ class _ModerationCaseDecisionPanelState
             icon: const Icon(Icons.check),
             label: Text(
               continuing || recovery || pending != null
-                  ? 'Pokračovat v rozhodnutí'
-                  : 'Uložit rozhodnutí',
+                  ? tr(context, 'Pokračovat v rozhodnutí')
+                  : tr(context, 'Uložit rozhodnutí'),
             ),
           ),
         ),

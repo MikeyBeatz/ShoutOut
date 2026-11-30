@@ -37,8 +37,10 @@ class _StaffShoutsState extends State<_StaffShouts> {
           .liveSnapshots(),
       builder: (context, roleSnapshot) {
         if (roleSnapshot.hasError) {
-          return const Center(
-            child: Text('Regionální oprávnění se nepodařilo načíst.'),
+          return Center(
+            child: Text(
+              tr(context, 'Regionální oprávnění se nepodařilo načíst.'),
+            ),
           );
         }
         if (!roleSnapshot.hasData) {
@@ -153,8 +155,8 @@ class _RegionFilter extends StatelessWidget {
                 controller: countryController,
                 textCapitalization: TextCapitalization.characters,
                 maxLength: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Země (ISO)',
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Země (ISO)'),
                   counterText: '',
                 ),
               ),
@@ -164,8 +166,8 @@ class _RegionFilter extends StatelessWidget {
               child: TextField(
                 controller: subdivisionController,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Oblast (ISO 3166-2)',
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Oblast (ISO 3166-2)'),
                 ),
               ),
             ),
@@ -175,7 +177,7 @@ class _RegionFilter extends StatelessWidget {
                 _normalizedCode(subdivisionController.text),
               ),
               icon: const Icon(Icons.filter_alt_outlined),
-              label: const Text('Použít'),
+              label: Text(tr(context, 'Použít')),
             ),
             TextButton(
               onPressed: () {
@@ -183,10 +185,10 @@ class _RegionFilter extends StatelessWidget {
                 subdivisionController.clear();
                 onApply(null, null);
               },
-              child: const Text('Celý svět'),
+              child: Text(tr(context, 'Celý svět')),
             ),
           ] else ...[
-            const Text('Přidělené regiony:'),
+            Text(tr(context, 'Přidělené regiony:')),
             for (final code in countries)
               FilterChip(
                 label: Text(code),
@@ -218,7 +220,11 @@ class _RegionFilter extends StatelessWidget {
                 .map(
                   (radius) => DropdownMenuItem(
                     value: radius,
-                    child: Text('${radius.toInt()} km'),
+                    child: Text(
+                      trArgs(context, '{value0} km', {
+                        'value0': radius.toInt(),
+                      }),
+                    ),
                   ),
                 )
                 .toList(),
@@ -230,7 +236,7 @@ class _RegionFilter extends StatelessWidget {
             TextButton.icon(
               onPressed: onPreviewCleared,
               icon: const Icon(Icons.my_location_outlined),
-              label: const Text('Zrušit ruční polohu'),
+              label: Text(tr(context, 'Zrušit ruční polohu')),
             ),
         ],
       ),
@@ -246,11 +252,14 @@ String? _normalizedCode(String value) {
 class _MissingRegionAssignment extends StatelessWidget {
   const _MissingRegionAssignment();
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
       padding: EdgeInsets.all(24),
       child: Text(
-        'Nemáte přidělený žádný moderátorský region. Obraťte se na administrátora.',
+        tr(
+          context,
+          'Nemáte přidělený žádný moderátorský region. Obraťte se na administrátora.',
+        ),
         textAlign: TextAlign.center,
       ),
     ),
@@ -373,8 +382,10 @@ class _RegionalShoutList extends StatelessWidget {
       stream: query.liveSnapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(
-            child: Text('Shouty se nepodařilo načíst. Zkontrolujte indexy.'),
+          return Center(
+            child: Text(
+              tr(context, 'Shouty se nepodařilo načíst. Zkontrolujte indexy.'),
+            ),
           );
         }
         if (!snapshot.hasData) {
@@ -394,8 +405,8 @@ class _RegionalShoutList extends StatelessWidget {
           return distanceMeters <= previewRadiusKm * 1000;
         }).toList();
         if (documents.isEmpty) {
-          return const Center(
-            child: Text('V tomto regionu nejsou aktivní shouty.'),
+          return Center(
+            child: Text(tr(context, 'V tomto regionu nejsou aktivní shouty.')),
           );
         }
         return ListView.builder(

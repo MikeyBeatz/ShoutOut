@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -392,7 +393,7 @@ class _ShoutFlightPageState extends State<ShoutFlightPage>
             _fps.value = null;
           }),
           child: Text(
-            'FPS',
+            tr(context, 'FPS'),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               decoration: _showFps ? TextDecoration.underline : null,
@@ -451,8 +452,11 @@ class _ShoutFlightPageState extends State<ShoutFlightPage>
                 valueListenable: _fps,
                 builder: (context, sample, _) => Text(
                   sample == null
-                      ? 'FPS: \u2014'
-                      : '${sample.fps.toStringAsFixed(0)} FPS \u00b7 p95 ${sample.p95Milliseconds.toStringAsFixed(1)} ms',
+                      ? tr(context, 'FPS: \u2014')
+                      : trArgs(context, '{value0} FPS · p95 {value1} ms', {
+                          'value0': sample.fps.toStringAsFixed(0),
+                          'value1': sample.p95Milliseconds.toStringAsFixed(1),
+                        }),
                   key: const Key('flight-fps-reading'),
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
@@ -656,7 +660,11 @@ String _flightText(BuildContext context, _FlightText key) {
       _FlightText.musicOff: 'Tắt nhạc',
     },
   };
-  return (values[language] ?? values['en']!)[key]!;
+  return translatedOr(
+    context,
+    values['cs']![key]!,
+    (values[language] ?? values['en']!)[key]!,
+  );
 }
 
 class _FlightPainter extends CustomPainter {

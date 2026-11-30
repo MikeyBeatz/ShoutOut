@@ -254,7 +254,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
                     },
                   },
                 ),
-                tooltip: 'Moderovat',
+                tooltip: tr(context, 'Moderovat'),
                 icon: const Icon(Icons.security_outlined),
               );
             },

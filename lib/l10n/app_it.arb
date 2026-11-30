@@ -1,0 +1,20 @@
+{
+  "@@locale": "it",
+  "appTitle": "ShoutOut",
+  "profile": "Profilo",
+  "language": "Lingua",
+  "czech": "Ceco",
+  "english": "Inglese",
+  "german": "Tedesco",
+  "polish": "Polacco",
+  "slovak": "Slovacco",
+  "ukrainian": "Ucraino",
+  "vietnamese": "Vietnamita",
+  "changeNickname": "Cambia nickname",
+  "nicknameChangeHint": "Puoi cambiare di nuovo nickname dopo 30 giorni.",
+  "logout": "Esci",
+  "deleteAccount": "Elimina account",
+  "italian": "Italiano",
+  "french": "Francese",
+  "esperanto": "Esperanto"
+}

@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -19,7 +20,7 @@ void main() {
         MaterialApp(
           locale: const Locale('cs'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationDelegates,
           home: Builder(
             builder: (value) {
               context = value;
@@ -28,6 +29,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
       final result = confirmAccountDeletionPassword(context);
       await tester.pumpAndSettle();
       expect(
@@ -89,6 +93,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
       await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
       expect(
@@ -149,6 +156,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
       final flow = runAccountDeletionWithProgress(
         context,
         userId: 'fixture',
@@ -184,6 +194,9 @@ void main() {
           ),
         ),
       );
+      // Complete asynchronous localization delegates without advancing clocks.
+      await tester.pump();
+      await tester.pump();
       final flow = runAccountDeletionWithProgress(
         context,
         userId: 'old',
@@ -228,6 +241,9 @@ void main() {
         ),
       ),
     );
+    // Complete asynchronous localization delegates without advancing clocks.
+    await tester.pump();
+    await tester.pump();
     final flow = runAccountDeletionWithProgress(
       context,
       userId: 'old',
@@ -236,6 +252,9 @@ void main() {
     );
     await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
+    // Complete asynchronous localization delegates without advancing clocks.
+    await tester.pump();
+    await tester.pump();
     operation.complete();
     await tester.pump();
     await flow;

@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +59,7 @@ Map<String, dynamic> packet(
 Widget library(LifecycleSourceGateway g, {int Function()? nowMillis}) =>
     MaterialApp(
       locale: const Locale('cs'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: LifecycleSourceLibrary(

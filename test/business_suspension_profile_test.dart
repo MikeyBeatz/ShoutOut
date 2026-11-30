@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -50,7 +51,7 @@ void main() {
             theme: theme,
             locale: const Locale('cs'),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationDelegates,
             home: BusinessAccessBoundary(
               publishingAllowed: false,
               reason: 'Private moderation reason',

@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'additional_translations.dart';
 
 /// Recovery instruction for an expired immutable request; never suggest an
 /// automatic replacement operation when the original outcome is uncertain.
@@ -11,7 +12,9 @@ String? expiredOperationText(Object? error, String languageCode) {
       }.contains(error.message)) {
     return null;
   }
-  return _expired[languageCode] ?? _expired['cs']!;
+  return additionalTranslation(languageCode, _expired['cs']!) ??
+      _expired[languageCode] ??
+      _expired['cs']!;
 }
 
 const _expired = {

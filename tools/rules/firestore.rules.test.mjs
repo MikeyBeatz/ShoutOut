@@ -1008,10 +1008,10 @@ describe('identity and account gates', () => {
   test('profile accepts the new languages and rejects unknown language codes', async () => {
     await seedEligibleUser('reader', 'SafeReader');
     const profile = doc(authenticatedDb('reader'), 'users', 'reader');
-    for (const language of ['sk', 'uk', 'vi']) {
+    for (const language of ['sk', 'uk', 'vi', 'it', 'fr', 'eo']) {
       await assertSucceeds(updateDoc(profile, { language }));
     }
-    await assertFails(updateDoc(profile, { language: 'fr' }));
+    await assertFails(updateDoc(profile, { language: 'zz' }));
   });
 
   test('user can permanently dismiss onboarding but cannot enable it again', async () => {

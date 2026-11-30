@@ -1,10 +1,13 @@
+import 'additional_translations.dart';
 import 'package:flutter/widgets.dart';
 
 import 'text.dart';
 
 String businessTr(BuildContext context, String cs) {
   final language = Localizations.localeOf(context).languageCode;
-  return _translations[cs]?[language] ?? tr(context, cs);
+  return additionalTranslation(language, cs) ??
+      _translations[cs]?[language] ??
+      tr(context, cs);
 }
 
 const _translations = <String, Map<String, String>>{

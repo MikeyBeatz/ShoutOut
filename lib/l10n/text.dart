@@ -1,3 +1,4 @@
+import 'additional_translations.dart';
 import 'package:flutter/widgets.dart';
 
 import 'text_sk.dart';
@@ -18,8 +19,27 @@ String tr(BuildContext context, String czech) {
     'vi' => vietnameseTranslations,
     _ => null,
   };
-  return translations?[czech] ?? czech;
+  return additionalTranslation(languageCode, czech) ??
+      translations?[czech] ??
+      czech;
 }
+
+/// Translate a UI template without interpreting any substituted user content.
+String trArgs(BuildContext context, String czech, Map<String, Object?> values) {
+  final pattern = tr(context, czech);
+  return pattern.replaceAllMapped(
+    RegExp(r'\{([a-zA-Z0-9_]+)\}'),
+    (m) => values.containsKey(m[1]) ? '${values[m[1]] ?? ''}' : m[0]!,
+  );
+}
+
+/// Keep existing translations of older locales while extending a legacy helper.
+String translatedOr(BuildContext context, String czech, String fallback) =>
+    additionalTranslation(
+      Localizations.localeOf(context).languageCode,
+      czech,
+    ) ??
+    fallback;
 
 const _english = <String, String>{
   'Přečtené': 'Read',

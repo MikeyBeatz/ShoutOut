@@ -1,3 +1,4 @@
+import 'package:shoutout/l10n/delegates.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/main.dart';
@@ -17,7 +18,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             locale: const Locale('cs'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: ThemeData(brightness: brightness),
             home: Scaffold(

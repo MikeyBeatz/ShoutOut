@@ -49,4 +49,13 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Smazat účet';
+
+  @override
+  String get italian => 'Italština';
+
+  @override
+  String get french => 'Francouzština';
+
+  @override
+  String get esperanto => 'Esperanto';
 }

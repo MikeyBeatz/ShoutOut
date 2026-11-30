@@ -95,13 +95,13 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Načíst další'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Načíst další'), 500);
+      expect(find.text('Load more'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Load more'), 500);
       final before = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position
           .pixels;
-      await tester.tap(find.text('Načíst další'));
+      await tester.tap(find.text('Load more'));
       await tester.pumpAndSettle();
       final after = tester
           .state<ScrollableState>(find.byType(Scrollable).first)

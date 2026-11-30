@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_locale.dart';
+import 'language_picker.dart';
 import 'app_theme.dart';
 import 'avatar_style.dart';
 import 'business_application_state.dart';
@@ -61,10 +62,10 @@ class AuthGate extends StatelessWidget {
       }
       final user = snapshot.data;
       if (user == null) {
-        if (appLocale.value != null) {
+        if (appLocale.value != null && !appLocale.hasDeviceChoice) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (FirebaseAuth.instance.currentUser == null) {
-              appLocale.value = null;
+              appLocale.signedOut();
             }
           });
         }
@@ -160,7 +161,7 @@ class _BannedAccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Účet je zablokován',
+                        tr(context, 'Účet je zablokován'),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
@@ -172,16 +173,18 @@ class _BannedAccountPage extends StatelessWidget {
                         leading: const Icon(Icons.schedule_outlined),
                         title: Text(
                           permanent
-                              ? 'Trvalý ban'
+                              ? tr(context, 'Trvalý ban')
                               : endLabel == null
-                              ? 'Dočasný ban'
-                              : 'Ban platí do $endLabel',
+                              ? tr(context, 'Dočasný ban')
+                              : trArgs(context, 'Ban platí do {value0}', {
+                                  'value0': endLabel,
+                                }),
                         ),
                       ),
                       if (decisionId.isNotEmpty)
                         ListTile(
                           leading: const Icon(Icons.gavel_outlined),
-                          title: const Text('Číslo rozhodnutí'),
+                          title: Text(tr(context, 'Číslo rozhodnutí')),
                           subtitle: SelectableText(decisionId),
                         ),
                       const SizedBox(height: 16),
@@ -190,7 +193,7 @@ class _BannedAccountPage extends StatelessWidget {
                         child: OutlinedButton.icon(
                           onPressed: () => FirebaseAuth.instance.signOut(),
                           icon: const Icon(Icons.logout),
-                          label: const Text('Odhlásit se'),
+                          label: Text(tr(context, 'Odhlásit se')),
                         ),
                       ),
                     ],
@@ -226,15 +229,15 @@ class _BanStatusLoadFailedPage extends StatelessWidget {
                   children: [
                     const Icon(Icons.cloud_off_outlined, size: 56),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Stav účtu se nepodařilo ověřit.',
+                    Text(
+                      tr(context, 'Stav účtu se nepodařilo ověřit.'),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
                       onPressed: () => FirebaseAuth.instance.signOut(),
                       icon: const Icon(Icons.logout),
-                      label: const Text('Odhlásit se'),
+                      label: Text(tr(context, 'Odhlásit se')),
                     ),
                   ],
                 ),
@@ -486,7 +489,7 @@ class _BusinessApplicationStatusPageState
                           child: OutlinedButton.icon(
                             onPressed: _busy ? null : _editRejectedApplication,
                             icon: const Icon(Icons.edit_outlined),
-                            label: const Text('Opravit a znovu odeslat'),
+                            label: Text(tr(context, 'Opravit a znovu odeslat')),
                           ),
                         ),
                       if (companyName.isNotEmpty) ...[
@@ -694,10 +697,14 @@ class ProfileGate extends StatelessWidget {
               child: NicknamePage(user: user),
             );
           }
-          final language = snapshot.data!.data()?['language'] as String?;
-          if (language != null && appLocale.value?.languageCode != language) {
+          final language = snapshot.data!.data()?['language'];
+          if (!appLocale.hasDeviceChoice &&
+              languageNames.containsKey(language) &&
+              appLocale.value?.languageCode != language) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              appLocale.value = Locale(language);
+              if (FirebaseAuth.instance.currentUser?.uid == user.uid) {
+                appLocale.useProfile(language);
+              }
             });
           }
           final themeMode = themeModeFromProfile(
@@ -817,15 +824,30 @@ class _OnboardingHelpGateState extends State<OnboardingHelpGate> {
   }
 
   Future<void> _confirmSkip() async {
-    final cs = Localizations.localeOf(context).languageCode == 'cs';
+    final cs = {
+      'cs',
+      'it',
+      'fr',
+      'eo',
+    }.contains(Localizations.localeOf(context).languageCode);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(cs ? 'Přeskočit tutorial?' : 'Skip tutorial?'),
+        title: Text(
+          cs
+              ? tr(context, 'Přeskočit tutorial?')
+              : tr(context, 'Skip tutorial?'),
+        ),
         content: Text(
           cs
-              ? 'Tutorial se při dalším spuštění už automaticky nezobrazí.'
-              : 'The tutorial will not open automatically next time.',
+              ? tr(
+                  context,
+                  'Tutorial se při dalším spuštění už automaticky nezobrazí.',
+                )
+              : tr(
+                  context,
+                  'The tutorial will not open automatically next time.',
+                ),
         ),
         actions: [
           TextButton(
@@ -834,7 +856,7 @@ class _OnboardingHelpGateState extends State<OnboardingHelpGate> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(cs ? 'Přeskočit' : 'Skip'),
+            child: Text(cs ? tr(context, 'Přeskočit') : tr(context, 'Skip')),
           ),
         ],
       ),
@@ -851,7 +873,12 @@ class _InteractiveTutorialBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Localizations.localeOf(context).languageCode == 'cs';
+    final cs = {
+      'cs',
+      'it',
+      'fr',
+      'eo',
+    }.contains(Localizations.localeOf(context).languageCode);
     final instructions = cs
         ? const [
             'Vyber ve feedu jednu kategorii.',
@@ -879,7 +906,7 @@ class _InteractiveTutorialBanner extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                instructions[step],
+                tr(context, instructions[step]),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onInverseSurface,
                   fontWeight: FontWeight.w700,
@@ -892,7 +919,11 @@ class _InteractiveTutorialBanner extends StatelessWidget {
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'skip',
-                  child: Text(cs ? 'Přeskočit tutorial' : 'Skip tutorial'),
+                  child: Text(
+                    cs
+                        ? tr(context, 'Přeskočit tutorial')
+                        : tr(context, 'Skip tutorial'),
+                  ),
                 ),
               ],
             ),
@@ -953,13 +984,13 @@ class _OnboardingHelpPageState extends State<OnboardingHelpPage> {
                         Icon(page.$1, size: 72, color: const Color(0xFF0A6371)),
                         const SizedBox(height: 28),
                         Text(
-                          page.$2,
+                          tr(context, page.$2),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          page.$3,
+                          tr(context, page.$3),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),
@@ -1077,7 +1108,7 @@ List<(IconData, String, String)> _onboardingPages(String language) {
       'Report harmful content from its menu. Moderators review reports without revealing who submitted them.',
     ),
   ];
-  if (language != 'cs') return english;
+  if (!{'cs', 'it', 'fr', 'eo'}.contains(language)) return english;
   return [
     (
       Icons.location_on_outlined,
@@ -1107,21 +1138,31 @@ List<(IconData, String, String)> _onboardingPages(String language) {
   ];
 }
 
-String _onboardingNeverAgain(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'cs'
-    ? 'Znovu nezobrazovat'
-    : 'Do not show again';
+String _onboardingNeverAgain(BuildContext context) => translatedOr(
+  context,
+  'Znovu nezobrazovat',
+  Localizations.localeOf(context).languageCode == 'cs'
+      ? 'Znovu nezobrazovat'
+      : 'Do not show again',
+);
 
-String _onboardingBack(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'cs' ? 'Zpět' : 'Back';
+String _onboardingBack(BuildContext context) => translatedOr(
+  context,
+  'Zpět',
+  Localizations.localeOf(context).languageCode == 'cs' ? 'Zpět' : 'Back',
+);
 
-String _onboardingNext(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'cs' ? 'Další' : 'Next';
+String _onboardingNext(BuildContext context) => translatedOr(
+  context,
+  'Další',
+  Localizations.localeOf(context).languageCode == 'cs' ? 'Další' : 'Next',
+);
 
-String _onboardingFinish(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'cs'
-    ? 'Dokončit'
-    : 'Finish';
+String _onboardingFinish(BuildContext context) => translatedOr(
+  context,
+  'Dokončit',
+  Localizations.localeOf(context).languageCode == 'cs' ? 'Dokončit' : 'Finish',
+);
 
 class DeletionRequestGate extends StatefulWidget {
   const DeletionRequestGate({
@@ -1289,64 +1330,71 @@ class BanGate extends StatelessWidget {
   final User user;
   final Widget child;
   @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance
-        .collection('bans')
-        .doc(user.uid)
-        .liveSnapshots(),
-    builder: (context, snapshot) {
-      final ban = snapshot.data?.data();
-      final expiry = (ban?['expiresAt'] as Timestamp?)?.toDate();
-      final active =
-          ban != null && (expiry == null || expiry.isAfter(DateTime.now()));
-      if (!active) return child;
-      return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.block, size: 56),
-                const SizedBox(height: 12),
-                Text(
-                  'Účet byl zablokován',
-                  style: Theme.of(context).textTheme.headlineSmall,
+  Widget build(BuildContext context) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('bans')
+            .doc(user.uid)
+            .liveSnapshots(),
+        builder: (context, snapshot) {
+          final ban = snapshot.data?.data();
+          final expiry = (ban?['expiresAt'] as Timestamp?)?.toDate();
+          final active =
+              ban != null && (expiry == null || expiry.isAfter(DateTime.now()));
+          if (!active) return child;
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.block, size: 56),
+                    const SizedBox(height: 12),
+                    Text(
+                      tr(context, 'Účet byl zablokován'),
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      ban['reason'] as String? ?? '',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      expiry == null
+                          ? tr(context, 'Blokace je trvalá.')
+                          : trArgs(context, 'Blokace končí {date} v {time}.', {
+                              'date': MaterialLocalizations.of(
+                                context,
+                              ).formatMediumDate(expiry),
+                              'time': MaterialLocalizations.of(
+                                context,
+                              ).formatTimeOfDay(TimeOfDay.fromDateTime(expiry)),
+                            }),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (ban['sanctionId'] is String) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        trArgs(context, 'Číslo rozhodnutí: {value0}', {
+                          'value0': ban['sanctionId'],
+                        }),
+                        style: Theme.of(context).textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    TextButton(
+                      onPressed: FirebaseAuth.instance.signOut,
+                      child: Text(tr(context, 'Odhlásit se')),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  ban['reason'] as String? ?? '',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  expiry == null
-                      ? 'Blokace je trvalá.'
-                      : 'Blokace končí ${MaterialLocalizations.of(context).formatMediumDate(expiry)} '
-                            'v ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(expiry))}.',
-                  textAlign: TextAlign.center,
-                ),
-                if (ban['sanctionId'] is String) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Číslo rozhodnutí: ${ban['sanctionId']}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-                TextButton(
-                  onPressed: FirebaseAuth.instance.signOut,
-                  child: Text(tr(context, 'Odhlásit se')),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       );
-    },
-  );
 }
 
 class ContentRestrictionGate extends StatelessWidget {
@@ -1408,7 +1456,8 @@ class ContentRestrictionGate extends StatelessWidget {
 }
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key});
+  const SignInPage({super.key, this.localeController});
+  final AppLocaleController? localeController;
   @override
   State<SignInPage> createState() => _SignInPageState();
 }
@@ -1501,6 +1550,13 @@ class _SignInPageState extends State<SignInPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Align(
+                              alignment: Alignment.topRight,
+                              child: LanguageButton(
+                                foregroundColor: Colors.white,
+                                controller: widget.localeController,
+                              ),
+                            ),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [

@@ -1,3 +1,4 @@
+import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'staff_user_enforcement.dart';
@@ -173,17 +174,19 @@ class _PagedStaffHistoryState extends State<PagedStaffHistory> {
               children: [
                 if (p.loading) const CircularProgressIndicator(),
                 if (p.error != null)
-                  const Text('Historii se nepodařilo načíst.'),
+                  Text(tr(context, 'Historii se nepodařilo načíst.')),
                 if (!p.loading && p.hasMore)
                   FilledButton.tonalIcon(
                     onPressed: p.loadMore,
                     icon: const Icon(Icons.expand_more),
                     label: Text(
-                      p.error == null ? 'Načíst další' : 'Zkusit znovu',
+                      p.error == null
+                          ? tr(context, 'Načíst další')
+                          : tr(context, 'Zkusit znovu'),
                     ),
                   ),
                 if (!p.loading && !p.hasMore && p.records.isEmpty)
-                  const Text('Zatím nejsou zaznamenané postihy.'),
+                  Text(tr(context, 'Zatím nejsou zaznamenané postihy.')),
               ],
             ),
           ),
