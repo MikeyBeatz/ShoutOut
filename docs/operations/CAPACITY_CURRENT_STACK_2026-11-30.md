@@ -248,14 +248,13 @@ zátěži a indexech. [Transakční konflikty](https://firebase.google.com/docs/
 
 ## Podmínky dalšího kroku
 
-Nejbližší doporučená implementace má být jeden místní optimalizační balík:
-ověřit sloučení opakovaných čtecích kontrol ve stejné transakční hranici a
-zmenšení duplicitních směrovacích údajů/důkazů při zachování všech guardů.
-Výstupem mají být porovnatelné SDK/JSON i skutečné komprimované přenosy.
-Současně připravit audit kompatibility pro možné ukončení starých writerů;
-živá generace se automaticky neruší. Návrh nového trvalého schématu zápisů
-odvozovat až od dalších měření. Konkrétní kódový rozsah a datový přechod
-vyžadují další souhlas.
+Navazující místní optimalizační balík vlastník schválil a je připravený
+[s konkrétními výsledky a auditem](FEED_READ_OPTIMIZATION_2026-11-30.md):
+sloučené kontroly autorů, menší směrovací údaje/důkazy a skutečné komprimované
+HTTP přenosy při zachování guardů. Obsahuje také dříve vynechané navazující
+pohybové požadavky. Nové cesty jsou vypnuté. Živá generace se neruší a návrh
+trvalého zápisového schématu nevzniká bez dalšího měření/souhlasu. Následná
+DEV aktivace má vlastní konkrétní návrh a dosud není součástí povolených akcí.
 
 Potom připravit samostatný cloudový experiment: izolované prostředí/fixture,
 přesný commit a indexy, přírůstky 100/500/1 000/2 500/5 000 relací, rozložené

@@ -33,12 +33,13 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Dokončit schválený místní optimalizační balík čtení feedu.**
+**Místní optimalizační balík čtení je dokončený včetně úplného CI46363909690.**
 [Vypnutá implementace a audit](operations/FEED_READ_OPTIMIZATION_2026-11-30.md):
 závěrečná transakční kontrola autorů, menší kompatibilní přenos, skutečný
 loopback HTTP přenos s kompresí a celý navazující pohybový průchod.
-Zdrojové měření33bbd09 je hotové; zbývá společné úplné CI. Žádná generace se neruší;
-DEV aktivace ani cloudová kapacita tím nejsou schválené/doložené.
+Zdrojové měření33bbd09 a společný CI zdroje e0789ac jsou ověřené. Žádná generace se neruší.
+Další krok je konkrétní [DEV aktivace a pilot](operations/FEED_READ_OPTIMIZATION_2026-11-30.md#future-dev-proposal)
+ke schválení. Cloudová kapacita tím není doložená; váhy/stavy stupnic se nemění.
 
 **Současný místní kapacitní balík je dokončený včetně úplného CI46322518531.**
 [Měření B2–B4/archivu/údržby a návrh škálování](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).

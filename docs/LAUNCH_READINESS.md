@@ -161,6 +161,10 @@ novinky, B2 fronty1 000/10 000, reakce a pokračování úklidového dluhu.
 [Rozsah, výsledky a další podmínky](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).
 SDK operace a JSON přenosy nejsou cloudový load test ani účet.
 
+Navazující schválený [místní optimalizační balík](operations/FEED_READ_OPTIMIZATION_2026-11-30.md)
+má vypnutou implementaci a skutečné HTTP měření včetně navazujícího pohybu.
+Nerušit generace ani nezapočítat tento výsledek jako cloudovou kapacitu.
+
 Čtecí inventura po geografickém pilotu potvrdila dvě minutové úlohy,
 reader feed-v3 a tři udržované generace. Starý údaj500 receipt/den výše
 patří pouze listopadovému historickému checkpointu. Dnešní retenční fáze mají

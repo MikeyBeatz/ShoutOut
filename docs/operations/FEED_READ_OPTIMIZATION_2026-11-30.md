@@ -7,6 +7,14 @@ pohybový průchod a audit tří generací. Bez nasazení, živých dat, Auth ú
 Rules, retence či změny prostředků. Nové serverové i klientské volby jsou
 výchozí **false**. Tento dokument není souhlas s jejich aktivací.
 
+**Místní balík je dokončený.** Společný zdroj
+`e0789acc8e7dddeaa2dc25d0359871877909594a` má
+[úspěšné úplné CI46363909690](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46363909690).
+Ověřeny skutečně úspěšné plné kroky včetně nové měřicí sady, Chrome, Rules,
+archivu/B2/účtového úklidu, současné kapacitní matice a Build web.
+Žádné nasazení nebo živé datové operace neproběhly. Konkrétní navazující
+[DEV návrh](#future-dev-proposal) zůstává ke schválení.
+
 ## Kontrakt a bezpečnost
 
 - `consolidateAuthorChecks` přesune dostupnost autorů hotové karty do stejné
@@ -121,8 +129,14 @@ testy18/18, codec/wire/HTTP/projekce14/14 a tools195/195. Cílený Dart analyzá
 bez nálezů, lint prošel. Ověřeny aktér/autor/blokace/R5/generace měněné mezi
 výběrem a finální transakcí, buffered metadata přípravného kurzoru, pevný
 termín, f1/f2/pauza, chybný komprimovaný důkaz, neplatný wire a změna/smazání
-klientského účtu při opožděné odpovědi. Úplné CI tohoto společného balíku
-se teprve dokončuje; zatím se netvrdí nasazení ani jeho akceptace.
+klientského účtu při opožděné odpovědi. Místní unit běh Functions má263 pass
+a999 záměrně přeskočených emulátorových deklarací; ty nejsou vydávány za unit
+ověření. Úplné CI výše provedlo samostatné emulátorové sady.
+Stažený Linux CI artefakt má16 čtecích/24 HTTP/24 pohybových měření a potvrdil
+stejné100-read úspory ve všech8 párech. Celý pohyb713→613 reads,4 požadavky
+a0 zápisů; HTTP velikosti se mírně liší podle časů/podpisů. Runtime kód měření
+33bbd09 a CIe0789ac je shodný (mezi nimi pouze dokumentace/evidence).
+Nasazení ani živá akceptace nové cesty se tím nedokládají.
 
 ## Audit závislostí tří generací
 
@@ -149,9 +163,43 @@ návratovou verzi, účtové doklady, dokončení GC a teprve potom vymezený ú
 
 ## Další krok
 
-Dokončit společné úplné CI tohoto vypnutého balíku. Podle výsledků předložit
-konkrétní DEV aktivaci pouze getFeedPage/webu s kompatibilním návratem a pilotem;
+Úplné CI tohoto vypnutého balíku je dokončené. Další konkrétní návrh je
+DEV aktivace pouze getFeedPage/webu s kompatibilním návratem a pilotem níže;
 typ komprese ověřit na skutečném HTTP zvlášť. Tři generace nyní zachovat. Cloudový
 test5 000 relací, produkční škálování, rozpočet, monitoring a startovní brána
 zůstávají otevřené. Váhy ani dokončené stavy stupnic se nemění; přidají se
 ověřené podklady k již existujícím místním kapacitním položkám.
+
+<a id="future-dev-proposal"></a>
+
+### Konkrétní návrh následného DEV úseku – zatím neschválený
+
+1. Připravit aktivační konfiguraci a odpovídající regresní kontroly, řízený
+   měřicí/pilotní nástroj a přesné návratové artefakty. Pro nový aktivační
+   commit musí projít úplné CI. Dnešní dokončená místní sada se tím neopakuje
+   jako nový produktový rozsah; mění se dosud výslovně zakázaná živá aktivace.
+2. Předem porovnat aktuální DEV zdroj/prostředky getFeedPage a Hosting,
+   indexový control/inkarnaci a konfiguraci, bez přepisování jiných změn.
+   Pouze `shoutout-dev-46c81`: nasadit stávající getFeedPage v europe-west3
+   se společnou kontrolou a schopností kompaktní odpovědi, potom DEV web
+   s požadavkem nového formátu. Zachovat min0/max1,concurrency1,256 MiB,15 s.
+   Žádné další Functions, Rules, indexy, služby, klíče nebo plánovače.
+3. Při dostupném klientu nejvýše2 nové24h syntetické Shouty pod existujícími
+   Bright_Otter_182/TestBusiness. Porovnat skutečné HTTP vyjednání/kompresi,
+   cold/warm/chybějící tělo, čtení/přečtení a reakce; nezaměnit DEV pilot
+   na2 kartách za ověření5 000 relací. Místní fixture50/200/2 000 zůstane
+   reprodukovatelným srovnáním, nevytváří se kvůli ní další živá data.
+4. Ověřit starého klienta i nového otevřeného klienta při návratu: použít
+   připravený server/web tohoto vypnutého balíku s dekódováním f1/f2,
+   nikoli libovolnou starší verzi. Návrat vypne emisní/klientskou volbu,
+   nemění generace, původní hodinové termíny ani data. Potom obnovit schválenou
+   aktivaci a ověřit skutečné zdroje/artefakty.
+5. Odstranit pouze2 nové testovací Shouty schválenou vlastní serverovou
+   cestou; historii, archiv a potvrzení ponechat běžným lhůtám. Žádné nové
+   Auth účty, reset kvót ani zásah do původního obsahu/pending žádosti.
+   Případné ruční úkony seskupit až na konec při nedostupném klientském ovládání.
+
+Tento návrh sám nic neaktivuje a nezavádí placený zátěžový test. Vyžaduje
+samostatný souhlas s konkrétními živými daty/aktivací podle AGENTS.md.
+Cloudový kapacitní cíl, nákladový rozpočet a ukončení starých generací mají
+vlastní navazující rozhodnutí; nejsou skrytou součástí tohoto DEV pilotu.
