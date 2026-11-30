@@ -15,12 +15,14 @@ prohlížeči pod Bright potvrdil načtení feedu i A/B: „vše funguje“.
 Pokračuje původní HTTP/cache/kompatibilní pilot a následné vlastní smazání A/B.
 TestBusiness SDK potvrdil 2/0/1 tělo ve třech požadavcích; HTTP odpověď bez
 Content-Encoding má 7927 B. Původní packed důkaz prošel kompatibilním serverem.
-Dočasně je živý web e0789ac / Hosting1bf95acce0bf751e (68+5 veřejných hashů
-a backend zachovaný). Starší klient při prvním načtení hlásil chybu, po obnově
+Konečný web f75259b je zpět jako Hostingd40caca7255e80a8: 68+5 veřejných hashů
+ověřených, při návratu všech 36 Functions, Rules, oba joby, control a generace zachované.
+Starší klient e0789ac při prvním načtení hlásil chybu, po obnově
 feed i detail fungovaly; příčina není prokázaná, nejde o čistou cold akceptaci.
 Aktivní Function 13c4212 / getfeedpage-00014-zaw je zpětně ověřená včetně 13
-vyřazených revizí. Čeká legacy důkaz v původní kartě, návrat webu f75259b,
-ověření aktuálního prvního načtení a vlastní smazání A/B.
+vyřazených revizí. Původní karta už potvrdila i legacy důkaz v aktivní fázi;
+oba směry podpisové kompatibility prošly. Čeká aktuální první načtení obou účtů
+a vlastní smazání pouze stávajících A/B, společně v jednom ručním bloku.
 Při dočasném rollbacku obnovit tento opravený web; serverový operátor zůstává 13c4212.
 
 Souhrn k 30. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost

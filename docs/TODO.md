@@ -38,13 +38,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 Klientská oprava zachovává frontu a bezpečně řeší návrat obsahu;
 734 místních klientských a následně 60 cílených/21 Chrome/200 nástrojových testů
 i analýza prošly; zdroj f75259b má úspěšné úplné CI 46467301705 a ověřený pouze
-DEV Hosting e78997b97b033e01. Zachované značky i veškerý server/datový stav.
+DEV Hosting d40caca7255e80a8 po ověřeném návratu z dočasné starší verze.
+Zachované značky i původní data.
 Bright klient ve stejném prohlížeči už potvrdil funkční feed i A/B.
 Přihlášený SDK potvrdil cold/warm/doplnění jako 2/0/1 tělo ve třech požadavcích.
 HTTP ověřeno bez Content-Encoding (odpověď 7927 B). Starý packed důkaz už
 kompatibilní server přijal. Starší web po počáteční chybě fungoval po obnově,
 včetně detailu; čisté první načtení této verze není potvrzené. Aktivní Function
-je ověřená, čeká legacy důkaz, návrat aktuálního webu/první načtení a vlastní smazání A/B;
+je ověřená, legacy důkaz v aktivní fázi prošel a aktuální web je zpět.
+Čeká jeho první načtení pod oběma účty a vlastní smazání pouze A/B;
 žádné další fixture/Auth.
 Celý pilot ani cloudová kapacita nejsou uzavřené. Pro návrat použít f75259b.
 

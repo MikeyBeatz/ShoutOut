@@ -60,8 +60,21 @@ build/read-client-old-web-ui-20261130.json a sanitizovaný read-client-old-web-s
 Aktivní getFeedPage byl následně obnoven ze stejného 13c4212 / CI46375422018.
 Přísný zdrojový/resource/drain důkaz 2108Z potvrdil getfeedpage-00014-zaw,
 100 % jejího provozu a všech 13 starších revizí RETIRED; ostatních 35 Functions,
-Rules, oba joby, control a generace beze změny. Původní karta nyní má provést
-__shoutoutReadRestoreCheck(); finální návrat webu f75259b a aktuální UI čekají.
+Rules, oba joby, control a generace beze změny. Původní TestBusiness karta
+ve 22:43:00 SEČ potvrdila legacyProofAccepted: packed-v1, 2 řádky / 1 tělo.
+Oba směry podpisové kompatibility jsou tedy skutečně ověřené; soukromý výstup
+je build/read-client-restore-check-20261130.json.
+
+Po čerstvé baseline/preflight 2144Z byl vrácen čistý web f75259b / CI46467301705
+na Hostingd40caca7255e80a8. Všech 68 veřejných hashů a 5 alias kontrol odpovídá;
+všech 36 Functions, Rules, oba joby, control a generační inkarnace zachované.
+Soukromé důkazy jsou read-client-final-web-20261130t2144z-public-proof.json
+a read-client-final-web-20261130T2144Z-scope-proof.json v původním pilotním release.
+Omezený status stále potvrdil 2 aktivní archivované fixture, 4 původní zdroje
+a 3 žádosti bez změn, žádné Auth mutace. Zbývá jeden společný blok aktuálního
+UI pod oběma účty a jejich vlastního smazání pouze A/B s normální historií/archivem.
+Při první aktuální chybě zastavit bez maskování obnovou. Starý cold neúspěch
+zůstává explicitně zaznamenaný; tento checkpoint neuzavírá celý klientský pilot.
 
 Navazuje na [dokončený místní balík a předložený DEV postup](FEED_READ_OPTIMIZATION_2026-11-30.md#future-dev-proposal).
 Po jeho předložení vlastník zadal „můžeš pokračovat v práci“. Navazujeme přesně
