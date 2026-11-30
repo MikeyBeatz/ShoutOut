@@ -41,17 +41,6 @@ String notificationCountText(
       'reply': 'používatelia odpovedali na tvoj komentár',
       'privateReply': 'používatelia ti poslali súkromnú odpoveď',
     },
-    'pl' => <String, String>{
-      'reaction': dislike
-          ? 'użytkownicy nie polubili Twojego Shouta'
-          : 'użytkownicy polubili Twojego Shouta',
-      'commentReaction': dislike
-          ? 'użytkownicy nie polubili Twojego komentarza'
-          : 'użytkownicy polubili Twojego komentarza',
-      'comment': 'użytkownicy skomentowali Twojego Shouta',
-      'reply': 'użytkownicy odpowiedzieli na Twój komentarz',
-      'privateReply': 'użytkownicy wysłali Ci prywatną odpowiedź',
-    },
     'uk' => <String, String>{
       'reaction': dislike
           ? 'користувачі поставили дизлайк вашому Shout'
@@ -78,6 +67,7 @@ String notificationCountText(
           'privateReply': 'користувач надіслав вам приватну відповідь',
         }
       : const <String, String>{};
+  // Polish personal numerals keep the existing genitive template even for 2/22.
   final text = Intl.plural(
     count,
     locale: language,

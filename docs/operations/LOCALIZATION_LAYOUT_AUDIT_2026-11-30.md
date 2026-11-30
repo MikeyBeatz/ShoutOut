@@ -101,3 +101,8 @@ Místní závěrečné kontroly: 717/717 klientských, 200/200 nástrojových te
 1 520/1 520 rozložení a 60/60 klávesnicových variant; analyzátor i formát
 bez chyb, 812 statických odkazů/782 sdílených klíčů bez chyb a osm náhledů
 zkontrolovaných. Úplné CI a skutečný DEV výsledek ještě čekají.
+
+Při závěrečné kontrole byla odstraněna nevhodná polská varianta osobního
+počtu: také 2/22 používá dosavadní genitivní šablonu użytkowników a odpovídající
+sloveso. [Pravidlo vazby číslovky a osobního podstatného jména](https://zpe.gov.pl/a/przeczytaj/DVvjiEYAM).
+Regrese ji odlišuje od českého/slovenského few a ukrajinského one.

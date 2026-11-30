@@ -113,8 +113,13 @@ void main() {
       );
     }
     expect(
-      notificationCountText('pl', 22, 'privateReply', many: 'many'),
-      '22 użytkownicy wysłali Ci prywatną odpowiedź',
+      notificationCountText(
+        'pl',
+        22,
+        'privateReply',
+        many: 'użytkowników wysłało Ci prywatne odpowiedzi',
+      ),
+      '22 użytkowników wysłało Ci prywatne odpowiedzi',
     );
     expect(
       notificationCountText('pl', 12, 'privateReply', many: 'many'),
