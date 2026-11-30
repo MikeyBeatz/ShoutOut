@@ -105,7 +105,56 @@ Serverové unit264/264 a lint prošly;1002 emulátorových testů bez hostu se v
 unit sadě přeskočilo (nenahrazuje17 testů skutečně provedených s emulátorem).
 Release unit
 ověřuje přesné CI, odmítnutí produkce, změn jiných Functions/prostředků/Rules/jobů
-a absenci datových mutací pilotního CLI. Celé aktivační CI a nasazení zatím čekají.
+a absenci datových mutací pilotního CLI. Aktivační zdroj
+`13c4212ee8018605bd0d36f518ffe1fd0a35a459` má
+[úspěšné úplné CI46375422018](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46375422018),
+včetně všech požadovaných serverových/Chrome/Rules/archivních/kapacitních kontrol
+a webového buildu. Nejde o dokumentační CI. [Zkrácený CI report](../benchmarks/FEED_READ_DEV_CI_2026-11-30.json)
+zachovává přesný source SHA a hash původního artefaktu:16 čtecích/24 HTTP/24
+pohybových měření, warm274→174 reads a loopback gzip21 270→16 267 B. Cloudová
+komprese a5 000 relací tím nejsou ověřené.
+
+## Skutečné DEV nasazení a hranice
+
+Nasazený je pouze getFeedPage a web ze zdroje13c4212, projekt/site
+`shoutout-dev-46c81`. Function `getfeedpage-00012-sef`:108 souborů vydaného
+zdrojového ZIP shodných,100% provozu a všech11 starších revizí RETIRED.
+Node22/min0/max1/concurrency1/256 MiB/15 s,IAM,secret reference a provozní účet
+zachované. Ostatních35 Functions, Rules a oba joby přesně shodné s baseline;
+reader feed-v3 a writery v1/v2/v3 i inkarnace zachované. Původní4 Shouty a3
+účtové žádosti beze změny ID/updateTime. Žádná Auth mutace nebo nová fixture.
+
+Hosting verze `5256713811502969`:68 veřejných souborů na web.app a5 dalších
+kontrol na firebaseapp.com souhlasí s místním release. Lokální `.last_build_id`
+je v69souborovém manifestu buildu, ale podle skutečných Hosting ignore pravidel
+se nevydává; není započten mezi veřejné hashe. Hra i MP3 mají shodný hash.
+Nepřihlášený HTTP požadavek na getFeedPage vrací401/UNAUTHENTICATED.
+
+Při ověřování se přísné CLI zastavilo na jediné platformní změně:
+`FUNCTION_SIGNATURE_TYPE=http` již není v novém cloudovém metadata environmentu.
+[Oficiální Functions Framework](https://github.com/GoogleCloudPlatform/functions-framework-nodejs#configure-the-functions-framework)
+stanoví při nepřítomnosti výchozí HTTP; skutečný callable handler byl ověřený401
+odpovědí a funkce nemá event trigger. Aplikační environment se změnil pouze
+schválenou read volbou. Samostatný důkaz **výslovně** eviduje tuto odchylku,
+nezměněný skutečný snapshot i porovnávací kopii s HTTP defaultem; neskrývá ji
+pod tvrzení o doslovně shodném environmentu. Přísný nástroj ani aplikace se
+kvůli této normalizaci neměnily. Příští rollback vyžaduje novou baseline ze
+skutečného aktuálního stavu; nevydávat starou baseline za novou.
+
+Soukromé důkazy jsou v čistém release checkoutu
+`build/releases/feed-read-13c4212/build/`: `feed-read-predeploy-baseline.json`,
+`feed-read-function-proof.json`, `feed-read-web-proof.json` a
+`feed-read-post-web-proof.json`. Poslední proof zachovává skutečná cloudová
+metadata a porovnání původních dat, ne texty jejich obsahu nebo přihlašovací údaje.
+
+**Zbývá jediný společný klientský blok:** dvě skutečné24h publikace pod
+Bright_Otter_182/TestBusiness, cold/warm/chybějící tělo, reakce/přečtení,
+skutečné HTTP vyjednání, otevřený nový i kompatibilní klient při návratu,
+opětovná aktivace a vlastní smazání obou Shoutů. Návratové artefakty jsou
+připravené/ověřené místně, živý návrat ani pilot se dosud neuskutečnil.
+Plán/fixture se založí až při dostupném klientu. Čistý aktivační checkout
+zůstává na13c4212 a e0789ac checkout s vypnutým klientem má vlastní úspěšné
+úplné CI46363909690; závěrečný dokumentační commit není novým releasem.
 
 Ovládání nativního Chrome zastavila automatická kontrola kvůli neověřitelné URL.
 Žádné další UI ovládání v tomto tahu; ruční průchod a fixture až po samostatných

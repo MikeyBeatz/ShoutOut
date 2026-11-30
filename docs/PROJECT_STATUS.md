@@ -6,15 +6,19 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Navazujeme připraveným DEV zapojením čtení.**
+**Optimalizované čtení je nasazené a samostatně ověřené v DEV; klientský pilot čeká.**
 [Aktivační konfigurace, přesný rollout a pilot](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
-Read-only baseline:36 Functions, getFeedPage00011-fov, reader v3/writery v1/v2/v3,
-4 původní zdroje a3 žádosti. Nový serverový profil je DEV-only, klientský přepínač
-volitelný.17/17 emulátorových,650 klientských a199 nástrojových testů prošlo;
-nová5testová kontrola navíc chrání přesné převzetí skutečného environmentu.
-Serverové unit264/264 prošly (1002 emulátorových testů bez hostu přeskočeno); čeká plné CI,
-nasazení pouze getFeedPage/webu a následný pilot. Žádná nová živá fixture/Auth.
-Chrome zastavila automatická kontrola URL; klientský průchod zůstává na konec.
+Zdroj13c4212ee8018605bd0d36f518ffe1fd0a35a459 /
+[úplné CI46375422018 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46375422018).
+getFeedPage00012-sef, Hosting5256713811502969, nový přenos pouze DEV.
+108 souborů serveru,100% provozu a11 RETIRED revizí;68 veřejných webových hashů
++5 kontrol druhé domény. Ostatních35 Functions, prostředky, Rules, oba joby,
+reader v3/writery v1/v2/v3 a4 původní zdroje/3 žádosti včetně updateTime zachované.
+Jediná platformní odchylka: nepřítomný FUNCTION_SIGNATURE_TYPE má doložený HTTP
+default; přísné CLI ji odmítlo, samostatný přesný důkaz ji výslovně eviduje.
+Místně17/17 emulátorových,650 klientských,199 nástrojových +5 cílených release testů.
+Žádná nová živá fixture/Auth. Čeká skutečný klient,2 publikace,HTTP komprese,
+návratový průchod a vlastní smazání. Chrome zastavila automatická kontrola URL.
 
 **Místní základ optimalizace čtení feedu je dokončený; jeho zdroj měl nové volby vypnuté.**
 [Kontrakt, bezpečnost, měření a audit generací](operations/FEED_READ_OPTIMIZATION_2026-11-30.md).
@@ -28,7 +32,7 @@ Dart klient18/18,tools195/195 a analyzátor prošly. Linux CI potvrdilo stejné 
 Warm50 odlišných autorů:274→174 reads; gzip21 309→16 271 B. Celý měřený
 pohyb má4 požadavky,713→613 reads; nejde o důkaz cloudové kapacity.
 Žádné nasazení, živá data, Auth, Rules či změna retence/prostředků.
-**Další krok:** dokončit výše popsanou [DEV aktivaci getFeedPage/webu a pilot](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
+**Další krok:** dokončit výše popsaný [klientský DEV pilot a návrat](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
 Žádná stará generace se neruší; cloudová kapacita/startovní brána zůstávají otevřené.
 
 **Schválený místní kapacitní balík je dokončený a má úspěšné úplné CI.**

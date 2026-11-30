@@ -1,0 +1,82 @@
+{
+  "kind": "emulator-ci-read-dev-summary-not-cloud-capacity",
+  "sourceCommit": "13c4212ee8018605bd0d36f518ffe1fd0a35a459",
+  "ci": {
+    "runId": 46375422018,
+    "url": "https://github.com/MikeyBeatz/ShoutOut/actions/runs/46375422018",
+    "status": "success"
+  },
+  "report": {
+    "sha256": "84f784a16b3fa2b89f7b6c2b03e55d57784eaec19913dc32cfdcd7e0ee0a3c6d",
+    "bytes": 39205,
+    "artifact": "feed-read-optimization-46375422018-1",
+    "artifactId": 15355679688
+  },
+  "cases": {
+    "read": 16,
+    "localHttp": 24,
+    "movement": 24
+  },
+  "baseline": {
+    "warm": [
+      {
+        "sources": 50,
+        "readUnits": 274,
+        "returnedBodies": 0,
+        "retries": 0
+      },
+      {
+        "sources": 200,
+        "readUnits": 274,
+        "returnedBodies": 0,
+        "retries": 0
+      },
+      {
+        "sources": 2000,
+        "readUnits": 274,
+        "returnedBodies": 0,
+        "retries": 0
+      }
+    ],
+    "localHttpWarmGzipBytes": 21270,
+    "movement": {
+      "requests": 4,
+      "readUnits": 713,
+      "responseBodyBytes": 46429
+    }
+  },
+  "optimized": {
+    "warm": [
+      {
+        "sources": 50,
+        "readUnits": 174,
+        "returnedBodies": 0,
+        "retries": 0
+      },
+      {
+        "sources": 200,
+        "readUnits": 174,
+        "returnedBodies": 0,
+        "retries": 0
+      },
+      {
+        "sources": 2000,
+        "readUnits": 174,
+        "returnedBodies": 0,
+        "retries": 0
+      }
+    ],
+    "localHttpWarmGzipBytes": 16267,
+    "movement": {
+      "requests": 4,
+      "readUnits": 613,
+      "responseBodyBytes": 36240
+    }
+  },
+  "scope": {
+    "localLoopbackHttp": true,
+    "actualCloudCompressionVerified": false,
+    "cloud5000SessionsVerified": false,
+    "generationsRetired": false
+  }
+}

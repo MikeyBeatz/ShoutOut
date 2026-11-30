@@ -33,10 +33,12 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Dokončit připravené DEV zapojení optimalizovaného čtení.**
+**Dokončit společný klientský pilot optimalizovaného čtení; nasazení je ověřené.**
 [Konkrétní konfigurace, pořadí, kontrola a návrat](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
-Nejprve úplné CI přesného zdroje, pouze getFeedPage/web a ověření artefaktů.
-Dva24h testovací Shouty až při dostupném klientu; historie/archiv běžnými lhůtami.
+13c4212 / úplné CI46375422018 success, getFeedPage00012-sef/web5256713811502969.
+Serverový zdroj/prostředky/provoz a68 veřejných webových hashů ověřené.
+Dva24h testovací Shouty až při dostupném klientu; skutečný přenos,otevřený klient
+při návratu a vlastní smazání s historií/archivem běžnými lhůtami zůstávají otevřené.
 Bez změny prostředků, Rules, generací, kvót, Auth účtů, retence či produkce.
 
 **Místní optimalizační balík čtení je dokončený včetně úplného CI46363909690.**
