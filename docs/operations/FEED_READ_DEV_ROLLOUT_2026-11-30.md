@@ -173,3 +173,11 @@ Ovládání nativního Chrome zastavila automatická kontrola kvůli neověřite
 Žádné další UI ovládání v tomto tahu; ruční průchod a fixture až po samostatných
 automatických krocích. Nezaměnit připravený kód, skutečné nasazení a živou akceptaci.
 Váhy/stavy stupnic ani cíl100 000 účtů/5 000 relací se tím nemění.
+
+## Novější jazykový web
+
+Po [rozšíření jazyků](LANGUAGE_EXPANSION_2026-11-30.md#dev-vysledek)
+je aktuální web1480ca0 / CI46413679853 / Hosting7b42e65db4d27566. Funkční serverový
+a pilotní zdroj13c4212 se nemění. Po budoucím dočasném rollbacku obnovit tento
+novější jazykový web s opravou soukromých odpovědí; starší cíle obnovy v tomto
+datovaném protokolu jsou historické. Rules zůstávají rozšířené o it/fr/eo.

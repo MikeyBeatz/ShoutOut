@@ -6,15 +6,19 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Rozšíření jazyků a volba před přihlášením je připravené místně.**
-[Kontrakt, testy a přesný DEV postup](operations/LANGUAGE_EXPANSION_2026-11-30.md).
-Deset jazyků včetně it/fr/eo, společný výběr na přihlášení a v Profilu,
-uchování volby zařízení. Právní verze a pravidla používání se nemění.
-702 klientských,21 emulátorových Rules a200 nástrojových testů prošlo;
-analyzátor bez chyb. Úplné CI se připravuje. Nasazení tohoto úseku zatím neproběhlo.
-Následovat smí jen DEV web a tři jazykové seznamy v současných aktivních Rules;
-bez nových Auth/fixture, Functions, indexů, prostředků nebo produkce.
-Celkový jazykový/právní audit a odložené ruční průchody zůstávají otevřené.
+**Deset jazyků a volba před přihlášením jsou nasazené v DEV.**
+[Chování, testy, rozsah Rules a ověřené nasazení](operations/LANGUAGE_EXPANSION_2026-11-30.md).
+Italština/francouzština/esperanto, společný posuvný výběr na přihlášení a v Profilu,
+uchování výslovné volby zařízení po restartu a odhlášení. Rozpracovaný formulář
+se neztrácí. Zdroj 1480ca00eb10828badd2e4931940ba1041a4afd3 / [úplné CI 46413679853 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46413679853).
+Hosting 7b42e65db4d27566; Firestore Rules 23c4a470-654a-4530-8b0a-25656a64fb50, pouze tři jazykové seznamy.
+68 veřejných hashů + 5 kontrol druhé domény shodných. 702 místních klientských,
+200 nástrojových a 21 cílených Rules testů, analyzátor i 12 náhledových variant prošly.
+Všech 36 Functions, oba joby, Storage Rules, app-config/hudba, 4 původní zdroje
+a 3 žádosti včetně časů zachované. Bez Auth/fixture nebo změny retence/právní verze.
+Celkový jazykový/právní audit i živé ruční přepnutí zůstávají samostatně otevřené.
+Při odloženém feedovém pilotu po dočasném rollbacku vrátit tento nový web,
+serverový/pilotní operátor zůstává na 13c4212. Produkce/main nezměněné.
 
 **Oprava soukromých odpovědí je nasazená a automaticky ověřená v DEV.**
 [Rozsah, příčina, zachované podmínky a důkazy](operations/PRIVATE_REPLY_UI_2026-11-30.md).
@@ -167,16 +171,16 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 ## Poslední ověřené nasazení
 
-| Vrstva | Ověřený DEV stav 29.11.2026 |
+| Vrstva | Ověřený DEV stav 30.11.2026 |
 |---|---|
-| Projekt / Hosting | shoutout-dev-46c81 / b218143807db4d9e / 68 veřejných souborů HTTP hashově shodných |
-| Web | 68f790855a8094f4b0a3b5901ee1d20e4a6baed7 / úplné CI46306410611 success |
-| Geograficky kompatibilní Functions | 24 ze zdroje68f7908; cleanup nahrazen aktivní verzí28aa66a |
+| Projekt / Hosting | shoutout-dev-46c81 / 7b42e65db4d27566 / 68 veřejných souborů hashově shodných |
+| Web | 1480ca00eb10828badd2e4931940ba1041a4afd3 / úplné CI46413679853 success; deset jazyků a oprava soukromých odpovědí |
+| Čtení feedu | getfeedpage-00012-sef, zdroj13c4212 / CI46375422018 success; beze změny |
 | Aktivní geografie | cleanupOperationReceipts + enrichShoutGeography ze zdroje28aa66a / úplné CI46306433947 success |
-| Functions | 36 ACTIVE; 26 dotčených ověřených včetně zdrojů/IAM/prostředků a drain; ostatních10 zachováno |
+| Functions | 36 ACTIVE; všechny zdroje/prostředky/IAM/konfigurace shodné s výchozím snímkem tohoto rolloutu |
 | Control / backfill | active4 / complete; stránky queued/audited1/1, 0 způsobilých zdrojů |
 | Secret / indexy | GEOAPIFY_SERVER_KEY v1 pouze ve dvou Functions / 9 field změn READY, TTL nezměněné |
-| Firestore / Storage Rules | 95af9e6a-63d6-4e07-ae76-43c940c4e0eb / 012b8e9c-e015-4a63-afac-fe092766a520, shodné |
+| Firestore / Storage Rules | 23c4a470-654a-4530-8b0a-25656a64fb50 / 012b8e9c-e015-4a63-afac-fe092766a520; jen tři jazykové seznamy rozšířené |
 | Plánovače | Obě původní ENABLED minutové úlohy beze změny |
 | Logo / archiv / feed / hra | Dosavadní funkce, konfigurace a retence zachované; logo pilot již uzavřený |
 | Otevřené | Geografický pilot dokončený; společná regrese, kapacita a startovní brána zůstávají |

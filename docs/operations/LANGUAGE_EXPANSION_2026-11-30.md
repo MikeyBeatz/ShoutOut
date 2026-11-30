@@ -78,3 +78,39 @@ celkový audit všech obrazovek/deseti jazyků, nativních buildů a přístupno
 Příslušné části mvp-19 a startovní brány zůstávají otevřené; váhy a historicky
 uzavřený sedmijazyčný základ se nemění. Odložený feedový pilot a vizuální
 kontrola soukromých odpovědí zůstávají pro společný ruční blok.
+
+<a id="dev-vysledek"></a>
+
+## DEV výsledek
+
+Zdroj `1480ca00eb10828badd2e4931940ba1041a4afd3` má [úspěšné úplné CI 46413679853](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46413679853), včetně klienta,
+Chrome, celé sady Rules/serverových transakcí, archivu, údržby a webového buildu.
+První běh ee10204 zastavila pouze chybějící volitelná SDK cache fontů v testu;
+opravený náhled používá repozitářový Urbanist a všech 12 variant prošlo.
+702 místních klientských, 200 nástrojových a 21 cílených Rules testů prošlo;
+po poslední drobné úpravě 58 cílených klientských a 12 přenositelných náhledových.
+
+Z čisté kopie `build/releases/languages-1480ca0` byly vydané pouze DEV Rules
+`23c4a470-654a-4530-8b0a-25656a64fb50` a Hosting `7b42e65db4d27566` do `shoutout-dev-46c81`.
+Porovnání živého pravidlového zdroje potvrdilo právě tři rozšířené seznamy
+jazyků, včetně přijetí podmínek. Ostatní podmínky, aktivní archiv/logo,
+právní verze, Storage Rules a indexy zůstaly zachované.
+
+Všech 68 veřejných souborů a 5 kontrol druhé DEV domény odpovídá
+release manifestu. App-config i hudební asset mají původní obsah. Všech 36
+Functions včetně prostředků/IAM/zdrojů, oba plánovače, feed control/inkarnace,
+4 původní Shouty a 3 původní žádosti včetně createTime/updateTime jsou shodné
+s výchozím snímkem. Pořadí event filtrů z API se normalizovalo jen v porovnávací
+kopii, původní odpovědi zůstaly uložené. Žádné živé datové ani Auth mutace.
+
+Místní provozní důkazy: `build/language-baseline.json`,
+`build/language-predeploy.json` a `build/language-verify.json` v čistém releasu;
+manifest `build/environments/dev.manifest.json`. Náhledy jsou v
+`build/reviews/languages-login/build/language-previews-final`.
+Ruční živé přepnutí jazyků a celková rodilá/právní/přístupnostní revize nejsou
+těmito automatickými výsledky prohlášené za dokončené.
+
+Odložený feedový pilot dál používá serverový/pilotní zdroj 13c4212. Po jeho
+budoucím dočasném návratu obnovit dnešní web `1480ca00eb10828badd2e4931940ba1041a4afd3`, nikoli starší
+13c4212 nebo 4f97e3a, aby zůstala oprava soukromých odpovědí i deset jazyků.
+Main, tagy ani produkce se tímto úsekem nemění.

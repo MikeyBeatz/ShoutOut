@@ -33,11 +33,10 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Dokončit ověření a DEV nasazení rozšíření jazyků.**
-[Připravené přihlášení, perzistence a it/fr/eo](operations/LANGUAGE_EXPANSION_2026-11-30.md).
-Tři rozšířené jazykové seznamy v Rules, bez změny právní verze a rolí.
-Celkový audit všech deseti jazyků zůstává samostatným kritériem mvp-19;
-nasazení a cílené ověření nejsou jeho automatickým uzavřením.
+**Deset jazyků a výběr před přihlášením jsou v DEV.**
+[Rozsah a důkazy](operations/LANGUAGE_EXPANSION_2026-11-30.md). 1480ca0 / úplné CI 46413679853 success,
+Hosting 7b42e65db4d27566. Rules mění pouze tři seznamy jazyků; server a původní data zachované.
+Celkový audit deseti jazyků a odložené ruční scénáře zůstávají otevřené.
 
 **Soukromé odpovědi: oprava je v DEV, vizuální kontrola odložená.**
 [Příčina, implementace a ověření](operations/PRIVATE_REPLY_UI_2026-11-30.md).
