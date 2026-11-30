@@ -40,7 +40,8 @@ Klientská oprava zachovává frontu a bezpečně řeší návrat obsahu;
 i analýza prošly; zdroj f75259b má úspěšné úplné CI 46467301705 a ověřený pouze
 DEV Hosting e78997b97b033e01. Zachované značky i veškerý server/datový stav.
 Bright klient ve stejném prohlížeči už potvrdil funkční feed i A/B.
-Čeká HTTP/cache a kompatibilní návrat, potom vlastní smazání existujících A/B;
+Přihlášený SDK potvrdil cold/warm/doplnění jako 2/0/1 tělo ve třech požadavcích.
+Čeká HTTP hlavička a kompatibilní návrat, potom vlastní smazání existujících A/B;
 žádné další fixture/Auth.
 Celý pilot ani cloudová kapacita nejsou uzavřené. Pro návrat použít f75259b.
 
