@@ -37,13 +37,13 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 [Vypnutá implementace a audit](operations/FEED_READ_OPTIMIZATION_2026-11-30.md):
 závěrečná transakční kontrola autorů, menší kompatibilní přenos, skutečný
 loopback HTTP přenos s kompresí a celý navazující pohybový průchod.
-Zbývá závěrečný zdrojový důkaz a společné úplné CI. Žádná generace se neruší;
+Zdrojové měření33bbd09 je hotové; zbývá společné úplné CI. Žádná generace se neruší;
 DEV aktivace ani cloudová kapacita tím nejsou schválené/doložené.
 
 **Současný místní kapacitní balík je dokončený včetně úplného CI46322518531.**
 [Měření B2–B4/archivu/údržby a návrh škálování](operations/CAPACITY_CURRENT_STACK_2026-11-30.md).
-Následuje jeden konkrétní návrh lokálních úspor podle výsledků: opakovaná čtení
-ve stejném požadavku, menší metadata/důkazy a audit kompatibilních generací.
+Navazující schválená implementace výše měří opakovaná čtení ve stejném
+požadavku, menší metadata/důkazy a audit kompatibilních generací.
 Neaktivovat infrastrukturu ani nerušit generace bez samostatného souhlasu.
 Cloudový test5 000 relací, měřená produkční konfigurace a kapacita dlouhodobého
 úklidu zůstávají otevřené. Již započtené lokální body získávají nové důkazy;

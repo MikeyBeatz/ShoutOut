@@ -1,5 +1,10 @@
 # Současná kapacita – místní měření a návrh dalšího postupu
 
+[Navazující schválený místní optimalizační balík](FEED_READ_OPTIMIZATION_2026-11-30.md)
+obsahuje vypnutou implementaci, přesné nové měření a audit generací. Původní
+výsledky níže zůstávají datovanou základnou. Úplné navazující pohybové požadavky
+jsou nově v samostatné projekci; tento starší model měřil pouze recenter.
+
 <a id="scope"></a>
 
 ## Rozsah a význam výsledku

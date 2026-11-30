@@ -71,8 +71,58 @@ výběr50 karet, doplnění chybějících těl a kontroly dvou již načtených
 tento konkrétní průchod. Dosavadní obecný model svůj samotný recenter nyní
 výslovně označuje jako neúplný pohybový vzorek.
 
-Průběžné cílené testy prošly; společná sada včetně Chrome a závěrečné
-zdrojové měření/úplné CI se dokončují. Konečné důkazy budou doplněny níže.
+Zdroj měřené implementace: `33bbd09ab0fb6c883448386f94e49178da4d6356`.
+[Trvalý strojový výsledek](../benchmarks/FEED_READ_OPTIMIZATION_2026-11-30.json)
+má39 205 bytů, SHA256 `9ad19ef2d529dba31256f621a36840529b48074a8e56ae4bdab8a967d64ea483`.
+Obsahuje pouze počty/velikosti, žádné skutečné tokeny, kontakty či texty účtů.
+
+| SDK čtení –50 odlišných autorů,3 generace | Původní | Sloučená kontrola |
+| --- | ---: | ---: |
+| Cold50 zdrojů,50 těl | 325 | 225 |
+| Cold200 zdrojů,50 těl | 332 | 232 |
+| Cold2 000 zdrojů,50 těl | 336 | 236 |
+| Warm obnova50/200/2 000,0 těl | 274 | 174 |
+| Další stránka u200/2 000,50 těl | 318 | 218 |
+
+V těchto čtecích případech0 zápisů. Počet autorů určuje úsporu; současně
+zůstávají všechny přípravné/R5/aktérské/účtové kontroly. Cold bloková práce
+se mírně liší od staršího vzorku, proto se porovnávají páry stejné nové fixture.
+
+| Skutečné tělo HTTP odpovědi –200 zdrojů | Původní | Nový formát |
+| --- | ---: | ---: |
+| Cold JSON / gzip6 | 110 140 /24 328 B | 73 172 /19 263 B |
+| Warm JSON / gzip6 | 62 111 /21 309 B | 30 438 /16 271 B |
+| Warm Brotli4 | 18 484 B | 15 738 B |
+| Doplnění1 těla –nekomprimovaná žádost | 22 613 B | 9 045 B |
+
+Samotná warm gzip odpověď je menší o23,64 %, nikoli o přibližně51 %,
+které vychází pouze ze syrového JSON. Nová malá žádost o stránku má navíc30 B
+pro vyjednání formátu. Tabulka používá gzip kohortu pro JSON; náhodné podpisy
+a časy způsobují malé rozdíly délky/komprimovatelnosti mezi jednotlivými voláními.
+HTTP s hlavičkami je ve strojovém výsledku zvlášť, nezaměňuje se s velikostí těla.
+
+| Celý konkrétní pohyb –gzip kohorta | Původní | Nová cesta |
+| --- | ---: | ---: |
+| Recenter / refill50 / retained50 / retained50 –SDK reads | 279 /212 /111 /111 | 179 /212 /111 /111 |
+| Součet SDK reads /zápisů | 713 /0 | 613 /0 |
+| Žádosti HTTP včetně hlaviček | 76 308 B | 35 579 B |
+| Odpovědi HTTP včetně hlaviček | 47 035 B | 36 818 B |
+| Počet callable požadavků | 4 | 4 |
+
+Při čistě aritmetickém vynásobení téhož děje5 000 relacemi je to20 000
+požadavků,3 565 000 →3 065 000 SDK reads a616 715 000 →361 985 000 HTTP bytů
+oběma směry. Není to nový odhad návštěvnosti ani cloudový test. Původní
+samotný recenter by navazující434 reads a další3 požadavky zcela vynechal.
+
+Cílené kontroly: source33bbd09 emulátor14/14 bez skipů za61,95 s;
+společný předchozí běh delta+optimalizace26/26 bez skipů za100,29 s, včetně
+Chrome se starým i kompaktním vyjednáním a přerušeného doplnění; klientské
+testy18/18, codec/wire/HTTP/projekce14/14 a tools195/195. Cílený Dart analyzátor
+bez nálezů, lint prošel. Ověřeny aktér/autor/blokace/R5/generace měněné mezi
+výběrem a finální transakcí, buffered metadata přípravného kurzoru, pevný
+termín, f1/f2/pauza, chybný komprimovaný důkaz, neplatný wire a změna/smazání
+klientského účtu při opožděné odpovědi. Úplné CI tohoto společného balíku
+se teprve dokončuje; zatím se netvrdí nasazení ani jeho akceptace.
 
 ## Audit závislostí tří generací
 
@@ -99,8 +149,9 @@ návratovou verzi, účtové doklady, dokončení GC a teprve potom vymezený ú
 
 ## Další krok
 
-Dokončit tento vypnutý balík, doložit společné úplné CI a přesné výsledky.
-Podle nich předložit konkrétní DEV aktivaci s návratem a pilotem. Cloudový
+Dokončit společné úplné CI tohoto vypnutého balíku. Podle výsledků předložit
+konkrétní DEV aktivaci pouze getFeedPage/webu s kompatibilním návratem a pilotem;
+typ komprese ověřit na skutečném HTTP zvlášť. Tři generace nyní zachovat. Cloudový
 test5 000 relací, produkční škálování, rozpočet, monitoring a startovní brána
 zůstávají otevřené. Váhy ani dokončené stavy stupnic se nemění; přidají se
 ověřené podklady k již existujícím místním kapacitním položkám.

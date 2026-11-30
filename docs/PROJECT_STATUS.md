@@ -9,8 +9,11 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 **Probíhá schválený místní optimalizační balík čtení feedu, vše výchozí vypnuté.**
 [Kontrakt, bezpečnost, měření a audit generací](operations/FEED_READ_OPTIMIZATION_2026-11-30.md).
 Společná závěrečná kontrola autorů, volitelný kompaktní přenos a úplnější
-pohybové měření jsou připravené. Cílená kombinace server/Chrome26/26 bez skipů,
-Dart klient18/18 a analyzátor prošly; doplňuje se přesné zdrojové měření a CI.
+pohybové měření jsou připravené. Zdroj33bbd09:14/14 emulátorových testů,
+16 čtecích/24 HTTP/24 pohybových měření; společný server/Chrome26/26 bez skipů,
+Dart klient18/18,tools195/195 a analyzátor prošly. Úplné CI je další kontrola.
+Warm50 odlišných autorů:274→174 reads; gzip21 309→16 271 B. Celý měřený
+pohyb má4 požadavky,713→613 reads; nejde o důkaz cloudové kapacity.
 Žádné nasazení, živá data, Auth, Rules či změna retence/prostředků.
 
 **Schválený místní kapacitní balík je dokončený a má úspěšné úplné CI.**
@@ -27,8 +30,9 @@ Stejná čtecí práce v Linux CI; všechny sady16 zápisů zde dokončily16/16
 s retry. Místní Windows odmítnutí proto nejsou cloudový limit ani důvod
 samotná o sobě přepisovat trvalé schéma.
 Žádné nasazení, živé zápisy, nové Auth, Rules nebo změny prostředků/retence.
-Kapacita5 000 cloudových relací není doložená. Následuje návrh konkrétního
-lokálního optimalizačního úseku a podmínek samostatně schvalovaného cloudového testu;
+Kapacita5 000 cloudových relací není doložená. Navazující lokální
+optimalizační úsek je schválený a připravený výše; podmínky cloudového testu
+se schvalují samostatně;
 ruční kontrola pro tento místní balík není potřeba.
 
 Dosavadní lokální kapacitní body už byly ve stupnici hotové; doplňují se důkazy,
