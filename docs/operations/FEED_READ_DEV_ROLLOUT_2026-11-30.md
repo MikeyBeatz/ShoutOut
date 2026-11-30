@@ -1,5 +1,16 @@
 # DEV zapojení optimalizovaného čtení – 30. listopadu 2026
 
+## Obnovený pilot a nalezená blokace
+
+Vlastník obnovil skutečný klientský pilot; A/B byly jednou publikované a
+čtecím operátorem převzaté včetně archivů. Další fixture nevznikají.
+Bright má čekající přečtení staršího deleted zdroje a původní B3
+kvůli tomu odmítal celý feed i po Ctrl+R. [Schválená klientská oprava a
+regrese](FEED_DEFERRED_READ_2026-11-30.md) předcházejí dokončení pilotu.
+Dosavadní údaje bez fixture níže popisují původní nasazení. Po úspěšném
+CI/DEV vydání bude aktivním obnovovacím webem opravená verze; serverový/pilotní
+zdroj zůstává 13c4212. Cloudové HTTP/cache/živý návrat a vlastní smazání A/B otevřené.
+
 Navazuje na [dokončený místní balík a předložený DEV postup](FEED_READ_OPTIMIZATION_2026-11-30.md#future-dev-proposal).
 Po jeho předložení vlastník zadal „můžeš pokračovat v práci“. Navazujeme přesně
 tímto DEV rozsahem a trvale schválenými rollouty po úplném CI přesného zdroje.

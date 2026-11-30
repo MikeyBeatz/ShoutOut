@@ -382,7 +382,9 @@ class IndexedReadStateStore implements ReadSyncStore {
         final request = tx.objectStore('outbox').get(row.content.key.toJS);
         request.onsuccess = ((web.Event _) {
           final data = request.result?.dartify();
-          if (data is Map && data['readAtLocal'] == row.readAtLocal) {
+          if (data is Map &&
+              data['readAtLocal'] == row.readAtLocal &&
+              (row.sequence == null || data['sequence'] == row.sequence)) {
             tx
                 .objectStore('outbox')
                 .put(
@@ -399,21 +401,83 @@ class IndexedReadStateStore implements ReadSyncStore {
 
   @override
   Future<void> acknowledge(List<ReadUpload> rows, DateTime now) async {
-    await _transaction('readwrite', (tx) {
+    await _guardedTransaction('readwrite', (tx, guard) {
       for (final row in rows) {
-        final request = tx.objectStore('records').get(row.content.key.toJS);
-        request.onsuccess = ((web.Event _) {
-          final data = request.result?.dartify();
-          if (ReadMarker.matches(data, scope, row.content, now) &&
-              (data as Map)['readAtLocal'] == row.readAtLocal) {
-            tx
-                .objectStore('records')
-                .put({...data, 'pendingSync': false}.jsify()!);
-            tx.objectStore('outbox').delete(row.content.key.toJS);
+        final queue = tx.objectStore('outbox'),
+            queued = queue.get(row.content.key.toJS);
+        _success(queued, guard, () {
+          final pending = queued.result?.dartify();
+          if (row.sequence != null &&
+              (pending is! Map || pending['sequence'] != row.sequence)) {
+            return;
           }
-        }).toJS;
+          final request = tx.objectStore('records').get(row.content.key.toJS);
+          _success(request, guard, () {
+            final data = request.result?.dartify();
+            if (ReadMarker.matches(data, scope, row.content, now) &&
+                (data as Map)['readAtLocal'] == row.readAtLocal) {
+              tx
+                  .objectStore('records')
+                  .put({...data, 'pendingSync': false}.jsify()!);
+              queue.delete(row.content.key.toJS);
+            }
+          });
+        });
       }
     });
+  }
+
+  @override
+  Future<List<ReadUpload>> pendingForFeed(
+    List<ReadContent> contents,
+    DateTime now, {
+    required int upToSequence,
+    required int syncEpoch,
+  }) async {
+    if (contents.length > 50 ||
+        !validReadSequence(upToSequence) ||
+        !validReadSequence(syncEpoch)) {
+      throw ArgumentError('Invalid feed read lookup');
+    }
+    final selected = {
+      for (final item in contents) item.key: item,
+    }.values.toList();
+    final result = List<ReadUpload?>.filled(selected.length, null);
+    await _guardedTransaction('readonly', (tx, guard) {
+      final epoch = tx.objectStore('meta').get('syncEpoch'.toJS);
+      _success(epoch, guard, () {
+        if (epoch.result.dartify() != syncEpoch) throw ReadSyncConflict();
+        for (var index = 0; index < selected.length; index++) {
+          final slot = index,
+              content = selected[index],
+              request = tx.objectStore('outbox').get(selected[index].key.toJS);
+          _success(request, guard, () {
+            final data = request.result?.dartify();
+            if (data is! Map ||
+                !validReadSequence(data['sequence']) ||
+                (data['sequence'] as int) > upToSequence ||
+                !ReadMarker.matches(data, scope, content, now)) {
+              return;
+            }
+            final record = tx.objectStore('records').get(content.key.toJS);
+            _success(record, guard, () {
+              final raw = record.result?.dartify();
+              if (raw is Map &&
+                  raw['pendingSync'] == true &&
+                  ReadMarker.matches(raw, scope, content, now) &&
+                  raw['readAtLocal'] == data['readAtLocal']) {
+                result[slot] = ReadUpload(
+                  content,
+                  raw['readAtLocal'] as int,
+                  sequence: data['sequence'] as int,
+                );
+              }
+            });
+          });
+        }
+      });
+    });
+    return result.whereType<ReadUpload>().toList();
   }
 
   @override

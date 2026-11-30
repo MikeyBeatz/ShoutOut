@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'read_state_store.dart';
 import 'read_state_platform.dart';
 import 'read_sync_controller.dart';
+import 'feed_session.dart';
 
 class ReadTrackingController extends ChangeNotifier {
   ReadTrackingController(
@@ -290,7 +291,8 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
     }
   }
 
-  /// A partial/offline transfer must never become a fresh ordering baseline.
+  /// Download/transport failures cannot become a fresh ordering baseline.
+  /// Valid deferred uploads are checked again against each available page.
   Future<void> synchronizeForFeed(String uid) async {
     final controller = value, project = _project;
     if (!_foreground ||
@@ -304,9 +306,38 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
     if (!_foreground ||
         value != controller ||
         _project != project ||
-        !controller.sync!.synchronizationComplete) {
+        !controller.sync!.feedSnapshotReady) {
       throw StateError('Feed reading synchronization did not complete');
     }
+  }
+
+  Future<void> confirmFeedPage(
+    String uid,
+    List<ReadContent> unread, {
+    bool retryAvailable = true,
+  }) async {
+    final controller = value;
+    if (!_foreground ||
+        controller?.scope.userId != uid ||
+        controller?.sync == null) {
+      throw StateError('Confirmed feed reading state is unavailable');
+    }
+    bool changed;
+    try {
+      changed = await controller!.sync!.confirmAvailableForFeed(
+        unread,
+        retryAvailable: retryAvailable,
+      );
+    } on ReadSyncConflict {
+      if (!_foreground || value != controller) rethrow;
+      throw const FeedReadBoundaryChanged();
+    }
+    if (!_foreground ||
+        value != controller ||
+        !controller.sync!.feedSnapshotReady) {
+      throw StateError('Feed reading boundary changed');
+    }
+    if (changed) throw const FeedReadBoundaryChanged();
   }
 
   Future<void> eraseAccount(String uid) async {

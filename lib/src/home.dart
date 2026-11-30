@@ -103,6 +103,17 @@ class _ShoutOutHomeState extends State<ShoutOutHome>
     );
     _spatialGateway = FeedPageGateway(
       unreadFirst: kIsWeb && WebEnvironment.current.serverUnreadFeed,
+      restartReadBoundary: (uid) => readSessions.synchronizeForFeed(uid),
+      confirmReadPage: (uid, shouts, {required retryAvailable}) =>
+          readSessions.confirmFeedPage(uid, [
+            for (final shout in shouts.where((shout) => shout.feedRead != true))
+              ReadContent(
+                shoutId: shout.id,
+                title: shout.title,
+                text: shout.text,
+                expiresAt: shout.expiresAt,
+              ),
+          ], retryAvailable: retryAvailable),
       currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
       decodeItem: decodeSpatialFeedItem,
       send: (payload) async {

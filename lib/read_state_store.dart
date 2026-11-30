@@ -116,6 +116,15 @@ class ReadUpload {
 
 abstract interface class ReadSyncStore implements ReadStateStore {
   Future<List<ReadUpload>> pending(DateTime now, {int limit = 32});
+
+  /// Point lookups for a validated feed page, including deferred rows, but
+  /// excluding reading observed after the last completed sync boundary.
+  Future<List<ReadUpload>> pendingForFeed(
+    List<ReadContent> contents,
+    DateTime now, {
+    required int upToSequence,
+    required int syncEpoch,
+  });
   Future<void> acknowledge(List<ReadUpload> rows, DateTime now);
   Future<void> merge(List<ReadUpload> rows, DateTime now);
   Future<void> defer(List<ReadUpload> rows, DateTime until);
@@ -401,7 +410,9 @@ class MemoryReadStateStore implements ReadSyncStore {
   Future<void> defer(List<ReadUpload> batch, DateTime until) async {
     _guard();
     for (final row in batch) {
-      _deferred[row.content.key] = until;
+      if (row.sequence == null || _sequences[row.content.key] == row.sequence) {
+        _deferred[row.content.key] = until;
+      }
     }
   }
 
@@ -410,7 +421,9 @@ class MemoryReadStateStore implements ReadSyncStore {
     _guard();
     for (final row in batch) {
       final existing = rows[row.content.key];
-      if (ReadMarker.matches(existing, scope, row.content, now) &&
+      if ((row.sequence == null ||
+              _sequences[row.content.key] == row.sequence) &&
+          ReadMarker.matches(existing, scope, row.content, now) &&
           existing!['readAtLocal'] == row.readAtLocal) {
         rows[row.content.key] = {...existing, 'pendingSync': false};
         _removeQueue(row.content.key);
@@ -450,6 +463,38 @@ class MemoryReadStateStore implements ReadSyncStore {
   @override
   Future<void> close() async {
     _closed = true;
+  }
+
+  @override
+  Future<List<ReadUpload>> pendingForFeed(
+    List<ReadContent> contents,
+    DateTime now, {
+    required int upToSequence,
+    required int syncEpoch,
+  }) async {
+    _guard();
+    if (contents.length > 50 ||
+        !validReadSequence(upToSequence) ||
+        !validReadSequence(syncEpoch)) {
+      throw ArgumentError('Invalid feed read lookup');
+    }
+    if (_epoch != syncEpoch) throw ReadSyncConflict();
+    final result = <ReadUpload>[];
+    for (final content in {
+      for (final item in contents) item.key: item,
+    }.values) {
+      final sequence = _sequences[content.key], raw = rows[content.key];
+      if (sequence == null ||
+          sequence > upToSequence ||
+          raw?['pendingSync'] != true ||
+          !ReadMarker.matches(raw, scope, content, now)) {
+        continue;
+      }
+      result.add(
+        ReadUpload(content, raw!['readAtLocal'] as int, sequence: sequence),
+      );
+    }
+    return result;
   }
 
   void _removeQueue(String key) {

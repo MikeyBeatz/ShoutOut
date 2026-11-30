@@ -40,6 +40,17 @@ class ReadSyncController {
   bool get synchronizationComplete => snapshotComplete && uploadComplete;
   int? _confirmedRevision;
   int _batchLimit = 32;
+  int _syncSerial = 0;
+  ({int serial, int sequence, int epoch})? _feedBoundary;
+  Future<bool>? _feedConfirmation;
+  // A deferred upload is still pending. A fully validated download can serve
+  // available cards, with a separate per-page fence for restored content.
+  bool get feedSnapshotReady =>
+      !_disposed &&
+      _active &&
+      snapshotComplete &&
+      lastError == null &&
+      _feedBoundary != null;
   Completer<void>? _quotaWait;
   bool _scopeAlive(int generation) =>
       !_disposed &&
@@ -106,6 +117,8 @@ class ReadSyncController {
     int generation,
     Future<void> Function()? beforeCapture,
   ) async {
+    final serial = ++_syncSerial;
+    _feedBoundary = null;
     snapshotComplete = false;
     uploadComplete = false;
     lastError = null;
@@ -140,42 +153,9 @@ class ReadSyncController {
             continue;
           }
           _guard(generation);
-          final body = _body(response), results = body['items'];
-          if (results is! List || results.length != page.items.length) {
-            throw StateError('Invalid read acknowledgement');
-          }
-          final byKey = {for (final row in page.items) row.content.key: row},
-              seen = <String>{};
-          for (final raw in results) {
-            if (raw is! Map ||
-                raw['shoutId'] is! String ||
-                raw['contentHash'] is! String ||
-                raw['expiresAt'] is! int) {
-              throw StateError('Invalid read acknowledgement');
-            }
-            final content = ReadContent.fromHash(
-              shoutId: raw['shoutId'] as String,
-              contentHash: raw['contentHash'] as String,
-              expiresAt: DateTime.fromMillisecondsSinceEpoch(
-                raw['expiresAt'] as int,
-              ),
-            );
-            final row = byKey[content.key];
-            if (row == null ||
-                row.content.expiresAt != content.expiresAt ||
-                !seen.add(content.key)) {
-              throw StateError('Invalid read acknowledgement');
-            }
-            switch (raw['status']) {
-              case 'accepted':
-              case 'obsolete':
-                accepted.add(row);
-              case 'deferred':
-                deferred.add(row);
-              default:
-                throw StateError('Invalid read acknowledgement');
-            }
-          }
+          final outcomes = _acknowledgement(response, page.items);
+          accepted.addAll(outcomes.accepted);
+          deferred.addAll(outcomes.deferred);
         }
         final next = checkpoint.advanceUpload(
           ReadQueuePage(
@@ -269,7 +249,14 @@ class ReadSyncController {
       }
       _guard(generation);
       snapshotComplete = checkpoint.finished;
-      if (snapshotComplete) _confirmedRevision = checkpoint.revision;
+      if (snapshotComplete) {
+        _confirmedRevision = checkpoint.revision;
+        _feedBoundary = (
+          serial: serial,
+          sequence: checkpoint.boundary,
+          epoch: checkpoint.epoch,
+        );
+      }
     } catch (error) {
       if (_scopeAlive(generation)) lastError = error;
       // Queue/checkpoint remain durable. Only the next explicit trigger retries.
@@ -283,6 +270,124 @@ class ReadSyncController {
       throw StateError('Invalid read response');
     }
     return response;
+  }
+
+  /// Only a server-validated unread body can bypass its deferred retry delay.
+  /// The caller must discard the old read-order snapshot after any such retry.
+  Future<bool> confirmAvailableForFeed(
+    List<ReadContent> contents, {
+    bool retryAvailable = true,
+  }) {
+    if (_feedConfirmation != null) return Future.error(ReadSyncConflict());
+    late final Future<bool> flight;
+    flight = _confirmAvailableForFeed(contents, retryAvailable: retryAvailable)
+        .whenComplete(() {
+          if (identical(_feedConfirmation, flight)) _feedConfirmation = null;
+        });
+    return _feedConfirmation = flight;
+  }
+
+  Future<bool> _confirmAvailableForFeed(
+    List<ReadContent> contents, {
+    required bool retryAvailable,
+  }) async {
+    if (!feedSnapshotReady) throw StateError('Read snapshot is unavailable');
+    if (uploadComplete || contents.isEmpty) return false;
+    final boundary = _feedBoundary!, generation = _generation;
+    void guard() {
+      _guard(generation);
+      if (!feedSnapshotReady || _feedBoundary != boundary || _flight != null) {
+        throw ReadSyncConflict();
+      }
+    }
+
+    guard();
+    final rows = await store.pendingForFeed(
+      contents,
+      clock(),
+      upToSequence: boundary.sequence,
+      syncEpoch: boundary.epoch,
+    );
+    guard();
+    // Pagination and GPS movement can request a refresh, but never introduce
+    // a new synchronization trigger outside startup/manual refresh.
+    if (!retryAvailable) return rows.isNotEmpty;
+    var offset = 0;
+    while (offset < rows.length) {
+      final end = (offset + _batchLimit).clamp(0, rows.length),
+          batch = rows.sublist(offset, end);
+      Object? response;
+      try {
+        response = await _send(upload, {
+          'expectedUserId': scope.userId,
+          'items': batch.map((row) => row.toPayload()).toList(),
+        }, generation);
+      } on ReadSyncBatchTooLarge {
+        guard();
+        if (_batchLimit == 1) rethrow;
+        _batchLimit = (_batchLimit / 2).ceil();
+        continue;
+      }
+      guard();
+      final outcomes = _acknowledgement(response, batch);
+      if (outcomes.accepted.isNotEmpty) {
+        await store.acknowledge(outcomes.accepted, clock());
+        guard();
+      }
+      if (outcomes.deferred.isNotEmpty) {
+        await store.defer(
+          outcomes.deferred,
+          clock().add(const Duration(minutes: 1)),
+        );
+        guard();
+      }
+      offset = end;
+    }
+    return rows.isNotEmpty;
+  }
+
+  ({List<ReadUpload> accepted, List<ReadUpload> deferred}) _acknowledgement(
+    Object? response,
+    List<ReadUpload> items,
+  ) {
+    final body = _body(response), results = body['items'];
+    if (results is! List || results.length != items.length) {
+      throw StateError('Invalid read acknowledgement');
+    }
+    final byKey = {for (final row in items) row.content.key: row},
+        seen = <String>{},
+        accepted = <ReadUpload>[],
+        deferred = <ReadUpload>[];
+    for (final raw in results) {
+      if (raw is! Map ||
+          raw['shoutId'] is! String ||
+          raw['contentHash'] is! String ||
+          raw['expiresAt'] is! int) {
+        throw StateError('Invalid read acknowledgement');
+      }
+      final content = ReadContent.fromHash(
+        shoutId: raw['shoutId'] as String,
+        contentHash: raw['contentHash'] as String,
+        expiresAt: DateTime.fromMillisecondsSinceEpoch(raw['expiresAt'] as int),
+      );
+      final row = byKey[content.key];
+      if (row == null ||
+          row.content.expiresAt.millisecondsSinceEpoch !=
+              content.expiresAt.millisecondsSinceEpoch ||
+          !seen.add(content.key)) {
+        throw StateError('Invalid read acknowledgement');
+      }
+      switch (raw['status']) {
+        case 'accepted':
+        case 'obsolete':
+          accepted.add(row);
+        case 'deferred':
+          deferred.add(row);
+        default:
+          throw StateError('Invalid read acknowledgement');
+      }
+    }
+    return (accepted: accepted, deferred: deferred);
   }
 
   void dispose() {

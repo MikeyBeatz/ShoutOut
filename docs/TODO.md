@@ -33,6 +33,13 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+**Dokončit schválenou opravu blokace B3 odloženým přečtením.**
+[Příčina a ověření](operations/FEED_DEFERRED_READ_2026-11-30.md).
+Klientská oprava zachovává frontu a bezpečně řeší návrat obsahu;
+734 klientských a následně 60 cílených/21 Chrome/200 nástrojových testů i analýza
+prošly. Následuje přesné úplné CI a pouze DEV web. Oba původní A/B existují;
+žádné další fixture/Auth. Celý pilot ani cloudová kapacita nejsou uzavřené.
+
 **Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**
 [Opravy, důkazy a zbývající hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
 Deset jazyků, 717 klientských/200 nástrojových testů, 1 520 variant rozložení
@@ -55,7 +62,7 @@ Technický audit je dokončený výše; odložené ruční a odborné revize zů
 Místně17 cílených/660 celkových klientských testů a analyzátor prošly.
 4f97e3a / úplné CI46388107260 success, Hosting5ffbd2f1496bc20f; veřejné hashe
 a zachování serveru/dat ověřené. Ruční vizuální kontrola až ve společném bloku.
-Odložený feedový pilot zůstává samostatný a bez testovacích Shoutů.
+Feedový pilot byl obnoven; oba schválené A/B existují, blokaci řeší oprava výše.
 
 **Dokončit společný klientský pilot optimalizovaného čtení; nasazení je ověřené.**
 [Konkrétní konfigurace, pořadí, kontrola a návrat](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).

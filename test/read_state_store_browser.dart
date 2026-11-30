@@ -745,4 +745,168 @@ void main() {
       );
     },
   );
+
+  test(
+    'feed lookup survives cold reopen and selects only the captured sequence',
+    () async {
+      final first = store();
+      await first.put(item(1), now);
+      final boundary = await first.beginSync(),
+          page = await first.queuePage(boundary, now);
+      await first.commitSync(
+        boundary,
+        boundary.advanceUpload(page),
+        now,
+        deferred: page.items,
+      );
+      await first.close();
+      final reopened = IndexedReadStateStore(
+        scope,
+        prefix: first.name.substring(
+          0,
+          first.name.length - scope.databaseSuffix.length - 1,
+        ),
+      );
+      addTearDown(reopened.close);
+      await reopened.put(item(2), now);
+      final selected = await reopened.pendingForFeed(
+        [item(1), item(2)],
+        now,
+        upToSequence: boundary.boundary,
+        syncEpoch: boundary.epoch,
+      );
+      expect(selected.single.content.key, item(1).key);
+      expect(selected.single.sequence, page.items.single.sequence);
+      expect(
+        await reopened.pending(now),
+        hasLength(1),
+      ); // newer row, not deferred
+      expect(await reopened.contains(item(1), now), isTrue);
+      await reopened.prune(item(1).retainUntil);
+      await reopened.put(item(1), now); // same key/timestamp, newer incarnation
+      await reopened.acknowledge(selected, now);
+      await reopened.defer(selected, now.add(const Duration(days: 1)));
+      expect((await reopened.pending(now)).single.content.key, item(1).key);
+      expect(
+        (await reopened.pendingForFeed(
+          [item(1)],
+          now,
+          upToSequence: readSequenceMaximum,
+          syncEpoch: boundary.epoch,
+        )).single.sequence,
+        greaterThan(selected.single.sequence!),
+      );
+    },
+  );
+
+  test(
+    'feed confirmation preserves the read marker and cannot recreate erased data',
+    () async {
+      final s = store();
+      await s.put(item(1), now);
+      final rows = await s.pendingForFeed(
+        [item(1)],
+        now,
+        upToSequence: 1,
+        syncEpoch: 0,
+      );
+      await s.acknowledge(rows, now);
+      expect(await s.pending(now), isEmpty);
+      expect(await s.contains(item(1), now), isTrue);
+      await s.erase();
+      await expectLater(s.acknowledge(rows, now), throwsStateError);
+      await expectLater(
+        s.pendingForFeed([item(1)], now, upToSequence: 1, syncEpoch: 0),
+        throwsStateError,
+      );
+    },
+  );
+
+  test(
+    'IndexedDB deferred marker allows a feed snapshot and retries only a restored body',
+    () async {
+      final s = store();
+      await s.put(item(1), now);
+      var available = false, uploads = 0;
+      final sync = ReadSyncController(
+        scope: scope,
+        store: s,
+        currentScope: () => scope,
+        clock: () => now,
+        upload: (request) async {
+          uploads++;
+          return {
+            'version': 1,
+            'revision': 1,
+            'items': (request['items'] as List)
+                .map(
+                  (row) => {
+                    ...row as Map,
+                    'status': available ? 'accepted' : 'deferred',
+                  },
+                )
+                .toList(),
+          };
+        },
+        download: (_) async => {
+          'version': 1,
+          'revision': 1,
+          'items': [],
+          'next': null,
+        },
+      )..setActive(true);
+      addTearDown(sync.dispose);
+      await sync.synchronize();
+      expect(sync.synchronizationComplete, isFalse);
+      expect(sync.feedSnapshotReady, isTrue);
+      expect(await sync.confirmAvailableForFeed([item(2)]), isFalse);
+      expect(uploads, 1);
+      available = true;
+      expect(await sync.confirmAvailableForFeed([item(1)]), isTrue);
+      expect(uploads, 2);
+      expect(await s.contains(item(1), now), isTrue);
+      expect(await s.pending(now), isEmpty);
+      expect(
+        sync.synchronizationComplete,
+        isFalse,
+      ); // old snapshot not relabelled
+      await sync.synchronize();
+      expect(sync.synchronizationComplete, isTrue);
+    },
+  );
+
+  test(
+    'another tab cannot settle a deferred row behind an older page fence',
+    () async {
+      final first = store();
+      await first.put(item(1), now);
+      final old = await first.beginSync(),
+          page = await first.queuePage(old, now);
+      await first.commitSync(
+        old,
+        old.advanceUpload(page),
+        now,
+        deferred: page.items,
+      );
+      final other = IndexedReadStateStore(
+        scope,
+        prefix: first.name.substring(
+          0,
+          first.name.length - scope.databaseSuffix.length - 1,
+        ),
+      );
+      addTearDown(other.close);
+      await other.beginSync();
+      await expectLater(
+        first.pendingForFeed(
+          [item(1)],
+          now,
+          upToSequence: old.boundary,
+          syncEpoch: old.epoch,
+        ),
+        throwsA(isA<ReadSyncConflict>()),
+      );
+      expect(await first.contains(item(1), now), isTrue);
+    },
+  );
 }

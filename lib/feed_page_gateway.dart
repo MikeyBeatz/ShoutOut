@@ -68,6 +68,8 @@ class FeedPageGateway<T> {
     required this.decodeItem,
     this.maxPreparationRequests = 32,
     this.unreadFirst = false,
+    this.restartReadBoundary,
+    this.confirmReadPage,
   }) {
     if (maxPreparationRequests < 1) {
       throw ArgumentError('Invalid feed work budget');
@@ -81,6 +83,13 @@ class FeedPageGateway<T> {
   // latency for the whole preparation, not merely one callable request.
   final int maxPreparationRequests;
   final bool unreadFirst;
+  final Future<void> Function(String uid)? restartReadBoundary;
+  final Future<void> Function(
+    String uid,
+    List<T> items, {
+    required bool retryAvailable,
+  })?
+  confirmReadPage;
   int _generation = 0;
   bool _disposed = false;
 
@@ -132,6 +141,7 @@ class FeedPageGateway<T> {
 
     var token = (cursor as FeedPageCursor?)?.token;
     var readGroupStarted = cursor?.readGroupStarted ?? false;
+    var restarted = false;
     String? baseline;
     for (var work = 0; work < maxPreparationRequests; work++) {
       guard();
@@ -206,6 +216,33 @@ class FeedPageGateway<T> {
         }
         return decodeItem(Map<String, dynamic>.from(item));
       }).toList();
+      if (grouped && confirmReadPage != null) {
+        try {
+          await confirmReadPage!(
+            uid,
+            List<T>.unmodifiable(decoded),
+            retryAvailable: cursor == null && movementProof == null,
+          );
+          guard();
+        } on FeedReadBoundaryChanged {
+          guard();
+          // A continuation/movement keeps its old cards and asks for refresh;
+          // it must not silently replace the user's current scroll context.
+          if (cursor != null ||
+              movementProof != null ||
+              restarted ||
+              restartReadBoundary == null) {
+            throw const FeedSessionExpired();
+          }
+          restarted = true;
+          await restartReadBoundary!(uid);
+          guard();
+          token = null;
+          baseline = null;
+          readGroupStarted = false;
+          continue;
+        }
+      }
       return FeedBatch(
         items: decoded,
         baseline: baseline,

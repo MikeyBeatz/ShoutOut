@@ -4,6 +4,11 @@ class FeedSessionExpired implements Exception {
   const FeedSessionExpired();
 }
 
+/// A deferred read became visible. Its old ordering must not be committed.
+class FeedReadBoundaryChanged implements Exception {
+  const FeedReadBoundaryChanged();
+}
+
 /// An ordered page from one immutable server view. A null cursor means end.
 class FeedBatch<T> {
   FeedBatch({
