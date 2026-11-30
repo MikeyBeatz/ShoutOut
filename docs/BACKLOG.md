@@ -200,9 +200,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,40 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **71,72 %** — vážené dokončení podúseků
 
-Hotové úseky: **214/313**. Celé položky: **110/158**; rozpracované: 7.
+Hotové úseky: **215/313**. Celé položky: **110/158**; rozpracované: 8.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.

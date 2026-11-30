@@ -6,14 +6,17 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
-**Schválená oprava překladů a rozložení je připravená místně; čeká přesné CI a DEV web.**
-[Audit, nalezené příčiny, opravy a hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
-Deset jazyků, úplnost krátkých katalogů/parametrů, archivní popisky a tvary počtů;
-1 520 variant rozložení a 60 s klávesnicí bez přetečení. Finální místní zdroj prošel 717 klientskými a 200 nástrojovými testy,
-analyzátorem a kontrolou formátu. Přesné úplné CI doplníme před vydáním. Pouze DEV Hosting
-shoutout-dev-46c81, bez Functions/Rules, živých fixture/Auth či změny právní verze.
-Auditní důkazy se doplňují; finální vizuální/rodilá/právní/přístupnostní a nativní
-akceptace zůstává otevřená. Dosud nasazený web je 1480ca0, žádný nový rollout zatím.
+**Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**
+[Opravy, důkazy a zbývající hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
+Deset jazyků, 717 klientských/200 nástrojových testů, 1 520 variant rozložení
+a 60 s klávesnicí; analyzátor i formát bez chyb. Zdroj d1abd11 /
+[úplné CI 46441120608 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46441120608), Hosting 8aa5945f1121d836.
+68 veřejných hashů + 5 kontrol druhé domény shodných. Všech 36 Functions,
+Rules, oba joby, app-config/hudba a původní zdroje/žádosti zachované; bez nových dat/Auth.
+Pouze DEV web shoutout-dev-46c81. Technický překladový audit se uzavírá;
+rodilá/právní revize, úplná přístupnost, nativní a živá vizuální akceptace
+zůstávají otevřené. Ruční scénáře budou ve společném bloku.
+Při odloženém feedovém pilotu obnovit tento web; server/pilot zůstává 13c4212.
 
 **Deset jazyků a volba před přihlášením jsou nasazené v DEV.**
 [Chování, testy, rozsah Rules a ověřené nasazení](operations/LANGUAGE_EXPANSION_2026-11-30.md).
@@ -25,7 +28,7 @@ Hosting 7b42e65db4d27566; Firestore Rules 23c4a470-654a-4530-8b0a-25656a64fb50, 
 200 nástrojových a 21 cílených Rules testů, analyzátor i 12 náhledových variant prošly.
 Všech 36 Functions, oba joby, Storage Rules, app-config/hudba, 4 původní zdroje
 a 3 žádosti včetně časů zachované. Bez Auth/fixture nebo změny retence/právní verze.
-Celkový jazykový/právní audit i živé ruční přepnutí zůstávají samostatně otevřené.
+Technický jazykový audit je dokončený výše; právní/rodilá revize a živé ruční přepnutí zůstávají otevřené.
 Při odloženém feedovém pilotu po dočasném rollbacku vrátit tento nový web,
 serverový/pilotní operátor zůstává na 13c4212. Produkce/main nezměněné.
 

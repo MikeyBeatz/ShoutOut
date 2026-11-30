@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`█████████████████████████░░░░░░░░░░░░░░░` **64,34 %** — vážené dokončení podúseků
+`██████████████████████████░░░░░░░░░░░░░░` **65,17 %** — vážené dokončení podúseků
 
-Hotové úseky: **247/294**. Celé milníky: **10/24**; rozpracované: 10.
+Hotové úseky: **248/294**. Celé milníky: **10/24**; rozpracované: 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,40 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **71,72 %** — vážené dokončení podúseků
 
-Hotové úseky: **214/313**. Celé položky: **110/158**; rozpracované: 7.
+Hotové úseky: **215/313**. Celé položky: **110/158**; rozpracované: 8.
 <!-- progress:backlog:end -->
 
 Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyla
@@ -33,19 +33,22 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Schválená oprava překladů a rozložení je připravená místně; čeká přesné CI a DEV web.**
-[Audit, nalezené příčiny, opravy a hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
-Deset jazyků, úplnost krátkých katalogů/parametrů, archivní popisky a tvary počtů;
-1 520 variant rozložení a 60 s klávesnicí bez přetečení. Finální místní zdroj prošel 717 klientskými a 200 nástrojovými testy,
-analyzátorem a kontrolou formátu. Přesné úplné CI doplníme před vydáním. Pouze DEV Hosting
-shoutout-dev-46c81, bez Functions/Rules, živých fixture/Auth či změny právní verze.
-Auditní důkazy se doplňují; finální vizuální/rodilá/právní/přístupnostní a nativní
-akceptace zůstává otevřená. Dosud nasazený web je 1480ca0, žádný nový rollout zatím.
+**Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**
+[Opravy, důkazy a zbývající hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
+Deset jazyků, 717 klientských/200 nástrojových testů, 1 520 variant rozložení
+a 60 s klávesnicí; analyzátor i formát bez chyb. Zdroj d1abd11 /
+[úplné CI 46441120608 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46441120608), Hosting 8aa5945f1121d836.
+68 veřejných hashů + 5 kontrol druhé domény shodných. Všech 36 Functions,
+Rules, oba joby, app-config/hudba a původní zdroje/žádosti zachované; bez nových dat/Auth.
+Pouze DEV web shoutout-dev-46c81. Technický překladový audit se uzavírá;
+rodilá/právní revize, úplná přístupnost, nativní a živá vizuální akceptace
+zůstávají otevřené. Ruční scénáře budou ve společném bloku.
+Při odloženém feedovém pilotu obnovit tento web; server/pilot zůstává 13c4212.
 
 **Deset jazyků a výběr před přihlášením jsou v DEV.**
 [Rozsah a důkazy](operations/LANGUAGE_EXPANSION_2026-11-30.md). 1480ca0 / úplné CI 46413679853 success,
 Hosting 7b42e65db4d27566. Rules mění pouze tři seznamy jazyků; server a původní data zachované.
-Celkový audit deseti jazyků a odložené ruční scénáře zůstávají otevřené.
+Technický audit je dokončený výše; odložené ruční a odborné revize zůstávají otevřené.
 
 **Soukromé odpovědi: oprava je v DEV, vizuální kontrola odložená.**
 [Příčina, implementace a ověření](operations/PRIVATE_REPLY_UI_2026-11-30.md).

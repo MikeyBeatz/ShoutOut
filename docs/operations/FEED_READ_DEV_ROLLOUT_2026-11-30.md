@@ -181,3 +181,7 @@ je aktuální web1480ca0 / CI46413679853 / Hosting7b42e65db4d27566. Funkční se
 a pilotní zdroj13c4212 se nemění. Po budoucím dočasném rollbacku obnovit tento
 novější jazykový web s opravou soukromých odpovědí; starší cíle obnovy v tomto
 datovaném protokolu jsou historické. Rules zůstávají rozšířené o it/fr/eo.
+
+## Obnovovací web po auditu překladů
+
+Po dočasném rollbacku odloženého pilotu obnovit web `d1abd113f6eed39a8dd99fbbff9b5787b6775d38` / [úplné CI 46441120608](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46441120608), Hosting `8aa5945f1121d836`. Server/pilot zůstává 13c4212; konfigurace, archiv a hudba jsou zachované. [Důkazy](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).

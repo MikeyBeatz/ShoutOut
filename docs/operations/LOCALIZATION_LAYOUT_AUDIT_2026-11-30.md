@@ -106,3 +106,29 @@ Při závěrečné kontrole byla odstraněna nevhodná polská varianta osobníh
 počtu: také 2/22 používá dosavadní genitivní šablonu użytkowników a odpovídající
 sloveso. [Pravidlo vazby číslovky a osobního podstatného jména](https://zpe.gov.pl/a/przeczytaj/DVvjiEYAM).
 Regrese ji odlišuje od českého/slovenského few a ukrajinského one.
+
+## Dokončené DEV nasazení
+
+Zdroj `d1abd113f6eed39a8dd99fbbff9b5787b6775d38` má [úspěšné úplné CI 46441120608](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46441120608) včetně klientských,
+Chrome, Rules, všech serverových/archivních/údržbových regresí a webového buildu.
+Z čisté kopie `build/releases/l10n-d1abd11` byl nasazen pouze Hosting
+`8aa5945f1121d836` do projektu/site `shoutout-dev-46c81`. [Aktuální web](https://shoutout-dev-46c81.web.app/?mvp=d1abd11).
+
+Shoda všech 68 veřejných souborů a pěti kontrol druhé DEV domény je ověřená.
+Všech 36 Functions (zdroje/IAM/prostředky), oba plánovače, Firestore Rules
+`23c4a470-654a-4530-8b0a-25656a64fb50` a Storage Rules
+`012b8e9c-e015-4a63-afac-fe092766a520` zůstaly beze změny. Zachované jsou
+app-config/hudba, feed control/inkarnace a metadata čtyř původních Shoutů
+a tří žádostí včetně časů. Žádné živé datové ani Auth mutace.
+Event filtry se normalizovaly pouze v porovnávací kopii; raw odpovědi jsou zachované.
+
+Místní důkazy: `build/l10n-baseline.json`, `build/l10n-predeploy.json`,
+`build/l10n-verify.json` a `build/environments/dev.manifest.json` v releasu.
+Předchozí kompatibilní web 1480ca0 / Hosting 7b42e65db4d27566 zůstává dostupný
+pro případ návratu. Odložený feedový pilot musí po svém vlastním testovacím
+rollbacku obnovit nový web d1abd11, nikoli starší 1480ca0 či 13c4212.
+
+První běh 46438630334 zdroje 61bf086 byl vědomě zrušen po nálezu polského
+tvaru osobního počtu; nic z něj nebylo nasazeno. Důkaz vydání je pouze nové
+úspěšné úplné CI 46441120608. Technický úsek translation-full-audit je doložený;
+ostatní akceptační brány a váhy zůstávají zachované. Main, tagy a produkce se neměnily.

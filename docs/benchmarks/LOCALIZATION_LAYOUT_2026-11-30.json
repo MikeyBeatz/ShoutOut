@@ -77,7 +77,7 @@
     "fullClientSuite": {
       "passed": 717,
       "failed": 0,
-      "stage": "Final local source: 717 passed; exact full CI remains required before DEV rollout"
+      "stage": "Final local suite plus targeted Polish correction and exact full CI succeeded"
     },
     "tools": {
       "passed": 200,
@@ -93,5 +93,23 @@
     "bytes": 171676,
     "sha256": "79e851404657dac2106b3d22ad256d47824a9a5765458edb72c9102a45816d95"
   },
-  "limits": "Source audit plus selected states/representative responsive scenes. User text, compact values and app-bar summaries can shorten; their complete views remain available. Accessibility/native/legal and live acceptance remain separate."
+  "limits": "Source audit plus selected states/representative responsive scenes. User text, compact values and app-bar summaries can shorten; their complete views remain available. Accessibility/native/legal and live acceptance remain separate.",
+  "fullCI": {
+    "source": "d1abd113f6eed39a8dd99fbbff9b5787b6775d38",
+    "run": "46441120608",
+    "conclusion": "success",
+    "url": "https://github.com/MikeyBeatz/ShoutOut/actions/runs/46441120608"
+  },
+  "dev": {
+    "project": "shoutout-dev-46c81",
+    "hosting": "8aa5945f1121d836",
+    "publicFiles": 68,
+    "aliasChecks": 5,
+    "functionsUnchanged": 36,
+    "rulesUnchanged": true,
+    "jobsUnchanged": true,
+    "originalsUnchanged": 4,
+    "requestsUnchanged": 3,
+    "liveDataWrites": 0
+  }
 }

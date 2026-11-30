@@ -1,6 +1,11 @@
 # Vývojový a produkční web
 
-## Současný ověřený DEV stav – geografie29. listopadu2026
+## Současný ověřený DEV web – audit deseti jazyků
+
+Web `d1abd113f6eed39a8dd99fbbff9b5787b6775d38` / [úplné CI 46441120608](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46441120608), Hosting `8aa5945f1121d836`. Pouze web, 68 veřejných hashů + 5 kontrol druhé domény. Functions/Rules/plánovače a původní data zachované. [Důkazy a hranice](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md). Po odloženém feedovém pilotu obnovit tento web; server 13c4212 se tím nemění.
+
+
+## Historický geografický checkpoint – 29. listopadu 2026
 
 [Dokončený přechod,pilot a úklid](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
 Web68f7908/úplné CI46306410611,Hostingb218143807db4d9e,68 veřejných hashů shodných.
