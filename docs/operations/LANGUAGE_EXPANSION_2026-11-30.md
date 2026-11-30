@@ -59,6 +59,8 @@ Hosting `5ffbd2f1496bc20f`; širší seznam kódů je kompatibilní se starým w
   nápověda, právní informace, esperantská data/plurály a pokrytí zemí.
 - `test/language_preview_test.dart`: tři nové jazyky × světlý/tmavý motiv
   × šířky 320/840 px; přihlášení i posuvná nabídka, bez přetečení a výjimek.
+  Náhled používá skutečný repozitářový Urbanist; nezávisí na volitelné cache
+  fontů SDK. Jde o opakovatelné měření rozložení, nikoli finální browserovou akceptaci.
   Výstupních 24 PNG je regenerovatelný místní důkaz; náhledy francouzského
   a esperantského přihlášení a nabídky byly zkontrolované.
 - `tools/rules/language_selection.integration.test.mjs`: 21 emulátorových

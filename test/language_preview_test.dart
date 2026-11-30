@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -32,26 +31,8 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    final config = File('.dart_tool/package_config.json').absolute;
-    final packages =
-        jsonDecode(await config.readAsString()) as Map<String, dynamic>;
-    final flutter =
-        (packages['packages'] as List).singleWhere(
-              (p) => p['name'] == 'flutter',
-            )
-            as Map;
-    final directory = config.uri.resolve('${flutter['rootUri']}/');
-    final font =
-        Platform.environment['LANGUAGE_ROBOTO_FONT'] ??
-        File.fromUri(
-          directory.resolve(
-            '../../bin/cache/artifacts/material_fonts/roboto-regular.ttf',
-          ),
-        ).path;
-    await (FontLoader('Roboto')..addFont(
-          File(font).readAsBytes().then((b) => ByteData.sublistView(b)),
-        ))
-        .load();
+    // Use a repository font, independent of the SDK's optional cached fonts.
+    // This is a deterministic layout preview, not final browser acceptance.
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
@@ -87,7 +68,7 @@ void main() {
                     localizationsDelegates: appLocalizationDelegates,
                     theme: ThemeData(
                       useMaterial3: true,
-                      fontFamily: 'Roboto',
+                      fontFamily: 'Urbanist',
                       colorScheme: ColorScheme.fromSeed(
                         seedColor: const Color(0xff0a6371),
                         brightness: brightness,
