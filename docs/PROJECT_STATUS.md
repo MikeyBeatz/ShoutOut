@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Oprava blokace feedu – ověřené DEV, klientská kontrola čeká
+## Oprava blokace feedu – Bright živě ověřený, původní pilot pokračuje
 
 [Příčina, chování a regrese](operations/FEED_DEFERRED_READ_2026-11-30.md).
 Pilot byl obnoven; oba A/B jsou uložené a archivované. Bright má čekající
@@ -10,8 +10,9 @@ Zdroj f75259b / [úplné CI 46467301705 success](https://github.com/MikeyBeatz/S
 je nasazený pouze na DEV Hosting e78997b97b033e01. Veřejných 68 hashů + 5 kontrol
 druhé adresy odpovídá čistému buildu; konfigurace, hudba, všech 36 Functions,
 Rules, oba joby, 4 původní zdroje, 2 A/B a 3 žádosti zůstaly zachované.
-Bez dalších fixture/Auth či změn serveru. Čeká Bright ve stejném prohlížeči,
-potom dokončení původního HTTP/cache/kompatibilního pilotu a vlastní smazání A/B.
+Bez dalších fixture/Auth či změn serveru. Vlastník ve stejném původně chybujícím
+prohlížeči pod Bright potvrdil načtení feedu i A/B: „vše funguje“.
+Pokračuje původní HTTP/cache/kompatibilní pilot a následné vlastní smazání A/B.
 Při dočasném rollbacku obnovit tento opravený web; serverový operátor zůstává 13c4212.
 
 Souhrn k 30. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost

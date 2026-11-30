@@ -33,14 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Ověřit opravený feed pod Bright a dokončit původní pilot.**
+**Dokončit původní HTTP/cache/kompatibilní pilot na existujících A/B.**
 [Příčina a ověření](operations/FEED_DEFERRED_READ_2026-11-30.md).
 Klientská oprava zachovává frontu a bezpečně řeší návrat obsahu;
 734 místních klientských a následně 60 cílených/21 Chrome/200 nástrojových testů
 i analýza prošly; zdroj f75259b má úspěšné úplné CI 46467301705 a ověřený pouze
 DEV Hosting e78997b97b033e01. Zachované značky i veškerý server/datový stav.
-Čeká skutečný Bright klient ve stejném prohlížeči, HTTP/cache a kompatibilní
-návrat, potom vlastní smazání existujících A/B; žádné další fixture/Auth.
+Bright klient ve stejném prohlížeči už potvrdil funkční feed i A/B.
+Čeká HTTP/cache a kompatibilní návrat, potom vlastní smazání existujících A/B;
+žádné další fixture/Auth.
 Celý pilot ani cloudová kapacita nejsou uzavřené. Pro návrat použít f75259b.
 
 **Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**

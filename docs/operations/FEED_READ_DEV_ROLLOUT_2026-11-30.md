@@ -11,8 +11,9 @@ Dosavadní údaje bez fixture níže popisují původní nasazení. Opravený we
 f75259b / úplné CI 46467301705 / Hosting e78997b97b033e01 je vydaný a automaticky
 ověřený; při dočasném rollbacku obnovit právě jej, nikoli starší jazykové verze
 uvedené v historických checkpointech níže. Serverový/pilotní zdroj zůstává 13c4212.
-Bright ve stejném prohlížeči, cloudové HTTP/cache, živý návrat a vlastní smazání
-A/B zůstávají otevřené.
+Bright ve stejném původně chybujícím prohlížeči potvrdil načtení feedu i A/B:
+„vše funguje“. Cloudové HTTP/cache, živý návrat a vlastní smazání A/B
+zůstávají otevřené.
 
 Navazuje na [dokončený místní balík a předložený DEV postup](FEED_READ_OPTIMIZATION_2026-11-30.md#future-dev-proposal).
 Po jeho předložení vlastník zadal „můžeš pokračovat v práci“. Navazujeme přesně

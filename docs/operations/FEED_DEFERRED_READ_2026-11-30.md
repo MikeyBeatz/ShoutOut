@@ -69,7 +69,10 @@ analyzátor, formát, odkazy a metriky bez nálezů. Úpravy stávajících vah/
 neproběhly; přibyly pouze důkazy v existujících úsecích B2 v3/B3.
 Zdroj `f75259b99c738c74746202f4e4ee559da98172e9` má
 [úspěšné úplné CI 46467301705](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46467301705).
-Nová živá klientská akceptace není uzavřená.
+Vlastník po vydání ve stejném původně chybujícím prohlížeči pod Bright_Otter_182
+potvrdil funkční feed Nejblíž / 50 km / všechny kategorie i stávající A/B:
+„vše funguje“. Tím je původní klientská blokace živě ověřená jako opravená;
+nejde o dokončení celého níže uvedeného přenosového/kompatibilního pilotu.
 
 Pouze DEV Hosting `shoutout-dev-46c81` byl vydán jako `e78997b97b033e01`.
 Čistý release `build/releases/feed-deferred-f75259b` má odpovídající manifest;
@@ -83,9 +86,10 @@ build/deferred-verify.json a build/deferred-ci-success.json. První veřejné
 čtení pomocného symbols souboru nebylo úspěšné; samostatné opakování i celý
 další hashový průchod prošly. Podmínky ověření nebyly zmírněné.
 
-Nejprve ověřit původně chybující Bright feed ve stejném prohlížeči bez mazání
-IndexedDB. Žádost o tento výsledek je otevřená. Potom skutečným přihlášeným SDK
-ověřit cold/warm/doplnění a HTTP Content-Encoding pouze stávajících A/B.
+Původně chybující Bright feed ve stejném prohlížeči je již potvrzený; vymazání
+IndexedDB nebylo součástí opravy ani testovacího postupu. Dál skutečným
+přihlášeným SDK ověřit cold/warm/doplnění a HTTP Content-Encoding pouze
+stávajících A/B.
 Při původním kompatibilním pilotu použít pro starý e0789ac web TestBusiness
 s prázdnou frontou; tato historická verze známou chybu neřeší. Nový klient
 musí zůstat otevřený pod stejným TestBusiness pro důkazy kurzorů přes obě
