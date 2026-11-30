@@ -1,8 +1,15 @@
 # Vývojový a produkční web
 
-## Současný ověřený DEV web – audit deseti jazyků
+## Současný ověřený DEV web – oprava startu feedu
 
-Web `d1abd113f6eed39a8dd99fbbff9b5787b6775d38` / [úplné CI 46441120608](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46441120608), Hosting `8aa5945f1121d836`. Pouze web, 68 veřejných hashů + 5 kontrol druhé domény. Functions/Rules/plánovače a původní data zachované. [Důkazy a hranice](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md). Po odloženém feedovém pilotu obnovit tento web; server 13c4212 se tím nemění.
+Web `b497df23c77bda13e2922f84b2552588c10b1e25` /
+[úplné CI 46530957472](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472),
+Hosting `ea5d5b3621606b68`. Pouze DEV web; 68 veřejných hashů +5 kontrol druhé
+domény ověřených. Všech 36 Functions, Rules, oba joby, control/generace,
+existující zdroje a žádosti zachované. Konfigurace, právní verze, jazykový audit
+i hra/hudba beze změny. [Důkazy a poslední klientská kontrola](FEED_STARTUP_VISIBILITY_2026-11-30.md).
+getFeedPage zůstává aktivní 13c4212 / getfeedpage-00014-zaw. Návrat webu:
+f75259b / Hosting d40caca7255e80a8 se známou chybou prvního načtení.
 
 
 ## Historický geografický checkpoint – 29. listopadu 2026

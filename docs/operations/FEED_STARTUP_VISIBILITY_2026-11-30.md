@@ -93,7 +93,11 @@ Je součástí úplného CI; žádná Firebase služba ani přihlašovací údaj
 nepoužívají. Dosavadní regrese hranic/front/souběhu zůstávají zachované.
 
 Místní průchod: 75 cílených nativních testů, všech 737 klientských testů a
-7 Chrome scénářů prošlo. Úplná analýza bez nálezů; konečné CI ještě neproběhlo.
+7 Chrome scénářů prošlo. Úplná analýza i formát bez nálezů.
+Zdroj b497df23c77bda13e2922f84b2552588c10b1e25 má
+[úspěšné úplné CI 46530957472](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472),
+50 úspěšných kroků a pouze očekávaný skip uploadu chybových logů.
+Nový Chrome soubor je součástí běžného prohlížečového kroku a také prošel.
 Lokální Windows Flutter test server měl problém s cestou CanvasKit: přes
 izolované testovací Chrome byly dodány jen dva původní soubory SDK, s ověřenými
 hashi. SDK ani aplikace se kvůli tomu neměnily; Ubuntu CI použije běžný server.
@@ -101,14 +105,27 @@ Soukromé logy jsou v build/reviews/feed-startup-visibility/build/startup-*.log.
 
 ## DEV a poslední klientská kontrola
 
-Nasazení nové opravy zatím neproběhlo. Podmínkou je úspěšné úplné CI přesného
-commitu, čistý release, shoda konfigurace a artefaktu; cíl pouze projekt/site
-shoutout-dev-46c81. Návratový web je f75259b / Hosting d40caca7255e80a8.
-Aktivní getfeedpage-00014-zaw, Rules, oba joby, indexy, generace, čtyři původní
-zdroje a tři účtové žádosti se mají nezávisle ověřit před a po nasazení.
+Oprava je 1. prosince 2026 nasazená pouze na projekt/site shoutout-dev-46c81
+jako Hosting ea5d5b3621606b68. Čistý release build/releases/feed-startup-b497df2
+odpovídá přesnému zdroji a úplnému CI. Z veřejného buildu se změnil jen
+main.dart.js; navíc se změnil neveřejný .last_build_id, vyloučený ověřeným
+Hosting ignore. Konfigurace, právní verze, hudba a ostatní soubory mají stejné hashe.
+Návratový web zůstává f75259b / Hosting d40caca7255e80a8; zachoval by
+známou dřívější chybu prvního načtení. Žádná nová změna backendu pro návrat není potřeba.
+
+Před/po byly porovnány všechny 36 Functions, Firestore/Storage Rules, oba joby,
+feed control a inkarnace generace, šest existujících zdrojů (původní čtyři a
+již smazané A/B) i tři účtové žádosti. Vše zachované, žádný živý datový/Auth zápis.
+getFeedPage zůstává aktivní getfeedpage-00014-zaw ze zdroje 13c4212.
+68 skutečně veřejných souborů +5 kontrol druhého DEV originu odpovídá manifestu.
+Soukromé důkazy: startup-ci.json, startup-artifact-proof.json, startup-baseline.json,
+startup-predeploy.json a startup-verify.json v build/releases/feed-startup-b497df2/build.
 
 Po automatických kontrolách zbývá jeden společný klientský blok: první načtení
 po Ctrl+R s fokusem v konzoli i po přechodu do aplikace, druhý původní účet,
 přečtení a běžné vlastní smazání nejvýše jednoho nového 24h Shoutu pod
 TestBusiness. Založit až při dostupném klientu; původní A/B nikdy neobnovovat.
-Celý přenosový pilot zůstává do úspěchu prvního načtení otevřený.
+Připravený místní manifest vymezuje nadpis „MVP startup b497df2“ a běžný klientský
+obsah, nikoli seed nebo nový Auth účet. Žádný nový Shout dosud nevznikl.
+Celý přenosový pilot zůstává do úspěchu prvního načtení otevřený; SDK/HTTP
+podpisové důkazy a původní smazání A/B už se znovu netestují.

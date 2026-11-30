@@ -1,22 +1,24 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Start feedu – oprava připravená, před CI a DEV
+## Start feedu – oprava v DEV, čeká společná klientská kontrola
 
 [Diagnóza a konkrétní návrh](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
-Vlastník schválil navazující opravu a právě jeden nový 24h DEV Shout.
-Větev fix/feed-startup-visibility odděluje viditelný web bez fokusu od měření
-přečtení; skrytí ruší staré požadavky, samotný fokus je nerestartuje.
-737 místních klientských testů, 75 cílených, 7 Chrome scénářů a úplná analýza
-prošly. Finální CI/push a DEV rollout zatím neproběhly; ruční kontrola až na konec.
-Přečtení stále vyžaduje celý aktivní obsah +1 sekundu. Žádné nové časovače.
-Současný DEV zůstává f75259b / CI46467301705 / Hostingd40caca7255e80a8;
-jeho první Ctrl+R nebyl přijatý. Aktivní getfeedpage-00014-zaw ze 13c4212,
-oba směry podpisové kompatibility, HTTP bez Content-Encoding jsou doložené.
-A/B jsou autorově smazané, archivy/7denní historie a původní 4 zdroje/3 žádosti
-zachované. Celý pilot zůstává otevřený. Žádný nový Shout ani Auth ještě nevznikl;
-Functions/Rules/prostředky/retence se touto opravou nemění.
+Zdroj b497df23c77bda13e2922f84b2552588c10b1e25 má
+[úspěšné úplné CI 46530957472](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472).
+DEV Hosting ea5d5b3621606b68; 68 veřejných hashů a 5 kontrol druhé domény sedí.
+Všech 36 Functions, obě Rules, oba joby, control/generace, šest existujících
+Shoutů (včetně již smazaných A/B) a tři žádosti jsou beze změny. Konfigurace,
+právní verze a hudba zachované; změnil se jen veřejný main.dart.js.
+737 místních klientských testů, 75 cílených, 7 Chrome scénářů a analýza/formát
+prošly; nový Chrome průchod je také součástí úplného CI.
+Viditelný web se načítá i bez fokusu, čtení stále vyžaduje celé aktivní
+zobrazení +1 sekundu. Fokus nerestartuje přenos, skrytí ruší staré stránky.
+Celý přenosový pilot zůstává otevřený: zbývá první Ctrl+R v původním prohlížeči,
+přepnutí obou účtů a právě jeden schválený nový 24h Shout včetně vlastního smazání.
+Manifest je jen místní; nový Shout/Auth zatím nevznikl. getfeedpage-00014-zaw
+ze 13c4212, podpisová kompatibilita a HTTP bez Content-Encoding zůstávají platné.
 
-Souhrn k 30. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
+Souhrn k 1. prosinci 2026. Kód a konkrétní provozní důkazy mají přednost
 před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](archive/README.md),
 [výsledek právě dokončené revize](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
 

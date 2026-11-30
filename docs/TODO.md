@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 30. listopadu 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 1. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,17 +33,17 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Start feedu po Ctrl+R – schválená oprava připravená, následuje CI a DEV.**
+**Start feedu po Ctrl+R – oprava v DEV, zbývá společná klientská kontrola.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
-Viditelnost pro načítání je oddělená od fokusu pro přečtení; skryté a cizí
-požadavky se nezveřejní. Prošlo 737 klientských, 75 cílených a 7 Chrome testů,
-úplná analýza bez nálezů. Následuje společný push/úplné CI a pouze DEV web.
-Právě jeden schválený nový 24h Shout vytvořit běžným klientem až před konečnou
-ruční kontrolou, pak vlastní smazání. Původní A/B už jsou deleted s archivem
-a historií; čtyři původní zdroje/tři žádosti zachované. Aktuální f75259b po
-Ctrl+R neprošel akceptací, celý přenosový pilot proto stále zůstává otevřený.
-Pravidlo celé aktivní zobrazení +1 sekunda, Functions/Rules/prostředky/retence
-se nemění; nový Shout/Auth ani rollout zatím neproběhl.
+b497df2 / [úplné CI 46530957472 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472),
+DEV Hosting ea5d5b3621606b68. Prošlo 737 klientských, 75 cílených a 7 Chrome testů,
+analýza/formát; 68+5 veřejných hashů a zachování backendu/dat ověřené.
+Viditelnost pro načítání je oddělená od fokusu pro přečtení, bez nových časovačů.
+Zbývá jeden společný ruční blok v původním prohlížeči: Ctrl+R bez pomocné obnovy,
+oba účty a právě jeden nový 24h Shout vytvořený běžným klientem, potom vlastní smazání.
+Nový Shout/Auth ještě nevznikl; původní A/B jsou deleted s běžným archivem/historií.
+Celý přenosový pilot zůstává otevřený. Pravidlo celé aktivní zobrazení +1 sekunda,
+Functions/Rules/prostředky/retence a původní obsah se nemění.
 
 **Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**
 [Opravy, důkazy a zbývající hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
