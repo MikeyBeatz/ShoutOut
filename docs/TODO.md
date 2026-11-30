@@ -33,22 +33,17 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Dokončit původní HTTP/cache/kompatibilní pilot na existujících A/B.**
-[Příčina a ověření](operations/FEED_DEFERRED_READ_2026-11-30.md).
-Klientská oprava zachovává frontu a bezpečně řeší návrat obsahu;
-734 místních klientských a následně 60 cílených/21 Chrome/200 nástrojových testů
-i analýza prošly; zdroj f75259b má úspěšné úplné CI 46467301705 a ověřený pouze
-DEV Hosting d40caca7255e80a8 po ověřeném návratu z dočasné starší verze.
-Zachované značky i původní data.
-Bright klient ve stejném prohlížeči už potvrdil funkční feed i A/B.
-Přihlášený SDK potvrdil cold/warm/doplnění jako 2/0/1 tělo ve třech požadavcích.
-HTTP ověřeno bez Content-Encoding (odpověď 7927 B). Starý packed důkaz už
-kompatibilní server přijal. Starší web po počáteční chybě fungoval po obnově,
-včetně detailu; čisté první načtení této verze není potvrzené. Aktivní Function
-je ověřená, legacy důkaz v aktivní fázi prošel a aktuální web je zpět.
-Čeká jeho první načtení pod oběma účty a vlastní smazání pouze A/B;
-žádné další fixture/Auth.
-Celý pilot ani cloudová kapacita nejsou uzavřené. Pro návrat použít f75259b.
+**Otevřený start feedu po Ctrl+R – nejprve schválení navazující opravy.**
+[Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
+Aktuální f75259b / Hostingd40caca7255e80a8 po Ctrl+R hlásil chybu, po obnově
+fungoval. Oprava odložených značek a oba směry podpisové kompatibility jsou
+doložené samostatně; celý pilot nemá úspěšnou klientskou akceptaci.
+Data A/B už jsou uklizená běžným vlastním smazáním, archivy/historie a původní
+4 zdroje/3 žádosti ověřené. Bez clients-complete a bez nových Auth či dat.
+Do souhlasu pouze diagnóza: oddělení viditelnosti a fokusu, testy a bezpečná
+diagnostika; po přesném úplném CI jen DEV web a nejvýše jeden nový 24h Shout
+vytvořený běžným klientem, včetně vlastního smazání. Pravidlo celé zobrazení
++1 sekunda zůstává, stejně jako Functions/Rules/prostředky/retence.
 
 **Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**
 [Opravy, důkazy a zbývající hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).

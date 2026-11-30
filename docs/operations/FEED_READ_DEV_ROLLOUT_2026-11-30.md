@@ -1,5 +1,21 @@
 # DEV zapojení optimalizovaného čtení – 30. listopadu 2026
 
+## Aktuální závěr – start neprošel, data uklizena
+
+Oba směry podpisové kompatibility, cold/warm/doplnění a konečný návrat
+f75259b / Hostingd40caca7255e80a8 + aktivní getfeedpage-00014-zaw jsou ověřené.
+Aktuální klient však po Ctrl+R zobrazil skutečnou chybu feedu, až ruční obnova
+načetla obsah. Nejde pouze o historický problém e0789ac; klientský pilot
+nelze označit za dokončený. [Diagnóza, její hranice a návrh](FEED_STARTUP_VISIBILITY_2026-11-30.md).
+
+A/B byly vlastními autory smazány. Nezávislá data-only kontrola potvrdila
+deleted, vlastní potvrzení, archivy a přesnou sedmidenní historii, původní
+4 zdroje a 3 žádosti beze změny. Nepoužili jsme clients-complete ani finished.
+Žádné nové fixture/Auth, úpravy zdrojů aplikace či další rollout při diagnóze.
+Další práce vyžaduje souhlas s řízením startu/viditelnosti a nejvýše jedním
+novým 24h Shoutem pro pozdější živý test. Následující checkpointy zachovávají
+časový průběh; dřívější „čeká UI/úklid“ není současný stav.
+
 ## Obnovený pilot a nalezená blokace
 
 Vlastník obnovil skutečný klientský pilot; A/B byly jednou publikované a

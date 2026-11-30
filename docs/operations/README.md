@@ -7,6 +7,7 @@ Provedení postupu vyžaduje oprávnění podle RELEASING. Datované staré roll
 - [Souhrnná revize dosavadní práce k MVP – 27.11.2026](MVP_COMPLETED_WORK_REVIEW_2026-11-27.md)
 - [Soukromé odpovědi – motiv, ovládání a ověření](PRIVATE_REPLY_UI_2026-11-30.md)
 - [Oprava blokace feedu odloženým přečtením](FEED_DEFERRED_READ_2026-11-30.md)
+- [Otevřený start feedu – viditelnost, fokus a návrh opravy](FEED_STARTUP_VISIBILITY_2026-11-30.md)
 - [Oprava autority a čtecích ochran F-01/F-02/F-06](MVP_AUTHORITY_READ_FIX_2026-11-28.md)
 - [Nákladové pojistky Firebase a Google Cloud](COST_SAFETY.md)
 - [Firebase Storage – Business loga a obrázky k hlášením chyb](FIREBASE_STORAGE_SETUP.md)

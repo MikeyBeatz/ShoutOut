@@ -1,29 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Oprava blokace feedu – Bright živě ověřený, původní pilot pokračuje
+## Start feedu – otevřená závada, testovací data uklizena
 
-[Příčina, chování a regrese](operations/FEED_DEFERRED_READ_2026-11-30.md).
-Pilot byl obnoven; oba A/B jsou uložené a archivované. Bright má čekající
-přečtení smazaného zdroje, které původní B3 brána vyžadovala odeslat před
-načtením celého feedu. Oprava zachovává frontu a chrání řazení při návratu obsahu.
-Zdroj f75259b / [úplné CI 46467301705 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46467301705)
-je nasazený pouze na DEV Hosting e78997b97b033e01. Veřejných 68 hashů + 5 kontrol
-druhé adresy odpovídá čistému buildu; konfigurace, hudba, všech 36 Functions,
-Rules, oba joby, 4 původní zdroje, 2 A/B a 3 žádosti zůstaly zachované.
-Bez dalších fixture/Auth či změn serveru. Vlastník ve stejném původně chybujícím
-prohlížeči pod Bright potvrdil načtení feedu i A/B: „vše funguje“.
-Pokračuje původní HTTP/cache/kompatibilní pilot a následné vlastní smazání A/B.
-TestBusiness SDK potvrdil 2/0/1 tělo ve třech požadavcích; HTTP odpověď bez
-Content-Encoding má 7927 B. Původní packed důkaz prošel kompatibilním serverem.
-Konečný web f75259b je zpět jako Hostingd40caca7255e80a8: 68+5 veřejných hashů
-ověřených, při návratu všech 36 Functions, Rules, oba joby, control a generace zachované.
-Starší klient e0789ac při prvním načtení hlásil chybu, po obnově
-feed i detail fungovaly; příčina není prokázaná, nejde o čistou cold akceptaci.
-Aktivní Function 13c4212 / getfeedpage-00014-zaw je zpětně ověřená včetně 13
-vyřazených revizí. Původní karta už potvrdila i legacy důkaz v aktivní fázi;
-oba směry podpisové kompatibility prošly. Čeká aktuální první načtení obou účtů
-a vlastní smazání pouze stávajících A/B, společně v jednom ručním bloku.
-Při dočasném rollbacku obnovit tento opravený web; serverový operátor zůstává 13c4212.
+[Diagnóza a konkrétní návrh](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
+Na aktuálním DEV f75259b / CI46467301705 / Hostingd40caca7255e80a8 uživatel
+po Ctrl+R potvrdil skutečnou chybu feedu; ruční obnova fungovala. Tento první
+start není přijatý a celý klientský pilot zůstává otevřený.
+Aktivní getFeedPage13c4212 / CI46375422018 / getfeedpage-00014-zaw a oba směry
+podpisové kompatibility jsou ověřené. HTTP odpověď byla bez Content-Encoding
+(7927 B); lokální gzip neprokazuje cloudovou kompresi.
+Oba A/B jsou autorově smazané, archivy i přesná 7denní historie zachované;
+4 původní zdroje a 3 žádosti zůstaly beze změny. Pilot nebyl označen finished.
+Místní test reprodukoval odmítnutí startovací brány při inactive; fokus živého
+pokusu nebyl zaznamenaný, proto nelze tuto cestu vydávat za jedinou prokázanou příčinu.
+Navržené oddělení viditelnosti pro načtení od fokusu pro přečtení a nejvýše
+jeden nový 24h DEV Shout čekají na souhlas. Zdroj aplikace ani prostředí se
+při této diagnóze neměnily; další ruční test teď není požadovaný.
 
 Souhrn k 30. listopadu 2026. Kód a konkrétní provozní důkazy mají přednost
 před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](archive/README.md),
