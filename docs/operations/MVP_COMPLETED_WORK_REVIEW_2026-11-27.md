@@ -221,6 +221,8 @@ konverzacím.
   a v Mé shouty; chybějící ikona přímo na feedové kartě je současné rozložení,
   nikoli odebrané serverové oprávnění. Viditelné ovládání hudby je potvrzené,
   aktuální přehrávání v posledním archivním průchodu výslovně potvrzené nebylo.
+  Navazující schválená [oprava motivu a akcí soukromých odpovědí](PRIVATE_REPLY_UI_2026-11-30.md)
+  má vlastní implementační a ověřovací záznam; nenahrazuje celou společnou regresi.
 
 ## Testy, důkazy a jejich meze
 

@@ -110,95 +110,55 @@ class PrivateReplyTile extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser!.uid;
     final own = data['authorId'] == uid;
     final recipient = data['recipientId'] == uid;
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-      decoration: BoxDecoration(
-        color: _shoutAccentLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCDE7E7)),
+    return PrivateReplyCard(
+      label: tr(context, 'Soukromá odpověď'),
+      isOwn: own,
+      isRecipient: recipient,
+      interactionsOpen: interactionsOpen,
+      replyTooltip: tr(context, 'Soukromě'),
+      reportTooltip: tr(context, 'Nahlásit'),
+      onReply: onReply,
+      onReport: onReport,
+      replyAvailability: (child) => AvailableAccountAction(
+        userId: data['authorId'] as String,
+        child: child,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.lock_outline, color: _shoutPrimary, size: 16),
-              const SizedBox(width: 6),
-              Text(
-                tr(context, 'Soukromá odpověď'),
-                style: const TextStyle(
-                  color: _shoutPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
+      deleteButton: own
+          ? PrivateReplyDeleteButton(
+              tooltip: tr(context, 'Smazat'),
+              isCurrent: () => FirebaseAuth.instance.currentUser?.uid == uid,
+              onDelete: () => _deleteOwnPrivateReply(reply.reference, uid),
+              onError: (error) => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(_serverWriteFailureText(context, error)),
                 ),
               ),
-              const Spacer(),
-              if (own)
-                PrivateReplyDeleteButton(
-                  tooltip: tr(context, 'Smazat'),
-                  isCurrent: () =>
-                      FirebaseAuth.instance.currentUser?.uid == uid,
-                  onDelete: () => _deleteOwnPrivateReply(reply.reference, uid),
-                  onError: (error) =>
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            _serverWriteFailureText(context, error),
-                          ),
-                        ),
-                      ),
-                ),
+            )
+          : null,
+      author: PublicIdentityBuilder(
+        userId: data['authorId'] as String,
+        fallbackNickname: data['authorNickname'] as String,
+        fallbackAvatarStyle: AvatarStyle.fallback,
+        builder: (context, identity) => Row(
+          children: [
+            PublicIdentityAvatar(identity: identity, radius: 15),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                identity.nickname,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (identity.publicRole != null) ...[
+              const SizedBox(width: 6),
+              PublicRoleFlair(role: identity.publicRole),
             ],
-          ),
-          PublicIdentityBuilder(
-            userId: data['authorId'] as String,
-            fallbackNickname: data['authorNickname'] as String,
-            fallbackAvatarStyle: AvatarStyle.fallback,
-            builder: (context, identity) => Row(
-              children: [
-                PublicIdentityAvatar(identity: identity, radius: 15),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    identity.nickname,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                if (identity.publicRole != null) ...[
-                  const SizedBox(width: 6),
-                  PublicRoleFlair(role: identity.publicRole),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          _privateReplyText(context, data),
-          if (!own || recipient)
-            Wrap(
-              spacing: 8,
-              children: [
-                if (!own)
-                  AvailableAccountAction(
-                    userId: data['authorId'] as String,
-                    child: TextButton.icon(
-                      onPressed: interactionsOpen ? onReply : null,
-                      icon: const Icon(Icons.lock_outline, size: 17),
-                      label: Text(tr(context, 'Odpovědět soukromě')),
-                    ),
-                  ),
-                if (recipient)
-                  TextButton.icon(
-                    onPressed: onReport,
-                    icon: const Icon(Icons.flag_outlined, size: 17),
-                    label: Text(tr(context, 'Nahlásit')),
-                  ),
-              ],
-            ),
-        ],
+          ],
+        ),
       ),
+      content: _privateReplyText(context, data),
     );
   }
 
@@ -209,7 +169,7 @@ class PrivateReplyTile extends StatelessWidget {
     if (data['targetType'] == 'shout' ||
         nickname == null ||
         parentCommentId == null) {
-      return Text(text, style: const TextStyle(color: _shoutText));
+      return Text(text);
     }
     return PublicIdentityBuilder(
       userId: data['recipientId'] as String? ?? '',
@@ -225,8 +185,8 @@ class PrivateReplyTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
               child: Text(
                 '@${identity.nickname}',
-                style: const TextStyle(
-                  color: _shoutPrimary,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
                   fontWeight: FontWeight.w800,
                 ),
               ),

@@ -33,6 +33,12 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+**Dokončit schválenou opravu vzhledu soukromých odpovědí.**
+[Příčina, implementace a ověření](operations/PRIVATE_REPLY_UI_2026-11-30.md).
+Místně17 cílených/660 celkových klientských testů a analyzátor prošly.
+Po společném úplném CI pouze DEV web; ruční vizuální kontrola až ve společném bloku.
+Odložený feedový pilot zůstává samostatný a bez testovacích Shoutů.
+
 **Dokončit společný klientský pilot optimalizovaného čtení; nasazení je ověřené.**
 [Konkrétní konfigurace, pořadí, kontrola a návrat](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
 13c4212 / úplné CI46375422018 success, getFeedPage00012-sef/web5256713811502969.
@@ -99,9 +105,9 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    poté společný ruční blok mvp-20 a startovní brána mvp-24. Pro 5 000 aktivních
    uživatelů zatím nejsou cloudové důkazy. Ruční testy seskupit až po opravách.
 
-Známé menší otevřené body: tmavý motiv a akce soukromých odpovědí,
-diagnostika code=unknown; chybu jednoho prohlížeče vlastník odložil. Tyto
-nálezy nejsou automaticky schválenou implementací. Žádné nové Auth/fixture
+Známé menší body: schválená oprava motivu/akcí soukromých odpovědí probíhá výše;
+diagnostika code=unknown zůstává otevřená a chybu jednoho prohlížeče vlastník odložil.
+Ostatní nálezy nejsou automaticky schválenou implementací. Žádné nové Auth/fixture
 se pro revizi ani opravu nevytvářely, produkce/main zůstaly beze změny.
 
 Pracovat po [ucelených schválených úsecích](operations/RELEASING.md#development-checkpoints):

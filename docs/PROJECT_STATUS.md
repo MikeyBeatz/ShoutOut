@@ -6,6 +6,16 @@ před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](
 
 ## Další konkrétní krok
 
+**Probíhá schválená oprava soukromých odpovědí.**
+[Rozsah, příčina, zachované podmínky a důkazy](operations/PRIVATE_REPLY_UI_2026-11-30.md).
+Pevné světlé barvy nahrazené aktivním motivem, akce sjednocené s veřejnými
+komentáři.17 cílených/660 celkových klientských testů a analyzátor prošly,
+náhledy obou motivů zkontrolované. Čeká společné úplné CI a pouze DEV web;
+živá vizuální kontrola zůstane na pozdější společný blok. Bez nových fixture/Auth,
+změn Functions/Rules, retence nebo vah. Pracovní kopie build/reviews/private-replies-ui,
+větev fix/private-replies-theme-actions. Následující odložený feedový pilot
+neblokuje tuto nezávislou opravu.
+
 **Optimalizované čtení je nasazené a samostatně ověřené v DEV; klientský pilot čeká.**
 [Aktivační konfigurace, přesný rollout a pilot](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
 Zdroj13c4212ee8018605bd0d36f518ffe1fd0a35a459 /
@@ -19,6 +29,7 @@ default; přísné CLI ji odmítlo, samostatný přesný důkaz ji výslovně ev
 Místně17/17 emulátorových,650 klientských,199 nástrojových +5 cílených release testů.
 Žádná nová živá fixture/Auth. Čeká skutečný klient,2 publikace,HTTP komprese,
 návratový průchod a vlastní smazání. Chrome zastavila automatická kontrola URL.
+Vlastník tento klientský pilot odložil. Testovací Shouty nezakládat do jeho dostupnosti.
 
 **Místní základ optimalizace čtení feedu je dokončený; jeho zdroj měl nové volby vypnuté.**
 [Kontrakt, bezpečnost, měření a audit generací](operations/FEED_READ_OPTIMIZATION_2026-11-30.md).
