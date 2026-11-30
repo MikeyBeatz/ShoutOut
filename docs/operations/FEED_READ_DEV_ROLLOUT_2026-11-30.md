@@ -12,20 +12,25 @@ f75259b / úplné CI 46467301705 / Hosting e78997b97b033e01 je vydaný a automat
 ověřený; při dočasném rollbacku obnovit právě jej, nikoli starší jazykové verze
 uvedené v historických checkpointech níže. Serverový/pilotní zdroj zůstává 13c4212.
 Bright ve stejném původně chybujícím prohlížeči potvrdil načtení feedu i A/B:
-„vše funguje“. Cloudové HTTP/cache, živý návrat a vlastní smazání A/B
-zůstávají otevřené.
+„vše funguje“. Cloudové SDK/HTTP je ověřené níže; starší web, aktivní návrat
+a vlastní smazání A/B zůstávají otevřené.
 
 Pod Bright vlastník následně potvrdil okamžité přidání/odebrání palce i záložky
-u B bez chyby a přepnutí na TestBusiness. Skutečný SDK/HTTP test je připravený
-v build/feed-cloud-check.js; klient má zůstat pod TestBusiness na Profilu
+u B bez chyby a přepnutí na TestBusiness. Skutečný SDK test proběhl skriptem
+build/feed-cloud-check.js; klient má zůstat pod TestBusiness na Profilu
 a po testu uchovat tutéž otevřenou kartu pro obě kompatibilní fáze.
 
 Skutečné přihlášené SDK pod TestBusiness 30.11.20:39:45 UTC potvrdilo tři
 požadavky: cold 2 řádky / 2 těla, warm 2 / 0, cílené doplnění 2 / 1;
 vždy packed-v1 a pouze existující A/B. Původní klientská karta drží návazný
-důkaz v RAM. Content-Encoding dosud nebylo doloženo hlavičkou odpovědi;
-z výsledku SDK nelze tvrdit skutečnou HTTP kompresi. Soukromý původní výstup:
-build/read-client-cloud-check-20261130.json.
+důkaz v RAM. U skutečného POST200 z 21:39:45 SEČ bylo v odpovědi Content-Length
+7927 a Content-Type application/json; Content-Encoding chybí, ačkoli klient
+HTTP kompresi nabízel. Pozorovaná odpověď tedy nebyla HTTP komprimovaná;
+lokální gzip/Brotli kohorty nejsou důkazem cloudové komprese a provozní
+rozpočet musí pro tuto cestu počítat s identity přenosem. Aktivace HTTP
+komprese není součástí tohoto pilotu. Uchované jsou pouze nutné bezpečné
+údaje odpovědi, žádné hodnoty přístupových hlaviček. Soukromé důkazy:
+build/read-client-cloud-check-20261130.json a build/read-client-http-check-20261130.json.
 
 Kompatibilní getFeedPage byl vydán ze stejného 13c4212 / úplného CI46375422018.
 Čerstvá baseline a preflight 20:41 UTC vyloučily cizí změny. Nativní přísný
@@ -34,9 +39,29 @@ revizi getfeedpage-00013-bul, 100 % jejího provozu a všech 12 starších reviz
 RETIRED. Ostatních 35 Functions, Rules, oba joby, control a inkarnace generace
 zůstaly zachované. Bez změny webu/dat/Auth. Soukromý důkaz:
 build/releases/feed-read-13c4212/build/read-client-compat-20261130T2041Z-proof.json.
-Čeká původní otevřený klient: __shoutoutReadCompatibilityCheck(), následně
-ověření starého webu a aktivního návratu. Kompatibilní fáze zatím zůstává
-živá; nelze ji označit za dokončený návratový pilot.
+Původní otevřený TestBusiness klient v 21:58:45 SEČ potvrdil přijetí starého
+packed důkazu: legacy doplnění 2 řádky / 1 tělo a následný výběr 2 / 0.
+Nový legacy důkaz zůstává v RAM pro __shoutoutReadRestoreCheck(). Výstup:
+build/read-client-compat-check-20261130.json. Kompatibilní fáze zatím zůstává
+živá; čeká ověření starého webu ve druhé kartě stejného účtu a aktivního
+návratu, první karta se nesmí obnovit. Webový krok má samostatnou čerstvou
+baseline/preflight build/read-client-old-web-20261130T2100Z-*.json.
+
+Starší web e0789ac / CI46363909690 byl vydán jako Hosting1bf95acce0bf751e:
+68 veřejných hashů +5 alias kontrol, všech 36 Functions, Rules, oba joby,
+control a inkarnace generace zachované. Důkazy jsou public-proof/scope-proof
+v uvedené sadě 2100Z. Vlastník ve druhé TestBusiness kartě oznámil chybu
+prvního načtení feedu; plovoucí obnova a detail poté fungovaly. Jde o částečný
+průchod, nikoli čistý úspěch cold startu. V úplném serverovém okně 22:03:30–22:08
+SEČ bylo 6 POST, všechny200, žádný serverový ERROR; konkrétní klientská příčina
+nebyla prokázaná. Bez opravy zmrazeného starého artefaktu. Soukromé záznamy:
+build/read-client-old-web-ui-20261130.json a sanitizovaný read-client-old-web-startup-20261130-safe-logs.json.
+
+Aktivní getFeedPage byl následně obnoven ze stejného 13c4212 / CI46375422018.
+Přísný zdrojový/resource/drain důkaz 2108Z potvrdil getfeedpage-00014-zaw,
+100 % jejího provozu a všech 13 starších revizí RETIRED; ostatních 35 Functions,
+Rules, oba joby, control a generace beze změny. Původní karta nyní má provést
+__shoutoutReadRestoreCheck(); finální návrat webu f75259b a aktuální UI čekají.
 
 Navazuje na [dokončený místní balík a předložený DEV postup](FEED_READ_OPTIMIZATION_2026-11-30.md#future-dev-proposal).
 Po jeho předložení vlastník zadal „můžeš pokračovat v práci“. Navazujeme přesně
