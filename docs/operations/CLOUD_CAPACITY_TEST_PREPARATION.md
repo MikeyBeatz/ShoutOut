@@ -616,7 +616,7 @@ kontrola i přepočet stupnic bez změny vah/stavů. Změnila se jen dokumentace
 
 <a id="local-A-results"></a>
 
-## 12. Místní balík A – připravený k společnému CI
+## 12. Místní balík A – dokončený a ověřený úplným CI
 
 V samostatné pracovní kopii je připravený profil v
 `functions/capacity_profile.js`. Výchozí/commitovaná fáze je **off**; env
@@ -699,8 +699,8 @@ SDK document reads a pokusy zápisů nepřekročily přidělené testovací vekt
 To neznamená znalost index-entry/SKU ceny nebo bezpečné horní meze libovolného
 cloudového dotazu. Tyto blokátory se před B musí vyřešit, nikoli odhadnout.
 
-Nový emulátorový scénář je součástí úplného CI; navazuje jediný společný
-push/kontrolní bod. Aplikace se v tomto úseku nenasazuje. Ruční test ani
+Nový emulátorový scénář byl součástí společného úplného CI.
+Aplikace se v tomto úseku nenasazuje. Ruční test ani
 živé přihlášení nyní není potřeba, původní obsah/žádosti a retence se nemění.
 
 Čistý lokální zdroj `cabbdba7b65c59979940188c8fa3df621bf759f0` ověřil také
@@ -709,3 +709,19 @@ skutečný příkaz `plan`: tři soubory pouze v ignorovaném build, digest mani
 executionAllowed i spendingAuthorized jsou false; chybějící živý souhlas,
 metadata, CI, horní vektory a cenové podklady zůstaly výslovnými blokátory.
 Příkaz `prices` reprodukoval návrhových 367,2725 Kč, nikoli schválenou útratu.
+
+**Uzavření A:** společný zdroj `94f132624bec0b3a5c0491dd477a1562c486c03f`
+má [úspěšné úplné CI 46711306828](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46711306828).
+Prošly klientské/browserové testy, nástroje, nová samostatná kapacitní sada,
+Functions lint/testy, všechny navazující emulátorové sady a sestavení webu.
+Oba stažené reporty feed-read-optimization a capacity-current uvádějí přesně
+toto sourceCommit; jsou výslovně místními/emulátorovými měřeními, nikoli
+cloudovou kapacitou. Pracovní kopie kontrolovaného zdroje byla čistá.
+Žádný cloudový projekt, účet, klíč či provider volání nevznikly, nic se
+nenasadilo a main/DEV/produkce zůstaly beze změny.
+
+**Nejbližší krok:** před B doplnit konkrétní projektová a billing metadata,
+ověřené provozní/cenové vektory a přesný plán skutečných správních a identity
+portů. Teprve samostatný souhlas dovolí jejich živé připojení, instalaci a
+jediný vymezený běh/úklid. Rozpočet 600 Kč stále není schválený. Cíl 5 000
+aktivních relací, produkční škálování i cloudová akceptace zůstávají otevřené.

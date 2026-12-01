@@ -46,7 +46,9 @@ nejsou schválené; 5 000 relací ani celé MVP tím nejsou přijaté.
 je zpracovaný. Schválený místní balík A je připravený včetně profilu nového
 projektu/časovaného adaptéru a intent instalačních/úklidových nástrojů;
 [ověření a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
-Probíhá společný checkpoint před úplným CI, vše výchozí vypnuté.
+Balík A je uzavřený: 94f1326 / [úplné CI 46711306828 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46711306828),
+258 nástrojových testů, emulátorové kontrakty, měřicí reporty i sestavení webu.
+Vše zůstává vypnuté, bez nasazení; následuje konkrétní příprava živé brány B.
 Navržený rozpočet živé fáze je 600 Kč bez DPH, s dalšími cenovými a provozními
 branami před založením. Zpracování návrhu není spuštění testu ani dokončení
 capacity-cloud. Ruční klientský test pro místní přípravu není potřeba.

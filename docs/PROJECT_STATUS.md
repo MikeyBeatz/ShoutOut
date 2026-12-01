@@ -28,8 +28,12 @@ Schválený místní balík A je připravený: vypnutý přesný profil, společ
 rezervace, časovaný adaptér a transakční intent operátor, skutečný SDK na
 vlastních mock poskytovatelích a osm kontraktů v emulátoru. [Výsledky a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
 Veřejné cloudové/identity/správní porty jsou nepřipojené; B vyžaduje samostatný
-živý souhlas a doložené metadata/SKU/bounds. Nyní společný checkpoint a úplné CI;
-žádné nové živé zdroje, účty, secrets ani nasazení.
+živý souhlas a doložené metadata/SKU/bounds. Balík A je uzavřený: zdroj
+`94f132624bec0b3a5c0491dd477a1562c486c03f` má [úspěšné úplné CI 46711306828](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46711306828),
+včetně 258 nástrojových testů, nových emulátorových kontraktů a sestavení webu.
+Oba měřicí reporty odpovídají přesnému zdroji. Žádné nové živé zdroje, účty,
+secrets ani nasazení. Následuje konkrétní příprava živé brány B; bez jejího
+samostatného schválení se cloudový test nespustí.
 Návrh ani dokumentační kontrola nemění cloudovou akceptaci nebo procenta.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
