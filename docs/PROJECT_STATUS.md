@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Start feedu – oprava v DEV, čeká společná klientská kontrola
+## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 
 [Diagnóza a konkrétní návrh](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
 Zdroj b497df23c77bda13e2922f84b2552588c10b1e25 má
@@ -13,10 +13,15 @@ právní verze a hudba zachované; změnil se jen veřejný main.dart.js.
 prošly; nový Chrome průchod je také součástí úplného CI.
 Viditelný web se načítá i bez fokusu, čtení stále vyžaduje celé aktivní
 zobrazení +1 sekundu. Fokus nerestartuje přenos, skrytí ruší staré stránky.
-Celý přenosový pilot zůstává otevřený: zbývá první Ctrl+R v původním prohlížeči,
-přepnutí obou účtů a právě jeden schválený nový 24h Shout včetně vlastního smazání.
-Manifest je jen místní; nový Shout/Auth zatím nevznikl. getfeedpage-00014-zaw
-ze 13c4212, podpisová kompatibilita a HTTP bez Content-Encoding zůstávají platné.
+Vlastník potvrdil první Ctrl+R s fokusem v konzoli, obnovení po publikaci,
+přepnutí TestBusiness/Bright a detail bez chyby. Jediný nový 24h testovací
+Shout je serverově deleted vlastním autorem, archiv a přesně 7 dní historie
+zachované; šest předchozích zdrojů a tři žádosti beze změny. Původní A/B mají
+také platná vlastní smazání/archivy; původní operátor je finished.
+[Živá akceptace a důkazy](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted).
+getfeedpage-00014-zaw ze 13c4212, podpisová kompatibilita a skutečný HTTP přenos
+bez Content-Encoding zůstávají platné. Nové Auth účty ani další nasazení nevznikly.
+Navazuje provozní/kapacitní připravenost a zbývající společné vizuální regrese.
 
 Souhrn k 1. prosinci 2026. Kód a konkrétní provozní důkazy mají přednost
 před historickým plánem. [Priority](TODO.md), [úplné starší checkpointy](archive/README.md),
@@ -34,7 +39,7 @@ Rules, oba joby, app-config/hudba a původní zdroje/žádosti zachované; bez n
 Pouze DEV web shoutout-dev-46c81. Technický překladový audit se uzavírá;
 rodilá/právní revize, úplná přístupnost, nativní a živá vizuální akceptace
 zůstávají otevřené. Ruční scénáře budou ve společném bloku.
-Při odloženém feedovém pilotu obnovit tento web; server/pilot zůstává 13c4212.
+Aktuální b497df2 obsahuje tento audit; feedový pilot je uzavřený, další návrat se neprovádí.
 
 **Deset jazyků a volba před přihlášením jsou nasazené v DEV.**
 [Chování, testy, rozsah Rules a ověřené nasazení](operations/LANGUAGE_EXPANSION_2026-11-30.md).
@@ -47,8 +52,8 @@ Hosting 7b42e65db4d27566; Firestore Rules 23c4a470-654a-4530-8b0a-25656a64fb50, 
 Všech 36 Functions, oba joby, Storage Rules, app-config/hudba, 4 původní zdroje
 a 3 žádosti včetně časů zachované. Bez Auth/fixture nebo změny retence/právní verze.
 Technický jazykový audit je dokončený výše; právní/rodilá revize a živé ruční přepnutí zůstávají otevřené.
-Při odloženém feedovém pilotu po dočasném rollbacku vrátit tento nový web,
-serverový/pilotní operátor zůstává na 13c4212. Produkce/main nezměněné.
+Aktuální b497df2 zachovává rozšíření jazyků i následný audit. Feedový pilot
+je uzavřený, serverový zdroj zůstává 13c4212. Produkce/main nezměněné.
 
 **Oprava soukromých odpovědí je nasazená a automaticky ověřená v DEV.**
 [Rozsah, příčina, zachované podmínky a důkazy](operations/PRIVATE_REPLY_UI_2026-11-30.md).

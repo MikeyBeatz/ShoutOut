@@ -124,9 +124,10 @@ Event filtry se normalizovaly pouze v porovnávací kopii; raw odpovědi jsou za
 
 Místní důkazy: `build/l10n-baseline.json`, `build/l10n-predeploy.json`,
 `build/l10n-verify.json` a `build/environments/dev.manifest.json` v releasu.
-Předchozí kompatibilní web 1480ca0 / Hosting 7b42e65db4d27566 zůstává dostupný
-pro případ návratu. Odložený feedový pilot musí po svém vlastním testovacím
-rollbacku obnovit nový web d1abd11, nikoli starší 1480ca0 či 13c4212.
+Tento záznam popisuje vydání d1abd11. Navazující funkční feedový pilot je
+[uzavřený](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted) a aktuální
+b497df2 zachovává celý tento audit. Další návrat kvůli pilotu se neprovádí;
+aktuální vydání a návratovou verzi určuje [WEB_ENVIRONMENTS](WEB_ENVIRONMENTS.md).
 
 První běh 46438630334 zdroje 61bf086 byl vědomě zrušen po nálezu polského
 tvaru osobního počtu; nic z něj nebylo nasazeno. Důkaz vydání je pouze nové

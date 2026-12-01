@@ -33,17 +33,19 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Start feedu po Ctrl+R – oprava v DEV, zbývá společná klientská kontrola.**
+**Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
 b497df2 / [úplné CI 46530957472 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472),
 DEV Hosting ea5d5b3621606b68. Prošlo 737 klientských, 75 cílených a 7 Chrome testů,
 analýza/formát; 68+5 veřejných hashů a zachování backendu/dat ověřené.
 Viditelnost pro načítání je oddělená od fokusu pro přečtení, bez nových časovačů.
-Zbývá jeden společný ruční blok v původním prohlížeči: Ctrl+R bez pomocné obnovy,
-oba účty a právě jeden nový 24h Shout vytvořený běžným klientem, potom vlastní smazání.
-Nový Shout/Auth ještě nevznikl; původní A/B jsou deleted s běžným archivem/historií.
-Celý přenosový pilot zůstává otevřený. Pravidlo celé aktivní zobrazení +1 sekunda,
-Functions/Rules/prostředky/retence a původní obsah se nemění.
+Vlastník potvrdil první Ctrl+R bez pomocné obnovy, oba účty a nový testovací
+Shout. Jeho vlastní smazání, archiv a přesná sedmidenní historie jsou serverově
+ověřené; předchozích šest zdrojů a tři žádosti zachované. Původní A/B i nový
+test jsou deleted a původní pilot je finished. [Důkazy](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted).
+Další ruční test tohoto úseku není otevřený. Následuje konkrétní malý kapacitní
+cloudový plán s prostředím/identitami/rozpočtem a zbývající vizuální regrese.
+Cloudový test 5 000 relací, produkce a celé MVP tím nejsou přijaté.
 
 **Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**
 [Opravy, důkazy a zbývající hranice](operations/LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md).
@@ -55,7 +57,7 @@ Rules, oba joby, app-config/hudba a původní zdroje/žádosti zachované; bez n
 Pouze DEV web shoutout-dev-46c81. Technický překladový audit se uzavírá;
 rodilá/právní revize, úplná přístupnost, nativní a živá vizuální akceptace
 zůstávají otevřené. Ruční scénáře budou ve společném bloku.
-Při odloženém feedovém pilotu obnovit tento web; server/pilot zůstává 13c4212.
+Aktuální b497df2 obsahuje tento audit; feedový pilot je uzavřený, další návrat se neprovádí.
 
 **Deset jazyků a výběr před přihlášením jsou v DEV.**
 [Rozsah a důkazy](operations/LANGUAGE_EXPANSION_2026-11-30.md). 1480ca0 / úplné CI 46413679853 success,
@@ -67,15 +69,13 @@ Technický audit je dokončený výše; odložené ruční a odborné revize zů
 Místně17 cílených/660 celkových klientských testů a analyzátor prošly.
 4f97e3a / úplné CI46388107260 success, Hosting5ffbd2f1496bc20f; veřejné hashe
 a zachování serveru/dat ověřené. Ruční vizuální kontrola až ve společném bloku.
-Feedový pilot byl obnoven; oba schválené A/B existují, blokaci řeší oprava výše.
+Feedový pilot je uzavřený; tato vizuální kontrola zůstává ve společném bloku.
 
-**Dokončit společný klientský pilot optimalizovaného čtení; nasazení je ověřené.**
-[Konkrétní konfigurace, pořadí, kontrola a návrat](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
-13c4212 / úplné CI46375422018 success, getFeedPage00012-sef/web5256713811502969.
-Serverový zdroj/prostředky/provoz a68 veřejných webových hashů ověřené.
-Dva24h testovací Shouty až při dostupném klientu; skutečný přenos,otevřený klient
-při návratu a vlastní smazání s historií/archivem běžnými lhůtami zůstávají otevřené.
-Bez změny prostředků, Rules, generací, kvót, Auth účtů, retence či produkce.
+**DEV pilot optimalizovaného čtení je uzavřený.**
+[Souhrn a původní checkpointy](operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md).
+Skutečné SDK 2/0/1, oba směry podpisové kompatibility, HTTP bez Content-Encoding,
+opravený první start a vlastní smazání všech tří testů jsou doložené.
+Server getfeedpage-00014-zaw/13c4212, web b497df2. Cloudová kapacita zůstává otevřená.
 
 **Místní optimalizační balík čtení je dokončený včetně úplného CI46363909690.**
 [Vypnutá implementace a audit](operations/FEED_READ_OPTIMIZATION_2026-11-30.md):
@@ -136,7 +136,7 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    uživatelů zatím nejsou cloudové důkazy. Ruční testy seskupit až po opravách.
 
 Známé menší body: oprava motivu/akcí soukromých odpovědí je v DEV, živá kontrola čeká;
-diagnostika code=unknown zůstává otevřená a chybu jednoho prohlížeče vlastník odložil.
+reprodukované blokace odloženého přečtení a prvního startu feedu jsou uzavřené.
 Ostatní nálezy nejsou automaticky schválenou implementací. Žádné nové Auth/fixture
 se pro revizi ani opravu nevytvářely, produkce/main zůstaly beze změny.
 

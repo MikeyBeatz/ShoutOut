@@ -1,21 +1,25 @@
 # DEV zapojení optimalizovaného čtení – 30. listopadu 2026
 
-## Aktuální závěr – oprava startu v DEV, klientská akceptace otevřená
+## Aktuální závěr – DEV pilot živě ověřený a uzavřený
 
 Oba směry podpisové kompatibility, cold/warm/doplnění a návrat aktivního
 getfeedpage-00014-zaw jsou ověřené. Na f75259b po Ctrl+R nastala skutečná chyba,
 až ruční obnova načetla obsah. [Navazující oprava](FEED_STARTUP_VISIBILITY_2026-11-30.md)
 b497df2 / úplné CI46530957472 / Hostingea5d5b3621606b68 už je v DEV;
 68+5 veřejných hashů a zachování všech 36 Functions, Rules, jobů a dat ověřené.
-Skutečné první načtení obou účtů na novém webu ještě není potvrzené, proto
-celý klientský pilot zůstává otevřený.
+Vlastník potvrdil první načtení pod oběma účty v původním prohlížeči, další
+Ctrl+R po publikaci i detail. [Živá akceptace](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted)
+uzavírá opravu startu i celý funkční/přenosový pilot.
 
 A/B byly vlastními autory smazány. Nezávislá data-only kontrola potvrdila
 deleted, vlastní potvrzení, archivy a přesnou sedmidenní historii, původní
-4 zdroje a 3 žádosti beze změny. Nepoužili jsme clients-complete ani finished.
+4 zdroje a 3 žádosti beze změny. Po dokončení všech klientských kroků byl
+původní operátor znovu čtecím průchodem ověřen a uzavřen jako finished.
 Vlastník schválil opravu startu/viditelnosti a nejvýše jeden nový 24h Shout
-vytvořený běžným klientem až před konečným průchodem. Manifest je jen místní;
-nový Shout ani Auth ještě nevznikl. Podpisy/HTTP skripty se znovu neopakují.
+vytvořený běžným klientem při konečném průchodu. Je také vlastnicky smazaný,
+archiv a přesná sedmidenní historie zachované. Všech šest předchozích zdrojů
+a tři žádosti jsou beze změny. Žádné nové Auth nebo další nasazení.
+Podpisy/HTTP skripty se znovu neopakovaly; odpověď byla bez Content-Encoding.
 Následující checkpointy zachovávají
 časový průběh; dřívější „čeká UI/úklid“ není současný stav.
 

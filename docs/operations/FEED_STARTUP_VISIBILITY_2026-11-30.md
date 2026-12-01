@@ -121,11 +121,41 @@ getFeedPage zůstává aktivní getfeedpage-00014-zaw ze zdroje 13c4212.
 Soukromé důkazy: startup-ci.json, startup-artifact-proof.json, startup-baseline.json,
 startup-predeploy.json a startup-verify.json v build/releases/feed-startup-b497df2/build.
 
-Po automatických kontrolách zbývá jeden společný klientský blok: první načtení
-po Ctrl+R s fokusem v konzoli i po přechodu do aplikace, druhý původní účet,
-přečtení a běžné vlastní smazání nejvýše jednoho nového 24h Shoutu pod
-TestBusiness. Založit až při dostupném klientu; původní A/B nikdy neobnovovat.
-Připravený místní manifest vymezuje nadpis „MVP startup b497df2“ a běžný klientský
-obsah, nikoli seed nebo nový Auth účet. Žádný nový Shout dosud nevznikl.
-Celý přenosový pilot zůstává do úspěchu prvního načtení otevřený; SDK/HTTP
-podpisové důkazy a původní smazání A/B už se znovu netestují.
+Klientský blok používal právě jeden nový 24h Shout „MVP startup b497df2“,
+vytvořený běžným klientem pod TestBusiness. Původní A/B nebyly obnovené,
+žádný nový Auth účet nevznikl. Výsledek je uzavřený níže.
+
+<a id="client-accepted"></a>
+
+## Živá akceptace a uzavření
+
+Vlastník 1. prosince 2026 potvrdil celý společný blok „Vše prošlo bez chyby“:
+první Ctrl+R s fokusem v konzoli pod TestBusiness, další Ctrl+R po publikaci,
+první feed a detail pod Bright_Otter_182 a vlastní smazání pod TestBusiness.
+Nebyla potřeba pomocná plovoucí obnova k překrytí prvního selhání.
+Jde o akceptaci nového webu; konkrétní fokus při původním selhání f75259b
+nebyl zpětně zaznamenaný a jeho jedinou možnou příčinu netvrdíme.
+
+Samostatná serverová kontrola našla přesně jeden nový zdroj s očekávaným
+autorem, nadpisem/textem, inkarnací a původní platností 24 hodin. Je deleted,
+má vlastní potvrzení deleteShout, validovaný archiv a historyUntil přesně
+publicUntil +7 dní. Šest předchozích zdrojů, tři žádosti, control a inkarnace
+generace jsou beze změny. Úklid zachovává běžné lhůty, neprovádí hard-delete.
+
+Původní operátor read pilotu byl potom uzavřen jako finished: oba starší A/B
+zůstávají vlastnicky smazané a archivované, jejich sedmidenní historie i
+potvrzení jsou platné. Původní čtyři zdroje a tři žádosti se znovu ověřily.
+Obě kontroly byly čtecí; změnily pouze místní důkazy/stav, bez živých zápisů
+agenta, Auth mutací, resetu kvót nebo prodlužování retence.
+
+Soukromé důkazy: build/read-startup-ui-acceptance-20261201.json,
+build/read-client-final-acceptance-20261201.json a
+build/releases/feed-startup-b497df2/build/startup-client-deleted-proof.json.
+Původní manifest je build/releases/feed-read-13c4212/build/read-client-20261130T154430Z-pilot.json,
+phase finished. SDK cold/warm/doplnění 2/0/1 i oba směry podpisové kompatibility
+byly přijaty v původních průchodech a znovu se neopakovaly. Skutečná HTTP
+odpověď neměla Content-Encoding; cloudový gzip/Brotli není doložený.
+
+Tento DEV funkční/přenosový pilot a oprava startu jsou uzavřené. Zůstávají
+samostatné jazykové/přístupnostní/vizuální regrese, cloudová kapacita a
+produkční startovní brána. Tato akceptace nemění váhy ani rozsah těchto bodů.
