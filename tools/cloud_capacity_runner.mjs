@@ -30,6 +30,8 @@ function read(file) { return JSON.parse(readFileSync(file, 'utf8')); }
 function sealed(file, value) { atomic(file, { ...value, checksum: runnerDigest(value) }); }
 function unseal(file) { const { checksum, ...data } = read(file); insist(checksum === runnerDigest(data), 'corrupt-checkpoint'); return data; }
 function bodyCost(op) { const [reads, writes] = unitCosts[op.endpoint]; return { reads, writes }; }
+// Reuse the proven local checkpoint/ownership primitives; no new network capability.
+export { sealed as writeCapacityCheckpoint, unseal as readCapacityCheckpoint, acquire as ownCapacityCheckpoint };
 
 export function createLocalManifest({ source, sessions = 100, maxAttempts = 3,
   maxDurationMs = 120000, budgetCredits = 1000000, creditPerAttempt = 1,

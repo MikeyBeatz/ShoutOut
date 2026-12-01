@@ -1,8 +1,9 @@
+import { capacityConfiguration, isCapacityRuntimeProject } from './capacity_profile.js';
 // Fixed, server-owned bindings. No client-supplied collection/path is accepted.
 const validId = id => typeof id === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(id);
 const emulator = db => db?.projectId === 'shoutout-rules-test' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
-export function assertFeedRuntimeTarget(db) {
-  if (!['shoutout-dev-46c81', 'shoutout-production-a1b34'].includes(db?.projectId) && !emulator(db)) {
+export function assertFeedRuntimeTarget(db, capacity = capacityConfiguration) {
+  if (!['shoutout-dev-46c81', 'shoutout-production-a1b34'].includes(db?.projectId) && !emulator(db) && !isCapacityRuntimeProject(db?.projectId, capacity)) {
     throw new Error('feed-runtime-project-required');
   }
 }

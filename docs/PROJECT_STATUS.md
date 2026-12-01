@@ -19,6 +19,19 @@ a emulátorové sady i sestavení webu. Balík je pushnutý; tento místní úse
 uzavřený, bez nasazení, živých dat, nových účtů či změny prostředků. Další
 cloudový krok vyžaduje izolované prostředí, identity/App Check a rozpočet.
 
+[Konkrétní první cloudový návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#first-cloud-proposal)
+je nyní místně připravený: samostatný dočasný projekt, 100 syntetických Auth
+identit a první API scénář; návrhová obálka 367,2725 Kč bez DPH při plánovacím
+kurzu, návrh rozpočtu 600 Kč s 30% rezervou. Není to schválené utrácení ani
+finální cenová nabídka. Regionální ceníky/jejich omezení jsou doložené.
+Schválený místní balík A je připravený: vypnutý přesný profil, společné trvalé
+rezervace, časovaný adaptér a transakční intent operátor, skutečný SDK na
+vlastních mock poskytovatelích a osm kontraktů v emulátoru. [Výsledky a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
+Veřejné cloudové/identity/správní porty jsou nepřipojené; B vyžaduje samostatný
+živý souhlas a doložené metadata/SKU/bounds. Nyní společný checkpoint a úplné CI;
+žádné nové živé zdroje, účty, secrets ani nasazení.
+Návrh ani dokumentační kontrola nemění cloudovou akceptaci nebo procenta.
+
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 
 [Diagnóza a konkrétní návrh](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

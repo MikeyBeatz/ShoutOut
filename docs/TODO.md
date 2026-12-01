@@ -42,6 +42,15 @@ bez nasazení a dalších ručních testů. Následuje konkrétní plán izolova
 cloudového ověření. Živé prostředí, identity/App Check a rozpočet
 nejsou schválené; 5 000 relací ani celé MVP tím nejsou přijaté.
 
+[Konkrétní návrh prvního cloudového kroku](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#first-cloud-proposal)
+je zpracovaný. Schválený místní balík A je připravený včetně profilu nového
+projektu/časovaného adaptéru a intent instalačních/úklidových nástrojů;
+[ověření a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
+Probíhá společný checkpoint před úplným CI, vše výchozí vypnuté.
+Navržený rozpočet živé fáze je 600 Kč bez DPH, s dalšími cenovými a provozními
+branami před založením. Zpracování návrhu není spuštění testu ani dokončení
+capacity-cloud. Ruční klientský test pro místní přípravu není potřeba.
+
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
 b497df2 / [úplné CI 46530957472 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472),

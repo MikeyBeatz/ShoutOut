@@ -1,3 +1,4 @@
+import { capacityCallableOptions } from './capacity_profile.js';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { createFeedRuntime } from './feed_runtime.js';
@@ -120,6 +121,7 @@ export const getSavedShouts = onCall({
 export const getFeedPage = onCall({
   ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
   memory: '256MiB', timeoutSeconds: 15, secrets: [feedCursorKey],
+  ...capacityCallableOptions('getFeedPage'),
 }, request => {
   if (!feedRuntimeConfiguration.enabled) throw new HttpsError('failed-precondition', 'Spatial feed is not enabled.');
   const encoded = feedCursorKey.value(), key = Buffer.from(encoded, 'base64');
@@ -221,6 +223,7 @@ export const createShout = onCall({
   concurrency: 1,
   memory: '256MiB',
   timeoutSeconds: 15,
+  ...capacityCallableOptions('createShout'),
 }, (request) => indexedOperation(createShoutOperation, request, { observeIdentity: true }));
 
 export const createComment = onCall({
@@ -231,6 +234,7 @@ export const createComment = onCall({
   concurrency: 1,
   memory: '256MiB',
   timeoutSeconds: 15,
+  ...capacityCallableOptions('createComment'),
 }, (request) => projectedOperation(createCommentOperation, request, { observeIdentity: true }));
 
 export const createPrivateReply = onCall({
@@ -255,6 +259,7 @@ export const toggleShoutReaction = onCall({
   concurrency: 1,
   memory: '256MiB',
   timeoutSeconds: 15,
+  ...capacityCallableOptions('toggleShoutReaction'),
 }, (request) => indexedOperation(toggleShoutReactionOperation, request));
 
 export const toggleCommentReaction = onCall({
@@ -275,6 +280,7 @@ export const toggleShoutSave = onCall({
   concurrency: 1,
   memory: '256MiB',
   timeoutSeconds: 15,
+  ...capacityCallableOptions('toggleShoutSave'),
 }, (request) => projectedOperation(toggleShoutSaveOperation, request));
 
 export const createContentReport = onCall({
@@ -285,6 +291,7 @@ export const createContentReport = onCall({
   concurrency: 1,
   memory: '256MiB',
   timeoutSeconds: 15,
+  ...capacityCallableOptions('createContentReport'),
 }, (request) => createContentReportOperation(request, lifecycleDatabase()));
 
 

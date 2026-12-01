@@ -1,14 +1,16 @@
+import { capacityDeploymentProfile, isCapacityRuntimeProject } from './capacity_profile.js';
 // Local preparation only. A future exact release must activate the provider
 // and compatibility together after the checked data/reader transition.
 export const geographyDevDeploymentPhase = 'active';
-export function geographyDeploymentProfile(env = process.env, phase = geographyDevDeploymentPhase) {
+export function geographyDeploymentProfile(env = process.env, phase = geographyDevDeploymentPhase, capacity = capacityDeploymentProfile(env)) {
   if (!['off', 'compatibility', 'active'].includes(phase)) throw Error('invalid-geography-deployment-phase');
   const override = env.SHOUTOUT_GEOGRAPHY_RELEASE_PHASE;
   if (override && override !== phase && !(phase === 'active' && override === 'compatibility')) throw Error('geography-deployment-phase-escalation');
   if (override) phase = override;
   const projects = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
   if (new Set(projects).size > 1) throw Error('ambiguous-geography-deployment-project');
-  const installed = projects[0] === 'shoutout-dev-46c81' && !env.FIRESTORE_EMULATOR_HOST;
+  const installed = (projects[0] === 'shoutout-dev-46c81' || isCapacityRuntimeProject(projects[0], capacity)) && !env.FIRESTORE_EMULATOR_HOST;
+  if (capacity.enabled && phase === 'active') phase = 'compatibility';
   return Object.freeze({ phase: installed ? phase : 'off', enabled: installed && phase === 'active',
     compatibilityEnabled: installed && phase !== 'off' });
 }

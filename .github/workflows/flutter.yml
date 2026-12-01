@@ -128,6 +128,12 @@ jobs:
           npm --version
           npm --prefix tools run firebase -- --version
 
+      - name: Test prepared capacity profile and owned cloud adapter
+        if: steps.scope.outputs.full != 'false'
+        timeout-minutes: 3
+        working-directory: tools
+        run: npm run test:capacity-preparation
+
       - name: Lint Cloud Functions
         if: steps.scope.outputs.full != 'false'
         timeout-minutes: 2

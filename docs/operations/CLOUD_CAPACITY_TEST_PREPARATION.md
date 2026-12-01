@@ -252,6 +252,14 @@ ani maxInstances nejsou absolutní finanční strop:
 Přímé odběry, reconnecty a indexová čtení mají vlastní
 [účtování Firestore](https://firebase.google.com/docs/firestore/pricing).
 
+Upřesnění z ověření 1.12.: Google nově dokumentuje také spend-cap budgets pro
+jednu vybranou službu Cloud Run / Cloud Run functions v jednom projektu.
+[Podporované služby a omezení](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps).
+To se liší od obyčejného upozorňovacího budgetu. Firestore v uvedeném seznamu
+není a taková brána není limitem celého účtu; konkrétní dostupnost a příslušné
+účtovací služby pro v2 Functions ověřit před použitím. Samotné min/maxInstances,
+opožděná fakturace ani alert nejsou zárukou maximální ceny testu.
+
 ## 8. Dokončení přípravy a nejbližší další krok
 
 Připravený kalkulátor a scénář neuzavírají capacity-cloud, capacity-autoscaling
@@ -367,3 +375,330 @@ checkpoint, nikoli nová aplikace nebo další ověření cloudové kapacity.
 Aplikační kód/konfigurace nemají proti ověřenému základu `9ea1437` změnu.
 DEV nadále používá web b497df2 a getFeedPage 13c4212; nic se nenasazuje.
 Váhy a splnění otevřených cloudových/škálovacích podmínek se nemění.
+
+<a id="first-cloud-proposal"></a>
+
+## 11. První cloudový krok – konkrétní návrh k rozhodnutí
+
+Návrh připraven 1.12.2026 po pokynu vlastníka „jdeme na to“. Vlastník poté
+výslovně schválil místní implementační balík A; založení projektu a živý běh B
+ani navržený rozpočet schválené nejsou.
+Nic nebylo vytvořeno, žádná klíčová hodnota ani účet nepřevzaté z DEV.
+Výsledky místního runneru z oddílu 10 nenahrazují potřebné cloudové důkazy.
+
+### A. Prostředí a dosud chybějící profil
+
+Navržený dočasný projekt `shoutout-capacity-20261201` (dostupnost ID zatím
+neověřená), samostatná Firebase web app, Firestore `(default)` **STANDARD /
+europe-west3**, Functions v europe-west3, Blaze. Billing účet určí vlastník
+před založením; měna, reálné SKU, project number, app ID a IAM vstoupí do
+podepsaného/digestem chráněného manifestu. Jiné projektové ID se nepoužije
+automaticky. DEV `shoutout-dev-46c81` ani produkce `shoutout-production-a1b34`
+nejsou cílem testu, nebudou se přejmenovávat ani sdílet secrets či identity.
+Edice/region vycházejí z doložených DEV inventur například
+[B4 přechodu](../plans/feed/B4_DEV_ROLLOUT.md); nová databáze se před použitím
+ověří samostatně. Neměníme edici jen kvůli výchozímu nastavení nástroje.
+
+**Potvrzená mezera v kódu:** `functions/feed_index_paths.js` odmítá nový
+projekt. `feed_read_deployment.js`, `archive_deployment.js`,
+`moderation_queue_deployment.js` a `geography_configuration.js` vážou aktivaci
+na DEV; dnešní operátory instalace/převodu mají také konkrétní DEV pojistky.
+Pouhé nasazení dnešního commitu jinam by proto neměřilo dnešní aplikaci.
+Nepoužijeme podvržení GCLOUD_PROJECT, administrátorskou náhradu callable ani
+globální vypnutí kontrol. Je potřeba jeden explicitní profil testovacího
+projektu s regresí, že DEV/produkce/obecný cizí projekt nezmění chování.
+Základ je kód z 33883b5 (úplné CI 46616928948), dokumentace 0e26512;
+konkrétní nový kandidát dostane vlastní přesné SHA a úplné CI.
+
+Profil zachová běžný indexový writer a tři současné formáty/generace,
+archivaci při zápisu, aktuální právní kontrakt, pravidla oprávnění i kvóty.
+Čistá instalace generací/control/indexů se provede jen nad prázdným projektem
+pod plánem s digestem; nepůjde o migraci ani kopii obsahu DEV. Nevydá se celý
+seznam 36 Functions. Pro první backendový scénář se navrhuje přesně osm:
+
+| Function | CPU / RAM | min / max instancí | Souběh / timeout |
+|---|---|---|---|
+| getFeedPage | 1 vCPU / 512 MiB | 0 / 5 | 8 / 15 s |
+| getReadStatePage, syncReadBatch | každá 1 vCPU / 512 MiB | každá 0 / 2 | 8 / 15 s |
+| createShout, createComment, toggleShoutReaction, toggleShoutSave, createContentReport | každá 1 vCPU / 512 MiB | každá 0 / 2 | 8 / 15 s |
+
+Jde o navrženou měřenou variantu, ne produkční sizing. Zachovají se v2
+callable wrappery a Auth/App Check, žádné měření pouze přímým Admin SDK.
+Vlastní runtime service account bude mít nezbytná oprávnění pouze k tomuto
+projektu/Firestore/Auth a svým dvěma secrets; správce instalace bude oddělený
+od měřeného klienta. Potřebná oprávnění a IAM signing se nejprve doloží
+testem, nevytvářejí se trvalé JSON klíče service accountu.
+
+Vznikly by pouze nové projektové 32bytové klíče SHOUTOUT_FEED_CURSOR_KEY a
+SHOUTOUT_ARCHIVE_IDENTITY_KEY a jeden App Check debug secret. Provider Geoapify,
+Storage loga, Hosting, Scheduler, Eventarc triggery ani automatická údržba se
+v prvním scénáři nezapnou. Nenasadí se geografický trigger ani nevloží jeho
+klíč. Vyloučené části nejsou tímto scénářem výkonnostně ověřené.
+
+### B. Identity a vymezená data
+
+Nejvýše **100 nových syntetických běžných Auth účtů**, 100 profilů a public
+profiles, syntetické autorské/kontaktní vazby a přijetí aktuální právní verze
+jen pro tuto skupinu. Žádné skutečné e-maily, telefony, právní souhlasy lidí
+ani existující testovací účty se nekopírují. Použije se rezervovaná testovací
+doména a prefix UID v manifestu; ověření adresy je výslovná Admin fixture,
+nikoli měření doručení e-mailu nebo produkční registrace.
+
+Navržené přihlášení: jednorázově vytvořit custom token pro každý vlastní UID
+a v klientovi jej přes Firebase Auth SDK vyměnit za normální ID token.
+[Podporovaný Auth tok](https://firebase.google.com/docs/auth/admin/create-custom-tokens).
+Klient pak běžně prochází wrapperem, rolemi, ban/deletion a právními kontrolami.
+Admin je pouze instalace/fixture/audit/úklid, nikdy měřená klientská akce.
+Vytvoření, přihlášení, obnova tokenů i jejich API požadavky mají oddělené počty
+a rezervaci; neprobíhají skryté registrace při každém opakování.
+
+Navržený App Check: jeden registrovaný debug token **jen nové testovací app**,
+bez vypínání enforceAppCheck. [Oficiální debug provider](https://firebase.google.com/docs/app-check/web/debug-provider)
+umožňuje CI/testovací prostředí, ale nedokazuje reálnou atestaci zařízení.
+Legitimní výměna a obnova se nejprve ověří; neúspěch test zastaví. Bez tokenu,
+s cizím app ID nebo chybným Auth tokenem musí požadavek selhat před zátěží.
+Stejná testovací app může sdílet atestaci; nikdy to neoznačíme za 100 nezávislých
+produkčních atestací. Tokeny, authorization ani text obsahu nesmějí do reportu.
+
+Základ: **200 aktivních 24h Shoutů**, po dvou na každého syntetického autora,
+textové, bez Business propagace a obrázků. Připravit přes běžné writery, bez
+resetů kvót; autor/id/text hash/geografie a archivní vazby jsou v manifestu.
+Jedno husté syntetické okolí pro hlavní scénář, každý klient může načíst
+čtyři stránky. Během měření přibudou nejvýše 2 běžné Shouty, 10 veřejných
+komentářů a 1 hlášení, dále 200 změn palce a 100 záložek. Dvě publikace budou
+mimo sledované okolí, aby quiet scénář neskrýval náklad rušných novinek.
+32 místních značek na účet se synchronizuje, dalších 32 zůstane místně.
+Nevzniká 100 000 Auth registrací/profilů ani dlouhá historie přečtení.
+
+### C. Co se spustí a co výsledek znamená
+
+První běh bude **100 autentizovaných API relací**, 120 s náběh, 600 s aktivní
+okno a nejméně 120 s zotavení. Nebude to 100 celých Flutter prohlížečů ani
+důkaz Firestore listenerů, vykreslování, IndexedDB, registrací, Business,
+Geoapify, automatické údržby nebo celé kapacity 5 000 relací. Pozdější SDK/
+browserový vzorek, rozložené oblasti, rušné signály, 100 000 profilů a retenční
+dluh zůstanou samostatnými variantami s rozpočtem. V hlavním API běhu není
+31 přímých listenerů na klienta; náklad novinek se nevydává za nulu v aplikaci.
+
+Cloudový adaptér dnes neexistuje. Místní runner se pro HTTP URL neodemkne;
+vznikne oddělený explicitní adaptér s kontrolou projektu/revize/app ID a
+manifestu, pevným plánováním začátků i při zpomalení backendu a trvalými
+rezervacemi. Každý promo/body/continuation/retry/Auth/App Check pokus je viditelný.
+2 113 požadavků z místní varianty je kontrolní základ, nikoli pevně vydávaný
+skutečný trace. Pro první variantu nejvýše 8 000 transportních pokusů měření,
+z toho nejvýše 3 na jednu bezpečně opakovatelnou akci; setup/preflight/úklid
+nejvýše dalších 2 000, společný limit 10 000. Žádný automatický druhý běh.
+
+Měřit plánovaný/skutečný začátek, vynechanou akci, fázi/endpoint, byte count,
+čas potvrzení, kód chyby, duplicity, SDK retry, konflikty, instance/CPU/RAM,
+skutečné databázové operace i index entries z vybraných Query Explain kontrol.
+Identitu akce zachovat při ztracené odpovědi. Stav neznámý není úspěch a
+nesmí se opakovat novým idempotencyKey. Generátor poběží lokálně, bez dalšího
+placeného serveru; jeho RAM/CPU a zpoždění plánování jsou součástí důkazu.
+
+Navržená akceptace podle oddílu 5: warm p95 ≤2 s/p99 ≤5 s, cold zvlášť
+p95 ≤5 s/p99 ≤10 s, neplánované logické chyby <0,1 %, žádná ztracená nebo
+dvojí mutace, žádná změna mimo manifest, žádný neodtékající dluh. Malý počet
+cold vzorků vykázat, nikoli prezentovat jako statistickou jistotu. Bez
+splnění se nejde na 500 relací a nezmění se produkční prostředky.
+
+### D. Nákladová obálka, nikoli faktura nebo hard cap
+
+Ověřeno 1.12.2026 na oficiálních cenících: Frankfurt je Cloud Run **Tier 2**.
+Jeho request-based řádek má CPU $0,0000336/vCPU-s, RAM $0,0000035/GiB-s,
+požadavky $0,40/milion. Firestore Standard Frankfurt má read $0,039,
+write $0,117 a delete $0,013 za 100 000 dokumentů; úložiště $0,117/GiB-měsíc.
+Nezaměňovat s výchozím Iowa řádkem. Ceny jsou USD bez CUD/free tier/DPH;
+skutečná faktura v jiné měně používá příslušná billing SKU.
+[Cloud Run](https://cloud.google.com/run/pricing),
+[Firestore Standard](https://cloud.google.com/firestore/pricing).
+
+Regionální řádky byly vyčteny z veřejných vložených dat ceníku (JSON parser,
+bez vykonávání jeho skriptů); běžná textová extrakce ukazovala pouze Iowa.
+Místní HTML důkazy mají SHA-256: Run
+`aa9a3499f0db5c1678b16296d8f063720c6913ac8cf4977b52c8d4c041669672`,
+Firestore `e98135cf8e8243580997d5bc56cee1eb1f5ea1d07b15b217cec90e3461d797b3`.
+Nejde o API z uživatelova billing účtu. Před živou autorizací ověřit SKU znovu.
+
+| Složka | Návrhová rezervace | USD sazba nebo výslovná rezerva | Kč při plánovacích 25 Kč/USD |
+|---|---:|---:|---:|
+| Dokumentová čtení | 5 000 000 | 0,039 / 100 000 | 48,75 |
+| Index read batches | 10 000 účtovaných read jednotek, bez dvojího započítání výše | 0,039 / 100 000 | 0,0975 |
+| Zápisy | 500 000 | 0,117 / 100 000 | 14,625 |
+| Mazání | 500 000 | 0,013 / 100 000 | 1,625 |
+| CPU | 180 000 vCPU-s včetně cold startů a doběhu | 0,0000336 / vCPU-s | 151,20 |
+| RAM | 90 000 GiB-s | 0,0000035 / GiB-s | 7,875 |
+| Invocations | 10 000 | 0,40 / milion | 0,10 |
+| Odchozí přenos | 5 GiB všech příslušných tras | návrhová horní sazba 0,30/GiB, před během doložit jednotlivé trasy/SKU | 37,50 |
+| Firestore uložená data/indexy | 10 GiB-měsíců | 0,117/GiB-měsíc | 29,25 |
+| Logy | 1 GiB | 0,50/GiB | 12,50 |
+| Auth | 100 MAU | konzervativně 0,0055/MAU i pod bezplatným pásmem | 13,75 |
+| App Check / provider / generátor | bez placené atestace, Geoapify/SMS či cloudového generátoru | 0 v tomto vymezeném scénáři | 0 |
+| Deployment, secrets, artefakty, monitoring a zbytková režie | vymezená rezerva; samotné mazací operace již výše | 2 USD navíc | 50,00 |
+| **Celkem** | **návrhové množství, ne naměřená spotřeba** | **14,6909 USD** | **367,2725** |
+
+Navrhuji **600 Kč bez DPH**, z toho 30 % (=180 Kč) nepřidělit plánované práci:
+alokace 420 Kč, uvedená aritmetická obálka 367,2725 Kč se do ní vejde. Původní
+zkoušená varianta 500 Kč by měla alokaci jen 350 Kč a nevyhověla; nezvyšujeme
+kvůli tomu odhadované výkonové kapacity. Kurz 25 je výslovný plánovací
+parametr, nikoli ověřený tržní kurz či tvrzení o fakturaci v Kč. Částka není
+očekávaná útrata ani již schválený limit. Po upřesnění účtu/měny/SKU a rozkladu
+dvou paušálních rezerv se výpočet zopakuje; nedoložené položky zůstávají null
+a spuštění se nepovolí. Rozpočet pokrývá právě jeden scénář a jeho životní cyklus.
+
+CPU/RAM rezervace záměrně počítá konzervativně, nepředpokládá úsporu souběhem.
+Opakované transakce a index entries je potřeba omezit/ocenit na serveru;
+klientský limit 10 000 volání sám neomezuje jejich účet. Implementace musí
+doložit maximální práci pro konkrétní dataset a přidělit ji před požadavkem.
+Měřené průměry emulátoru tuto mez nenahrazují. Pokud ji nebo monitoring nelze
+doložit, následuje nové přepočítání plánu, nikoli spuštění na odhad.
+
+Rezerva 2 USD předpokládá nejvýše 8 sestavení po 10 min na e2-standard-2,
+2 GiB-měsíce artefaktů, dvě nové verze secrets na nejvýše měsíc, nejvýše
+10 000 secret access a žádné placené image-scanning/custom-metric/trace
+balíčky. Cloud Build vyšší sazba, další buildy nebo jiné služby vyžadují
+přepočet. Monitoring/systémové metriky a případné placené čtení se rozepíší
+před spuštěním. Žádná neznámá složka nesmí být pro konečné schválení nula.
+[Build](https://cloud.google.com/build/pricing),
+[artefakty](https://cloud.google.com/artifact-registry/pricing),
+[secrets](https://cloud.google.com/secret-manager/pricing),
+[observability](https://cloud.google.com/products/observability/pricing),
+[Auth cenové pásmo](https://cloud.google.com/identity-platform/pricing),
+[App Check](https://firebase.google.com/pricing).
+
+### E. Zastavení, úklid a rozhodovací brány
+
+Před novou prací zastavit při nedostatku společné rezervace, 420 Kč plánované
+alokace, 8 000 měřicích / 10 000 všech pokusech, 30 minutách generování nebo
+ztrátě dohledu nad metrikami na 30 s. Nesprávný cíl/app/revize, bezpečnostní
+chyba, duplicita, OOM, vyčerpaný lease či ruční STOP zastavují ihned. Zachovat
+také výkonová okna z oddílu 7. Čas monitorovat nezávislým watchdogem; limit
+instancí nebrat jako přesnou okamžitou hranici ani odvolání probíhajících volání.
+Omezené ověření výsledků a úklid mají rezervaci před prvním požadavkem.
+
+Volitelnou další vrstvu tvoří projektové spend caps zvlášť pro účtované Run/
+Functions služby, pokud se potvrdí jejich dostupnost. Nenahrazují limit
+Firestore a zbývajících služeb. Alert-only budget v měně účtu upozorňuje,
+negarantuje maximální účet. Tento návrh neslibuje okamžitý hard billing cap.
+
+Po jediném běhu zastavit generátor, ověřit nejvýše 202 kořenů / 10 komentářů /
+1 hlášení a jejich indexy, archivy, receipts a počty proti manifestu.
+Nejprve exportovat jen agregované výsledky a kontrolní hashe, bez tokenů,
+kontaktů a textů. Odvolat testovací debug token, přihlášení i IAM přístupy;
+smazat 100 vymezených Auth účtů a testovací zdroje, Functions, build bucket
+a artefakty/secrets podle přesné inventury. Před rušením celého dočasného
+projektu znovu ověřit jeho number, manifest a že v něm nejsou cizí data.
+Navržené dokončení do 24 h; při selhání úklidu držet incident a kontrolovat
+doběh nákladů, neoznačit samotný konec skriptu za konec účtování.
+DEV/produkční data, jejich retenční termíny a původní pending žádost se nemění.
+
+**Schválený místní implementační balík A:** místní explicitní
+projektový profil, oddělený cloudový adaptér/časový plán, bootstrap/inventura/
+úklid a cenový manifest za vypnutou volbou; testy záměny projektů, reálného
+SDK kontraktu proti vlastním mockům/emulátorům, token lifecycle bez živých
+tokenů, operation bounds, STOP/restart/duplicit a souběhu. Zachovat generace,
+právní verzi, role a retence; dokumentace, evidence a jeden společný push/úplné CI.
+Bez projektu, účtu, klíče, provider volání, živého SDK/Firebase zápisu a nasazení.
+
+**Brána B:** teprve poté konkrétní schválení nového projektu/billing účtu,
+ověřeného cenového manifestu a provozních parametrů, IAM/secrets/debug app,
+přesného instalačního zdroje s úplným CI a živého běhu/úklidu. Dnešní plán
+nemá vymyšlené budoucí SHA/digesty. Ruční klientský test není pro A potřebný;
+pro B může být potřeba bezpečné připojení billing účtu či potvrzení v konzoli.
+
+Ověření návrhu: existující `costEnvelope` spočítal 367,2725 Kč / alokaci
+420 Kč, `arithmeticFits:true`, stále `executionAllowed:false`. Obě paušální
+rezervy a billing SKU zůstávají výslovnými předběžnými předpoklady. Vstup a
+výstup jsou místně v build/cloud-capacity-first-cost-{input,result}.json.
+29/29 cílených testů kalkulátoru, CI scope a metrik prošlo; dokumentační
+kontrola i přepočet stupnic bez změny vah/stavů. Změnila se jen dokumentace,
+žádný zdroj aplikace/nástrojů; nové úplné CI ani webový build se nespouštěly.
+
+<a id="local-A-results"></a>
+
+## 12. Místní balík A – připravený k společnému CI
+
+V samostatné pracovní kopii je připravený profil v
+`functions/capacity_profile.js`. Výchozí/commitovaná fáze je **off**; env
+proměnná ji nesmí zvýšit. Kandidátní chování se testuje explicitním serverovým
+parametrem. Konkrétní cílové ID, osm povolených endpointů, prostředky a zákaz
+provideru/údržby jsou pevné. Propojené profily archivu/čtení/geografie/fronty,
+indexové vazby a resource options wrapperů zachovávají dnešní DEV/produkci.
+Nejde o přidání nového projektu na neomezený seznam povolených cílů.
+
+`tools/cloud_capacity_core.mjs` váže zdroj, projekt/app metadata, plán,
+budoucí přesné CI a horní operativní vektory digestem. Žádné výstupní pole
+nepovoluje utrácení: executionAllowed/liveAuthorized jsou false; neznámé
+bounds/SKU/metadata a samostatný živý souhlas jsou blokátory. Cena 600 Kč
+zůstává návrhem. Známé mock vektory mají celočíselnou rezervaci včetně retry;
+podhodnocenou cenu pod návrhovými jednotkovými sazbami nelze přidělit.
+Nejde o nezávislé ověření horního účtu neexistující cloudové instalace.
+
+Jediný trvalý bank/owner sdílí měření, Auth/App Check i lifecycle požadavky.
+Pokus se rezervuje před odesláním, nevrací se při nejistotě; probíhající stejná
+akce se nesmí pustit paralelně. Restart zachová rezervace, identitu, časový
+počátek i původní plán nabídnuté zátěže. Ztracený čas potvrzené akce se uvede
+jako null/missing timing, ne jako 0 ms ani důvod pro nový zápis. STOP/uzavření
+či poškozený checkpoint nedovolí novou práci. Používají se ověřené společné
+checkpoint/Windows rename/ownership primitivy původního místního runneru.
+
+`cloud_capacity_adapter.mjs` má oddělený callable protokol a přísně vlastní
+loopback capability. Arbitrární URL, redirect nebo falešná capability se
+odmítají. Veřejný cloudový connector **není připojený**; při žádosti o něj se
+skončí před síťovou operací. Budoucí B musí připojit explicitně schválené
+veřejné cloudové/identity/provider porty a jejich inventory/revision důkazy;
+prosté předání URL místnímu runneru nepůjde. Hlavičky vlastního testovacího
+serveru jsou jen místním důkazem; netvrdíme, že dnešní živé Functions takové
+hlavičky posílají nebo že byly tímto ověřené.
+
+Časový plán ze `cloud_capacity_schedule.mjs` eviduje nabídnutý i skutečný
+začátek, zpoždění fronty a vynechanou akci, souběh nejvýše 100. Pomalá závislost
+neposouvá původní offered čas. Při chybě/STOP se odpojí adaptér a doběhnou
+pracovníci před vrácením výsledku. Zrychlené testovací hodiny nejsou naměřenou
+latencí backendu. Společný plný scénář nad živým API zatím neběžel.
+
+`cloud_capacity_sdk_fixture.mjs` ověřuje **skutečný Firebase Auth a App Check
+SDK** proti vlastním lokálním poskytovatelům; všechny ostatní fetch cíle
+odmítne před odesláním a scope pak obnoví. Používá zjevně neplatné mock JWT,
+nikoli Google atestaci/debug-token exchange. SDK při přihlášení posílá navíc
+accounts:lookup; i tento požadavek je samostatně zahrnutý do společných
+rezervací a skutečně přijatých lokálních HTTP požadavků. Ověřená je obnova,
+cache/souběh, oddělení UID/projektu/app i navazující lokální callable. Neukládají
+se tokeny ani texty, jen identifikátory/hashe/jednotky a časy.
+Node Auth používá vlastní fetch provider, takže samotná výměna globálního
+fetch nestačí. Fixture připojuje a následně obnoví i tento interní SDK port;
+regrese porovnává rezervované pokusy s počty skutečně přijatých signin,
+lookup, refresh a App Check požadavků. Ztracená odpověď identity i selhání
+zápisu checkpointu zastaví další síťovou práci. Při aktualizaci SDK musí tyto
+testy zůstat zelené; nejde o navrženou klientskou API integraci do aplikace.
+
+`cloud_capacity_operator.mjs` vytváří pevný **resource-intent plán** a řídí
+instalaci/inventuru/úklid po nejvýše 50 položkách. Zachovává celý stávající
+indexový katalog a jeho hash, bez TTL změn; dvě secrets jsou pouze metadata
+záměru, žádné hodnoty klíčů nevznikají. Obsah se musí zakládat běžným writerem,
+ne kopií zdroje/indexu. Lokální intent installed znamená stav modelu/plánu,
+nikoli existující Cloud Functions nebo Auth uživatele. Transakční store je
+pouze vlastní paměť nebo výslovný Standard emulátor 127.0.0.1:8080 /
+shoutout-rules-test, ve vyhrazeném capacityPreparationLocal namespace.
+Ověřuje cizí/změněné položky ve stejné transakci, souběh, opakování a restart;
+ukončený úklid je terminální. Připojení reálných správních API patří do B,
+není to automaticky povolený apply do nového projektu.
+
+Příkaz `node tools/cloud_capacity_prepare.mjs plan` z čistého commitu uloží
+manifest, instalační intent a cenový návrh do build/capacity-preparation/SHA.
+`prices` pouze vypíše návrh. Neexistují akce login/apply/deploy/run; žádné
+credentials se nehledají. Nevytváří se další knihovna nebo Firebase účet.
+
+**Místní ověření:** 258/258 nástrojových testů bez skipů (26 nových);
+266/266 aktivních Functions testů, 1 004 integračních scénářů zde správně
+skip bez emulátoru; lint prošel. Nová samostatná emulátorová sada má 2/2
+úspěšné scénáře: skutečné Firestore transakce intent operátoru a všech osm
+callable kontraktů přes lokální HTTP nad současnými jádry, archivem a třemi
+generacemi. Ztracená odpověď publikace zachovala jediný zdroj/archiv/receipt;
+SDK document reads a pokusy zápisů nepřekročily přidělené testovací vektory.
+To neznamená znalost index-entry/SKU ceny nebo bezpečné horní meze libovolného
+cloudového dotazu. Tyto blokátory se před B musí vyřešit, nikoli odhadnout.
+
+Nový emulátorový scénář je součástí úplného CI; navazuje jediný společný
+push/kontrolní bod. Aplikace se v tomto úseku nenasazuje. Ruční test ani
+živé přihlášení nyní není potřeba, původní obsah/žádosti a retence se nemění.

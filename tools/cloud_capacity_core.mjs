@@ -1,0 +1,195 @@
+// Offline manifest + shared local reservation bank. Never opens a cloud connection.
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../functions/capacity_profile.js';
+import { createLocalManifest, runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, ownCapacityCheckpoint } from './cloud_capacity_runner.mjs';
+import { costEnvelope } from './cloud_capacity_plan.mjs';
+
+export const systemEndpoints = Object.freeze(['auth.signin', 'auth.lookup', 'auth.refresh', 'appcheck.exchange',
+  'operator.install', 'operator.inspect', 'operator.cleanup']);
+export const allCapacityEndpoints = Object.freeze([...capacityEndpoints, ...systemEndpoints]);
+export const unitNames = Object.freeze(['reads', 'indexReadBatches', 'writes', 'deletes', 'cpuMillis', 'gibMillis',
+  'egressBytes', 'logBytes', 'costMicros']);
+export const requireCapacity = (ok, code) => { if (!ok) throw Error(code); };
+const integer = n => Number.isSafeInteger(n) && n >= 0;
+export function digestCapacity(data) { return { ...data, digest: hash(data) }; }
+export function verifyCapacityDigest(value) {
+  const { digest, ...data } = value ?? {};
+  requireCapacity(typeof digest === 'string' && digest === hash(data), 'capacity-invalid-digest'); return data;
+}
+export function minimumCapacityMicros(units, endpoint = '') {
+  const usd = units.reads * .039 / 100000 + units.indexReadBatches * .039 / 100000 + units.writes * .117 / 100000 +
+    units.deletes * .013 / 100000 + units.cpuMillis / 1000 * .0000336 + units.gibMillis / 1000 * .0000035 +
+    units.egressBytes / 2 ** 30 * .30 + units.logBytes / 2 ** 30 * .50 + .4 / 1000000 + (endpoint.startsWith('auth.') ? .0055 : 0);
+  return Math.ceil(usd * 25 * 1000000);
+}
+const proposalRates = {
+  documentReads: [5000000, .039 / 100000], indexReadBatches: [10000, .039 / 100000], writes: [500000, .117 / 100000],
+  deletes: [500000, .013 / 100000], cpuSeconds: [180000, .0000336], gibSeconds: [90000, .0000035],
+  invocations: [10000, .4 / 1000000], egressGib: [5, .30], storageGibMonths: [10, .117], loggingGib: [1, .50],
+  auth: [100, .0055], appCheck: [0, 0], provider: [0, 0], generator: [0, 0], cleanupAndTail: [1, 2],
+};
+export function capacityPriceProposal() {
+  const input = { budgetCzk: 600, reserveFraction: .30, components: Object.entries(proposalRates)
+    .map(([name, [quantity, rate]]) => ({ name, quantity, czkPerUnit: rate * 25,
+      basis: 'Proposal: Frankfurt USD list prices 2026-12-01; planning FX25. Network and tail allowances not final SKUs.' })) };
+  return { input, arithmetic: costEnvelope(input), billingVerified: false, spendingAuthorized: false,
+    unresolved: ['billing-account-and-currency', 'actual-network-SKUs', 'deployment-tail-monitoring-breakdown', 'server-operation-upper-bounds'] };
+}
+
+export function createCapacityManifest({ source, sessions = 100, projectNumber = null, appId = null, ci = null,
+  bounds = null, mock = false, seed = 1931 } = {}) {
+  requireCapacity(/^[a-f0-9]{40}$/.test(source ?? '') && Number.isInteger(sessions) && sessions >= 1 && sessions <= 100 &&
+    Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff && typeof mock === 'boolean', 'capacity-invalid-manifest-input');
+  requireCapacity(projectNumber === null || /^\d{6,15}$/.test(projectNumber), 'capacity-invalid-project-number');
+  requireCapacity(appId === null || typeof projectNumber === 'string' && new RegExp(`^1:${projectNumber}:web:[a-f0-9]{20,40}$`).test(appId), 'capacity-invalid-app-id');
+  if (bounds !== null) {
+    requireCapacity(bounds && Object.keys(bounds).sort().join() === [...allCapacityEndpoints].sort().join(), 'capacity-incomplete-bounds');
+    for (const [endpoint, units] of Object.entries(bounds)) requireCapacity(Object.keys(units).sort().join() === [...unitNames].sort().join() &&
+      Object.values(units).every(integer) && units.costMicros >= minimumCapacityMicros(units, endpoint) && units.costMicros > 0, 'capacity-invalid-bounds');
+  }
+  const blockers = ['live-release-off', 'live-approval-missing', ...capacityPriceProposal().unresolved];
+  if (!projectNumber || !appId) blockers.push('target-metadata-missing');
+  if (!ci || ci.headSha !== source || ci.status !== 'completed' || ci.conclusion !== 'success' || ci.mode !== 'full') blockers.push('exact-full-ci-missing');
+  if (!bounds) blockers.push('request-bounds-missing');
+  return digestCapacity({ v: 1, kind: 'prepared-cloud-capacity', source, projectId: capacityProjectId, projectNumber, appId,
+    sessions, seed, mock, phase: capacityReleasePhase, liveAuthorized: false, executionAllowed: false, ci, bounds,
+    schedule: { rampMs: 120000, steadyMs: 600000, recoveryMs: 120000, refreshSpreadMs: 60000 },
+    limits: { measureAttempts: 8000, lifecycleAttempts: 2000, attempts: 10000, perAction: 3, maxConcurrent: 100,
+      durationMs: 1800000, oversightMs: 30000, reads: 5000000, indexReadBatches: 10000, writes: 500000, deletes: 500000,
+      cpuMillis: 180000000, gibMillis: 90000000, egressBytes: 5 * 2 ** 30, logBytes: 2 ** 30, costMicros: 420000000 },
+    resources: { cpu: 1, memory: '512MiB', concurrency: 8, timeoutSeconds: 15, minInstances: 0,
+      maxInstances: Object.fromEntries(capacityEndpoints.map(e => [e, e === 'getFeedPage' ? 5 : 2])),
+      secrets: ['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'],
+      authAccounts: sessions, initialShouts: sessions * 2, scheduler: false, geographyProvider: false }, blockers });
+}
+export function validateCapacityManifest(manifest, source = manifest?.source) {
+  verifyCapacityDigest(manifest);
+  const rebuilt = createCapacityManifest({ ...manifest, source, bounds: manifest.bounds });
+  requireCapacity(manifest.digest === rebuilt.digest, 'capacity-manifest-schema-or-source-mismatch');
+  return manifest;
+}
+export function capacityViewerId(manifest, index) {
+  requireCapacity(Number.isInteger(index) && index >= 0 && index < manifest.sessions, 'capacity-viewer-outside-manifest');
+  return `cap_${manifest.digest.slice(0, 12)}_${index}`;
+}
+
+export function capacitySchedule(manifest) {
+  validateCapacityManifest(manifest);
+  const basis = createLocalManifest({ source: manifest.source, sessions: manifest.sessions });
+  let seed = manifest.seed >>> 0;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
+  const events = [];
+  for (let viewer = 0; viewer < manifest.sessions; viewer++) {
+    const startup = Math.floor((viewer + .5) * manifest.schedule.rampMs / manifest.sessions);
+    const refresh = manifest.schedule.rampMs + manifest.schedule.steadyMs / 2 + Math.floor((random() - .5) * manifest.schedule.refreshSpreadMs);
+    let startupStep = 0, previous = null;
+    for (const op of basis.operations[viewer]) {
+      let at;
+      if (['startup-root', 'startup-home', 'promo-context', 'start', 'next', 'body-completion'].includes(op.phase)) at = startup + startupStep++ * 25;
+      else if (['refresh-upload', 'refresh-download', 'refresh'].includes(op.phase)) at = refresh;
+      else if (op.phase === 'movement') at = refresh + 120000;
+      else at = refresh + 150000 + Math.floor(random() * 30000);
+      const event = { id: op.id, viewer, endpoint: op.endpoint, phase: op.phase, plannedAtMs: at,
+        after: previous, retryable: op.idempotent };
+      // Dependencies may wait; the original offered time is never moved to hide load.
+      previous = event.id; events.push(event);
+    }
+  }
+  return events.sort((a, b) => a.plannedAtMs - b.plannedAtMs || a.viewer - b.viewer || a.id.localeCompare(b.id));
+}
+
+export class CapacityBank {
+  constructor(manifest, file, { now = () => Date.now(), recoverDeadOwner = false } = {}) {
+    this.manifest = structuredClone(validateCapacityManifest(manifest));
+    requireCapacity(manifest.bounds, 'capacity-request-bounds-missing');
+    this.file = file; this.now = now; mkdirSync(dirname(file), { recursive: true });
+    this.release = ownCapacityCheckpoint(file + '.lock', recoverDeadOwner);
+    try {
+      this.state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, source: manifest.source,
+        startedAt: now(), status: 'running', totals: Object.fromEntries(['attempts', 'measureAttempts', 'lifecycleAttempts', ...unitNames].map(k => [k, 0])),
+        operations: {}, stopReason: null, heartbeatAt: now(), scheduleStartedAt: null, scheduleSamples: {} };
+      this.validate(); this.persist();
+      for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
+      this.persist();
+    } catch (e) { this.release(); throw e; }
+  }
+  validate() {
+    const s = this.state, m = this.manifest;
+    requireCapacity(s.digest === m.digest && s.source === m.source && ['running', 'complete', 'stopped'].includes(s.status) &&
+      integer(s.startedAt) && integer(s.heartbeatAt) && s.heartbeatAt >= s.startedAt, 'capacity-invalid-checkpoint');
+    requireCapacity((s.scheduleStartedAt === null || integer(s.scheduleStartedAt)) && s.scheduleSamples && typeof s.scheduleSamples === 'object', 'capacity-invalid-schedule-checkpoint');
+    for (const [id, sample] of Object.entries(s.scheduleSamples)) requireCapacity(sample.id === id && s.operations[id] &&
+      Object.keys(sample).sort().join() === 'actualStartMs,elapsedMs,endpoint,id,outcome,plannedAtMs,queueLagMs' &&
+      sample.endpoint === s.operations[id].endpoint && ['done', 'failed'].includes(sample.outcome) &&
+      ['actualStartMs', 'plannedAtMs', 'elapsedMs', 'queueLagMs'].every(key => Number.isFinite(sample[key]) && sample[key] >= 0), 'capacity-invalid-schedule-sample');
+    const totals = Object.fromEntries(Object.keys(s.totals).map(k => [k, 0]));
+    requireCapacity(Object.keys(totals).sort().join() === ['attempts', 'measureAttempts', 'lifecycleAttempts', ...unitNames].sort().join(), 'capacity-invalid-counters');
+    for (const [id, op] of Object.entries(s.operations)) {
+      requireCapacity(/^[A-Za-z0-9:/_-]{1,128}$/.test(id) && allCapacityEndpoints.includes(op.endpoint) &&
+        /^[a-f0-9]{64}$/.test(op.fingerprint) && ['measure', 'lifecycle'].includes(op.bucket) &&
+        ['inflight', 'uncertain', 'done', 'rejected'].includes(op.status) && Number.isInteger(op.attempts) && op.attempts >= 1 &&
+        op.attempts <= m.limits.perAction && typeof op.retryable === 'boolean', 'capacity-invalid-operation');
+      requireCapacity(op.status !== 'done' || /^[a-f0-9]{64}$/.test(op.resultHash ?? ''), 'capacity-invalid-confirmation');
+      totals.attempts += op.attempts; totals[op.bucket + 'Attempts'] += op.attempts;
+      for (const key of unitNames) totals[key] += m.bounds[op.endpoint][key] * op.attempts;
+    }
+    requireCapacity(hash(totals) === hash(s.totals) && Object.entries(totals).every(([k, v]) => integer(v) && v <= m.limits[k]), 'capacity-corrupt-reservations');
+    requireCapacity(s.status !== 'complete' || Object.values(s.operations).every(o => o.status === 'done'), 'capacity-incomplete-checkpoint');
+  }
+  persist() { this.validate(); writeCapacityCheckpoint(this.file, this.state); }
+  startSchedule(at) {
+    this.check(); requireCapacity(integer(at), 'capacity-invalid-schedule-clock');
+    if (this.state.scheduleStartedAt === null) { this.state.scheduleStartedAt = at; this.persist(); }
+    return this.state.scheduleStartedAt;
+  }
+  recordSample(sample) { this.state.scheduleSamples[sample.id] = structuredClone(sample); this.persist(); }
+  heartbeat() { this.check(); this.state.heartbeatAt = this.now(); this.persist(); }
+  check() {
+    requireCapacity(!this.closed, 'capacity-bank-closed');
+    if (this.state.status !== 'running') throw Error('capacity-run-not-active');
+    const now = this.now();
+    requireCapacity(integer(now) && now >= this.state.startedAt, 'capacity-invalid-clock');
+    if (now - this.state.startedAt >= this.manifest.limits.durationMs) this.stop('time-budget');
+    if (now - this.state.heartbeatAt >= this.manifest.limits.oversightMs) this.stop('oversight-lost');
+    requireCapacity(this.state.status === 'running', 'capacity-run-stopped');
+  }
+  reserve({ id, endpoint, fingerprint, bucket = 'measure', retryable = true }) {
+    this.check();
+    requireCapacity(/^[A-Za-z0-9:/_-]{1,128}$/.test(id ?? '') && allCapacityEndpoints.includes(endpoint) &&
+      /^[a-f0-9]{64}$/.test(fingerprint ?? '') && typeof retryable === 'boolean' && ['measure', 'lifecycle'].includes(bucket), 'capacity-invalid-reservation');
+    const existing = this.state.operations[id];
+    if (existing) {
+      requireCapacity(existing.fingerprint === fingerprint && existing.endpoint === endpoint && existing.bucket === bucket &&
+        existing.retryable === retryable, 'capacity-operation-identity-conflict');
+      if (existing.status === 'done') return { done: true, resultHash: existing.resultHash };
+      requireCapacity(existing.status !== 'inflight', 'capacity-operation-in-progress');
+      requireCapacity(existing.status !== 'rejected', 'capacity-operation-rejected');
+      if (!retryable || existing.attempts >= this.manifest.limits.perAction) { this.stop('unsafe-or-exhausted-replay'); throw Error('capacity-replay-stopped'); }
+    }
+    const totals = { ...this.state.totals }; totals.attempts++; totals[bucket + 'Attempts']++;
+    for (const key of unitNames) totals[key] += this.manifest.bounds[endpoint][key];
+    if (Object.entries(totals).some(([k, v]) => !integer(v) || v > this.manifest.limits[k])) {
+      this.stop('operation-or-cost-budget'); throw Error('capacity-budget-exhausted');
+    }
+    this.state.totals = totals;
+    this.state.operations[id] = { endpoint, fingerprint, bucket, retryable, attempts: (existing?.attempts ?? 0) + 1, status: 'inflight' };
+    this.persist(); return { done: false, attempt: this.state.operations[id].attempts };
+  }
+  settle(id, status, resultHash = null) {
+    requireCapacity(!this.closed && this.state.operations[id] && ['done', 'uncertain', 'rejected'].includes(status) &&
+      (resultHash === null || /^[a-f0-9]{64}$/.test(resultHash)), 'capacity-invalid-settlement');
+    const op = this.state.operations[id];
+    requireCapacity(op.status !== 'done' || status === 'done' && op.resultHash === resultHash, 'capacity-confirmation-conflict');
+    op.status = status; if (resultHash) op.resultHash = resultHash; this.persist();
+  }
+  stop(reason) {
+    if (this.state.status === 'running') {
+      this.state.status = 'stopped'; this.state.stopReason = reason;
+      for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
+      this.persist();
+    }
+  }
+  complete() { this.check(); requireCapacity(Object.values(this.state.operations).every(o => o.status === 'done'), 'capacity-unfinished-operations'); this.state.status = 'complete'; this.persist(); }
+  close() { if (!this.closed) { this.closed = true; this.release(); } }
+}

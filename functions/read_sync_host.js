@@ -1,3 +1,4 @@
+import { capacityCallableOptions } from './capacity_profile.js';
 // Separate prepared entry point; deliberately not re-exported from index/content.
 // No deployment or background cleanup is enabled by adding this local module.
 import { Buffer } from 'node:buffer';
@@ -13,6 +14,7 @@ const projectKey = defineSecret('SHOUTOUT_FEED_CURSOR_KEY');
 export const readSyncCallableOptions = Object.freeze({
   ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
   memory: '256MiB', timeoutSeconds: 15, secrets: [projectKey],
+  ...capacityCallableOptions('syncReadBatch'),
 });
 function runtime() {
   const encoded = projectKey.value(), key = Buffer.from(encoded, 'base64');
