@@ -55,7 +55,7 @@ export function capacityInitialDocuments(source) {
     ...(i === 3 ? { cardProjection: 1, cardReady: true } : {}) }]);
   return records.map(([path, data]) => capacityRestCreate(path, data));
 }
-export function capacityNewsInitialDocuments(marker) {
+export function capacityNewsInitialDocuments(marker, token = randomUUID()) {
   check(marker?.name === `projects/${p}/databases/(default)/documents/feedIndexGenerations/feed-v3`, 'capacity-news-marker-required');
   const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?Z$/.exec(marker.createTime ?? '');
   check(match, 'capacity-news-create-time-required');
@@ -64,7 +64,7 @@ export function capacityNewsInitialDocuments(marker) {
   return [
     { update: { name, fields: { newsIncarnation: capacityRestValue(incarnation) } }, updateMask: { fieldPaths: ['newsIncarnation'] }, currentDocument: { updateTime: marker.updateTime } },
     capacityRestCreate('feedNewsControl/current', { v: 1, revision: 1, mode: 'active', generation: 'feed-v3', incarnation }),
-    capacityRestCreate('feedIndexGenerations/feed-v3/publicationHeads/_control', { v: 1, token: randomUUID() }),
+    capacityRestCreate('feedIndexGenerations/feed-v3/publicationHeads/_control', { v: 1, token }),
   ];
 }
 
@@ -74,13 +74,20 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
   operatorEmail, wait = ms => new Promise(ok => setTimeout(ok, ms)), onPhase = () => {} } = {}) {
   verifyCapacityDigest(plan);
   check(plan.digest === planCapacityCloudInstallation(binding).digest && typeof save === 'function', 'capacity-installation-plan-changed');
-  const state = load() ?? { source: plan.source, planDigest: plan.digest, phase: 'preflight', pending: null, completed: {}, private: {}, requests: 0 };
+  const state = load() ?? { source: plan.source, planDigest: plan.digest, preparedAt: Date.now(), phase: 'preflight', pending: null, completed: {}, private: {}, requests: 0, steps: [] };
   check(state.source === plan.source && state.planDigest === plan.digest, 'capacity-installation-resume-mismatch');
-  check(state.pending === null, 'capacity-installation-inventory-reconciliation-required');
+  check(state.pending === null || state.steps?.length && state.steps.every(step => step.response), 'capacity-installation-inventory-reconciliation-required');
+  let stepIndex = 0, phaseResuming = false;
   const request = async (label, api, method, path, body) => {
-    const id = 'install/' + state.requests++ + '/' + label; save(state);
-    const response = await port.request({ id, api, method, path, body });
+    const fingerprint = hash({ api, method, path, body: body ?? null }), index = stepIndex++;
+    let step = state.steps[index];
+    if (step) { check(step.fingerprint === fingerprint && step.response, 'capacity-installation-step-conflict'); return step.response.data; }
+    const id = 'install/' + state.requests++ + '/' + label;
+    step = { request: { id, api, method, path, ...(body ? { body } : {}) }, fingerprint, response: null };
+    state.steps.push(step); save(state);
+    const response = await port.request(step.request);
     check(response.status >= 200 && response.status < 300, 'capacity-installation-api-rejected-' + response.status);
+    step.response = response; save(state);
     return response.data;
   };
   const poll = async (api, operation) => {
@@ -91,8 +98,10 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
   };
   const phase = async (label, run) => {
     if (state.completed[label]) return;
-    state.phase = label; state.pending = label; save(state); onPhase(label);
-    await run(); state.completed[label] = true; state.pending = null; save(state);
+    check(state.pending === null || state.pending === label, 'capacity-installation-phase-order-changed');
+    phaseResuming = state.pending === label;
+    stepIndex = 0; state.steps ??= []; state.phase = label; state.pending = label; save(state); onPhase(label);
+    await run(); state.completed[label] = true; state.pending = null; state.steps = []; save(state);
   };
   await phase('project', async () => {
     const project = await request('project', 'project', 'GET', '/v3/projects/' + n);
@@ -118,7 +127,17 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     check(value.email === `${accountId}@${p}.iam.gserviceaccount.com`, 'capacity-installation-account-mismatch');
   });
   async function grant(api, path, role, member, scope) {
-    const before = await request('iam-get', api, 'POST', path + ':getIamPolicy', {});
+    const observedStep = stepIndex, cached = Boolean(state.steps[observedStep]?.response);
+    let before = await request('iam-get', api, 'POST', path + ':getIamPolicy', {});
+    // A cached read is sufficient to replay a completed CAS, but never to
+    // authorize a new policy write after a process restart. Refresh it without
+    // changing the deterministic step order, preserving newly added bindings.
+    if (phaseResuming && cached && !(state.steps[stepIndex]?.response && state.steps[stepIndex].request.path === path + ':setIamPolicy')) {
+      const id = 'install/' + state.requests++ + '/iam-reobserve'; save(state);
+      const response = await port.request({ id, api, method: 'POST', path: path + ':getIamPolicy', body: {} });
+      check(response.status === 200, 'capacity-installation-iam-observation-failed');
+      state.steps[observedStep].response = response; before = response.data; save(state);
+    }
     const policy = addCapacityIamBinding({ ...before, bindings: before.bindings ?? [] }, role, member, scope, operatorEmail);
     if (hash(policy) !== hash({ ...before, bindings: before.bindings ?? [] })) await request('iam-set', api, 'POST', path + ':setIamPolicy', { policy });
   }
@@ -127,8 +146,10 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     await grant('iam', `/v1/projects/${p}/serviceAccounts/capacity-signer@${p}.iam.gserviceaccount.com`, 'roles/iam.serviceAccountTokenCreator', 'user:' + operatorEmail, 'signer');
   });
   for (const name of plan.secrets) await phase(name, async () => {
-    await request('secret-create', 'secrets', 'POST', `/v1/projects/${p}/secrets?secretId=${name}`, { replication: { automatic: {} } });
-    const value = name === 'SHOUTOUT_FEED_CURSOR_KEY' ? randomBytes(32).toString('base64') : randomBytes(32).toString('hex');
+    await request('secret-create', 'secrets', 'POST', `/v1/projects/${p}/secrets?secretId=${name}`,
+      { replication: { automatic: {} }, labels: { shoutout_capacity_source: plan.source } });
+    state.private.secretSeeds ??= {};
+    const value = state.private.secretSeeds[name] ??= name === 'SHOUTOUT_FEED_CURSOR_KEY' ? randomBytes(32).toString('base64') : randomBytes(32).toString('hex');
     state.private[name + 'Hash'] = hash(value); save(state);
     await request('secret-version', 'secrets', 'POST', `/v1/projects/${p}/secrets/${name}:addVersion`, { payload: { data: Buffer.from(value).toString('base64') } });
     await grant('secrets', `/v1/projects/${p}/secrets/${name}`, 'roles/secretmanager.secretAccessor', `serviceAccount:capacity-runtime@${p}.iam.gserviceaccount.com`, 'secret');
@@ -162,8 +183,10 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
   await phase('controls', async () => {
     await request('controls', 'firestore', 'POST', `/v1/projects/${p}/databases/(default)/documents:commit`, { writes: capacityInitialDocuments(plan.source) });
     const marker = await request('generation-get', 'firestore', 'GET', `/v1/projects/${p}/databases/(default)/documents/feedIndexGenerations/feed-v3`);
-    await request('news-controls', 'firestore', 'POST', `/v1/projects/${p}/databases/(default)/documents:commit`, { writes: capacityNewsInitialDocuments(marker) });
+    state.private.newsHeadToken ??= randomUUID(); save(state);
+    await request('news-controls', 'firestore', 'POST', `/v1/projects/${p}/databases/(default)/documents:commit`, { writes: capacityNewsInitialDocuments(marker, state.private.newsHeadToken) });
   });
+  delete state.private.secretSeeds;
   state.phase = 'installed-not-deployed'; save(state);
   return { state: state.phase, source: state.source, planDigest: plan.digest, requests: state.requests, appId: state.private.appId, secrets: 2, identities: 0, loadStarted: false };
 }

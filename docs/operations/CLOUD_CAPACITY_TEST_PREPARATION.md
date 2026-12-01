@@ -1003,3 +1003,30 @@ aktivačního zdroje. Pak instalace/IAM/identity, skutečné Query Explain a prv
 cloudový běh s úklidem. **Zátěž stále neběží, zdrojový přepínač je off**;
 žádný bod kapacitní akceptace tím není uzavřený. Schválený rozsah i celkový
 limit 1 000 Kč zůstávají; pokračování už nevyžaduje nový souhlas.
+
+### Navazující místní obnova instalace
+
+Základ výše je pushnutý jako `5cad3309561af068b51984798551e378fcc95b8d`;
+[úplné CI 46748263430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46748263430)
+zatím běží. Následující změny nejsou součástí tohoto CI ani živého prostředí.
+
+Instalační checkpoint nově uchová dokončené kroky aktuální fáze. Po ztracené
+odpovědi obnovovací nástroj pouze čtením ověří skutečný výsledek; při chybějícím,
+nejasném či odlišném zdroji nic znovu nevytvoří. Potvrzené kroky se při návratu
+nemutují podruhé. Nedokončený IAM zápis po restartu získá novou policy/etag
+a zachová i souběžně doplněné vazby; dokončený CAS se znovu neposílá.
+Soukromý instalační soubor může do dokončení držet původní symetrické klíče
+a nevyřízené požadavky, aby nevznikl jiný klíč při opakování. Po dokončení se
+dočasné klíče a kroky odstraní. Nejde o privátní JSON klíče service accountu;
+hodnoty se nikdy netisknou ani nezapisují do veřejného reportu/Gitu.
+
+Pět nových regresí a společná cílená sada **14/14** ověřily pozitivní inventuru,
+odmítnutí odlišného zdroje, původní hodnotu secretu, obnovení konečného atomického
+control zápisu a IAM změnu mezi procesy. Zůstává pouze místní mock transport;
+skutečné provider odpovědi a zapojení do společného operátoru ještě zbývají.
+
+U App Checku metadata výpisu neobsahují UUID tokenu. Obnova z metadat tedy
+ponechá výslovný požadavek úspěšné výměny uloženého UUID přes skutečný SDK
+před prvním workload požadavkem; samotný nalezený název není atestace.
+[Kontrakt debugTokens.list](https://firebase.google.com/docs/reference/appcheck/rest/v1/projects.apps.debugTokens/list).
+Neaktivuje se přepínač a nevzniká živý zdroj, nový účet ani nákladový běh.
