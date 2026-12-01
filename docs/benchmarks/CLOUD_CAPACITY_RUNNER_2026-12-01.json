@@ -1,0 +1,58 @@
+{
+  "kind": "local-loopback-only",
+  "source": "739d36ced162817bde7e13e29f4bb5b450a97c95",
+  "manifestDigest": "f11d1221e352407223062d2f0282f81d4107d3a3390f6bf7f632fa90b719b69d",
+  "fullReportSha256": "0b9b11ce7c97c0d0d3151d0dd6fd1e5f8110f7018d12f001b96db010e1316239",
+  "node": "v22.23.4",
+  "sessions": 100,
+  "concurrency": 8,
+  "paced": false,
+  "cloudCapacityVerified": false,
+  "executionAllowed": false,
+  "requestAccounting": {
+    "model": 1613,
+    "promo": 100,
+    "bodyCompletion": 400,
+    "reservedAttempts": 2113,
+    "observedRequests": 2113,
+    "completed": 2113,
+    "uncertain": 0
+  },
+  "applicationBytes": {
+    "request": 360100,
+    "response": 265015,
+    "includesHttpTcpHeaders": false
+  },
+  "syntheticUnits": {
+    "reads": 7657,
+    "writes": 750,
+    "credits": 2113,
+    "cloudBilling": false
+  },
+  "elapsedMs": 64730.1654,
+  "elapsedMeaning": "local fixture, synchronous checkpoint IO; not service latency or throughput",
+  "phases": {
+    "startup-root": 100,
+    "startup-home": 100,
+    "promo-context": 100,
+    "start": 100,
+    "body-completion": 400,
+    "next": 300,
+    "refresh-upload": 100,
+    "refresh-download": 100,
+    "refresh": 100,
+    "movement": 400,
+    "reaction": 200,
+    "save": 100,
+    "comment": 10,
+    "publication": 2,
+    "report": 1
+  },
+  "evidence": {
+    "runner": "tools/cloud_capacity_runner.mjs",
+    "regressions": "tools/cloud_capacity_runner.test.mjs",
+    "cloudCalls": 0,
+    "authAccountsCreated": 0,
+    "deployments": 0
+  }
+}

@@ -90,6 +90,8 @@ test('STOP while HTTP request is in flight drains workers and forbids new retrie
 test('oversight exception and active-time limit fail closed', async t => {
   const first = await setup(t);
   assert.equal((await first.run({ oversight: () => { throw Error('monitor unavailable'); } })).stopReason, 'oversight-lost');
+  const ambiguous = await setup(t);
+  assert.equal((await ambiguous.run({ oversight: () => Promise.resolve(true) })).stopReason, 'oversight-lost');
   const second = await setup(t, { maxDurationMs: 10 }); let time = 0;
   const r = await second.run({ clock: () => time, afterReservation: () => { time = 10; } });
   assert.equal(r.stopReason, 'time-budget'); assert.equal(r.transport.observedRequests, 0);
@@ -193,6 +195,18 @@ test('persistent checkpoint lock fails closed without sending the reserved opera
   try { await assert.rejects(run(), /persistent lock/); assert.equal(fixture.metrics().observedRequests, 0); }
   finally { mock.mock.restore(); syncBuiltinESMExports(); }
   assert.equal(existsSync(resolve(directory, 'owner.lock')), false);
+  const second = await setup(t); let writes = 0;
+  const late = t.mock.method(fs, 'renameSync', (...args) => {
+    if (args[1].endsWith('ledger.json') && ++writes === 2) throw Object.assign(Error('disk failed after response'), { code: 'EIO' });
+    return original(...args);
+  });
+  syncBuiltinESMExports();
+  try { await assert.rejects(second.run(), /disk failed after response/); }
+  finally { late.mock.restore(); syncBuiltinESMExports(); }
+  assert.equal(second.fixture.metrics().observedRequests, 1);
+  const checkpoint = JSON.parse(readFileSync(resolve(second.directory, 'ledger.json')));
+  assert.equal(checkpoint.status, 'stopped'); assert.equal(checkpoint.outcomes['0:0'].status, 'done');
+  assert.equal(checkpoint.samples.length, 1);
 });
 
 test('corrupt fixture receipts cannot become accepted confirmations', async t => {

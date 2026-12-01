@@ -35,8 +35,9 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 **Kapacitní příprava: místní runner ověřený, dokončuje se společný checkpoint.**
 [Scénář, ochrany a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-runner).
-230/230 nástrojových testů včetně 23 nových regresí a místního průchodu
-100 virtuálních relací. Následuje čistý běh, push/úplné CI a konkrétní plán
+232/232 nástrojových testů včetně 25 nových regresí a místního průchodu
+100 virtuálních relací a samostatného čistého běhu 739d36c. Následuje
+push/úplné CI a konkrétní plán
 izolovaného cloudového ověření. Živé prostředí, identity/App Check a rozpočet
 nejsou schválené; 5 000 relací ani celé MVP tím nejsou přijaté.
 

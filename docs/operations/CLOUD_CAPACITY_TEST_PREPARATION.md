@@ -328,6 +328,34 @@ Druhý příkaz funguje z čisté pracovní kopie. Výstup manifest/ledger/fixtu
 potvrzení/report ukládá do nového `build/capacity-runner/<čas>-<id>`; není to
 datová záloha aplikace a neobsahuje skutečné identity ani tokeny. API restartu
 ověřují testy skutečným ukončením podprocesu; CLI zatím úmyslně spouští nový běh.
-Souhrn měření a přesného CI doplní dokončovací checkpoint. Živý adaptér ani
-cloudový běh nejsou schválené; vyžadují projekt, identity/App Check, prostředky
-a oceněný rozpočet se samostatným souhlasem.
+Živý adaptér ani cloudový běh nejsou schválené; vyžadují projekt,
+identity/App Check, prostředky a oceněný rozpočet se samostatným souhlasem.
+
+<a id="local-runner-results"></a>
+
+## 10. Místní výsledek a společný kontrolní bod
+
+[Strojový souhrn čistého běhu](../benchmarks/CLOUD_CAPACITY_RUNNER_2026-12-01.json)
+váže měření na zdroj `739d36ced162817bde7e13e29f4bb5b450a97c95`, digest
+manifestu a hash úplného místního reportu. Node 22.23.4, 100 virtuálních relací,
+souběh 8, 2 113 rezervací / 2 113 přijatých HTTP žádostí / 2 113 potvrzených
+akcí, 0 nejasných výsledků. Aplikační přenos 360 100 B žádostí a 265 015 B
+odpovědí; nezahrnuje HTTP/TCP hlavičky ani skutečná těla Shoutů. Jde o
+potvrzení testovacího protokolu, nikoli odhad přenosu skutečného feedu.
+Syntetické jednotky 7 657 read / 750 write / 2 113 kreditů nejsou fakturované
+Firestore operace. Čas 64,73 s zahrnuje synchronní checkpointy na Windows;
+nelze jej přepočítat na kapacitu Functions nebo 5 000 skutečných relací.
+
+První samostatný běh zachytil EPERM při náhradě checkpointu. Runner se
+zastavil bez tvrzení úspěchu. Nová cesta opakuje jen místní atomický rename
+nejvýše desetkrát po 10 ms; trvalé selhání nepovolí odeslání. Obě varianty
+mají vlastní regresi. Původní neúspěšný výstup zůstává mezi místními důkazy.
+Testy pokrývají také STOP před odesláním/i během něj, souběžné vlastnictví,
+skutečný pád procesu/restart, odstávku v časovém rozpočtu, ztracené odpovědi
+před/po potvrzení, odmítnutí redirectu/chybné odpovědi/poškozených checkpointů,
+neidempotentní opakování a zavření fixture. Společný push/úplné CI se provede
+nad celým připraveným balíkem; konečný výsledek bude zapsán po doběhnutí.
+
+Aplikační kód/konfigurace nemají proti ověřenému základu `9ea1437` změnu.
+DEV nadále používá web b497df2 a getFeedPage 13c4212; nic se nenasazuje.
+Váhy a splnění otevřených cloudových/škálovacích podmínek se nemění.

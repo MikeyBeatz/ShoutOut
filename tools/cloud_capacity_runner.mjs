@@ -205,7 +205,7 @@ export async function runLocalCapacity(manifest, { source, directory, capability
     const stop = reason => { if (!stopReason) { stopReason = reason; for (const c of active) c.abort(); } };
     const check = () => {
       if (signal?.aborted) stop('manual-stop');
-      try { if (!oversight()) stop('oversight-lost'); } catch { stop('oversight-lost'); }
+      try { if (oversight() !== true) stop('oversight-lost'); } catch { stop('oversight-lost'); }
       if (Math.max(previousElapsed + clock() - start, wallClock() - state.firstStartedAt) >= manifest.limits.maxDurationMs) stop('time-budget');
       if (!owned.has(capability)) stop('fixture-closed');
       return !stopReason;
@@ -233,13 +233,18 @@ export async function runLocalCapacity(manifest, { source, directory, capability
         if (!check()) { outcome.status = 'uncertain'; persist(); return false; }
         const controller = new AbortController(); active.add(controller); transport.controllers.add(controller);
         const timeout = setTimeout(() => controller.abort(), requestTimeoutMs), began = clock();
+        let confirmed;
         try {
           const { reply, bytes } = await localPost(transport, { id: op.id, digest: manifest.digest, payloadHash: op.payloadHash }, controller.signal);
           insist(reply.id === op.id && reply.payloadHash === op.payloadHash && canonical(reply.units) === canonical(op.units), 'invalid-operation-confirmation');
-          outcome.status = 'done'; state.samples.push({ id: op.id, phase: op.phase, elapsedMs: Math.max(0, clock() - began), responseBytes: bytes });
-          persist(); return true;
-        } catch { controller.abort(); outcome.status = 'uncertain'; persist(); }
+          confirmed = { id: op.id, phase: op.phase, elapsedMs: Math.max(0, clock() - began), responseBytes: bytes };
+        } catch { controller.abort(); }
         finally { clearTimeout(timeout); active.delete(controller); transport.controllers.delete(controller); }
+        outcome.status = confirmed ? 'done' : 'uncertain';
+        if (confirmed) state.samples.push(confirmed);
+        // Checkpoint failures are fatal worker errors, never transport retries.
+        persist();
+        if (confirmed) return true;
         if (!op.idempotent) { stop('unsafe-replay'); return false; }
       }
       stop('attempts-exhausted'); return false;
