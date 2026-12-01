@@ -39,8 +39,8 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 100 virtuálních relací a samostatného čistého běhu 739d36c.
 33883b5 / [úplné CI 46616928948 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46616928948),
 bez nasazení a dalších ručních testů. Následuje konkrétní plán izolovaného
-cloudového ověření. Živé prostředí, identity/App Check a rozpočet
-nejsou schválené; 5 000 relací ani celé MVP tím nejsou přijaté.
+cloudového ověření. Izolovaný projekt a fakturace jsou nyní připravené níže;
+zátěž, nové identity/IAM a 5 000 relací tím nejsou přijaté.
 
 [Konkrétní návrh prvního cloudového kroku](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#first-cloud-proposal)
 je zpracovaný. Schválený místní balík A je připravený včetně profilu nového
@@ -48,9 +48,14 @@ projektu/časovaného adaptéru a intent instalačních/úklidových nástrojů;
 [ověření a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
 Balík A je uzavřený: 94f1326 / [úplné CI 46711306828 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46711306828),
 258 nástrojových testů, emulátorové kontrakty, měřicí reporty i sestavení webu.
-Vše zůstává vypnuté, bez nasazení; následuje konkrétní příprava živé brány B.
-Navržený rozpočet živé fáze je 600 Kč bez DPH, s dalšími cenovými a provozními
-branami před založením. Zpracování návrhu není spuštění testu ani dokončení
+Zdrojové přepínače zůstávají vypnuté, bez nasazení aplikace. Vlastník schválil
+**1 000 Kč celkem** a stávající billing DEV; samostatný testovací projekt
+`shoutout-capacity-20261201` / 256947301604 je založený, fakturace CZK připojená
+a jeho vlastní budget ověřený. [Skutečný stav a cenové podklady](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
+Následuje [společný konkrétní balík B](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-b-proposal):
+skutečný adaptér/100 relací, vyhodnocení škálování a pokračujícího retenčního
+dluhu. Nové IAM/identity a implementace čekají na konkrétní souhlas; rozpočet
+znovu neschvalujeme. Založení prostředí není spuštění testu ani dokončení
 capacity-cloud. Ruční klientský test pro místní přípravu není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**

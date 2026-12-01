@@ -1,6 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní příprava
+## Cloudová kapacita – izolované prostředí a schválený rozpočet
+
+Vlastník zvolil stávající fakturaci DEV a **1 000 Kč celkem**.
+Vytvořen samostatný `shoutout-capacity-20261201` / number `256947301604`,
+fakturace CZK připojená a ověřená. Jen pro něj založen a GET ověřen budget
+s prahy 50/70/90 %; 826,44 Kč před daní odpovídá 1 000 Kč při plánovací 21%
+rezervě. Jde o upozornění, nikoli hard cap. Zátěž stále neběží: bez Functions,
+Auth fixture, Firestore, podpisových klíčů nebo nasazeného webu; CLI/Firebase
+automaticky vytvořily pouze prázdný identifikátor Hosting site.
+[Provedení a cenové podklady](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
+CZK Catalog podklad dává při původních množstvích 336,65 Kč před daní /
+407,35 Kč s plánovací rezervou; serverové horní meze ještě nejsou doložené.
+[Společný konkrétní B návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-b-proposal)
+sdružuje skutečný adaptér/100 relací, vyhodnocení škálování a retenčního dluhu;
+nové IAM/identity a implementace čekají na konkrétní souhlas. Stávající DEV
+ani produkční aplikace se neměnily; do původních účtů/dat se nezapisovalo.
 
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
 Přípravná větev vychází z ověřeného 9ea1437 a zachovává opravu startu,
@@ -20,10 +35,10 @@ uzavřený, bez nasazení, živých dat, nových účtů či změny prostředků
 cloudový krok vyžaduje izolované prostředí, identity/App Check a rozpočet.
 
 [Konkrétní první cloudový návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#first-cloud-proposal)
-je nyní místně připravený: samostatný dočasný projekt, 100 syntetických Auth
+byl místně připravený: samostatný dočasný projekt, 100 syntetických Auth
 identit a první API scénář; návrhová obálka 367,2725 Kč bez DPH při plánovacím
-kurzu, návrh rozpočtu 600 Kč s 30% rezervou. Není to schválené utrácení ani
-finální cenová nabídka. Regionální ceníky/jejich omezení jsou doložené.
+kurzu, tehdejší návrh rozpočtu 600 Kč s 30% rezervou. Tento historický návrh
+nahrazuje výše uvedený schválený limit; nešlo o finální cenovou nabídku.
 Schválený místní balík A je připravený: vypnutý přesný profil, společné trvalé
 rezervace, časovaný adaptér a transakční intent operátor, skutečný SDK na
 vlastních mock poskytovatelích a osm kontraktů v emulátoru. [Výsledky a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
@@ -31,9 +46,9 @@ Veřejné cloudové/identity/správní porty jsou nepřipojené; B vyžaduje sam
 živý souhlas a doložené metadata/SKU/bounds. Balík A je uzavřený: zdroj
 `94f132624bec0b3a5c0491dd477a1562c486c03f` má [úspěšné úplné CI 46711306828](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46711306828),
 včetně 258 nástrojových testů, nových emulátorových kontraktů a sestavení webu.
-Oba měřicí reporty odpovídají přesnému zdroji. Žádné nové živé zdroje, účty,
-secrets ani nasazení. Následuje konkrétní příprava živé brány B; bez jejího
-samostatného schválení se cloudový test nespustí.
+Oba měřicí reporty odpovídají přesnému zdroji. V samotném místním A nevznikly
+živé zdroje, účty, secrets ani nasazení. Následná příprava prostředí a brána B
+jsou oddělené výše; finance samy nezapnuly zdrojové přepínače nebo zátěž.
 Návrh ani dokumentační kontrola nemění cloudovou akceptaci nebo procenta.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno

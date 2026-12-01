@@ -1,9 +1,13 @@
 # Příprava cloudového kapacitního ověření
 
-Stav 1. prosince 2026: **místní příprava, nikoli spuštěný cloudový test**.
+Stav 1. prosince 2026: **místní balík A dokončený; izolovaný projekt a fakturace
+připravené, cloudová zátěž zatím neběžela**.
 Vlastník schválil přípravu scénářů, měření, škálování a nákladových/stop podmínek.
 Tento dokument nezakládá prostředí, účty, data, služby ani oprávnění a nemění
-konfiguraci aplikace. Žádný rozpočet testu ani nové prostředky nejsou schválené.
+konfiguraci aplikace. Vlastník následně zvolil stávající fakturaci DEV a limit
+1 000 Kč celkem; skutečné provedení a další hranice jsou v
+[aktuálním finančním checkpointu](#budget-approved). Starší návrh 600 Kč níže
+zůstává historickým podkladem, nikoli současným limitem.
 
 Zdroj je v samostatné pracovní kopii `build/reviews/cloud-capacity-preparation`,
 větev `feature/cloud-capacity-preparation`, aktuální základ `9ea1437`. Níže uvedené
@@ -15,7 +19,8 @@ relací. [Místní měření](CAPACITY_CURRENT_STACK_2026-11-30.md) a
 a počty operací, ne cloudovou propustnost. Optimalizace již je
 [v DEV](FEED_READ_DEV_ROLLOUT_2026-11-30.md); její funkční klientský pilot včetně
 [opravy startu](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted) je uzavřený.
-Živý test stále vyžaduje samostatně schválené prostředí, identity a rozpočet.
+Rozpočet a fakturační účet už jsou upřesněné; konkrétní zapojení identit a
+oprávnění shrnuje [společný plán B](#live-b-proposal).
 Společná vizuální kontrola soukromých odpovědí je rovněž otevřená.
 
 ## 1. Co lze zopakovat nyní bez cloudu
@@ -380,10 +385,11 @@ Váhy a splnění otevřených cloudových/škálovacích podmínek se nemění.
 
 ## 11. První cloudový krok – konkrétní návrh k rozhodnutí
 
-Návrh připraven 1.12.2026 po pokynu vlastníka „jdeme na to“. Vlastník poté
-výslovně schválil místní implementační balík A; založení projektu a živý běh B
-ani navržený rozpočet schválené nejsou.
-Nic nebylo vytvořeno, žádná klíčová hodnota ani účet nepřevzaté z DEV.
+Původní návrh připraven 1.12.2026 po pokynu vlastníka „jdeme na to“. Vlastník
+tehdy výslovně schválil pouze místní implementační balík A; projekt a živý běh B
+ani tehdejší navržený rozpočet ještě schválené nebyly. Následná finanční volba
+a skutečně založený projekt jsou v oddílu 13. Žádná klíčová hodnota ani účet
+nebyly převzaté z DEV.
 Výsledky místního runneru z oddílu 10 nenahrazují potřebné cloudové důkazy.
 
 ### A. Prostředí a dosud chybějící profil
@@ -723,5 +729,157 @@ nenasadilo a main/DEV/produkce zůstaly beze změny.
 **Nejbližší krok:** před B doplnit konkrétní projektová a billing metadata,
 ověřené provozní/cenové vektory a přesný plán skutečných správních a identity
 portů. Teprve samostatný souhlas dovolí jejich živé připojení, instalaci a
-jediný vymezený běh/úklid. Rozpočet 600 Kč stále není schválený. Cíl 5 000
+jediný vymezený běh/úklid. Tehdejší návrh 600 Kč nahrazuje schválený limit
+1 000 Kč podle oddílu 13. Cíl 5 000
 aktivních relací, produkční škálování i cloudová akceptace zůstávají otevřené.
+
+<a id="budget-approved"></a>
+
+## 13. Schválená fakturace a izolovaný projekt – 1. prosince 2026
+
+Vlastník po vysvětlení zvolil „použij stávající DEV – limit je 1000 kč“.
+Jde o stávající **fakturační účet** DEV pro oddělený projekt, nikoli zátěž
+nad samotným DEV. Limit pro celý experiment bereme konzervativně jako
+**1 000 Kč včetně případné daně**, ne měsíční navýšení provozu aplikace.
+
+Skutečně provedeno a následně ověřeno:
+
+- Přihlášení do připnutého Firebase CLI 15.31.0, Node 22.23.4. Starý neplatný
+  uložený alias CLI se nepoužil; všechny mutace měly výslovný přesný cíl.
+- Vytvořen projekt `shoutout-capacity-20261201`, number `256947301604`,
+  display name `ShoutOut capacity 2026-12-01`; Firebase resources přidané.
+  Firebase automaticky zaregistroval také prázdný identifikátor Hosting site;
+  žádný web se tam nesestavoval ani nenahrával.
+- Projekt byl připojen ke stejnému aktivnímu billing účtu jako DEV;
+  jeho měna je **CZK**. Celé ID účtu a soukromá inventura zůstávají mimo Git.
+- Jen v novém projektu zapnuté `billingbudgets.googleapis.com`.
+  Založen a následným GET ověřen alert-only budget, filtrovaný výhradně
+  na `projects/256947301604`, s vyloučením kreditů a prahy 50/70/90 %.
+  Jeho částka je **826,44 Kč před daní**: při plánovací 21% rezervě jde
+  o 999,9924 Kč. Nejde o ověření skutečného daňového profilu vlastníka.
+  Kalendářní měsíční alert nesmí resetovat celkový limit experimentu.
+- Zatím **0 nasazených Functions, 0 nových Auth účtů a 0 zátěžových běhů**.
+  Firestore, podpisové klíče, runtime/signing účty ani testovací app ještě
+  nevznikly. Výchozí zdrojové přepínače zůstávají off.
+
+DEV/produkční aplikace ani jejich prostředky se neměnily; z DEV se jen
+četla fakturační metadata. Na stávajícím účtu přibyl pouze výše vymezený
+testovací projekt a jeho vlastní budget. Upozornění není hard cap a neukončí
+probíhající požadavky. Technické rezervace, zastavení generátoru a vymezený
+úklid musejí fungovat nezávisle.
+[Budgety](https://docs.cloud.google.com/billing/docs/how-to/budgets),
+[ověření billing účtu](https://docs.cloud.google.com/billing/docs/reference/rest/v1/billingAccounts/get).
+
+### Nový cenový podklad
+
+Čtením veřejného Cloud Billing Catalog API byly získané úplné stránky SKU
+pro osm relevantních služeb v měně CZK, bez změny tarifu nebo závislosti
+na bezplatných pásmech. Některé Firestore položky mají serviceRegions global,
+ale správný Frankfurt v geoTaxonomy; samotný první filtr podle serviceRegions
+by je chybně vynechal. Jednotky jsou ceny za count/s/GiB-s, nikoli za grafické
+displayQuantity 100 000 operací.
+
+| Složka | Ověřené SKU | Hrubá veřejná CZK sazba bez free tier |
+|---|---|---:|
+| Firestore Standard Frankfurt čtení | A426-F0CD-D571 | 0,000008682 / operaci |
+| Zápisy | 9D00-3C45-7776 | 0,000026048 / operaci |
+| Mazání | D75A-8C75-253A | 0,000002894 / operaci |
+| Úložiště | 18DA-09F6-A838 | 2,604864599 / GiB-měsíc |
+| Run CPU Tier 2 request billing | 085C-A237-027A | 0,000748063 / vCPU-s |
+| Run RAM Tier 2 request billing | 600C-3782-6708 | 0,000077923 / GiB-s |
+| Run požadavky | 2DA5-55D3-E679 | 0,000008905 / požadavek |
+| Log storage | 143F-A1B0-E0BE | 11,131899999 / GiB |
+| Auth Tier 1 | 25AA-EC24-EA10 | nejvyšší placené pásmo 0,122450899 / MAU |
+
+Při původních návrhových množstvích a zachování konzervativních 7,50 Kč/GiB
+za přenos a 50 Kč za sestavení/úklid/tail vychází **336,646915889 Kč před
+daní / 407,342768226 Kč s plánovací 21% rezervou**. Do 70% pracovní alokace
+700 Kč z celkového limitu se aritmeticky vejde. Množství nejsou naměřenou
+spotřebou ani prokázanou horní mezí serverových retry/index entries. Zbývající
+monitoring/tail a skutečný daňový profil je nutné odlišit od předpokladů;
+výpočet sám zátěž nepovoluje. Původní technické rezervace se tím nezvyšují.
+[Catalog API](https://docs.cloud.google.com/billing/docs/reference/rest/v1/services.skus/list),
+[Firestore účtování](https://firebase.google.com/docs/firestore/pricing),
+[Run pricing](https://cloud.google.com/run/pricing),
+[plánovací podklad standardní sazby DPH](https://portal.gov.cz/en/informace/general-rules-and-vat-rates-INF-205).
+
+Místní důkazy v pracovní kopii: build/capacity-live-setup.json,
+capacity-project-create.log, cloud-capacity-billing-observation.json,
+capacity-billing-permissions.json, capacity-CZK-cost-review.json a osm
+capacity-skus-*-CZK.json. Žádné tokeny ani hodnoty klíčů se neukládaly do reportu.
+Zátěžový manifest A zůstává nevykonatelný; finanční volba jej sama neodemkla.
+
+<a id="live-b-proposal"></a>
+
+## 14. Společný navazující balík B – kapacita, škálování a retenční dluh
+
+Jeden společný implementační a ověřovací úsek nad hotovým A, s kontrolními
+body uvnitř; žádné automatické vydávání dalších stupňů nebo produkce.
+Rozpočet a stávající billing účet znovu neschvalujeme.
+
+### Přesný navrhovaný rozsah
+
+1. Připojit skutečný cloudový/identity a správní transport za dosavadní
+   fail-closed brány. Svázat manifest s number 256947301604, budoucím app ID,
+   přesným zdrojem/úplným CI, cenovým podkladem, povolenými RPC a jejich
+   společnými rezervacemi. Doložit horní práci dotazů/retry/index entries;
+   při nedoložené nebo nevyhovující obálce nezahájit zátěž.
+2. Připravit čistou instalaci Standard Firestore europe-west3, tří generací,
+   potřebných control dokumentů a katalogu 17 composite / 26 field override
+   definic bez TTL změn; žádný obsah DEV se nekopíruje. Nejprve ověřit,
+   které indexové definice patří osmi měřeným endpointům, bez vydávání
+   odlišného živého katalogu bez nového plánu/digestu.
+3. Vytvořit samostatné runtime a testovací signing service accounty v tomto
+   jediném projektu. Runtime pouze roles/datastore.user,
+   roles/firebaseauth.viewer a secretAccessor na každém ze dvou vlastních
+   secrets. Generátor může podepisovat vlastní custom tokeny přes IAM
+   tokenCreator jen na testovacím signer účtu; žádné JSON privátní klíče.
+   Build a spravované Functions agenty zachovat oddělené od runtime,
+   bez udělení obecného Editor runtime účtu. Standardní callable HTTP
+   invoker zůstane veřejný jen u těchto osmi endpointů, Auth/App Check
+   a dnešní aplikační oprávnění zůstanou vynucené.
+4. Dva nové samostatné projektové 32bytové signing secrets a jedna testovací
+   Firebase web app / registrovaný App Check debug token. Nikdy nekopírovat
+   DEV secret ani nevypínat globální App Check; nevydávat debug atestaci
+   za reálná zařízení.
+5. Po úspěšném úplném CI přesných aktivačních zdrojů nasadit pouze osm Functions
+   z oddílu 11: europe-west3, CPU 1, RAM 512 MiB, min 0, max getFeedPage 5 /
+   ostatní 2, concurrency 8, timeout 15 s. Bez Scheduleru, event triggerů,
+   Geoapify, Storage loga, dalšího Hosting deploy nebo změn DEV/produkce/main.
+6. Právě první stupeň: nejvýše 100 nových syntetických Auth identit s profily,
+   výslovně syntetickým právním fixture a vlastními autorskými vazbami;
+   200 počátečních Shoutů přes běžné writery, dále nejvýše 2 publikace,
+   10 komentářů, 1 hlášení, 200 reakcí a 100 záložek podle původního plánu.
+   Žádné resetování kvót ani skutečné právní souhlasy lidí.
+   Čas 120 s náběh / 600 s aktivita / nejméně 120 s zotavení, bez automatického
+   druhého běhu a s dosavadním STOP. Následně ověřit a uklidit pouze nově
+   vymezené účty/data/prostředky. Podklady pro ověření mohou obsahovat jen
+   hashe a agregované statistiky; ne kontakty, texty a tokeny.
+7. Současně místně připravit vyhodnocení cloudových latencí/front/CPU/RAM,
+   cache a retry pro návrh škálování. Nesazovat emulátorovou latenci za
+   cloudovou ani výsledek 100 relací za důkaz 5 000; další stupně a prostředky
+   se schvalují podle skutečných výsledků a zbývajícího celkového rozpočtu.
+8. V témže checkpointu ověřit skutečný retenční runner při pokračujících
+   přírůstcích, odstávce, restartu a konečném klidu; měřit stáří a odtok dluhu.
+   Bez změny dosavadních jobů, 500 prohlédnutých dokumentů/fázi, lease,
+   retenčních lhůt nebo 24h klidu. Potřebná změna provozní kapacity bude
+   konkrétním navazujícím rozhodnutím podle výsledku.
+
+### Známá retenční hranice k ověření
+
+Současný strop je 50 × 10 = **500 prohlédnutých dokumentů na fázi a běh**,
+nejvýše 720 000/den při minutovém spouštění; to není garantovaný počet mazání.
+Pokud by profil 5 000 relací/10 minut běžel nepřetržitě, jeho 15 650 nových
+receipts na okno znamená **1 565/min**, tedy více než tento nominální strop.
+Takovou trvalou zátěž dosavadní konfigurace nemůže odčerpat ani před započtením
+platných/vadných položek, výpadků, času a 24h klidu. Je to podmíněná aritmetika,
+nikoli předpověď návštěvnosti nebo nový počet denně aktivních lidí.
+Dosavadní úspěšný odtok izolovaných 1 001 receipts + 501 read bloků sám tuto
+průběžnou kapacitu nedokazuje. Výsledek společného B proto nesmí označit
+maintenance-capacity nebo autoscaling za hotové pouze kvůli úspěšnému pilotu.
+
+Před novou implementací a živými identitami/IAM je potřeba konkrétní schválení
+tohoto společného rozsahu podle AGENTS.md. Finanční limit 1 000 Kč je již
+schválený a tímto se nezvyšuje. Na ruční klientský test ani hesla nyní nečekáme.
+Pět použitých předdefinovaných rolí a požadované permissions byly ověřené
+čtením IAM roles API; zatím nebyly těmto budoucím účtům přidělené.
