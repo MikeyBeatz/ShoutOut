@@ -1,5 +1,9 @@
 # Nákladové pojistky Firebase a Google Cloud
 
+[Příprava kapacitního testu](CLOUD_CAPACITY_TEST_PREPARATION.md#7-nákladová-rezervace-a-zastavení)
+obsahuje místní kalkulaci se zvláštní rezervou na retry/úklid a nezjištěnými
+cenami jako null. Žádný budget ani cloudový prostředek se tím nenastavuje.
+
 **Geografie MVP-13 je dokončená v DEV, 29.11.2026.**
 [Přesné aktivace, skutečná API/cache a závěrečné důkazy](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
 Serverový profil má 100 rezervací/den, 10/min a 9 500/měsíc; Geoapify projekt

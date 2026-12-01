@@ -1,5 +1,15 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Cloudov? kapacita ? m?stn? p??prava
+
+[Sc?n?? a n?kladov? kalkul?tor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
+Bal?k je p?eveden? na aktu?ln? ov??en? z?klad 9ea1437; oprava startu,
+p?eklady a uzav?en? feedov?ho pilotu jsou zachovan?. Kalkul?tor je pouze
+m?stn?, bez s?t? a mo?nosti spou?t?n?; chyb?j?c? ceny z?st?vaj? nezn?m?.
+Kontroly po p?evodu a spole?n? push/CI je?t? ?ekaj?. ??dn? nasazen?,
+?iv? data, Auth ??ty ?i zm?ny prost?edk?. Dal?? krok je m?stn? chr?n?n?
+runner a teprve samostatn? schv?len? prost?ed?, identity a rozpo?et.
+
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 
 [Diagnóza a konkrétní návrh](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

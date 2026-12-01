@@ -65,7 +65,9 @@ Současná kapacita pro tento cíl není prokázaná.
 **Schválený cíl:** 5 000 současně aktivních uživatelů. Postupné ověření
 navrhnout přes 100 / 500 / 1 000 / 2 500 / 5 000. Volba 5 000 nahrazuje
 předchozí návrh špičky 1 000; není odhadem skutečné návštěvnosti ani zárukou
-kapacity současného releasu. Délka a konkrétní akce testu zbývají k určení.
+kapacity současného releasu. Délky, akce a stop podmínky jsou nově
+[připravené jako konkrétní návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md),
+ne jako schválené spuštění nebo dosažený výsledek.
 Počítat aktivní relace provádějící dohodnuté akce, ne pouze otevřená nečinná okna.
 
 Před tvrzením o splnění kapacity:

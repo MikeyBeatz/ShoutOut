@@ -37,6 +37,9 @@ Serverové fáze, klientský přechod, Rules cutover i závěrečný účtový t
 
 ## Feed, přečtení a obnova
 
+[Příprava cloudového kapacitního testu](operations/CLOUD_CAPACITY_TEST_PREPARATION.md)
+navazuje na místní měření; cloudová zátěž ani navýšení prostředků nejsou zapnuté.
+
 [Rozcestník feedu](plans/feed/README.md).
 
 [Místní optimalizace čtení, přenosů a audit generací](operations/FEED_READ_OPTIMIZATION_2026-11-30.md)

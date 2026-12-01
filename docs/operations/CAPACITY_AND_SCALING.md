@@ -7,6 +7,10 @@ není dosud splněná. Aktuální podklad je
 Zahrnuje B2–B4, novinky, pohyb, archiv, moderaci, geografii a oba minutové
 workery. Nemění aplikaci, živá data, prostředky ani nasazení.
 
+[Konkrétní příprava cloudového testu](CLOUD_CAPACITY_TEST_PREPARATION.md) doplňuje
+stupně, varianty, návrh SLO, měření, nákladové a stop podmínky. Zatím jen místně;
+odložený funkční pilot a schválení prostředí/rozpočtu zůstávají nutnou podmínkou.
+
 **Zbytek tohoto dokumentu je historický výchozí checkpoint 12. listopadu,
 zdroj4024e49.** Jeho plné čtení každé karty, nevybraná detekce B4, denní
 receipt job a staré návrhy kvót nejsou současné chování. Původní důkazy

@@ -252,9 +252,11 @@ Navazující místní optimalizační balík vlastník schválil a je připraven
 [s konkrétními výsledky a auditem](FEED_READ_OPTIMIZATION_2026-11-30.md):
 sloučené kontroly autorů, menší směrovací údaje/důkazy a skutečné komprimované
 HTTP přenosy při zachování guardů. Obsahuje také dříve vynechané navazující
-pohybové požadavky. Nové cesty jsou vypnuté. Živá generace se neruší a návrh
-trvalého zápisového schématu nevzniká bez dalšího měření/souhlasu. Následná
-DEV aktivace má vlastní konkrétní návrh a dosud není součástí povolených akcí.
+pohybové požadavky. Tento místní checkpoint ponechával nové cesty vypnuté.
+Následná [DEV aktivace](FEED_READ_DEV_ROLLOUT_2026-11-30.md) již proběhla;
+její klientský pilot je odložený. Generace se neruší, nové trvalé schéma
+se nyní nezavádí. [Konkrétní příprava cloudového testu](CLOUD_CAPACITY_TEST_PREPARATION.md)
+nepovoluje placenou zátěž ani navýšení prostředků.
 
 Potom připravit samostatný cloudový experiment: izolované prostředí/fixture,
 přesný commit a indexy, přírůstky 100/500/1 000/2 500/5 000 relací, rozložené
