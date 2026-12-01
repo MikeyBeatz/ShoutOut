@@ -22,7 +22,7 @@ export function capacityCallableOptions(endpoint, env = process.env, profile = c
   if (!profile.enabled) return {};
   if (profile.projectId !== capacityProjectId || capacityDeploymentProfile(env, 'active').enabled !== true) throw Error('capacity-exact-project-required');
   return { cpu: 1, memory: '512MiB', minInstances: 0, maxInstances: endpoint === 'getFeedPage' ? 5 : 2,
-    concurrency: 8, timeoutSeconds: 15 };
+    concurrency: 8, timeoutSeconds: 15, serviceAccount: `capacity-runtime@${capacityProjectId}.iam.gserviceaccount.com` };
 }
 
 export function isCapacityRuntimeProject(projectId, profile = capacityConfiguration) {

@@ -1,5 +1,5 @@
 // Separate real-cloud port. The local fixture's transport remains loopback-only.
-import { request as httpsRequest } from 'node:https';
+import { request as httpsRequest, Agent } from 'node:https';
 import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../functions/capacity_profile.js';
 import { capacityWorkPolicy } from '../functions/capacity_work_guard.js';
 import { digestCapacity, verifyCapacityDigest, validateCapacityManifest, allCapacityEndpoints,
@@ -52,7 +52,7 @@ export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650
   check(bank.manifest.digest === manifest.digest && slots === 650, 'capacity-cleanup-binding-required');
   const release = ownCapacityCheckpoint(file + '.lock', false);
   try {
-    const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, slots, next: 0, results: [] };
+    const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, slots, next: 0, results: [], terminal: false };
     check(state.digest === manifest.digest && state.slots === slots && Number.isInteger(state.next) && state.next >= 0 && state.next <= slots &&
       Array.isArray(state.results) && state.results.length === state.next, 'capacity-invalid-cleanup-checkpoint');
     for (let n = 0; n < slots; n++) {
@@ -63,7 +63,7 @@ export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650
     writeCapacityCheckpoint(file, state);
     return {
       async request(proof, run) {
-        check(state.next < slots && /^[a-f0-9]{64}$/.test(proof ?? '') && !state.results.some(row => row.proof === proof), 'capacity-cleanup-reconcile-or-budget-required');
+        check(!state.terminal && state.next < slots && /^[a-f0-9]{64}$/.test(proof ?? '') && !state.results.some(row => row.proof === proof), 'capacity-cleanup-reconcile-or-budget-required');
         const slot = state.next++;
         const row = { proof, state: 'uncertain', resultHash: null }; state.results.push(row); writeCapacityCheckpoint(file, state);
         // A lost response remains pending until inventory proves its outcome.
@@ -81,18 +81,19 @@ export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650
       finish() {
         check(state.results.every(row => row.state === 'done'), 'capacity-cleanup-reconcile-required');
         for (let n = state.next; n < slots; n++) bank.settle('cleanup/' + n, 'done', hash({ unused: true, slot: n }));
+        state.terminal = true; writeCapacityCheckpoint(file, state);
       },
-      remaining: () => slots - state.next,
+      remaining: () => state.terminal ? 0 : slots - state.next,
       close: release,
     };
   } catch (error) { release(); throw error; }
 }
 
-export function capacityHttpsJson(url, { body, rawBody, headers = {}, signal, maxBytes = 512 * 1024, method = 'POST' } = {}) {
+export function capacityHttpsJson(url, { body, rawBody, headers = {}, signal, agent = false, maxBytes = 512 * 1024, method = 'POST' } = {}) {
   const target = new URL(url); check(target.protocol === 'https:' && !target.username && !target.password && !target.port && !target.hash, 'capacity-https-target-required');
   const raw = rawBody ?? (body === undefined ? null : JSON.stringify(body));
   return new Promise((ok, fail) => {
-    const req = httpsRequest(target, { method, signal, agent: false, headers: { ...headers,
+    const req = httpsRequest(target, { method, signal, agent, headers: { ...headers,
       ...(raw ? { 'Content-Type': headers['Content-Type'] ?? 'application/json', 'Content-Length': Buffer.byteLength(raw) } : {}) } }, res => {
       if (res.statusCode >= 300 && res.statusCode < 400) { res.destroy(); fail(Error('capacity-redirect-denied')); return; }
       const chunks = []; let bytes = 0;
@@ -106,10 +107,12 @@ export function capacityHttpsJson(url, { body, rawBody, headers = {}, signal, ma
   });
 }
 
-export function createCapacityLiveAdapter(manifest, authorization, { bank, identity, network = capacityHttpsJson } = {}) {
+export function createCapacityLiveAdapter(manifest, authorization, { bank, identity, network = capacityHttpsJson,
+  onResult = async (_action, result) => result } = {}) {
   validateCapacityLiveAuthorization(authorization, manifest);
   check(capacityReleasePhase === 'active' && bank.manifest.digest === manifest.digest, 'capacity-live-release-off');
   const viewers = new Set(Array.from({ length: 100 }, (_, i) => capacityViewerId(manifest, i)));
+  const agent = new Agent({ keepAlive: true, maxSockets: 100 });
   const active = new Set(), metrics = { requests: 0, requestBytes: 0, responseBytes: 0, wireReadsReserved: 0, wireWrites: 0 };
   let closed = false;
   return {
@@ -127,7 +130,7 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
         try {
           const body = { data }; metrics.requests++; metrics.requestBytes += Buffer.byteLength(JSON.stringify(body));
           const response = await network(`https://europe-west3-${capacityProjectId}.cloudfunctions.net/${endpoint}`, {
-            body, signal: controller.signal, headers: { Authorization: 'Bearer ' + tokens.idToken, 'X-Firebase-AppCheck': tokens.appCheckToken } });
+            body, signal: controller.signal, agent, headers: { Authorization: 'Bearer ' + tokens.idToken, 'X-Firebase-AppCheck': tokens.appCheckToken } });
           metrics.responseBytes += response.bytes;
           check(response.headers['x-capacity-source'] === manifest.source && response.headers['x-capacity-project'] === capacityProjectId &&
             response.headers['x-capacity-app'] === manifest.appId, 'capacity-live-target-proof-mismatch');
@@ -137,17 +140,19 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
           metrics.wireReadsReserved += reads; metrics.wireWrites += writes;
           if (response.status !== 200 || response.data?.error) { bank.settle(id, 'rejected'); throw Error('capacity-live-callable-rejected'); }
           check(Object.hasOwn(response.data ?? {}, 'result'), 'capacity-invalid-callable-response');
-          bank.settle(id, 'done', hash(response.data.result)); return { result: response.data.result, responseBytes: response.bytes };
+          const result = await onResult({ id, endpoint, data, viewer, retryable, bucket }, response.data.result, signal);
+          bank.settle(id, 'done', hash(result)); return { result, responseBytes: response.bytes };
         } catch (error) {
           if (bank.state.operations[id].status === 'done') throw error;
           if (bank.state.operations[id].status === 'rejected') throw error;
           bank.settle(id, 'uncertain');
           if (/proof-mismatch/.test(error.message)) { bank.stop('target-or-work-proof-mismatch'); throw error; }
+          if (error.message.startsWith('capacity-workflow-')) { bank.stop('workflow-contract'); throw error; }
           if (!retryable || signal?.aborted || closed) { bank.stop('unsafe-or-manual-stop'); throw Error('capacity-live-request-stopped'); }
         } finally { signal?.removeEventListener('abort', abort); active.delete(controller); }
       }
     },
-    close() { closed = true; for (const controller of active) controller.abort(); },
+    close() { closed = true; for (const controller of active) controller.abort(); agent.destroy(); },
     metrics: () => ({ ...metrics }),
   };
 }

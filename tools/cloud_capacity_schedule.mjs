@@ -3,7 +3,7 @@ import { requireCapacity as check, capacitySchedule } from './cloud_capacity_cor
 /** Fixed offered schedule with bounded concurrency. No closed-loop hiding of skipped load. */
 export async function runCapacitySchedule(manifest, { bank, adapter, payload, viewerId, signal,
   clock = () => Date.now(), wait = ms => new Promise(ok => setTimeout(ok, ms)), oversight = () => true,
-  schedule = capacitySchedule(manifest) } = {}) {
+  schedule = capacitySchedule(manifest), finishBank = true } = {}) {
   const expected = capacitySchedule(manifest);
   check(JSON.stringify(schedule) === JSON.stringify(expected), 'capacity-schedule-changed');
   const start = bank.state.status === 'complete' ? bank.state.scheduleStartedAt : bank.startSchedule(clock());
@@ -49,7 +49,7 @@ export async function runCapacitySchedule(manifest, { bank, adapter, payload, vi
     }
     await Promise.allSettled([...work]);
     const complete = !stopped && samples.length === schedule.length && samples.every(s => s.outcome === 'done');
-    if (complete && bank.state.status !== 'complete') bank.complete(); else if (!complete) bank.stop('incomplete-schedule');
+    if (complete && finishBank && bank.state.status !== 'complete') bank.complete(); else if (!complete) bank.stop('incomplete-schedule');
     return { kind: 'prepared-api-schedule-report', executionAllowed: false, cloudCapacityVerified: false,
       complete, offered: schedule.length, started: states.size, skipped: schedule.length - states.size, samples,
       timingMissingAfterRestart: samples.filter(s => s.timingMissingAfterRestart).length,

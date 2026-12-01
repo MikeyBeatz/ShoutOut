@@ -176,7 +176,11 @@ async function deltaOperation(request, db, { key, enabled = false, clock = () =>
           input.ids.some(id => !source.rows.some(row => row.id === id)) ||
           bodyDigest(source.binding) !== bodyDigest(target.binding) || source.startedAt !== target.startedAt || source.expiresAt !== target.expiresAt ||
           bodyDigest(source.snapshot.readTime) !== bodyDigest(target.snapshot.readTime) ||
-          ['radiusKm', 'order', 'category', 'now', 'readPolicy', 'readRevision'].some(k =>
+          // Recenter advances its server-signed eligibility time. The immutable
+          // publication cutoff is the original database readTime above; current
+          // expiry/availability is checked below. Equality of wall time would
+          // reject every later movement despite a valid parent snapshot.
+          ['radiusKm', 'order', 'category', 'readPolicy', 'readRevision'].some(k =>
             bodyDigest(source.snapshot.context[k] ?? null) !== bodyDigest(target.snapshot.context[k] ?? null))) fail('invalid-argument', 'Foreign retained cards.');
       return await db.runTransaction(async tx => {
         await actor(tx);

@@ -41,7 +41,7 @@ export function capacityWorkPolicy(endpoint) {
 }
 const fail = () => { throw new HttpsError('resource-exhausted', 'Capacity work envelope exhausted.', { reason: 'capacity-work-budget' }); };
 
-export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, datasetLimits = false, monotonic = () => performance.now() } = {}) {
+export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, datasetLimits = false, controlAdmission = null, monotonic = () => performance.now() } = {}) {
   if (raw?.projectId !== capacityProjectId && !(allowEmulator && raw?.projectId === 'shoutout-rules-test' &&
       process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080')) throw Error('capacity-work-exact-project-required');
   const policy = capacityWorkPolicy(endpoint), original = new WeakMap(), metadata = new WeakMap();
@@ -100,7 +100,10 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
       if (key === 'offset' || key === 'limitToLast' || key === 'count' || key === 'stream' || key === 'onSnapshot') {
         return () => { throw Error('capacity-unobserved-query-refused'); };
       }
-      if (['set', 'create', 'update', 'delete'].includes(key)) return async (...args) => { write(); return real[key](...args.map(unwrap)); };
+      if (['set', 'create', 'update', 'delete'].includes(key)) return async (...args) => {
+        if (controlAdmission) throw Error('capacity-direct-write-refused');
+        write(); return real[key](...args.map(unwrap));
+      };
       if (key === 'firestore') return db;
       if (key === 'parent' && real.parent) return wrap(real.parent, { kind: meta.kind === 'doc' ? 'query' : 'doc', path: real.parent.path, limit: null });
       const value = Reflect.get(real, key, real); return typeof value === 'function' ? value.bind(real) : value;
@@ -116,10 +119,15 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
       const bounded = options.readOnly ? options : { ...options, maxAttempts: Math.min(options.maxAttempts ?? 5, policy.transactionMaxAttempts) };
       return real.runTransaction(async tx => {
         metrics.transactionAttempts++;
+        if (controlAdmission) {
+          charge(1); const control = await tx.get(raw.doc('capacityControl/current')); metrics.observedReadUnits++;
+          if (control.get('v') !== 1 || control.get('mode') !== 'active' || control.get('source') !== controlAdmission.source ||
+            !control.updateTime?.isEqual(controlAdmission.snapshot?.updateTime)) throw new HttpsError('failed-precondition', 'Capacity experiment paused.');
+        }
         const field = { createShout: 'published', createComment: 'comments', createContentReport: 'reports' }[endpoint];
         let ledger, additions = 0;
         if (datasetLimits && field && !options.readOnly) {
-          charge(1); ledger = await tx.get(raw.doc('capacityWorkload/current'));
+          charge(1); ledger = await tx.get(raw.doc('capacityWorkload/current')); metrics.observedReadUnits++;
           if (ledger.get('v') !== 1 || !Number.isSafeInteger(ledger.get(field)) || ledger.get(field) < 0) throw Error('capacity-dataset-ledger-required');
         }
         const observed = new Proxy(tx, { get(transaction, method) {
@@ -161,7 +169,7 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
     } else if (method === 'commit') {
       writes = request.writes?.length ?? 0;
       for (const write of request.writes ?? []) {
-        const name = write.update?.name ?? write.delete;
+        const name = write.update?.name ?? write.delete ?? write.transform?.document;
         if (typeof name === 'string') paths.add(name.split('/documents/')[1]);
       }
     }
@@ -182,12 +190,16 @@ export async function guardCapacityRequest(endpoint, request, run, {
       !/^1:256947301604:web:[a-f0-9]{20,40}$/.test(env.SHOUTOUT_CAPACITY_APP_ID ?? '') ||
       !/^cap_[a-f0-9]{12}_$/.test(env.SHOUTOUT_CAPACITY_UID_PREFIX ?? '') ||
       env.SHOUTOUT_CAPACITY_PROJECT_NUMBER !== '256947301604' || request.app?.appId !== env.SHOUTOUT_CAPACITY_APP_ID ||
-      !/^cap_[a-f0-9]{12}_[0-9]{1,2}$/.test(request.auth?.uid ?? '') ||
+      !/^cap_[a-f0-9]{12}_(?:0|[1-9][0-9]?)$/.test(request.auth?.uid ?? '') ||
       !request.auth.uid.startsWith(env.SHOUTOUT_CAPACITY_UID_PREFIX)) throw new HttpsError('permission-denied', 'Capacity binding required.');
-  const work = createCapacityWorkGuard(database, endpoint, { datasetLimits: true });
+  const controlAdmission = { source: env.SHOUTOUT_CAPACITY_SOURCE, snapshot: null };
+  const work = createCapacityWorkGuard(database, endpoint, { datasetLimits: true, controlAdmission });
   installCapacityRpcMeter(database);
   try {
     const result = await work.run(async () => {
+      const control = await work.db.doc('capacityControl/current').get();
+      if (control.get('v') !== 1 || control.get('mode') !== 'active' || control.get('source') !== controlAdmission.source) throw new HttpsError('failed-precondition', 'Capacity experiment paused.');
+      controlAdmission.snapshot = control;
       if (endpoint === 'syncReadBatch') {
         const items = request.data?.items;
         if (!Array.isArray(items) || items.length > 32) throw new HttpsError('invalid-argument', 'Capacity read batch required.');

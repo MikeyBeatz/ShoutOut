@@ -20,6 +20,13 @@ rezerva jsou připravené. Ověřený retenční průchod s přírůstky odhalil
 novějšího dluhu na další 24h průchod. [Důkazy a zbývající práce](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-controls).
 Nové zdrojové cesty zůstávají off, celé B ani cloud nejsou dokončené. Stávající DEV
 ani produkční aplikace se neměnily; do původních účtů/dat se nezapisovalo.
+Navazující společný místní checkpoint doplnil instalační/kohortní operátor,
+200 publikací přes normální writer, skutečný stránkovací/pohybový workflow
+a ověření osmi Functions proti čistému zdroji. Postupující čas odhalil a po
+výslovném souhlasu opravil chybu movement-state; 6/6 společných a 4/4 následných
+emulátorových testů prošlo. [Konkrétní hranice opravy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#movement-time-fix).
+Před živým B zbývá spouštěcí/úklidový vstup, obnova instalační inventury,
+dohled a přesné úplné CI aktivačního zdroje. Živé identity ani obsah nevznikly.
 
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
 Přípravná větev vychází z ověřeného 9ea1437 a zachovává opravu startu,

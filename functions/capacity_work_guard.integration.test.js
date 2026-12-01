@@ -20,7 +20,7 @@ const raw = enabled ? new Firestore({ projectId: 'shoutout-rules-test' }) : null
 after(async () => { if (raw) await raw.terminate(); });
 
 test('all8 current cores stay inside wire envelopes, with real SDK and3 generations', { skip: !enabled }, async t => {
-  const f = await capacityFixture(raw, t, { count: 200, actors: 2 });
+  const f = await capacityFixture(raw, t, { count: 200, actors: 100, authors: 100 });
   await f.put([['capacityWorkload/current', { v: 1, published: 200, comments: 0, reports: 0 }]]);
   const observed = new Firestore({ projectId: 'shoutout-rules-test' });
   installCapacityRpcMeter(observed); t.after(() => observed.terminate());
@@ -54,8 +54,9 @@ test('all8 current cores stay inside wire envelopes, with real SDK and3 generati
   for (let n = 0; page.state !== 'ready' && n < 8; n++) page = await invoke('getFeedPage', { cursor: page.next, cold: true });
   assert.equal(page.state, 'ready');
   const row = f.rows[0];
-  await invoke('syncReadBatch', { items: [{ shoutId: row.id, contentHash: readContentHash(row.title, row.text), expiresAt: row.expiresAt.toMillis() }] });
-  assert.equal((await invoke('getReadStatePage', { knownRevision: 0 })).items.length, 1);
+  await invoke('syncReadBatch', { items: f.rows.slice(0, 32).map(item => ({ shoutId: item.id,
+    contentHash: readContentHash(item.title, item.text), expiresAt: item.expiresAt.toMillis() })) });
+  assert.equal((await invoke('getReadStatePage', { knownRevision: 0 })).items.length, 32);
   const key = name => operationTestKey('capacity-work-' + row.id + '-' + name, f.clock());
   await invoke('toggleShoutReaction', { shoutId: row.id, button: 'like', idempotencyKey: key('reaction') });
   await invoke('toggleShoutSave', { shoutId: row.id, idempotencyKey: key('save') });
@@ -97,4 +98,18 @@ test('wire meter observes an actual SDK transaction conflict and its repeated re
   assert.equal(attempts, 2); assert.equal(work.metrics().transactionAttempts, 2);
   assert(work.metrics().wireReadUnits >= 2); assert.equal(work.metrics().wireWrites, 1);
   assert.equal((await raw.doc(path).get()).get('n'), 1);
+});
+
+test('pause after admission fences the next real transaction before any source effect', { skip: !enabled }, async t => {
+  const control = raw.doc('capacityControl/current'), effect = raw.doc('capacityGuardTests/paused-effect');
+  await control.set({ v: 1, source: 'a'.repeat(40), revision: 1, mode: 'active' });
+  t.after(async () => { await control.delete(); await effect.delete(); });
+  const admission = { source: 'a'.repeat(40), snapshot: await control.get() };
+  const sdk = new Firestore({ projectId: 'shoutout-rules-test' }); t.after(() => sdk.terminate()); installCapacityRpcMeter(sdk);
+  const work = createCapacityWorkGuard(sdk, 'toggleShoutSave', { allowEmulator: true, controlAdmission: admission });
+  await control.update({ revision: 2, mode: 'paused' });
+  await assert.rejects(work.run(() => work.db.runTransaction(async tx => {
+    tx.set(work.db.doc(effect.path), { forbidden: true });
+  })), error => error.code === 'failed-precondition');
+  assert.equal((await effect.get()).exists, false); assert.equal(work.metrics().wireWrites, 0);
 });

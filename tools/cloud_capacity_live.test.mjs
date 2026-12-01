@@ -32,11 +32,29 @@ test('management boundary denies foreign projects, extra endpoints, providers, a
   for (const foreign of ['shoutout-dev-46c81', 'shoutout-production-a1b34', 'some-other-project']) assert.throws(() => checkPath('firestore', `/v1/projects/${foreign}/databases`, {}));
   assert.throws(() => checkPath('services', `/v1/projects/${n}/services:batchEnable`, { serviceIds: ['maps-backend.googleapis.com'] }));
   assert.throws(() => checkPath('iam', `/v1/projects/${p}/serviceAccounts`, { accountId: 'owner' }));
+  assert.throws(() => checkPath('iam', `/v1/projects/${p}/serviceAccounts/capacity-runtime@shoutout-dev-46c81.iam.gserviceaccount.com`, undefined, 'GET'));
+  assert.throws(() => checkPath('iam', `/v1/projects/${p}/serviceAccounts`, undefined, 'DELETE'));
   assert.throws(() => checkPath('secrets', `/v1/projects/${p}/secrets?secretId=OTHER_KEY`, {}));
   assert.throws(() => checkPath('functions', `/v2/projects/${p}/locations/europe-west3/functions/cleanupOperationReceipts`, {}));
   assert.throws(() => checkPath('firestore', `/v1/projects/${p}/databases/(default)/collectionGroups/foo/fields/bar?updateMask=ttlConfig`, {}, 'PATCH'));
   assert.throws(() => checkPath('auth', `/v1/projects/${p}/accounts:batchCreate`, { users: [{ localId: 'it_business' }] }));
   assert(checkPath('auth', `/v1/projects/${p}/accounts:batchCreate`, { users: [{ localId: 'cap_0123456789ab_0', email: 'cap_0123456789ab_0@example.invalid', emailVerified: true }] }));
+});
+
+test('management persists the single100-user import intent, even on a lost response; cleanup cannot delete another cohort', async t => {
+  const file = resolve(testCapacityFolder(t), 'management.json'), binding = capacityManagementBinding(proof()); let calls = 0;
+  const port = createCapacityManagementPort(binding, file, { accessToken: async () => 'private-oauth-token',
+    network: async () => { calls++; throw Error('lost-import'); } });
+  t.after(() => port.close());
+  const users = Array.from({ length: 100 }, (_, i) => { const localId = 'cap_0123456789ab_' + i;
+    return { localId, email: localId + '@example.invalid', emailVerified: true }; });
+  const req = { api: 'auth', method: 'POST', path: `/v1/projects/${p}/accounts:batchCreate`, body: { users } };
+  await assert.rejects(port.request({ ...req, id: 'auth/initial' }), /lost-import/);
+  await assert.rejects(port.request({ ...req, id: 'auth/replay' }), /single-cohort/);
+  await assert.rejects(port.request({ id: 'auth/delete-foreign', api: 'auth', method: 'POST', path: `/v1/projects/${p}/accounts:batchDelete`,
+    body: { localIds: ['cap_ffffffffffff_0'] } }), /outside-owned-cohort/);
+  assert.equal(calls, 1);
+  assert(!readFileSync(file, 'utf8').includes('private-oauth-token'));
 });
 
 test('IAM helper grants only approved identity and role at matching resource scope', () => {
@@ -77,6 +95,8 @@ test('preallocated cleanup can finish after STOP; no refunds, duplicate sends or
   await escrow.request(hash('inventory-owned-page'), async () => ({ absent: true }));
   assert.throws(() => escrow.finish(), /reconcile/);
   escrow.reconcile(hash('ambiguous'), hash('inventory proves exact absence')); escrow.finish();
+  await assert.rejects(escrow.request(hash('after-finish'), async () => { throw Error('must-not-send'); }), /reconcile/);
+  assert.equal(escrow.remaining(), 0);
   assert.equal(bank.state.totals.attempts, 650); assert(Object.values(bank.state.operations).every(row => row.status === 'done'));
   assert.throws(() => bank.reserve({ id: 'new', endpoint: 'getFeedPage', fingerprint: hash('new') }), /not-active/);
 });

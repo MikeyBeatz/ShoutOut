@@ -50,12 +50,16 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
   const plain = decodeURIComponent(target.pathname), p = capacityProjectId, n = capacityProjectNumber;
   const matchProject = plain.startsWith('/v1/projects/' + p + '/') || plain.startsWith('/v1/projects/' + n + '/') ||
     plain.startsWith('/v2/projects/' + p + '/') || plain.startsWith('/v1beta1/projects/' + p + '/') ||
-    plain.startsWith('/v1beta/projects/' + n + '/') || plain.startsWith('/v1beta/projects/' + p + '/');
+    plain.startsWith('/v1beta/projects/' + n + '/') || plain.startsWith('/v1beta/projects/' + p + '/') || plain.startsWith('/v3/projects/' + p + '/');
   const operation = plain.replace(/^\/v[^/]+\//, '');
   let allowed = operations.has(api + ':' + operation) && method === 'GET';
   if (api === 'project') allowed ||= (plain === '/v3/projects/' + n && method === 'GET') ||
     (['/v1/projects/' + p + ':getIamPolicy', '/v1/projects/' + p + ':setIamPolicy'].includes(plain) && method === 'POST');
-  else if (api === 'iam') allowed ||= matchProject && /^\/v1\/projects\/[^/]+\/serviceAccounts(?:\/capacity-(?:runtime|signer)@[^/:]+(?:\.iam\.gserviceaccount\.com)?(?::(?:getIamPolicy|setIamPolicy))?)?$/.test(plain);
+  else if (api === 'iam') allowed ||= ['capacity-runtime', 'capacity-signer'].some(name => {
+    const ref = `/v1/projects/${p}/serviceAccounts/${name}@${p}.iam.gserviceaccount.com`;
+    return plain === ref && ['GET', 'DELETE'].includes(method) ||
+      [ref + ':getIamPolicy', ref + ':setIamPolicy'].includes(plain) && method === 'POST';
+  }) || plain === `/v1/projects/${p}/serviceAccounts` && method === 'POST';
   else if (api === 'services') {
     allowed ||= plain === '/v1/projects/' + n + '/services:batchEnable' && method === 'POST' &&
       Array.isArray(body?.serviceIds) && body.serviceIds.length <= services.size && body.serviceIds.every(name => services.has(name));
@@ -79,7 +83,11 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
   } else if (api === 'secrets') allowed ||= matchProject && /^\/v1\/projects\/[^/]+\/secrets(?:\/SHOUTOUT_(?:FEED_CURSOR|ARCHIVE_IDENTITY)_KEY(?:\/versions(?:\/\d+(?::access)?)?|:addVersion|:getIamPolicy|:setIamPolicy)?)?$/.test(plain);
   else if (api === 'firebase') allowed ||= matchProject && /^\/v1beta1\/projects\/[^/]+\/webApps(?:\/1:[0-9]+:web:[a-f0-9]+(?:\/config)?)?$/.test(plain);
   else if (api === 'appcheck') allowed ||= matchProject && /^\/v1(?:beta)?\/projects\/[^/]+\/apps\/1:256947301604:web:[a-f0-9]+\/debugTokens(?:\/[a-f0-9-]+)?$/.test(plain);
-  else if (api === 'auth') allowed ||= matchProject && /^\/v1\/projects\/[^/]+\/(?:accounts:batchGet|accounts:batchCreate|accounts:batchDelete)$/.test(plain);
+  else if (api === 'auth') allowed ||= matchProject && (/^\/v1\/projects\/[^/]+\/(?:accounts:batchGet|accounts:batchCreate|accounts:batchDelete)$/.test(plain) ||
+    plain === '/v2/projects/' + p + '/config' && (method === 'GET' || method === 'PATCH' &&
+      target.searchParams.get('updateMask') === 'client.permissions' &&
+      hash(body) === hash({ client: { permissions: { disabledUserSignup: true, disabledUserDeletion: true } } })) ||
+    plain === '/v2/projects/' + p + '/identityPlatform:initializeAuth' && method === 'POST' && Object.keys(body ?? {}).length === 0);
   else if (api === 'functions' || api === 'run') {
     const names = capacityEndpoints.map(name => api === 'run' ? name.toLowerCase() : name);
     allowed ||= matchProject && plain.startsWith('/v2/projects/' + p + '/locations/europe-west3/') &&
@@ -89,13 +97,16 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
   check(allowed, 'capacity-management-resource-not-approved');
   if (api === 'iam' && plain.endsWith('/serviceAccounts') && method === 'POST') check(['capacity-runtime', 'capacity-signer'].includes(body?.accountId), 'capacity-service-account-not-approved');
   if (api === 'secrets' && plain.endsWith('/secrets') && method === 'POST') check(['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'].includes(target.searchParams.get('secretId')), 'capacity-secret-not-approved');
-  if (api === 'auth' && method === 'POST') {
+  if (api === 'auth' && method === 'POST' && /:batch(?:Create|Delete)$/.test(plain)) {
+    check(Object.keys(body ?? {}).every(key => plain.endsWith(':batchCreate') ? key === 'users' : ['localIds', 'force'].includes(key)), 'capacity-auth-extra-fields-refused');
     const records = plain.endsWith(':batchCreate') ? body?.users : body?.localIds?.map(localId => ({ localId }));
-    check(Array.isArray(records) && records.length > 0 && records.length <= 100 && records.every(record =>
-      /^cap_[a-f0-9]{12}_[0-9]{1,2}$/.test(record.localId ?? '') &&
+    check(Array.isArray(records) && records.length > 0 && records.length <= 100 && new Set(records.map(row => row.localId)).size === records.length && records.every(record =>
+      /^cap_[a-f0-9]{12}_(?:0|[1-9][0-9]?)$/.test(record.localId ?? '') &&
       (plain.endsWith(':batchDelete') || record.email === record.localId + '@example.invalid' && record.emailVerified === true &&
         Object.keys(record).every(key => ['localId', 'email', 'emailVerified', 'displayName', 'createdAt'].includes(key)))), 'capacity-synthetic-auth-only');
   }
+  if (api === 'auth' && plain.endsWith('/accounts:batchGet')) check(method === 'GET' &&
+    Number(target.searchParams.get('maxResults')) >= 1 && Number(target.searchParams.get('maxResults')) <= 100, 'capacity-auth-inventory-limit-required');
   check(!target.searchParams.has('key') && !target.searchParams.has('access_token'), 'capacity-management-token-in-url-refused');
   return target.href;
 }
@@ -110,7 +121,7 @@ export async function capacityOperatorAccessToken() {
 
 export function createCapacityManagementPort(binding, file, { accessToken = capacityOperatorAccessToken, network = capacityHttpsJson, operatorEmail } = {}) {
   verifyCapacityDigest(binding); const release = ownCapacityCheckpoint(file + '.lock', false);
-  const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: binding.digest, requests: [], operations: [], policyHashes: {} };
+  const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: binding.digest, requests: [], operations: [], policyHashes: {}, authImport: null };
   check(state.digest === binding.digest && Array.isArray(state.requests) && state.requests.length <= 1400, 'capacity-management-checkpoint-mismatch');
   const policies = new Map();
   let closed = false;
@@ -120,12 +131,19 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
       const url = capacityManagementRequest(binding, api, method, path, body, { operations: new Set(state.operations) });
       const fingerprint = hash({ api, method, path, body: body ?? null });
       check(!state.requests.some(row => row.id === id), 'capacity-management-inventory-before-retry');
+      if (api === 'auth' && path.endsWith('/accounts:batchCreate')) {
+        const users = body.users, prefix = users[0]?.localId.slice(0, -users[0].localId.split('_').at(-1).length);
+        check(!state.authImport && users.length === 100 && users.every(user => user.localId.startsWith(prefix)), 'capacity-auth-single-cohort-required');
+        state.authImport = { prefix, uids: users.map(user => user.localId).sort(), fingerprint };
+      }
+      if (api === 'auth' && path.endsWith('/accounts:batchDelete')) check(state.authImport &&
+        body.localIds.every(uid => state.authImport.uids.includes(uid)), 'capacity-auth-delete-outside-owned-cohort');
       if (path.endsWith(':setIamPolicy')) {
         const key = api + ':' + path.replace(':setIamPolicy', ''), old = policies.get(key), policy = body?.policy;
         check(old && old.etag === policy?.etag, 'capacity-iam-observation-required');
         let candidate = structuredClone(old);
         for (const binding of policy.bindings) for (const member of binding.members) {
-          if (old.bindings.some(row => hash(row) === hash(binding))) continue;
+          if (old.bindings.some(row => row.role === binding.role && hash(row.condition ?? null) === hash(binding.condition ?? null) && row.members.includes(member))) continue;
           const scope = api === 'project' ? 'project' : api === 'secrets' ? 'secret' : api === 'run' ? 'callable' : 'signer';
           candidate = addCapacityIamBinding(candidate, binding.role, member, scope, operatorEmail);
         }

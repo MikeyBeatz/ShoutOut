@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { createCapacityWorkGuard, guardCapacityRequest, capacityWorkPolicy, installCapacityRpcMeter } from './capacity_work_guard.js';
 
 function fixture(retries = 1) {
+  const values = new Map([['capacityControl/current', { v: 1, mode: 'active', source: 'a'.repeat(40) }]]);
+  const stamp = { isEqual: other => other === stamp };
   const calls = { gets: 0, writes: 0, commits: 0, options: null };
   const db = { projectId: 'shoutout-capacity-20261201', _clientPool: { run: (_tag, _grpc, fn) => fn({}) },
     doc: path => reference(path, false), collection: path => reference(path, true),
@@ -10,20 +13,27 @@ function fixture(retries = 1) {
     runTransaction: async (run, options) => {
       calls.options = options; let result;
       for (let n = 0; n < retries; n++) result = await run({ get: ref => ref.get(), getAll: (...refs) => db.getAll(...refs),
-        set() { calls.writes++; }, update() { calls.writes++; }, create() { calls.writes++; }, delete() { calls.writes++; } });
+        set(ref, data) { calls.writes++; values.set(ref.path, globalThis.structuredClone(data)); }, update() { calls.writes++; }, create() { calls.writes++; }, delete() { calls.writes++; } });
       calls.commits++; return result;
     } };
   function reference(path, query, limit = null) {
     const ref = { path, ...(query ? { _queryOptions: {} } : {}),
       doc: id => reference(path + '/' + id, false), collection: id => reference(path + '/' + id, true),
       where: () => reference(path, query, limit), orderBy: () => reference(path, query, limit), limit: n => reference(path, query, n),
-      get: async () => { calls.gets++; return query ? { docs: [], size: 0, empty: true } : { ref, exists: true, data: () => ({ value: 1 }) }; },
+      get: async () => { calls.gets++; return query ? { docs: [], size: 0, empty: true } : { ref, exists: true, updateTime: stamp,
+        data: () => values.get(path) ?? ({ value: 1 }), get: key => values.get(path)?.[key] }; },
       set: async () => { calls.writes++; } };
     return ref;
   }
-  return { db, calls };
+  return { db, calls, values };
 }
 const budgetFailure = error => error.details?.reason === 'capacity-work-budget';
+
+test('pinned real GAX settings disable inherited retry on a per-RPC null override', () => {
+  const require = createRequire(import.meta.url), { CallSettings } = require('google-gax');
+  const settings = new CallSettings({ retry: { retryCodes: [14], backoffSettings: { initialRetryDelayMillis: 100 } } });
+  assert.equal(settings.merge({ retry: null, timeout: 3000 }).retry, null);
+});
 
 test('work guard never attaches to DEV/production/foreign projects; disabled wrapper is transparent', async () => {
   const f = fixture();
@@ -91,7 +101,22 @@ test('complete request binding is checked before work and emits only numeric/sou
   assert.equal(f.calls.gets, 0);
   assert.equal(await guardCapacityRequest('getFeedPage', request, async db => (await db.doc('users/u').get()).data().value, options), 1);
   assert.equal(headers['X-Capacity-Source'], env.SHOUTOUT_CAPACITY_SOURCE);
-  assert.equal(headers['X-Capacity-Work-reservedReadUnits'], '1');
+  assert.equal(headers['X-Capacity-Work-reservedReadUnits'], '2');
   assert(!JSON.stringify(headers).includes(request.auth.uid));
   assert.equal(capacityWorkPolicy('getFeedPage').reads, 2000);
+  f.values.set('capacityControl/current', { v: 1, mode: 'paused', source: env.SHOUTOUT_CAPACITY_SOURCE });
+  await assert.rejects(guardCapacityRequest('getFeedPage', request, () => { throw Error('must-not-enter-core'); }, options), error => error.code === 'failed-precondition');
+});
+
+test('one isolated viewer cannot extend the approved32-marker upload set across multiple requests', async () => {
+  const f = fixture(), env = { SHOUTOUT_CAPACITY_SOURCE: 'a'.repeat(40),
+    SHOUTOUT_CAPACITY_PROJECT_NUMBER: '256947301604', SHOUTOUT_CAPACITY_APP_ID: '1:256947301604:web:' + 'b'.repeat(22), SHOUTOUT_CAPACITY_UID_PREFIX: 'cap_0123456789ab_' };
+  const uid = env.SHOUTOUT_CAPACITY_UID_PREFIX + '0';
+  const request = items => ({ auth: { uid }, app: { appId: env.SHOUTOUT_CAPACITY_APP_ID }, data: { items } });
+  const options = { database: f.db, configuration: { enabled: true }, env };
+  const batch = Array.from({ length: 32 }, (_, i) => ({ shoutId: String(i), contentHash: 'a'.repeat(64) }));
+  await guardCapacityRequest('syncReadBatch', request(batch), async () => ({ ok: true }), options);
+  await guardCapacityRequest('syncReadBatch', request(batch), async () => ({ ok: true }), options);
+  await assert.rejects(guardCapacityRequest('syncReadBatch', request([{ shoutId: 'extra', contentHash: 'a'.repeat(64) }]), async () => { throw Error('must-not-upload'); }, options), budgetFailure);
+  assert.equal(f.values.get('capacityReadUploads/' + uid).keys.length, 32);
 });

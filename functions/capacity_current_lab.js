@@ -16,7 +16,7 @@ import { createShoutOperation } from './create_shout.js';
 import { operationTestKey } from './test_helpers.js';
 import { createReadSyncRuntime } from './read_sync_runtime.js';
 
-export async function capacityFixture(raw, t, { count = 50, generations = 3, actors = 16, authors = 1 } = {}) {
+export async function capacityFixture(raw, t, { count = 50, generations = 3, actors = 16, authors = 1, hashedIds = false, firstExpiresInMillis = 86400000 } = {}) {
   if (raw.projectId !== 'shoutout-rules-test' || process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080') throw Error('capacity-emulator-only');
   const nonce = randomUUID().slice(0, 8), meter = capacityMeter(raw), paths = meter.paths, key = randomBytes(32);
   const ids = Array.from({ length: generations }, (_, i) => `cap-${nonce}-${i}`), generation = ids.at(-1);
@@ -72,9 +72,10 @@ export async function capacityFixture(raw, t, { count = 50, generations = 3, act
     ['geographyControl/current', { schemaVersion: 1, revision: 1, mode: 'active', resolverVersion: 'geoapify-v1' }],
   ];
   for (let i = 0; i < count; i++) {
-    const id = `cap-${nonce}-${String(i).padStart(4, '0')}`, location = new GeoPoint(point.latitude + i / 100000, point.longitude);
+    const id = hashedIds ? createHash('sha256').update(nonce + '-' + i).digest('hex') : `cap-${nonce}-${String(i).padStart(4, '0')}`;
+    const location = new GeoPoint(point.latitude + i / 100000, point.longitude);
     const body = { authorId: f.actors[i % authors], authorNickname: 'Synthetic capacity', title: `Capacity ${i}`, text: 'Synthetic body. '.repeat(32),
-      status: 'active', createdAt: Timestamp.fromMillis(f.now), expiresAt: Timestamp.fromMillis(f.now + 86400000), location,
+      status: 'active', createdAt: Timestamp.fromMillis(f.now), expiresAt: Timestamp.fromMillis(f.now + (i === 0 ? firstExpiresInMillis : 86400000)), location,
       geohash: encodeGeohash(location.latitude, location.longitude), categories: ['Dotaz'], likesCount: 0, dislikesCount: 0, commentsCount: 0, savesCount: 0 };
     const times = lifecycleTimes(body.expiresAt), thread = { schemaVersion: 1, shoutId: id, sourceCreatedAt: body.createdAt,
       plannedExpiresAt: body.expiresAt, archivedAt: body.createdAt, ...times, geography: null, sourceDrainedAt: null,

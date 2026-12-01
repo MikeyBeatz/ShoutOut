@@ -934,6 +934,72 @@ po zastavení přírůstků neznamená dostatečnou souběžnou kapacitu. Parame
 retence ani oba skutečné DEV joby se neměnily; návrh jejich kapacity zůstává
 součástí závěrečného vyhodnocení B, nikoli automatickou úpravou provozu.
 
-Zbývá dokončit řízené skutečné provisioning/seed/run/cleanup vstupy a payloady
-nad těmito porty, revizi a přesné úplné CI, instalaci/IAM/identity, audit mezí
-a první cloudový běh s úklidem. Souhlas pro toto pokračování již platí.
+### Navazující společný místní checkpoint B
+
+Připravený instalační orchestrátor má přesný plán 17 složených indexů a
+26 konfigurací polí. Dvě existující TTL volby ze sdíleného katalogu odstraňuje
+z instalačního plánu: do nového projektu posílá pouze indexConfig. Vytváří
+vlastní controls a podpisové klíče, povolené identity/IAM a testovací app.
+Částečně dokončená instalační fáze zůstává zastavená do doložené inventury;
+neopakujeme naslepo vytvoření klíče, app nebo indexů.
+
+Připravený operátor kohorty zakládá přesně 100 ověřených syntetických identit
+a 400 profilových/právních dokumentů. Jde výhradně o označené testovací
+fixture, nikoli souhlasy skutečných uživatelů. Po nejasném importu nebo
+profilovém zápisu nejprve porovná skutečnou inventuru. Správní port trvale
+zaznamená jediný import a nedovolí novou kohortu ani mazání jiných UID.
+Klientské registrace/mazání budou zavřené jen v tomto novém testovacím
+projektu; administrativní import a vymezený úklid zůstávají dostupné.
+[Kontrakt Auth permissions](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/Config#Permissions).
+
+Seed připravuje 200 normálních publikací přes createShout, nejvýše osm
+současně. Zachovává 120sekundový odstup dvou publikací téhož účtu, ověřuje
+payload skutečným validátorem a neobchází kvóty. Ztracená odpověď zachová
+stejný požadavek; obnova nevytváří nový Shout místo již dokončeného.
+Obsahové dokumenty nevytváří administrativním zápisem.
+
+Workflow nyní používá skutečné podepsané stránky, B2 přenos 32 značek,
+teplou cache a čtyři pohybové požadavky. Pro dvě platné stránky po obnově
+výslovně přidává další stránku na relaci: **2 113 plánovaných událostí +
+100 dodatečných HTTP požadavků**, před pokračováním, retry a setupem.
+Tyto požadavky mají vlastní rezervace. Journal se zapisuje po jednotlivých
+relacích; neuchovává Auth/App Check tokeny ani načtené texty. Výsledky
+navazujících požadavků se potvrdí trvale před bankovním potvrzením, takže
+restart neztratí doplněnou stránku.
+
+Artefakt vyžaduje skutečně čistý checkout přesného commitu, porovnává serverové
+moduly/lockfile i odvozený package.json a exportuje pouze osm callables.
+Ověřuje také skutečná metadata runtime účtu, prostředků, source/app/number
+a konkrétní verze vlastních secrets; samotný úspěch deploy příkazu nestačí.
+Čerstvá control kontrola a kontrola v každé zapisující transakci zastaví další
+účinek po pauze. Případná přímá mutace mimo transakci se odmítne.
+
+<a id="movement-time-fix"></a>
+
+**Potvrzená a opravená chyba pohybu společného jádra:** movement-state
+porovnával i now, které recenter správně posouvá. Průchod s postupujícím časem
+proto odmítal již načtené karty, přestože jejich původní snapshot zůstal stejný.
+Po konkrétním schválení call_30708a27f65143b28ce80deda4fea658 vyžaduje stejný
+účet/projekt, generaci/inkarnaci, původní readTime, filtry, přečtení a hodinový
+konec relace; nově dovoluje rozdílný **serverem podepsaný** čas okolí.
+Regrese ověřuje dvě stránky/dva přesuny, odstranění expirované karty a
+nepřimíchání nově publikovaného zdroje, odmítnutí cizích vazeb a konec lease.
+Oprava je zatím pouze místní; v tomto B se smí nasadit pouze do capacity
+projektu po úplném CI, nikoli nyní do DEV/produkce.
+
+Aktuální místní nástrojová sada prošla **279/279**, Functions **274 aktivních /
+1 010 integračních skipů mimo emulátor / 0 chyb**; lint bez chyb.
+Společná emulátorová sada prošla **6/6**, následný zpřísněný pohyb/guard
+průchod **4/4** bez skipů. Jeden úplný workflow nad 200 zdroji/100 autory
+zpracoval 24 událostí a jednu výslovnou další stránku. Nejde o 100 cloudových
+relací, skutečnou atestaci, síťovou latenci nebo finanční fakturu.
+Původní emulátorová těla jsou laboratorní větší zátěž; normální seed respektuje
+serverový limit textu. Měření cloudového přenosu se provede nad skutečným seedem.
+[Agregované místní výsledky a kontrolní hashe](../benchmarks/CAPACITY_B_LOCAL_2026-12-01.json).
+
+Zbývá dokončit společný spouštěcí vstup, obnovitelnou inventuru nedokončené
+instalace, skutečný vymezený úklid a dohled/metriky, revizi a přesné úplné CI
+aktivačního zdroje. Pak instalace/IAM/identity, skutečné Query Explain a první
+cloudový běh s úklidem. **Zátěž stále neběží, zdrojový přepínač je off**;
+žádný bod kapacitní akceptace tím není uzavřený. Schválený rozsah i celkový
+limit 1 000 Kč zůstávají; pokračování už nevyžaduje nový souhlas.

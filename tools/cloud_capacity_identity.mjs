@@ -1,5 +1,6 @@
 // Real Firebase SDK with observed, fixed Auth/App Check HTTPS routes.
 import { initializeApp, deleteApp } from 'firebase/app';
+import { Agent } from 'node:https';
 import { initializeAuth, inMemoryPersistence, signInWithCustomToken } from 'firebase/auth';
 import { FetchProvider } from '@firebase/auth/internal';
 import { initializeAppCheck, CustomProvider, getToken } from 'firebase/app-check';
@@ -21,6 +22,7 @@ export async function withCapacityCloudIdentity(manifest, authorization, bank, c
     /^[a-zA-Z0-9_-]{20,100}$/.test(config.apiKey ?? '') && /^[a-f0-9-]{36}$/.test(config.debugToken ?? ''), 'capacity-sdk-live-config-required');
   const allowed = new Set(Array.from({ length: 100 }, (_, i) => capacityViewerId(manifest, i)));
   const apps = [], users = new Map(), pending = new Map();
+  const agent = new Agent({ keepAlive: true, maxSockets: 100 });
   const signer = `capacity-signer@${capacityProjectId}.iam.gserviceaccount.com`;
   const priorFetch = globalThis.fetch, sdkFetch = FetchProvider.fetch(), sdkHeaders = FetchProvider.headers(), sdkResponse = FetchProvider.response();
   const metrics = { wireRequests: 0, signings: 0, signins: 0, lookups: 0, refreshes: 0, appchecks: 0 };
@@ -42,7 +44,7 @@ export async function withCapacityCloudIdentity(manifest, authorization, bank, c
     const response = await reserved('auth.sign', uid, async () => {
       const token = await operatorAccessToken(); metrics.signings++;
       return network(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${signer}:signJwt`, {
-        body: { payload }, headers: { Authorization: 'Bearer ' + token, 'x-goog-user-project': capacityProjectId }, signal: AbortSignal.timeout(15000) });
+        body: { payload }, agent, headers: { Authorization: 'Bearer ' + token, 'x-goog-user-project': capacityProjectId }, signal: AbortSignal.timeout(15000) });
     });
     check(typeof response.data?.signedJwt === 'string' && claims(response.data.signedJwt).uid === uid, 'capacity-signer-response-mismatch');
     return response.data.signedJwt;
@@ -53,7 +55,7 @@ export async function withCapacityCloudIdentity(manifest, authorization, bank, c
     appPending ??= reserved('appcheck.exchange', manifest.appId, () => {
       metrics.appchecks++;
       return network(`https://firebaseappcheck.googleapis.com/v1/projects/${manifest.projectNumber}/apps/${manifest.appId}:exchangeDebugToken?key=${config.apiKey}`, {
-        body: { debugToken: config.debugToken }, signal: AbortSignal.timeout(15000) });
+        body: { debugToken: config.debugToken }, agent, signal: AbortSignal.timeout(15000) });
     }).then(response => {
       const c = claims(response.data?.token ?? '');
       check(c.sub === manifest.appId && Array.isArray(c.aud) && c.aud.includes('projects/' + manifest.projectNumber) &&
@@ -80,7 +82,7 @@ export async function withCapacityCloudIdentity(manifest, authorization, bank, c
     const response = await reserved(endpoint, hash({ endpoint, body }), () => {
       metrics[endpoint === 'auth.signin' ? 'signins' : endpoint === 'auth.lookup' ? 'lookups' : 'refreshes']++;
       return network(url.href, { ...(endpoint === 'auth.refresh'
-        ? { rawBody: body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } } : { body }), signal: AbortSignal.timeout(15000) });
+        ? { rawBody: body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } } : { body }), agent, signal: AbortSignal.timeout(15000) });
     });
     return new Response(JSON.stringify(response.data), { status: response.status, headers: { 'Content-Type': 'application/json' } });
   };
@@ -107,6 +109,7 @@ export async function withCapacityCloudIdentity(manifest, authorization, bank, c
   try { return await run({ identity, metrics }); }
   finally {
     await Promise.allSettled([...pending.values()]); await Promise.allSettled(apps.map(app => deleteApp(app)));
+    agent.destroy();
     FetchProvider.initialize(sdkFetch, sdkHeaders, sdkResponse); globalThis.fetch = priorFetch;
   }
 }
