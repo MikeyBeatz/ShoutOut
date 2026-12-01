@@ -3,13 +3,17 @@
 ## Cloudová kapacita – místní příprava
 
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
-Přípravná větev už vychází z aktuálního ověřeného 9ea1437 a zachovává opravu
-startu, překlady i uzavřený pilot. Po převodu prošlo 19 cílených/207 všech
-nástrojových testů. Model opravil dva startovní read downloady + jednu obnovu:
-celkem 146 783 logických požadavků / 440 349 externích pokusů v návrhu.
-Společný push/CI se seskupí s navazujícím runnerem; bez nasazení, živých dat,
-nových účtů či změny prostředků.
-Další místní úsek je chráněný runner; jeho konkrétní rozsah schválíme před implementací.
+Přípravná větev vychází z ověřeného 9ea1437 a zachovává opravu startu,
+překlady i uzavřený pilot. Schválený místní runner je připravený: 23 nových
+regresí, celkem 230/230 nástrojových testů pod Node 22. Průchod 100 virtuálních
+relací poslal 2 113 požadavků výhradně vlastní loopback fixture včetně promo
+a doplnění těl. Obnovení po skutečném pádu procesu, stabilní opakování,
+společné rezervace a STOP ověřené. Nejde o cloudovou kapacitu ani finanční strop.
+Model má dva startovní read downloady + jednu obnovu: celkem 146 783 logických
+požadavků / 440 349 externích pokusů v návrhu všech stupňů.
+Navazuje samostatný běh z čistého commitu, společný push a úplné CI;
+bez nasazení, živých dat, nových účtů či změny prostředků. Další cloudový krok
+vyžaduje konkrétní izolované prostředí, identity/App Check a rozpočet.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

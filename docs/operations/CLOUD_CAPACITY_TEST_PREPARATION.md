@@ -1,6 +1,6 @@
 # Příprava cloudového kapacitního ověření
 
-Stav 30. listopadu 2026: **místní příprava, nikoli spuštěný cloudový test**.
+Stav 1. prosince 2026: **místní příprava, nikoli spuštěný cloudový test**.
 Vlastník schválil přípravu scénářů, měření, škálování a nákladových/stop podmínek.
 Tento dokument nezakládá prostředí, účty, data, služby ani oprávnění a nemění
 konfiguraci aplikace. Žádný rozpočet testu ani nové prostředky nejsou schválené.
@@ -22,9 +22,9 @@ Společná vizuální kontrola soukromých odpovědí je rovněž otevřená.
 
 `tools/cloud_capacity_plan.mjs` je čistě místní kalkulátor. Nemá transport,
 Firebase SDK, přihlašování ani příkaz `apply`. Každý výstup obsahuje
-`executionAllowed:false`. Není to vynucená ochrana nějakého budoucího runneru:
-runner, rezervace požadavků, sběr cloudových metrik a nouzové zastavení se
-musí teprve implementovat a otestovat ve schváleném prostředí.
+`executionAllowed:false`. Samostatný [místní runner](#local-runner) již
+vynucuje vlastní loopback cíl a technické rezervace. Nemá cloudový adaptér,
+cloudové ceny ani sběr skutečných cloudových metrik.
 
 ```powershell
 node tools/cloud_capacity_plan.mjs plan
@@ -257,36 +257,77 @@ Přímé odběry, reconnecty a indexová čtení mají vlastní
 Připravený kalkulátor a scénář neuzavírají capacity-cloud, capacity-autoscaling
 ani maintenance-capacity. Váhy/stavy hotových místních bodů zůstávají stejné,
 doplňuje se jen důkaz přípravy. Aplikační kód, konfigurace a živé prostředí
-se nemění. Kontroly tohoto úseku jsou místní; nejde o CI ani cloudový pilot.
+se nemění. Místní kontroly a následné společné CI se evidují odděleně;
+nejde o cloudový pilot.
 
 Ověření: 7 nových regresí, společně19/19 cílených testů modelu/měření/pohybu
 a207/207 celé nástrojové sady bez skipů. `project_progress.mjs --write` a
 `check_docs.mjs` prošly, váhy/procenta beze změny. Kontroly běžely pod Node22;
 záznam celé sady je místně v build/cloud-capacity-tools-test.log v této pracovní
-kopii. Žádný aplikační webový build, push nebo CI tohoto úseku neproběhly.
+kopii. Původní kalkulátor měl samostatně jen místní ověření; společný kontrolní
+bod s runnerem je níže. Z nástrojů nevzniká oprávnění k nasazení aplikace.
 
-Funkční pilot je uzavřený. Další společný kontrolní bod: místně připravit
-chráněný runner a zvolit konkrétní izolované prostředí, identity/App Check a finanční
-rámec. Potom připravit chráněný runner a návrat pro **jeden stupeň 100 relací**,
+Funkční pilot je uzavřený. Po místním runneru zvolit konkrétní izolované
+prostředí, identity/App Check a finanční rámec. Potom připravit cloudový adaptér
+a návrat pro **jeden stupeň 100 relací**,
 s přesným seznamem změn/data/resource limitů a novým souhlasem. Z jeho skutečné
 spotřeby/latence odvodit maxima a cenu dalšího stupně. Nespouštět automaticky
 celou tabulku ani nejprve trvale navyšovat DEV na cílových 5 000 relací.
 
-## 9. Místní runner – návrh ke schválení
+<a id="local-runner"></a>
 
-Navržený další celek ještě není implementovaný ani schválený. Připravit
-společné jádro runneru pro první stupeň 100 virtuálních relací a transport
-pouze k vlastním loopback fixture; jiné cíle a přesměrování odmítat.
-Žádné Firebase SDK, credentials, Auth účty, cloudové prostředky nebo nasazení.
+## 9. Schválený místní runner
 
-Manifest svázat s přesným zdrojem, digestem scénáře a vektory operací. Každý
-pokus včetně retry nejdřív rezervovat ve společném ledgeru; oddělit logické
-akce, HTTP pokusy, databázovou práci a přípravu/úklid. Zachovat identitu
-opakované mutace. Neznámý rozpočet, časový či operativní limit, ruční STOP
-a ztráta dohledu musí zastavit nové akce bez vydávání nejasného výsledku za úspěch.
+Vlastník výslovně schválil místní runner a testy. Implementace je v
+[cloud_capacity_runner.mjs](../../tools/cloud_capacity_runner.mjs), regrese v
+[cloud_capacity_runner.test.mjs](../../tools/cloud_capacity_runner.test.mjs).
+CLI nepřijímá URL, credentials ani jiné argumenty a vyžaduje čistý přesný Git
+commit. Otevře pouze vlastní server na 127.0.0.1 s náhodným portem; klient
+potřebuje nepřenositelnou capability stejného procesu a stejného adresáře.
+Vlastní HTTP agent obchází globální fetch/proxy nastavení a nesleduje redirecty.
+Žádné Firebase SDK, účty, cloudové prostředky nebo nasazení.
 
-Ověřit souběh pracovníků, restart, ztracené odpovědi, opakování, stop během
-rozpracované akce a započítání skutečných transportních požadavků, včetně
-promo a doplnění těl. Výstupem budou místní měření, testy, revize a společný
-commit/push/CI za celý balík. Tím se neschvaluje živý adaptér ani cloudový běh;
-ty budou mít konkrétní projekt, identity/App Check, prostředky a rozpočet.
+Manifest obsahuje SHA zdroje, digest všech parametrů i stabilní ID/hash akce.
+Každý pokus včetně retry rezervuje požadavky, syntetické read/write jednotky
+a kredity v jednom trvalém ledgeru před odesláním. Rezervace se nevracejí.
+Samostatně se počítají požadavky skutečně přijaté fixture, aplikační bajty
+žádostí/odpovědí a jedinečná potvrzení. Bajty nezahrnují HTTP/TCP hlavičky.
+Výsledky nejsou skutečné Firestore operace ani cloudové náklady.
+
+Jeden vlastník ledgeru, výlučné vlastnictví fixture a kontrolní součty chrání
+restart. Oživení po pádu vyžaduje explicitní `recoverDeadOwner` a prokazatelně
+neexistující původní PID. Obnovení spotřebuje původní rozpočet i čas včetně
+odstávky; nejasný pokus opakuje jen se stejnou identitou a povolenou idempotencí.
+Ruční STOP, ztráta dohledu, uzavření fixture, limit nebo vyčerpané pokusy běh
+terminálně zastaví. Rozpracované výsledky zůstávají nejasné; zrušení klienta
+nemůže odvolat práci již přijatou serverem. Před uvolněním vlastnictví se čeká
+na všechny pracovníky. Jde o zotavení po pádu procesu, nikoli záruku proti
+výpadku disku či ručnímu přepsání checkpointů.
+
+Výchozí místní meze: 100 virtuálních relací, souběh 8 (povolen 1–16),
+nejvýše 3 pokusy na akci, 120 s celkem, 2 s na HTTP pokus, 10 000 rezervací,
+100 000 read / 100 000 write jednotek a 1 000 000 syntetických kreditů
+po 1 na pokus. Neznámé/nesprávné meze se odmítají. Scénář běží zrychleně;
+neimituje navržených 14 minut cloudové zátěže, skutečné souběžné uživatele,
+latenci služby ani kapacitní limit. Příprava/ukončení lokálního serveru nemá
+žádné cloudové operace; cloudový setup, odběry, dluh a tail bude mít samostatný plán.
+
+První scénář má 1 613 modelových požadavků plus 100 promo a 400 doplnění těl:
+**2 113 HTTP požadavků bez retry**, nejvýše 6 339 pokusů při trojím opakování.
+Čtyři body-completion na relaci jsou výslovná testovací varianta; skutečné
+chybějící bloky/kurzory/proměnlivé stránky musí budoucí adaptér účtovat dynamicky.
+Soukromá fixture udržuje potvrzení, takže ztracená odpověď nevytvoří druhý účinek.
+Tím se netvrdí idempotence neimplementovaného cloudového adaptéru.
+
+```powershell
+node --test tools/cloud_capacity_runner.test.mjs
+node tools/cloud_capacity_runner.mjs
+```
+
+Druhý příkaz funguje z čisté pracovní kopie. Výstup manifest/ledger/fixture
+potvrzení/report ukládá do nového `build/capacity-runner/<čas>-<id>`; není to
+datová záloha aplikace a neobsahuje skutečné identity ani tokeny. API restartu
+ověřují testy skutečným ukončením podprocesu; CLI zatím úmyslně spouští nový běh.
+Souhrn měření a přesného CI doplní dokončovací checkpoint. Živý adaptér ani
+cloudový běh nejsou schválené; vyžadují projekt, identity/App Check, prostředky
+a oceněný rozpočet se samostatným souhlasem.
