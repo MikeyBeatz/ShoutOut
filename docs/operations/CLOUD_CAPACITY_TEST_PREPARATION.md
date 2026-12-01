@@ -1008,7 +1008,8 @@ limit 1 000 Kč zůstávají; pokračování už nevyžaduje nový souhlas.
 
 Základ výše je pushnutý jako `5cad3309561af068b51984798551e378fcc95b8d`;
 [úplné CI 46748263430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46748263430)
-zatím běží. Následující změny nejsou součástí tohoto CI ani živého prostředí.
+úspěšně prošlo včetně nových B kontrol, všech předepsaných sad i webu.
+Následující změny nejsou součástí tohoto CI ani živého prostředí.
 
 Instalační checkpoint nově uchová dokončené kroky aktuální fáze. Po ztracené
 odpovědi obnovovací nástroj pouze čtením ověří skutečný výsledek; při chybějícím,

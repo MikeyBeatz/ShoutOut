@@ -25,7 +25,13 @@ Navazující společný místní checkpoint doplnil instalační/kohortní oper�
 a ověření osmi Functions proti čistému zdroji. Postupující čas odhalil a po
 výslovném souhlasu opravil chybu movement-state; 6/6 společných a 4/4 následných
 emulátorových testů prošlo. [Konkrétní hranice opravy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#movement-time-fix).
-Před živým B zbývá spouštěcí/úklidový vstup, obnova instalační inventury,
+Zdroj `5cad3309561af068b51984798551e378fcc95b8d` má
+[úspěšné úplné CI 46748263430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46748263430),
+včetně nových kapacitních kontrol, klientských/serverových a Rules sad i webu.
+Navazující obnova instalace a zpřísnění neveřejného správního portu jsou
+místně připravené (14/14 a 20/20 cílených kontrol); jejich společné aktivační CI
+ještě neproběhlo. Jde o samostatné místní commity bez push/nasazení.
+Před živým B zbývá spouštěcí/úklidový vstup, zapojení obnovy instalace,
 dohled a přesné úplné CI aktivačního zdroje. Živé identity ani obsah nevznikly.
 
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).

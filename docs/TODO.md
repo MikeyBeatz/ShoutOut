@@ -60,6 +60,8 @@ Založení prostředí není spuštění testu ani dokončení
 capacity-cloud. Ruční klientský test pro místní přípravu není potřeba.
 Místně navíc ověřené instalační/kohortní/stránkovací nástroje a
 [oprava pohybu při postupujícím čase](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#movement-time-fix).
+Základ `5cad330` má [úspěšné úplné CI 46748263430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46748263430).
+Následující obnovovací nástroje mají zatím místní cílené ověření.
 Živý běh, skutečný úklid ani kapacitní akceptace ještě neproběhly;
 váhy a dokončené body proto zůstávají zachované.
 
