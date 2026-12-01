@@ -58,7 +58,7 @@ test('lost final atomic control commit resumes the whole installer from cached c
     if (api === 'project' && method === 'GET') data = { projectId: p, name: 'projects/' + n, state: 'ACTIVE' };
     else if (api === 'services') data = { done: true };
     else if (api === 'auth' && path.endsWith('/config')) data = { client: { permissions: { disabledUserSignup: true, disabledUserDeletion: true } } };
-    else if (path.endsWith('/databases/(default)')) data = { databaseEdition: 'STANDARD', locationId: 'europe-west3', type: 'FIRESTORE_NATIVE' };
+    else if (path.endsWith('/databases/(default)')) data = { name: `projects/${p}/databases/(default)`, uid: 'owned-database-uid', etag: 'owned-etag', createTime: new Date().toISOString(), databaseEdition: 'STANDARD', locationId: 'europe-west3', type: 'FIRESTORE_NATIVE' };
     else if (api === 'iam' && path.endsWith('/serviceAccounts')) data = { email: `${body.accountId}@${p}.iam.gserviceaccount.com` };
     else if (path.endsWith(':getIamPolicy')) data = { etag: 'etag', bindings: [] };
     else if (api === 'firebase' && path.endsWith('/webApps')) data = { appId };

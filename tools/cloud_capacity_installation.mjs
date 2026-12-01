@@ -40,6 +40,13 @@ export function capacityRestCreate(path, data) {
   check(typeof path === 'string' && !path.includes('..') && path.split('/').length % 2 === 0, 'capacity-fixture-path-required');
   return { update: { name: `projects/${p}/databases/(default)/documents/${path}`, fields: capacityRestValue(data).mapValue.fields }, currentDocument: { exists: false } };
 }
+export function capacityDatabaseIdentity(value, createdAfter = 0) {
+  check(value?.name === `projects/${p}/databases/(default)` && value.databaseEdition === 'STANDARD' &&
+    value.locationId === 'europe-west3' && value.type === 'FIRESTORE_NATIVE' &&
+    typeof value.uid === 'string' && value.uid.length >= 8 && typeof value.etag === 'string' && value.etag.length > 0 &&
+    Number.isFinite(Date.parse(value.createTime)) && Date.parse(value.createTime) >= createdAfter, 'capacity-database-incarnation-required');
+  return { name: value.name, uid: value.uid, createTime: value.createTime, etag: value.etag };
+}
 export function capacityInitialDocuments(source) {
   check(/^[a-f0-9]{40}$/.test(source ?? ''), 'capacity-source-required');
   const records = [['capacityControl/current', { v: 1, revision: 1, source, mode: 'active' }],
@@ -113,7 +120,7 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     check(!current.databases?.length, 'capacity-installation-database-not-empty');
     await poll('firestore', await request('database-create', 'firestore', 'POST', `/v1/projects/${p}/databases?databaseId=(default)`, plan.database));
     const actual = await request('database-get', 'firestore', 'GET', `/v1/projects/${p}/databases/(default)`);
-    check(actual.databaseEdition === 'STANDARD' && actual.locationId === 'europe-west3' && actual.type === 'FIRESTORE_NATIVE', 'capacity-installation-database-mismatch');
+    state.private.database = capacityDatabaseIdentity(actual, state.preparedAt); save(state);
   });
   await phase('closed-auth-cohort', async () => {
     await request('initialize-auth', 'auth', 'POST', `/v2/projects/${p}/identityPlatform:initializeAuth`, {});

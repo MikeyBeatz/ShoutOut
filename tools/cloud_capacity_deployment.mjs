@@ -67,7 +67,15 @@ export function verifyCapacityFunctionInventory(plan, functions, { requireActive
   check(plan.projectId === p && plan.projectNumber === n && Array.isArray(functions) && functions.length === 8, 'capacity-function-inventory-count');
   const names = new Set();
   for (const fn of functions) {
-    const name = fn.name?.split('/').at(-1); names.add(name);
+    const name = verifyCapacityFunctionDescriptor(plan, fn, { requireActive }); names.add(name);
+  }
+  check(names.size === 8, 'capacity-function-inventory-duplicate');
+  return { source: plan.source, projectId: p, functions: 8, exactResourcesVerified: true, extraFunctions: 0 };
+}
+export function verifyCapacityFunctionDescriptor(plan, fn, { requireActive = true } = {}) {
+    verifyCapacityDigest(plan);
+    check(plan.projectId === p && plan.projectNumber === n, 'capacity-function-target-required');
+    const name = fn.name?.split('/').at(-1);
     const s = fn.serviceConfig, b = fn.buildConfig, e = s?.environmentVariables;
     check(capacityEndpoints.includes(name) && fn.name === `projects/${p}/locations/europe-west3/functions/${name}` &&
       (!requireActive || fn.state === 'ACTIVE') && b?.runtime === 'nodejs22' && b.entryPoint === name &&
@@ -80,7 +88,5 @@ export function verifyCapacityFunctionInventory(plan, functions, { requireActive
     const expected = ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY';
     check(mounted.length === 1 && mounted[0].key === expected && mounted[0].secret === expected &&
       [p, n].includes(mounted[0].projectId) && String(mounted[0].version) === '1', 'capacity-function-secret-mismatch');
-  }
-  check(names.size === 8, 'capacity-function-inventory-duplicate');
-  return { source: plan.source, projectId: p, functions: 8, exactResourcesVerified: true, extraFunctions: 0 };
+    return name;
 }

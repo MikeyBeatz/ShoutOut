@@ -6,6 +6,7 @@ import { capacityProjectNumber, capacityHttpsJson } from './cloud_capacity_live.
 import { requireCapacity as check, digestCapacity, verifyCapacityDigest } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, ownCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { requiredTransitionChecks } from './feed_generation_transition.mjs';
+import { capacityExtraHosts, capacityResourceRequest, observeCapacityResources, registerCapacitySource, capacityFunctionCreateBody } from './cloud_capacity_resources.mjs';
 
 export const capacityRequiredChecks = Object.freeze([...requiredTransitionChecks,
   'Test prepared capacity profile and owned cloud adapter', 'Test capacity cost bounds and continuing retention']);
@@ -30,6 +31,13 @@ export function addCapacityIamBinding(policy, role, member, scope, operatorEmail
   if (!binding.members.includes(member)) binding.members.push(member);
   return result;
 }
+export function removeCapacityIamBinding(policy, role, member, scope, operatorEmail) {
+  addCapacityIamBinding(policy, role, member, scope, operatorEmail); // Same approved role/member boundary.
+  const result = structuredClone(policy);
+  for (const row of result.bindings) if (row.role === role && !row.condition) row.members = row.members.filter(value => value !== member);
+  result.bindings = result.bindings.filter(row => row.members.length);
+  return result;
+}
 
 const services = new Set(['firestore.googleapis.com', 'cloudfunctions.googleapis.com', 'run.googleapis.com',
   'cloudbuild.googleapis.com', 'artifactregistry.googleapis.com', 'secretmanager.googleapis.com', 'iam.googleapis.com',
@@ -40,13 +48,16 @@ const hosts = { project: 'cloudresourcemanager.googleapis.com', firestore: 'fire
   appcheck: 'firebaseappcheck.googleapis.com', auth: 'identitytoolkit.googleapis.com', services: 'serviceusage.googleapis.com',
   functions: 'cloudfunctions.googleapis.com', run: 'run.googleapis.com', monitoring: 'monitoring.googleapis.com', logging: 'logging.googleapis.com' };
 
-export function capacityManagementRequest(binding, api, method, path, body, { operations = new Set() } = {}) {
+export function capacityManagementRequest(binding, api, method, path, body, { operations = new Set(), resources = {} } = {}) {
   verifyCapacityDigest(binding);
   check(binding.projectId === capacityProjectId && binding.projectNumber === capacityProjectNumber &&
     binding.maxRequests === 1400 && binding.budgetCzkGross === 1000 && binding.approval === 'call_461fe16d71564391b486d047dfbffe6d', 'capacity-management-binding-required');
+  if (Object.hasOwn(capacityExtraHosts, api)) return capacityResourceRequest(api, method, path, body, resources);
   check(Object.hasOwn(hosts, api) && ['GET', 'POST', 'PATCH', 'DELETE'].includes(method) && typeof path === 'string' &&
-    /^\/v[123](?:beta\d*)?\//.test(path) && !path.includes('..') && !path.includes('\\') && !/%2[fFeE]|%5[cC]/i.test(path), 'capacity-management-target-refused');
+    /^\/v[123](?:beta\d*)?\//.test(path) && !path.includes('..') && !path.includes('\\'), 'capacity-management-target-refused');
   const target = new URL(path, 'https://' + hosts[api]);
+  check(!/%2[fFeE]|%5[cC]/i.test(target.pathname) && new Set(target.searchParams.keys()).size === target.searchParams.size,
+    'capacity-management-target-refused');
   const plain = decodeURIComponent(target.pathname), p = capacityProjectId, n = capacityProjectNumber;
   const matchProject = plain.startsWith('/v1/projects/' + p + '/') || plain.startsWith('/v1/projects/' + n + '/') ||
     plain.startsWith('/v2/projects/' + p + '/') || plain.startsWith('/v1beta1/projects/' + p + '/') ||
@@ -80,6 +91,8 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
     if (plain.endsWith(':listCollectionIds')) check(Number(body?.pageSize) >= 1 && Number(body.pageSize) <= 50, 'capacity-management-list-limit-required');
     if (plain.endsWith(':batchGet')) check(Array.isArray(body?.documents) && body.documents.length <= 50 && body.documents.every(name => name.startsWith(`projects/${p}/databases/(default)/documents/`)), 'capacity-management-read-batch-refused');
     if (method === 'PATCH') check(!Object.hasOwn(body ?? {}, 'ttlConfig') && !target.searchParams.get('updateMask')?.includes('ttl'), 'capacity-no-ttl-change');
+    if (method === 'DELETE') check(plain === `/v1/projects/${p}/databases/(default)` && target.searchParams.size === 1 &&
+      Boolean(target.searchParams.get('etag')), 'capacity-database-delete-precondition-required');
   } else if (api === 'secrets') allowed ||= matchProject && /^\/v1\/projects\/[^/]+\/secrets(?:\/SHOUTOUT_(?:FEED_CURSOR|ARCHIVE_IDENTITY)_KEY(?:\/versions(?:\/\d+(?::access)?)?|:addVersion|:getIamPolicy|:setIamPolicy)?)?$/.test(plain);
   else if (api === 'firebase') allowed ||= matchProject && /^\/v1beta1\/projects\/[^/]+\/webApps(?:\/1:[0-9]+:web:[a-f0-9]+(?:\/config)?)?$/.test(plain);
   else if (api === 'appcheck') allowed ||= matchProject && /^\/v1(?:beta)?\/projects\/[^/]+\/apps\/1:256947301604:web:[a-f0-9]+\/debugTokens(?:\/[a-f0-9-]+)?$/.test(plain);
@@ -91,7 +104,18 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
   else if (api === 'functions' || api === 'run') {
     const names = capacityEndpoints.map(name => api === 'run' ? name.toLowerCase() : name);
     allowed ||= matchProject && plain.startsWith('/v2/projects/' + p + '/locations/europe-west3/') &&
-      (method === 'GET' && plain.endsWith(api === 'run' ? '/services' : '/functions') || names.some(name => plain.endsWith('/' + name) || plain.endsWith('/' + name + ':getIamPolicy') || plain.endsWith('/' + name + ':setIamPolicy')));
+      (method === 'GET' && plain.endsWith(api === 'run' ? '/services' : '/functions') || names.some(name =>
+        plain.endsWith('/' + name) && (method === 'GET' || api === 'functions' && method === 'DELETE') ||
+        method === 'POST' && (plain.endsWith('/' + name + ':getIamPolicy') || plain.endsWith('/' + name + ':setIamPolicy'))));
+    if (api === 'functions' && plain === `/v2/projects/${p}/locations/europe-west3/functions:generateUploadUrl`) allowed ||= method === 'POST' && target.search === '' && hash(body) === hash({ environment: 'GEN_2' });
+    if (api === 'functions' && plain === `/v2/projects/${p}/locations/europe-west3/functions` && method === 'POST') {
+      const name = target.searchParams.get('functionId'), env = body?.serviceConfig?.environmentVariables;
+      check(target.searchParams.size === 1 && target.searchParams.has('functionId'), 'capacity-function-create-query-refused');
+      const source = body?.buildConfig?.source?.storageSource;
+      const expected = capacityFunctionCreateBody({ projectId: p, projectNumber: n, source: binding.source,
+        appId: env?.SHOUTOUT_CAPACITY_APP_ID, uidPrefix: env?.SHOUTOUT_CAPACITY_UID_PREFIX }, name, source);
+      check(hash(body) === hash(expected) && resources.sources?.some(row => hash(row) === hash(source)), 'capacity-function-create-not-approved'); allowed = true;
+    }
   } else if (api === 'monitoring') allowed ||= matchProject && method === 'GET' && plain.endsWith('/timeSeries');
   else if (api === 'logging') allowed ||= method === 'POST' && plain === '/v2/entries:list' && body?.resourceNames?.length === 1 && body.resourceNames[0] === 'projects/' + p;
   check(allowed, 'capacity-management-resource-not-approved');
@@ -118,22 +142,34 @@ export async function capacityOperatorAccessToken() {
   const token = await auth.getAccessToken(account.tokens.refresh_token, ['https://www.googleapis.com/auth/cloud-platform']);
   return token.access_token;
 }
+export function capacityOperatorEmail() {
+  const require = createRequire(new URL('./package.json', import.meta.url));
+  const account = require('firebase-tools/lib/auth.js').getGlobalDefaultAccount();
+  check(typeof account?.user?.email === 'string' && account.user.email.includes('@'), 'capacity-operator-login-required');
+  return account.user.email;
+}
 
 export function createCapacityManagementPort(binding, file, { accessToken = capacityOperatorAccessToken, network = capacityHttpsJson, operatorEmail } = {}) {
   verifyCapacityDigest(binding); const release = ownCapacityCheckpoint(file + '.lock', false);
   const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: binding.digest, requests: [], operations: [], policyHashes: {}, authImport: null };
   check(state.digest === binding.digest && Array.isArray(state.requests) && state.requests.length <= 1400, 'capacity-management-checkpoint-mismatch');
   const policies = new Map();
+  state.resources ??= { buckets: [], builds: [], sources: [] }; state.functionCreates ??= [];
   let closed = false;
   return {
     async request({ id, api, method = 'GET', path, body }) {
       check(!closed && /^[a-zA-Z0-9_/-]{1,120}$/.test(id ?? '') && state.requests.length < binding.maxRequests, 'capacity-management-request-budget');
-      const url = capacityManagementRequest(binding, api, method, path, body, { operations: new Set(state.operations) });
+      const url = capacityManagementRequest(binding, api, method, path, body, { operations: new Set(state.operations), resources: state.resources });
       const readOnly = method === 'GET' || method === 'POST' && /:(?:getIamPolicy|batchGet|runQuery|listCollectionIds)$/.test(path) ||
         api === 'logging' && method === 'POST' && path === '/v2/entries:list';
       check(network !== capacityHttpsJson || capacityReleasePhase === 'active' || readOnly, 'capacity-management-release-off');
       const fingerprint = hash({ api, method, path, body: body ?? null });
       check(!state.requests.some(row => row.id === id), 'capacity-management-inventory-before-retry');
+      if (api === 'functions' && method === 'POST' && new URL(url).pathname.endsWith('/functions')) {
+        const name = body.name.split('/').at(-1);
+        check(!state.functionCreates.includes(name) && state.functionCreates.length < 8, 'capacity-function-create-once-required');
+        state.functionCreates.push(name);
+      }
       if (api === 'auth' && path.endsWith('/accounts:batchCreate')) {
         const users = body.users, prefix = users[0]?.localId.slice(0, -users[0].localId.split('_').at(-1).length);
         check(!state.authImport && users.length === 100 && users.every(user => user.localId.startsWith(prefix)), 'capacity-auth-single-cohort-required');
@@ -145,9 +181,15 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
         const key = api + ':' + path.replace(':setIamPolicy', ''), old = policies.get(key), policy = body?.policy;
         check(old && old.etag === policy?.etag, 'capacity-iam-observation-required');
         let candidate = structuredClone(old);
+        const scope = api === 'project' ? 'project' : api === 'secrets' ? 'secret' : api === 'run' ? 'callable' : 'signer';
+        for (const oldBinding of old.bindings) for (const member of oldBinding.members) {
+          if (!policy.bindings.some(row => row.role === oldBinding.role && hash(row.condition ?? null) === hash(oldBinding.condition ?? null) && row.members.includes(member))) {
+            check(!oldBinding.condition, 'capacity-iam-conditional-removal-refused');
+            candidate = removeCapacityIamBinding(candidate, oldBinding.role, member, scope, operatorEmail);
+          }
+        }
         for (const binding of policy.bindings) for (const member of binding.members) {
           if (old.bindings.some(row => row.role === binding.role && hash(row.condition ?? null) === hash(binding.condition ?? null) && row.members.includes(member))) continue;
-          const scope = api === 'project' ? 'project' : api === 'secrets' ? 'secret' : api === 'run' ? 'callable' : 'signer';
           candidate = addCapacityIamBinding(candidate, binding.role, member, scope, operatorEmail);
         }
         check(hash(candidate) === hash(policy), 'capacity-iam-unapproved-policy-change');
@@ -158,6 +200,7 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
       const response = await network(url, { method, body, headers: { Authorization: 'Bearer ' + token, 'x-goog-user-project': capacityProjectId }, signal: AbortSignal.timeout(25000) });
       row.state = response.status >= 200 && response.status < 300 ? 'done' : 'rejected'; row.status = response.status; row.responseHash = hash(response.data);
       if (typeof response.data?.name === 'string' && /(?:^|\/)operations\//.test(response.data.name)) state.operations.push(api + ':' + response.data.name);
+      if (row.state === 'done') observeCapacityResources(state.resources, api, response.data, binding.source);
       if (path.endsWith(':getIamPolicy') && row.state === 'done') {
         const key = api + ':' + path.replace(':getIamPolicy', '');
         const policy = { ...response.data, bindings: response.data.bindings ?? [] };
@@ -167,6 +210,8 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
       return response;
     },
     summary: () => ({ digest: binding.digest, requests: state.requests.length, uncertain: state.requests.filter(row => row.state === 'uncertain').length }),
+    resources: () => structuredClone(state.resources),
+    registerSource(source, metadata, md5) { registerCapacitySource(state.resources, source, metadata, md5); writeCapacityCheckpoint(file, state); },
     close() { if (!closed) { closed = true; release(); } },
   };
 }

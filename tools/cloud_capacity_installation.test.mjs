@@ -17,7 +17,7 @@ function fixture() {
     else if (api === 'auth' && path.endsWith('/config')) data = { client: { permissions: { disabledUserSignup: true, disabledUserDeletion: true } } };
     else if (path.endsWith('/databases') && method === 'GET') data = {};
     else if (path.includes('/databases?')) data = { name: `projects/${p}/databases/(default)/operations/create`, done: true };
-    else if (path.endsWith('/databases/(default)')) data = { databaseEdition: 'STANDARD', locationId: 'europe-west3', type: 'FIRESTORE_NATIVE' };
+    else if (path.endsWith('/databases/(default)')) data = { name: `projects/${p}/databases/(default)`, uid: 'owned-database-uid', etag: 'owned-etag', createTime: new Date().toISOString(), databaseEdition: 'STANDARD', locationId: 'europe-west3', type: 'FIRESTORE_NATIVE' };
     else if (api === 'iam' && path.endsWith('/serviceAccounts')) data = { email: `${body.accountId}@${p}.iam.gserviceaccount.com` };
     else if (path.endsWith(':getIamPolicy')) data = { etag: 'etag', bindings: [] };
     else if (api === 'firebase' && path.endsWith('/webApps')) data = { name: 'operations/owned-web', done: true, response: { appId } };

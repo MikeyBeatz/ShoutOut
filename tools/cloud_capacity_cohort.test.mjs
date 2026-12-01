@@ -49,6 +49,9 @@ test('lost Auth import and lost profile commit reconcile by exact inventory with
   assert.equal(result.phase, 'ready-for-normal-writer-seed'); assert.equal(result.contentAdminWrites, 0); assert.equal(docs.size, 400);
   assert.equal(calls.filter(row => row.path.includes(':batchCreate')).length, 1);
   assert.equal(calls.filter(row => row.path.endsWith('/documents:commit')).length, 8);
+  const createdAt = users[0].createdAt; users[0].createdAt = String(Number(createdAt) + 1);
+  await assert.rejects(installCapacityCohort(m, b, port, file), /auth-recreated/);
+  users[0].createdAt = createdAt;
   users[0].email = 'foreign@example.invalid';
   await assert.rejects(installCapacityCohort(m, b, port, file), /incarnation-mismatch/);
 });

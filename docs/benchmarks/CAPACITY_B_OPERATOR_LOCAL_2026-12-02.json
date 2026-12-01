@@ -1,0 +1,85 @@
+{
+  "kind": "local-capacity-B-operator-checkpoint",
+  "checkedAt": "2026-12-01T23:13:59.433Z",
+  "projectId": "shoutout-capacity-20261201",
+  "projectNumber": "256947301604",
+  "releasePhase": "off",
+  "cloudWrites": 0,
+  "cloudCapacityVerified": false,
+  "paidLoadStarted": false,
+  "tests": {
+    "tools": {
+      "tests": 307,
+      "pass": 307,
+      "fail": 0,
+      "skipped": 0
+    },
+    "emulator": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0
+    },
+    "lint": "passed"
+  },
+  "readOnlyCloudObservation": {
+    "checkedAt": "2026-12-01T23:11:18.341Z",
+    "projectId": "shoutout-capacity-20261201",
+    "projectNumber": "256947301604",
+    "projectActive": true,
+    "databaseStatus": 403,
+    "databases": null,
+    "functionsStatus": 403,
+    "functions": null,
+    "writes": 0,
+    "serviceStates": {
+      "firestore.googleapis.com": {
+        "status": 200,
+        "state": "DISABLED"
+      },
+      "cloudfunctions.googleapis.com": {
+        "status": 200,
+        "state": "DISABLED"
+      }
+    },
+    "inventoryComplete": false,
+    "note": "Disabled APIs do not prove an empty inventory. No installation or load was started."
+  },
+  "proofHashes": {
+    "tools/cloud_capacity_command.mjs": "70a868412554ff6d1e8e690c68f8a420ee3b2617969dd0cd5527f2be810d2efe",
+    "tools/cloud_capacity_command.test.mjs": "68ccfc6d98e9bfbe15056f4817c3d998a250955d3a02c66aaeed1d9ba889b52c",
+    "tools/cloud_capacity_deploy_run.mjs": "ce7be4f7a3af825d60bf4691d52e4dd28d8e93112347e6673dc8a7f8c8a767d3",
+    "tools/cloud_capacity_deployment.mjs": "db0f2d0eb59bc0586a39769420fc842657c24426917e712792a7ec84919659dc",
+    "tools/cloud_capacity_deployment.test.mjs": "d59f1a392d82ea868b3dde889aaf90c44f8772615f9806953e0131d44171ba82",
+    "tools/cloud_capacity_resources.mjs": "0b6de4842ac5a22f619dfced434b2631d3f562ca394b0cc085e3e86f35c1e7b9",
+    "tools/cloud_capacity_resources.test.mjs": "36e9145a1500a46a280d5db489cc0180395bd360ef2f0c583df2b5efa6658112",
+    "tools/cloud_capacity_registry.mjs": "b87ad4d715b77ed5c467c2959af79341070c649a224a2a0d6d389a170f650571",
+    "tools/cloud_capacity_stage.mjs": "1fa0fd997c20da33c76e5b57efd1cfcadd849d9aa1846f76adea5aa512c10197",
+    "tools/cloud_capacity_stage.test.mjs": "c3e4632a5862df000523b8fef7905d349a3d497da940e4252934c093b79665d9",
+    "tools/cloud_capacity_supervision.mjs": "dadf5cb0c0f3a8291b815f22447c1dc1af420da3dd19e0f02c10d100df557046",
+    "tools/cloud_capacity_supervision.test.mjs": "650c4d49c21513195e6cc996fd216682f884edd977b814047d34e9e095039eac",
+    "tools/cloud_capacity_cleanup_data.mjs": "a62d56b83441a6e6838d69f985abc478441a9a0b8b2bc3db942b049f13331053",
+    "tools/cloud_capacity_cleanup_data.test.mjs": "fd73001247c25b31a0206c7306f2ec049ad9b5b155e77c254011692f531f967e",
+    "tools/cloud_capacity_installation.mjs": "5e92c34f462b978711eee9a5caee13eab0ed0b9cbad449e3aebd256b73a52c62",
+    "tools/cloud_capacity_installation.test.mjs": "26bada8e37fe43f7469cd65fa03cc050d7aea057664b63f86ea149525ffb641a",
+    "tools/cloud_capacity_cohort.mjs": "22c13968ae03c33757da11052273af8a3e85bd53f57d9882f6e480cd86d0045f",
+    "tools/cloud_capacity_cohort.test.mjs": "b0368546987eddd743c198a1deda4de3153fad09fe5f769dd6915c8c8c12e03d",
+    "tools/cloud_capacity_management.mjs": "378109e26b930808227952a08b64871a6b4783308d772f430d102ef985d53ae9",
+    "tools/cloud_capacity_live.mjs": "0d35b9c04ee3f45e0c21181d84c40bb4527974ade7f8256e36868496d86e8d4a",
+    "tools/cloud_capacity_recovery.test.mjs": "654aa59c87402b1be77f8fabb764e433172c2264c590981cff35701d4c8f2ed6",
+    "functions/capacity_registry.integration.test.js": "8112091b5dcdfd30dd7bc7c528de77a5370efa579146cbb314cf7819dc39ba3f",
+    "tools/package.json": "ecf082e7f37c8ea9802ac789c9fb4cfc01a4e652757db22c823d1daf62c446ac"
+  },
+  "remaining": [
+    "bind-deploy-run-and-final-resource-cleanup",
+    "real-build-cost-and-index-entry-proof",
+    "review-and-exact-active-full-CI",
+    "approved-stage100-with-cleanup"
+  ],
+  "limits": {
+    "stage": 100,
+    "approvedGrossCzk": 1000,
+    "permitsDevProduction": false
+  },
+  "latenciesAreCloudEvidence": false
+}

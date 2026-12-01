@@ -1038,3 +1038,55 @@ Skutečný správní transport při zdrojové fázi off odmítá mutace ještě 
 načtením přístupových údajů; nadále dovolí čtecí inventuru a místní mock testy.
 Sada guard/správní port/obnova prošla **20/20**, lint bez chyb. Tyto doplňky
 zatím mají pouze místní ověření a čekají na společný push/CI navazujícího balíku.
+
+<a id="local-B-operator-checkpoint"></a>
+
+### Společný místní operátor – kontrolní bod 2. prosince
+
+Připravený REST deployer sestaví deterministický ZIP ověřeného čistého zdroje,
+připne skutečnou generaci/MD5 nahraného objektu a vytvoří osm Functions postupně.
+Ztracený upload ověří metadaty; nevyvolá druhý upload ani opakovaný create/PATCH.
+Po každé Function vyžaduje samostatnou kontrolu buildu a nákladů před další.
+Bucket, build, IAM a zdrojové vazby jsou omezené na schválený dočasný projekt.
+Příkazový vstup zatím spojuje plán, instalaci, čtecí obnovu, status, artefakt
+a místní STOP; živý deploy/run/finální úklid do něj ještě nejsou zapojené.
+
+Společné jádro běhu spojuje 650 předem hrazených úklidových rezervací,
+identity, seed, kontrolu připravenosti po 200 publikacích, měření a následné
+pozorování. Dohled běží i během čekání při seedu; STOP a ztráta metrik zastaví
+novou práci. Vlastní evidence vzniká před odesláním vytvářecí akce a uchovává
+jen ID/cesty/hash, bez textů a tokenů. Emulátor ověřil její shodu se skutečnými
+Shouty, komentáři, hlášeními a archivy včetně ztracené odpovědi.
+
+Pozorování skončí nejdřív po celých 120 + 600 + 120 sekundách a současně
+nejméně 120 sekund po poslední dokončené odpovědi. Samotné dokončení
+naplánovaných akcí již tento interval nezkrátí. Správní práce nemůže spotřebovat
+posledních 650 z celkových 1 400 správních požadavků určených pro úklid.
+Metriky se čtou omezeně po jedné každých 10 sekund; ukládají původní distribuce,
+prázdnost i neúplnost stránky. Dostupnost API není zaměněná za čerstvost bodů:
+[Cloud Run](https://docs.cloud.google.com/monitoring/api/metrics_gcp_p_z) i
+[Firestore](https://firebase.google.com/docs/firestore/monitor-usage) mohou
+metriky zveřejnit se zpožděním. Místní RSS/CPU a zpoždění plánovače jsou
+samostatná měření generátoru, nikoli výsledek kapacity serveru.
+
+Instalace uchová původní UID/createTime/etag databáze; kohorta také původní
+Auth inkarnace. Opětovné vytvoření stejného UID nesmí přepsat původní důkaz.
+Místně je připravené pozastavení writerů přes updateTime CAS, 15s doběh,
+inventurní dotazy po nejvýše 50 metadatových záznamech proti deklarovanému
+schématu writerů a podmíněné odstranění pouze původní databáze. Samotné přijetí
+DELETE není doklad dokončení; je nutná nová 404. Tento díl úklidu zatím není
+živě zapojený a nenahrazuje závěrečnou kontrolu cizích dat/prostředků.
+
+**Ověření:** 307/307 nástrojových testů bez skipů, 7/7 společných emulátorových
+testů bez skipů a lint bez chyb. [Agregovaný důkaz a hashe zdrojů](../benchmarks/CAPACITY_B_OPERATOR_LOCAL_2026-12-02.json).
+Jde o místní/mock/emulátorové výsledky, nikoli cloudovou latenci, fakturu nebo
+akceptaci 5 000 relací. Zdroj zůstává off. Čtecí kontrola 1. prosince 23:11 UTC
+potvrdila projekt/number ACTIVE a obě API DISABLED. Databázový/funkční výpis
+vrátil 403; není vydávaný za úspěšnou inventuru s nulovým počtem prostředků.
+Žádný instalační zápis ani zátěž se v tomto kroku neprovedly.
+
+Zbývá propojit správní deploy/run/finální úklid do příkazového vstupu, doložit
+skutečné build/cenové a indexové meze, ověřit úplné odstranění dočasných
+prostředků, provést revizi a přesné úplné CI aktivačního zdroje. Teprve potom
+schválené živé B v izolovaném projektu. Souhlas i 1 000 Kč zůstávají platné;
+DEV/produkce, Auth účty a jejich původní data se nemění.

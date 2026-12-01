@@ -34,6 +34,14 @@ ještě neproběhlo. Jde o samostatné místní commity bez push/nasazení.
 Před živým B zbývá spouštěcí/úklidový vstup, zapojení obnovy instalace,
 dohled a přesné úplné CI aktivačního zdroje. Živé identity ani obsah nevznikly.
 
+Navazující [společný místní operátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-operator-checkpoint)
+má ověřený deterministický deployer, evidenci vlastních zápisů, trvalý dohled,
+celý pozátěžový interval a díl databázového úklidu. Prošlo **307/307 nástrojových
+a 7/7 emulátorových testů**, lint bez chyb. Příkazový deploy/run/finální úklid,
+skutečné nákladové meze a aktivační úplné CI ještě zbývají. Přepínač je off;
+čtecí kontrola potvrdila správný projekt/number a stále vypnutá API, nikoli
+živou kapacitní akceptaci. Žádné nové cloudové zápisy ani nasazení.
+
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
 Přípravná větev vychází z ověřeného 9ea1437 a zachovává opravu startu,
 překlady i uzavřený pilot. Schválený místní runner je připravený: 25 nových

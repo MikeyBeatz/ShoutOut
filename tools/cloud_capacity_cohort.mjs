@@ -56,7 +56,9 @@ export async function installCapacityCohort(manifest, binding, port, file) {
     const user = actual.find(user => user.localId === row.uid);
     return user?.email === row.auth.email && user.emailVerified === true && !user.disabled && Number.isSafeInteger(Number(user.createdAt));
   }), 'capacity-cohort-auth-incarnation-mismatch');
-  state.authProof = hash(actual.map(row => ({ uid: row.localId, createdAt: row.createdAt })).sort((a, b) => a.uid.localeCompare(b.uid)));
+  const incarnations = actual.map(row => ({ uid: row.localId, createdAt: row.createdAt })).sort((a, b) => a.uid.localeCompare(b.uid));
+  check(!state.authProof || state.authProof === hash(incarnations), 'capacity-cohort-auth-recreated');
+  state.authIncarnations = incarnations; state.authProof = hash(incarnations);
   state.pending = null; state.phase = 'profiles'; save();
   const writes = rows.flatMap(row => row.writes);
   for (let page = 0; page * 50 < writes.length; page++) {

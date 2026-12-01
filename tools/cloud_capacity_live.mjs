@@ -108,7 +108,7 @@ export function capacityHttpsJson(url, { body, rawBody, headers = {}, signal, ag
 }
 
 export function createCapacityLiveAdapter(manifest, authorization, { bank, identity, network = capacityHttpsJson,
-  onResult = async (_action, result) => result } = {}) {
+  beforeAttempt = async () => {}, onTransport = () => {}, onResult = async (_action, result) => result } = {}) {
   validateCapacityLiveAuthorization(authorization, manifest);
   check(capacityReleasePhase === 'active' && bank.manifest.digest === manifest.digest, 'capacity-live-release-off');
   const viewers = new Set(Array.from({ length: 100 }, (_, i) => capacityViewerId(manifest, i)));
@@ -121,6 +121,8 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
       const fingerprint = hash({ endpoint, data, viewer });
       for (;;) {
         check(!closed && !signal?.aborted, 'capacity-request-stopped');
+        // Ownership intent and oversight precede even identity/transport work.
+        await beforeAttempt({ id, endpoint, data, viewer, retryable, bucket });
         const tokens = await identity.get(viewer, { signal });
         check(tokens.uid === viewer && tokens.projectId === capacityProjectId && tokens.appId === manifest.appId && tokens.expiresAt > Date.now() + 1000, 'capacity-live-identity-mismatch');
         const reservation = bank.reserve({ id, endpoint, fingerprint, retryable, bucket });
@@ -131,6 +133,7 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
           const body = { data }; metrics.requests++; metrics.requestBytes += Buffer.byteLength(JSON.stringify(body));
           const response = await network(`https://europe-west3-${capacityProjectId}.cloudfunctions.net/${endpoint}`, {
             body, signal: controller.signal, agent, headers: { Authorization: 'Bearer ' + tokens.idToken, 'X-Firebase-AppCheck': tokens.appCheckToken } });
+          onTransport({ id, endpoint, completedAt: Date.now(), status: response.status });
           metrics.responseBytes += response.bytes;
           check(response.headers['x-capacity-source'] === manifest.source && response.headers['x-capacity-project'] === capacityProjectId &&
             response.headers['x-capacity-app'] === manifest.appId, 'capacity-live-target-proof-mismatch');
