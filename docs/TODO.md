@@ -33,6 +33,10 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+**Kapacitní příprava: dokončit místní balík a návrh chráněného runneru.**
+[Scénář a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md). Funkční pilot
+je uzavřený. Živé prostředí, testovací identity a rozpočet nejsou schválené.
+
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
 b497df2 / [úplné CI 46530957472 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472),

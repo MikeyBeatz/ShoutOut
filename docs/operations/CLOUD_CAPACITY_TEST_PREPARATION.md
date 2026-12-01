@@ -6,15 +6,16 @@ Tento dokument nezakládá prostředí, účty, data, služby ani oprávnění a
 konfiguraci aplikace. Žádný rozpočet testu ani nové prostředky nejsou schválené.
 
 Zdroj je v samostatné pracovní kopii `build/reviews/cloud-capacity-preparation`,
-větev `feature/cloud-capacity-preparation`, základ `0fde284`. Níže uvedené
+větev `feature/cloud-capacity-preparation`, aktuální základ `9ea1437`. Níže uvedené
 příkazy spouštět z této kopie. Kořenový přehled pouze přebírá stav přípravy.
 
 Schválený cíl zůstává 100 000 registrovaných účtů / 5 000 současně aktivních
 relací. [Místní měření](CAPACITY_CURRENT_STACK_2026-11-30.md) a
 [optimalizace čtení](FEED_READ_OPTIMIZATION_2026-11-30.md) dokazují dílčí práci
 a počty operací, ne cloudovou propustnost. Optimalizace již je
-[v DEV](FEED_READ_DEV_ROLLOUT_2026-11-30.md); její funkční klientský pilot je
-na přání vlastníka odložený. Nezahajovat zátěžový test feedu před jeho uzavřením.
+[v DEV](FEED_READ_DEV_ROLLOUT_2026-11-30.md); její funkční klientský pilot včetně
+[opravy startu](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted) je uzavřený.
+Živý test stále vyžaduje samostatně schválené prostředí, identity a rozpočet.
 Společná vizuální kontrola soukromých odpovědí je rovněž otevřená.
 
 ## 1. Co lze zopakovat nyní bez cloudu
@@ -58,26 +59,32 @@ karty určit manifestem. Vytvořit/odebrat palec není jedna operace, pokud test
 provede obojí; další kliknutí se musí rezervovat samostatně.
 
 Vznikne 64 místních značek přečtení na relaci, 32 před obnovou odejde v jedné
-dávce `syncReadBatch`; 32 po poslední obnově zůstane místně. Dvě jednoduché
-stránky `getReadStatePage` představují start a obnovu, nikoli libovolně velkou
-historii účtu. Souběžná zařízení a backlog mají vlastní scénář níže.
+dávce `syncReadBatch`; 32 po poslední obnově zůstane místně. Tři jednoduché
+stránky `getReadStatePage` představují dva downloady při startu (ReadTrackingRoot
+a první Home bariéra) a jeden při obnově. Skutečné dva startovní downloady
+ověřuje test/feed_startup_visibility_browser.dart; nepočítáme je jako jediný.
+Nejde o libovolně velkou historii účtu; backlog má vlastní scénář níže.
 Pohyb ani signál novinek nesmějí potichu přidávat periodické B2 uploady.
 
 | Relace | Logické callable požadavky, quiet | Externí pokusy nejvýše 3× | Doba stupně bez přípravy/úklidu |
 |---:|---:|---:|---:|
-| 100 | 1 513 | 4 539 | 14 min |
-| 500 | 7 565 | 22 695 | 14 min |
-| 1 000 | 15 130 | 45 390 | 14 min |
-| 2 500 | 37 825 | 113 475 | 14 min |
-| 5 000 | 75 650 | 226 950 | 14 min |
+| 100 | 1 613 | 4 839 | 14 min |
+| 500 | 8 065 | 24 195 | 14 min |
+| 1 000 | 16 130 | 48 390 | 14 min |
+| 2 500 | 40 325 | 120 975 | 14 min |
+| 5 000 | 80 650 | 241 950 | 14 min |
 
-Součet návrhu je 137 683 logických požadavků, nejvýše 413 049 externích pokusů
+Součet návrhu je 146 783 logických požadavků, nejvýše 440 349 externích pokusů
 a 70 minut. **Nejde o rezervovanou cloudovou kapacitu ani celkový účet.**
 Neobsahuje přihlášení/obnovu tokenů, App Check, přímé Firestore odběry a jejich
 Rules čtení, přípravu, retry uvnitř SDK, zotavení nad minimum ani úklid.
 Limit tří externích pokusů je navrhovaný celkový počet včetně prvního, ne
 další tři retry; nesmí obcházet aplikační backoff nebo spouštět duplicitní akce.
 Bez prokázané idempotence se mutace po nejasném výsledku neopakuje novým ID.
+
+Tabulka není úplný browserový trace. Další RPC pro promo kontext, doplnění
+těl a pokračování musí runner zachytit a rezervovat zvlášť. Bez jejich počtu
+a serverové práce nelze z tabulky odvozovat celkovou cenu živého testu.
 
 Starty jsou rozložené, obnova v polovině aktivního okna má vlastní 60s rozptyl.
 Ostatní akce mají předem deterministický seed a rozložené plánované časy;
@@ -258,9 +265,28 @@ a207/207 celé nástrojové sady bez skipů. `project_progress.mjs --write` a
 záznam celé sady je místně v build/cloud-capacity-tools-test.log v této pracovní
 kopii. Žádný aplikační webový build, push nebo CI tohoto úseku neproběhly.
 
-Další společný kontrolní bod: dokončit odložený funkční pilot a vizuální
-kontrolu, zvolit konkrétní izolované prostředí, identity/App Check a finanční
+Funkční pilot je uzavřený. Další společný kontrolní bod: místně připravit
+chráněný runner a zvolit konkrétní izolované prostředí, identity/App Check a finanční
 rámec. Potom připravit chráněný runner a návrat pro **jeden stupeň 100 relací**,
 s přesným seznamem změn/data/resource limitů a novým souhlasem. Z jeho skutečné
 spotřeby/latence odvodit maxima a cenu dalšího stupně. Nespouštět automaticky
 celou tabulku ani nejprve trvale navyšovat DEV na cílových 5 000 relací.
+
+## 9. Místní runner – návrh ke schválení
+
+Navržený další celek ještě není implementovaný ani schválený. Připravit
+společné jádro runneru pro první stupeň 100 virtuálních relací a transport
+pouze k vlastním loopback fixture; jiné cíle a přesměrování odmítat.
+Žádné Firebase SDK, credentials, Auth účty, cloudové prostředky nebo nasazení.
+
+Manifest svázat s přesným zdrojem, digestem scénáře a vektory operací. Každý
+pokus včetně retry nejdřív rezervovat ve společném ledgeru; oddělit logické
+akce, HTTP pokusy, databázovou práci a přípravu/úklid. Zachovat identitu
+opakované mutace. Neznámý rozpočet, časový či operativní limit, ruční STOP
+a ztráta dohledu musí zastavit nové akce bez vydávání nejasného výsledku za úspěch.
+
+Ověřit souběh pracovníků, restart, ztracené odpovědi, opakování, stop během
+rozpracované akce a započítání skutečných transportních požadavků, včetně
+promo a doplnění těl. Výstupem budou místní měření, testy, revize a společný
+commit/push/CI za celý balík. Tím se neschvaluje živý adaptér ani cloudový běh;
+ty budou mít konkrétní projekt, identity/App Check, prostředky a rozpočet.

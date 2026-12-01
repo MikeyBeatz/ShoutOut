@@ -7,10 +7,11 @@ test('proposed cohorts conserve calls and reading without authorizing execution'
   const plan = buildCloudCapacityPlan();
   assert.equal(plan.executionAllowed, false);
   assert.deepEqual(plan.stages.map(s => s.sessions), [100, 500, 1000, 2500, 5000]);
-  assert.deepEqual(plan.totals, { logicalActions: 137683, externalAttemptCeiling: 413049, durationSeconds: 4200 });
+  assert.deepEqual(plan.totals, { logicalActions: 146783, externalAttemptCeiling: 440349, durationSeconds: 4200 });
   const peak = plan.stages.at(-1);
   assert.equal(peak.endpointActions.getFeedPage, 45000);
-  assert.equal(peak.logicalActions, 75650);
+  assert.equal(peak.logicalActions, 80650);
+  assert.equal(peak.endpointActions.getReadStatePage, 15000);
   assert.equal(peak.actions.feedMovement, 20000);
   assert.equal(peak.newsSignalLogicalSubscriptions, 155000);
   for (const stage of plan.stages) {
@@ -30,7 +31,8 @@ test('busy controls, retries and phase durations are explicit separate budgets',
   assert.equal(short.totals.durationSeconds, 256);
   assert.equal(quiet.stages[0].sustainedSizing.find(s => s.endpoint === 'getFeedPage').startupArrivalRps, 5000 / 120);
   const downloads = quiet.stages[0].sustainedSizing.find(s => s.endpoint === 'getReadStatePage');
-  assert.equal(downloads.averageRps, 10000 / 600);
+  assert.equal(downloads.averageRps, 15000 / 600);
+  assert.equal(downloads.startupArrivalRps, 10000 / 120);
   assert.equal(downloads.refreshArrivalRps, 5000 / 60);
 });
 

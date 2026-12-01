@@ -29,7 +29,9 @@ export function buildCloudCapacityPlan(options = {}) {
     const actions = {
       feedStart: sessions, feedNext: sessions * (currentProfile.initialFeedPages - 1),
       feedRefresh: sessions, feedMovement: sessions * 4,
-      syncReadBatch: sessions, getReadStatePage: sessions * 2,
+      // Real ReadTrackingRoot startup and the first Home barrier each pull;
+      // the later explicit refresh adds one more pull (empty single pages).
+      syncReadBatch: sessions, getReadStatePage: sessions * 3,
       reaction: Math.ceil(sessions * currentProfile.reactionsPerUser),
       save: Math.ceil(sessions * currentProfile.savesPerUser),
       comment: Math.ceil(sessions * currentProfile.commentsPerUser),
@@ -51,7 +53,7 @@ export function buildCloudCapacityPlan(options = {}) {
     const sustainedSizing = Object.entries(endpointActions).map(([endpoint, actions]) => {
       const averageRps = actions / p.steadySeconds;
       return { endpoint, actions, averageRps,
-        startupArrivalRps: ['getFeedPage', 'getReadStatePage'].includes(endpoint) ? sessions / p.rampSeconds : null,
+        startupArrivalRps: ['getFeedPage', 'getReadStatePage'].includes(endpoint) ? sessions * (endpoint === 'getReadStatePage' ? 2 : 1) / p.rampSeconds : null,
         refreshArrivalRps: ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(endpoint) ? sessions / p.refreshSpreadSeconds : null,
         sensitivity: [250, 1000, 3000].flatMap(serviceMillis => [1, 8, 16].map(concurrency => ({
           serviceMillis, concurrency, instances: requiredInstances(averageRps, serviceMillis, concurrency),
@@ -71,6 +73,7 @@ export function buildCloudCapacityPlan(options = {}) {
       externalAttemptCeiling: checked(sum(stages.map(s => s.externalAttemptCeiling))),
       durationSeconds: sum(stages.map(s => s.durationSeconds)) },
     exclusions: ['Fixture/Auth creation, sign-in, token refresh, App Check and Rules/listener requests are separate.',
+      'Additional promo/body-completion/continuation RPCs require actual adapter traces and separate reservations.',
       'No database billing, internal SDK retry bound, latency or cloud compression is inferred from these counts.',
       'Startup, refresh bursts and sustained sizing must be measured separately; these averages are not peak guarantees.',
       'Signals use the measured31-head shape; density, coverage and reconnects change actual listener delivery.',

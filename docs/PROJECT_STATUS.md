@@ -1,14 +1,15 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudov? kapacita ? m?stn? p??prava
+## Cloudová kapacita – místní příprava
 
-[Sc?n?? a n?kladov? kalkul?tor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
-Bal?k je p?eveden? na aktu?ln? ov??en? z?klad 9ea1437; oprava startu,
-p?eklady a uzav?en? feedov?ho pilotu jsou zachovan?. Kalkul?tor je pouze
-m?stn?, bez s?t? a mo?nosti spou?t?n?; chyb?j?c? ceny z?st?vaj? nezn?m?.
-Kontroly po p?evodu a spole?n? push/CI je?t? ?ekaj?. ??dn? nasazen?,
-?iv? data, Auth ??ty ?i zm?ny prost?edk?. Dal?? krok je m?stn? chr?n?n?
-runner a teprve samostatn? schv?len? prost?ed?, identity a rozpo?et.
+[Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
+Přípravná větev už vychází z aktuálního ověřeného 9ea1437 a zachovává opravu
+startu, překlady i uzavřený pilot. Po převodu prošlo 19 cílených/207 všech
+nástrojových testů. Model opravil dva startovní read downloady + jednu obnovu:
+celkem 146 783 logických požadavků / 440 349 externích pokusů v návrhu.
+Společný push/CI se seskupí s navazujícím runnerem; bez nasazení, živých dat,
+nových účtů či změny prostředků.
+Další místní úsek je chráněný runner; jeho konkrétní rozsah schválíme před implementací.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 
