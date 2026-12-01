@@ -191,6 +191,8 @@ export async function guardCapacityRequest(endpoint, request, run, {
       !/^cap_[a-f0-9]{12}_$/.test(env.SHOUTOUT_CAPACITY_UID_PREFIX ?? '') ||
       env.SHOUTOUT_CAPACITY_PROJECT_NUMBER !== '256947301604' || request.app?.appId !== env.SHOUTOUT_CAPACITY_APP_ID ||
       !/^cap_[a-f0-9]{12}_(?:0|[1-9][0-9]?)$/.test(request.auth?.uid ?? '') ||
+      request.auth.token?.email_verified !== true || request.auth.token.email !== request.auth.uid + '@example.invalid' ||
+      request.data?.expectedUserId !== request.auth.uid ||
       !request.auth.uid.startsWith(env.SHOUTOUT_CAPACITY_UID_PREFIX)) throw new HttpsError('permission-denied', 'Capacity binding required.');
   const controlAdmission = { source: env.SHOUTOUT_CAPACITY_SOURCE, snapshot: null };
   const work = createCapacityWorkGuard(database, endpoint, { datasetLimits: true, controlAdmission });

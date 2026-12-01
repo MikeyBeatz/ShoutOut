@@ -1,7 +1,7 @@
 // Approved B management boundary, fixed to the newly created isolated project.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { capacityProjectId, capacityEndpoints } from '../functions/capacity_profile.js';
+import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../functions/capacity_profile.js';
 import { capacityProjectNumber, capacityHttpsJson } from './cloud_capacity_live.mjs';
 import { requireCapacity as check, digestCapacity, verifyCapacityDigest } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, ownCapacityCheckpoint } from './cloud_capacity_runner.mjs';
@@ -129,6 +129,9 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
     async request({ id, api, method = 'GET', path, body }) {
       check(!closed && /^[a-zA-Z0-9_/-]{1,120}$/.test(id ?? '') && state.requests.length < binding.maxRequests, 'capacity-management-request-budget');
       const url = capacityManagementRequest(binding, api, method, path, body, { operations: new Set(state.operations) });
+      const readOnly = method === 'GET' || method === 'POST' && /:(?:getIamPolicy|batchGet|runQuery|listCollectionIds)$/.test(path) ||
+        api === 'logging' && method === 'POST' && path === '/v2/entries:list';
+      check(network !== capacityHttpsJson || capacityReleasePhase === 'active' || readOnly, 'capacity-management-release-off');
       const fingerprint = hash({ api, method, path, body: body ?? null });
       check(!state.requests.some(row => row.id === id), 'capacity-management-inventory-before-retry');
       if (api === 'auth' && path.endsWith('/accounts:batchCreate')) {

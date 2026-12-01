@@ -83,6 +83,15 @@ test('management reserves before sending; lost response requires inventory; jour
   const journal = readFileSync(file, 'utf8'); assert(!journal.includes('private-oauth-token')); assert(!journal.includes('Authorization'));
 });
 
+test('off source refuses real management mutations before credentials or transport', async t => {
+  const file = resolve(testCapacityFolder(t), 'management.json'), binding = capacityManagementBinding(proof()); let credentials = 0;
+  const port = createCapacityManagementPort(binding, file, { accessToken: async () => { credentials++; throw Error('must-not-load-credentials'); } });
+  t.after(() => port.close());
+  await assert.rejects(port.request({ id: 'install/no-live-write', api: 'services', method: 'POST', path: `/v1/projects/${n}/services:batchEnable`,
+    body: { serviceIds: ['firestore.googleapis.com'] } }), /release-off/);
+  assert.equal(credentials, 0); assert.equal(port.summary().requests, 0);
+});
+
 test('preallocated cleanup can finish after STOP; no refunds, duplicate sends or unproven replay', async t => {
   const folder = testCapacityFolder(t), m = manifest(), bank = new CapacityBank(m, resolve(folder, 'bank.json'));
   const escrow = prepareCapacityCleanupEscrow(m, bank, resolve(folder, 'cleanup.json'));

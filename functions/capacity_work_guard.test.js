@@ -94,10 +94,18 @@ test('complete request binding is checked before work and emits only numeric/sou
   const f = fixture(), headers = {}, env = { SHOUTOUT_CAPACITY_SOURCE: 'a'.repeat(40),
     SHOUTOUT_CAPACITY_PROJECT_NUMBER: '256947301604', SHOUTOUT_CAPACITY_APP_ID: '1:256947301604:web:' + 'b'.repeat(22),
     SHOUTOUT_CAPACITY_UID_PREFIX: 'cap_0123456789ab_' };
-  const request = { auth: { uid: env.SHOUTOUT_CAPACITY_UID_PREFIX + '0' }, app: { appId: env.SHOUTOUT_CAPACITY_APP_ID },
+  const uid = env.SHOUTOUT_CAPACITY_UID_PREFIX + '0';
+  const request = { auth: { uid, token: { email_verified: true, email: uid + '@example.invalid' } },
+    data: { expectedUserId: uid }, app: { appId: env.SHOUTOUT_CAPACITY_APP_ID },
     rawRequest: { res: { setHeader: (name, value) => { headers[name] = value; } } } };
   const options = { database: f.db, configuration: { enabled: true }, env };
   await assert.rejects(guardCapacityRequest('getFeedPage', { ...request, app: { appId: 'other' } }, () => {}, options));
+  for (const other of [
+    { ...request, auth: { uid, token: { email_verified: false, email: uid + '@example.invalid' } } },
+    { ...request, auth: { uid, token: { email_verified: true, email: 'foreign@example.invalid' } } },
+    { ...request, data: { expectedUserId: env.SHOUTOUT_CAPACITY_UID_PREFIX + '1' } },
+    { ...request, auth: { uid: env.SHOUTOUT_CAPACITY_UID_PREFIX + '00', token: request.auth.token } },
+  ]) await assert.rejects(guardCapacityRequest('getFeedPage', other, () => {}, options));
   assert.equal(f.calls.gets, 0);
   assert.equal(await guardCapacityRequest('getFeedPage', request, async db => (await db.doc('users/u').get()).data().value, options), 1);
   assert.equal(headers['X-Capacity-Source'], env.SHOUTOUT_CAPACITY_SOURCE);
@@ -112,7 +120,8 @@ test('one isolated viewer cannot extend the approved32-marker upload set across 
   const f = fixture(), env = { SHOUTOUT_CAPACITY_SOURCE: 'a'.repeat(40),
     SHOUTOUT_CAPACITY_PROJECT_NUMBER: '256947301604', SHOUTOUT_CAPACITY_APP_ID: '1:256947301604:web:' + 'b'.repeat(22), SHOUTOUT_CAPACITY_UID_PREFIX: 'cap_0123456789ab_' };
   const uid = env.SHOUTOUT_CAPACITY_UID_PREFIX + '0';
-  const request = items => ({ auth: { uid }, app: { appId: env.SHOUTOUT_CAPACITY_APP_ID }, data: { items } });
+  const request = items => ({ auth: { uid, token: { email_verified: true, email: uid + '@example.invalid' } },
+    app: { appId: env.SHOUTOUT_CAPACITY_APP_ID }, data: { items, expectedUserId: uid } });
   const options = { database: f.db, configuration: { enabled: true }, env };
   const batch = Array.from({ length: 32 }, (_, i) => ({ shoutId: String(i), contentHash: 'a'.repeat(64) }));
   await guardCapacityRequest('syncReadBatch', request(batch), async () => ({ ok: true }), options);

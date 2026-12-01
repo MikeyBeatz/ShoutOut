@@ -1030,3 +1030,10 @@ ponechá výslovný požadavek úspěšné výměny uloženého UUID přes skute
 před prvním workload požadavkem; samotný nalezený název není atestace.
 [Kontrakt debugTokens.list](https://firebase.google.com/docs/reference/appcheck/rest/v1/projects.apps.debugTokens/list).
 Neaktivuje se přepínač a nevzniká živý zdroj, nový účet ani nákladový běh.
+
+Následná hranice kapacitního wrapperu ověřuje také syntetický ověřený e-mail
+a přesné expectedUserId před prvním čtením controlu či mutací upload ledgeru.
+Skutečný správní transport při zdrojové fázi off odmítá mutace ještě před
+načtením přístupových údajů; nadále dovolí čtecí inventuru a místní mock testy.
+Sada guard/správní port/obnova prošla **20/20**, lint bez chyb. Tyto doplňky
+zatím mají pouze místní ověření a čekají na společný push/CI navazujícího balíku.
