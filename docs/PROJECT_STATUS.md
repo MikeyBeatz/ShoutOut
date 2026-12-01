@@ -12,9 +12,12 @@ společné rezervace a STOP ověřené. Nejde o cloudovou kapacitu ani finančn�
 Model má dva startovní read downloady + jednu obnovu: celkem 146 783 logických
 požadavků / 440 349 externích pokusů v návrhu všech stupňů.
 Samostatný čistý běh 739d36c skončil complete; [souhrn](benchmarks/CLOUD_CAPACITY_RUNNER_2026-12-01.json).
-Společný push a úplné CI následují; bez nasazení, živých dat, nových účtů
-či změny prostředků. Další cloudový krok
-vyžaduje konkrétní izolované prostředí, identity/App Check a rozpočet.
+Zdroj `33883b50bc2dd43f0b27fe1bb83236c780e2991b` má
+[úspěšné úplné CI 46616928948](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46616928948):
+232/232 nástrojových testů bez skipů, klientské/browserové testy, serverové
+a emulátorové sady i sestavení webu. Balík je pushnutý; tento místní úsek je
+uzavřený, bez nasazení, živých dat, nových účtů či změny prostředků. Další
+cloudový krok vyžaduje izolované prostředí, identity/App Check a rozpočet.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

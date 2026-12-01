@@ -33,12 +33,13 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní příprava: místní runner ověřený, dokončuje se společný checkpoint.**
+**Místní kapacitní runner je hotový a ověřený úplným CI.**
 [Scénář, ochrany a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-runner).
 232/232 nástrojových testů včetně 25 nových regresí a místního průchodu
-100 virtuálních relací a samostatného čistého běhu 739d36c. Následuje
-push/úplné CI a konkrétní plán
-izolovaného cloudového ověření. Živé prostředí, identity/App Check a rozpočet
+100 virtuálních relací a samostatného čistého běhu 739d36c.
+33883b5 / [úplné CI 46616928948 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46616928948),
+bez nasazení a dalších ručních testů. Následuje konkrétní plán izolovaného
+cloudového ověření. Živé prostředí, identity/App Check a rozpočet
 nejsou schválené; 5 000 relací ani celé MVP tím nejsou přijaté.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**

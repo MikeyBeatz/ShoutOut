@@ -353,8 +353,16 @@ mají vlastní regresi. Původní neúspěšný výstup zůstává mezi místní
 Testy pokrývají také STOP před odesláním/i během něj, souběžné vlastnictví,
 skutečný pád procesu/restart, odstávku v časovém rozpočtu, ztracené odpovědi
 před/po potvrzení, odmítnutí redirectu/chybné odpovědi/poškozených checkpointů,
-neidempotentní opakování a zavření fixture. Společný push/úplné CI se provede
-nad celým připraveným balíkem; konečný výsledek bude zapsán po doběhnutí.
+neidempotentní opakování a zavření fixture. Pozdější závěrečná revize oddělila
+chybu uložení potvrzení od síťového retry a požaduje výslovné synchronní `true`
+od místního dohledu; obě ochrany jsou regresně ověřené.
+
+Celkem **232/232 nástrojových testů**, z toho 25 regresí runneru, bez skipů.
+Společný zdroj `33883b50bc2dd43f0b27fe1bb83236c780e2991b` má
+[úspěšné úplné CI 46616928948](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46616928948).
+Prošly klientské/browserové, serverové a všechny emulátorové sady i sestavení
+webu; push celého balíku je hotový. Dodatečný zápis výsledku je dokumentační
+checkpoint, nikoli nová aplikace nebo další ověření cloudové kapacity.
 
 Aplikační kód/konfigurace nemají proti ověřenému základu `9ea1437` změnu.
 DEV nadále používá web b497df2 a getFeedPage 13c4212; nic se nenasazuje.

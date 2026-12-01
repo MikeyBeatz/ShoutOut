@@ -54,5 +54,17 @@
     "cloudCalls": 0,
     "authAccountsCreated": 0,
     "deployments": 0
+  },
+  "verification": {
+    "source": "33883b50bc2dd43f0b27fe1bb83236c780e2991b",
+    "url": "https://github.com/MikeyBeatz/ShoutOut/actions/runs/46616928948",
+    "conclusion": "success",
+    "mode": "full",
+    "toolsTests": 232,
+    "toolsFailures": 0,
+    "toolsSkipped": 0,
+    "newRunnerTests": 25,
+    "webBuild": "success",
+    "deployed": false
   }
 }
