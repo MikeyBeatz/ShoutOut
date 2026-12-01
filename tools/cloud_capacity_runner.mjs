@@ -15,7 +15,17 @@ const unitCosts = Object.freeze({ getReadStatePage: [3, 0], syncReadBatch: [2, 1
   getFeedPage: [4, 0], toggleShoutReaction: [3, 2], toggleShoutSave: [3, 2],
   createComment: [4, 3], createShout: [6, 8], createContentReport: [5, 4] });
 function insist(ok, message) { if (!ok) throw Error(message); }
-function atomic(file, value) { writeFileSync(file + '.tmp', JSON.stringify(value)); renameSync(file + '.tmp', file); }
+function atomic(file, value) {
+  writeFileSync(file + '.tmp', JSON.stringify(value));
+  for (let attempt = 0; ; attempt++) {
+    try { renameSync(file + '.tmp', file); return; }
+    catch (error) {
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code) || attempt >= 10) throw error;
+      // Short-lived Windows scanner/editor handles must not turn a durable write into a send.
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
 function read(file) { return JSON.parse(readFileSync(file, 'utf8')); }
 function sealed(file, value) { atomic(file, { ...value, checksum: runnerDigest(value) }); }
 function unseal(file) { const { checksum, ...data } = read(file); insist(checksum === runnerDigest(data), 'corrupt-checkpoint'); return data; }

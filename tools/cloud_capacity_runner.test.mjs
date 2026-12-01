@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { createLocalManifest, runnerDigest, startLocalCapacityFixture, runLocalCapacity } from './cloud_capacity_runner.mjs';
 
 const source = 'a'.repeat(40);
@@ -168,6 +170,29 @@ test('corrupt persisted ledger is refused before any new send', async t => {
   const before = fixture.metrics().observedRequests;
   await assert.rejects(run(), /invalid-ledger-reservations/); assert.equal(fixture.metrics().observedRequests, before);
   writeFileSync(path, '{}'); await assert.rejects(run(), /corrupt-checkpoint/);
+});
+
+test('transient checkpoint file locks retry locally before transport', async t => {
+  const { run } = await setup(t), original = fs.renameSync; let blocked = 0;
+  const mock = t.mock.method(fs, 'renameSync', (...args) => {
+    if (args[1].endsWith('ledger.json') && blocked++ < 2) throw Object.assign(Error('scanner lock'), { code: 'EPERM' });
+    return original(...args);
+  });
+  syncBuiltinESMExports();
+  try { const r = await run(); assert.equal(r.status, 'complete'); assert.equal(r.reservedAttempts, r.transport.observedRequests); }
+  finally { mock.mock.restore(); syncBuiltinESMExports(); }
+});
+
+test('persistent checkpoint lock fails closed without sending the reserved operation', async t => {
+  const { run, fixture, directory } = await setup(t), original = fs.renameSync;
+  const mock = t.mock.method(fs, 'renameSync', (...args) => {
+    if (args[1].endsWith('ledger.json')) throw Object.assign(Error('persistent lock'), { code: 'EPERM' });
+    return original(...args);
+  });
+  syncBuiltinESMExports();
+  try { await assert.rejects(run(), /persistent lock/); assert.equal(fixture.metrics().observedRequests, 0); }
+  finally { mock.mock.restore(); syncBuiltinESMExports(); }
+  assert.equal(existsSync(resolve(directory, 'owner.lock')), false);
 });
 
 test('corrupt fixture receipts cannot become accepted confirmations', async t => {
