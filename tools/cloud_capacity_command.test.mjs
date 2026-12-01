@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve, sep } from 'node:path';
-import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { capacityEndpoints } from '../functions/capacity_profile.js';
 import { capacityCommand, parseCapacityCommand } from './cloud_capacity_command.mjs';
 import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
 import { writeCapacityCheckpoint } from './cloud_capacity_runner.mjs';
@@ -36,6 +37,31 @@ test('off-source live install refuses before source inspection, OAuth or network
   await assert.rejects(capacityCommand(['install', ...f.args, '--approved-digest', 'a'.repeat(64)],
     { inspectRelease: () => { inspected++; return f.proof; } }), /release-off/);
   assert.equal(inspected, 0);
+  await assert.rejects(capacityCommand(['deploy', ...f.args, '--approved-digest', 'a'.repeat(64), '--build-catalog', resolve(f.folder, 'prices.json')],
+    { inspectRelease: () => { inspected++; return f.proof; } }), /release-off/);
+  assert.equal(inspected, 0);
   await capacityCommand(['plan', ...f.args], f.deps); f.proof.ci.conclusion = 'failure';
   await assert.rejects(capacityCommand(['plan', ...f.args], f.deps), /exact-full-ci/);
+});
+test('deploy command connects per-function create admission to actual build-cost readback without exposing credentials', async t => {
+  const f = fixture(t), plan = await capacityCommand(['plan', ...f.args], f.deps), now = Date.now();
+  const catalog = { status: 200, checkedAt: new Date(now).toISOString(), service: { serviceId: '8B5D-EF7D-EB12' },
+    data: { skus: ['cpu', 'ram'].map(dimension => ({ description: `E2 ${dimension} utilization per minute in europe-west3`,
+      serviceRegions: ['europe-west3'], skuId: dimension, pricingInfo: [{ pricingExpression: { usageUnit: 'min',
+        tieredRates: [{ unitPrice: { currencyCode: 'CZK', units: '0', nanos: 10000000 } }] } }] })) } };
+  const pricing = resolve(f.folder, 'prices.json'); writeFileSync(pricing, JSON.stringify(catalog));
+  writeCapacityCheckpoint(resolve(f.folder, 'artifact.json'), { source });
+  const names = capacityEndpoints.map((_, i) => `projects/${p}/locations/europe-west3/builds/` + i.toString(16).padStart(32, '0'));
+  let requests = 0;
+  const port = { summary: () => ({ requests }), resources: () => ({ builds: names }), request: async r => { requests++;
+    assert.equal(r.api, 'builds'); return { status: 200, data: { name: r.path.slice(4), status: 'SUCCESS',
+      options: { machineType: 'E2_HIGHCPU_8' }, startTime: new Date(now).toISOString(), finishTime: new Date(now + 60000).toISOString() } }; } };
+  const deps = { ...f.deps, port, operatorEmail: () => 'owner@example.invalid',
+    deployFunctions: async (_root, _artifact, _proof, _port, _file, hooks) => {
+      for (const [i, name] of capacityEndpoints.entries()) { await hooks.beforeCreate(name);
+        await hooks.onFunction({ name: `projects/${p}/locations/europe-west3/functions/${name}`, buildConfig: { build: names[i] } }); }
+      return { functions: 8, source };
+    } };
+  const result = await capacityCommand(['deploy', ...f.args, '--approved-digest', plan.planDigest, '--build-catalog', pricing], deps);
+  assert.equal(result.buildCost.measuredStageAllowed, true); assert.equal(result.buildCost.finishedBuilds, 8); assert.equal(requests, 8);
 });

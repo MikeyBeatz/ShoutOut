@@ -26,7 +26,7 @@ export async function zipCapacityServerArtifact(root, plan, proof) {
 }
 
 export async function deployCapacityFunctions(root, plan, proof, port, file, {
-  upload = capacityHttpsJson, wait = ms => new Promise(ok => setTimeout(ok, ms)), onFunction,
+  upload = capacityHttpsJson, wait = ms => new Promise(ok => setTimeout(ok, ms)), onFunction, beforeCreate = async () => {},
 } = {}) {
   check(upload !== capacityHttpsJson || capacityReleasePhase === 'active', 'capacity-deployment-release-off');
   check(typeof onFunction === 'function', 'capacity-deployment-build-budget-check-required');
@@ -72,6 +72,7 @@ export async function deployCapacityFunctions(root, plan, proof, port, file, {
   for (const name of capacityEndpoints) {
     const path = `/v2/projects/${p}/locations/europe-west3/functions/${name}`;
     if (!state.creates[name]) {
+      await beforeCreate(name);
       state.creates[name] = { submitted: true }; save();
       const created = ok(await request('create-' + name, 'functions', 'POST', `/v2/projects/${p}/locations/europe-west3/functions?functionId=${name}`,
         capacityFunctionCreateBody(plan, name, pinnedSource)));

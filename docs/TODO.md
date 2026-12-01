@@ -65,9 +65,10 @@ Následující obnovovací nástroje mají zatím místní cílené ověření.
 Živý běh, skutečný úklid ani kapacitní akceptace ještě neproběhly;
 váhy a dokončené body proto zůstávají zachované.
 Další [společný místní operátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-operator-checkpoint)
-ověřil deployer/evidenci/dohled/pozátěžový interval a díl úklidu: **307/307 +
+ověřil deployer/evidenci/dohled/pozátěžový interval a díl úklidu: **311/311 +
 7/7 emulátorových testů**, lint bez chyb. Zůstává off; zbývá finální propojení,
 skutečné nákladové/indexové meze a aktivační úplné CI před již schváleným živým B.
+Příkazový deploy již místně používá [kontrolu buildových cen](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-build-cost-checkpoint).
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

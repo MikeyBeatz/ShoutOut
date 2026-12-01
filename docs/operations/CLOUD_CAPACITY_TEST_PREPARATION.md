@@ -1090,3 +1090,31 @@ skutečné build/cenové a indexové meze, ověřit úplné odstranění dočasn
 prostředků, provést revizi a přesné úplné CI aktivačního zdroje. Teprve potom
 schválené živé B v izolovaném projektu. Souhlas i 1 000 Kč zůstávají platné;
 DEV/produkce, Auth účty a jejich původní data se nemění.
+
+<a id="local-B-build-cost-checkpoint"></a>
+
+### Navazující buildové ceny a příkaz deploy
+
+Příkazový deploy je místně propojený s předchozím operátorem. Před každým
+create rezervuje právě jeden nepozorovaný build; další nepustí bez skutečného
+readbacku předchozího. U hotového buildu kontroluje jeho vlastnictví, stav,
+typ stroje a čas, odmítá neznámý stroj/private pool či změněnou inkarnaci.
+CZK cenu odvozuje z úplného čerstvého katalogu Frankfurtu bez předpokladu
+volných kreditů; připočítá časovou rezervu. Po všech osmi buildech musí jejich
+součet zůstat nejvýše 50 Kč z dosavadní přípravné rezervy, jinak měření nepovolí.
+Bootstrap a pozdější měření jsou oddělené: dražší dokončený build nevyvolá
+další build ani zátěž. Celkový schválený rozpočet 1 000 Kč se nezvyšuje.
+
+Podklady: [ceník Cloud Build](https://cloud.google.com/build/pricing) a
+[výchozí stroje/časový limit](https://docs.cloud.google.com/build/docs/build-config-file-schema).
+Nejde o záruku okamžitého účetního stropu; neznámý či nesplněný kontrakt
+zastaví další kroky a vyžaduje vyhodnocení/úklid. Skutečná provider odpověď
+ani finální nákladové meze tím zatím nejsou živě doložené.
+
+Navazující místní kontrola má **311/311 nástrojových testů bez skipů**, včetně
+propojení příkazu s cenovým readbackem. Předchozí společných **7/7 emulátorových
+testů** a lint zůstávají platné; v tomto doplňku se serverové jádro neměnilo.
+[Důkaz obsahuje oba místní kontrolní body](../benchmarks/CAPACITY_B_OPERATOR_LOCAL_2026-12-02.json).
+Zdroj je stále off, bez push/aktivačního CI či živého deploye a nových dat.
+Zbývá finální příkazový run/úklid, úplné indexové/nákladové ověření, revize
+a přesné aktivační úplné CI před schváleným cloudovým průchodem.

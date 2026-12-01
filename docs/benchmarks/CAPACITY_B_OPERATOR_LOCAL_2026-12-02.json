@@ -81,5 +81,45 @@
     "approvedGrossCzk": 1000,
     "permitsDevProduction": false
   },
-  "latenciesAreCloudEvidence": false
+  "latenciesAreCloudEvidence": false,
+  "buildCostFollowup": {
+    "checkedAt": "2026-12-01T23:27:41.738Z",
+    "baseCommit": "24be8a3",
+    "tests": {
+      "tests": 311,
+      "pass": 311,
+      "fail": 0,
+      "skipped": 0
+    },
+    "serverCoreChanged": false,
+    "cloudWrites": 0,
+    "releasePhase": "off",
+    "catalogProof": {
+      "v": 1,
+      "kind": "capacity-build-czk-proof",
+      "catalogDigest": "f2c0540b24488074c6df2cd0b674be9253865630f4a0298cc5872142a4bb7e39",
+      "checkedAt": "2026-12-01T19:09:45.180Z",
+      "region": "europe-west3",
+      "cpu": {
+        "skuId": "171B-2D72-BCC7",
+        "czkPerMinute": 0.042034054
+      },
+      "memory": {
+        "skuId": "488A-649A-6C2A",
+        "czkPerMinute": 0.009194949
+      },
+      "freeTierAssumed": false,
+      "digest": "41fc288eb3051e54ec6dd1343543157417f202e38d584c474952ce6dc437c488"
+    },
+    "measuredStageBuildAllowanceCzk": 50,
+    "actualBuildsObserved": 0,
+    "proofHashes": {
+      "tools/cloud_capacity_build_cost.mjs": "7dab1c981118310eea0bc1789605b94b395b3daf282711ffd66a3a4979c17edf",
+      "tools/cloud_capacity_build_cost.test.mjs": "02c663bf251802ee8de5f6e75687b87b367119c75ac0624576c6405879cb375c",
+      "tools/cloud_capacity_command.mjs": "8a32cf569699ae568b66941ba3a69e6cf957988a7f55d4e0e0fac127198b432d",
+      "tools/cloud_capacity_command.test.mjs": "cbc13330b73071182049238a76164c783928319489053254ed1eba113a7adfeb",
+      "tools/cloud_capacity_deploy_run.mjs": "fe1f5f6431ed7f4dc67df460c847eefb512cf82be767da0a7b9c17bbdba71b7b",
+      "tools/package.json": "c801e64606f1f4c5135f1795414e6bc043f53e115c8bd008a1f8f886b38d9092"
+    }
+  }
 }

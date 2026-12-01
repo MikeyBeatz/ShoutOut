@@ -36,11 +36,14 @@ dohled a přesné úplné CI aktivačního zdroje. Živé identity ani obsah nev
 
 Navazující [společný místní operátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-operator-checkpoint)
 má ověřený deterministický deployer, evidenci vlastních zápisů, trvalý dohled,
-celý pozátěžový interval a díl databázového úklidu. Prošlo **307/307 nástrojových
-a 7/7 emulátorových testů**, lint bez chyb. Příkazový deploy/run/finální úklid,
+celý pozátěžový interval a díl databázového úklidu. Prošlo **311/311 nástrojových
+a 7/7 emulátorových testů**, lint bez chyb. Příkazový run/finální úklid,
 skutečné nákladové meze a aktivační úplné CI ještě zbývají. Přepínač je off;
 čtecí kontrola potvrdila správný projekt/number a stále vypnutá API, nikoli
 živou kapacitní akceptaci. Žádné nové cloudové zápisy ani nasazení.
+Příkazový deploy je navíc místně propojený s
+[kontrolou buildových metadat a cen](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-build-cost-checkpoint);
+ověření skutečných cloudových buildů teprve následuje.
 
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
 Přípravná větev vychází z ověřeného 9ea1437 a zachovává opravu startu,
