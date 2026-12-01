@@ -702,3 +702,10 @@ cloudového dotazu. Tyto blokátory se před B musí vyřešit, nikoli odhadnout
 Nový emulátorový scénář je součástí úplného CI; navazuje jediný společný
 push/kontrolní bod. Aplikace se v tomto úseku nenasazuje. Ruční test ani
 živé přihlášení nyní není potřeba, původní obsah/žádosti a retence se nemění.
+
+Čistý lokální zdroj `cabbdba7b65c59979940188c8fa3df621bf759f0` ověřil také
+skutečný příkaz `plan`: tři soubory pouze v ignorovaném build, digest manifestu
+`72633c12011be42b5d50df3e50e7bddfcf4c55d228772c311ef548062b7e7268`.
+executionAllowed i spendingAuthorized jsou false; chybějící živý souhlas,
+metadata, CI, horní vektory a cenové podklady zůstaly výslovnými blokátory.
+Příkaz `prices` reprodukoval návrhových 367,2725 Kč, nikoli schválenou útratu.
