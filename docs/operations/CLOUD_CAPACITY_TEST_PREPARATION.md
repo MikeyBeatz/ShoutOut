@@ -878,8 +878,62 @@ Dosavadní úspěšný odtok izolovaných 1 001 receipts + 501 read bloků sám 
 průběžnou kapacitu nedokazuje. Výsledek společného B proto nesmí označit
 maintenance-capacity nebo autoscaling za hotové pouze kvůli úspěšnému pilotu.
 
-Před novou implementací a živými identitami/IAM je potřeba konkrétní schválení
-tohoto společného rozsahu podle AGENTS.md. Finanční limit 1 000 Kč je již
-schválený a tímto se nezvyšuje. Na ruční klientský test ani hesla nyní nečekáme.
+Vlastník výslovně schválil celý balík B odpovědí na
+`call_461fe16d71564391b486d047dfbffe6d`. Ve stejném rozsahu se znovu
+neptáme. Finanční limit 1 000 Kč se nezvyšuje; ruční test ani hesla nepotřebujeme.
 Pět použitých předdefinovaných rolí a požadované permissions byly ověřené
 čtením IAM roles API; zatím nebyly těmto budoucím účtům přidělené.
+
+<a id="local-B-controls"></a>
+
+### B – průběžný místní checkpoint nákladových pojistek
+
+Práce pokračuje v izolované větvi; toto není dokončení živého B ani nové CI.
+Zdrojový přepínač stále zůstává off. K dosavadnímu prázdnému projektu/budgetu
+nepřibyly žádné živé Functions, identity, klíče, databáze nebo zátěžové běhy.
+
+- Serverová pojistka je napojená do skutečných osmi handlerů; v DEV/produkci
+  je průhledná. Limity celého požadavku: nejvýše 2 000 rezervovaných čtení
+  (download přečtení 500), 450 pokusů zápisů (čtecí API 10 pro jejich dosavadní
+  kvóty), pět pokusů transakce a dvě indexové dávky (download pět).
+- Kromě proxy transakce sleduje skutečné GAPIC volání přes izolovaný kontext
+  souběžné žádosti. Skryté GAX retry jsou vypnuté; další SDK stream/transaction
+  pokus spotřebuje znovu obálku. Pinned Firestore SDK 9.4.0, deadline práce
+  12 s a timeout jednotlivého RPC nejvýše 3 s. Odlišný SDK tvar je chyba.
+- Jediný jinak neomezený adresářový dotaz má pro tento nový fixture strop
+  202 buněk. Transakční soukromý ledger nepustí více než 202 publikací,
+  10 komentářů a jedno hlášení; upload je omezen na 32 různých značek na účet.
+  Tím se doloží velikost syntetického indexu, nikoli libovolné živé databáze.
+  Před cloudem stále zbývá inventura a skutečné Query Explain; emulátor neměří
+  účtované index entries. Výsledný JSON má nejvýše 256 KiB.
+- Samostatný artefakt exportuje jen osm povolených callables. Opravený
+  archivační profil zachovává dostupnost identity purge kontraktu i v capacity
+  projektu, ale nezapíná údržbu ani nevytváří Scheduler.
+- Připraven skutečný HTTPS port a pevná správní brána pro tento projekt,
+  source/full CI/app/number binding, omezený IAM helper a hashový journal.
+  Ztracená správní odpověď se automaticky neopakuje; nejdřív inventura.
+- Úklid má 650 rezervací po nejvýše 50 čteních/50 smazáních přidělených před
+  zátěží. STOP je nevrací a dovolí jen jejich vymezené dočerpání. Nejistá
+  odpověď vyžaduje doloženou inventuru; není důvodem k refundaci či novému seedu.
+- Skutečný Auth/App Check SDK adaptér je místně ověřený proti vlastním mockům:
+  dvě podpisové žádosti, dvě přihlášení, dva lookupy, jedna sdílená App Check výměna;
+  nejedná se o skutečné cloudové identity či atestaci reálného zařízení.
+
+Dosavadní lokální kontroly: 19 cílených testů pojistek/core/live portu,
+2 SDK identity regrese a tři emulátorové scénáře. Plná místní sada Functions
+má 272 aktivních testů bez chyb (1 007 integračních skipů mimo emulátor),
+dosavadní sada nástrojů 258/258; nové testy se přidávají do společného CI.
+Lokální logy jsou v build/capacity-B-*.log. Nejsou náhradou přesného úplného CI.
+
+Skutečný retenční runner zpracoval 4 002 syntetických receipts při přírůstcích,
+odstávce a obnovování runtime. Při 600/min uklidil po 500 a dluh rostl o 100/min.
+Po dokončení původního cutoffu zůstalo 2 400 novějších prošlých záznamů, které
+čekaly na konec 24h klidu; pak se omezenými kroky uklidily. Nový jednotlivý
+záznam během dalšího klidu rovněž zůstal do příštího průchodu. Konečný dluh 0
+po zastavení přírůstků neznamená dostatečnou souběžnou kapacitu. Parametry,
+retence ani oba skutečné DEV joby se neměnily; návrh jejich kapacity zůstává
+součástí závěrečného vyhodnocení B, nikoli automatickou úpravou provozu.
+
+Zbývá dokončit řízené skutečné provisioning/seed/run/cleanup vstupy a payloady
+nad těmito porty, revizi a přesné úplné CI, instalaci/IAM/identity, audit mezí
+a první cloudový běh s úklidem. Souhlas pro toto pokračování již platí.

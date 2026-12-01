@@ -54,8 +54,9 @@ Zdrojové přepínače zůstávají vypnuté, bez nasazení aplikace. Vlastník 
 a jeho vlastní budget ověřený. [Skutečný stav a cenové podklady](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
 Následuje [společný konkrétní balík B](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-b-proposal):
 skutečný adaptér/100 relací, vyhodnocení škálování a pokračujícího retenčního
-dluhu. Nové IAM/identity a implementace čekají na konkrétní souhlas; rozpočet
-znovu neschvalujeme. Založení prostředí není spuštění testu ani dokončení
+dluhu. **Celý B je již schválený a probíhá místní implementace**; souhlas ani
+rozpočet znovu nevyžadujeme. [Pojistky, místní důkazy a zbývající kroky](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-controls).
+Založení prostředí není spuštění testu ani dokončení
 capacity-cloud. Ruční klientský test pro místní přípravu není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**

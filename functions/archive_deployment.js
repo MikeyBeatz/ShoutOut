@@ -12,5 +12,5 @@ export function archiveDeploymentProfile(env = process.env, phase = archiveDevDe
   const installed = phase !== 'off' && (projects[0] === 'shoutout-dev-46c81' || isCapacityRuntimeProject(projects[0], capacity)) && !env.FIRESTORE_EMULATOR_HOST;
   return Object.freeze({ phase: installed ? phase : 'off',
     capture: installed, reader: installed && phase !== 'capture', identity: installed,
-    identityPurge: installed && !capacity.enabled, maintenance: installed && !capacity.enabled && phase === 'active', disclosure: installed });
+    identityPurge: installed, maintenance: installed && !capacity.enabled && phase === 'active', disclosure: installed });
 }

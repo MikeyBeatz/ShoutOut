@@ -1,4 +1,5 @@
 import { capacityCallableOptions } from './capacity_profile.js';
+import { guardCapacityRequest } from './capacity_work_guard.js';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { createFeedRuntime } from './feed_runtime.js';
@@ -55,8 +56,8 @@ export const getArchiveIdentityPage = onCall(identityHostOptions, request => ide
 
 // One switch selects writer + early queue + purge coordinator together. The
 // queue is not scheduled here; activation requires the migration/runtime gate.
-async function indexedOperation(operation, request, { observeIdentity = false, ...options } = {}) {
-  const db = getFirestore(), auth = { getUser: uid => getAuth().getUser(uid) };
+async function indexedOperation(operation, request, { observeIdentity = false, ...options } = {}, db = getFirestore()) {
+  const auth = { getUser: uid => getAuth().getUser(uid) };
   let identityRuntime = preparedArchiveIdentityRuntime(db);
   if (identityRuntime.enabled && observeIdentity) {
     const proof = await observeArchiveIdentityOperation(request, identityRuntime, auth);
@@ -66,12 +67,11 @@ async function indexedOperation(operation, request, { observeIdentity = false, .
   return operation(request, runtime.database, () => new Date(), { ...options, indexWriter: runtime.indexWriter });
 }
 
-function projectedOperation(operation, request, options = {}) {
-  return feedRuntimeConfiguration.cardStateEnabled || contentLifecycleConfiguration.enabled || contentLifecycleConfiguration.captureEnabled ? indexedOperation(operation, request, options) : operation(request, getFirestore(), () => new Date(), options);
+function projectedOperation(operation, request, options = {}, db = getFirestore()) {
+  return feedRuntimeConfiguration.cardStateEnabled || contentLifecycleConfiguration.enabled || contentLifecycleConfiguration.captureEnabled ? indexedOperation(operation, request, options, db) : operation(request, db, () => new Date(), options);
 }
 
-function lifecycleDatabase(expectedAuthor = null) {
-  const db = getFirestore();
+function lifecycleDatabase(expectedAuthor = null, db = getFirestore()) {
   return contentLifecycleConfiguration.enabled || contentLifecycleConfiguration.captureEnabled
     ? createFeedRuntime(db, { getUser: uid => getAuth().getUser(uid) }, { identityRuntime: { ...preparedArchiveIdentityRuntime(db), ...(expectedAuthor ? { expectedAuthor } : {}) } }).database : db;
 }
@@ -122,14 +122,14 @@ export const getFeedPage = onCall({
   ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
   memory: '256MiB', timeoutSeconds: 15, secrets: [feedCursorKey],
   ...capacityCallableOptions('getFeedPage'),
-}, request => {
+}, request => guardCapacityRequest('getFeedPage', request, db => {
   if (!feedRuntimeConfiguration.enabled) throw new HttpsError('failed-precondition', 'Spatial feed is not enabled.');
   const encoded = feedCursorKey.value(), key = Buffer.from(encoded, 'base64');
   if (key.length !== 32 || key.toString('base64') !== encoded) throw new Error('invalid-feed-cursor-key');
-  if (request.data?.format === 'delta-v1') return getFeedDeltaOperation(request, getFirestore(), { key, ...feedPageHostOptions(), enabled: feedRuntimeConfiguration.cardStateEnabled && feedRuntimeConfiguration.deltaResponsesEnabled, newsEnabled: feedRuntimeConfiguration.newsEnabled, newsRuntimeEnabled: feedRuntimeConfiguration.newsRuntimeEnabled, recenterEnabled: feedRuntimeConfiguration.recenterEnabled,
+  if (request.data?.format === 'delta-v1') return getFeedDeltaOperation(request, db, { key, ...feedPageHostOptions(), enabled: feedRuntimeConfiguration.cardStateEnabled && feedRuntimeConfiguration.deltaResponsesEnabled, newsEnabled: feedRuntimeConfiguration.newsEnabled, newsRuntimeEnabled: feedRuntimeConfiguration.newsRuntimeEnabled, recenterEnabled: feedRuntimeConfiguration.recenterEnabled,
     consolidateAuthorChecks: feedRuntimeConfiguration.consolidateAuthorChecks, compactResponsesEnabled: feedRuntimeConfiguration.compactResponsesEnabled });
-  return getCompatibleFeedPageOperation(request, getFirestore(), { key, ...feedPageHostOptions(), enabled: feedRuntimeConfiguration.cardStateEnabled && feedRuntimeConfiguration.deltaResponsesEnabled });
-});
+  return getCompatibleFeedPageOperation(request, db, { key, ...feedPageHostOptions(), enabled: feedRuntimeConfiguration.cardStateEnabled && feedRuntimeConfiguration.deltaResponsesEnabled });
+}));
 
 // Local preparation only: the client switch remains disabled.
 export const finalizeAccountDeletion = onCall({
@@ -224,7 +224,7 @@ export const createShout = onCall({
   memory: '256MiB',
   timeoutSeconds: 15,
   ...capacityCallableOptions('createShout'),
-}, (request) => indexedOperation(createShoutOperation, request, { observeIdentity: true }));
+}, request => guardCapacityRequest('createShout', request, db => indexedOperation(createShoutOperation, request, { observeIdentity: true }, db)));
 
 export const createComment = onCall({
   ...identitySecretOptions,
@@ -235,7 +235,7 @@ export const createComment = onCall({
   memory: '256MiB',
   timeoutSeconds: 15,
   ...capacityCallableOptions('createComment'),
-}, (request) => projectedOperation(createCommentOperation, request, { observeIdentity: true }));
+}, request => guardCapacityRequest('createComment', request, db => projectedOperation(createCommentOperation, request, { observeIdentity: true }, db)));
 
 export const createPrivateReply = onCall({
   ...identitySecretOptions,
@@ -260,7 +260,7 @@ export const toggleShoutReaction = onCall({
   memory: '256MiB',
   timeoutSeconds: 15,
   ...capacityCallableOptions('toggleShoutReaction'),
-}, (request) => indexedOperation(toggleShoutReactionOperation, request));
+}, request => guardCapacityRequest('toggleShoutReaction', request, db => indexedOperation(toggleShoutReactionOperation, request, {}, db)));
 
 export const toggleCommentReaction = onCall({
   ...identitySecretOptions,
@@ -281,7 +281,7 @@ export const toggleShoutSave = onCall({
   memory: '256MiB',
   timeoutSeconds: 15,
   ...capacityCallableOptions('toggleShoutSave'),
-}, (request) => projectedOperation(toggleShoutSaveOperation, request));
+}, request => guardCapacityRequest('toggleShoutSave', request, db => projectedOperation(toggleShoutSaveOperation, request, {}, db)));
 
 export const createContentReport = onCall({
   ...identitySecretOptions,
@@ -292,7 +292,7 @@ export const createContentReport = onCall({
   memory: '256MiB',
   timeoutSeconds: 15,
   ...capacityCallableOptions('createContentReport'),
-}, (request) => createContentReportOperation(request, lifecycleDatabase()));
+}, request => guardCapacityRequest('createContentReport', request, db => createContentReportOperation(request, lifecycleDatabase(null, db))));
 
 
 export const getArchivedCommentReportTarget = onCall({

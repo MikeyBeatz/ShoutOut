@@ -1,0 +1,153 @@
+// Separate real-cloud port. The local fixture's transport remains loopback-only.
+import { request as httpsRequest } from 'node:https';
+import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../functions/capacity_profile.js';
+import { capacityWorkPolicy } from '../functions/capacity_work_guard.js';
+import { digestCapacity, verifyCapacityDigest, validateCapacityManifest, allCapacityEndpoints,
+  minimumCapacityMicros, capacityViewerId, requireCapacity as check } from './cloud_capacity_core.mjs';
+import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, ownCapacityCheckpoint } from './cloud_capacity_runner.mjs';
+import { existsSync } from 'node:fs';
+
+export const capacityProjectNumber = '256947301604';
+export function liveCapacityBounds() {
+  return Object.fromEntries(allCapacityEndpoints.map(endpoint => {
+    const policy = capacityEndpoints.includes(endpoint) ? capacityWorkPolicy(endpoint) : null;
+    const units = { reads: policy?.reads ?? (endpoint === 'operator.cleanup' ? 50 : 50),
+      writes: policy?.writes ?? (endpoint === 'operator.install' ? 50 : 0),
+      deletes: endpoint === 'operator.cleanup' ? 50 : 0, indexReadBatches: policy?.indexReadBatches ?? 1,
+      cpuMillis: policy ? 15000 : 0, gibMillis: policy ? 7500 : 0,
+      egressBytes: 512 * 1024, logBytes: 32 * 1024 };
+    const actualMicros = Math.ceil(1e6 * (units.reads * .000008682 + units.writes * .000026048 + units.deletes * .000002894 +
+      units.indexReadBatches * .000008682 + units.cpuMillis / 1000 * .000748063 + units.gibMillis / 1000 * .000077923 +
+      units.egressBytes / 2 ** 30 * 7.5 + units.logBytes / 2 ** 30 * 11.1319 + .000008905 + (endpoint.startsWith('auth.') ? .122450899 : 0)));
+    return [endpoint, { ...units, costMicros: Math.max(actualMicros, minimumCapacityMicros(units, endpoint)) }];
+  }));
+}
+export function createCapacityLiveAuthorization(manifest, { pricingDigest, inventoryDigest, boundsEvidenceDigest } = {}) {
+  validateCapacityManifest(manifest);
+  const ci = manifest.ci;
+  check(!manifest.mock && manifest.projectId === capacityProjectId && manifest.projectNumber === capacityProjectNumber &&
+    manifest.sessions === 100 && manifest.appId?.startsWith('1:' + capacityProjectNumber + ':web:') &&
+    ci?.headSha === manifest.source && ci.status === 'completed' && ci.conclusion === 'success' && ci.mode === 'full' &&
+    /^https:\/\/github\.com\/MikeyBeatz\/ShoutOut\/actions\/runs\/\d+$/.test(ci.url ?? '') &&
+    hash(manifest.bounds) === hash(liveCapacityBounds()), 'capacity-live-proof-required');
+  check([pricingDigest, inventoryDigest, boundsEvidenceDigest].every(value => /^[a-f0-9]{64}$/.test(value ?? '')), 'capacity-live-evidence-required');
+  return digestCapacity({ v: 1, kind: 'approved-capacity-B', manifestDigest: manifest.digest, source: manifest.source,
+    projectId: capacityProjectId, projectNumber: capacityProjectNumber, appId: manifest.appId,
+    approval: 'call_461fe16d71564391b486d047dfbffe6d', budgetCzkGross: 1000, planningTaxReserve: .21,
+    operationCzkCeiling: 420, setupTailStorageAuthCzkReserve: 96.25, reserveFraction: .30,
+    pricingDigest, inventoryDigest, boundsEvidenceDigest, ci, stage: 100,
+    cleanupSlots: 650, permitHigherStage: false, permitDevProduction: false });
+}
+export function validateCapacityLiveAuthorization(value, manifest) {
+  verifyCapacityDigest(value);
+  check(value.digest === createCapacityLiveAuthorization(manifest, value).digest, 'capacity-live-authorization-changed');
+  check((value.operationCzkCeiling + value.setupTailStorageAuthCzkReserve) * (1 + value.planningTaxReserve) <=
+    value.budgetCzkGross * (1 - value.reserveFraction), 'capacity-live-budget-does-not-fit');
+  return value;
+}
+
+// Allocate before any load: STOP forbids new reservations, but cannot prevent
+// already financed, narrowly scoped cleanup. No uncertain request is refunded.
+export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650 } = {}) {
+  check(bank.manifest.digest === manifest.digest && slots === 650, 'capacity-cleanup-binding-required');
+  const release = ownCapacityCheckpoint(file + '.lock', false);
+  try {
+    const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, slots, next: 0, results: [] };
+    check(state.digest === manifest.digest && state.slots === slots && Number.isInteger(state.next) && state.next >= 0 && state.next <= slots &&
+      Array.isArray(state.results) && state.results.length === state.next, 'capacity-invalid-cleanup-checkpoint');
+    for (let n = 0; n < slots; n++) {
+      const id = 'cleanup/' + n, existing = bank.state.operations[id];
+      if (!existing) bank.reserve({ id, endpoint: 'operator.cleanup', fingerprint: hash({ digest: manifest.digest, slot: n }), bucket: 'lifecycle', retryable: false });
+      else check(existing.endpoint === 'operator.cleanup' && existing.fingerprint === hash({ digest: manifest.digest, slot: n }), 'capacity-cleanup-reservation-conflict');
+    }
+    writeCapacityCheckpoint(file, state);
+    return {
+      async request(proof, run) {
+        check(state.next < slots && /^[a-f0-9]{64}$/.test(proof ?? '') && !state.results.some(row => row.proof === proof), 'capacity-cleanup-reconcile-or-budget-required');
+        const slot = state.next++;
+        const row = { proof, state: 'uncertain', resultHash: null }; state.results.push(row); writeCapacityCheckpoint(file, state);
+        // A lost response remains pending until inventory proves its outcome.
+        const value = await run(); const resultHash = hash(value);
+        bank.settle('cleanup/' + slot, 'done', resultHash);
+        Object.assign(row, { state: 'done', resultHash }); writeCapacityCheckpoint(file, state);
+        return value;
+      },
+      reconcile(proof, inventoryProof) {
+        const slot = state.results.findIndex(row => row.proof === proof);
+        check(slot >= 0 && state.results[slot].state === 'uncertain' && /^[a-f0-9]{64}$/.test(inventoryProof ?? ''), 'capacity-cleanup-inventory-proof-required');
+        const resultHash = hash({ reconciled: true, proof, inventoryProof }); bank.settle('cleanup/' + slot, 'done', resultHash);
+        Object.assign(state.results[slot], { state: 'done', resultHash, inventoryProof }); writeCapacityCheckpoint(file, state);
+      },
+      finish() {
+        check(state.results.every(row => row.state === 'done'), 'capacity-cleanup-reconcile-required');
+        for (let n = state.next; n < slots; n++) bank.settle('cleanup/' + n, 'done', hash({ unused: true, slot: n }));
+      },
+      remaining: () => slots - state.next,
+      close: release,
+    };
+  } catch (error) { release(); throw error; }
+}
+
+export function capacityHttpsJson(url, { body, rawBody, headers = {}, signal, maxBytes = 512 * 1024, method = 'POST' } = {}) {
+  const target = new URL(url); check(target.protocol === 'https:' && !target.username && !target.password && !target.port && !target.hash, 'capacity-https-target-required');
+  const raw = rawBody ?? (body === undefined ? null : JSON.stringify(body));
+  return new Promise((ok, fail) => {
+    const req = httpsRequest(target, { method, signal, agent: false, headers: { ...headers,
+      ...(raw ? { 'Content-Type': headers['Content-Type'] ?? 'application/json', 'Content-Length': Buffer.byteLength(raw) } : {}) } }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400) { res.destroy(); fail(Error('capacity-redirect-denied')); return; }
+      const chunks = []; let bytes = 0;
+      res.on('data', chunk => { bytes += chunk.length; if (bytes > maxBytes) res.destroy(Error('capacity-response-too-large')); else chunks.push(chunk); });
+      res.on('error', fail); res.on('end', () => {
+        try { ok({ status: res.statusCode, data: bytes ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null, bytes, headers: res.headers }); }
+        catch { fail(Error('capacity-invalid-cloud-json')); }
+      });
+    });
+    req.setTimeout(15000, () => req.destroy(Error('capacity-http-timeout'))); req.on('error', fail); req.end(raw);
+  });
+}
+
+export function createCapacityLiveAdapter(manifest, authorization, { bank, identity, network = capacityHttpsJson } = {}) {
+  validateCapacityLiveAuthorization(authorization, manifest);
+  check(capacityReleasePhase === 'active' && bank.manifest.digest === manifest.digest, 'capacity-live-release-off');
+  const viewers = new Set(Array.from({ length: 100 }, (_, i) => capacityViewerId(manifest, i)));
+  const active = new Set(), metrics = { requests: 0, requestBytes: 0, responseBytes: 0, wireReadsReserved: 0, wireWrites: 0 };
+  let closed = false;
+  return {
+    async invoke({ id, endpoint, data, viewer, retryable = true, bucket = 'measure' }, signal) {
+      check(!closed && viewers.has(viewer) && capacityEndpoints.includes(endpoint) && data?.expectedUserId === viewer, 'capacity-live-request-binding');
+      const fingerprint = hash({ endpoint, data, viewer });
+      for (;;) {
+        check(!closed && !signal?.aborted, 'capacity-request-stopped');
+        const tokens = await identity.get(viewer, { signal });
+        check(tokens.uid === viewer && tokens.projectId === capacityProjectId && tokens.appId === manifest.appId && tokens.expiresAt > Date.now() + 1000, 'capacity-live-identity-mismatch');
+        const reservation = bank.reserve({ id, endpoint, fingerprint, retryable, bucket });
+        if (reservation.done) return { replayed: true, resultHash: reservation.resultHash };
+        const controller = new AbortController(); active.add(controller);
+        const abort = () => controller.abort(); signal?.addEventListener('abort', abort); if (signal?.aborted) abort();
+        try {
+          const body = { data }; metrics.requests++; metrics.requestBytes += Buffer.byteLength(JSON.stringify(body));
+          const response = await network(`https://europe-west3-${capacityProjectId}.cloudfunctions.net/${endpoint}`, {
+            body, signal: controller.signal, headers: { Authorization: 'Bearer ' + tokens.idToken, 'X-Firebase-AppCheck': tokens.appCheckToken } });
+          metrics.responseBytes += response.bytes;
+          check(response.headers['x-capacity-source'] === manifest.source && response.headers['x-capacity-project'] === capacityProjectId &&
+            response.headers['x-capacity-app'] === manifest.appId, 'capacity-live-target-proof-mismatch');
+          const reads = Number(response.headers['x-capacity-work-wirereadunits']), writes = Number(response.headers['x-capacity-work-wirewrites']);
+          check(Number.isSafeInteger(reads) && reads >= 0 && reads <= manifest.bounds[endpoint].reads &&
+            Number.isSafeInteger(writes) && writes >= 0 && writes <= manifest.bounds[endpoint].writes, 'capacity-live-work-proof-mismatch');
+          metrics.wireReadsReserved += reads; metrics.wireWrites += writes;
+          if (response.status !== 200 || response.data?.error) { bank.settle(id, 'rejected'); throw Error('capacity-live-callable-rejected'); }
+          check(Object.hasOwn(response.data ?? {}, 'result'), 'capacity-invalid-callable-response');
+          bank.settle(id, 'done', hash(response.data.result)); return { result: response.data.result, responseBytes: response.bytes };
+        } catch (error) {
+          if (bank.state.operations[id].status === 'done') throw error;
+          if (bank.state.operations[id].status === 'rejected') throw error;
+          bank.settle(id, 'uncertain');
+          if (/proof-mismatch/.test(error.message)) { bank.stop('target-or-work-proof-mismatch'); throw error; }
+          if (!retryable || signal?.aborted || closed) { bank.stop('unsafe-or-manual-stop'); throw Error('capacity-live-request-stopped'); }
+        } finally { signal?.removeEventListener('abort', abort); active.delete(controller); }
+      }
+    },
+    close() { closed = true; for (const controller of active) controller.abort(); },
+    metrics: () => ({ ...metrics }),
+  };
+}

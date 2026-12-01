@@ -5,7 +5,7 @@ import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../f
 import { createLocalManifest, runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, ownCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { costEnvelope } from './cloud_capacity_plan.mjs';
 
-export const systemEndpoints = Object.freeze(['auth.signin', 'auth.lookup', 'auth.refresh', 'appcheck.exchange',
+export const systemEndpoints = Object.freeze(['auth.sign', 'auth.signin', 'auth.lookup', 'auth.refresh', 'appcheck.exchange',
   'operator.install', 'operator.inspect', 'operator.cleanup']);
 export const allCapacityEndpoints = Object.freeze([...capacityEndpoints, ...systemEndpoints]);
 export const unitNames = Object.freeze(['reads', 'indexReadBatches', 'writes', 'deletes', 'cpuMillis', 'gibMillis',

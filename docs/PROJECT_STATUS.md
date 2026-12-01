@@ -13,8 +13,12 @@ automaticky vytvořily pouze prázdný identifikátor Hosting site.
 CZK Catalog podklad dává při původních množstvích 336,65 Kč před daní /
 407,35 Kč s plánovací rezervou; serverové horní meze ještě nejsou doložené.
 [Společný konkrétní B návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-b-proposal)
-sdružuje skutečný adaptér/100 relací, vyhodnocení škálování a retenčního dluhu;
-nové IAM/identity a implementace čekají na konkrétní souhlas. Stávající DEV
+sdružuje skutečný adaptér/100 relací, vyhodnocení škálování a retenčního dluhu.
+**Celý B je schválený a probíhá místní implementace.** Pojistka skutečných
+SDK volání, osm napojených handlerů, HTTPS/správní a identity porty i úklidová
+rezerva jsou připravené. Ověřený retenční průchod s přírůstky odhalil čekání
+novějšího dluhu na další 24h průchod. [Důkazy a zbývající práce](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-controls).
+Nové zdrojové cesty zůstávají off, celé B ani cloud nejsou dokončené. Stávající DEV
 ani produkční aplikace se neměnily; do původních účtů/dat se nezapisovalo.
 
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).

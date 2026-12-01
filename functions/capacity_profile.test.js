@@ -30,7 +30,7 @@ test('explicit future host profile composes current behavior without provider or
   assert.equal(feedReadDeploymentProfile(target, 'active', candidate).enabled, true);
   const archive = archiveDeploymentProfile(target, 'active', candidate);
   assert.equal(archive.capture, true); assert.equal(archive.reader, true); assert.equal(archive.disclosure, true);
-  assert.equal(archive.maintenance, false); assert.equal(archive.identityPurge, false);
+  assert.equal(archive.maintenance, false); assert.equal(archive.identityPurge, true);
   assert.equal(moderationQueueDeploymentProfile(target, 'active', candidate).enabled, true);
   const geography = geographyDeploymentProfile(target, 'active', candidate);
   assert.equal(geography.compatibilityEnabled, true); assert.equal(geography.enabled, false);

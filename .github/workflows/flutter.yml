@@ -134,6 +134,12 @@ jobs:
         working-directory: tools
         run: npm run test:capacity-preparation
 
+      - name: Test capacity cost bounds and continuing retention
+        if: steps.scope.outputs.full != 'false'
+        timeout-minutes: 3
+        working-directory: tools
+        run: npm run test:capacity-b
+
       - name: Lint Cloud Functions
         if: steps.scope.outputs.full != 'false'
         timeout-minutes: 2

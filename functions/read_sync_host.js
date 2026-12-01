@@ -1,4 +1,5 @@
 import { capacityCallableOptions } from './capacity_profile.js';
+import { guardCapacityRequest } from './capacity_work_guard.js';
 // Separate prepared entry point; deliberately not re-exported from index/content.
 // No deployment or background cleanup is enabled by adding this local module.
 import { Buffer } from 'node:buffer';
@@ -16,10 +17,10 @@ export const readSyncCallableOptions = Object.freeze({
   memory: '256MiB', timeoutSeconds: 15, secrets: [projectKey],
   ...capacityCallableOptions('syncReadBatch'),
 });
-function runtime() {
+function runtime(db = getFirestore()) {
   const encoded = projectKey.value(), key = Buffer.from(encoded, 'base64');
   if (key.length !== 32 || key.toString('base64') !== encoded) throw new Error('invalid-read-sync-project-key');
-  return createReadSyncRuntime(getFirestore(), { key });
+  return createReadSyncRuntime(db, { key });
 }
-export const syncReadBatch = onCall(readSyncCallableOptions, request => runtime().upload(request));
-export const getReadStatePage = onCall(readSyncCallableOptions, request => runtime().download(request));
+export const syncReadBatch = onCall(readSyncCallableOptions, request => guardCapacityRequest('syncReadBatch', request, db => runtime(db).upload(request)));
+export const getReadStatePage = onCall(readSyncCallableOptions, request => guardCapacityRequest('getReadStatePage', request, db => runtime(db).download(request)));

@@ -58,10 +58,10 @@ export async function capacityFixture(raw, t, { count = 50, generations = 3, act
   f.viewer = f.actors.at(-1); f.author = f.actors[0];
   f.identity = createArchiveIdentityRuntime(meter.db, { enabled: true, key, clock: f.clock });
   for (const uid of f.actors) await observeArchiveIdentity(f.request(uid), f.identity, f.auth);
-  f.runtime = (expectedAuthor = null) => createFeedRuntime(meter.db, f.auth, { clock: f.clock, cardStateEnabled: true,
+  f.runtime = (expectedAuthor = null, database = meter.db, identityRuntime = f.identity) => createFeedRuntime(database, f.auth, { clock: f.clock, cardStateEnabled: true,
     compatibleGenerations: true, newsRuntimeEnabled: true, contentLifecycleEnabled: true, contentCaptureEnabled: true,
     contentMaintenanceEnabled: true, moderationQueueEnabled: true, geographyCompatibilityEnabled: true,
-    enforceArchiveDisclosure: true, disclosurePolicy, identityRuntime: { ...f.identity, ...(expectedAuthor ? { expectedAuthor } : {}) } });
+    enforceArchiveDisclosure: true, disclosurePolicy, identityRuntime: { ...identityRuntime, ...(expectedAuthor ? { expectedAuthor } : {}) } });
   const writes = [
     ['feedIndexControl/current', { schemaVersion: 2, mode: 'active', revision: 1, readGenerationId: generation,
       writeGenerationIds: ids, cardWriteGenerationIds: [generation], cardReadGenerationId: generation }],
