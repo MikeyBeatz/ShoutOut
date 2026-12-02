@@ -1,6 +1,7 @@
 // Approved B management boundary, fixed to the newly created isolated project.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../functions/capacity_profile.js';
 import { capacityProjectNumber, capacityHttpsJson } from './cloud_capacity_live.mjs';
 import { requireCapacity as check, digestCapacity, verifyCapacityDigest } from './cloud_capacity_core.mjs';
@@ -166,7 +167,33 @@ export function capacityOperatorEmail() {
   return account.user.email;
 }
 
+export function capacityCleanupFunding(requests, manifestDigest, escrow, bank) {
+  check(bank?.digest === manifestDigest && escrow?.digest === manifestDigest && escrow.slots === 650 &&
+    escrow.next === escrow.results?.length && escrow.next <= 650 && Array.isArray(requests) && requests.length <= 1400,
+    'capacity-management-funding-binding');
+  check(new Set(requests.map(row => row.id)).size === requests.length && requests.every(row => typeof row.id === 'string' &&
+    /^[a-f0-9]{64}$/.test(row.fingerprint ?? '')), 'capacity-management-funding-history');
+  const slots = new Map();
+  for (const [slot, row] of escrow.results.entries()) {
+    const op = bank.operations?.['cleanup/' + slot];
+    check(!slots.has(row.proof) && /^[a-f0-9]{64}$/.test(row.proof ?? '') &&
+      op?.endpoint === 'operator.cleanup' && op.fingerprint === hash({ digest: manifestDigest, slot }),
+      'capacity-management-funding-reservation-required');
+    slots.set(row.proof, slot);
+  }
+  const funded = {}, used = new Set();
+  for (const [index, row] of requests.entries()) {
+    const proof = row.id.startsWith('teardown/') ? hash({ digest: manifestDigest, id: row.id, fingerprint: row.fingerprint }) :
+      /^(preflight-guard|preflight-bootstrap|ready)\//.test(row.id) ? hash({ manifest: manifestDigest, admission: row.id, at: index }) : null;
+    if (proof && slots.has(proof)) {
+      check(!used.has(proof), 'capacity-management-funding-slot-reused'); used.add(proof); funded[row.id] = proof;
+    }
+  }
+  return { funded, workRequests: requests.length - used.size, cleanupRequests: used.size };
+}
+
 export function createCapacityManagementPort(binding, file, { accessToken = capacityOperatorAccessToken, network = capacityHttpsJson, operatorEmail, recoverDeadOwner = false,
+  cleanupFinancing = null,
   releasePhase = capacityReleasePhase } = {}) {
   check(releasePhase === 'off' || releasePhase === capacityReleasePhase, 'capacity-management-release-escalation');
   verifyCapacityDigest(binding); const release = ownCapacityCheckpoint(file + '.lock', recoverDeadOwner);
@@ -174,6 +201,17 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
   check(state.digest === binding.digest && Array.isArray(state.requests) && state.requests.length <= 1400, 'capacity-management-checkpoint-mismatch');
   const policies = new Map();
   state.resources ??= { buckets: [], builds: [], sources: [] }; state.functionCreates ??= [];
+  const updateFunding = () => {
+    if (!cleanupFinancing) return null;
+    check(cleanupFinancing.escrowFile === resolve(dirname(file), 'cleanup-escrow.json') &&
+      cleanupFinancing.bankFile === resolve(dirname(file), 'bank.json'), 'capacity-management-funding-files');
+    const counts = capacityCleanupFunding(state.requests, cleanupFinancing.manifestDigest,
+      readCapacityCheckpoint(cleanupFinancing.escrowFile), readCapacityCheckpoint(cleanupFinancing.bankFile));
+    check(Object.entries(state.cleanupFunding ?? {}).every(([id, proof]) => counts.funded[id] === proof), 'capacity-management-funding-proof-lost');
+    state.cleanupFunding = counts.funded; return counts;
+  };
+  let funding;
+  try { funding = updateFunding(); } catch (error) { release(); throw error; }
   let closed = false;
   return {
     async request({ id, api, method = 'GET', path, body }) {
@@ -214,7 +252,7 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
         check(hash(candidate) === hash(policy), 'capacity-iam-unapproved-policy-change');
       }
       const row = { id, fingerprint, api, method, state: 'uncertain', responseHash: null };
-      state.requests.push(row); writeCapacityCheckpoint(file, state);
+      state.requests.push(row); funding = updateFunding(); writeCapacityCheckpoint(file, state);
       const token = await accessToken();
       const response = await network(url, { method, body, headers: { Authorization: 'Bearer ' + token, 'x-goog-user-project': capacityProjectId }, signal: AbortSignal.timeout(25000) });
       row.state = response.status >= 200 && response.status < 300 ? 'done' : 'rejected'; row.status = response.status; row.responseHash = hash(response.data);
@@ -225,10 +263,11 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
         const policy = { ...response.data, bindings: response.data.bindings ?? [] };
         policies.set(key, policy); state.policyHashes[key] = hash(policy);
       }
-      writeCapacityCheckpoint(file, state);
+      funding = updateFunding(); writeCapacityCheckpoint(file, state);
       return response;
     },
-    summary: () => ({ digest: binding.digest, requests: state.requests.length, uncertain: state.requests.filter(row => row.state === 'uncertain').length }),
+    summary: () => ({ digest: binding.digest, requests: state.requests.length, uncertain: state.requests.filter(row => row.state === 'uncertain').length,
+      ...(funding ? { workRequests: funding.workRequests, cleanupRequests: funding.cleanupRequests } : {}) }),
     history: () => state.requests.map(({ id, fingerprint, state, responseHash }) => ({ id, fingerprint, state, responseHash })),
     resources: () => structuredClone(state.resources),
     registerSource(source, metadata, md5) { registerCapacitySource(state.resources, source, metadata, md5); writeCapacityCheckpoint(file, state); },

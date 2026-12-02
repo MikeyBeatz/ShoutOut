@@ -46,8 +46,10 @@ se zastavilo už na syntaxi filtru monitoringu, bez Auth/seed/měřené zátěž
 Úklid ověřil12 controls/0 obsahu/0 Auth a paused writery, ale před DELETE
 narazil na průběžně se měnící etag DB. Prostředky zatím zůstaly; úklid neúplný.
 [Nález a návrh opravy/pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal)
-vlastník schválil. Místní implementace a31 cílených regresí prošly, skutečný
-checkpoint ověřen offline; před živým použitím zbývá přesné úplné CI.
+vlastník schválil. e00dca0 má úplné CI46916532410; první čtecí admission
+zastavil kontrakt seznamu přípustných ID před otevřením okna. Nová regrese
+prochází skutečnou readiness.577 požadavků/84 escrow použito/566 zbývá,
+stále0 Auth/obsahu; před opakováním zbývá přesné úplné CI opravy.
 Zachovat starý STOP, všechny čítače,
 podmíněné mazání a zbývajících626 z650 úklidových slotů; žádné vynulování.
 Nové30min okno je konkrétně schválené; původní1 000 Kč/750/650 a ostatní meze

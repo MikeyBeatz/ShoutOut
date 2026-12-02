@@ -44,7 +44,10 @@ export async function capacityIndexCommand(argv) {
   write(file(['indexes', 'run'].includes(action) ? 'operator-index-proof' : 'operator-preflight-proof'), { operatorSource: operator.commit, operatorCiRun: options['--ci-run'], operatorCiDigest: hash(operator.ci),
     payloadSource: payload.commit, payloadCiRun: options['--payload-ci'], payloadCiDigest: hash(payload.ci),
     supplementDigest: proposal.digest, basePlanDigest: base.digest, checkedAt: new Date().toISOString() });
-  const port = createCapacityManagementPort(binding, file('management'), { operatorEmail: capacityOperatorEmail() });
+  const preflight = action.includes('preflight') || action === 'cleanup-owned';
+  const port = createCapacityManagementPort(binding, file('management'), { operatorEmail: capacityOperatorEmail(),
+    ...(preflight ? { cleanupFinancing: { manifestDigest: read(file('manifest')).digest,
+      escrowFile: file('cleanup-escrow'), bankFile: file('bank') } } : {}) });
   try {
     if (action === 'indexes') return await executeCapacityIndexSupplement(proposal, base, capacityWorkManagementPort(port), {
       approvedDigest: options['--approved-digest'],

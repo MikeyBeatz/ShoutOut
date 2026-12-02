@@ -43,8 +43,13 @@ DELETE jej zastavil měnící se etag/earliestVersionTime při stejné inkarnaci
 [Skutečné nálezy a konkrétní návrh pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal).
 Vlastník schválil kontrolované pokračování po STOP s novým30min oknem,
 20s polling a zpřesněný doklad podmíněného mazání bez vynulování čítačů či rezerv.
-Lokální implementace a31 cílených regresí jsou hotové; offline prošel i skutečný
-původní checkpoint. Před živým použitím zbývá přesné úplné CI.
+Implementace e00dca0 prošla [úplným CI46916532410](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46916532410).
+První čtecí admission ale odmítla chybně předané prázdné pole přípustných ID;
+okno se neotevřelo.577 fyzických požadavků/84 spotřebovaných escrow/566 zbývá,
+stále0 Auth/obsahu a1144 rezervací. Oprava napojení prochází skutečnou readiness
+regresí; provázání již financovaných cleanup slotů zachovává750/650/1400 i peníze.
+[Kontrakt a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-participant-contract).
+Před opakováním čtecí admission zbývá přesné úplné CI nového zdroje.
 Limit1 000 Kč, původní750/650 a ostatní meze
 se nemění; DEV/produkce beze změny. Ruční test není potřeba. První100,
 kapacita5 000 i skutečná faktura zůstávají otevřené.

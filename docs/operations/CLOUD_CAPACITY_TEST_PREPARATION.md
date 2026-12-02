@@ -1562,3 +1562,41 @@ ověřen čistě offline, bez jeho změny. Test celé durable stage zachoval493
 bootstrap položek i650 původních escrow rezerv, původní STOP a čítače,
 ověřil jednorázové okno a bezpečně dokončil pouze mock průchod. Živý pilot
 tím není nahrazen a cílových5000 relací zůstává otevřených.
+
+<a id="preflight-participant-contract"></a>
+
+#### První čtecí admission a oprava skutečného integračního kontraktu
+
+Zdroj e00dca001baf7cb539ee5bd23b667f2b3c6605b5 má
+[úspěšné úplné CI46916532410](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46916532410).
+Jeho první čtecí admission ověřila prázdný Auth/bootstrap a načetla všechny
+indexové definice, ale skutečný metadata adaptér odmítl chybně předané
+`users: []`: pro svoji vlastnickou kontrolu vyžaduje100 kanonických přípustných
+ID, i když ještě žádné Auth účty neexistují. Samostatný bootstrap whitelist
+dál prokazuje, že se žádný profil ani obsah nevytvořil. Test původně nahrazoval
+celou readiness funkci; nová regrese prochází skutečným adaptérem, úplným
+profilem23/52, metadatovou hierarchií a skutečným parserem správní brány.
+
+Okno se **neotevřelo**: bank zůstala stopped/1144 rezervací/0 měřených,
+žádný import, seed ani změna paused controlu.60 fyzických čtení se nevrací;
+celkem je577 správních požadavků a84/650 escrow slotů spotřebovaných,
+zbývá566. Neměnný původní snapshot517/24 zůstává zachovaný a čtecí admission
+smí být zopakována pouze s dalšími skutečně rezervovanými požadavky.
+
+Správní brána současně přesně rozlišuje původní **750 work /650 cleanup /
+1400 celkem**. Požadavek je cleanup jen tehdy, když jeho konkrétní ID,
+fingerprint/pořadí a kryptografický důkaz odpovídají existujícímu escrow slotu
+a bankovní rezervaci; název či HTTP odpověď samy nestačí. Staré záznamy se
+nemažou ani nepřečíslují, žádná finanční jednotka se nevrací. Offline provázání
+skutečných577 řádků doložilo506 pracovních a71 cleanup; zbývající stará
+diagnostika se do práce započítává konzervativně. Po každém novém záměru se
+počty aktualizují před síťovým I/O, takže souběh nemůže překročit750. Celkový
+limit1400 zůstává na raw transportu i při650 doložených cleanup požadavcích.
+Je to oprava rozlišení již rezervovaných slotů, nikoli zvýšení limitu či nové
+peníze. Cílené testy dokazují nezměněný journal, escrow i součty a odmítnutí
+dalšího požadavku před credentials/transportem.
+
+Pro tuto navazující opravu platí původní konkrétní souhlas. Před dalším živým
+použitím je povinné přesné úplné CI nového zdroje, nikoli staršího e00dca0.
+Místně prošlo29 cílených a385 celkových nástrojových testů bez chyb/skipů,
+včetně skutečného readiness adaptéru a předtransportních750/1400 hranic.

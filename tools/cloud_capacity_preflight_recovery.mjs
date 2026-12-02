@@ -72,7 +72,7 @@ export async function prepareCapacityPreflightRecovery(manifest, artifact, insta
     const bootstrap = await (dependencies.bootstrap ?? inventoryCapacityBootstrapData)(manifest, installation.private.database,
       (label, method, path, body) => guardedPort.request({ id: 'preflight-bootstrap/' + work.summary().requests + '/' + label,
         api: 'firestore', method, path, ...(body ? { body } : {}) }));
-    const ownership = { ...record.snapshot.ownership, users: [], paths: [] };
+    const ownership = { ...record.snapshot.ownership, users: Array.from({ length: 100 }, (_, i) => capacityViewerId(manifest, i)), paths: [] };
     const ready = await (dependencies.readiness ?? inspectCapacityReadiness)(manifest, artifact, installation, profile, guardedPort,
       { ownership, expectedPublications: 0, controlMode: 'paused' });
     check(ready.ready && ready.manifestDigest === manifest.digest && ready.indexes?.composites === 23 && ready.indexes.fieldOverrides === 52 &&

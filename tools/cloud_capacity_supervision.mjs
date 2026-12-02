@@ -17,12 +17,14 @@ export const capacityMetricTypes = Object.freeze([
   'firestore.googleapis.com/document/delete_count',
 ]);
 
-// The management journal has 1,400 slots. Work can never consume its last 650,
-// including before the app ID/bank exists. Cleanup uses the raw port afterwards.
+// The journal retains1,400 total slots, partitioned into750 work/650 cleanup.
+// Only cryptographically linked existing escrow reservations are cleanup;
+// unknown/unclassified requests conservatively count as work.
 export function capacityWorkManagementPort(port) {
   return {
     request(request) {
-      check(port.summary().requests < 750, 'capacity-management-cleanup-reserve');
+      const summary = port.summary();
+      check((summary.workRequests ?? summary.requests) < 750, 'capacity-management-cleanup-reserve');
       return port.request(request);
     },
     summary: () => port.summary(), resources: () => port.resources(),

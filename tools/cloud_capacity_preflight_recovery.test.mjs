@@ -6,7 +6,10 @@ import { createCapacityManifest, CapacityBank, unitNames, digestCapacity } from 
 import { liveCapacityBounds } from './cloud_capacity_live.mjs';
 import { createCapacityLiveAuthorization } from './cloud_capacity_live.mjs';
 import { capacityManagementBinding, capacityManagementRequest, capacityRequiredChecks } from './cloud_capacity_management.mjs';
-import { capacityRestValue } from './cloud_capacity_installation.mjs';
+import { capacityRestValue, capacityInitialDocuments, planCapacityCloudInstallation } from './cloud_capacity_installation.mjs';
+import { capacityCurrentIndexProfile } from './cloud_capacity_indexes.mjs';
+import { inspectCapacityReadiness } from './cloud_capacity_readiness.mjs';
+import { capacityEndpoints } from '../functions/capacity_profile.js';
 import { testCapacityFolder } from './cloud_capacity_test_helpers.mjs';
 import { capacityMetricTypes, createCapacitySupervisor } from './cloud_capacity_supervision.mjs';
 import { prepareCapacityPreflightRecovery, validateCapacityPreflightSnapshot, activateCapacityPreflightControl } from './cloud_capacity_preflight_recovery.mjs';
@@ -67,11 +70,13 @@ function fixture(t) {
     return { unseededBootstrapOnly: true, fullHierarchyVerified: true }; },
   readiness: async (_m, _a, _i, _p, guarded, options) => {
     assert.equal(options.controlMode, 'paused'); assert.equal(options.expectedPublications, 0);
+    assert.equal(options.ownership.users.length, 100); assert.equal(new Set(options.ownership.users).size, 100);
+    assert.equal(options.ownership.paths.length, 0);
     await guarded.request({ id: 'guard-test/' + guarded.summary().requests, api: 'firestore', method: 'GET',
       path: `/v1/projects/${p}/databases/(default)/collectionGroups/-/indexes` }); return readiness;
   } };
   const profile = { digest: hash('profile') };
-  return { m, file, directory, snapshot, calls, port, deps, profile, readiness,
+  return { m, file, directory, snapshot, calls, port, deps, profile, readiness, binding,
     auth: rows => { auth = rows; }, failMetric: () => { failMetric = true; },
     prepare: () => prepareCapacityPreflightRecovery(m, {}, { private: { database: {} } }, profile, port, directory, deps) };
 }
@@ -90,6 +95,45 @@ test('one approved before-cohort recovery preserves every counter/old STOP and u
   assert.throws(() => bank.resumeApprovedPreflight(prepared.proof), /not-authorized/);
   const started = bank.state.windowStartedAt; bank.now = () => started + f.m.limits.durationMs;
   assert.throws(() => bank.check(), /run-stopped/); assert.equal(bank.state.stopReason, 'time-budget');
+});
+
+test('preflight executes the actual readiness adapter with all23/52 index definitions and100 canonical participants before any import', async t => {
+  const f = fixture(t), root = `projects/${p}/databases/(default)`, original = f.port.request;
+  const profile = capacityCurrentIndexProfile(planCapacityCloudInstallation(f.binding));
+  const database = { name: root, uid: 'original-uid', createTime: new Date(Date.now() - 60000).toISOString(), etag: 'etag',
+    databaseEdition: 'STANDARD', locationId: 'europe-west3', type: 'FIRESTORE_NATIVE' };
+  const artifact = digestCapacity({ source, projectId: p, projectNumber: n, appId: f.m.appId, uidPrefix: 'cap_' + f.m.digest.slice(0, 12) + '_' });
+  const functions = capacityEndpoints.map(name => ({ name: `projects/${p}/locations/europe-west3/functions/${name}`, state: 'ACTIVE',
+    buildConfig: { runtime: 'nodejs22', entryPoint: name }, serviceConfig: { availableMemory: '512Mi', availableCpu: '1', timeoutSeconds: 15,
+      maxInstanceCount: name === 'getFeedPage' ? 5 : 2, maxInstanceRequestConcurrency: 8, serviceAccountEmail: `capacity-runtime@${p}.iam.gserviceaccount.com`,
+      environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: source, SHOUTOUT_CAPACITY_PROJECT_NUMBER: n, SHOUTOUT_CAPACITY_APP_ID: f.m.appId,
+        SHOUTOUT_CAPACITY_UID_PREFIX: artifact.uidPrefix, GCLOUD_PROJECT: p, FIREBASE_CONFIG: JSON.stringify({ projectId: p }) },
+      secretEnvironmentVariables: [{ key: ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY',
+        secret: ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY', projectId: p, version: '1' }] } }));
+  const docs = capacityInitialDocuments(source).map(write => structuredClone(write.update));
+  docs.find(row => row.name.endsWith('/capacityControl/current')).fields.mode = capacityRestValue('paused');
+  f.port.request = async r => {
+    const reply = await original(r);
+    if (r.api === 'project') return { status: 200, data: { projectId: p, name: 'projects/' + n, state: 'ACTIVE' } };
+    if (r.api === 'functions') return { status: 200, data: { functions } };
+    if (r.path.endsWith('/databases')) return { status: 200, data: { databases: [database] } };
+    if (r.path === '/v1/' + root) return { status: 200, data: database };
+    if (r.path.endsWith('/collectionGroups/-/indexes')) return { status: 200, data: { indexes: profile.indexes.indexes.map((row, i) => ({
+      name: root + '/collectionGroups/' + row.collectionGroup + '/indexes/' + i, state: 'READY', queryScope: row.queryScope,
+      fields: row.fields.at(-1).fieldPath === '__name__' ? row.fields : [...row.fields, { fieldPath: '__name__', order: row.fields.at(-1).order }] })) } };
+    if (r.path.includes('/fields/')) {
+      const field = profile.indexes.fieldOverrides.find(row => r.path.endsWith('/' + row.collectionGroup + '/fields/' + row.fieldPath));
+      assert(field); return { status: 200, data: { name: r.path.slice(4), indexConfig: { indexes: field.indexes.map(index => ({ queryScope: index.queryScope,
+        fields: [{ fieldPath: field.fieldPath, ...(index.order ? { order: index.order } : { arrayConfig: index.arrayConfig }) }], state: 'READY' })) } } };
+    }
+    if (r.path.endsWith(':runQuery')) return { status: 200, data: docs.map(document => ({ document })) };
+    if (r.path.endsWith(':listCollectionIds')) return { status: 200, data: { collectionIds: [...new Set(docs.map(row => row.name.slice(root.length + 11).split('/')[0]))] } };
+    return reply;
+  };
+  const result = await prepareCapacityPreflightRecovery(f.m, artifact, { source, private: { appId: f.m.appId, database } }, profile, f.port, f.directory);
+  assert.equal(result.readiness.indexes.composites, 23); assert.equal(result.readiness.indexes.fieldOverrides, 52);
+  assert(result.readiness.data.writersPaused); assert.equal(read(f.file('bank')).status, 'stopped');
+  assert(f.calls.every(r => !r.method || r.method === 'GET' || r.path.endsWith(':runQuery') || r.path.endsWith(':listCollectionIds')));
 });
 
 test('recovered supervisor keeps the original failed request number and primes every metric, without replay or concealment', async t => {
@@ -121,6 +165,16 @@ test('foreign Auth or broken metrics stop admission without a new window, reserv
     const bank = read(f.file('bank')); assert.equal(bank.status, 'stopped'); assert(!bank.preflightRecovery); assert.deepEqual(bank.totals, f.snapshot.bank.totals);
     assert(f.calls.every(r => !r.method || r.method === 'GET'));
   }
+});
+
+test('a failed read-only admission retains its spent escrow and original snapshot when a fresh admission is attempted', async t => {
+  const f = fixture(t), original = f.deps.readiness; f.deps.readiness = async () => { throw Error('readiness-contract'); };
+  await assert.rejects(f.prepare(), /readiness-contract/);
+  const spent = read(f.file('cleanup-escrow')).next, snapshot = read(f.file('preflight-recovery')).snapshotDigest;
+  assert(spent > 24); f.deps.readiness = original; const result = await f.prepare();
+  assert.equal(result.proof.snapshotDigest, snapshot); assert.equal(read(f.file('preflight-recovery')).snapshot.escrow.next, 24);
+  assert.equal(read(f.file('cleanup-escrow')).next, spent + 14);
+  assert.deepEqual(read(f.file('bank')).totals, f.snapshot.bank.totals); assert.equal(read(f.file('bank')).status, 'stopped');
 });
 
 test('stale or changed proof cannot reopen a stopped bank and CAS activation is never blindly repeated', async t => {
