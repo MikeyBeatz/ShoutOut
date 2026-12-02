@@ -17,7 +17,8 @@ ani implementovaný. [Fakta, výpočty a konkrétní návrh](operations/CLOUD_CA
 Živý pokus, obnova projektu, nové identity i okno zůstávají k samostatnému
 souhlasu po doložení nákladů. Staré STOP/rezervace/checkpointy se nemění;
 měřených100 relací nezačalo, capacity-cloud zůstává otevřené. DEV/produkce/main
-beze změny. Ruční test aplikace teď není potřeba, čeká se jen nákladový údaj.
+beze změny. Ruční test aplikace teď není potřeba. Vlastník nákladový přehled
+odložil na konec; místní balík má vlastní konkrétní návrh ke schválení.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

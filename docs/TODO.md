@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 2. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 3. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -40,7 +40,7 @@ Nový místní balík ke schválení: runId, společná nákladová evidence pok
 přenesení starých rezervací a předběžná kontrola fází100relací bez zvýšení
 technických stropů. Kandidát330 Kč netto se ještě neaktivuje.
 [Podklady a konkrétní rozsah](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-readonly-proposal).
-Skutečná útrata není ověřená; vyžádaný projektový přehled1.–3.12. v Kč.
+Skutečná útrata není ověřená; vlastník přehled1.–3.12. v Kč odložil na konec.
 Obnova projektu/nové Auth/živý běh mají samostatný pozdější souhlas.
 Původní1000 Kč, historie/STOP a rezervace zůstávají; capacity-cloud a cíl
 100000/5000 nejsou přijaté. Bez ručního testu aplikace a bez změn DEV/produkce.

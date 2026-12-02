@@ -1985,7 +1985,9 @@ Není k dispozici skutečná faktura ani doložený billing export. Prohlížeč
 host je nedostupný; alternativní přístup k oknu Chrome skončil přesně
 „Computer Use app approval timed out“, bez zadání vstupu do aplikace.
 Uživatel byl požádán o projektový nákladový přehled za 1.–3.12.2026 v Kč
-s rozlišením kreditů. Žádné heslo, token ani číslo billing účtu nepotřebujeme.
+s rozlišením kreditů. Vlastník jeho dodání výslovně odložil na konec; místní
+příprava může pokračovat bez něj, živá admission se bez podkladů neotevře.
+Žádné heslo, token ani číslo billing účtu nepotřebujeme.
 Podle [Google Cloud Reports](https://docs.cloud.google.com/billing/docs/how-to/reports)
 se náklady různých služeb doplňují se zpožděním; částka z přehledu není důvod
 k odstranění rezervy na pozdější zaúčtování. Programové analýze slouží
