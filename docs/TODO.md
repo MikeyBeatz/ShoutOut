@@ -33,47 +33,23 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-Navazující místní B má připravený [obnovitelný úklid a vyhodnocení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-teardown-checkpoint):
-338/338 nástrojových, 11/11 následných cílených a 8/8 emulátorových kontrol.
-Živý běh ani kapacitní akceptace tím nejsou dokončené. Před aktivací zbývá
-příkazový run/nákladová brána, návrat z částečného bootstrapu a přesné úplné CI.
+**Kapacitní balík B: společný spouštěč a cenová brána jsou připravené.**
+[Konkrétní průchod, ochrany a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#B-run-admission-ready).
+349/349 nástrojových testů, 8/8 společných emulátorových testů, samostatně
+ověřený workflow bez provider controlu a lint. Běh spojuje instalaci/kohortu,
+200 publikací běžným writerem, měření, dohled/STOP, úplné pozorování a úklid.
+[Místní důkazy](benchmarks/CAPACITY_B_RUN_ADMISSION_LOCAL_2026-12-02.json).
+Předchozí zdroj bda6603 má [úspěšné úplné CI 46778335703](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46778335703).
+Aktivační zdroj potřebuje vlastní přesné úplné CI před jakýmkoli živým krokem.
 
-**Místní kapacitní runner je hotový a ověřený úplným CI.**
-[Scénář, ochrany a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-runner).
-232/232 nástrojových testů včetně 25 nových regresí a místního průchodu
-100 virtuálních relací a samostatného čistého běhu 739d36c.
-33883b5 / [úplné CI 46616928948 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46616928948),
-bez nasazení a dalších ručních testů. Následuje konkrétní plán izolovaného
-cloudového ověření. Izolovaný projekt a fakturace jsou nyní připravené níže;
-zátěž, nové identity/IAM a 5 000 relací tím nejsou přijaté.
+**Následuje již schválené živé B** pouze v `shoutout-capacity-20261201`
+/ 256947301604: ověřit prostředí/indexy/ceny/buildy, jeden stupeň 100 relací,
+závěrečné metriky a obnovený úklid vlastních dat/prostředků. Schválený
+rozpočet 1 000 Kč ani současná fakturace se nemění. Živý běh, skutečný výkon
+a 5 000 relací nejsou přijaty místními testy; capacity-cloud zůstává otevřené.
+DEV/produkce a původní data se nemění. Ruční klientský test ani opakovaný
+souhlas s tímto rozsahem nyní nepotřebujeme.
 
-[Konkrétní návrh prvního cloudového kroku](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#first-cloud-proposal)
-je zpracovaný. Schválený místní balík A je připravený včetně profilu nového
-projektu/časovaného adaptéru a intent instalačních/úklidových nástrojů;
-[ověření a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
-Balík A je uzavřený: 94f1326 / [úplné CI 46711306828 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46711306828),
-258 nástrojových testů, emulátorové kontrakty, měřicí reporty i sestavení webu.
-Zdrojové přepínače zůstávají vypnuté, bez nasazení aplikace. Vlastník schválil
-**1 000 Kč celkem** a stávající billing DEV; samostatný testovací projekt
-`shoutout-capacity-20261201` / 256947301604 je založený, fakturace CZK připojená
-a jeho vlastní budget ověřený. [Skutečný stav a cenové podklady](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
-Následuje [společný konkrétní balík B](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-b-proposal):
-skutečný adaptér/100 relací, vyhodnocení škálování a pokračujícího retenčního
-dluhu. **Celý B je již schválený a probíhá místní implementace**; souhlas ani
-rozpočet znovu nevyžadujeme. [Pojistky, místní důkazy a zbývající kroky](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-controls).
-Založení prostředí není spuštění testu ani dokončení
-capacity-cloud. Ruční klientský test pro místní přípravu není potřeba.
-Místně navíc ověřené instalační/kohortní/stránkovací nástroje a
-[oprava pohybu při postupujícím čase](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#movement-time-fix).
-Základ `5cad330` má [úspěšné úplné CI 46748263430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46748263430).
-Následující obnovovací nástroje mají zatím místní cílené ověření.
-Živý běh, skutečný úklid ani kapacitní akceptace ještě neproběhly;
-váhy a dokončené body proto zůstávají zachované.
-Další [společný místní operátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-operator-checkpoint)
-ověřil deployer/evidenci/dohled/pozátěžový interval a díl úklidu: **311/311 +
-7/7 emulátorových testů**, lint bez chyb. Zůstává off; zbývá finální propojení,
-skutečné nákladové/indexové meze a aktivační úplné CI před již schváleným živým B.
-Příkazový deploy již místně používá [kontrolu buildových cen](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-build-cost-checkpoint).
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

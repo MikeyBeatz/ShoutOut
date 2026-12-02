@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { capacityRestValue, capacityDatabaseIdentity } from './cloud_capacity_installation.mjs';
 import { testCapacityManifest, testCapacityFolder } from './cloud_capacity_test_helpers.mjs';
 import { capacityViewerId } from './cloud_capacity_core.mjs';
-import { inventoryCapacityCleanupData, verifyCapacityCleanupDocument, pauseCapacityWriters, deleteCapacityOwnedDatabase } from './cloud_capacity_cleanup_data.mjs';
+import { inventoryCapacityCleanupData, inventoryCapacityBootstrapData, verifyCapacityCleanupDocument, pauseCapacityWriters, deleteCapacityOwnedDatabase } from './cloud_capacity_cleanup_data.mjs';
 import { capacityManagementBinding, capacityManagementRequest, capacityRequiredChecks } from './cloud_capacity_management.mjs';
 import { readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
@@ -50,6 +50,17 @@ test('metadata-only inventory binds source, ownership, ledger, descendants and o
   assert(f.queries.every(q => q.from[0].allDescendants && !q.from[0].collectionId));
   assert(!JSON.stringify(result).includes(f.uid));
   await assert.rejects(inventoryCapacityCleanupData(f.m, f.ownership, { ...db, uid: 'replacement-uid' }, f.request), /recreated/);
+});
+
+test('interrupted bootstrap accepts only initial controls, including absent controls, and refuses any content or hidden descendant', async () => {
+  const f = fixture(); f.docs.splice(2); f.docs[1] = f.doc('capacityWorkload/current', { source: f.m.source, published: 0, comments: 0, reports: 0 });
+  const proof = await inventoryCapacityBootstrapData(f.m, db, f.request);
+  assert.equal(proof.unseededBootstrapOnly, true); assert.equal(proof.documents, 2);
+  f.docs.splice(0); assert.equal((await inventoryCapacityBootstrapData(f.m, db, f.request)).documents, 0);
+  for (const doc of [f.doc('users/' + f.uid, { capacityManifest: f.m.digest }), f.doc('shouts/owned', { authorId: f.uid }),
+    f.doc('capacityControl/current/hidden/child', {})]) {
+    f.docs.push(doc); await assert.rejects(inventoryCapacityBootstrapData(f.m, db, f.request), /unexpected-data/); f.docs.pop();
+  }
 });
 
 test('foreign content, profiles, parent, generation, schema or unpaused writes stop cleanup before deletion', async () => {

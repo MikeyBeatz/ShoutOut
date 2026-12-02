@@ -35,6 +35,7 @@ export function capacityResourceRequest(api, method, path, body, resources = {})
   } else if (api === 'artifacts') {
     const root = `/v1/projects/${p}/locations/${location}/repositories`;
     allowed = plain === root && method === 'GET' && url.searchParams.get('pageSize') === '50' && allowedQuery('pageSize', 'pageToken') ||
+      plain === root + '/gcf-artifacts/files' && method === 'GET' && url.searchParams.get('pageSize') === '50' && allowedQuery('pageSize', 'pageToken') ||
       plain === root + '/gcf-artifacts' && (method === 'GET' && allowedQuery() || method === 'DELETE' && url.searchParams.get('force') === 'true' && allowedQuery('force'));
   } else if (api === 'builds') {
     const name = decodeURIComponent(plain).replace(/^\/v1\//, '').replace(/:cancel$/, '');
@@ -89,6 +90,7 @@ export function capacityFunctionCreateBody(plan, name, storageSource) {
       maxInstanceCount: name === 'getFeedPage' ? 5 : 2, maxInstanceRequestConcurrency: 8,
       serviceAccountEmail: `capacity-runtime@${p}.iam.gserviceaccount.com`,
       environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: plan.source, SHOUTOUT_CAPACITY_PROJECT_NUMBER: n,
-        SHOUTOUT_CAPACITY_APP_ID: plan.appId, SHOUTOUT_CAPACITY_UID_PREFIX: plan.uidPrefix },
+        SHOUTOUT_CAPACITY_APP_ID: plan.appId, SHOUTOUT_CAPACITY_UID_PREFIX: plan.uidPrefix,
+        GCLOUD_PROJECT: p, FIREBASE_CONFIG: JSON.stringify({ projectId: p }) },
       secretEnvironmentVariables: [{ key: secret, secret, projectId: p, version: '1' }] } };
 }

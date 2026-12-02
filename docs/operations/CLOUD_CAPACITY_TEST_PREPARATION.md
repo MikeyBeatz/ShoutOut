@@ -1185,3 +1185,67 @@ ověření částečného bootstrapu/úklidu, společná revize a přesné úpln
 živou instalací a jediným schváleným API během. Žádné cloudové mutace,
 nové identity či zátěž se v tomto místním úseku neprovedly. DEV/produkce
 ani původní data se nemění; balík B a jeho živá akceptace zůstávají otevřené.
+
+<a id="B-run-admission-ready"></a>
+
+### Společný spouštěč a cenová brána – připravené k aktivačnímu CI
+
+Předchozí zdroj `bda66034b898d071d38a3e6d11aeaef5aa91e4dd` má
+[úspěšné úplné CI 46778335703](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46778335703).
+Navazující implementace propojuje příkaz `run`, skutečný stage runner,
+společnou rezervaci, přípravu kohorty, kontrolu před/po seedu, Query Explain,
+závěrečný sběr metrik, úklid a oddělené vyhodnocení. Výstup neobsahuje tokeny.
+Před založením kohorty znovu ověří fakturační vazbu, přesné prostředí,
+uzavřené veřejné vytváření/mazání Auth identit a uložený objem artefaktů.
+Neznámý build, nedostatečná rezerva nebo neúplná inventura běh zastaví.
+
+Příkazový profil je nyní připravený jako `active` pouze pro projekt
+`shoutout-capacity-20261201`; tato zdrojová změna sama žádný cloud nezaloží
+ani nespouští. Skutečné správní kroky dál vyžadují čistý přesný commit,
+jeho úspěšné úplné CI, schválený digest a explicitní projekt/number.
+Negativní testy nadále samostatně ověřují explicitní `off` před načtením
+přístupových údajů. DEV, produkce i jiné projekty si ponechávají svůj profil.
+
+REST specifikace doplňuje standardní `GCLOUD_PROJECT` a `FIREBASE_CONFIG`
+s jediným správným projectId, shodně s `loadFirebaseEnvs` v připnutém
+Firebase CLI 15.31.0. Tyto vestavěné hodnoty nepatří do uživatelského dotenv;
+readback každé Function je ověří společně se čtyřmi kapacitními vazbami,
+CPU/RAM/concurrency a vlastní verzí secretu. Nezakládá se Firebase Storage.
+
+Cenová kontrola vybírá přesná SKU z úplných CZK katalogů nejvýše sedm dní
+starých, používá nejdražší sazbu bez volných kreditů a porovnává cenu každého
+požadavku s jeho rezervací. Ověří také všechny nalezené evropské cíle
+internetového přenosu proti konzervativní alokaci. Aktuální místní katalogy
+dávají přípravu **114,34 Kč zaokrouhleně nahoru** v rámci rezervovaných
+115 Kč před daní: nejvýše 50 Kč dokončených buildů, úložiště, secrets,
+přístupy, další buildové logy a samostatné malé alokace zdrojových objektů
+a čtení metrik. Celková obálka zůstává 420 + 115 Kč před plánovací daní;
+schválených 1 000 Kč se nezvyšuje. Jde o konzervativní plán, nikoli fakturu.
+
+Objem artefaktů se před měřením skutečně sečte ze všech stránek souborů
+jediného vlastního repository, včetně buildových souborů; limit alokace je
+8 GiB. Firestore počítá pro cenovou obálku i fyzické maximum dokumentu a jeho
+indexových položek pro celou rezervaci zápisů, po dobu jedné hodiny a při
+nejkratším 28denním měsíci. To se vejde do 10 GiB-měsíců; řízený běh má limit
+30 minut. Při chybě úklidu se výslovně nehlásí nulový další náklad: je nutná
+obnova úklidu z uchovaného journalu. Budget je stále upozornění, nikoli hard cap.
+[Firestore limity](https://firebase.google.com/docs/firestore/quotas),
+[účtování úložiště a indexů](https://cloud.google.com/firestore/pricing),
+[seznam souborů artefaktů](https://docs.cloud.google.com/artifact-registry/docs/reference/rest/v1/projects.locations.repositories.files/list),
+[čtení metrik](https://cloud.google.com/products/observability/pricing).
+
+Ověřitelné přerušení instalace po založení databáze lze uklidit i před vznikem
+aplikace/finálního manifestu: vznikne pouze místní úklidový manifest,
+650 rezervací a inventura připouštějící výhradně původní řídicí dokumenty.
+Obsah, profily či nečekaní potomci tuto cestu zastaví. Chybějící důkaz původní
+databáze nebo nevyřešená odpověď se nejprve musí objasnit příkazem `recover`;
+403 ani neaktivní API nejsou důkaz prázdné databáze. Nový Auth účet tato cesta
+nezakládá. Funkční test spojil skutečnou banku/stage/dohled s vlastními mock
+porty; žádný místní mock není vydávaný za cloudový výkon.
+
+Místně prošlo **349/349 nástrojových testů**, **8/8 společných emulátorových
+testů** a lint. Samostatně zůstává doložená aktuální cenová kontrola a
+negativní testy měny, zvýšení ceny, zkrácené stránky a změněného projektu.
+Po revizi následuje společný push a úplné CI přesného aktivačního zdroje;
+teprve pak schválená instalace a jeden API průchod 100 relací s úklidem.
+Živá instalace, Query Explain ani zátěž zatím v tomto úseku neproběhly.

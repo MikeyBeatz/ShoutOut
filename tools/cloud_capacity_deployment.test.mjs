@@ -42,7 +42,8 @@ test('cloud metadata must match all8 source/app/number/runtime/secret/resource b
     buildConfig: { runtime: 'nodejs22', entryPoint: name }, serviceConfig: { availableMemory: '512Mi', availableCpu: '1', timeoutSeconds: 15,
       minInstanceCount: 0, maxInstanceCount: name === 'getFeedPage' ? 5 : 2, maxInstanceRequestConcurrency: 8,
       serviceAccountEmail: plan.runtimeAccount, environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: plan.source,
-        SHOUTOUT_CAPACITY_PROJECT_NUMBER: n, SHOUTOUT_CAPACITY_APP_ID: appId, SHOUTOUT_CAPACITY_UID_PREFIX: plan.uidPrefix },
+        SHOUTOUT_CAPACITY_PROJECT_NUMBER: n, SHOUTOUT_CAPACITY_APP_ID: appId, SHOUTOUT_CAPACITY_UID_PREFIX: plan.uidPrefix,
+        GCLOUD_PROJECT: p, FIREBASE_CONFIG: JSON.stringify({ projectId: p }) },
       secretEnvironmentVariables: [{ key: ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY',
         secret: ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY', projectId: p, version: '1' }] } }));
   assert.equal(verifyCapacityFunctionInventory(plan, functions).functions, 8);

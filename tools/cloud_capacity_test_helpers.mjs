@@ -31,3 +31,19 @@ export async function testCapacityAdapter(t, { manifest = testCapacityManifest()
   t.after(() => adapter.close());
   return { manifest, bank, file, fixture, identity, adapter, viewer: n => capacityViewerId(manifest, n) };
 }
+
+import { capacityPriceSkus } from './cloud_capacity_pricing.mjs';
+export function testCapacityCatalogs() {
+  const rates = { reads: .000008682, writes: .000026048, deletes: .000002894, storage: 2.604864599, cpu: .000748063,
+    memory: .000077923, requests: .000008905, logs: 11.131899999, auth: .122450899, artifacts: 2.226379999, secrets: 1.335827999, secretAccess: .000066791 };
+  const catalogs = {}, now = Date.now();
+  for (const [component, [service, skuId, unit]] of Object.entries(capacityPriceSkus)) {
+    catalogs[service] ??= { status: 200, checkedAt: new Date(now - 1000).toISOString(), service: { serviceId: service }, data: { skus: [] } };
+    catalogs[service].data.skus.push({ skuId, pricingInfo: [{ pricingExpression: { usageUnit: unit, tieredRates: [
+      { unitPrice: { currencyCode: 'CZK', units: '0', nanos: 0 } },
+      { unitPrice: { currencyCode: 'CZK', units: String(Math.floor(rates[component])), nanos: Math.round(rates[component] % 1 * 1e9) } }] } }] });
+  }
+  catalogs['152E-C115-5142'].data.skus.push({ description: 'Cloud Run Network Internet Data Transfer Out Europe to Europe',
+    pricingInfo: [{ pricingExpression: { usageUnit: 'GiBy', tieredRates: [{ unitPrice: { currencyCode: 'CZK', units: '2', nanos: 0 } }] } }] });
+  return { catalogs, now };
+}

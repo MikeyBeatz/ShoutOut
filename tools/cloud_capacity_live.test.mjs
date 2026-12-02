@@ -94,7 +94,7 @@ test('management reserves before sending; lost response requires inventory; jour
 
 test('off source refuses real management mutations before credentials or transport', async t => {
   const file = resolve(testCapacityFolder(t), 'management.json'), binding = capacityManagementBinding(proof()); let credentials = 0;
-  const port = createCapacityManagementPort(binding, file, { accessToken: async () => { credentials++; throw Error('must-not-load-credentials'); } });
+  const port = createCapacityManagementPort(binding, file, { releasePhase: 'off', accessToken: async () => { credentials++; throw Error('must-not-load-credentials'); } });
   t.after(() => port.close());
   await assert.rejects(port.request({ id: 'install/no-live-write', api: 'services', method: 'POST', path: `/v1/projects/${n}/services:batchEnable`,
     body: { serviceIds: ['firestore.googleapis.com'] } }), /release-off/);

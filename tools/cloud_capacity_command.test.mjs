@@ -37,10 +37,10 @@ test('plan/status/STOP are local, preserve the fixed target and never export pri
 test('off-source live install refuses before source inspection, OAuth or network; stale CI/changed source refuses plan', async t => {
   const f = fixture(t); let inspected = 0;
   await assert.rejects(capacityCommand(['install', ...f.args, '--approved-digest', 'a'.repeat(64)],
-    { inspectRelease: () => { inspected++; return f.proof; } }), /release-off/);
+    { releasePhase: 'off', inspectRelease: () => { inspected++; return f.proof; } }), /release-off/);
   assert.equal(inspected, 0);
   await assert.rejects(capacityCommand(['deploy', ...f.args, '--approved-digest', 'a'.repeat(64), '--build-catalog', resolve(f.folder, 'prices.json')],
-    { inspectRelease: () => { inspected++; return f.proof; } }), /release-off/);
+    { releasePhase: 'off', inspectRelease: () => { inspected++; return f.proof; } }), /release-off/);
   assert.equal(inspected, 0);
   await capacityCommand(['plan', ...f.args], f.deps); f.proof.ci.conclusion = 'failure';
   await assert.rejects(capacityCommand(['plan', ...f.args], f.deps), /exact-full-ci/);
@@ -73,7 +73,7 @@ test('cleanup command uses the original manifest bank and escrow after STOP inst
   const m = createCapacityManifest({ source, sessions: 100, projectNumber: n, appId: `1:${n}:web:` + 'b'.repeat(22), bounds: liveCapacityBounds(),
     ci: { ...f.proof.ci, mode: 'full', url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123' } });
   writeCapacityCheckpoint(resolve(f.folder, 'manifest.json'), m);
-  writeCapacityCheckpoint(resolve(f.folder, 'installation.json'), { source, planDigest: plan.planDigest, private: {} });
+  writeCapacityCheckpoint(resolve(f.folder, 'installation.json'), { source, planDigest: plan.planDigest, private: { database: { uid: 'owned-original' } } });
   writeCapacityCheckpoint(resolve(f.folder, 'operator-settings.json'), { projectId: p, projectNumber: n, billingAccountName: 'billingAccounts/ABCDEF-123456' });
   const bank = new CapacityBank(m, resolve(f.folder, 'bank.json'));
   const escrow = prepareCapacityCleanupEscrow(m, bank, resolve(f.folder, 'cleanup-escrow.json'));
@@ -90,4 +90,33 @@ test('cleanup command uses the original manifest bank and escrow after STOP inst
   assert.equal(result.complete, true); assert.equal(requests, 1);
   const restored = new CapacityBank(m, resolve(f.folder, 'bank.json')); t.after(() => restored.close());
   assert.equal(restored.state.totals.attempts, 650); assert.equal(restored.state.status, 'stopped');
+});
+
+test('run command needs exact digest/private catalogs and explicit-off rejects before source inspection or credentials', async t => {
+  const f = fixture(t), plan = await capacityCommand(['plan', ...f.args], f.deps), dir = resolve(f.folder, 'catalogs'); mkdirSync(dir);
+  writeFileSync(resolve(dir, 'capacity-skus-1234-ABCD-EF12-CZK.json'), JSON.stringify({ service: { serviceId: '1234-ABCD-EF12' }, data: { skus: [] } }));
+  const args = ['run', ...f.args, '--approved-digest', plan.planDigest, '--catalog-directory', dir];
+  let inspected = 0;
+  await assert.rejects(capacityCommand(args, { releasePhase: 'off', inspectRelease: () => { inspected++; return f.proof; } }), /release-off/);
+  assert.equal(inspected, 0);
+  const port = { summary: () => ({ requests: 0 }), resources: () => ({}) };
+  const result = await capacityCommand(args, { ...f.deps, port, runProject: async (_r, proof, _b, p, directory, actualPort, catalogs) => {
+    assert.equal(proof.commit, source); assert.equal(p.digest, plan.planDigest); assert.equal(directory, f.folder); assert.equal(actualPort, port);
+    assert.equal(catalogs['1234-ABCD-EF12'].data.skus.length, 0); return { action: 'run', complete: true, stage: 100 };
+  } }); assert.equal(result.stage, 100);
+  assert.throws(() => parseCapacityCommand(args.map(a => a === dir ? 'docs/catalogs' : a)), /private-catalog/);
+});
+
+test('cleanup of interrupted bootstrap can create a cleanup-only manifest and prefinance650 slots without importing Auth or needing an app', async t => {
+  const f = fixture(t), plan = await capacityCommand(['plan', ...f.args], f.deps);
+  writeCapacityCheckpoint(resolve(f.folder, 'installation.json'), { source, planDigest: plan.planDigest, pending: 'indexes', steps: [{ response: { status: 200 } }],
+    private: { database: { uid: 'owned-bootstrap-database' } } });
+  writeCapacityCheckpoint(resolve(f.folder, 'operator-settings.json'), { projectId: p, projectNumber: n, billingAccountName: 'billingAccounts/ABCDEF-123456' });
+  const port = { summary: () => ({ requests: 0 }), resources: () => ({}), history: () => [], request: async () => { throw Error('unplanned-transport'); } };
+  const result = await capacityCommand(['cleanup', ...f.args, '--approved-digest', plan.planDigest], { ...f.deps, port,
+    teardownProject: async (manifest, options) => {
+      assert.equal(manifest.appId, null); assert.equal(options.cohort, null); assert.equal(options.sourceMd5, null); assert.equal(options.escrow.remaining(), 650);
+      return { complete: true, manifestDigest: manifest.digest };
+    } });
+  assert.equal(result.complete, true);
 });

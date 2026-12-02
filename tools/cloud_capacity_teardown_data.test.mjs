@@ -47,7 +47,9 @@ function fixture(t) {
     inspect: key => slots.get(key), reconcile(key) { slots.get(key).state = 'done'; } };
   const open = () => createCapacityTeardownSession(m, port, escrow, resolve(folder, 'transport'), { wait: async () => {} });
   const run = () => teardownCapacityData(m, { source: m.source, private: { database: db } }, ownership, cohort, open(), resolve(folder, 'data'), { wait: async () => {} });
-  return { m, calls, docs, run, users, lose: () => { lostDelete = true; }, foreignDb: () => { foreignDb = true; }, slots };
+  return { m, calls, docs, run, users, lose: () => { lostDelete = true; }, foreignDb: () => { foreignDb = true; }, slots,
+    unseeded: () => { delete cohort.authIncarnations; delete cohort.authProof; identities = []; docs.splice(2);
+      docs[1] = doc('capacityWorkload/current', { source: m.source, published: 0, comments: 0, reports: 0 }); } };
 }
 test('complete hierarchy/ownership precedes Auth and etag-conditional DB deletion; fresh absence proves completion', async t => {
   const f = fixture(t), result = await f.run();
@@ -67,4 +69,11 @@ test('lost DB deletion is recovered from fresh404, preserving original inventory
   const f = fixture(t); f.lose(); await assert.rejects(f.run(), /lost-database-delete/);
   const result = await f.run(); assert.equal(result.complete, true); assert.equal(result.documentsObserved, 4);
   assert.equal(f.calls.filter(r => r.method === 'DELETE').length, 1); assert([...f.slots.values()].every(row => row.state === 'done'));
+});
+
+test('interrupted bootstrap before Auth import removes only initial controls and original empty cohort without inventing account births', async t => {
+  const f = fixture(t); f.unseeded(); const result = await f.run();
+  assert.equal(result.complete, true); assert.equal(result.documentsObserved, 2);
+  assert.equal(f.calls.filter(r => r.api === 'auth' && r.method === 'POST').length, 0);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE').length, 1);
 });

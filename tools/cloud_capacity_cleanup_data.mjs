@@ -1,7 +1,7 @@
 // Only the freshly created isolated database and its single synthetic cohort.
 // Metadata queries deliberately exclude bodies, contacts, proofs and credentials.
 import { capacityProjectId as p } from '../functions/capacity_profile.js';
-import { capacityDatabaseIdentity, capacityRestValue } from './cloud_capacity_installation.mjs';
+import { capacityDatabaseIdentity, capacityRestValue, capacityInitialDocuments } from './cloud_capacity_installation.mjs';
 import { validateCapacityManifest, requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { existsSync } from 'node:fs';
@@ -104,6 +104,36 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
     metadataDigest: hash(all), schema: 'approved-capacity-writers', fullHierarchyVerified: true,
     controlMode, writersPaused: controlMode === 'paused',
     hierarchyQuery: { allDescendants: true, collectionIdOmitted: true }, roots: [...(collections.collectionIds ?? [])].sort() };
+}
+
+// Before importing Auth/cohort data, an interrupted installer can contain only
+// its initial controls. Never adopt arbitrary content merely because no cohort
+// checkpoint exists. The global query also sees unexpected/orphan descendants.
+export async function inventoryCapacityBootstrapData(manifest, originalDatabase, request) {
+  const allowed = new Set(capacityInitialDocuments(manifest.source).map(write => write.update.name));
+  allowed.add(root + '/feedNewsControl/current');
+  allowed.add(root + '/feedIndexGenerations/feed-v3/publicationHeads/_control');
+  const actual = await request('bootstrap-database', 'GET', '/v1/' + database);
+  check(actual.status === 200, 'capacity-bootstrap-database-observation-required');
+  const db = capacityDatabaseIdentity(actual.data);
+  check(db.uid === originalDatabase.uid && db.createTime === originalDatabase.createTime, 'capacity-bootstrap-database-recreated');
+  const reply = await request('bootstrap-all-metadata', 'POST', '/v1/' + root + ':runQuery', { structuredQuery: {
+    select: { fields: ['__name__', ...fields].map(fieldPath => ({ fieldPath })) }, from: [{ allDescendants: true }],
+    orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit: 50 } });
+  check(reply.status === 200 && Array.isArray(reply.data), 'capacity-bootstrap-complete-inventory-required');
+  const docs = reply.data.filter(row => row.document).map(row => row.document);
+  check(docs.length <= allowed.size && docs.every(doc => allowed.has(doc.name)) && new Set(docs.map(doc => doc.name)).size === docs.length,
+    'capacity-bootstrap-unexpected-data');
+  for (const doc of docs) {
+    const data = dataOf(doc);
+    check(!doc.createTime || Date.parse(doc.createTime) >= Date.parse(originalDatabase.createTime), 'capacity-bootstrap-preexisting-data');
+    check(data.source === undefined || data.source === manifest.source, 'capacity-bootstrap-foreign-source');
+    if (doc.name === root + '/capacityControl/current') check(data.mode === 'paused', 'capacity-bootstrap-writers-not-paused');
+    if (doc.name === root + '/capacityWorkload/current') check(data.published === 0 && data.comments === 0 && data.reports === 0,
+      'capacity-bootstrap-cohort-already-started');
+  }
+  return { manifestDigest: manifest.digest, database: db, documents: docs.length, publications: 0, comments: 0, reports: 0,
+    metadataDigest: hash(docs), fullHierarchyVerified: true, writersPaused: true, unseededBootstrapOnly: true };
 }
 
 // Pause is CAS protected and may be resumed by observing exactly its resulting

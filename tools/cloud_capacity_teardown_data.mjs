@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { capacityProjectId as p } from '../functions/capacity_profile.js';
 import { capacityProjectNumber as n } from './cloud_capacity_live.mjs';
 import { capacityDatabaseIdentity } from './cloud_capacity_installation.mjs';
-import { pauseCapacityWriters, inventoryCapacityCleanupData } from './cloud_capacity_cleanup_data.mjs';
+import { pauseCapacityWriters, inventoryCapacityCleanupData, inventoryCapacityBootstrapData } from './cloud_capacity_cleanup_data.mjs';
 import { teardownCapacityAuth } from './cloud_capacity_teardown_auth.mjs';
 import { requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
@@ -30,9 +30,19 @@ export async function teardownCapacityData(manifest, installation, ownership, co
     const identity = capacityDatabaseIdentity(current.data);
     check(identity.uid === original.uid && identity.createTime === original.createTime, 'capacity-teardown-database-recreated');
     const request = (label, method, path, body) => session.request(label, 'firestore', method, path, body);
-    const pause = await pauseCapacityWriters(manifest, request, wait);
-    session.reconcileLabel('control-pause', hash(pause));
-    state.inventory = await inventoryCapacityCleanupData(manifest, ownership, original, request); save();
+    if (!cohort?.importAttempted && !cohort?.authIncarnations) {
+      const control = await request('bootstrap-control', 'GET', '/v1/' + database + '/documents/capacityControl/current');
+      check([200, 404].includes(control.status), 'capacity-bootstrap-control-observation-required');
+      if (control.status === 200) {
+        const pause = await pauseCapacityWriters(manifest, request, wait); session.reconcileLabel('control-pause', hash(pause));
+      } else await wait(15000);
+      state.inventory = await inventoryCapacityBootstrapData(manifest, original, request);
+    } else {
+      const pause = await pauseCapacityWriters(manifest, request, wait);
+      session.reconcileLabel('control-pause', hash(pause));
+      state.inventory = await inventoryCapacityCleanupData(manifest, ownership, original, request);
+    }
+    save();
     check(state.inventory.fullHierarchyVerified === true && state.inventory.writersPaused === true, 'capacity-teardown-complete-hierarchy-required');
   } else {
     // A verified404 is absence, unlike a403/disabled API. It does not claim the

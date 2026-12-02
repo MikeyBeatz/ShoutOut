@@ -161,7 +161,9 @@ export function capacityOperatorEmail() {
   return account.user.email;
 }
 
-export function createCapacityManagementPort(binding, file, { accessToken = capacityOperatorAccessToken, network = capacityHttpsJson, operatorEmail, recoverDeadOwner = false } = {}) {
+export function createCapacityManagementPort(binding, file, { accessToken = capacityOperatorAccessToken, network = capacityHttpsJson, operatorEmail, recoverDeadOwner = false,
+  releasePhase = capacityReleasePhase } = {}) {
+  check(releasePhase === 'off' || releasePhase === capacityReleasePhase, 'capacity-management-release-escalation');
   verifyCapacityDigest(binding); const release = ownCapacityCheckpoint(file + '.lock', recoverDeadOwner);
   const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: binding.digest, requests: [], operations: [], policyHashes: {}, authImport: null };
   check(state.digest === binding.digest && Array.isArray(state.requests) && state.requests.length <= 1400, 'capacity-management-checkpoint-mismatch');
@@ -174,7 +176,7 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
       const url = capacityManagementRequest(binding, api, method, path, body, { operations: new Set(state.operations), resources: state.resources });
       const readOnly = method === 'GET' || method === 'POST' && /:(?:getIamPolicy|batchGet|runQuery|listCollectionIds)$/.test(path) ||
         api === 'logging' && method === 'POST' && path === '/v2/entries:list';
-      check(network !== capacityHttpsJson || capacityReleasePhase === 'active' || readOnly, 'capacity-management-release-off');
+      check(network !== capacityHttpsJson || releasePhase === 'active' || readOnly, 'capacity-management-release-off');
       const fingerprint = hash({ api, method, path, body: body ?? null });
       check(!state.requests.some(row => row.id === id), 'capacity-management-inventory-before-retry');
       if (api === 'functions' && method === 'POST' && new URL(url).pathname.endsWith('/functions')) {

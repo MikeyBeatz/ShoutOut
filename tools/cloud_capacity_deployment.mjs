@@ -83,7 +83,8 @@ export function verifyCapacityFunctionDescriptor(plan, fn, { requireActive = tru
       ['512Mi', '512MiB', '512M'].includes(s.availableMemory) && Number(s.availableCpu) === 1 && s.timeoutSeconds === 15 &&
       (s.minInstanceCount ?? 0) === 0 && s.maxInstanceCount === (name === 'getFeedPage' ? 5 : 2) && s.maxInstanceRequestConcurrency === 8 &&
       e?.SHOUTOUT_CAPACITY_SOURCE === plan.source && e.SHOUTOUT_CAPACITY_PROJECT_NUMBER === n &&
-      e.SHOUTOUT_CAPACITY_APP_ID === plan.appId && e.SHOUTOUT_CAPACITY_UID_PREFIX === plan.uidPrefix, 'capacity-function-resource-or-source-mismatch');
+      e.SHOUTOUT_CAPACITY_APP_ID === plan.appId && e.SHOUTOUT_CAPACITY_UID_PREFIX === plan.uidPrefix &&
+      e.GCLOUD_PROJECT === p && e.FIREBASE_CONFIG === JSON.stringify({ projectId: p }), 'capacity-function-resource-or-source-mismatch');
     const mounted = s.secretEnvironmentVariables ?? [];
     const expected = ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY';
     check(mounted.length === 1 && mounted[0].key === expected && mounted[0].secret === expected &&

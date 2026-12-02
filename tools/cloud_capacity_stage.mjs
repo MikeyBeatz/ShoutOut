@@ -75,7 +75,8 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
     failed = true; bank.stop('stage-failed'); state.phase = 'stopped'; state.failure = 'capacity-stage-stopped'; save();
     // Error messages from SDK/providers can contain sensitive URLs. Export only
     // our own fixed failure category; private transport journals carry hashes.
-    result = { complete: false, failure: 'capacity-stage-stopped', errorClass: error?.name ?? 'Error' };
+    result = { complete: false, failure: 'capacity-stage-stopped', errorClass: error?.name ?? 'Error',
+      reason: /^capacity-[a-z0-9-]+$/.test(error?.message ?? '') ? error.message : 'capacity-provider-or-runtime-failure' };
   } finally {
     adapter?.close(); transport = adapter?.metrics() ?? null; await supervisor?.close();
     // Monitoring deliberately stops before its own project is removed. Keep

@@ -48,7 +48,8 @@ test('connected readiness checks project incarnation, all Functions and the whol
     buildConfig: { runtime: 'nodejs22', entryPoint: name }, serviceConfig: { availableMemory: '512Mi', availableCpu: '1', timeoutSeconds: 15,
       maxInstanceCount: name === 'getFeedPage' ? 5 : 2, maxInstanceRequestConcurrency: 8, serviceAccountEmail: `capacity-runtime@${m.projectId}.iam.gserviceaccount.com`,
       environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: m.source, SHOUTOUT_CAPACITY_PROJECT_NUMBER: m.projectNumber,
-        SHOUTOUT_CAPACITY_APP_ID: m.appId, SHOUTOUT_CAPACITY_UID_PREFIX: artifact.uidPrefix },
+        SHOUTOUT_CAPACITY_APP_ID: m.appId, SHOUTOUT_CAPACITY_UID_PREFIX: artifact.uidPrefix,
+        GCLOUD_PROJECT: m.projectId, FIREBASE_CONFIG: JSON.stringify({ projectId: m.projectId }) },
       secretEnvironmentVariables: [{ key: ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY',
         secret: ['getFeedPage', 'getReadStatePage', 'syncReadBatch'].includes(name) ? 'SHOUTOUT_FEED_CURSOR_KEY' : 'SHOUTOUT_ARCHIVE_IDENTITY_KEY', projectId: m.projectId, version: '1' }] } }));
   const doc = (path, fields) => ({ name: root + '/documents/' + path, fields: capacityRestValue(fields).mapValue.fields });

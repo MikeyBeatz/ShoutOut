@@ -27,6 +27,9 @@ after(async () => { if (raw) await raw.terminate(); });
 
 test('real workflow/core composition:200 sources/100 authors, pages,32 reads, movement and mutations', { skip: !enabled }, async t => {
   const f = await capacityFixture(raw, t, { count: 200, actors: 100, authors: 100, hashedIds: true });
+  // The actual isolated installer intentionally has no provider control/job.
+  // Do not let the general-purpose lab's extra control hide that difference.
+  await raw.doc('geographyControl/current').delete();
   await f.put([['capacityWorkload/current', { v: 1, published: 200, comments: 0, reports: 0 }]]);
   const sdk = new Firestore({ projectId: 'shoutout-rules-test' }); installCapacityRpcMeter(sdk); t.after(() => sdk.terminate());
   const base = resolve(tmpdir()), folder = mkdtempSync(resolve(base, 'capacity-workflow-'));

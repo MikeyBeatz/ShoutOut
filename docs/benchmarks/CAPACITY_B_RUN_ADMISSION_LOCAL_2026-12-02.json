@@ -1,0 +1,129 @@
+{
+  "kind": "local-capacity-B-run-admission-not-live-result",
+  "checkedAt": "2026-12-02T06:07:54.365Z",
+  "phase": "active-source-preparation",
+  "projectId": "shoutout-capacity-20261201",
+  "projectNumber": "256947301604",
+  "cloudWrites": 0,
+  "liveLoadStarted": false,
+  "cloudCapacity5000Verified": false,
+  "previousFullCI": {
+    "source": "bda66034b898d071d38a3e6d11aeaef5aa91e4dd",
+    "run": 46778335703,
+    "conclusion": "success"
+  },
+  "tests": {
+    "tools": {
+      "tests": 349,
+      "pass": 349,
+      "fail": 0,
+      "skipped": 0,
+      "fileConcurrency": 4
+    },
+    "emulator": {
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0
+    },
+    "noProviderControlWorkflow": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0
+    },
+    "lint": "passed"
+  },
+  "pricing": {
+    "v": 1,
+    "kind": "capacity-current-czk-prices",
+    "checkedAt": "2026-12-02T05:45:21.767Z",
+    "rates": {
+      "reads": 0.000008682,
+      "writes": 0.000026048,
+      "deletes": 0.000002894,
+      "storage": 2.604864599,
+      "cpu": 0.000748063,
+      "memory": 0.000077923,
+      "requests": 0.000008905,
+      "logs": 11.131899999,
+      "auth": 0.122450899,
+      "artifacts": 2.226379999,
+      "secrets": 1.335827999,
+      "secretAccess": 0.000066791
+    },
+    "catalogDigests": {
+      "EE2C-7FAC-5E08": "6c9863f4b5f354577651c3faeba8645883a3594f4e7434228c91923f55959602",
+      "152E-C115-5142": "80d04119d61b9358722ba0b573cfd31774f596c21d05191d180d77f4b5dc9b62",
+      "5490-F7B7-8DF6": "ded07b45511292056f262351f4503798ac39c723eeaed402c847c7ef1d53f006",
+      "DC5D-D207-FD2F": "4758b6ee010ca776f2631290e0eae8c29a3d16edab0cb7fb166fa4ffd19321c8",
+      "149C-F9EC-3994": "01117ba5b95093d1e4c8f823221e5464908cc47e2ce8c057f3428d6f1fa29d0e",
+      "EE82-7A5E-871C": "ae6641b94a04d6b68b7a057e5c1a6ecc5fa9fda2e9df116c82f65929e92ffc4a"
+    },
+    "setup": {
+      "finishedBuilds": 50,
+      "firestoreTenGibMonths": 26.048645989999997,
+      "artifactEightGibMonths": 17.811039992,
+      "twoSecretMonths": 2.671655998,
+      "secretAccess10000": 0.66791,
+      "sourceStorageAndOperations": 2,
+      "monitoringReadAllowance": 4,
+      "extraBuildLogsOneGib": 11.131899999
+    },
+    "setupUpperCzk": 114.33115197900001,
+    "setupReserveCzk": 115,
+    "operationCeilingCzk": 420,
+    "grossApprovalCzk": 1000,
+    "planningTaxFraction": 0.21,
+    "freeTierAssumed": false,
+    "actualInvoiceVerified": false,
+    "assumptions": {
+      "maximumArtifactBytes": 8589934592,
+      "maximumStorageGibMonths": 10,
+      "storageWindowHours": 1,
+      "sourceAllowanceCzk": 2,
+      "monitoringAllowanceCzk": 4,
+      "failedCleanupRequiresRecovery": true,
+      "monetaryHardCapGuaranteed": false
+    },
+    "digest": "7bacc31df797d60125b5a62203b6ed534a6f22c58ebe7a8cb28bcde7777f7af8"
+  },
+  "sourceHashes": {
+    "tools/cloud_capacity_pricing.mjs": "1051203047ca3d979b07e80dd52529e43f3306c281724ca243572be5cf35a1a2",
+    "tools/cloud_capacity_pricing.test.mjs": "7049fe77cc2ec78c80ec4c83da9045ff0c32823a8355d62acc19a566c600932d",
+    "tools/cloud_capacity_run.mjs": "1d1582a4d35900a74e476482605fe8eb87c63efbe561e2e8e7f5e3867066752c",
+    "tools/cloud_capacity_run.test.mjs": "09c4a4a738b74c016e41f7ca09957e2d13ae4f716084c4b2751f5714b8a34740",
+    "functions/capacity_cloud_workflow.integration.test.js": "68b9200b5e90d524242cb325cc744dae58fb8f63a07f6f84ee6047e1bae084a9",
+    "functions/capacity_profile.js": "e4123d7e5fcd5ab84fa4ee8f536df4eff09664a4c38580bcbcbfcea13032fa57",
+    "functions/capacity_profile.test.js": "e5778cc4cecb74cf530447b9f1f65813a07a9c2a294d26d6b66f0de158f9a224",
+    "tools/cloud_capacity_cleanup_data.mjs": "00e8f1234e93df8d5930fe4047c8706c4e42b99f3e7ed6747f458f952362c7b2",
+    "tools/cloud_capacity_cleanup_data.test.mjs": "cfe85f67ad9bf59e112cf396308a4d15e70c4fea18d06b76518bdc21d8973aef",
+    "tools/cloud_capacity_command.mjs": "ec8ae4ee069e9ccae900de99845eb44ded87d76f8fce5eb6a944ab2717ad3e93",
+    "tools/cloud_capacity_command.test.mjs": "f06d41cf002d8648fb8837c1494b3aa99aa11df8834d63843f7158cd8bf53c6c",
+    "tools/cloud_capacity_deployment.mjs": "85f2b990249971e97160d845d23cde974a7e639734d8451d01f9ad33ff8e15df",
+    "tools/cloud_capacity_deployment.test.mjs": "6b83453b7a540a1108d67d870128d3ccb78e3851fdca39beabbb2dcf3ae5d523",
+    "tools/cloud_capacity_live.test.mjs": "37776baaa1b4042bb6545c904a7b7b71d558af008b1d635c2dcd99acf31153fe",
+    "tools/cloud_capacity_management.mjs": "03288cb33ff8f8113c8ad32be535d6aaba7b872cbdd946665a48145e5f044b64",
+    "tools/cloud_capacity_readiness.test.mjs": "70660750c74fc2a74a5ba50973233feaea8484128ff6ba608523b78ab9ea38c8",
+    "tools/cloud_capacity_resources.mjs": "b8bae187663182cdfae9b11346df1e0a4fd1b79fa37d028eaa61f9398c7c6f8c",
+    "tools/cloud_capacity_stage.mjs": "3eb27175c99efab189c6804fc6c02e71d34db3e1dce48703f9395f968a380890",
+    "tools/cloud_capacity_teardown_data.mjs": "6e1a6190de5bd5a60dbe39ac8ed79f10312ba0cfe36ec61bfcd6f396ae2aeebe",
+    "tools/cloud_capacity_teardown_data.test.mjs": "68eff112e4ead1b2348c6d0cf4aabd5938fa61e1fd0658a34f8e7e4f97d8525a",
+    "tools/cloud_capacity_test_helpers.mjs": "977fc446b47dd437caa206472ecbbff62d9cc18d0cf81c06c2132a9b30d65f15",
+    "tools/package.json": "71a8f41693722a530c7175d555ddc41af7dd8ff505b52f0d7aaf56b0a26b03db"
+  },
+  "logHashes": {
+    "capacity-B-tools-run-final.log": "f7e075742cf6e7aef5cfd8d262c9cc5e832c4d8b8dbb4b22e7dca5470072f9f1",
+    "capacity-B-run-admission-emulator.log": "827ee6f0908bae7b23fa340db6e2f4422fd865551c098a7e5ba3df74a2d71b43",
+    "capacity-B-no-provider-control-emulator.log": "ca7e970b870ae6a95f2b4e41975b864569cb9a50e66aba3706b577e5359b6a09",
+    "capacity-B-run-admission-lint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "capacity-B-connected-run-targeted.log": "8e14e3ee0b0d47142653eef38eff0a60b1533ce9f2abb4c8ac3e24d3933bc755"
+  },
+  "remaining": [
+    "exact-active-commit-full-CI",
+    "approved-live-installation-and-metadata-verification",
+    "actual-provider-QueryExplain",
+    "one100-session-stage-and-recovery",
+    "owned-cleanup-and-scaling-evaluation"
+  ]
+}

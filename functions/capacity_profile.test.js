@@ -10,8 +10,10 @@ import { assertFeedRuntimeTarget } from './feed_index_paths.js';
 const target = { GCLOUD_PROJECT: capacityProjectId };
 test('prepared project cannot be activated by env; DEV, production and foreign projects stay unchanged', () => {
   assert.equal(capacityConfiguration.enabled, false);
-  assert.equal(profile(target).enabled, false);
-  assert.throws(() => profile({ ...target, SHOUTOUT_CAPACITY_PHASE: 'active' }), /escalation/);
+  assert.equal(profile(target, 'off').enabled, false);
+  assert.throws(() => profile({ ...target, SHOUTOUT_CAPACITY_PHASE: 'active' }, 'off'), /escalation/);
+  assert.equal(profile(target).enabled, true);
+  assert.equal(profile({ ...target, SHOUTOUT_CAPACITY_PHASE: 'off' }).enabled, false);
   assert.throws(() => profile({ ...target, GOOGLE_CLOUD_PROJECT: 'different' }), /ambiguous/);
   for (const id of ['shoutout-dev-46c81', 'shoutout-production-a1b34', 'foreign-project']) {
     const env = { GCLOUD_PROJECT: id };

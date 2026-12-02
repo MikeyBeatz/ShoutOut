@@ -1,6 +1,7 @@
-// Prepared test policy only. Activation requires a separate approved release.
+// Approved isolated B profile. Exact source/full CI, target and cost admission
+// remain mandatory; this switch alone starts no installation or workload.
 export const capacityProjectId = 'shoutout-capacity-20261201';
-export const capacityReleasePhase = 'off';
+export const capacityReleasePhase = 'active';
 export const capacityEndpoints = Object.freeze(['getFeedPage', 'getReadStatePage', 'syncReadBatch',
   'createShout', 'createComment', 'toggleShoutReaction', 'toggleShoutSave', 'createContentReport']);
 

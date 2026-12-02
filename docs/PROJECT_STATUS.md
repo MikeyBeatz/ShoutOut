@@ -1,90 +1,40 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – izolované prostředí a schválený rozpočet
+## Cloudová kapacita – připravený řízený běh, živá akceptace otevřená
 
-Vlastník zvolil stávající fakturaci DEV a **1 000 Kč celkem**.
-Vytvořen samostatný `shoutout-capacity-20261201` / number `256947301604`,
-fakturace CZK připojená a ověřená. Jen pro něj založen a GET ověřen budget
-s prahy 50/70/90 %; 826,44 Kč před daní odpovídá 1 000 Kč při plánovací 21%
-rezervě. Jde o upozornění, nikoli hard cap. Zátěž stále neběží: bez Functions,
-Auth fixture, Firestore, podpisových klíčů nebo nasazeného webu; CLI/Firebase
-automaticky vytvořily pouze prázdný identifikátor Hosting site.
-[Provedení a cenové podklady](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
-CZK Catalog podklad dává při původních množstvích 336,65 Kč před daní /
-407,35 Kč s plánovací rezervou; serverové horní meze ještě nejsou doložené.
-[Společný konkrétní B návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-b-proposal)
-sdružuje skutečný adaptér/100 relací, vyhodnocení škálování a retenčního dluhu.
-**Celý B je schválený a probíhá místní implementace.** Pojistka skutečných
-SDK volání, osm napojených handlerů, HTTPS/správní a identity porty i úklidová
-rezerva jsou připravené. Ověřený retenční průchod s přírůstky odhalil čekání
-novějšího dluhu na další 24h průchod. [Důkazy a zbývající práce](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-controls).
-Nové zdrojové cesty zůstávají off, celé B ani cloud nejsou dokončené. Stávající DEV
-ani produkční aplikace se neměnily; do původních účtů/dat se nezapisovalo.
-Navazující společný místní checkpoint doplnil instalační/kohortní operátor,
-200 publikací přes normální writer, skutečný stránkovací/pohybový workflow
-a ověření osmi Functions proti čistému zdroji. Postupující čas odhalil a po
-výslovném souhlasu opravil chybu movement-state; 6/6 společných a 4/4 následných
-emulátorových testů prošlo. [Konkrétní hranice opravy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#movement-time-fix).
-Zdroj `5cad3309561af068b51984798551e378fcc95b8d` má
-[úspěšné úplné CI 46748263430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46748263430),
-včetně nových kapacitních kontrol, klientských/serverových a Rules sad i webu.
-Navazující obnova instalace a zpřísnění neveřejného správního portu jsou
-místně připravené (14/14 a 20/20 cílených kontrol); jejich společné aktivační CI
-ještě neproběhlo. Jde o samostatné místní commity bez push/nasazení.
-Před živým B zbývá spouštěcí/úklidový vstup, zapojení obnovy instalace,
-dohled a přesné úplné CI aktivačního zdroje. Živé identity ani obsah nevznikly.
+Schválený cíl je 100 000 účtů / 5 000 aktivních relací. Balík B dovoluje
+první samostatný API stupeň **100 relací** pouze v `shoutout-capacity-20261201`
+/ **256947301604**, se stávající fakturací a **1 000 Kč celkem**.
+Projekt a CZK fakturace jsou založené; vlastní budget je pouze upozornění.
+[Schválení a skutečný stav prostředí](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
+DEV, produkce a původní účty/data se v tomto balíku nemění.
 
-Navazující [společný místní operátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-operator-checkpoint)
-má ověřený deterministický deployer, evidenci vlastních zápisů, trvalý dohled,
-celý pozátěžový interval a díl databázového úklidu. Prošlo **311/311 nástrojových
-a 7/7 emulátorových testů**, lint bez chyb. Příkazový run/finální úklid,
-skutečné nákladové meze a aktivační úplné CI ještě zbývají. Přepínač je off;
-čtecí kontrola potvrdila správný projekt/number a stále vypnutá API, nikoli
-živou kapacitní akceptaci. Žádné nové cloudové zápisy ani nasazení.
-Příkazový deploy je navíc místně propojený s
-[kontrolou buildových metadat a cen](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-build-cost-checkpoint);
-ověření skutečných cloudových buildů teprve následuje.
+Předchozí společný zdroj `bda66034b898d071d38a3e6d11aeaef5aa91e4dd` má
+[úspěšné úplné CI 46778335703](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46778335703),
+včetně klientských/serverových a Rules sad i webu. Předchozí oprava pohybu je
+rovněž zahrnutá; do DEV/produkce se nenasazovala.
 
-Navazující [úklid/připravenost/vyhodnocení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-teardown-checkpoint)
-je místně připravený včetně CLI obnovy úklidu po STOP, úplné hierarchické
-inventury a ochrany původních inkarnací. Prošlo **338/338 nástrojových + 11/11
-následných cílených a 8/8 emulátorových kontrol**, lint bez chyb. Přepínač
-zůstává off; zbývá finální run/nákladová brána, návrat z částečného bootstrapu
-a přesné úplné CI před skutečným cloudovým během. Bez dalších živých zápisů.
+Navazující [spouštěč a cenová brána](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#B-run-admission-ready)
+jsou místně propojené: exact-source instalace osmi Functions, identity,
+200 publikací běžným writerem, omezené měření, dohled/STOP, úplné pozorování
+a obnovitelný úklid vlastních dat/prostředků. Před měřením vyžadují skutečné
+READY indexy, přesné prostředí, platný fakturační profil, uzavřenou kohortu,
+inventuru úložiště a provider Query Explain. Po chybě se nevydává dílčí
+výsledek za úspěšný cloudový test. [Místní důkazy](benchmarks/CAPACITY_B_RUN_ADMISSION_LOCAL_2026-12-02.json).
 
-[Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
-Přípravná větev vychází z ověřeného 9ea1437 a zachovává opravu startu,
-překlady i uzavřený pilot. Schválený místní runner je připravený: 25 nových
-regresí, celkem 232/232 nástrojových testů pod Node 22. Průchod 100 virtuálních
-relací poslal 2 113 požadavků výhradně vlastní loopback fixture včetně promo
-a doplnění těl. Obnovení po skutečném pádu procesu, stabilní opakování,
-společné rezervace a STOP ověřené. Nejde o cloudovou kapacitu ani finanční strop.
-Model má dva startovní read downloady + jednu obnovu: celkem 146 783 logických
-požadavků / 440 349 externích pokusů v návrhu všech stupňů.
-Samostatný čistý běh 739d36c skončil complete; [souhrn](benchmarks/CLOUD_CAPACITY_RUNNER_2026-12-01.json).
-Zdroj `33883b50bc2dd43f0b27fe1bb83236c780e2991b` má
-[úspěšné úplné CI 46616928948](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46616928948):
-232/232 nástrojových testů bez skipů, klientské/browserové testy, serverové
-a emulátorové sady i sestavení webu. Balík je pushnutý; tento místní úsek je
-uzavřený, bez nasazení, živých dat, nových účtů či změny prostředků. Další
-cloudový krok vyžaduje izolované prostředí, identity/App Check a rozpočet.
+Prošlo **349/349 nástrojových testů**, **8/8 společných emulátorových testů**,
+samostatná kontrola workflow bez provider controlu a lint. Cenová brána prošla
+i nad uloženými aktuálními CZK katalogy; přípravná alokace 114,34 Kč se vejde
+do rezervovaných 115 Kč před daní. Rozpočet ani retenční pravidla se nemění.
+Není to skutečná faktura nebo akceptace 5 000 relací.
 
-[Konkrétní první cloudový návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#first-cloud-proposal)
-byl místně připravený: samostatný dočasný projekt, 100 syntetických Auth
-identit a první API scénář; návrhová obálka 367,2725 Kč bez DPH při plánovacím
-kurzu, tehdejší návrh rozpočtu 600 Kč s 30% rezervou. Tento historický návrh
-nahrazuje výše uvedený schválený limit; nešlo o finální cenovou nabídku.
-Schválený místní balík A je připravený: vypnutý přesný profil, společné trvalé
-rezervace, časovaný adaptér a transakční intent operátor, skutečný SDK na
-vlastních mock poskytovatelích a osm kontraktů v emulátoru. [Výsledky a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-A-results).
-Veřejné cloudové/identity/správní porty jsou nepřipojené; B vyžaduje samostatný
-živý souhlas a doložené metadata/SKU/bounds. Balík A je uzavřený: zdroj
-`94f132624bec0b3a5c0491dd477a1562c486c03f` má [úspěšné úplné CI 46711306828](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46711306828),
-včetně 258 nástrojových testů, nových emulátorových kontraktů a sestavení webu.
-Oba měřicí reporty odpovídají přesnému zdroji. V samotném místním A nevznikly
-živé zdroje, účty, secrets ani nasazení. Následná příprava prostředí a brána B
-jsou oddělené výše; finance samy nezapnuly zdrojové přepínače nebo zátěž.
-Návrh ani dokumentační kontrola nemění cloudovou akceptaci nebo procenta.
+Zdrojový profil je připravený jako `active` pouze pro izolovaný testovací
+projekt. Samotný přepínač nic nenasadil ani nespustil. Následuje přesné úplné
+CI aktivačního commitu a teprve poté již schválená instalace a jediný živý
+průchod se závěrečným úklidem. V této místní přípravě nevznikly další cloudové
+zápisy, Auth identity ani zátěž. Případná chybějící či neprokazatelná provider
+odpověď další kroky zastaví; při úklidu se zachovají původní inkarnace a rezervace.
+
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

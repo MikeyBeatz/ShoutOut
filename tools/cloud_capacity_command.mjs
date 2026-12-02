@@ -1,6 +1,6 @@
 // Explicit local/operator entry point. No project aliases or implicit apply.
 import { resolve, relative, isAbsolute } from 'node:path';
-import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { capacityProjectId as p, capacityReleasePhase } from '../functions/capacity_profile.js';
 import { capacityManagementBinding, createCapacityManagementPort, capacityOperatorEmail } from './cloud_capacity_management.mjs';
@@ -15,14 +15,16 @@ import { capacityProjectNumber as n, liveCapacityBounds, prepareCapacityCleanupE
 import { createCapacityManifest, requireCapacity as check, CapacityBank, validateCapacityManifest } from './cloud_capacity_core.mjs';
 import { createCapacityWriteRegistry } from './cloud_capacity_registry.mjs';
 import { teardownCapacityProject } from './cloud_capacity_teardown.mjs';
+import { runCapacityProject } from './cloud_capacity_run.mjs';
+import { financeCapacityBootstrap } from './cloud_capacity_financing.mjs';
 import { writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 export function parseCapacityCommand(argv) {
   const [action, ...args] = argv, options = {};
-  check(['plan', 'install', 'recover', 'status', 'artifact', 'stop', 'deploy', 'cleanup'].includes(action) && args.length % 2 === 0, 'capacity-command-usage');
+  check(['plan', 'install', 'recover', 'status', 'artifact', 'stop', 'deploy', 'cleanup', 'run'].includes(action) && args.length % 2 === 0, 'capacity-command-usage');
   for (let i = 0; i < args.length; i += 2) {
-    check(['--project', '--project-number', '--ci-run', '--directory', '--approved-digest', '--build-catalog'].includes(args[i]) &&
+    check(['--project', '--project-number', '--ci-run', '--directory', '--approved-digest', '--build-catalog', '--catalog-directory'].includes(args[i]) &&
       !Object.hasOwn(options, args[i]) && typeof args[i + 1] === 'string' && !args[i + 1].startsWith('--'), 'capacity-command-option');
     options[args[i]] = args[i + 1];
   }
@@ -30,15 +32,21 @@ export function parseCapacityCommand(argv) {
   const directory = resolve(root, options['--directory']), inside = relative(resolve(root, 'build'), directory);
   check(inside && !inside.startsWith('..') && !isAbsolute(inside), 'capacity-command-private-build-directory');
   if (!['status', 'stop'].includes(action)) check(/^\d+$/.test(options['--ci-run'] ?? ''), 'capacity-command-exact-ci-required');
-  if (['install', 'recover', 'deploy', 'cleanup'].includes(action)) check(/^[a-f0-9]{64}$/.test(options['--approved-digest'] ?? ''), 'capacity-command-plan-digest-required');
+  if (['install', 'recover', 'deploy', 'cleanup', 'run'].includes(action)) check(/^[a-f0-9]{64}$/.test(options['--approved-digest'] ?? ''), 'capacity-command-plan-digest-required');
   if (action === 'deploy') {
     const catalog = resolve(root, options['--build-catalog'] ?? ''), inside = relative(resolve(root, 'build'), catalog);
     check(options['--build-catalog'] && inside && !inside.startsWith('..') && !isAbsolute(inside), 'capacity-command-private-build-catalog-required');
+  }
+  if (action === 'run') {
+    const catalogs = resolve(root, options['--catalog-directory'] ?? ''), inside = relative(resolve(root, 'build'), catalogs);
+    check(options['--catalog-directory'] && inside && !inside.startsWith('..') && !isAbsolute(inside), 'capacity-command-private-catalog-directory-required');
   }
   return { action, options, directory };
 }
 
 export async function capacityCommand(argv, dependencies = {}) {
+  const releasePhase = dependencies.releasePhase ?? capacityReleasePhase;
+  check(releasePhase === 'off' || releasePhase === capacityReleasePhase, 'capacity-command-release-escalation');
   const { action, options, directory } = parseCapacityCommand(argv), file = name => resolve(directory, name + '.json');
   if (action === 'stop') {
     check(existsSync(file('plan')), 'capacity-command-owned-directory-required');
@@ -56,7 +64,7 @@ export async function capacityCommand(argv, dependencies = {}) {
   }
   // Refuse an off-source live install before OAuth/CLI account lookup. The
   // read-only recovery command can still reconcile an already owned operation.
-  if (['install', 'deploy', 'cleanup'].includes(action)) check(capacityReleasePhase === 'active' || dependencies.port, 'capacity-command-release-off');
+  if (['install', 'deploy', 'cleanup', 'run'].includes(action)) check(releasePhase === 'active' || dependencies.port, 'capacity-command-release-off');
   const proof = (dependencies.inspectRelease ?? inspectTransitionRelease)(options), binding = capacityManagementBinding(proof);
   const expected = planCapacityCloudInstallation(binding);
   mkdirSync(directory, { recursive: true });
@@ -84,18 +92,31 @@ export async function capacityCommand(argv, dependencies = {}) {
     { operatorEmail: (dependencies.operatorEmail ?? capacityOperatorEmail)(), recoverDeadOwner: action === 'cleanup' });
   const work = capacityWorkManagementPort(port);
   try {
+    if (action === 'run') {
+      const catalogDir = resolve(root, options['--catalog-directory']);
+      const catalogs = Object.fromEntries(readdirSync(catalogDir).filter(name => /^capacity-skus-[A-F0-9-]+-CZK\.json$/.test(name)).map(name => {
+        const catalog = JSON.parse(readFileSync(resolve(catalogDir, name), 'utf8')); return [catalog.service?.serviceId, catalog];
+      }));
+      return await (dependencies.runProject ?? runCapacityProject)(root, proof, binding, plan, directory, port, catalogs);
+    }
     if (action === 'cleanup') {
-      const manifest = validateCapacityManifest(readCapacityCheckpoint(file('manifest')), proof.commit);
       const installation = readCapacityCheckpoint(file('installation')), settings = readCapacityCheckpoint(file('operator-settings'));
       check(installation.planDigest === plan.digest && installation.source === proof.commit &&
+        installation.private?.database && (!installation.pending || installation.steps?.every(step => step.response)) &&
         settings.projectId === p && settings.projectNumber === n &&
-        /^billingAccounts\/[A-F0-9-]+$/.test(settings.billingAccountName ?? '') && existsSync(file('bank')),
+        /^billingAccounts\/[A-F0-9-]+$/.test(settings.billingAccountName ?? ''),
         'capacity-command-existing-stage-cleanup-required');
+      const manifest = existsSync(file('manifest')) ? validateCapacityManifest(readCapacityCheckpoint(file('manifest')), proof.commit) :
+        createCapacityManifest({ source: proof.commit, sessions: 100, projectNumber: n, appId: installation.private.appId ?? null,
+          bounds: liveCapacityBounds(), ci: { ...proof.ci, mode: 'full', url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/' + options['--ci-run'] } });
+      if (!existsSync(file('manifest'))) writeCapacityCheckpoint(file('manifest'), manifest);
+      const newBank = !existsSync(file('bank'));
       const bank = new CapacityBank(manifest, file('bank'), { recoverDeadOwner: true });
       let escrow;
       try {
-        bank.stop('operator-cleanup');
         escrow = prepareCapacityCleanupEscrow(manifest, bank, file('cleanup-escrow'), { recoverDeadOwner: true });
+        if (newBank) financeCapacityBootstrap(bank, port.history());
+        bank.stop('operator-cleanup');
         const ownership = createCapacityWriteRegistry(manifest, file('ownership')).snapshot();
         const deployment = existsSync(file('deployment')) ? readCapacityCheckpoint(file('deployment')) : null;
         const result = await (dependencies.teardownProject ?? teardownCapacityProject)(manifest, { directory, installation, ownership,
