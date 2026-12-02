@@ -1641,3 +1641,42 @@ zůstaly, při zjištění této chyby bylo použito340/650 escrow slotů. Rezer
 odmítnutého GET se zachová a dokončí pouze čerstvým pozorováním stejné cesty.
 Po dokončení úklidu doplnit skutečný konečný výsledek; fyzické odstranění
 projektu a fakturu nevydávat za ověřené bez provider důkazu.
+
+
+<a id="source-revision-cleanup-contract"></a>
+
+### Dokončení úklidu – konkrétní neaktuální generace zdrojového ZIPu
+
+5ab0f83a4d3ad52443f84b54dbdd72a43db3f088 má úspěšné úplné
+[CI46933534066](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46933534066).
+Jeho cleanup-owned potvrdil odstranění stejného debug tokenu, obou secrets
+a obou servisních identit. Všech100 Auth, databáze a8 Functions už byly pryč.
+
+Následně DELETE prvního zdrojového objektu vrátil definitivní404. Financované
+GET stejného objektu s generation potom vrátilo200 a timeDeleted: jde o
+neaktuální verzi, nikoli neznámý výsledek DELETE. Podmínka ifGenerationMatch
+sama nezvolí starší verzi; musí ji adresovat také generation. To potvrzuje
+[oficiální kontrakt GCS](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/delete).
+Původní mock omylem vyhledával objekt podle podmínky, a tím chybu nezachytil.
+
+Oprava použije generation a ifGenerationMatch se stejnou původní hodnotou.
+Brána odmítne různé hodnoty i DELETE bez podmínky. Inventura, MD5 původního
+ZIPu, bucket/projekt, metadata a konkrétní objektová verze zůstávají povinné.
+Starý záměr a jeho404 se zachovají. Jen pro doloženou received404 ze staré
+cesty, se shodným API/resource/attempt=1, lze vést samostatný revision záměr;
+před mazáním musí nově projít původní vlastnická kontrola. Obě skutečné
+žádosti zůstávají rezervované, nejvýše1 stará +1 nová, pod původní mezí3.
+Nejasná odpověď, jiná generace či změněné bytes opravnou cestu nedovolí.
+
+Regresní mock nyní rozlišuje adresovanou generation od ifGenerationMatch,
+stejně jako skutečné API.21 cílených testů prošlo, včetně přijatého starého404,
+nejasného DELETE, změněného MD5, chybějící/odlišné podmínky a restartu po
+ztracené odpovědi. Žádné původní záměry/journals ani rezervace se nemažou.
+Při zjištění bylo375/650 slotů spotřebovaných; diagnostické GET použilo další.
+Před živým dokončením stejného schváleného úklidu je nutné úplné CI nového
+zdroje. Bez další kohorty, okna, nasazení Functions, změny retence nebo limitů.
+Fakturace/projekt a zbývající zdrojové prostředky zatím nejsou uklizené.
+
+Finalni mistni kontrola: 389/389 nastrojovych testu bez chyb/skipu,
+21/21 cilenych regresi, dokumentacni odkazy a metriky v poradku.
+Pred dalsim zivym pouzitim zustava povinne uplne CI presneho commitu.

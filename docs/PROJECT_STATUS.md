@@ -1,28 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – předběžná oprava ověřená, seed zastavený, úklid pokračuje
+## Cloudová kapacita – seed zastavený, dokončuje se úklid zdrojových verzí
 
 Pouze shoutout-capacity-20261201 /256947301604, limit1 000 Kč, bez DEV/produkce.
-Operátor2a3831a má [úspěšné úplné CI46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565),
-29 cílených/385 nástrojových testů. Nezměněný Functions payload93388a1 má úplné
-CI46823922036. Živá admission prošla: indexy23/52 bez TTL, prázdný Auth,
-bootstrap/hierarchie, osm Functions a všech deset metrik HTTP200.
-Jediné schválené30min okno bylo využito bez vynulování původního STOP/čítačů.
+Operátor2a3831a /[úplné CI46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565)
+živě prošel indexy23/52, prázdným Auth/bootstrap, osmi Functions a všemi deseti
+metrikami. Jediné schválené30min okno bylo využité bez resetu STOP/čítačů.
+Vzniklo100 Auth a20 potvrzených seed Shoutů; časová ochrana zastavila přípravu.
+Měřený stupeň100 nezačal; podíl studeného startu a souběhu není prokázaný.
 
-Vzniklo100 syntetických Auth a20 potvrzených seed Shoutů; měřený stupeň100
-nezačal. Scoped logy potvrzují capacity-wire-deadline/HTTP504, Auth i App Check
-VALID. Podíl studeného startu a souběžných transakcí zatím není prokázaný.
-Úklid ověřil719 vlastních dokumentů/20 publikací a odstranil všech100 Auth,
-databázi s čerstvým etagem i všech osm Functions; jejich absence je potvrzená.
-Opakovaně se pouze pozoroval vlastní DELETE, žádný nejasný DELETE se neopakoval.
+Všech100 Auth, databáze (719 vlastních dokumentů/20 publikací), osm Functions,
+debug token, oba secrets a obě servisní identity mají potvrzené odstranění.
+Oprava ID tokenu5ab0f83 má [úspěšné úplné CI46933534066](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46933534066),
+24 cílených/386 nástrojových testů. Původní payload93388a1 beze změny.
 
-Další úklid blokuje konkrétní chyba validace App Check resource ID: provider
-vrátil kanonické base64url UUID, brána přijímala pouze hex/pomlčky. Přesná
-oprava a test přes skutečnou správní bránu jsou připravené;24 cílených testů
-prošlo. Zbývá úplné CI přesného nového zdroje, potom jen schválený vlastní úklid.
-[Nález a meze](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#debug-token-cleanup-contract).
-Zbývající vlastní prostředky/fakturace/projekt zatím nejsou uklizené. Žádné
-další okno ani účty nevzniknou; capacity-cloud a100/5 000 relací zůstávají otevřené.
+Zbývají starší verze zdrojových ZIPů, buckety, repository a vypnutí fakturace/
+projektu. Provider prokázal: GET konkrétní generace200 s timeDeleted, zatímco
+starý DELETE bez generation vrátil404. Test modeloval jiné chování než API.
+Připravená oprava adresuje i podmiňuje stejnou původní generaci. Přesně
+doložený starý404 zůstane; nejasný DELETE se neopakuje.21 cílených testů prošlo.
+[Kontrakt, regrese a meze](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#source-revision-cleanup-contract).
+Před pokračováním úklidu je povinné úplné CI přesného nového zdroje.
+Žádné nové okno/účty, změny prostředků či retence. Capacity-cloud a100/5 000
+relací zůstávají otevřené; konečná faktura není potvrzená.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

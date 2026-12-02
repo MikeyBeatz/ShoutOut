@@ -33,16 +33,16 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: admission prošla, seed zastavený; dokončit vlastní úklid.**
-Operátor2a3831a /[úplné CI46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565),
-29 cílených/385 nástrojových testů. Indexy23/52 a všech deset metrik prošly.
-Jediné schválené pokračování bylo využité;100 Auth/20 potvrzených Shoutů,
-potom časová ochrana během seedu. Měřený stupeň100 nezačal. Všech100 Auth,
-databáze i osm Functions mají potvrzenou absenci. Zbývající vlastní prostředky,
-fakturaci a projekt uklidit až po přesném úplném CI opravy App Check resource ID.
-[Konkrétní nález a regrese](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#debug-token-cleanup-contract).
-Původní STOP, čítače a1 000 Kč zachované; žádné nové cloudové okno/účty,
-DEV/produkce beze změny. Místní diagnózu seed timeoutů navrhnout zvlášť.
+**Kapacitní balík B: dokončit úklid verzovaných zdrojů po zastaveném seedu.**
+Úvodní readiness23/52 a deset metrik prošly;100 Auth/20 potvrzených Shoutů,
+pak časová ochrana. Měřený stupeň100 nezačal. Auth, databáze, osm Functions,
+debug token, oba secrets i obě servisní identity mají potvrzené odstranění.
+5ab0f83 /[úplné CI46933534066](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46933534066),
+24 cílených/386 nástrojových testů. Zbývají staré zdrojové verze/buckety/repo,
+fakturace a projekt. Oprava skutečného GCS generation kontraktu má21 cílených
+testů; před použitím nové přesné úplné CI.
+[Důkazy a další postup](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#source-revision-cleanup-contract).
+Původní1 000 Kč, STOP a čítače zachované, žádné další okno/účty ani DEV/produkce.
 Capacity-cloud a skutečná kapacita100/5 000 relací zůstávají otevřené.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**

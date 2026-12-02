@@ -46,6 +46,9 @@ test('storage requests require observed project-number-owned buckets and generat
   const r = resources(); assert.deepEqual(r.buckets, [bucket]);
   assert(capacityResourceRequest('storage', 'GET', `/storage/v1/b?project=${p}&maxResults=50`, null, r));
   assert(capacityResourceRequest('storage', 'DELETE', `/storage/v1/b/${bucket}/o/${encodeURIComponent(blob.object)}?ifGenerationMatch=123`, null, r));
+  assert(capacityResourceRequest('storage', 'DELETE', `/storage/v1/b/${bucket}/o/${encodeURIComponent(blob.object)}?generation=123&ifGenerationMatch=123`, null, r));
+  assert.throws(() => capacityResourceRequest('storage', 'DELETE', `/storage/v1/b/${bucket}/o/x?generation=124&ifGenerationMatch=123`, null, r));
+  assert.throws(() => capacityResourceRequest('storage', 'DELETE', `/storage/v1/b/${bucket}/o/x?generation=123`, null, r));
   for (const path of [`/storage/v1/b?project=shoutout-dev-46c81&maxResults=50`, `/storage/v1/b?project=${p}&project=other&maxResults=50`,
     `/storage/v1/b/${bucket}/o/x?ifGenerationMatch=1&ifGenerationMatch=2`, `/storage/v1/b/foreign-bucket/o/x?ifGenerationMatch=1`]) {
     assert.throws(() => capacityResourceRequest('storage', path.includes('/o/') ? 'DELETE' : 'GET', path, null, r));

@@ -111,10 +111,23 @@ export async function teardownCapacityResources(manifest, installation, port, se
   for (const name of ['capacity-runtime', 'capacity-signer']) await session.erase('sa-' + name, 'iam', `/v1/projects/${p}/serviceAccounts/${name}@${p}.iam.gserviceaccount.com`, {
     verify: actual => check(actual.email === `${name}@${p}.iam.gserviceaccount.com` && actual.displayName === 'Capacity ' + manifest.source.slice(0, 12), 'capacity-teardown-service-account-mismatch'),
   });
-  for (const blob of state.preflight.blobs) await session.erase('blob-' + hash(blob).slice(0, 20), 'storage', `/storage/v1/b/${blob.bucket}/o/${encodeURIComponent(blob.name)}?generation=${blob.generation}`, {
-    verify: actual => check(actual.bucket === blob.bucket && actual.name === blob.name && actual.generation === blob.generation && actual.md5Hash === sourceMd5, 'capacity-teardown-source-generation-changed'),
-    deletePath: () => `/storage/v1/b/${blob.bucket}/o/${encodeURIComponent(blob.name)}?ifGenerationMatch=${blob.generation}`,
-  });
+  for (const blob of state.preflight.blobs) {
+    const label = 'blob-' + hash(blob).slice(0, 20), base = `/storage/v1/b/${blob.bucket}/o/${encodeURIComponent(blob.name)}`;
+    const old = session.intent(label), legacyPath = base + '?ifGenerationMatch=' + blob.generation;
+    // A definitive404 from the old path did not delete this noncurrent object.
+    // Preserve that intent; a separately journalled, generation-addressed
+    // deletion is allowed only after the same ownership verifier reads it.
+    const legacy = old && !old.done && old.requestState === 'received' && old.requestStatus === 404 && old.requestPath === legacyPath;
+    if (legacy) check(old.api === 'storage' && old.resourcePath === base + '?generation=' + blob.generation &&
+      old.attempts === 1 && (!session.intent(label + '-revision') || session.intent(label + '-revision').attempts === 1),
+      'capacity-teardown-source-recovery-attempts');
+    await session.erase(legacy ? label + '-revision' : label, 'storage', base + '?generation=' + blob.generation, {
+      verify: actual => check(actual.bucket === blob.bucket && actual.name === blob.name && actual.generation === blob.generation && actual.md5Hash === sourceMd5, 'capacity-teardown-source-generation-changed'),
+      deletePath: () => base + '?generation=' + blob.generation + '&ifGenerationMatch=' + blob.generation,
+    });
+    if (legacy) session.markGone(label, hash({ legacyNotFound: old.requestId, generationAbsent: blob.generation,
+      proof: session.intent(label + '-revision') }));
+  }
   for (const bucket of state.preflight.buckets) await session.erase('bucket-' + hash(bucket.name).slice(0, 20), 'storage', `/storage/v1/b/${bucket.name}`, {
     verify: actual => check(actual.name === bucket.name && String(actual.projectNumber) === n && actual.metageneration === bucket.metageneration, 'capacity-teardown-bucket-changed'),
     deletePath: () => `/storage/v1/b/${bucket.name}?ifMetagenerationMatch=${bucket.metageneration}`,

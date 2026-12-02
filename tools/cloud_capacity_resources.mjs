@@ -29,7 +29,9 @@ export function capacityResourceRequest(api, method, path, body, resources = {})
         const object = decodeURIComponent(m[2]);
         check(object.length > 0 && object.length <= 1024 && !/[\x00-\x1f]/.test(object), 'capacity-resource-object-invalid');
         allowed = method === 'GET' && allowedQuery('generation') || method === 'DELETE' &&
-          /^[1-9][0-9]*$/.test(url.searchParams.get('ifGenerationMatch') ?? '') && allowedQuery('ifGenerationMatch');
+          /^[1-9][0-9]*$/.test(url.searchParams.get('ifGenerationMatch') ?? '') &&
+          (!url.searchParams.has('generation') || url.searchParams.get('generation') === url.searchParams.get('ifGenerationMatch')) &&
+          allowedQuery('ifGenerationMatch', 'generation');
       }
     }
   } else if (api === 'artifacts') {

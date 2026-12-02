@@ -90,7 +90,11 @@ export function createCapacityTeardownSession(manifest, port, escrow, file, {
     throw Error('capacity-teardown-deletion-still-pending');
   }
   return { request, erase,
-    intent: label => state.deletes[label] ? { ...state.deletes[label] } : null,
+    intent: label => {
+      const intent = state.deletes[label]; if (!intent) return null;
+      const row = state.requests.find(row => row.id === intent.requestId);
+      return { ...intent, requestState: row?.state, requestStatus: row?.status, requestPath: row?.path };
+    },
     markGone(label, evidence) {
       const intent = state.deletes[label]; check(intent, 'capacity-teardown-delete-intent-required');
       const row = state.requests.find(row => row.id === intent.requestId);

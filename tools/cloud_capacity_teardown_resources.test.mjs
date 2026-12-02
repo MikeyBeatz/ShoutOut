@@ -29,7 +29,7 @@ function fixture(t) {
     ...['capacity-runtime', 'capacity-signer'].map(name => ['iam:projects/' + p + '/serviceAccounts/' + name + '@' + p + '.iam.gserviceaccount.com',
       { email: `${name}@${p}.iam.gserviceaccount.com`, displayName: 'Capacity ' + source.slice(0, 12) }]),
   ]);
-  let projectState = 'ACTIVE', billing = true, lostBlob = false;
+  let projectState = 'ACTIVE', billing = true, lostBlob = false, lostLegacy = false;
   const calls = [], observed = { buckets: [], builds: [], sources: [] }, rows = new Map();
   function reply(r) {
     const url = new URL(r.path, 'https://owned.invalid'), path = decodeURIComponent(url.pathname);
@@ -44,10 +44,11 @@ function fixture(t) {
     if (r.api === 'storage' && path === '/storage/v1/b') return { items: resource.has('storage:' + bucket) ? [bucketData] : [] };
     if (r.api === 'storage' && path.endsWith('/o')) return { items: blobs };
     if (r.api === 'storage' && path.includes('/o/')) {
-      const object = path.split('/o/')[1], index = blobs.findIndex(blob => blob.name === object && blob.generation ===
-        (url.searchParams.get(r.method === 'DELETE' ? 'ifGenerationMatch' : 'generation')));
+      if (r.method === 'DELETE' && !url.searchParams.has('generation') && lostLegacy) { lostLegacy = false; throw Error('legacy-delete-outcome-unknown'); }
+      const object = path.split('/o/')[1], index = blobs.findIndex(blob => blob.name === object && blob.generation === url.searchParams.get('generation'));
       if (index < 0) return null;
-      if (r.method === 'DELETE') { blobs.splice(index, 1); if (lostBlob) { lostBlob = false; throw Error('lost-blob-delete'); } return {}; }
+      if (r.method === 'DELETE') { assert.equal(url.searchParams.get('ifGenerationMatch'), blobs[index].generation);
+        blobs.splice(index, 1); if (lostBlob) { lostBlob = false; throw Error('lost-blob-delete'); } return {}; }
       return blobs[index];
     }
     if (r.api === 'artifacts' && path.endsWith('/repositories')) return { repositories: resource.has('artifacts:' + repo) ? [resource.get('artifacts:' + repo)] : [] };
@@ -69,7 +70,8 @@ function fixture(t) {
   };
   const session = () => createCapacityTeardownSession(m, port, escrow, resolve(folder, 'transport'), { wait: async () => {} });
   const run = () => teardownCapacityResources(m, install, port, session(), resolve(folder, 'resources'), options);
-  return { m, calls, resource, fn, blobs, bucketData, build, options, run, loseBlob: () => { lostBlob = true; }, rows };
+  return { m, calls, resource, fn, blobs, bucketData, build, options, run, session, loseBlob: () => { lostBlob = true; },
+    loseLegacy: () => { lostLegacy = true; }, rows };
 }
 test('owned resources disappear, only this project billing detaches, shutdown is explicitly pending physical deletion', async t => {
   const f = fixture(t), result = await f.run();
@@ -95,6 +97,47 @@ test('lost object deletion resumes from the immutable original resource plan rat
   const result = await f.run(); assert.equal(result.complete, true); assert.equal(f.blobs.length, 0);
   assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path.includes('/o/') && r.path.includes('ifGenerationMatch=1')).length, 1);
   assert([...f.rows.values()].every(row => row.state === 'done'));
+});
+
+test('a received legacy404 is preserved while the exact noncurrent generation is deleted once', async t => {
+  const f = fixture(t), blob = f.blobs[0], base = `/storage/v1/b/${blob.bucket}/o/${encodeURIComponent(blob.name)}`;
+  const label = 'blob-' + (await import('./cloud_capacity_runner.mjs')).runnerDigest({ bucket: blob.bucket, name: blob.name, generation: blob.generation }).slice(0, 20);
+  const old = f.session();
+  await old.request('bucket-observe', 'storage', 'GET', `/storage/v1/b?project=${p}&maxResults=50`);
+  await assert.rejects(old.erase(label, 'storage', base + '?generation=' + blob.generation, {
+    verify: actual => assert.equal(actual.generation, blob.generation), deletePath: () => base + '?ifGenerationMatch=' + blob.generation,
+  }), /delete-unconfirmed/);
+  assert.equal(f.blobs.length, 2);
+  const result = await f.run(); assert.equal(result.complete, true); assert.equal(f.blobs.length, 0);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path === base + '?ifGenerationMatch=' + blob.generation).length, 1);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path === base + '?generation=' + blob.generation + '&ifGenerationMatch=' + blob.generation).length, 1);
+  assert.equal(f.session().intent(label).done, true);
+  assert.equal(f.session().intent(label + '-revision').done, true);
+});
+
+test('an unknown legacy DELETE cannot use the definitive404 recovery path', async t => {
+  const f = fixture(t), blob = f.blobs[0], base = `/storage/v1/b/${blob.bucket}/o/${encodeURIComponent(blob.name)}`;
+  const label = 'blob-' + (await import('./cloud_capacity_runner.mjs')).runnerDigest({ bucket: blob.bucket, name: blob.name, generation: blob.generation }).slice(0, 20);
+  const old = f.session(); await old.request('bucket-observe', 'storage', 'GET', `/storage/v1/b?project=${p}&maxResults=50`);
+  f.loseLegacy();
+  await assert.rejects(old.erase(label, 'storage', base + '?generation=' + blob.generation, {
+    verify: actual => assert.equal(actual.generation, blob.generation), deletePath: () => base + '?ifGenerationMatch=' + blob.generation,
+  }), /outcome-unknown/);
+  await assert.rejects(f.run(), /deletion-still-pending/);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path.includes('/o/')).length, 1);
+  assert.equal(f.blobs.length, 2); assert.equal(f.session().intent(label + '-revision'), null);
+});
+
+test('changed source bytes prevent the versioned recovery after a legacy404', async t => {
+  const f = fixture(t), blob = f.blobs[0], base = `/storage/v1/b/${blob.bucket}/o/${encodeURIComponent(blob.name)}`;
+  const label = 'blob-' + (await import('./cloud_capacity_runner.mjs')).runnerDigest({ bucket: blob.bucket, name: blob.name, generation: blob.generation }).slice(0, 20);
+  const old = f.session(); await old.request('bucket-observe', 'storage', 'GET', `/storage/v1/b?project=${p}&maxResults=50`);
+  await assert.rejects(old.erase(label, 'storage', base + '?generation=' + blob.generation, {
+    verify: actual => assert.equal(actual.generation, blob.generation), deletePath: () => base + '?ifGenerationMatch=' + blob.generation,
+  }), /delete-unconfirmed/);
+  blob.md5Hash = Buffer.alloc(16, 2).toString('base64');
+  await assert.rejects(f.run(), /foreign-source-object/);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path.includes('/o/')).length, 1);
 });
 test('an owned active build is cancelled before source snapshots and project removal', async t => {
   const f = fixture(t); f.build.status = 'WORKING';
