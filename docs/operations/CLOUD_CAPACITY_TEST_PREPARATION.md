@@ -1447,3 +1447,77 @@ POST/PATCH, chybějící důkaz, probíhající i selhaná operace, změna datab
 TTL, cizí/duplicitní index a zachování auditních indexů mají samostatné regrese.
 To je místní ověření operátoru, nikoli provedený cloudový pilot nebo kapacita
 5 000 relací. Živé doplnění a první100 zůstávají před přesným úplným CI otevřené.
+
+<a id="capacity-preflight-recovery-proposal"></a>
+
+### Živé doplnění hotové; první pilot zastavený před kohortou
+
+Operátor `d13ecd78b9dc2084211b26e36e95a5a78325f1e1` má
+[úspěšné úplné CI 46897720065](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46897720065).
+Všech **6 create +26 field operací** podle schváleného digestu 9ee9fae7…f0b6c0
+skončilo úspěšně. Výsledný samostatný profil má digest
+`283e7c4e09ed18059de4d8b61be97cad7522b1475071d7f4c9f98e25fc0d6c20`.
+Původní 93388a1, jeho artefakt, osm Functions, database UID i instalační plán
+zůstaly zachované; TTL se neměnilo. Úplná čerstvá kontrola 23/52 zůstává
+před vytvořením kohorty povinná, úspěch jednotlivých operací ji nenahrazuje.
+
+Pokus o první100 zastavilo už úvodní čtení monitoringu: HTTP400 výslovně
+odmítlo smíšené AND/OR v resource.labels. Následné čtecí ověření se stejnou
+osmicí služeb a funkcí `one_of` vrátilo **200 pro všech deset metrik**;
+prázdné Run řady jsou výslovně prázdné, Firestore vrátilo skutečné řady.
+Odpovídá to [gramatice filtru Monitoring](https://docs.cloud.google.com/monitoring/api/v3/filters).
+Žádný Auth účet ani obsah nevznikl, měřená zátěž nezačala.
+
+Bezpečný úklid přepnul vlastní capacityControl do paused a ověřil celý
+bootstrap: **12 vlastních controls, 0 publikací/komentářů/hlášení, 0 Auth**.
+Před prvním DELETE pak správně zastavil na neshodném etag. Dvě další čtení
+potvrdila shodné UID a createTime a změnu výhradně earliestVersionTime/etag.
+Etag tedy v tomto prostředí není stabilním identifikátorem inkarnace.
+[Podmíněný DELETE](https://docs.cloud.google.com/firestore/docs/reference/rest/v1/projects.databases/delete)
+přitom nadále musí použít aktuální etag; tento nález neopravňuje k jeho vynechání.
+Žádný DELETE se neodeslal. Functions a ostatní vlastní prostředky zatím zůstaly,
+minInstances=0; hlavní práce stojí, úklid je **neúplný**, nikoli úspěšný.
+
+Soukromé záznamy jsou v původním capacity-live-93388a1: index-supplement,
+operator-index-proof, stage/bank/supervision, teardown-data/teardown-transport,
+stopped-preflight-diagnostic a stopped-preflight-metric-contract.
+Správní journal má **517 požadavků**. Z původních 650 úklidových slotů se
+spotřebovalo 24 včetně diagnostiky, zbývá **626**; nic se nedoplňuje ani nevrací.
+Bank drží původních 1 144 rezervovaných pokusů, 0 měřených, a 6,035503 Kč
+rezervovaného provozního stropu. To není skutečná faktura; buildy mají dřívější
+horní odhad 3,7830648 Kč před daní a zůstává původní setup/tail rezerva.
+
+#### Konkrétní navazující rozsah ke schválení
+
+1. Opravit filtr na doložené one_of při zachování přesného projektu, regionu,
+   osmi služeb a všech deseti typů metrik. Změnit průběžné ověřování API z10s
+   na20s, aby se další pokus vešel do již částečně spotřebovaného správního
+   rozpočtu. Heartbeat/STOP zůstane1s, mez ztráty dohledu30s a úplné úvodní
+   i závěrečné čtení všech metrik zůstanou; výpadek dohled dál zastaví.
+2. Opravit doklad úklidu: mezi inventurou a mazáním porovnat UID/createTime
+   a všechna ostatní metadata kromě prokazatelně pohyblivých earliestVersionTime
+   a etag. Zachovat úplnou inventuru, pause/drain, vlastní Auth, původní čas
+   vytvoření a **čerstvý etag v DELETE**. Pouze prokazatelně odmítnutou podmínku
+   lze znovu ověřit v dosavadní mezi opakování; nejasný DELETE neopakovat.
+   Jiná konfigurace nebo neprokázaná absence dál znamená zastavení.
+3. Připravit výslovné jednorázové pokračování **jen této předkohortní závady**:
+   prokázat nulový import/seed/měřenou akci, zachovat původní STOP i všechny
+   požadavky, čítače, náklady, nejisté rezervace a zbývající úklidové sloty.
+   Nevymazat ani nenahradit bank/journal novým prázdným souborem. Po přesném
+   CI a nových vstupních kontrolách povolit nové30minutové okno jediného
+   původního100 pilotu; protože první banka už byla zastavena, nejde o běžný
+   automatický restart. Původní stopped evidence zůstane dohledatelná.
+   Obnovit serverový control pouze přes kontrolu stejného zdroje/revize;
+   samotné pokračování nesmí umožnit nový import, pokud by už nějaký existoval.
+4. Zahrnout regresní testy těchto skutečných provider kontraktů, souběhu,
+   starého STOP, změny konfigurace, chybějících rezerv, ztracené odpovědi a
+   restartu; společný commit/push a přesné úplné CI před živým použitím.
+   Následuje původní nejvýše100 účtů/200 seed Shoutů, stupeň100 a úklid.
+
+Celkových1 000 Kč, původních750 pracovních/650 celkových úklidových požadavků,
+všechny ostatní provozní meze, payload/Functions, role, retence a zákaz DEV/
+produkčních změn se nezvyšují. Pokud zbývající rozpočet nestačí, zátěž nezačne.
+Žádné nové služby, Auth nad původních100, prostředky nebo testovací projekt.
+Tento návrh **není implementovaný ani schválený**. Nový výslovný souhlas podle
+AGENTS.md potřebuje především pokračování po STOP s novým časovým oknem a
+zpřesněný doklad podmíněného mazání; původní ochrany se potichu nevypínají.

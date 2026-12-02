@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – osm Functions hotových, zátěž čeká na doplnění profilu
+## Cloudová kapacita – indexy doplněné, pilot zastavený před kohortou
 
 Schválený cíl je 100 000 účtů / 5 000 aktivních relací. Balík B dovoluje
 první samostatný API stupeň **100 relací** pouze v `shoutout-capacity-20261201`
@@ -26,19 +26,26 @@ horní odhad buildů je 3,79 Kč před daní, nikoli faktura. **0 Auth účtů,
 0 Shoutů; zátěž ještě neběžela.**
 [Živý důkaz](benchmarks/CAPACITY_B_INSTALLATION_LIVE_2026-12-02.json).
 
-Query Explain našel opomenutou konfiguraci: společných 17/26 nestačí pro
-publicStates. Připravený doplněk ze stávajících plánů B4 a archivace má
-6 složených indexů +26 field změn, výsledně 23/52 bez TTL. Vlastník schválil
-doplnění i původní pilot. Operátor, obnova nejasných zápisů a společné readiness
-jsou připravené; živá aplikace čeká na přesné úplné CI nového zdroje.
-[Konkrétní rozsah a provedení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-index-profile-gap).
-Nejde o nový algoritmus ani produktové pravidlo. Bez doplnění se test nespustí;
-opravit se musí i odmítané pageSize=50 při správním čtení indexů.
-Původní zdroj, plán/digest a inkarnace již založených prostředků zůstanou
-připnuté; klíč ani Functions se nebudou vytvářet znovu. Po přesném CI
-následuje indexové doplnění,
-jeden původně schválený stupeň 100 relací a úklid. Ruční test není potřeba.
-DEV/produkce beze změny; kapacita 5 000 relací a skutečná faktura otevřené.
+Operátor `d13ecd78b9dc2084211b26e36e95a5a78325f1e1` má
+[úspěšné úplné CI 46897720065](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46897720065).
+24 cílených/367 nástrojových testů prošlo; finální9 ověřují i15s poll.
+Všech6 create +26 field operací schváleného doplňku skončilo úspěšně,
+profil je23/52 bez TTL; původní17/26 plán/payload i prostředky zachované.
+Úplná společná readiness zůstává před kohortou povinná.
+
+Pokus o100 relací zastavil úvodní Monitoring HTTP400 (neplatná AND/OR syntaxe).
+Čtecí alternativa one_of již vrátila200 pro všech10 metrik. Bank zůstala
+stopped; účty/seed/měřená zátěž nevznikly. Bezpečný úklid ověřil12 vlastních
+controls,0 obsahu/0 Auth a přepnul capacityControl do paused, ale před prvním
+DELETE jej zastavil měnící se etag/earliestVersionTime při stejné inkarnaci DB.
+Úklid je neúplný, osm Functions/min0 a vlastní prostředky zatím zůstaly.
+517 správních požadavků,24/650 úklidových slotů spotřebováno,626 zbývá.
+[Skutečné nálezy a konkrétní návrh pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal).
+Nový souhlas je vyžádaný pro kontrolované pokračování po STOP s novým30min
+oknem a zpřesněný doklad podmíněného mazání, bez vynulování čítačů či rezerv.
+Návrh zatím není implementovaný. Limit1 000 Kč, původní750/650 a ostatní meze
+se nemění; DEV/produkce beze změny. Ruční test není potřeba. První100,
+kapacita5 000 i skutečná faktura zůstávají otevřené.
 
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno

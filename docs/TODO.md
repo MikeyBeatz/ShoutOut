@@ -33,20 +33,23 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: nasazení hotové, oprava úplnosti indexového profilu.**
+**Kapacitní balík B: indexy doplněné; vyřešit zastavenou předkohortní kontrolu.**
 Aktivační 93388a1 má [úspěšné úplné CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
 Oprava 8ddcad1 má [úspěšné úplné CI 46829320510](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46829320510).
 Operátor f54b1c8 má [úspěšné úplné CI 46836579685](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46836579685).
 **8 ACTIVE Functions / 0 Auth / 0 Shoutů**, bez zátěže; zdroj/prostředky
 ověřené, osm úspěšných buildů. Původní payload a artefakt zůstávají 93388a1.
 [Živý důkaz](benchmarks/CAPACITY_B_INSTALLATION_LIVE_2026-12-02.json).
-Query Explain prokázal chybějící publicStates index. Připravený
-[návrh doplnění B4/archivního profilu](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-index-profile-gap)
-přidává 6 složených indexů a 26 field změn (výsledně 23/52), bez TTL.
-Vlastník doplnění a původní pilot schválil. Obnovitelný operátor a propojené
-readiness jsou připravené; nic z doplňku se zatím živě neaplikovalo.
-Ruční test není potřeba. Živý stupeň 100 relací a úklid
-navážou po doplnění a přesných kontrolách, původní meze se nezvyšují.
+Operátor d13ecd7 má [úspěšné úplné CI46897720065](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46897720065).
+Všech6 indexových a26 field operací prošlo, profil23/52 bez TTL. První100
+se zastavilo už na syntaxi filtru monitoringu, bez Auth/seed/měřené zátěže.
+Úklid ověřil12 controls/0 obsahu/0 Auth a paused writery, ale před DELETE
+narazil na průběžně se měnící etag DB. Prostředky zatím zůstaly; úklid neúplný.
+[Nález a návrh opravy/pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal)
+jsou připravené ke konkrétnímu schválení. Zachovat starý STOP, všechny čítače,
+podmíněné mazání a zbývajících626 z650 úklidových slotů; žádné vynulování.
+Nové30min okno vyžaduje souhlas; původní1 000 Kč/750/650 a ostatní meze
+se nezvyšují. Ruční test není potřeba. První100 a úklid zůstávají otevřené.
 
 **Následuje již schválené živé B** pouze v `shoutout-capacity-20261201`
 / 256947301604: ověřit prostředí/indexy/ceny/buildy, jeden stupeň 100 relací,
