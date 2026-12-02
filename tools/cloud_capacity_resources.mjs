@@ -38,7 +38,7 @@ export function capacityResourceRequest(api, method, path, body, resources = {})
     const root = `/v1/projects/${p}/locations/${location}/repositories`;
     allowed = plain === root && method === 'GET' && url.searchParams.get('pageSize') === '50' && allowedQuery('pageSize', 'pageToken') ||
       plain === root + '/gcf-artifacts/files' && method === 'GET' && url.searchParams.get('pageSize') === '50' && allowedQuery('pageSize', 'pageToken') ||
-      plain === root + '/gcf-artifacts' && (method === 'GET' && allowedQuery() || method === 'DELETE' && url.searchParams.get('force') === 'true' && allowedQuery('force'));
+      plain === root + '/gcf-artifacts' && ['GET', 'DELETE'].includes(method) && allowedQuery();
   } else if (api === 'builds') {
     const name = decodeURIComponent(plain).replace(/^\/v1\//, '').replace(/:cancel$/, '');
     const list = [`/v1/projects/${p}/locations/${location}/builds`, `/v1/projects/${p}/locations/global/builds`].includes(plain);

@@ -29,7 +29,7 @@ function fixture(t) {
     ...['capacity-runtime', 'capacity-signer'].map(name => ['iam:projects/' + p + '/serviceAccounts/' + name + '@' + p + '.iam.gserviceaccount.com',
       { email: `${name}@${p}.iam.gserviceaccount.com`, displayName: 'Capacity ' + source.slice(0, 12) }]),
   ]);
-  let projectState = 'ACTIVE', billing = true, lostBlob = false, lostLegacy = false;
+  let projectState = 'ACTIVE', billing = true, lostBlob = false, lostLegacy = false, allowLegacyRepository = false, lostRepository = false;
   const calls = [], observed = { buckets: [], builds: [], sources: [] }, rows = new Map();
   function reply(r) {
     const url = new URL(r.path, 'https://owned.invalid'), path = decodeURIComponent(url.pathname);
@@ -58,6 +58,13 @@ function fixture(t) {
     return value;
   }
   const port = { summary: () => ({ requests: calls.length }), resources: () => structuredClone(observed), request: async r => {
+    const legacyRepository = r.api === 'artifacts' && r.method === 'DELETE' && r.path === '/v1/' + repo + '?force=true';
+    // Capture the OLD transport's received400 without allowing its unsupported
+    // query through the corrected management boundary used for all new calls.
+    if (legacyRepository && allowLegacyRepository) {
+      calls.push(r); if (lostRepository) throw Error('legacy-repository-outcome-unknown');
+      return { status: 400, data: { error: { code: 400, status: 'INVALID_ARGUMENT' } } };
+    }
     capacityManagementRequest(b, r.api, r.method, r.path, r.body, { resources: observed }); calls.push(r);
     const data = reply(r); if (data) observeCapacityResources(observed, r.api, data, source);
     return { status: data === null ? 404 : 200, data };
@@ -71,7 +78,7 @@ function fixture(t) {
   const session = () => createCapacityTeardownSession(m, port, escrow, resolve(folder, 'transport'), { wait: async () => {} });
   const run = () => teardownCapacityResources(m, install, port, session(), resolve(folder, 'resources'), options);
   return { m, calls, resource, fn, blobs, bucketData, build, options, run, session, loseBlob: () => { lostBlob = true; },
-    loseLegacy: () => { lostLegacy = true; }, rows };
+    loseLegacy: () => { lostLegacy = true; }, legacyRepository: ({ unknown = false } = {}) => { allowLegacyRepository = true; lostRepository = unknown; }, rows };
 }
 test('owned resources disappear, only this project billing detaches, shutdown is explicitly pending physical deletion', async t => {
   const f = fixture(t), result = await f.run();
@@ -144,4 +151,28 @@ test('an owned active build is cancelled before source snapshots and project rem
   await f.run(); assert.equal(f.build.status, 'CANCELLED');
   const cancelled = f.calls.findIndex(r => r.path.endsWith(':cancel')), sourceRead = f.calls.findIndex(r => r.api === 'storage');
   assert(cancelled >= 0 && cancelled < sourceRead);
+});
+
+test('a received repository400 preserves its intent and uses the standard endpoint once after ownership verification', async t => {
+  const f = fixture(t), path = `/v1/projects/${p}/locations/europe-west3/repositories/gcf-artifacts`;
+  f.legacyRepository(); const old = f.session();
+  await assert.rejects(old.erase('repository', 'artifacts', path, {
+    verify: actual => assert.equal(actual.format, 'DOCKER'), deletePath: () => path + '?force=true',
+  }), /delete-unconfirmed/);
+  assert.equal((await f.run()).complete, true);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path === path + '?force=true').length, 1);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path === path).length, 1);
+  assert.equal(f.session().intent('repository').done, true);
+  assert.equal(f.session().intent('repository-standard').done, true);
+});
+
+test('an unknown repository DELETE cannot use the received400 recovery path', async t => {
+  const f = fixture(t), path = `/v1/projects/${p}/locations/europe-west3/repositories/gcf-artifacts`;
+  f.legacyRepository({ unknown: true }); const old = f.session();
+  await assert.rejects(old.erase('repository', 'artifacts', path, {
+    verify: actual => assert.equal(actual.format, 'DOCKER'), deletePath: () => path + '?force=true',
+  }), /outcome-unknown/);
+  await assert.rejects(f.run(), /deletion-still-pending/);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path === path).length, 0);
+  assert.equal(f.session().intent('repository-standard'), null);
 });

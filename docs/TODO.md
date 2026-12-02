@@ -33,17 +33,17 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: dokončit úklid verzovaných zdrojů po zastaveném seedu.**
-Úvodní readiness23/52 a deset metrik prošly;100 Auth/20 potvrzených Shoutů,
-pak časová ochrana. Měřený stupeň100 nezačal. Auth, databáze, osm Functions,
-debug token, oba secrets i obě servisní identity mají potvrzené odstranění.
-5ab0f83 /[úplné CI46933534066](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46933534066),
-24 cílených/386 nástrojových testů. Zbývají staré zdrojové verze/buckety/repo,
-fakturace a projekt. Oprava skutečného GCS generation kontraktu má21 cílených
-testů; před použitím nové přesné úplné CI.
-[Důkazy a další postup](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#source-revision-cleanup-contract).
-Původní1 000 Kč, STOP a čítače zachované, žádné další okno/účty ani DEV/produkce.
-Capacity-cloud a skutečná kapacita100/5 000 relací zůstávají otevřené.
+**Kapacitní balík B: dokončit artifact repository a vypnutí projektu.**
+Readiness23/52 a deset metrik prošly,100 Auth/20 potvrzených seed Shoutů,
+pak časová ochrana; měřený stupeň100 nezačal. Auth, databáze,8 Functions,
+token/secrets/servisní identity, všechny zdrojové verze i oba buckety jsou pryč.
+b2410ae /[úplné CI46936591229](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46936591229),
+21 cílených/389 nástrojových testů. Zbývající repository API odmítlo force=true.
+Oprava standardního endpointu má23 cílených regresí; před dokončením stejného
+schváleného úklidu nové přesné úplné CI.
+[Důkazy a další postup](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#repository-cleanup-contract).
+Původní1 000 Kč/STOP/čítače zachované, žádné další okno/účty, DEV/produkce bez
+změny. Capacity-cloud a skutečná kapacita100/5 000 relací zůstávají otevřené.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

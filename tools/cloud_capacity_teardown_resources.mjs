@@ -132,10 +132,17 @@ export async function teardownCapacityResources(manifest, installation, port, se
     verify: actual => check(actual.name === bucket.name && String(actual.projectNumber) === n && actual.metageneration === bucket.metageneration, 'capacity-teardown-bucket-changed'),
     deletePath: () => `/storage/v1/b/${bucket.name}?ifMetagenerationMatch=${bucket.metageneration}`,
   });
-  if (state.preflight.repository) await session.erase('repository', 'artifacts', '/v1/' + repoName, {
-    verify: actual => check(actual.name === repoName && actual.format === 'DOCKER' && actual.createTime === state.preflight.repository.createTime, 'capacity-teardown-repository-changed'),
-    deletePath: () => '/v1/' + repoName + '?force=true',
-  });
+  if (state.preflight.repository) {
+    const path = '/v1/' + repoName, old = session.intent('repository');
+    const legacy = old && !old.done && old.requestState === 'received' && old.requestStatus === 400 && old.requestPath === path + '?force=true';
+    if (legacy) check(old.api === 'artifacts' && old.resourcePath === path && old.attempts === 1 &&
+      (!session.intent('repository-standard') || session.intent('repository-standard').attempts === 1), 'capacity-teardown-repository-recovery-attempts');
+    await session.erase(legacy ? 'repository-standard' : 'repository', 'artifacts', path, {
+      verify: actual => check(actual.name === repoName && actual.format === 'DOCKER' && actual.createTime === state.preflight.repository.createTime, 'capacity-teardown-repository-changed'),
+    });
+    if (legacy) session.markGone('repository', hash({ legacyBadRequest: old.requestId, repositoryAbsent: repoName,
+      proof: session.intent('repository-standard') }));
+  }
   const billingPath = `/v1/projects/${p}/billingInfo`, billing = await get('billing', 'billing', billingPath);
   check(!billing.billingAccountName || billing.billingAccountName === billingAccountName, 'capacity-teardown-billing-account-changed');
   if (billing.billingEnabled || billing.billingAccountName) {

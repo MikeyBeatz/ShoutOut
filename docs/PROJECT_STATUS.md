@@ -1,28 +1,27 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – seed zastavený, dokončuje se úklid zdrojových verzí
+## Cloudová kapacita – seed zastavený, zbývá repository a vypnutí projektu
 
 Pouze shoutout-capacity-20261201 /256947301604, limit1 000 Kč, bez DEV/produkce.
-Operátor2a3831a /[úplné CI46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565)
-živě prošel indexy23/52, prázdným Auth/bootstrap, osmi Functions a všemi deseti
-metrikami. Jediné schválené30min okno bylo využité bez resetu STOP/čítačů.
-Vzniklo100 Auth a20 potvrzených seed Shoutů; časová ochrana zastavila přípravu.
-Měřený stupeň100 nezačal; podíl studeného startu a souběhu není prokázaný.
+Readiness23/52, Auth/bootstrap a deset metrik prošly s2a3831a/CI46927485565.
+Jediné schválené okno bylo využité:100 Auth a20 potvrzených seed Shoutů,
+pak časová ochrana. Měřený stupeň100 nezačal; příčina timeoutů není rozlišená.
+Původní payload93388a1, STOP, čítače i rezervace jsou zachované.
 
 Všech100 Auth, databáze (719 vlastních dokumentů/20 publikací), osm Functions,
-debug token, oba secrets a obě servisní identity mají potvrzené odstranění.
-Oprava ID tokenu5ab0f83 má [úspěšné úplné CI46933534066](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46933534066),
-24 cílených/386 nástrojových testů. Původní payload93388a1 beze změny.
+debug token, oba secrets, obě servisní identity, všechny evidované zdrojové
+ZIP generace i oba buckety mají potvrzené odstranění. Oprava GCS b2410ae má
+[úspěšné úplné CI46936591229](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46936591229),
+21 cílených/389 nástrojových testů. Starý404 zůstal, nejasný DELETE se neopakoval.
 
-Zbývají starší verze zdrojových ZIPů, buckety, repository a vypnutí fakturace/
-projektu. Provider prokázal: GET konkrétní generace200 s timeDeleted, zatímco
-starý DELETE bez generation vrátil404. Test modeloval jiné chování než API.
-Připravená oprava adresuje i podmiňuje stejnou původní generaci. Přesně
-doložený starý404 zůstane; nejasný DELETE se neopakuje.21 cílených testů prošlo.
-[Kontrakt, regrese a meze](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#source-revision-cleanup-contract).
-Před pokračováním úklidu je povinné úplné CI přesného nového zdroje.
-Žádné nové okno/účty, změny prostředků či retence. Capacity-cloud a100/5 000
-relací zůstávají otevřené; konečná faktura není potvrzená.
+Zbývá artifact repository, fakturace a projekt. Starý příkaz repository
+obsahoval nepodporované force=true a skončil400; mock jej chybně přijímal.
+Oprava používá standardní endpoint a uchová původní záměr. Jen doložený
+received400 lze po čerstvém ověření původní repository dokončit samostatným
+záměrem; nejasný výsledek zůstane blokující.23 cílených testů prošlo.
+[Kontrakt, důkazy a zbývající kroky](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#repository-cleanup-contract).
+Před použitím nové opravy je povinné přesné úplné CI. Žádné další okno/účty,
+nasazení Functions či změny limitů. Capacity-cloud a100/5 000 relací otevřené.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

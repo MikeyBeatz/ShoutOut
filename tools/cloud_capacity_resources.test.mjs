@@ -64,6 +64,8 @@ test('build listing does not grant cancellation of an unrelated object inside th
   assert(capacityResourceRequest('builds', 'POST', '/v1/' + build.name + ':cancel', {}, r));
   assert.throws(() => capacityResourceRequest('builds', 'POST', '/v1/' + build.name.replace(/a+$/, 'b'.repeat(32)) + ':cancel', {}, r));
   assert.throws(() => capacityResourceRequest('artifacts', 'DELETE', `/v1/projects/${p}/locations/europe-west3/repositories/foreign?force=true`, null, r));
+  assert(capacityResourceRequest('artifacts', 'DELETE', `/v1/projects/${p}/locations/europe-west3/repositories/gcf-artifacts`, undefined, r));
+  assert.throws(() => capacityResourceRequest('artifacts', 'DELETE', `/v1/projects/${p}/locations/europe-west3/repositories/gcf-artifacts?force=true`, undefined, r));
   assert.throws(() => capacityResourceRequest('billing', 'PUT', `/v1/projects/${p}/billingInfo`, { billingAccountName: 'billingAccounts/foreign' }, r));
 });
 test('exact function create spec rejects arbitrary endpoints, project, secret, resources and duplicate query parameters', () => {

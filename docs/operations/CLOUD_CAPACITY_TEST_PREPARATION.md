@@ -1680,3 +1680,41 @@ Fakturace/projekt a zbývající zdrojové prostředky zatím nejsou uklizené.
 Finalni mistni kontrola: 389/389 nastrojovych testu bez chyb/skipu,
 21/21 cilenych regresi, dokumentacni odkazy a metriky v poradku.
 Pred dalsim zivym pouzitim zustava povinne uplne CI presneho commitu.
+
+
+<a id="repository-cleanup-contract"></a>
+
+### Dokončení úklidu – standardní endpoint Artifact Registry
+
+b2410aedc2a23c84bd260bc1c3d2331b39966888 má úspěšné úplné
+[CI46936591229](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46936591229).
+Jeho cleanup-owned potvrdil absenci všech evidovaných zdrojových generací
+a obou bucketů, se zachováním starého404 a všech účtovaných požadavků.
+Všech100 Auth, databáze,8 Functions, debug token, secrets a identity už byly pryč.
+
+Repository DELETE skončil400. Kód přidával force=true, přestože
+[oficiální Repository.delete API](https://docs.cloud.google.com/artifact-registry/docs/reference/rest/v1/projects.locations.repositories/delete)
+tento parametr nemá a samo odstraňuje repository i její obsah. Starý mock
+neověřoval podporované query parametry a chybně jej přijímal.
+
+Oprava připouští DELETE pouze přesného gcf-artifacts endpointu bez query.
+Původní received400 z unsupported force cesty zůstane v původním záměru.
+Jen při shodě API/resource/path/status/attempt=1 lze po novém ověření formátu,
+createTime a celého vlastnického preflightu vést samostatný standard záměr.
+Obě žádosti zůstávají zachované a rezervované; jejich počet2 je pod původní3.
+Nejasná odpověď neopravňuje další DELETE.23 cílených testů prošlo, včetně
+odmítnutí force/cizí repository a zákazu opakování nejasného starého DELETE.
+Před živým dokončením je povinné úplné CI přesného nového zdroje.
+
+Současně byly čtením ověřeny oficiální kontrakty zbývajících dvou kroků:
+[vypnutí projektové fakturace](https://docs.cloud.google.com/billing/docs/reference/rest/v1/projects/updateBillingInfo)
+a [DELETE_REQUESTED projektu](https://docs.cloud.google.com/resource-manager/reference/rest/v3/projects/delete).
+Jejich implementace se nemění. Fakturace ani projekt zatím nejsou označené za
+vypnuté/odstraněné. Při zastavení je971 správních požadavků a434/650 escrow
+slotů spotřebovaných; zbývá216. Bez další kohorty, okna, nového provideru,
+nasazení Functions nebo změny limitů a retence. Jde o dokončení stejného
+schváleného vlastního úklidu, nikoli nový kapacitní běh.
+
+Závěrečná místní kontrola:391/391 nástrojových a23/23 cílených
+regresí bez chyb/skipů. Odkazy a metriky v pořádku; další živý krok
+až po úspěšném úplném CI přesného nového zdroje.
