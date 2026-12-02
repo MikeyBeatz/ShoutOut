@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní oprava připravená ke společnému CI
+## Cloudová kapacita – místní oprava ověřená úplným CI
 
 Dokončené bezpečné uvolnění vlastních transakcí v dosavadní 15s obálce při
 zachování 12s hranice běžné práce, sekvenční příprava dat a kontrola
@@ -10,8 +10,8 @@ Místně 405 nástrojových a 282 aktivních Functions testů, 15 cílených jed
 Souběžné scénáře nadále ukazují soupeření, nikoli přijatou cloudovou kapacitu.
 [Výsledek, důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-repair-local-results).
 
-Větev feature/capacity-seed-diagnostics obsahuje předchozí diagnózu dbd1353
-i navazující opravu; společný push/úplné CI následuje po revizi. Nic nebylo
+Větev feature/capacity-seed-diagnostics obsahuje diagnózu i opravu
+d7d10f0d774bf1b015ea12683df92418e4510531 / [úspěšné úplné CI 46980915200](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200). Nic nebylo
 nasazeno a žádný nový cloudový běh ani živé identity nevznikly.
 Původní pokus je uklizený, fakturace vypnutá a projekt DELETE_REQUESTED;
 fyzické dokončení a konečná faktura nejsou ověřené. Měřených 100 relací

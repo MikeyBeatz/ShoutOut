@@ -1474,5 +1474,31 @@
   "lint": "all-functions-passed",
   "cloudCalls": 0,
   "deployments": 0,
-  "note": "Phase samples omitted; complete report stays in local build and future CI artifact. Counts are SDK observations, not an invoice. This diagnostic matrix permits contention failures and does not accept a cloud capacity stage."
+  "note": "Phase samples omitted; complete report stays in local build and future CI artifact. Counts are SDK observations, not an invoice. This diagnostic matrix permits contention failures and does not accept a cloud capacity stage.",
+  "ci": {
+    "run": 46980915200,
+    "url": "https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200",
+    "source": "d7d10f0d774bf1b015ea12683df92418e4510531",
+    "status": "completed",
+    "conclusion": "success",
+    "scope": "full",
+    "successfulSteps": 52,
+    "artifact": {
+      "id": 15663955914,
+      "digest": "sha256:603ca9747fbebf64aceb1e844c93e69d75590881959a575d6d8188eda3b314e1",
+      "source": "d7d10f0d774bf1b015ea12683df92418e4510531",
+      "contentsVerified": true,
+      "gitObjectHashesVerified": true,
+      "files": [
+        {
+          "name": "capacity-current-ci.json",
+          "sha256": "7451e28b641b92fd390365d38f2b124930f9bf4280ea0b2625388263fb32e8eb"
+        },
+        {
+          "name": "capacity-seed-ci.json",
+          "sha256": "8a6fa42cfc761d2f54574e7771ca92ea3f80d7737a96921799f030742f957f81"
+        }
+      ]
+    }
+  }
 }

@@ -33,7 +33,8 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: místní oprava dokončená, následuje společné úplné CI.**
+**Kapacitní balík B: místní oprava dokončená a ověřená úplným CI.**
+Zdroj d7d10f0 / [úplné CI 46980915200 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200).
 Bezpečné uvolnění transakcí, sekvenční seed a restartové pozorování DELETE
 jsou připravené. Prošlo 405 nástrojových, 282 aktivních Functions, 15 cílených
 jednotkových, 4 SDK/emulátorové a 22 diagnostických testů; ESLint v pořádku.
