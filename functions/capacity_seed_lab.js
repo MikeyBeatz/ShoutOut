@@ -1,5 +1,6 @@
 // Emulator diagnostics only. Artifact construction rejects *_lab.js imports.
 import { performance } from 'node:perf_hooks';
+import { setImmediate } from 'node:timers';
 import { capacityMeter, percentiles } from '../tools/capacity_metrics.mjs';
 import { createCapacityWorkGuard, installCapacityRpcMeter } from './capacity_work_guard.js';
 import { createArchiveIdentityRuntime, observeArchiveIdentity } from './archive_identity.js';

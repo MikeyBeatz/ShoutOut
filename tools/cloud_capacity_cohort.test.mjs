@@ -57,7 +57,7 @@ test('lost Auth import and lost profile commit reconcile by exact inventory with
   await assert.rejects(installCapacityCohort(m, b, port, file), /incarnation-mismatch/);
 });
 
-test('seed uses200 normal callable publications,8 concurrent,120s gap, stable retry and no new publication on restart', async t => {
+test('seed uses200 serial normal callable publications,120s gap, stable retry and no new publication on restart', async t => {
   const m = manifest(), file = resolve(testCapacityFolder(t), 'seed.json');
   let now = Date.now(), seed, active = 0, peak = 0, calls = 0, lose = true;
   const observed = new Map(), times = new Map();
@@ -74,13 +74,35 @@ test('seed uses200 normal callable publications,8 concurrent,120s gap, stable re
       } finally { active--; }
     } };
   seed = createCapacitySeed(m, file, options);
-  await assert.rejects(seed.run(), /lost-source/); assert.equal(active, 0);
+  await assert.rejects(seed.run(), /lost-source/); assert.equal(active, 0); assert.equal(calls, 1);
   seed = createCapacitySeed(m, file, options);
   const rows = await seed.run(); assert.equal(rows.length, 200); assert.equal(new Set(rows.map(row => row.id)).size, 200);
-  assert(peak <= 8); assert.equal(calls, 201);
+  assert.equal(peak, 1); assert.equal(calls, 201);
   for (let i = 0; i < 100; i++) assert(times.get('seed/1/' + i) - times.get('seed/0/' + i) >= 120000);
   assert.equal(seed.summary().adminContentWrites, 0);
   seed = createCapacitySeed(m, file, options); await seed.run(); assert.equal(calls, 201);
+});
+
+test('STOP during seed identity preparation sends no publication and preserves the original payload for restart', async t => {
+  const m = manifest(), file = resolve(testCapacityFolder(t), 'seed-stop.json'), stop = new AbortController();
+  let seed, calls = 0, tokenReads = 0, now = Date.now(); const seen = new Map();
+  const options = { clock: () => now, wait: async millis => { now += millis; },
+    identity: { get: async () => { tokenReads++; if (!calls && tokenReads === 1) stop.abort(); return { serverIssuedSeconds: 1796000000 }; } },
+    invoke: async action => { calls++; seen.set(action.id, action.data); return seed.onResult(action, { shoutId: hash(action.id) }); } };
+  seed = createCapacitySeed(m, file, options);
+  await assert.rejects(seed.run(stop.signal), /seed-stopped/); assert.equal(calls, 0);
+  // A new run is only a local restart test, not a bypass of the live bank STOP.
+  seed = createCapacitySeed(m, file, options); await seed.run();
+  assert.equal(calls, 200); assert.equal(tokenReads, 200);
+  assert.equal(seen.get('seed/0/0').idempotencyKey.split('_')[1], '1796000000');
+});
+
+test('STOP after a confirmed seed publication does not start the next one', async t => {
+  const m = manifest(), file = resolve(testCapacityFolder(t), 'seed-stop-after.json'), stop = new AbortController(); let seed, calls = 0;
+  seed = createCapacitySeed(m, file, { identity: { get: async () => ({ serverIssuedSeconds: 1796000000 }) },
+    invoke: async action => { calls++; const result = await seed.onResult(action, { shoutId: hash(action.id) }); stop.abort(); return result; } });
+  await assert.rejects(seed.run(stop.signal), /seed-stopped/);
+  assert.equal(calls, 1); assert.equal(seed.summary().publications, 1);
 });
 
 test('management closes only synthetic Auth client signup/deletion; foreign configuration and UID aliases are rejected', () => {

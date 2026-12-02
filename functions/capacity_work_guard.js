@@ -31,6 +31,18 @@ export function installCapacityRpcMeter(raw) {
       };
     } })));
   };
+  // SDK rollback() deliberately does not await request(). Track that promise
+  // at its synchronous entry, so the callable drains its own cleanup before
+  // emitting final work counters. No extra RPC or retry is introduced here.
+  if (typeof raw.request === 'function') {
+    const request = raw.request;
+    raw.request = function(method, payload, ...args) {
+      const meter = rpcScope.getStore();
+      if (!meter) throw Error('capacity-rpc-outside-request');
+      const result = request.call(this, method, payload, ...args);
+      return meter.observe(method, payload, result);
+    };
+  }
   instrumented.add(raw);
 }
 export function capacityWorkPolicy(endpoint) {
@@ -45,7 +57,11 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
   if (raw?.projectId !== capacityProjectId && !(allowEmulator && raw?.projectId === 'shoutout-rules-test' &&
       process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080')) throw Error('capacity-work-exact-project-required');
   const policy = capacityWorkPolicy(endpoint), original = new WeakMap(), metadata = new WeakMap();
-  const deadline = monotonic() + 12000;
+  const started = monotonic(), deadline = started + 12000, cleanupDeadline = started + 15000;
+  const ownedTransactions = new Set(), pendingRollbacks = new Set();
+  const database = `projects/${raw.projectId}/databases/(default)`;
+  const tokenKey = token => (Buffer.isBuffer(token) || token instanceof Uint8Array) && token.length
+    ? Buffer.from(token).toString('base64') : null;
   const metrics = { reservedReadUnits: 0, observedReadUnits: 0, indexReadBatches: 0,
     attemptedWrites: 0, transactionAttempts: 0, queryCalls: 0,
     wireReadUnits: 0, wireWrites: 0, wireIndexReadBatches: 0, wireRequests: 0 };
@@ -118,6 +134,7 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
     if (key === 'runTransaction') return async (operation, options = {}) => {
       const bounded = options.readOnly ? options : { ...options, maxAttempts: Math.min(options.maxAttempts ?? 5, policy.transactionMaxAttempts) };
       return real.runTransaction(async tx => {
+        try {
         metrics.transactionAttempts++;
         if (controlAdmission) {
           charge(1); const control = await tx.get(raw.doc('capacityControl/current')); metrics.observedReadUnits++;
@@ -149,14 +166,34 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
           write(); tx.update(raw.doc('capacityWorkload/current'), { [field]: next });
         }
         return value;
+        } finally {
+          // Pinned SDK9.4.0 starts transactions lazily through the first read.
+          // Capture only the token of the actual read/write attempt handed to
+          // this callback, including admission errors. Never learn ownership
+          // from a caller-supplied rollback request or a different ALS scope.
+          if (!options.readOnly && tx._transactionIdPromise) {
+            try {
+              const key = tokenKey(await tx._transactionIdPromise);
+              if (key) ownedTransactions.add(key);
+            } catch { /* An initial read failure minted no usable token. */ }
+          }
+        }
       }, bounded);
     };
     if (['batch', 'bulkWriter', 'recursiveDelete', 'collectionGroup', 'listCollections'].includes(key)) return () => { throw Error('capacity-unobserved-rpc-refused'); };
     const value = Reflect.get(real, key, real); return typeof value === 'function' ? value.bind(real) : value;
   } });
   const wire = (method, request) => {
-    const remaining = Math.floor(deadline - monotonic());
+    const cleanup = method === 'rollback';
+    const remaining = Math.floor((cleanup ? cleanupDeadline : deadline) - monotonic());
     if (remaining <= 0) { const error = Error('capacity-wire-deadline'); error.code = 9; throw error; }
+    if (cleanup) {
+      const key = tokenKey(request.transaction);
+      if (request.database !== database || !key || !ownedTransactions.has(key)) throw Error('capacity-rollback-ownership-required');
+      // One attempt per owned token, including an unknown/failed response.
+      // Never restore permission or charge a second rollback after failure.
+      ownedTransactions.delete(key);
+    }
     let reads = 0, writes = 0, batches = 0;
     if (method === 'batchGetDocuments') {
       if (!Array.isArray(request.documents) || !request.documents.length) throw Error('capacity-rpc-document-shape');
@@ -179,7 +216,20 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
     metrics.wireIndexReadBatches += batches; metrics.wireRequests++;
     return remaining;
   };
-  return { db, policy, wire, paths, run: fn => rpcScope.run(wire, fn), metrics: () => ({ ...metrics }) };
+  wire.observe = (method, request, result) => {
+    if (method === 'commit') return result.then(value => {
+      ownedTransactions.delete(tokenKey(request.transaction)); return value;
+    });
+    if (method === 'rollback') {
+      pendingRollbacks.add(result);
+      result.then(() => pendingRollbacks.delete(result), () => pendingRollbacks.delete(result));
+    }
+    return result;
+  };
+  return { db, policy, wire, paths, run: fn => rpcScope.run(wire, async () => {
+    try { return await fn(); }
+    finally { await Promise.allSettled([...pendingRollbacks]); }
+  }), metrics: () => ({ ...metrics }) };
 }
 
 export async function guardCapacityRequest(endpoint, request, run, {

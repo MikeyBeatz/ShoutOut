@@ -14,7 +14,7 @@ function fixture(t) {
     jobs: [{ conclusion: 'success', steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] } });
   const bucket = `gcf-v2-uploads-${n}-europe-west3`, repo = `projects/${p}/locations/europe-west3/repositories/gcf-artifacts`;
   const build = { name: `projects/${p}/locations/europe-west3/builds/` + 'c'.repeat(32), status: 'SUCCESS' }, md5 = Buffer.alloc(16, 1).toString('base64');
-  const fn = { name: `projects/${p}/locations/europe-west3/functions/getFeedPage`, labels: { shoutout_capacity_source: source },
+  const fn = { name: `projects/${p}/locations/europe-west3/functions/getFeedPage`, createTime: new Date(born + 1000).toISOString(), labels: { shoutout_capacity_source: source },
     serviceConfig: { environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: source } }, buildConfig: { build: build.name } };
   const bucketData = { name: bucket, projectNumber: n, metageneration: '1' };
   const blobs = [0, 1].map(i => ({ bucket, name: 'source-' + i + '.zip', generation: String(i + 1), md5Hash: md5, size: '123' }));
@@ -29,7 +29,7 @@ function fixture(t) {
     ...['capacity-runtime', 'capacity-signer'].map(name => ['iam:projects/' + p + '/serviceAccounts/' + name + '@' + p + '.iam.gserviceaccount.com',
       { email: `${name}@${p}.iam.gserviceaccount.com`, displayName: 'Capacity ' + source.slice(0, 12) }]),
   ]);
-  let projectState = 'ACTIVE', billing = true, lostBlob = false, lostLegacy = false, allowLegacyRepository = false, lostRepository = false;
+  let projectState = 'ACTIVE', billing = true, lostBlob = false, lostLegacy = false, allowLegacyRepository = false, lostRepository = false, functionDeletion = null;
   const calls = [], observed = { buckets: [], builds: [], sources: [] }, rows = new Map();
   function reply(r) {
     const url = new URL(r.path, 'https://owned.invalid'), path = decodeURIComponent(url.pathname);
@@ -40,7 +40,7 @@ function fixture(t) {
     if (r.api === 'firebase' && path.endsWith('/webApps')) return { apps: [{ appId: app }] };
     if (r.api === 'builds') { if (path.endsWith(':cancel')) { build.status = 'CANCELLED'; return build; }
       return path.endsWith('/builds') ? { builds: path.includes('/global/') ? [] : [build] } : build; }
-    if (r.api === 'functions' && path.endsWith('/functions')) return { functions: resource.has('functions:' + fn.name) ? [fn] : [] };
+    if (r.api === 'functions' && path.endsWith('/functions')) return { functions: resource.has('functions:' + fn.name) ? [resource.get('functions:' + fn.name)] : [] };
     if (r.api === 'storage' && path === '/storage/v1/b') return { items: resource.has('storage:' + bucket) ? [bucketData] : [] };
     if (r.api === 'storage' && path.endsWith('/o')) return { items: blobs };
     if (r.api === 'storage' && path.includes('/o/')) {
@@ -54,6 +54,15 @@ function fixture(t) {
     if (r.api === 'artifacts' && path.endsWith('/repositories')) return { repositories: resource.has('artifacts:' + repo) ? [resource.get('artifacts:' + repo)] : [] };
     const key = r.api + ':' + (r.api === 'storage' ? bucket : path.replace(/^\/v[123]\//, ''));
     const value = resource.get(key); if (!value) return null;
+    if (r.api === 'functions' && functionDeletion) {
+      if (r.method === 'DELETE') {
+        functionDeletion.started = true;
+        resource.set(key, { name: fn.name, state: 'DELETING', ...functionDeletion.projection });
+        if (functionDeletion.lose) throw Error('lost-function-delete');
+        return {};
+      }
+      if (functionDeletion.started && --functionDeletion.reads < 0) { resource.delete(key); return null; }
+    }
     if (r.method === 'DELETE') { resource.delete(key); return {}; }
     return value;
   }
@@ -78,7 +87,9 @@ function fixture(t) {
   const session = () => createCapacityTeardownSession(m, port, escrow, resolve(folder, 'transport'), { wait: async () => {} });
   const run = () => teardownCapacityResources(m, install, port, session(), resolve(folder, 'resources'), options);
   return { m, calls, resource, fn, blobs, bucketData, build, options, run, session, loseBlob: () => { lostBlob = true; },
-    loseLegacy: () => { lostLegacy = true; }, legacyRepository: ({ unknown = false } = {}) => { allowLegacyRepository = true; lostRepository = unknown; }, rows };
+    loseLegacy: () => { lostLegacy = true; }, legacyRepository: ({ unknown = false } = {}) => { allowLegacyRepository = true; lostRepository = unknown; },
+    delayFunction: (options = {}) => { functionDeletion = { reads: Infinity, projection: {}, ...options }; },
+    finishFunction: () => { functionDeletion.reads = 0; }, rows };
 }
 test('owned resources disappear, only this project billing detaches, shutdown is explicitly pending physical deletion', async t => {
   const f = fixture(t), result = await f.run();
@@ -96,6 +107,59 @@ test('foreign function/source/bucket or missing data proof stops before deletion
   await assert.rejects(g.run(), /foreign-source-object/); assert.equal(g.calls.filter(r => r.method === 'DELETE').length, 0);
   const h = fixture(t); h.options.dataGoneProof.identitiesAbsent = false;
   await assert.rejects(h.run(), /data-proof/); assert.equal(h.calls.length, 0);
+});
+
+test('confirmed Function deletion tolerates missing source metadata only while DELETING and still waits for404', async t => {
+  const f = fixture(t); f.delayFunction({ reads: 2 });
+  const result = await f.run(); assert.equal(result.complete, true);
+  const calls = f.calls.filter(r => r.api === 'functions' && r.path.endsWith('/getFeedPage'));
+  assert.equal(calls.filter(r => r.method === 'DELETE').length, 1);
+  assert.equal(calls.filter(r => r.method === 'GET').length, 4);
+  assert.equal(f.session().intent('fn-getFeedPage').done, true);
+  assert.equal(f.session().intent('fn-getFeedPage').confirmed, true);
+});
+
+test('pending Function deletion restarts through partial list metadata without a second DELETE or released reservation', async t => {
+  const f = fixture(t); f.delayFunction();
+  await assert.rejects(f.run(), /deletion-still-pending/);
+  assert.equal(f.session().intent('fn-getFeedPage').done, false);
+  const priorSlots = f.rows.size;
+  f.finishFunction(); assert.equal((await f.run()).complete, true);
+  assert(f.rows.size > priorSlots); assert([...f.rows.values()].every(row => row.state === 'done'));
+  assert.equal(f.calls.filter(r => r.api === 'functions' && r.method === 'DELETE').length, 1);
+});
+
+test('unknown Function DELETE cannot use the confirmed transient-metadata exception', async t => {
+  const f = fixture(t); f.delayFunction({ lose: true });
+  await assert.rejects(f.run(), /lost-function-delete/);
+  await assert.rejects(f.run(), /function-recreated/);
+  assert.equal(f.session().intent('fn-getFeedPage').confirmed, undefined);
+  assert.equal(f.session().intent('fn-getFeedPage').done, false);
+  assert.equal(f.calls.filter(r => r.api === 'functions' && r.method === 'DELETE').length, 1);
+  assert([...f.rows.values()].some(row => row.state === 'uncertain'));
+});
+
+test('changed incarnation, source or ACTIVE metadata after DELETE is rejected even when deletion was accepted', async t => {
+  for (const projection of [{ createTime: '2099-01-01T00:00:00Z' }, { labels: { shoutout_capacity_source: 'foreign' } },
+    { serviceConfig: { environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: 'foreign' } } }, { state: 'ACTIVE' }]) {
+    const f = fixture(t); f.delayFunction({ projection });
+    await assert.rejects(f.run(), /function-recreated/);
+    assert.equal(f.session().intent('fn-getFeedPage').done, false);
+    assert.equal(f.calls.filter(r => r.api === 'functions' && r.method === 'DELETE').length, 1);
+  }
+});
+
+test('partial DELETING metadata without a prior owned incarnation cannot authorize a DELETE', async t => {
+  const f = fixture(t); delete f.fn.labels; delete f.fn.serviceConfig; f.fn.state = 'DELETING';
+  await assert.rejects(f.run(), /foreign-function/);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE').length, 0);
+});
+
+test('a prior source match without an incarnation timestamp cannot relax the post-DELETE verifier', async t => {
+  const f = fixture(t); delete f.fn.createTime; f.delayFunction();
+  await assert.rejects(f.run(), /function-recreated/);
+  assert.equal(f.session().intent('fn-getFeedPage').done, false);
+  assert.equal(f.calls.filter(r => r.api === 'functions' && r.method === 'DELETE').length, 1);
 });
 test('lost object deletion resumes from the immutable original resource plan rather than shifted list indices', async t => {
   const f = fixture(t); f.loseBlob();

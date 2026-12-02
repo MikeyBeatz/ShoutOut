@@ -6,6 +6,21 @@ import { capacityOwnedBucket } from './cloud_capacity_resources.mjs';
 import { requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
+// Only an already-owned incarnation with a durably accepted DELETE may have
+// its source projection disappear while DELETING. This is not absence proof:
+// every present identity field must still match and only404 finishes teardown.
+function verifyFunction(actual, expected, source, deletingConfirmed = false) {
+  const label = actual.labels?.shoutout_capacity_source;
+  const environment = actual.serviceConfig?.environmentVariables?.SHOUTOUT_CAPACITY_SOURCE;
+  const transitional = deletingConfirmed && actual.state === 'DELETING' && typeof expected.createTime === 'string' &&
+    Number.isFinite(Date.parse(expected.createTime));
+  check(actual.name === expected.name && (transitional ?
+    (actual.createTime === undefined || actual.createTime === expected.createTime) &&
+    (label === undefined || label === source) && (environment === undefined || environment === source) :
+    actual.createTime === expected.createTime && label === source && environment === source),
+  'capacity-teardown-function-recreated');
+}
+
 export async function teardownCapacityResources(manifest, installation, port, session, file, {
   dataGoneProof, sourceMd5, billingAccountName, wait = ms => new Promise(ok => setTimeout(ok, ms)),
 } = {}) {
@@ -35,9 +50,17 @@ export async function teardownCapacityResources(manifest, installation, port, se
   check(!apps.nextPageToken && (apps.apps ?? []).every(app => app.appId === installation.private?.appId), 'capacity-teardown-foreign-app');
   const functions = await get('functions', 'functions', `/v2/projects/${p}/locations/-/functions?pageSize=50`);
   check(!functions.nextPageToken && !(functions.unreachable ?? []).length && (functions.functions ?? []).length <= 8 && (functions.functions ?? []).every(fn =>
-    capacityEndpoints.some(name => fn.name === `projects/${p}/locations/europe-west3/functions/${name}`) &&
-    fn.serviceConfig?.environmentVariables?.SHOUTOUT_CAPACITY_SOURCE === manifest.source &&
-    fn.labels?.shoutout_capacity_source === manifest.source), 'capacity-teardown-foreign-function');
+    capacityEndpoints.some(name => fn.name === `projects/${p}/locations/europe-west3/functions/${name}`)), 'capacity-teardown-foreign-function');
+  const functionInventory = (functions.functions ?? []).map(fn => {
+    const previous = state.preflight?.functions.find(old => old.name === fn.name);
+    const intent = session.intent('fn-' + fn.name.split('/').at(-1));
+    const confirmed = previous && intent?.confirmed === true && !intent.done && intent.api === 'functions' && intent.resourcePath === '/v2/' + fn.name &&
+      intent.requestState === 'received' && intent.requestStatus >= 200 && intent.requestStatus < 300;
+    if (!previous) check(fn.serviceConfig?.environmentVariables?.SHOUTOUT_CAPACITY_SOURCE === manifest.source &&
+      fn.labels?.shoutout_capacity_source === manifest.source, 'capacity-teardown-foreign-function');
+    verifyFunction(fn, previous ?? fn, manifest.source, Boolean(confirmed));
+    return { name: fn.name, createTime: fn.createTime ?? previous?.createTime };
+  });
   check(!(functions.functions ?? []).length || sourceMd5, 'capacity-teardown-function-source-bytes-required');
   // A build in the same bucket is insufficient proof; it must have been tied
   // to a source-pinned Function or exact uploaded source by the management port.
@@ -87,7 +110,7 @@ export async function teardownCapacityResources(manifest, installation, port, se
   // Fresh isolated-project provenance and the complete known build inventory
   // bind this sole managed repository, including build caches not in image lists.
   const observed = { dataOwnershipDigest: dataGoneProof.ownershipDigest, sourceMd5,
-    functions: (functions.functions ?? []).map(fn => ({ name: fn.name, createTime: fn.createTime })), builds: builds.map(build => build.name),
+    functions: functionInventory, builds: builds.map(build => build.name),
     buckets: (buckets.items ?? []).map(bucket => ({ name: bucket.name, metageneration: bucket.metageneration })), blobs,
     repository: (repositories.repositories ?? [])[0] ? { createTime: repositories.repositories[0].createTime } : null };
   if (!state.preflight) state.preflight = observed;
@@ -100,8 +123,7 @@ export async function teardownCapacityResources(manifest, installation, port, se
   }
   save();
   for (const fn of state.preflight.functions) await session.erase('fn-' + fn.name.split('/').at(-1), 'functions', '/v2/' + fn.name, {
-    verify: actual => check(actual.name === fn.name && actual.labels?.shoutout_capacity_source === manifest.source &&
-      actual.serviceConfig?.environmentVariables?.SHOUTOUT_CAPACITY_SOURCE === manifest.source && actual.createTime === fn.createTime, 'capacity-teardown-function-recreated'),
+    verify: (actual, context) => verifyFunction(actual, fn, manifest.source, context.deleteConfirmed && !context.beforeDelete),
   });
   if (installation.private?.debugTokenName) await session.erase('debug-token', 'appcheck', '/v1/' + installation.private.debugTokenName,
     { verify: actual => check(actual.name === installation.private.debugTokenName, 'capacity-teardown-debug-token-mismatch') });

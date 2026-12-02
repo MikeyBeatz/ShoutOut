@@ -1875,3 +1875,74 @@ Další živý projekt/pilot, nové identity a okno budou samostatné rozhodnut�
 původní souhlas se neobnovuje. Finanční limit 1 000 Kč, všechny čítače,
 retence, DEV, produkce i main zůstávají beze změny. Ruční test není potřeba.
 capacity-cloud zůstává nehotové a váhy/procenta se kvůli diagnóze nemění.
+
+
+<a id="seed-repair-local-results"></a>
+
+### Oprava seedu a úklidu – místní dokončený balík
+
+Vlastník 2. prosince 2026 schválil navazující balík po diagnóze dbd1353:
+omezené uvolňování transakcí, přípravu dat po jednom, pozorování mazání
+Functions, revizi, dokumentaci a společný push/úplné CI. Hranice MVP je
+spolehlivá příprava a úklid kapacitního testu. Nový cloudový běh, identity,
+obnova projektu ani zvýšení rozpočtu nejsou součástí tohoto souhlasu.
+
+[Anonymní měření a přesné hashe](../benchmarks/CAPACITY_SEED_REPAIR_2026-12-02.json).
+Místně prošlo 405 nástrojových testů, 282 aktivních testů Functions
+(1016 emulátorových testů v této běžné sadě správně přeskočeno),
+15 cílených jednotkových testů ochrany, 4 skutečné SDK/emulátorové integrace
+a 22 testů diagnostického měření včetně 18 scénářů. Emulátorové sady neměly
+skipy. ESLint všech Functions prošel. Úplné CI tohoto zdroje bude doložené
+po společném pushi; místní testy je nenahrazují.
+
+**Ochrana transakcí:** běžné RPC dál končí po 12 s. Pouze rollback tokenu
+skutečné vlastní read/write transakce může použít zbývající čas do dosavadní
+15s hranice. Každý token se spotřebuje před jediným odesláním, také při
+nejasném výsledku; potvrzený commit token zneplatní. Cizí účetní scope,
+databáze, neznámý, read-only či již použitý token nedostane výjimku. Nový
+begin/read/query/commit po 12 s neprojde. RPC zůstávají bez skrytých GAX retry
+a s timeoutem nejvýše 3 s nebo menším zbývajícím časem. Žádné čtecí/zápisové,
+transakční či finanční meze se nezvýšily a rezervace se nevracejí.
+
+Ownership vzniká ve finally callbacku skutečného SDK pokusu z jeho
+_transactionIdPromise, také při odmítnutí control/ledgeru. raw.request hook
+zachytí promise fire-and-forget rollbacku; work.run počká na jeho dokončení
+před vrácením původní chyby a závěrečných čítačů. Selhání úklidu ji nepřepíše.
+Používá to již připnuté SDK 9.4.0; emulátorová regrese zachycuje jeho skutečný
+lazy-start a rollback kontrakt. V deterministickém probe při 12 001 ms
+proběhlo jedno uvolnění, žádné odmítnuté rollback RPC a žádný nezávislý
+emulátorový bypass. Dvě současně otevřené transakce se také uvolnily;
+nový zápis/čtení byly odmítnuté, původní obsah se nezměnil.
+
+**Seed:** vždy nejvýše jeden rozpracovaný createShout. Zůstávají 200 zdrojů,
+původní payload a idempotencyKey, dva průchody s odstupem 120 s, pokračování
+z checkpointu i STOP před odesláním (včetně STOP během získání identity).
+Měřený plán 100 relací a jeho souběh se nemění. Diagnostické scénáře 4/8 mají
+i po opravě chyby ze soupeření transakcí; nejsou akceptací propustnosti.
+Sekvenční varianty dokončily všechny své publikace. Nejasný commit nadále
+zachovává jeden zdroj a při opakování stejný výsledek bez druhého zápisu.
+Studený Cloud Run kontejner ani skutečný síťový provoz se tím neměřily.
+
+**DELETE Functions:** chybějící source/createTime metadata lze tolerovat jen
+u přesné dříve inventarizované inkarnace, s platným původním createTime,
+neukončeným intentem a potvrzeným DELETE 2xx bez chyby, ve stavu DELETING.
+Každý přítomný údaj musí souhlasit; ACTIVE, jiná inkarnace či cizí source
+se odmítají. Potvrzení DELETE a přijatá odpověď vznikají atomicky v jednom
+checkpointu. Regrese simuluje restart před pokračováním erase(): následuje
+jen GET, ne druhý DELETE. Nejasná odpověď výjimku nezíská; dokončení stále
+vyžaduje 404. Původních 40 pollů, perAction a 650 escrow slotů zůstalo.
+
+Revize diffu, chyb, STOP, restartu a návratu proběhla před společným pushem;
+nezávislá revize našla a odstranila výše uvedené dvouzápisové restartové okno.
+Diagnostika před úklidem z dbd1353 zůstala zachovaná. Nové laboratorní/testovací
+moduly nejsou součástí nasazovaných Functions artefaktů. Žádné přepínače,
+prostředky, Scheduler, Rules, role, retence, živé údaje ani DEV/produkce/main
+se nezměnily. Návrat nového místního nástroje je předchozí commit, nikoli
+obnovení již uzavřeného cloudového pokusu. Ten se novým zdrojem nepřepisuje.
+
+Další živý pokus vyžaduje vlastní schválený plán: stav projektu/fakturace,
+novou inkarnaci běhu a časového okna, přesný úspěšný zdroj CI, identity,
+zbývající rozpočet v původních 1 000 Kč a čerstvé nákladové důkazy. Žádné
+původní čítače/STOP/rezervace se nevynulují a původní jednorázový souhlas se
+znovu nepoužije. Capacity-cloud a cíl 100 000/5 000 zůstávají otevřené;
+diagnóza a oprava nevytvářejí nový kredit přijetí kapacity. Ruční test není potřeba.

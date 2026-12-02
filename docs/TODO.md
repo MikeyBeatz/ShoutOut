@@ -33,18 +33,16 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: místní diagnóza seedu dokončená, cloudový test zůstává otevřený.**
-Původní pokus je uklizený, fakturace vypnutá a projekt DELETE_REQUESTED;
-měřených 100 relací nezačalo. [Původní živý výsledek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
-Nově 22/22 emulátorových a 395/395 nástrojových testů: 18 srovnávacích scénářů,
-prokázané odmítnutí rollbacku po časové hranici a bezpečné opakování po zápisu
-se ztracenou odpovědí. Operátor uchová původní diagnostiku i při chybě úklidu.
-[Výsledek a přesný další návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-diagnostics-local-results).
-Další runtime oprava vyžaduje souhlas: omezené uvolnění transakcí, příprava
-dat po jednom a bezpečné pozorování DELETE; poté společný push/úplné CI.
-Živý projekt, nové identity ani další okno nejsou tímto povolené. Limity,
-historie, rezervace, retence a DEV/produkce zůstaly; ruční test není potřeba.
-Capacity-cloud se neuzavírá; stav vah a procent zůstává beze změny.
+**Kapacitní balík B: místní oprava dokončená, následuje společné úplné CI.**
+Bezpečné uvolnění transakcí, sekvenční seed a restartové pozorování DELETE
+jsou připravené. Prošlo 405 nástrojových, 282 aktivních Functions, 15 cílených
+jednotkových, 4 SDK/emulátorové a 22 diagnostických testů; ESLint v pořádku.
+[Přesné důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-repair-local-results).
+Další živý pilot, nové identity a okno jsou samostatné rozhodnutí. Původní
+pokus je uklizený, fakturace vypnutá, projekt DELETE_REQUESTED; měřených
+100 relací nezačalo. Limity, historie a rezervace zůstaly zachované.
+Capacity-cloud a 100 000/5 000 zůstávají otevřené, procenta se nemění.
+DEV/produkce/main beze změny; ruční test není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

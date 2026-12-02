@@ -4,6 +4,8 @@ import { Firestore } from 'firebase-admin/firestore';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
+import { log } from 'node:console';
+import { setImmediate } from 'node:timers';
 import { capacityFixture } from './capacity_current_lab.js';
 import { createCapacityWorkGuard, installCapacityRpcMeter } from './capacity_work_guard.js';
 import { requireSeedEmulator, observeSeedRpc, measureSeedCase } from './capacity_seed_lab.js';
@@ -70,12 +72,12 @@ test('seed compares existing writer, wire guard and shared dataset ledger at1/4/
       assert.equal(measured.verification.uniqueSourcePerActor, true);
       assert.equal(measured.verification.sourceArchiveThreadCardCoherent, true);
       if (mode === 'guard-ledger') assert(measured.guard.wireWrites >= measured.logicalCoreSdk.committedWrites);
-      console.log('CAPACITY_SEED_CASE ' + JSON.stringify({ mode, primed, concurrency, completed: measured.completed, errors: measured.errors }));
+      log('CAPACITY_SEED_CASE ' + JSON.stringify({ mode, primed, concurrency, completed: measured.completed, errors: measured.errors }));
     });
   }
 });
 
-test('the real SDK best-effort rollback is refused by the unchanged guard after its request deadline', { skip: !enabled }, async t => {
+test('the real SDK drains one owned rollback after the work deadline within the existing Function envelope', { skip: !enabled }, async () => {
   const ref = raw.doc('capacitySeedDiagnostics/deadline'); await ref.set({ n: 0 });
   const sdk = new Firestore({ projectId: 'shoutout-rules-test' });
   installCapacityRpcMeter(sdk); const rpc = observeSeedRpc(sdk); let monotonic = 0;
@@ -86,13 +88,12 @@ test('the real SDK best-effort rollback is refused by the unchanged guard after 
       throw Error('capacity-seed-synthetic-after-deadline');
     }, { maxAttempts: 1 })), /synthetic-after-deadline/);
     await new Promise(ok => setImmediate(ok));
-    const measured = rpc.snapshot(); assert.equal(measured.blockedRollbacks, 1);
-    assert.equal(measured.methods.rollback, 0);
+    const measured = rpc.snapshot(); assert.equal(measured.blockedRollbacks, 0);
+    assert.equal(measured.methods.rollback, 1);
     report.rollbackProbe = { deadlineMillis: 12000, advancedToMillis: monotonic,
-      ...measured, productionGuardChanged: false, locksReleasedByIndependentEmulatorDisposal: false };
+      ...measured, guardCleanupRepaired: true, locksReleasedByIndependentEmulatorDisposal: false };
   } finally {
     await rpc.releaseBlockedTransactions(raw);
-    if (report.rollbackProbe) report.rollbackProbe.locksReleasedByIndependentEmulatorDisposal = true;
     rpc.restore(); await sdk.terminate(); await ref.delete();
   }
 });

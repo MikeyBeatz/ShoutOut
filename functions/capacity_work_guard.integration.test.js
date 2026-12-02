@@ -113,3 +113,29 @@ test('pause after admission fences the next real transaction before any source e
   })), error => error.code === 'failed-precondition');
   assert.equal((await effect.get()).exists, false); assert.equal(work.metrics().wireWrites, 0);
 });
+
+test('two actual transaction tokens drain after deadline without permitting a fresh read or mutation', { skip: !enabled }, async t => {
+  const paths = ['capacityGuardTests/cleanup-a', 'capacityGuardTests/cleanup-b'];
+  for (const path of paths) await raw.doc(path).set({ n: 0 });
+  t.after(async () => { for (const path of paths) await raw.doc(path).delete(); });
+  const sdk = new Firestore({ projectId: 'shoutout-rules-test' }); t.after(() => sdk.terminate());
+  installCapacityRpcMeter(sdk); let monotonic = 0, arrivals = 0, release;
+  const barrier = new Promise(ok => { release = ok; });
+  const work = createCapacityWorkGuard(sdk, 'createComment', { allowEmulator: true, monotonic: () => monotonic });
+  await work.run(async () => {
+    const outcomes = await Promise.allSettled(paths.map(path => work.db.runTransaction(async tx => {
+      await tx.get(work.db.doc(path));
+      if (++arrivals === 2) { monotonic = 12001; release(); }
+      await barrier; throw Error('synthetic-stop-after-read');
+    }, { maxAttempts: 1 })));
+    for (const outcome of outcomes) assert.equal(outcome.reason.message, 'synthetic-stop-after-read');
+    await assert.rejects(work.db.doc(paths[0]).get(), /capacity-wire-deadline/);
+    await assert.rejects(work.db.doc(paths[0]).set({ forbidden: true }), /capacity-wire-deadline/);
+  });
+  // Two reads + two rollbacks, no post-deadline read/commit reaches GAPIC.
+  assert.equal(work.metrics().wireRequests, 4); assert.equal(work.metrics().wireWrites, 0);
+  for (const path of paths) {
+    assert.deepEqual((await raw.doc(path).get()).data(), { n: 0 });
+    await raw.runTransaction(async tx => { const ref = raw.doc(path); await tx.get(ref); tx.update(ref, { n: 1 }); }, { maxAttempts: 1 });
+  }
+});

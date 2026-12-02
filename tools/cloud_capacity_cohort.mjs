@@ -109,29 +109,25 @@ export function createCapacitySeed(manifest, file, { identity, invoke, clock = (
           const delay = state.roundOneFinishedAt + 120000 - clock();
           if (delay > 0) await wait(delay, signal);
         }
-        // Eight setup calls in flight at most; no per-user quota reset.
-        let next = 0, failure;
-        await Promise.allSettled(Array.from({ length: 8 }, async () => {
-          while (next < rows.length && !failure) {
-            try {
-            check(!signal?.aborted, 'capacity-seed-stopped');
-            const index = next++, uid = rows[index].uid, id = `seed/${round}/${index}`;
-            if (state.results[id]) continue;
-            if (!state.payloads[id]) {
-              const token = await identity.get(uid, { signal });
-              state.payloads[id] = { expectedUserId: uid, title: 'Synthetic capacity ' + (round * 100 + index),
-                text: 'Synthetic body. '.repeat(12), categories: ['Dotaz'], durationMinutes: 1440,
-                location: { latitude: capacityFixturePoint.latitude + (round * 100 + index) / 100000, longitude: capacityFixturePoint.longitude },
-                idempotencyKey: `op1_${token.serverIssuedSeconds}_${hash({ digest: manifest.digest, id }).slice(0, 32)}` };
-              save();
-            }
-            validateCreateShout(state.payloads[id]);
-            await invoke({ id, endpoint: 'createShout', viewer: uid, bucket: 'lifecycle', data: state.payloads[id] }, signal);
-            check(state.results[id], 'capacity-seed-confirmation-missing');
-            } catch (error) { failure ??= error; throw error; }
+        // Setup is deliberately serial. The measured workload's concurrency
+        // is separate; keep the same quotas, persisted payload and retry ID.
+        for (let index = 0; index < rows.length; index++) {
+          check(!signal?.aborted, 'capacity-seed-stopped');
+          const uid = rows[index].uid, id = `seed/${round}/${index}`;
+          if (state.results[id]) continue;
+          if (!state.payloads[id]) {
+            const token = await identity.get(uid, { signal });
+            state.payloads[id] = { expectedUserId: uid, title: 'Synthetic capacity ' + (round * 100 + index),
+              text: 'Synthetic body. '.repeat(12), categories: ['Dotaz'], durationMinutes: 1440,
+              location: { latitude: capacityFixturePoint.latitude + (round * 100 + index) / 100000, longitude: capacityFixturePoint.longitude },
+              idempotencyKey: `op1_${token.serverIssuedSeconds}_${hash({ digest: manifest.digest, id }).slice(0, 32)}` };
+            save();
           }
-        }));
-        if (failure) throw failure;
+          validateCreateShout(state.payloads[id]);
+          check(!signal?.aborted, 'capacity-seed-stopped');
+          await invoke({ id, endpoint: 'createShout', viewer: uid, bucket: 'lifecycle', data: state.payloads[id] }, signal);
+          check(state.results[id], 'capacity-seed-confirmation-missing');
+        }
         if (!round && state.roundOneFinishedAt === null) { state.roundOneFinishedAt = clock(); save(); }
       }
       check(new Set(Object.values(state.results).map(row => row.id)).size === 200, 'capacity-seed-source-count-mismatch');

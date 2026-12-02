@@ -41,3 +41,51 @@ test('asynchronous deletion polls to its bound and restart cannot blindly issue 
   await assert.rejects(s.erase('function', 'functions', '/owned', { verify: f.verify, polls: 2 }), /still-pending/);
   assert.equal(deleted, 1); assert.equal(calls.length, 7);
 });
+
+test('only an accepted DELETE carries confirmed context across restart, never an unknown or embedded error response', async t => {
+  for (const kind of ['accepted', 'unknown', 'error']) {
+    const f = fixture(t), contexts = []; let deleted = 0;
+    const port = { request: async r => {
+      if (r.method === 'DELETE') {
+        deleted++;
+        if (kind === 'unknown') throw Error('lost-delete');
+        return { status: 200, data: kind === 'error' ? { error: { code: 500 } } : {} };
+      }
+      return { status: 200, data: { source: f.m.source } };
+    } };
+    const open = () => createCapacityTeardownSession(f.m, port, f.escrow, f.file, { wait: async () => {} });
+    const verify = (data, context) => { f.verify(data); contexts.push(context); };
+    await assert.rejects(open().erase('function', 'functions', '/owned', { verify, polls: 1 }));
+    await assert.rejects(open().erase('function', 'functions', '/owned', { verify, polls: 1 }));
+    assert.equal(contexts[0].beforeDelete, true); assert.equal(contexts[0].deleteConfirmed, false);
+    assert.equal(contexts.at(-1).beforeDelete, false); assert.equal(contexts.at(-1).deleteConfirmed, kind === 'accepted');
+    assert.equal(deleted, 1); assert.equal(open().intent('function').done, false);
+  }
+});
+
+test('accepted DELETE is durable before erase continuation and survives loss of control at that boundary', async t => {
+  const f = fixture(t), calls = []; let deleted = false;
+  const port = { request: async r => {
+    calls.push(r);
+    if (r.method === 'DELETE') { deleted = true; return { status: 200, data: {} }; }
+    return { status: 200, data: deleted ? { state: 'DELETING' } : { source: f.m.source } };
+  } };
+  const open = () => createCapacityTeardownSession(f.m, port, f.escrow, f.file, { wait: async () => {} });
+  // Stop immediately after the request's durable received transition. No
+  // erase continuation is allowed to add a second checkpoint before restart.
+  await assert.rejects((async () => {
+    await open().request('function-delete', 'functions', 'DELETE', '/owned', undefined,
+      { deleteIntent: 'function', intentResourcePath: '/owned' });
+    throw Error('simulated-loss-before-erase-continuation');
+  })(), /simulated-loss/);
+  const restarted = open(); assert.equal(restarted.intent('function').confirmed, true);
+  assert.equal(restarted.intent('function').requestState, 'received');
+  const seen = [];
+  await assert.rejects(restarted.erase('function', 'functions', '/owned', { polls: 1,
+    verify: (data, context) => { assert.equal(data.state, 'DELETING'); seen.push(context); },
+  }), /still-pending/);
+  assert(seen.every(context => context.deleteConfirmed && !context.beforeDelete));
+  assert.equal(calls.filter(r => r.method === 'DELETE').length, 1);
+  assert.equal(restarted.intent('function').done, false);
+  assert.equal(restarted.summary().uncertain, 0); assert.equal(f.rows.size, calls.length);
+});

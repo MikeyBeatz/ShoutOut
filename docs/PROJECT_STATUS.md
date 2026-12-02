@@ -1,26 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní diagnóza seedu dokončená
+## Cloudová kapacita – místní oprava připravená ke společnému CI
 
-Původní cloudový pokus v shoutout-capacity-20261201 je uzavřený a uklizený:
-100 testovacích Auth, databáze a vlastní prostředky mají potvrzenou absenci,
-fakturace je vypnutá a projekt DELETE_REQUESTED. Fyzické dokončení odstranění
-a konečná faktura nejsou ověřené. Měřených 100 relací nezačalo.
-[Živý výsledek a původní CI](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
+Dokončené bezpečné uvolnění vlastních transakcí v dosavadní 15s obálce při
+zachování 12s hranice běžné práce, sekvenční příprava dat a kontrola
+potvrzeného mazání Functions včetně restartu. Žádné zvýšení limitů.
+Místně 405 nástrojových a 282 aktivních Functions testů, 15 cílených jednotkových,
+4 SDK/emulátorové integrace a 22 diagnostických testů prošlo; ESLint v pořádku.
+Souběžné scénáře nadále ukazují soupeření, nikoli přijatou cloudovou kapacitu.
+[Výsledek, důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-repair-local-results).
 
-Místně prošlo 22 emulátorových a 395 nástrojových testů. Porovnání 18 scénářů
-oddělilo writer, testovací ledger a čerstvé/zahřáté SDK. Potvrzeno odmítnutí
-SDK rollbacku po vypršení ochrany i možnost zápisu přes chybnou odpověď;
-opakování stejné operace nevytvoří duplikát. Diagnostika operátoru nově
-uchová původní selhání i při další chybě úklidu, bez tokenů nebo obsahu.
-[Měření, omezení a návrh opravy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-diagnostics-local-results).
-
-Připravený kód je v feature/capacity-seed-diagnostics, místní checkpoint;
-push/úplné CI se spojí s navazující schválenou opravou. Následuje konkrétní
-souhlas s omezeným uvolněním transakcí, sekvenční přípravou dat a bezpečným
-pozorováním DELETE. Žádné nové cloudové okno, účty ani nasazení neproběhly.
-Původní 1 000 Kč, STOP a rezervace zůstaly zachované; DEV/produkce/main beze
-změny. Capacity-cloud a cíl 100 000/5 000 zůstávají otevřené. Bez ručního testu.
+Větev feature/capacity-seed-diagnostics obsahuje předchozí diagnózu dbd1353
+i navazující opravu; společný push/úplné CI následuje po revizi. Nic nebylo
+nasazeno a žádný nový cloudový běh ani živé identity nevznikly.
+Původní pokus je uklizený, fakturace vypnutá a projekt DELETE_REQUESTED;
+fyzické dokončení a konečná faktura nejsou ověřené. Měřených 100 relací
+nezačalo. [Původní výsledek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
+Původní 1 000 Kč, STOP a rezervace zůstávají. Další živý plán potřebuje
+samostatné rozhodnutí; DEV/produkce/main beze změny. Bez ručního testu.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 
