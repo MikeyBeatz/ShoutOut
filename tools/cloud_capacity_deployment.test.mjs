@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { capacityEndpoints } from '../functions/capacity_profile.js';
-import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
+import { capacityRequiredChecks, capacityManagementBinding, capacityManagementRequest } from './cloud_capacity_management.mjs';
 import { prepareCapacityServerArtifact, verifyCapacityServerArtifact, verifyCapacityFunctionInventory } from './cloud_capacity_deployment.mjs';
 import { testCapacityFolder } from './cloud_capacity_test_helpers.mjs';
 import { zipCapacityServerArtifact, deployCapacityFunctions } from './cloud_capacity_deploy_run.mjs';
@@ -66,6 +66,7 @@ test('deterministic source zip excludes dotenv and deploy creates exactly8 norma
   const port = {
     resources: () => structuredClone(resources), registerSource: (s, m, md5) => registerCapacitySource(resources, s, m, md5),
     async request(request) {
+      capacityManagementRequest(capacityManagementBinding(proof), request.api, request.method, request.path, request.body, { resources });
       calls.push(request); let data = {}, status = 200;
       const { api, method, path, body } = request;
       if (api === 'project') data = { projectId: p, name: 'projects/' + n, state: 'ACTIVE' };

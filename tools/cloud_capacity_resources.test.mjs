@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { capacityResourceRequest, capacityFunctionCreateBody, observeCapacityResources, registerCapacitySource } from './cloud_capacity_resources.mjs';
-import { capacityManagementBinding, capacityManagementRequest, createCapacityManagementPort, capacityRequiredChecks, removeCapacityIamBinding } from './cloud_capacity_management.mjs';
+import { capacityManagementBinding, capacityManagementRequest, createCapacityManagementPort, capacityRequiredChecks, removeCapacityIamBinding, addCapacityIamBinding } from './cloud_capacity_management.mjs';
 import { testCapacityFolder } from './cloud_capacity_test_helpers.mjs';
 
 const p = 'shoutout-capacity-20261201', n = '256947301604', source = 'a'.repeat(40), bucket = `gcf-v2-uploads-${n}-europe-west3`;
@@ -10,6 +10,34 @@ const blob = { bucket, object: 'owned/source.zip', generation: '123' }, md5 = Bu
 const plan = { projectId: p, projectNumber: n, source, appId: `1:${n}:web:` + 'b'.repeat(22), uidPrefix: 'cap_0123456789ab_' };
 const binding = () => capacityManagementBinding({ dirty: '', commit: source, ci: { headSha: source, status: 'completed', conclusion: 'success', workflowName: 'Flutter checks',
   jobs: [{ conclusion: 'success', steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] } });
+
+test('Cloud Run IAM read is GET without a body only for the eight approved regional services', () => {
+  const b = binding(), path = `/v2/projects/${p}/locations/europe-west3/services/getfeedpage:getIamPolicy`;
+  assert.equal(capacityManagementRequest(b, 'run', 'GET', path), 'https://run.googleapis.com' + path);
+  assert.throws(() => capacityManagementRequest(b, 'run', 'POST', path, {}));
+  assert.throws(() => capacityManagementRequest(b, 'run', 'GET', path, {}));
+  assert.throws(() => capacityManagementRequest(b, 'run', 'GET', path + '?unexpected=1'));
+  for (const bad of [path.replace(p, 'shoutout-dev-46c81'), path.replace('europe-west3', 'us-central1'), path.replace('getfeedpage', 'unapproved')]) {
+    assert.throws(() => capacityManagementRequest(b, 'run', 'GET', bad));
+  }
+});
+
+test('actual management port observes Cloud Run policy with GET and permits only its existing approved invoker CAS', async t => {
+  const file = resolve(testCapacityFolder(t), 'port.json'), b = binding(), path = `/v2/projects/${p}/locations/europe-west3/services/getfeedpage`;
+  const calls = [], original = { etag: 'etag', bindings: [{ role: 'roles/run.invoker', members: ['user:existing@example.invalid'] }] };
+  const port = createCapacityManagementPort(b, file, { accessToken: async () => 'mock-private', network: async (url, options) => {
+    calls.push({ method: options.method, url });
+    if (url.endsWith(':getIamPolicy')) { assert.equal(options.method, 'GET'); assert.equal(options.body, undefined); return { status: 200, data: original }; }
+    assert.equal(options.method, 'POST'); return { status: 200, data: options.body.policy };
+  } }); t.after(() => port.close());
+  const read = await port.request({ id: 'iam/read', api: 'run', method: 'GET', path: path + ':getIamPolicy' });
+  const policy = addCapacityIamBinding(read.data, 'roles/run.invoker', 'allUsers', 'callable');
+  assert.equal((await port.request({ id: 'iam/set', api: 'run', method: 'POST', path: path + ':setIamPolicy', body: { policy } })).status, 200);
+  assert(policy.bindings[0].members.includes('user:existing@example.invalid'));
+  const bad = structuredClone(policy); bad.bindings.push({ role: 'roles/editor', members: ['allUsers'] });
+  await assert.rejects(port.request({ id: 'iam/bad', api: 'run', method: 'POST', path: path + ':setIamPolicy', body: { policy: bad } }), /not-approved/);
+  assert.deepEqual(calls.map(r => r.method), ['GET', 'POST']);
+});
 function resources() {
   const state = observeCapacityResources({}, 'storage', { items: [{ name: bucket, projectNumber: n }, { name: 'foreign-bucket', projectNumber: '123' }] }, source);
   registerCapacitySource(state, blob, { ...blob, name: blob.object, md5Hash: md5, size: '123' }, md5); return state;

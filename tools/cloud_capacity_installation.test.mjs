@@ -33,8 +33,62 @@ function fixture() {
     if (data.name?.includes('operations/')) operations.add(api + ':' + data.name);
     return { status: 200, data };
   } };
-  return { port, calls, binding: projects, save: next => { state = structuredClone(next); }, load: () => structuredClone(state), fail: path => { failAt = path; } };
+  return { port, calls, operations, binding: projects, save: next => { state = structuredClone(next); }, load: () => structuredClone(state), fail: path => { failAt = path; } };
 }
+
+test('poll timeout resumes with one fresh completion read, retaining old observations without duplicate creates or delays', async () => {
+  const f = fixture(), plan = planCapacityCloudInstallation(f.binding), base = f.port.request; let ready = false, waits = 0;
+  f.port.request = async r => {
+    const result = await base(r);
+    if (r.api === 'services') return { status: 200, data: { name: 'operations/owned-services', done: ready } };
+    return result;
+  };
+  const options = { save: f.save, load: f.load, operatorEmail: 'owner@example.invalid', wait: async () => { waits++; } };
+  await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, options), /operation-unfinished/);
+  const old = f.load().steps.filter(r => r.request.method === 'GET').map(r => structuredClone(r));
+  assert.equal(old.length, 80); ready = true; waits = 0;
+  await executeCapacityCloudInstallation(plan, f.binding, f.port, options);
+  assert.equal(f.calls.filter(r => r.path.endsWith('services:batchEnable')).length, 1);
+  assert.equal(f.calls.filter(r => r.path === '/v1/operations/owned-services').length, 81);
+  assert.equal(waits, 1); assert(old.every(r => r.response.data.done === false));
+});
+
+test('resumed poll keeps following operation positions intact and does not recreate any indexes', async () => {
+  const f = fixture(), plan = planCapacityCloudInstallation(f.binding), base = f.port.request; let ready = false, created = 0;
+  f.port.request = async r => {
+    const result = await base(r);
+    if (r.path.endsWith('/indexes') && created++ < 2) {
+      const name = `projects/${p}/databases/(default)/operations/index-${created}`;
+      f.operations.add('firestore:' + name); return { status: 200, data: { name, done: false } };
+    }
+    if (r.path.includes('/operations/index-')) return { status: 200, data: { done: ready } };
+    return result;
+  };
+  const options = { save: f.save, load: f.load, operatorEmail: 'owner@example.invalid', wait: async () => {} };
+  await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, options), /operation-unfinished/);
+  assert.equal(f.load().pending, 'indexes'); ready = true;
+  assert.equal((await executeCapacityCloudInstallation(plan, f.binding, f.port, options)).state, 'installed-not-deployed');
+  assert.equal(f.calls.filter(r => r.path.endsWith('/indexes')).length, 17);
+  assert.equal(f.calls.filter(r => r.path.includes('/operations/index-1')).length, 81);
+  assert.equal(f.calls.filter(r => r.path.includes('/operations/index-2')).length, 1);
+});
+
+test('continued pending or failed operations remain bounded and cannot start later installation phases', async () => {
+  const f = fixture(), plan = planCapacityCloudInstallation(f.binding), base = f.port.request; let failed = false;
+  f.port.request = async r => {
+    const result = await base(r);
+    return r.api === 'services' ? { status: 200, data: { name: 'operations/owned-services', done: failed,
+      ...(failed ? { error: { code: 13 } } : {}) } } : result;
+  };
+  const options = { save: f.save, load: f.load, operatorEmail: 'owner@example.invalid', wait: async () => {} };
+  for (let attempt = 0; attempt < 2; attempt++) await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, options), /operation-unfinished/);
+  assert.equal(f.calls.filter(r => r.path === '/v1/operations/owned-services').length, 160);
+  failed = true;
+  await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, options), /operation-unfinished/);
+  assert.equal(f.calls.filter(r => r.path === '/v1/operations/owned-services').length, 161);
+  assert.equal(f.calls.filter(r => r.path.endsWith('services:batchEnable')).length, 1);
+  assert.equal(f.calls.filter(r => r.api === 'firestore').length, 0);
+});
 
 test('installation enables Cloud Billing API required by project-scoped admission and teardown readback', () => {
   const plan = planCapacityCloudInstallation(binding());

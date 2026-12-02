@@ -1306,3 +1306,50 @@ provozní obnova stejné instalace, nikoli přepnutí datové generace či oprá
 Teprve dokončená instalace pokračuje k nasazení osmi Functions, kontrolám cen,
 indexů a Query Explain, jedinému stupni 100 relací a vymezenému úklidu.
 Kapacitní akceptace i skutečná faktura zůstávají otevřené.
+
+<a id="live-deployment-iam"></a>
+
+### Instalace dokončená, Cloud Run IAM a restart dlouhého pollu
+
+Operátor `8ddcad188e9f48226e2776284a9111cf0c7d5b8b` prošel
+[úplným CI 46829320510](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46829320510).
+Původní plán/payload `93388a1` zůstal připnutý na CI 46823922036 a původním
+digestu. Obnova chybného čtení Secret Manageru navázala bez nové verze klíče.
+Všechny instalační fáze jsou nyní dokončené: dva vlastní secrets, aplikace a
+debug token, 17 složených indexů, 26 field změn bez TTL a počáteční controls.
+Při dlouhém vytváření indexu Google po 80 původních čteních stále hlásil
+PROCESSING. Omezený nový GET nad stejnou registrovanou operací později vrátil
+SUCCESSFUL; při obnově zůstal hash původní odpovědi i skutečný nový důkaz.
+Žádné vytvoření indexu se neopakovalo.
+
+Artefakt má manifest `ed5867b187c4c8e2f8c981c74270bb832837f268e0ee5ad2eb3a1ad64eaae15f`
+a digest `82f0f297603440b2a9c56d55989d6dccc42730c3eef529bacd8871b8a880efb8`.
+Jediná dosud vytvořená Function getFeedPage je ACTIVE; validační čtení
+potvrdilo zdroj/aplikaci/secret i schválené prostředky. Vlastní Cloud Build
+skončil SUCCESS na známém výchozím profilu; odhad s rezervou je
+0,4728831 Kč před daní. Jde o konzervativní výpočet, ne skutečnou fakturu.
+Výchozí build účet již měl projektovou roli Editor; operátor mu žádnou novou
+roli neudělil. Runtime/signing účty zůstávají oddělené s původními vazbami.
+
+Nasazení zastavila další chyba lokálního kontraktu: nasazovač správně požadoval
+Cloud Run getIamPolicy přes GET, ale správní brána povolovala pro tento suffix
+jen POST. Správný přímý GET vrátil 200 s etag a bez bindings. Oprava povoluje
+výhradně GET s prázdným tělem/bez dalších parametrů pro osm již schválených
+služeb v přesném projektu/regionu. Zápis zůstává původní POST s čerstvým etag
+a pouze roles/run.invoker/allUsers; Auth a App Check se nemění.
+[Cloud Run GET kontrakt](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.services/getIamPolicy),
+[POST kontrakt zápisu](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.services/setIamPolicy).
+Nasazovací regrese nově používá skutečný parser správní brány, nikoli pouze
+volný mock; ověřuje celý průchod osmi Functions. Další test řídí skutečný
+management port přes GET/POST CAS a odmítá jiné role, projekty, regiony i služby.
+
+Ve stejném balíku je trvalá oprava restartu delšího pollu: dokončené create
+intenty i historické GET odpovědi se pouze převezmou bez opakování čekání;
+poslední neukončený stav pak vyžádá nové omezené GET. Pořadí dalších operací,
+80 nových pollů na průchod a celkový správní/úklidový rozpočet zůstávají.
+Chyba operace ani stále nedokončený průchod nesmějí spustit následující fázi.
+Neznámá mutace dál vyžaduje samostatné doložení, ne opakování vytvoření.
+Místně prošlo 25/25 cílených a 358/358 celkových nástrojových testů bez skipů.
+[Redigované skutečné kroky a otisky](../benchmarks/CAPACITY_POLL_RUN_IAM_2026-12-02.json).
+Přesné úplné CI je před dalším živým pokračováním povinné. Žádné další Functions, Auth identity, počáteční
+Shouty ani zátěž tato diagnostika nespustila; DEV/produkce beze změny.

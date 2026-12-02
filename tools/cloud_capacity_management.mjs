@@ -118,7 +118,8 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
     allowed ||= matchProject && plain.startsWith('/v2/projects/' + p + '/locations/europe-west3/') &&
       (method === 'GET' && plain.endsWith(api === 'run' ? '/services' : '/functions') || names.some(name =>
         plain.endsWith('/' + name) && (method === 'GET' || api === 'functions' && method === 'DELETE') ||
-        method === 'POST' && (plain.endsWith('/' + name + ':getIamPolicy') || plain.endsWith('/' + name + ':setIamPolicy'))));
+        method === (api === 'run' ? 'GET' : 'POST') && plain.endsWith('/' + name + ':getIamPolicy') ||
+        method === 'POST' && plain.endsWith('/' + name + ':setIamPolicy')));
     if (api === 'functions' && plain === `/v2/projects/${p}/locations/europe-west3/functions:generateUploadUrl`) allowed ||= method === 'POST' && target.search === '' && hash(body) === hash({ environment: 'GEN_2' });
     if (api === 'functions' && plain === `/v2/projects/${p}/locations/europe-west3/functions` && method === 'POST') {
       const name = target.searchParams.get('functionId'), env = body?.serviceConfig?.environmentVariables;
@@ -133,6 +134,8 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
   check(allowed, 'capacity-management-resource-not-approved');
   if (api === 'secrets' && plain.endsWith(':getIamPolicy')) check(method === 'GET' && body === undefined,
     'capacity-secret-policy-read-get-required');
+  if (api === 'run' && plain.endsWith(':getIamPolicy')) check(method === 'GET' && body === undefined && target.search === '',
+    'capacity-run-policy-read-get-required');
   if (api === 'iam' && plain.endsWith('/serviceAccounts') && method === 'POST') check(['capacity-runtime', 'capacity-signer'].includes(body?.accountId), 'capacity-service-account-not-approved');
   if (api === 'secrets' && plain.endsWith('/secrets') && method === 'POST') check(['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'].includes(target.searchParams.get('secretId')), 'capacity-secret-not-approved');
   if (api === 'auth' && method === 'POST' && /:batch(?:Create|Delete)$/.test(plain)) {

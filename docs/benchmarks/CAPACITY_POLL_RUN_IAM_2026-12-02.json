@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "kind": "capacity-index-poll-and-run-iam-contract",
+  "recordedAt": "2026-12-02T07:54:34.640Z",
+  "target": {
+    "projectId": "shoutout-capacity-20261201",
+    "projectNumber": "256947301604"
+  },
+  "payload": {
+    "source": "93388a1fe17bda4f27ab82c768bc3d8a34b5e007",
+    "ciRun": "46823922036",
+    "ciConclusion": "success",
+    "planDigest": "fc7999e477c99350e5b556e3b42620336f1e2a5307d920e011cad07d3522a194",
+    "manifestDigest": "ed5867b187c4c8e2f8c981c74270bb832837f268e0ee5ad2eb3a1ad64eaae15f",
+    "artifactDigest": "82f0f297603440b2a9c56d55989d6dccc42730c3eef529bacd8871b8a880efb8"
+  },
+  "priorOperator": {
+    "source": "8ddcad188e9f48226e2776284a9111cf0c7d5b8b",
+    "ciRun": "46829320510",
+    "ciConclusion": "success"
+  },
+  "live": {
+    "installationPhase": "installed-not-deployed",
+    "indexOperationsCompleted": true,
+    "compositesSubmitted": 17,
+    "fieldOverridesSubmitted": 26,
+    "duplicateIndexCreates": 0,
+    "secrets": 2,
+    "secretVersions": 2,
+    "functionsCreated": 1,
+    "functionDescriptorsVerified": 1,
+    "firstFunction": "getFeedPage",
+    "firstFunctionState": "ACTIVE",
+    "firstBuildStatus": "SUCCESS",
+    "firstBuildCzkUpperNet": 0.4728831,
+    "runIamGetStatus": 200,
+    "runIamGetEtagPresent": true,
+    "runIamBindings": 0,
+    "newInvokerGrants": 0,
+    "authUsers": 0,
+    "fixturePublications": 0,
+    "loadStarted": false,
+    "devWrites": 0,
+    "productionWrites": 0
+  },
+  "local": {
+    "targeted": {
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tools": {
+      "passed": 358,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 99154.8213
+    },
+    "newOperatorFullCi": "pending"
+  },
+  "sourceSha256": {
+    "tools/cloud_capacity_installation.mjs": "ef7f49eaa93fbcd5b9237f2767f67e00592bf0696553d452612c233981315589",
+    "tools/cloud_capacity_installation.test.mjs": "95ddb84971b0aecd1b58fffe54f4d007db29a91f5ba5942b3dbf3a6070246831",
+    "tools/cloud_capacity_management.mjs": "6356da49714968352f14542252f11908384b6f52b1c69f0ffcb0d8b88069e468",
+    "tools/cloud_capacity_resources.test.mjs": "e6d03a47adf50bff58950c654ef26a1e0c674e99c46a29f8d0c1de469fd1d938",
+    "tools/cloud_capacity_deployment.test.mjs": "ad56d89b1a872f26d424dbcd58a3e1fa130e21fd90bd9567e448defda3e81613"
+  },
+  "capacity5000Verified": false,
+  "invoiceVerified": false
+}

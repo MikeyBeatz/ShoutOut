@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – instalace zahájená, oprava operátoru před pokračováním
+## Cloudová kapacita – instalace dokončená, jedna Function před dokončením nasazení
 
 Schválený cíl je 100 000 účtů / 5 000 aktivních relací. Balík B dovoluje
 první samostatný API stupeň **100 relací** pouze v `shoutout-capacity-20261201`
@@ -11,32 +11,23 @@ DEV, produkce a původní účty/data se v tomto balíku nemění.
 
 Aktivační zdroj `93388a1fe17bda4f27ab82c768bc3d8a34b5e007` má
 [úspěšné úplné CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
-Instalace skutečně povolila připravená API, založila Standard Firestore ve
-Frankfurtu, uzavřela veřejný Auth signup/delete, vytvořila dvě vlastní servisní
-identity, jejich schválené IAM vazby a první secret s jedinou verzí.
-Konflikt IAM 409 vyřešil nový CAS nad čerstvou politikou; ostatní vazby zachované.
-
-Navazující [spouštěč a cenová brána](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#B-run-admission-ready)
-jsou místně propojené: exact-source instalace osmi Functions, identity,
-200 publikací běžným writerem, omezené měření, dohled/STOP, úplné pozorování
-a obnovitelný úklid vlastních dat/prostředků. Před měřením vyžadují skutečné
-READY indexy, přesné prostředí, platný fakturační profil, uzavřenou kohortu,
-inventuru úložiště a provider Query Explain. Po chybě se nevydává dílčí
-výsledek za úspěšný cloudový test. [Místní důkazy](benchmarks/CAPACITY_B_RUN_ADMISSION_LOCAL_2026-12-02.json).
-
-Prošlo **349/349 nástrojových testů**, **8/8 společných emulátorových testů**,
-samostatná kontrola workflow bez provider controlu a lint. Cenová brána prošla
-i nad uloženými aktuálními CZK katalogy; přípravná alokace 114,34 Kč se vejde
-do rezervovaných 115 Kč před daní. Rozpočet ani retenční pravidla se nemění.
-Není to skutečná faktura nebo akceptace 5 000 relací.
-
-Instalace zastavila na chybě metody čtení Secret Manager IAM: adapter posílal
-POST namísto GET. Správný přímý GET vrátil 200. Nová kontrola potvrdila
-**0 Functions a 0 Auth uživatelů**; fixture, indexy a zátěž ještě nevznikly.
-[Oprava, skutečný checkpoint a pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-installation-iam).
-Opravený operátor musí mít vlastní přesné úplné CI před dalším živým krokem.
+Opravený operátor 8ddcad1 má [úspěšné úplné CI 46829320510](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46829320510).
+Instalace je skutečně dokončená: Standard Firestore Frankfurt, uzavřený Auth,
+dvě servisní identity, dva secrets po jedné verzi, app/debug token,
+17 indexů/26 field změn bez TTL a počáteční řídicí dokumenty.
+První oprava IAM i delší indexová úloha jsou doložené čerstvým provider
+čtením se zachováním původního checkpointu; nic se nevytvářelo znovu.
+První getFeedPage je ACTIVE, odpovídá zdroji/prostředkům a má úspěšný build;
+nákladový odhad s rezervou je 0,48 Kč před daní, nikoli faktura.
+Nasazení zastavila chybná pojistka čtení Cloud Run IAM: GET od nasazovače
+nepovolila, přestože správný přímý GET vrátil 200. **1 Function, 0 Auth účtů,
+0 Shoutů; zátěž ještě neběžela.** [Nová oprava a skutečný stav](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-deployment-iam).
+Nový balík opravuje GET bránu a pokračování dlouhého pollu; prošlo 25 cílených
+testů. Před dalším živým krokem musí projít jeho přesné úplné CI.
 Původní zdroj, plán/digest a inkarnace již založených prostředků zůstanou
-připnuté; klíč ani účty se nebudou vytvářet znovu. DEV/produkce beze změny.
+připnuté; klíč ani účty se nebudou vytvářet znovu. Potom zbývá osm ověřených
+Functions, skutečné ceny/indexy/Query Explain, jeden stupeň 100 relací a úklid.
+DEV/produkce beze změny; kapacita 5 000 relací a skutečná faktura otevřené.
 
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno

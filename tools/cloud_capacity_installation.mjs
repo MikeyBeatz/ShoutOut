@@ -100,7 +100,15 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
   const poll = async (api, operation) => {
     if (!operation?.name || !/(?:^|\/)operations\//.test(operation.name)) return operation;
     let value = operation;
-    for (let i = 0; !value.done && i < 80; i++) { await wait(1500); value = await request('poll', api, 'GET', (api === 'firebase' ? '/v1beta1/' : '/v1/') + operation.name); }
+    const path = (api === 'firebase' ? '/v1beta1/' : '/v1/') + operation.name;
+    // Keep old read evidence and step positions, but do not spend a new poll
+    // window replaying its delays. A still-pending terminal observation needs
+    // fresh GETs; completed resource-creation intents are never reissued.
+    while (!value.done && state.steps[stepIndex]?.request.api === api &&
+      state.steps[stepIndex].request.method === 'GET' && state.steps[stepIndex].request.path === path) {
+      value = await request('poll', api, 'GET', path);
+    }
+    for (let i = 0; !value.done && i < 80; i++) { await wait(1500); value = await request('poll', api, 'GET', path); }
     check(value.done && !value.error, 'capacity-installation-operation-unfinished'); return value.response;
   };
   const phase = async (label, run) => {

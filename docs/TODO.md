@@ -33,19 +33,16 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: oprava zahájené instalace před měřením.**
-[Skutečný checkpoint a oprava operátoru](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-installation-iam).
+**Kapacitní balík B: dokončení nasazení před měřením.**
 Aktivační 93388a1 má [úspěšné úplné CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
-Databáze, uzavřený Auth, dvě servisní identity a první secret jsou založené;
-0 Functions/0 uživatelů, žádný seed ani zátěž. Oprava mění nesprávné POST
-čtení Secret Manager IAM na GET a bezpečně převádí pouze jeho read intent.
-Po jejím přesném úplném CI naváže původní plán bez opakovaného založení zdrojů.
-[Konkrétní průchod, ochrany a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#B-run-admission-ready).
-349/349 nástrojových testů, 8/8 společných emulátorových testů, samostatně
-ověřený workflow bez provider controlu a lint. Běh spojuje instalaci/kohortu,
-200 publikací běžným writerem, měření, dohled/STOP, úplné pozorování a úklid.
-[Místní důkazy](benchmarks/CAPACITY_B_RUN_ADMISSION_LOCAL_2026-12-02.json).
-Předchozí lokální důkazy zůstávají platné; samy nenahrazují živé měření.
+Oprava 8ddcad1 má [úspěšné úplné CI 46829320510](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46829320510).
+Instalace už navázala a je dokončená. První getFeedPage je ACTIVE a build
+úspěšný; další nasazení čeká na opravu pojistky Cloud Run IAM GET.
+[Konkrétní průchod a regresní doplnění](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-deployment-iam).
+Právě připravený balík obsahuje GET bránu, skutečný parser v nasazovací
+regresi a restart dlouhého pollu; 25 cílených testů prošlo. Před pokračováním
+je nutné přesné úplné CI. **1 Function / 0 Auth / 0 Shoutů**, bez zátěže;
+původní payload a artefakt zůstávají 93388a1.
 
 **Následuje již schválené živé B** pouze v `shoutout-capacity-20261201`
 / 256947301604: ověřit prostředí/indexy/ceny/buildy, jeden stupeň 100 relací,
