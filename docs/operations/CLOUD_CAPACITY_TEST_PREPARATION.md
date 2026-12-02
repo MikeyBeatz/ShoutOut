@@ -1954,3 +1954,12 @@ Rules, klientské/browserové testy, diagnostická měření a sestavení webu p
 Žádný cloudový pilot ani nasazení tím nebyly provedené. Diagnóza dbd1353
 i oprava d7d10f0 jsou společně v otestované větvi; další živý krok
 zůstává nové samostatné rozhodnutí s doložením dosavadních nákladů.
+
+
+Z?v?re?n? metadatov? commit 13d7983 obsahuje tak? dopln?n? d?kaz? v m??ic?m
+JSON. Selektor tyto soubory ?mysln? pos?l? do pln?ch kontrol; duplicitn?
+b?h 46986866023 byl proto zastaven po zji?t?n?, aby znovu nespot?eboval
+celou aplika?n? sadu. Zdroj d7d10f0 m? nad?le v??e dolo?en? ?sp??n? ?pln? CI
+a metadatov? zm?ny pro?ly m?stn? kontrolou dokumentace/metrik. Tento
+vysv?tluj?c? Markdown checkpoint m? samostatnou lehkou kontrolu; nen? to
+n?hrada ?pln?ho CI pro jin? aplika?n? zdroj. Konfigurace selektoru se nem?n?.
