@@ -131,6 +131,8 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
   } else if (api === 'monitoring') allowed ||= matchProject && method === 'GET' && plain.endsWith('/timeSeries');
   else if (api === 'logging') allowed ||= method === 'POST' && plain === '/v2/entries:list' && body?.resourceNames?.length === 1 && body.resourceNames[0] === 'projects/' + p;
   check(allowed, 'capacity-management-resource-not-approved');
+  if (api === 'secrets' && plain.endsWith(':getIamPolicy')) check(method === 'GET' && body === undefined,
+    'capacity-secret-policy-read-get-required');
   if (api === 'iam' && plain.endsWith('/serviceAccounts') && method === 'POST') check(['capacity-runtime', 'capacity-signer'].includes(body?.accountId), 'capacity-service-account-not-approved');
   if (api === 'secrets' && plain.endsWith('/secrets') && method === 'POST') check(['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'].includes(target.searchParams.get('secretId')), 'capacity-secret-not-approved');
   if (api === 'auth' && method === 'POST' && /:batch(?:Create|Delete)$/.test(plain)) {

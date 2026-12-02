@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – připravený řízený běh, živá akceptace otevřená
+## Cloudová kapacita – instalace zahájená, oprava operátoru před pokračováním
 
 Schválený cíl je 100 000 účtů / 5 000 aktivních relací. Balík B dovoluje
 první samostatný API stupeň **100 relací** pouze v `shoutout-capacity-20261201`
@@ -9,10 +9,12 @@ Projekt a CZK fakturace jsou založené; vlastní budget je pouze upozornění.
 [Schválení a skutečný stav prostředí](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
 DEV, produkce a původní účty/data se v tomto balíku nemění.
 
-Předchozí společný zdroj `bda66034b898d071d38a3e6d11aeaef5aa91e4dd` má
-[úspěšné úplné CI 46778335703](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46778335703),
-včetně klientských/serverových a Rules sad i webu. Předchozí oprava pohybu je
-rovněž zahrnutá; do DEV/produkce se nenasazovala.
+Aktivační zdroj `93388a1fe17bda4f27ab82c768bc3d8a34b5e007` má
+[úspěšné úplné CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
+Instalace skutečně povolila připravená API, založila Standard Firestore ve
+Frankfurtu, uzavřela veřejný Auth signup/delete, vytvořila dvě vlastní servisní
+identity, jejich schválené IAM vazby a první secret s jedinou verzí.
+Konflikt IAM 409 vyřešil nový CAS nad čerstvou politikou; ostatní vazby zachované.
 
 Navazující [spouštěč a cenová brána](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#B-run-admission-ready)
 jsou místně propojené: exact-source instalace osmi Functions, identity,
@@ -28,12 +30,13 @@ i nad uloženými aktuálními CZK katalogy; přípravná alokace 114,34 Kč se 
 do rezervovaných 115 Kč před daní. Rozpočet ani retenční pravidla se nemění.
 Není to skutečná faktura nebo akceptace 5 000 relací.
 
-Zdrojový profil je připravený jako `active` pouze pro izolovaný testovací
-projekt. Samotný přepínač nic nenasadil ani nespustil. Následuje přesné úplné
-CI aktivačního commitu a teprve poté již schválená instalace a jediný živý
-průchod se závěrečným úklidem. V této místní přípravě nevznikly další cloudové
-zápisy, Auth identity ani zátěž. Případná chybějící či neprokazatelná provider
-odpověď další kroky zastaví; při úklidu se zachovají původní inkarnace a rezervace.
+Instalace zastavila na chybě metody čtení Secret Manager IAM: adapter posílal
+POST namísto GET. Správný přímý GET vrátil 200. Nová kontrola potvrdila
+**0 Functions a 0 Auth uživatelů**; fixture, indexy a zátěž ještě nevznikly.
+[Oprava, skutečný checkpoint a pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-installation-iam).
+Opravený operátor musí mít vlastní přesné úplné CI před dalším živým krokem.
+Původní zdroj, plán/digest a inkarnace již založených prostředků zůstanou
+připnuté; klíč ani účty se nebudou vytvářet znovu. DEV/produkce beze změny.
 
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno

@@ -134,14 +134,16 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     check(value.email === `${accountId}@${p}.iam.gserviceaccount.com`, 'capacity-installation-account-mismatch');
   });
   async function grant(api, path, role, member, scope) {
+    // Secret Manager uses GET, unlike project/service-account getIamPolicy.
+    const readMethod = api === 'secrets' ? 'GET' : 'POST', readBody = readMethod === 'GET' ? undefined : {};
     const observedStep = stepIndex, cached = Boolean(state.steps[observedStep]?.response);
-    let before = await request('iam-get', api, 'POST', path + ':getIamPolicy', {});
+    let before = await request('iam-get', api, readMethod, path + ':getIamPolicy', readBody);
     // A cached read is sufficient to replay a completed CAS, but never to
     // authorize a new policy write after a process restart. Refresh it without
     // changing the deterministic step order, preserving newly added bindings.
     if (phaseResuming && cached && !(state.steps[stepIndex]?.response && state.steps[stepIndex].request.path === path + ':setIamPolicy')) {
       const id = 'install/' + state.requests++ + '/iam-reobserve'; save(state);
-      const response = await port.request({ id, api, method: 'POST', path: path + ':getIamPolicy', body: {} });
+      const response = await port.request({ id, api, method: readMethod, path: path + ':getIamPolicy', ...(readBody ? { body: readBody } : {}) });
       check(response.status === 200, 'capacity-installation-iam-observation-failed');
       state.steps[observedStep].response = response; before = response.data; save(state);
     }

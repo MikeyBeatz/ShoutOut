@@ -33,14 +33,19 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: společný spouštěč a cenová brána jsou připravené.**
+**Kapacitní balík B: oprava zahájené instalace před měřením.**
+[Skutečný checkpoint a oprava operátoru](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-installation-iam).
+Aktivační 93388a1 má [úspěšné úplné CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
+Databáze, uzavřený Auth, dvě servisní identity a první secret jsou založené;
+0 Functions/0 uživatelů, žádný seed ani zátěž. Oprava mění nesprávné POST
+čtení Secret Manager IAM na GET a bezpečně převádí pouze jeho read intent.
+Po jejím přesném úplném CI naváže původní plán bez opakovaného založení zdrojů.
 [Konkrétní průchod, ochrany a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#B-run-admission-ready).
 349/349 nástrojových testů, 8/8 společných emulátorových testů, samostatně
 ověřený workflow bez provider controlu a lint. Běh spojuje instalaci/kohortu,
 200 publikací běžným writerem, měření, dohled/STOP, úplné pozorování a úklid.
 [Místní důkazy](benchmarks/CAPACITY_B_RUN_ADMISSION_LOCAL_2026-12-02.json).
-Předchozí zdroj bda6603 má [úspěšné úplné CI 46778335703](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46778335703).
-Aktivační zdroj potřebuje vlastní přesné úplné CI před jakýmkoli živým krokem.
+Předchozí lokální důkazy zůstávají platné; samy nenahrazují živé měření.
 
 **Následuje již schválené živé B** pouze v `shoutout-capacity-20261201`
 / 256947301604: ověřit prostředí/indexy/ceny/buildy, jeden stupeň 100 relací,

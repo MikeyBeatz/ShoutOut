@@ -22,6 +22,60 @@ function pending(request, data, { status = 200 } = {}) {
 const recover = f => reconcileCapacityInstallation(f.plan, f.b, f.port, { load: f.load, save: f.save });
 const isObservation = row => row.method === 'GET' || row.path.endsWith(':getIamPolicy') || row.path.endsWith(':batchGet');
 
+test('legacy secret policy POST is corrected only by a successful GET, retaining original intent evidence', async () => {
+  const request = { api: 'secrets', method: 'POST', path: `/v1/projects/${p}/secrets/SHOUTOUT_FEED_CURSOR_KEY:getIamPolicy`, body: {} };
+  const f = pending(request, { etag: 'current', bindings: [] }), original = f.state().steps[0].fingerprint;
+  await recover(f);
+  const step = f.state().steps[0];
+  assert.equal(step.request.method, 'GET'); assert.equal(step.request.body, undefined);
+  assert.equal(step.fingerprint, hash({ api: 'secrets', method: 'GET', path: request.path, body: null }));
+  assert.equal(f.state().recoveryProofs[0].originalFingerprint, original);
+  assert.equal(f.state().recoveryProofs[0].correctedReadOnlyIntent, true);
+  assert(f.calls.every(row => row.method === 'GET'));
+  for (const status of [403, 404, 500]) {
+    const bad = pending(request, {}, { status });
+    await assert.rejects(recover(bad), /observation-unavailable/);
+    assert.equal(bad.state().steps[0].response, null);
+    assert.equal(bad.state().steps[0].request.method, 'POST');
+    assert.equal(bad.state().steps[0].fingerprint, original);
+  }
+});
+
+test('lost secret policy write is verified through GET without repeating the mutation', async () => {
+  const policy = { etag: 'original', bindings: [{ role: 'roles/secretmanager.secretAccessor', members: ['serviceAccount:capacity-runtime@' + p + '.iam.gserviceaccount.com'] }] };
+  const f = pending({ api: 'secrets', method: 'POST', path: `/v1/projects/${p}/secrets/SHOUTOUT_FEED_CURSOR_KEY:setIamPolicy`, body: { policy } },
+    { ...policy, etag: 'current' });
+  assert.equal((await recover(f)).mutations, 0);
+  assert(f.calls.every(row => row.method === 'GET'));
+});
+
+test('legacy installer resumes after correcting its secret read without recreating completed resources', async () => {
+  const b = binding(), plan = planCapacityCloudInstallation(b), path = `/v1/projects/${p}/secrets/SHOUTOUT_FEED_CURSOR_KEY:getIamPolicy`;
+  const request = { id: 'install/26/iam-get', api: 'secrets', method: 'POST', path, body: {} };
+  const create = { id: 'install/24/secret-create', api: 'secrets', method: 'POST', path: `/v1/projects/${p}/secrets?secretId=SHOUTOUT_FEED_CURSOR_KEY`,
+    body: { replication: { automatic: {} }, labels: { shoutout_capacity_source: source } } };
+  const version = { id: 'install/25/secret-version', api: 'secrets', method: 'POST', path: `/v1/projects/${p}/secrets/SHOUTOUT_FEED_CURSOR_KEY:addVersion`,
+    body: { payload: { data: Buffer.from('retained-seed').toString('base64') } } };
+  const makeStep = (r, response) => ({ request: r, fingerprint: hash({ api: r.api, method: r.method, path: r.path, body: r.body ?? null }), response });
+  let state = { source, planDigest: plan.digest, preparedAt: 0, pending: 'SHOUTOUT_FEED_CURSOR_KEY', phase: 'SHOUTOUT_FEED_CURSOR_KEY', requests: 27,
+    private: { secretSeeds: { SHOUTOUT_FEED_CURSOR_KEY: 'retained-seed' } },
+    completed: Object.fromEntries(['project', 'services', 'empty-database', 'closed-auth-cohort', 'capacity-runtime', 'capacity-signer', 'runtime-project-iam'].map(key => [key, true])),
+    steps: [makeStep(create, { status: 200, data: {} }), makeStep(version, { status: 200, data: {} }), makeStep(request, null)] };
+  const calls = [], port = { async request(r) {
+    calls.push(r); capacityManagementRequest(b, r.api, r.method, r.path, r.body);
+    if (r.api === 'project') return { status: 200, data: { projectId: p, name: 'projects/' + n, state: 'ACTIVE' } };
+    if (r.path.endsWith(':getIamPolicy')) return { status: 200, data: { etag: 'fresh', bindings: [] } };
+    if (r.path.endsWith(':setIamPolicy')) return { status: 200, data: r.body.policy };
+    throw Error('next-secret-boundary');
+  } }, options = { save: value => { state = structuredClone(value); }, load: () => structuredClone(state), operatorEmail: 'owner@example.invalid' };
+  await reconcileCapacityInstallation(plan, b, port, options);
+  await assert.rejects(executeCapacityCloudInstallation(plan, b, port, options), /next-secret-boundary/);
+  assert.equal(calls.filter(r => r.path.endsWith(':addVersion')).length, 0);
+  assert.equal(calls.filter(r => r.method === 'POST' && r.path.includes('secretId=SHOUTOUT_FEED_CURSOR_KEY')).length, 0);
+  assert.equal(calls.filter(r => r.path.endsWith(':setIamPolicy')).length, 1);
+  assert(calls.filter(r => r.path.endsWith(':getIamPolicy')).every(r => r.method === 'GET'));
+});
+
 test('ambiguous resource creation is resolved by positive inventory; mismatch remains unresolved without mutation', async () => {
   const req = { api: 'iam', method: 'POST', path: `/v1/projects/${p}/serviceAccounts`, body: { accountId: 'capacity-runtime', serviceAccount: { displayName: 'Capacity ' + source.slice(0, 12) } } };
   const actual = { email: `capacity-runtime@${p}.iam.gserviceaccount.com`, projectId: p, uniqueId: '123', displayName: req.body.serviceAccount.displayName };

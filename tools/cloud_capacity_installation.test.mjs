@@ -19,7 +19,11 @@ function fixture() {
     else if (path.includes('/databases?')) data = { name: `projects/${p}/databases/(default)/operations/create`, done: true };
     else if (path.endsWith('/databases/(default)')) data = { name: `projects/${p}/databases/(default)`, uid: 'owned-database-uid', etag: 'owned-etag', createTime: new Date().toISOString(), databaseEdition: 'STANDARD', locationId: 'europe-west3', type: 'FIRESTORE_NATIVE' };
     else if (api === 'iam' && path.endsWith('/serviceAccounts')) data = { email: `${body.accountId}@${p}.iam.gserviceaccount.com` };
-    else if (path.endsWith(':getIamPolicy')) data = { etag: 'etag', bindings: [] };
+    else if (path.endsWith(':getIamPolicy')) {
+      assert.equal(method, api === 'secrets' ? 'GET' : 'POST');
+      assert.deepEqual(body, api === 'secrets' ? undefined : {});
+      data = { etag: 'etag', bindings: [] };
+    }
     else if (api === 'firebase' && path.endsWith('/webApps')) data = { name: 'operations/owned-web', done: true, response: { appId } };
     else if (api === 'firebase' && path.endsWith('/config')) data = { projectId: p, appId, apiKey: 'A'.repeat(39) };
     else if (api === 'appcheck') data = { name: `projects/${n}/apps/${appId}/debugTokens/owned` };
@@ -59,6 +63,8 @@ test('complete orchestration sends only approved management shapes; completed ch
   assert.equal(f.calls.filter(row => row.method === 'PATCH').length, 27);
   assert.equal(f.calls.filter(row => row.api === 'appcheck').length, 1);
   assert.equal(f.calls.filter(row => row.api === 'functions' || row.api === 'run').length, 0);
+  assert.equal(f.calls.filter(row => row.api === 'secrets' && row.path.endsWith(':getIamPolicy') && row.method === 'GET').length, 2);
+  assert.throws(() => capacityManagementRequest(f.binding, 'secrets', 'POST', `/v1/projects/${p}/secrets/SHOUTOUT_FEED_CURSOR_KEY:getIamPolicy`, {}), /policy-read-get-required/);
   const count = f.calls.length;
   await executeCapacityCloudInstallation(plan, f.binding, f.port, { save: f.save, load: f.load, operatorEmail: 'owner@example.invalid' });
   assert.equal(f.calls.length, count);

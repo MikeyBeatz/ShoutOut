@@ -35,7 +35,13 @@ export async function reconcileCapacityInstallation(plan, binding, port, { save,
   check(project.projectId === p && project.name === 'projects/' + n && project.state === 'ACTIVE', 'capacity-recovery-foreign-project');
   let response;
   const target = new URL(desired.path, 'https://owned.invalid'), path = target.pathname, body = desired.body;
-  if (desired.method === 'GET' || path.endsWith(':getIamPolicy')) {
+  const legacySecretPolicyRead = desired.api === 'secrets' && desired.method === 'POST' && path.endsWith(':getIamPolicy') &&
+    hash(desired.body) === hash({});
+  if (legacySecretPolicyRead) {
+    // Repair only the read-only request shape after a fresh successful GET.
+    // Preserve its original intent fingerprint in the recovery proof below.
+    response = await observe('secret-policy-get', 'secrets', desired.path);
+  } else if (desired.method === 'GET' || path.endsWith(':getIamPolicy')) {
     response = await observe('read', desired.api, desired.path, body);
   } else if (desired.api === 'services' && path.endsWith('/services:batchEnable')) {
     for (const service of body.serviceIds) {
@@ -55,7 +61,7 @@ export async function reconcileCapacityInstallation(plan, binding, port, { save,
       value.projectId === p && typeof value.uniqueId === 'string', 'capacity-recovery-account-mismatch');
     response = { status: 200, data: value };
   } else if (path.endsWith(':setIamPolicy')) {
-    response = await observe('policy', desired.api, path.replace(':setIamPolicy', ':getIamPolicy'), {});
+    response = await observe('policy', desired.api, path.replace(':setIamPolicy', ':getIamPolicy'), desired.api === 'secrets' ? undefined : {});
     check(policyContains(response.data, body.policy), 'capacity-recovery-policy-mismatch');
   } else if (desired.api === 'secrets' && path.endsWith('/secrets')) {
     response = await observe('secret', 'secrets', `/v1/projects/${p}/secrets/${target.searchParams.get('secretId')}`);
@@ -114,7 +120,13 @@ export async function reconcileCapacityInstallation(plan, binding, port, { save,
       actual.client.permissions.disabledUserDeletion === true, 'capacity-recovery-auth-permissions-mismatch');
     response = { status: 200, data: actual };
   } else throw Error('capacity-recovery-resource-needs-review');
+  const originalFingerprint = step.fingerprint;
+  if (legacySecretPolicyRead) {
+    step.request = { ...step.request, method: 'GET' }; delete step.request.body;
+    step.fingerprint = hash({ api: desired.api, method: 'GET', path: desired.path, body: null });
+  }
   step.response = response;
-  state.recoveryProofs ??= []; state.recoveryProofs.push({ requestId: desired.id, proof: hash(response), at: Date.now() }); save(state);
+  state.recoveryProofs ??= []; state.recoveryProofs.push({ requestId: desired.id, proof: hash(response), at: Date.now(),
+    ...(legacySecretPolicyRead ? { originalFingerprint, observedMethod: 'GET', correctedReadOnlyIntent: true } : {}) }); save(state);
   return { phase: state.pending, reconciled: true, requestId: desired.id, mutations: 0, proof: hash(response) };
 }

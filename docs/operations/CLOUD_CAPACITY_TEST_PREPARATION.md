@@ -1260,3 +1260,49 @@ nahrazujícím commitem zrušen, aby nepokračovaly duplicitní kontroly.
 Navazující test také odmítá stroje N1 bez vlastního cenového podkladu; pouze
 známý počet CPU není důkaz sazby E2. Cílená sada instalace/cen/příkazu/běhu
 prošla 18/18. Žádné cloudové změny tato čtecí kontrola neprovedla.
+
+<a id="live-installation-iam"></a>
+
+### Zahájená instalace a oprava IAM adaptéru – 2. prosince
+
+Zdroj `93388a1fe17bda4f27ab82c768bc3d8a34b5e007` prošel
+[úplným CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
+Plán má digest `fc7999e477c99350e5b556e3b42620336f1e2a5307d920e011cad07d3522a194`.
+Pouze v `shoutout-capacity-20261201` / 256947301604 instalace povolila API,
+založila Standard Firestore europe-west3, uzavřela veřejný Auth signup/delete,
+založila capacity-runtime/capacity-signer, schválené IAM vazby a první vlastní
+secret SHOUTOUT_FEED_CURSOR_KEY s verzí 1. Bez změny prostředků DEV/produkce.
+
+Projektový IAM zápis dostal HTTP 409. Nové načtení politiky a podmíněný zápis
+stejného schváleného datastore.user zachoval všechny aktuální vazby; kladné
+čtecí ověření opravilo původní nedokončený checkpoint. Nešlo o rozšíření rolí.
+Další fáze odhalila chybu operátoru: Secret Manager getIamPolicy vyžaduje
+GET s prázdným tělem, nikoli POST jako projektové/service-account IAM.
+POST nedal parsovatelnou JSON odpověď; správný GET vrátil 200 s etag.
+[Oficiální kontrakt GET](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets/getIamPolicy),
+[kontrakt podmíněného zápisu](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets/setIamPolicy).
+
+Živá inventura potvrdila **0 Functions, 0 Auth uživatelů**, bez zkrácené stránky.
+Indexy, web app/debug token, druhý secret, počáteční obsah ani zátěž nevznikly.
+Databázová inkarnace a původní instalační journal zůstaly uložené; hodnoty
+klíče, OAuth ani IAM členové se do veřejných důkazů nekopírují.
+
+Oprava odděluje GET pro Secret Manager v instalaci, opětovném čtení po restartu
+i ověření ztracené setIamPolicy odpovědi. Správní brána chybné POST čtení nově
+odmítne před sítí. Starý read intent může přejít na GET pouze po čerstvém
+úspěšném čtení; původní fingerprint zůstane v důkazu obnovy. 403/404/500 nejsou
+důkaz prázdné politiky ani úspěšné obnovy. Regrese ověřuje i pokračování bez
+další verze klíče a bez opakování dokončených vytvoření.
+Místně prošlo 17/17 cílených a 353/353 celkových nástrojových testů bez skipů.
+[Redigovaný důkaz a otisky](../benchmarks/CAPACITY_INSTALLATION_IAM_2026-12-02.json).
+
+Následuje přesné úplné CI opraveného operátoru. Potom lze přes jeho exportované
+rozhraní obnovit původní schválený plán: samostatně ověřit čistý commit/úplné
+CI nástroje a uložený původní commit/úplné CI payloadu. Binding, source, digest,
+projekt/number i inkarnace se musí shodovat; žádný nový plán nepřebírá staré
+prostředky. Původní čistá pracovní kopie 93388a1 zůstává zdrojem artefaktu
+Functions. Tento rozdíl verze opravného nástroje a neměnného payloadu je
+provozní obnova stejné instalace, nikoli přepnutí datové generace či oprávnění.
+Teprve dokončená instalace pokračuje k nasazení osmi Functions, kontrolám cen,
+indexů a Query Explain, jedinému stupni 100 relací a vymezenému úklidu.
+Kapacitní akceptace i skutečná faktura zůstávají otevřené.

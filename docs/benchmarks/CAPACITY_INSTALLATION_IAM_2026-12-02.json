@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "kind": "capacity-installation-iam-recovery",
+  "recordedAt": "2026-12-02T07:01:20.083Z",
+  "target": {
+    "projectId": "shoutout-capacity-20261201",
+    "projectNumber": "256947301604"
+  },
+  "payload": {
+    "source": "93388a1fe17bda4f27ab82c768bc3d8a34b5e007",
+    "ciRun": "46823922036",
+    "ciConclusion": "success",
+    "planDigest": "fc7999e477c99350e5b556e3b42620336f1e2a5307d920e011cad07d3522a194"
+  },
+  "live": {
+    "phase": "SHOUTOUT_FEED_CURSOR_KEY",
+    "databaseCreated": true,
+    "authSignupAndDeletionDisabled": true,
+    "serviceAccountsCreated": 2,
+    "secretVersionsCreated": 1,
+    "functions": 0,
+    "authUsers": 0,
+    "fixturePublications": 0,
+    "indexChanges": 0,
+    "loadStarted": false,
+    "wrongSecretPolicyMethod": "POST",
+    "correctSecretPolicyReadStatus": 200,
+    "projectIam409RecoveredWithFreshCas": true,
+    "devWrites": 0,
+    "productionWrites": 0
+  },
+  "local": {
+    "targeted": {
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "tools": {
+      "passed": 353,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 100809.0969
+    },
+    "fullOperatorCi": "pending"
+  },
+  "sourceSha256": {
+    "tools/cloud_capacity_installation.mjs": "297f47f310ef421510720701114953806be2da21c38a6be08caf9d39b7c55205",
+    "tools/cloud_capacity_installation.test.mjs": "9d373cbb6cb7c01901eba884880df8be01926982d21c95824ed207035b857c22",
+    "tools/cloud_capacity_management.mjs": "49ffa87a0f866c16c82f74be10b5c587d83dc584a70b2a84dad20ffe5799c4c5",
+    "tools/cloud_capacity_recovery.mjs": "be5c9a301a1cc1f81f97e8f486eb65bcfb2ec7d32fe67a19acdc01f6836622f0",
+    "tools/cloud_capacity_recovery.test.mjs": "3108c9241d893bc734c2aa4c0bcbf764962a8e7f3250669d91c7372fcf507eb2"
+  },
+  "capacity5000Verified": false,
+  "invoiceVerified": false
+}
