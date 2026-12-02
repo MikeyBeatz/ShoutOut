@@ -125,5 +125,34 @@
     "actual-provider-QueryExplain",
     "one100-session-stage-and-recovery",
     "owned-cleanup-and-scaling-evaluation"
-  ]
+  ],
+  "preflightFollowup": {
+    "checkedAt": "2026-12-02T06:20:46.130Z",
+    "target": "shoutout-capacity-20261201",
+    "physicalReadOnlyRequests": 12,
+    "cloudWrites": 0,
+    "billingVerified": true,
+    "currencyCode": "CZK",
+    "budgetCurrencyVerified": true,
+    "applicationServiceStates": {
+      "firestore": "DISABLED",
+      "cloudFunctions": "DISABLED"
+    },
+    "discoveredConsumerServiceDisabled": "cloudbilling.googleapis.com",
+    "fixedInstallationServiceList": true,
+    "unpricedN1FamilyRejected": true,
+    "tests": {
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "skipped": 0
+    },
+    "supersededCiRun": 46822490298,
+    "sourceHashes": {
+      "tools/cloud_capacity_installation.mjs": "1d43a59b59236aca2a32bb7fa03fa1e437a258480dfc00626055d38dd9367f29",
+      "tools/cloud_capacity_installation.test.mjs": "bac3c6d79d1a12e29688dcf6df1d0067538d85a20db34c447760f1b1048c5546",
+      "tools/cloud_capacity_build_cost.mjs": "16dd07f2e3c734d9c282af7e912759d1ef896717d3a1a01e6dcecd4cae52d3f0",
+      "tools/cloud_capacity_build_cost.test.mjs": "5cebbc8d63c4816b411989cd978455f57ddb4dd1044b88bb42c988ce93628cc6"
+    }
+  }
 }

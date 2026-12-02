@@ -1249,3 +1249,14 @@ negativní testy měny, zvýšení ceny, zkrácené stránky a změněného proj
 Po revizi následuje společný push a úplné CI přesného aktivačního zdroje;
 teprve pak schválená instalace a jeden API průchod 100 relací s úklidem.
 Živá instalace, Query Explain ani zátěž zatím v tomto úseku neproběhly.
+
+Předaktivační čtecí kontrola 2. prosince potvrdila správný projekt/number,
+aktivní vazbu na původní CZK fakturaci a vlastní CZK budget. Obě aplikační
+API stále hlásí DISABLED. Požadavek s kvótou připsanou testovacímu projektu
+odhalil `SERVICE_DISABLED` pro Cloud Billing API; instalační seznam proto
+obsahuje i toto obslužné API pro již schválenou kontrolu/odpojení fakturace.
+Nejde o změnu tarifu ani o nové oprávnění. Připravený běh 46822490298 byl před
+nahrazujícím commitem zrušen, aby nepokračovaly duplicitní kontroly.
+Navazující test také odmítá stroje N1 bez vlastního cenového podkladu; pouze
+známý počet CPU není důkaz sazby E2. Cílená sada instalace/cen/příkazu/běhu
+prošla 18/18. Žádné cloudové změny tato čtecí kontrola neprovedla.

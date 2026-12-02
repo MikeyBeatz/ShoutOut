@@ -10,7 +10,7 @@ const p = capacityProjectId, n = capacityProjectNumber;
 const enabledServices = ['firestore.googleapis.com', 'cloudfunctions.googleapis.com', 'run.googleapis.com', 'cloudbuild.googleapis.com',
   'artifactregistry.googleapis.com', 'secretmanager.googleapis.com', 'iam.googleapis.com', 'iamcredentials.googleapis.com',
   'identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'firebaseappcheck.googleapis.com', 'firebase.googleapis.com',
-  'logging.googleapis.com', 'monitoring.googleapis.com'];
+  'logging.googleapis.com', 'monitoring.googleapis.com', 'cloudbilling.googleapis.com'];
 const secrets = ['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'];
 export function planCapacityCloudInstallation(binding) {
   verifyCapacityDigest(binding); check(binding.projectId === p && binding.projectNumber === n, 'capacity-installation-binding-required');

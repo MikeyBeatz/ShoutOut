@@ -31,6 +31,13 @@ function fixture() {
   } };
   return { port, calls, binding: projects, save: next => { state = structuredClone(next); }, load: () => structuredClone(state), fail: path => { failAt = path; } };
 }
+
+test('installation enables Cloud Billing API required by project-scoped admission and teardown readback', () => {
+  const plan = planCapacityCloudInstallation(binding());
+  assert(plan.serviceIds.includes('cloudbilling.googleapis.com'));
+  assert.equal(new Set(plan.serviceIds).size, plan.serviceIds.length);
+  assert.doesNotThrow(() => capacityManagementRequest(binding(), 'services', 'POST', `/v1/projects/${n}/services:batchEnable`, { serviceIds: plan.serviceIds }));
+});
 test('installation plan preserves full17/26 no-TTL catalog and creates only owned minimal controls', () => {
   const plan = planCapacityCloudInstallation(binding()); assert.equal(plan.indexes.indexes.length, 17); assert.equal(plan.indexes.fieldOverrides.length, 26);
   assert.equal(plan.scheduler, false); assert.equal(plan.ttlChanges, false); assert.equal(plan.newPublicHosting, false);

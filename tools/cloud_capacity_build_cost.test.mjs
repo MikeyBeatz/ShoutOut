@@ -20,7 +20,8 @@ test('build prices bind a complete fresh Frankfurt CZK catalog and refuse unknow
 test('finished accounting uses observed machine/time, charges padding and rejects foreign/unknown/private or unfinished builds', () => {
   const prices = capacityBuildPriceProof(catalog(), now), b = build(), row = capacityFinishedBuildCost(prices, b, [b.name]);
   assert.equal(row.reservedMinutes, 4); assert.equal(row.cpu, 8); assert(row.czkUpper > 1);
-  for (const patch of [{ status: 'WORKING' }, { options: { machineType: 'C4_NEW' } }, { finishTime: new Date(now + 61 * 60000).toISOString() },
+  for (const patch of [{ status: 'WORKING' }, { options: { machineType: 'C4_NEW' } }, { options: { machineType: 'N1_HIGHCPU_8' } },
+    { finishTime: new Date(now + 61 * 60000).toISOString() },
     { options: { pool: { name: 'foreign-private-pool' } } }]) assert.throws(() => capacityFinishedBuildCost(prices, { ...b, ...patch }, [b.name]));
   assert.throws(() => capacityFinishedBuildCost(prices, b, []), /owned/);
 });

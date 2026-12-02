@@ -22,8 +22,9 @@ export function capacityBuildPriceProof(catalog, now = Date.now()) {
     region: 'europe-west3', cpu: rate('cpu'), memory: rate('ram'), freeTierAssumed: false });
 }
 
-const shapes = { UNSPECIFIED: [2, 8], E2_MEDIUM: [2, 8], E2_HIGHCPU_8: [8, 8], E2_HIGHCPU_32: [32, 32],
-  N1_HIGHCPU_8: [8, 8], N1_HIGHCPU_32: [32, 32] };
+// Only the family covered by the verified catalog. A known CPU count is not
+// evidence that an unpriced machine family has the same hourly rate.
+const shapes = { UNSPECIFIED: [2, 8], E2_MEDIUM: [2, 8], E2_HIGHCPU_8: [8, 8], E2_HIGHCPU_32: [32, 32] };
 export function capacityFinishedBuildCost(prices, build, ownedNames) {
   verifyCapacityDigest(prices);
   check(capacityBuildName(build?.name) && ownedNames.includes(build.name) && build.status === 'SUCCESS' &&
