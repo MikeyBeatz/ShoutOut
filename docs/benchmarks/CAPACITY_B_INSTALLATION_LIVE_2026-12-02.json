@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "kind": "capacity-installation-complete-load-not-started",
+  "recordedAt": "2026-12-02T08:53:13.444Z",
+  "target": {
+    "projectId": "shoutout-capacity-20261201",
+    "projectNumber": "256947301604"
+  },
+  "payloadSource": "93388a1fe17bda4f27ab82c768bc3d8a34b5e007",
+  "payloadCiRun": "46823922036",
+  "operatorSource": "f54b1c8e54c03f27a18b96ba62bc916f1125f422",
+  "operatorCiRun": "46836579685",
+  "operatorCiConclusion": "success",
+  "live": {
+    "functions": 8,
+    "allFunctionResourcesVerified": true,
+    "completedBuilds": 8,
+    "buildCostCzkUpperNet": 3.783064799999999,
+    "authUsers": 0,
+    "seedPublications": 0,
+    "loadStarted": false,
+    "hostDeployments": 0,
+    "newSchedulerJobs": 0,
+    "devWrites": 0,
+    "productionWrites": 0
+  },
+  "existingIndexProfile": {
+    "composites": 17,
+    "fieldOverrides": 26
+  },
+  "proposedIndexSupplement": {
+    "digest": "9ee9fae7f311bfafcdb143de5bbecbfd0b6f0c41d86112e3deec0229fef0b6c0",
+    "composites": 6,
+    "fieldPatches": 26,
+    "exemptions": 25,
+    "auditArrayAdditions": 1,
+    "finalComposites": 23,
+    "finalFieldOverrides": 52,
+    "ttlChanges": false,
+    "executionAllowed": false,
+    "approved": false,
+    "definitions": {
+      "indexes": [
+        {
+          "collectionGroup": "publicStates",
+          "queryScope": "COLLECTION",
+          "fields": [
+            {
+              "fieldPath": "status",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "createdAt",
+              "order": "DESCENDING"
+            }
+          ]
+        },
+        {
+          "collectionGroup": "comments",
+          "queryScope": "COLLECTION_GROUP",
+          "fields": [
+            {
+              "fieldPath": "authorId",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "createdAt",
+              "order": "DESCENDING"
+            }
+          ]
+        },
+        {
+          "collectionGroup": "shouts",
+          "queryScope": "COLLECTION",
+          "fields": [
+            {
+              "fieldPath": "authorId",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "status",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "createdAt",
+              "order": "DESCENDING"
+            }
+          ]
+        },
+        {
+          "collectionGroup": "contentLifecycleThreads",
+          "queryScope": "COLLECTION",
+          "fields": [
+            {
+              "fieldPath": "maintenanceState",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "nextMaintenanceAt",
+              "order": "ASCENDING"
+            }
+          ]
+        },
+        {
+          "collectionGroup": "contentLifecycleArchive",
+          "queryScope": "COLLECTION",
+          "fields": [
+            {
+              "fieldPath": "authorAccountKey",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "kind",
+              "order": "ASCENDING"
+            }
+          ]
+        },
+        {
+          "collectionGroup": "contentLifecycleArchive",
+          "queryScope": "COLLECTION",
+          "fields": [
+            {
+              "fieldPath": "threadId",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "kind",
+              "order": "ASCENDING"
+            }
+          ]
+        }
+      ],
+      "fieldChanges": [
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "schemaVersion",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "schema",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "bodyVersion",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "selectionVersion",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "revision",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "geohash",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "businessHighlighted",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "businessSpotlight",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "likesCount",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "dislikesCount",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "commentsCount",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "publicStates",
+          "fieldPath": "savesCount",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "shouts",
+          "fieldPath": "cardRevision",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "contentLifecycleArchive",
+          "fieldPath": "content",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "contentLifecycleArchive",
+          "fieldPath": "state",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "contentLifecycleThreads",
+          "fieldPath": "geography",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "accountContentArchive",
+          "fieldPath": "lifecycleAccountBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "reports",
+          "fieldPath": "legacyEvidenceBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "reports",
+          "fieldPath": "reportCompatibilityBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "commentReports",
+          "fieldPath": "legacyEvidenceBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "commentReports",
+          "fieldPath": "reportCompatibilityBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "privateReplyReports",
+          "fieldPath": "legacyEvidenceBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "privateReplyReports",
+          "fieldPath": "reportCompatibilityBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "commentReports",
+          "fieldPath": "accountEvidenceBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "privateReplyReports",
+          "fieldPath": "accountEvidenceBinding",
+          "indexes": []
+        },
+        {
+          "collectionGroup": "accessAudits",
+          "fieldPath": "subjectUserIds",
+          "indexes": [
+            {
+              "queryScope": "COLLECTION",
+              "fields": [
+                {
+                  "fieldPath": "subjectUserIds",
+                  "order": "ASCENDING"
+                }
+              ]
+            },
+            {
+              "queryScope": "COLLECTION",
+              "fields": [
+                {
+                  "fieldPath": "subjectUserIds",
+                  "order": "DESCENDING"
+                }
+              ]
+            },
+            {
+              "queryScope": "COLLECTION",
+              "fields": [
+                {
+                  "fieldPath": "subjectUserIds",
+                  "arrayConfig": "CONTAINS"
+                }
+              ]
+            },
+            {
+              "queryScope": "COLLECTION_GROUP",
+              "fields": [
+                {
+                  "fieldPath": "subjectUserIds",
+                  "arrayConfig": "CONTAINS"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "actualQueryExplain": {
+    "emptyDirectoryShapesPassed": 6,
+    "emptyReadShapesPassed": 4,
+    "presentationStatus": 400,
+    "presentationError": "FAILED_PRECONDITION: missing composite index",
+    "capacityProof": false
+  },
+  "listIndexesObservation": {
+    "pageSize50Status": 400,
+    "error": "Invalid page size. Only 0 is supported.",
+    "omittedPageSizeStatus": 200,
+    "completeIndexes": 17
+  },
+  "localChecks": {
+    "targetedPassed": 25,
+    "toolsPassed": 358
+  },
+  "budgetCzkGross": 1000,
+  "capacity5000Verified": false,
+  "actualInvoiceVerified": false
+}

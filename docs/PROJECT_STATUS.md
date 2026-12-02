@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – instalace dokončená, jedna Function před dokončením nasazení
+## Cloudová kapacita – osm Functions hotových, zátěž čeká na doplnění profilu
 
 Schválený cíl je 100 000 účtů / 5 000 aktivních relací. Balík B dovoluje
 první samostatný API stupeň **100 relací** pouze v `shoutout-capacity-20261201`
@@ -17,16 +17,25 @@ dvě servisní identity, dva secrets po jedné verzi, app/debug token,
 17 indexů/26 field změn bez TTL a počáteční řídicí dokumenty.
 První oprava IAM i delší indexová úloha jsou doložené čerstvým provider
 čtením se zachováním původního checkpointu; nic se nevytvářelo znovu.
-První getFeedPage je ACTIVE, odpovídá zdroji/prostředkům a má úspěšný build;
-nákladový odhad s rezervou je 0,48 Kč před daní, nikoli faktura.
-Nasazení zastavila chybná pojistka čtení Cloud Run IAM: GET od nasazovače
-nepovolila, přestože správný přímý GET vrátil 200. **1 Function, 0 Auth účtů,
-0 Shoutů; zátěž ještě neběžela.** [Nová oprava a skutečný stav](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#live-deployment-iam).
-Nový balík opravuje GET bránu a pokračování dlouhého pollu; prošlo 25 cílených
-testů. Před dalším živým krokem musí projít jeho přesné úplné CI.
+Operátor `f54b1c8e54c03f27a18b96ba62bc916f1125f422` má
+[úspěšné úplné CI 46836579685](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46836579685).
+Opravil Cloud Run IAM GET a restart delšího pollu; 25 cílených a 358 celkových
+nástrojových testů prošlo. Všech osm Functions je nyní ACTIVE s ověřeným
+zdrojem/aplikací/secret i prostředky, přesně osm buildů SUCCESS. Souhrnný
+horní odhad buildů je 3,79 Kč před daní, nikoli faktura. **0 Auth účtů,
+0 Shoutů; zátěž ještě neběžela.**
+[Živý důkaz](benchmarks/CAPACITY_B_INSTALLATION_LIVE_2026-12-02.json).
+
+Query Explain našel opomenutou konfiguraci: společných 17/26 nestačí pro
+publicStates. Připravený doplněk ze stávajících plánů B4 a archivace má
+6 složených indexů +26 field změn, výsledně 23/52 bez TTL. Není zatím schválený
+ani aplikovaný. [Konkrétní rozsah a potřebné schválení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-index-profile-gap).
+Nejde o nový algoritmus ani produktové pravidlo. Bez doplnění se test nespustí;
+opravit se musí i odmítané pageSize=50 při správním čtení indexů.
 Původní zdroj, plán/digest a inkarnace již založených prostředků zůstanou
-připnuté; klíč ani účty se nebudou vytvářet znovu. Potom zbývá osm ověřených
-Functions, skutečné ceny/indexy/Query Explain, jeden stupeň 100 relací a úklid.
+připnuté; klíč ani Functions se nebudou vytvářet znovu. Po textovém souhlasu
+následuje oprava operátoru/readiness s přesným CI, indexové doplnění,
+jeden původně schválený stupeň 100 relací a úklid. Ruční test není potřeba.
 DEV/produkce beze změny; kapacita 5 000 relací a skutečná faktura otevřené.
 
 

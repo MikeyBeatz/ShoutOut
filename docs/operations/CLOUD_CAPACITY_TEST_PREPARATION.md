@@ -1353,3 +1353,65 @@ Místně prošlo 25/25 cílených a 358/358 celkových nástrojových testů bez
 [Redigované skutečné kroky a otisky](../benchmarks/CAPACITY_POLL_RUN_IAM_2026-12-02.json).
 Přesné úplné CI je před dalším živým pokračováním povinné. Žádné další Functions, Auth identity, počáteční
 Shouty ani zátěž tato diagnostika nespustila; DEV/produkce beze změny.
+
+<a id="capacity-index-profile-gap"></a>
+
+### Osm Functions připravených; návrh doplnění indexového profilu
+
+Operátor `f54b1c8e54c03f27a18b96ba62bc916f1125f422` má
+[úspěšné úplné CI 46836579685](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46836579685).
+Všech osm Functions je skutečně nasazených z původního 93388a1, se shodou
+zdroje/aplikace/klíče i prostředků a bez dalších Functions, Hostingu nebo jobů.
+Buildy skončily SUCCESS; souhrnný horní odhad s rezervou je 3,7830648 Kč před
+daní, nikoli faktura. Žádný Auth účet ani počáteční Shout zatím nevznikl.
+[Redigované skutečné kroky a přesné definice doplňku](../benchmarks/CAPACITY_B_INSTALLATION_LIVE_2026-12-02.json).
+
+Skutečný Query Explain potvrdil šest prostorových dotazů pro tři generace a
+čtyři read-state dotazy. Dotaz publicStates (status ASC, createdAt DESC)
+vrátil FAILED_PRECONDITION: chybí složený index. Kapacitní instalátor převzal
+jen společný firestore.indexes.json (17/26), ale vynechal samostatné již
+existující definice B4 a archivace. Není to nové produktové pravidlo ani změna
+řazení feedu. Zátěž se proto nespouští a kapacitní akceptace zůstává otevřená.
+
+Čerstvá úplná inventura našla přesně 17 READY indexů a dovolila připravit
+samostatný doplňkový plán s digestem
+`9ee9fae7f311bfafcdb143de5bbecbfd0b6f0c41d86112e3deec0229fef0b6c0`.
+Původní plán/digest, databázová inkarnace, Functions a payload se nepřepisují.
+**Návrh není schválený ani spuštěný.** Pouze kapacitní projekt by dostal:
+
+| Skupina | Složený index |
+|---|---|
+| publicStates | status ASC, createdAt DESC |
+| comments | authorId ASC, createdAt DESC; COLLECTION_GROUP |
+| shouts | authorId ASC, status ASC, createdAt DESC |
+| contentLifecycleThreads | maintenanceState ASC, nextMaintenanceAt ASC |
+| contentLifecycleArchive | authorAccountKey ASC, kind ASC |
+| contentLifecycleArchive | threadId ASC, kind ASC |
+
+K tomu 26 cílených field změn: 13 již definovaných výjimek B4, 12 výjimek
+archivních map a doplnění skupinového array indexu accessAudits.subjectUserIds
+se zachováním všech jeho nynějších definic. Celkem by profil měl **23 složených
+indexů / 52 field definic**. Všechny původní 17/26 zůstanou, TTL se nemění.
+Přesné původní field konfigurace jsou uložené v soukromém plánu; žádný text
+obsahu, kontaktní údaj ani token se při této inventuře nečetl.
+
+Předložený rozsah zahrnuje místní opravu skládání profilů a jejich regresi
+proti skutečným dotazům, bezpečný doplňkový operátor s obnovou, úpravu
+readiness a společné přesné úplné CI před aplikací. Kontroly zůstanou v
+dosavadních provozních/finančních mezích: úplné čerstvé indexové ověření před
+kohortou, skutečný Query Explain po seedu a další kontrola zdroje, databáze a
+vlastnictví dat. Nevytvářet zbytečné duplicitní administrativní dotazy.
+Pokud se nelze vejít do dosavadních rezerv, běh zastavit; limity nezvyšovat.
+Následuje stále jediný schválený stupeň 100 relací s původními nejvýše
+100 Auth / 200 počátečními Shouty a úklidem, nikoli vyšší stupeň.
+
+Diagnostika také ověřila, že tento backend pro ListIndexes odmítá pageSize=50
+(`Invalid page size. Only 0 is supported.`); bez tohoto parametru vrací úplný
+očekávaný seznam. Oprava zachová limit odpovědi a kontrolu úplnosti/počtu;
+neodstraní limity obsahových dotazů. Všechna tato pozorování byla jen čtecí.
+
+Jde o konkrétní živý indexový rozsah navíc proti původnímu 17/26 plánu.
+[AGENTS.md](../../AGENTS.md), oddíl Práce se změnami, vyžaduje „při podstatném
+rozšíření si vyžádej nový souhlas“. Potřebné je nyní pouze textové schválení,
+žádný ruční test. DEV, produkce, Rules, role, prostředky, Auth limit, retence,
+celkový limit 1 000 Kč a zákaz nového Scheduleru/Geoapify zůstávají zachované.
