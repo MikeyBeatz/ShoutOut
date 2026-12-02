@@ -1,27 +1,35 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – seed zastavený, zbývá repository a vypnutí projektu
+## Cloudová kapacita – oprava ověřená, příprava zátěže zastavená a uklizená
 
-Pouze shoutout-capacity-20261201 /256947301604, limit1 000 Kč, bez DEV/produkce.
-Readiness23/52, Auth/bootstrap a deset metrik prošly s2a3831a/CI46927485565.
-Jediné schválené okno bylo využité:100 Auth a20 potvrzených seed Shoutů,
-pak časová ochrana. Měřený stupeň100 nezačal; příčina timeoutů není rozlišená.
-Původní payload93388a1, STOP, čítače i rezervace jsou zachované.
+Pouze v shoutout-capacity-20261201 / 256947301604, v původním limitu
+1 000 Kč. Operátor 2a3831a9ded493342b0468cd7efbc5cf99fcc938 má [úspěšné úplné CI 46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565);
+29 cílených a 385 nástrojových testů prošlo. Původní payload 93388a1 a jeho
+úplné CI 46823922036 zůstaly zachované; žádné nové nasazení Functions.
 
-Všech100 Auth, databáze (719 vlastních dokumentů/20 publikací), osm Functions,
-debug token, oba secrets, obě servisní identity, všechny evidované zdrojové
-ZIP generace i oba buckety mají potvrzené odstranění. Oprava GCS b2410ae má
-[úspěšné úplné CI46936591229](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46936591229),
-21 cílených/389 nástrojových testů. Starý404 zůstal, nejasný DELETE se neopakoval.
+Skutečná předběžná kontrola prošla: indexy 23/52 bez TTL, prázdný Auth,
+bootstrap/hierarchie, osm Functions a všech deset metrik. Jediné schválené
+30minutové pokračování bylo využito bez vynulování původního STOP či čítačů.
+Vzniklo 100 syntetických Auth účtů a 20 potvrzených seed Shoutů; **měřený
+stupeň 100 relací nezačal**. Logy potvrzují časovou ochranu capacity-wire-deadline
+a HTTP504 při seedu se souběhem 8. Přihlášení/App Check byly platné; podíl
+studeného startu a souběžných transakcí zatím není prokázaný.
 
-Zbývá artifact repository, fakturace a projekt. Starý příkaz repository
-obsahoval nepodporované force=true a skončil400; mock jej chybně přijímal.
-Oprava používá standardní endpoint a uchová původní záměr. Jen doložený
-received400 lze po čerstvém ověření původní repository dokončit samostatným
-záměrem; nejasný výsledek zůstane blokující.23 cílených testů prošlo.
-[Kontrakt, důkazy a zbývající kroky](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#repository-cleanup-contract).
-Před použitím nové opravy je povinné přesné úplné CI. Žádné další okno/účty,
-nasazení Functions či změny limitů. Capacity-cloud a100/5 000 relací otevřené.
+Úklid je dokončený: ověřena absence všech 100 Auth a databáze po inventuře
+719 vlastních dokumentů/20 publikací; odstraněno osm Functions, vlastní
+klíče, servisní identity a zdrojové prostředky. Fakturace projektu je vypnutá,
+projekt je DELETE_REQUESTED; fyzické dokončení odstranění a konečná faktura
+nejsou potvrzené. 1012 správních požadavků,
+475/650 úklidových slotů spotřebováno; všechny záměry
+mazání mají potvrzení. Původní historie, rezervace a finanční limit zachované.
+Dokončovací opravy vlastního úklidu mají [úplné CI 46945297383](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46945297383),
+zdroj 9360f6357fb6672e7f313c2ede8a4578dba474a4, 23 cílených/391 nástrojových testů.
+[Výsledek a další postup](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
+
+Další práce: místně prokázat příčinu seed timeoutů a opravit pozorování
+přechodných metadat při mazání Function. Nový cloudový běh ani účty nejsou
+součástí již spotřebovaného jednorázového pokračování. Capacity-cloud zůstává
+otevřené; 100 ani 5 000 relací nejsou přijaty. DEV, produkce a main beze změny.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

@@ -33,17 +33,21 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: dokončit artifact repository a vypnutí projektu.**
-Readiness23/52 a deset metrik prošly,100 Auth/20 potvrzených seed Shoutů,
-pak časová ochrana; měřený stupeň100 nezačal. Auth, databáze,8 Functions,
-token/secrets/servisní identity, všechny zdrojové verze i oba buckety jsou pryč.
-b2410ae /[úplné CI46936591229](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46936591229),
-21 cílených/389 nástrojových testů. Zbývající repository API odmítlo force=true.
-Oprava standardního endpointu má23 cílených regresí; před dokončením stejného
-schváleného úklidu nové přesné úplné CI.
-[Důkazy a další postup](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#repository-cleanup-contract).
-Původní1 000 Kč/STOP/čítače zachované, žádné další okno/účty, DEV/produkce bez
-změny. Capacity-cloud a skutečná kapacita100/5 000 relací zůstávají otevřené.
+**Kapacitní balík B: předběžné kontroly opravené, seed zastavený a uklizený.**
+Operátor 2a3831a má [úspěšné úplné CI 46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565), 29 cílených/385 nástrojových testů.
+Živá kontrola indexů 23/52, Auth/bootstrap a deseti metrik prošla; původní
+93388a1 payload zůstal stejný. Jediné schválené pokračování bylo využité.
+Ze 100 testovacích účtů vzniklo 20 potvrzených Shoutů; měřená zátěž nezačala.
+Server potvrzuje časovou ochranu při seedu se souběhem 8, Auth/App Check platné.
+Všech 100 Auth, databáze a vlastní prostředky jsou uklizené, fakturace vypnutá,
+projekt DELETE_REQUESTED. Fyzické dokončení a konečná faktura zatím nepotvrzené.
+Dokončení úklidu: [úplné CI 46945297383](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46945297383), 23 cílených/391 nástrojových testů.
+[Důkazy a omezení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
+Následuje návrh místní diagnózy seed timeoutů a dočištění kontroly přechodných
+metadat při DELETE Functions. Nový cloudový běh/účty potřebují nový souhlas;
+další okno se automaticky neotevře. Původní 1 000 Kč, všechny čítače i rezervace
+zůstaly zachované, DEV/produkce beze změny. Ruční test není potřeba.
+Capacity-cloud, kapacita 100/5 000 relací a skutečná faktura zůstávají otevřené.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

@@ -1718,3 +1718,77 @@ schváleného vlastního úklidu, nikoli nový kapacitní běh.
 Závěrečná místní kontrola:391/391 nástrojových a23/23 cílených
 regresí bez chyb/skipů. Odkazy a metriky v pořádku; další živý krok
 až po úspěšném úplném CI přesného nového zdroje.
+
+
+<a id="preflight-recovery-live-outcome"></a>
+
+### Živý výsledek schváleného jednorázového pokračování – 2. prosince 2026
+
+Operátor **2a3831a9ded493342b0468cd7efbc5cf99fcc938** má [úspěšné úplné CI 46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565).
+29 cílených / 385 nástrojových testů bez chyb a skipů. Nezměněný nasazený
+payload je 93388a1fe17bda4f27ab82c768bc3d8a34b5e007 / úplné CI46823922036.
+Žádné nové Functions buildy, DEV ani produkční změny.
+
+Úplná skutečná admission tentokrát prošla: 23 složených indexů /52 field
+definic, prázdný Auth a přísný bootstrap, úplná metadatová hierarchie, osm
+Functions a deset metrik HTTP200. Potom source/revision/updateTime CAS vrátil
+control do active a bank otevřela právě jedno schválené 30min okno. Původní
+1144 rezervací, STOP i checkpoint517/24 zůstaly v neměnném snapshotu.
+
+Vzniklo **100 syntetických Auth účtů**. Příprava po nejvýše osmi souběžných
+createShout potvrdila **20 z plánovaných200 Shoutů**, pak se zastavila.
+Úplný scoped CloudLogging výpis obsahuje24 HTTP požadavků createShout:
+20×200,3×500 a1×504; dvě aplikační operace zůstaly rejected. Logy potvrzují
+capacity-wire-deadline (12s ochrana) a15s request timeout. U všech24 ověření
+jsou Auth i App Check VALID. Úspěšné seed požadavky měly latenci přibližně
+0,55–10,63s; jde o přípravu fixture, nikoli výsledek měřené kapacity.
+**Měřený stupeň100 ani vyšší nezačal**, measureAttempts=0, cloudCapacityVerified=false.
+
+Potvrzená příčina zastavení je časová ochrana. Z logů nelze bezpečně určit
+podíl studeného startu a transakčního soupeření. Kód dokládá společný testovací
+ledger capacityWorkload/current i společné indexové zápisy; jejich skutečný
+vliv se musí ověřit odděleně. Zvyšování timeoutu či kvót naslepo není součástí
+provedené opravy. Finální úplné měření všech metrik po zátěži nevzniklo,
+protože zátěž nezačala; úvodní úplný Monitoring prošel.
+
+Automatický úklid ověřil719 vlastních dokumentů,20 publikací a inkarnace
+100 Auth. Všechny účty i databáze mají potvrzenou absenci; DELETE DB použil
+čerstvý etag a zachoval UID/createTime/configuration důkaz. První následné
+pozorování odstraňované Function odmítlo přechodně chybějící metadata.
+Úklid pokračoval existujícím přesně ověřeným cleanup-owned až po404;
+**žádný nejasný DELETE se neopakoval** a zdrojové kontroly se neoslabovaly.
+Zbývající úklid použil opravu ID stejného debug tokenu a explicitní
+adresování původních neaktuálních zdrojových generací a standardní
+endpoint vlastní artifact repository bez nepodporovaného force parametru
+z 9360f6357fb6672e7f313c2ede8a4578dba474a4 /[úplné CI 46945297383](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46945297383), po23 cílených/391 celkových
+nástrojových testech. Nový token ani oprávnění nevznikly; dřívější odmítnutý
+GET zůstává rezervovaný a je vyřešený pouze čerstvým pozorováním stejné cesty.
+Osm Functions, debug token, dva secrets, dvě servisní identity, zdrojové
+objekty/buckety a artifact repository jsou odstraněné. Fakturace je ověřeně
+vypnutá a projekt přešel do DELETE_REQUESTED. To není potvrzení fyzického
+dokončení providerem ani konečné faktury; opožděné zaúčtování je možné.
+
+Správní journal má **1012** evidovaných pokusů:
+551 work a 461 přesně provázaných cleanup.
+Jeden historický IAM read zůstal s neznámou odpovědí a plnou rezervací;
+úklidový transport má nulový počet nejistých odpovědí a31/31
+potvrzených záměrů mazání.
+Z původních650 escrow slotů je použito475, zbývá175;
+stará diagnostika zůstává konzervativně ve work. Limity750/650/1400 a1 000 Kč
+se neměnily; žádné rezervace či historie se nevracely. Bankovní rezervovaný
+provozní strop 16,902903 Kč není faktura ani celková cena projektu;
+původní build/setup/tail evidence zůstává oddělená.
+
+Soukromý důkaz preflight-recovery-outcome.json má digest
+**a7bf9847b24e052065c2c7175c2170976cb6cc5375029d100014a9e9537f25fc**; váže přesné hashe teardown/transport/management/escrow/seed
+a scoped provider diagnostiky. Historický stage checkpoint zůstává
+cleanup-incomplete z okamžiku výjimky; dokončení samostatného úklidu dokládá
+novější teardown.complete a tento výsledek, nikoli přepsání historie.
+
+**Další návrh, dosud neprovedený:** jeden místní balík reprodukce seed timeoutů
+přes skutečné SDK a testovací guard, oddělení nákladů finančního ledgeru od
+běžného writeru a doplnění přesného pozorování vlastního asynchronního DELETE.
+Zahrnout trvalou diagnostiku selhání i tehdy, když úklid nejprve vyhodí výjimku.
+Konkrétní zdrojovou opravu předložit ke schválení; bez nového souhlasu
+nezakládat kohortu ani další cloudové okno. Toto konkrétní pokračování již
+bylo spotřebováno. Cíl100 000/5 000 a capacity-cloud zůstávají otevřené.
