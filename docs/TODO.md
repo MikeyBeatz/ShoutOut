@@ -43,8 +43,9 @@ ověřené, osm úspěšných buildů. Původní payload a artefakt zůstávají
 Query Explain prokázal chybějící publicStates index. Připravený
 [návrh doplnění B4/archivního profilu](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-index-profile-gap)
 přidává 6 složených indexů a 26 field změn (výsledně 23/52), bez TTL.
-Před novým konkrétním rozsahem je vyžádaný textový souhlas; nic z něj se
-dosud neaplikovalo. Ruční test není potřeba. Živý stupeň 100 relací a úklid
+Vlastník doplnění a původní pilot schválil. Obnovitelný operátor a propojené
+readiness jsou připravené; nic z doplňku se zatím živě neaplikovalo.
+Ruční test není potřeba. Živý stupeň 100 relací a úklid
 navážou po doplnění a přesných kontrolách, původní meze se nezvyšují.
 
 **Následuje již schválené živé B** pouze v `shoutout-capacity-20261201`

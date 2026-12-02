@@ -28,13 +28,15 @@ horní odhad buildů je 3,79 Kč před daní, nikoli faktura. **0 Auth účtů,
 
 Query Explain našel opomenutou konfiguraci: společných 17/26 nestačí pro
 publicStates. Připravený doplněk ze stávajících plánů B4 a archivace má
-6 složených indexů +26 field změn, výsledně 23/52 bez TTL. Není zatím schválený
-ani aplikovaný. [Konkrétní rozsah a potřebné schválení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-index-profile-gap).
+6 složených indexů +26 field změn, výsledně 23/52 bez TTL. Vlastník schválil
+doplnění i původní pilot. Operátor, obnova nejasných zápisů a společné readiness
+jsou připravené; živá aplikace čeká na přesné úplné CI nového zdroje.
+[Konkrétní rozsah a provedení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-index-profile-gap).
 Nejde o nový algoritmus ani produktové pravidlo. Bez doplnění se test nespustí;
 opravit se musí i odmítané pageSize=50 při správním čtení indexů.
 Původní zdroj, plán/digest a inkarnace již založených prostředků zůstanou
-připnuté; klíč ani Functions se nebudou vytvářet znovu. Po textovém souhlasu
-následuje oprava operátoru/readiness s přesným CI, indexové doplnění,
+připnuté; klíč ani Functions se nebudou vytvářet znovu. Po přesném CI
+následuje indexové doplnění,
 jeden původně schválený stupeň 100 relací a úklid. Ruční test není potřeba.
 DEV/produkce beze změny; kapacita 5 000 relací a skutečná faktura otevřené.
 

@@ -1377,7 +1377,7 @@ existující definice B4 a archivace. Není to nové produktové pravidlo ani zm
 samostatný doplňkový plán s digestem
 `9ee9fae7f311bfafcdb143de5bbecbfd0b6f0c41d86112e3deec0229fef0b6c0`.
 Původní plán/digest, databázová inkarnace, Functions a payload se nepřepisují.
-**Návrh není schválený ani spuštěný.** Pouze kapacitní projekt by dostal:
+**Vlastník doplnění a původní pilot výslovně schválil; aplikace čeká na přesné úplné CI operátoru.** Pouze kapacitní projekt dostane:
 
 | Skupina | Složený index |
 |---|---|
@@ -1412,6 +1412,36 @@ neodstraní limity obsahových dotazů. Všechna tato pozorování byla jen čte
 
 Jde o konkrétní živý indexový rozsah navíc proti původnímu 17/26 plánu.
 [AGENTS.md](../../AGENTS.md), oddíl Práce se změnami, vyžaduje „při podstatném
-rozšíření si vyžádej nový souhlas“. Potřebné je nyní pouze textové schválení,
-žádný ruční test. DEV, produkce, Rules, role, prostředky, Auth limit, retence,
+rozšíření si vyžádej nový souhlas“. Souhlas byl udělen odpovědí
+„Schvaluji doplnění a původní pilot“. Žádný ruční test není potřeba.
+DEV, produkce, Rules, role, prostředky, Auth limit, retence,
 celkový limit 1 000 Kč a zákaz nového Scheduleru/Geoapify zůstávají zachované.
+
+#### Obnovitelný doplňkový operátor
+
+`tools/cloud_capacity_indexes.mjs` skládá profil z původního plánu a existujících
+B4/archivních definic. Původní plán zůstává 17/26; výsledný samostatný profil
+je 23/52. Každý ze 32 zápisových záměrů se uloží před síťovým požadavkem.
+Po nejasném výsledku se zápis neopakuje: musí existovat právě odpovídající
+index/field konfigurace. Jiná inkarnace databáze, chybějící původní index,
+cizí či duplicitní index a změna původní field/TTL konfigurace běh zastaví.
+Probíhající operace má nejvýše 80 nových čtení na průchod; ani obnovení
+neobchází společný správní rozpočet 750 pracovních / 650 úklidových požadavků.
+
+`tools/cloud_capacity_index_command.mjs` vyžaduje samostatné úplné CI a čistý
+strom operátoru i původního payloadu. Explicitní projekt/číslo/digest a soukromý
+adresář uvnitř původního build/ brání přesměrování do DEV. Akce `indexes`
+nevytváří účty ani obsah a sama nepotvrzuje připravenost k zátěži. Akce `run`
+vyžaduje dokončený doplněk a celý čerstvý profil před kohortou; po seedu
+opakuje kontroly zdroje, databáze a úplného vlastnictví dat a skutečný Query
+Explain. Druhé čtení 52 nezměněných field definic nenahrazuje jejich původní
+důkaz novým tvrzením: výsledek odkazuje na konkrétní předchozí doklad.
+Původní Functions, payload, 100 relací a všechny cenové/úklidové meze zůstávají.
+
+Místně prošlo **24 cílených / 367 celkových nástrojových testů**, bez skipů
+a chyb; dokumentační kontrola a přepočet stupnic také. Testy používají skutečný
+parser správní brány a porovnávají profil s používaným Home dotazem. Ztracené
+POST/PATCH, chybějící důkaz, probíhající i selhaná operace, změna databáze,
+TTL, cizí/duplicitní index a zachování auditních indexů mají samostatné regrese.
+To je místní ověření operátoru, nikoli provedený cloudový pilot nebo kapacita
+5 000 relací. Živé doplnění a první100 zůstávají před přesným úplným CI otevřené.

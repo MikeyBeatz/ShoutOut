@@ -26,7 +26,9 @@ function fixture(t) {
       { billingEnabled: true, billingAccountName: 'billingAccounts/ABCDEF-123456' } }; } };
   const deps = { verifyArtifact: () => order.push('artifact'), accessToken: async () => 'MUST-NOT-EXPORT',
     artifactStorage: async () => ({ complete: true, artifactBytes: 1234 }),
-    readiness: async (_m, _a, _i, _p, _port, options) => { order.push('ready-' + options.expectedPublications); return { ready: true, evidenceDigest: 'f'.repeat(64), manifestDigest: manifest.digest }; },
+    readiness: async (_m, _a, _i, _p, _port, options) => { order.push('ready-' + options.expectedPublications);
+      assert.equal(options.includeIndexes, options.expectedPublications === 200 ? false : undefined);
+      return { ready: true, evidenceDigest: 'f'.repeat(64), manifestDigest: manifest.digest }; },
     installCohort: async () => { order.push('cohort'); writeCapacityCheckpoint(file('cohort'), { digest: manifest.digest }); },
     explain: async (_port, parent, query) => { order.push('explain'); assert(query.select.fields.every(f => f.fieldPath === '__name__')); assert(parent.startsWith('projects/' + p + '/')); return { indexEntriesScanned: 200 }; },
     teardown: async (_m, opts) => { order.push('cleanup'); assert.equal(opts.port, port); return { complete: true, manifestDigest: manifest.digest }; },
@@ -47,6 +49,7 @@ test('one connected command binds budget/source, checks initial readiness before
   assert.deepEqual(f.order.slice(0, 4), ['artifact', 'ready-0', 'cohort', 'ready-200']); assert.equal(f.order.at(-1), 'cleanup');
   assert.equal(f.order.filter(x => x === 'explain').length, capacityExplainQueries(f.manifest).length);
   assert.equal(readCapacityCheckpoint(f.file('evaluation')).stage, 100);
+  assert.equal(readCapacityCheckpoint(f.file('seeded-readiness')).preCohortIndexEvidenceDigest, 'f'.repeat(64));
   assert(!readFileSync(f.file('authorization'), 'utf8').includes('MUST-NOT-EXPORT'));
 });
 test('unproven price/build or changed billing prevents cohort creation and the concrete stage still owns cleanup', async t => {

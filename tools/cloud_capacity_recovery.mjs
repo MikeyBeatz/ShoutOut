@@ -90,7 +90,7 @@ export async function reconcileCapacityInstallation(plan, binding, port, { save,
     state.private.debugTokenRequiresExchange = true;
     response = { status: 200, data: matches[0] };
   } else if (desired.api === 'firestore' && path.endsWith('/indexes')) {
-    const list = (await observe('indexes', 'firestore', path + '?pageSize=50')).data;
+    const list = (await observe('indexes', 'firestore', path)).data;
     const matches = list.indexes?.filter(row => hash(indexShape(row)) === hash(indexShape(body))) ?? [];
     check(!list.nextPageToken && matches.length === 1 && matches[0].state === 'READY', 'capacity-recovery-index-not-ready');
     response = { status: 200, data: matches[0] };

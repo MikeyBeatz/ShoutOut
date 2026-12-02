@@ -52,7 +52,9 @@ export async function inspectCapacityReadiness(manifest, artifact, installation,
   const functions = verifyCapacityFunctionInventory(artifact, inventory.functions);
   let indexes = null;
   if (includeIndexes) {
-    const composite = await get('indexes', 'firestore', `/v1/projects/${p}/databases/(default)/collectionGroups/-/indexes?pageSize=50`);
+    // This Standard backend supports only the default ListIndexes page size.
+    // Full schema/count and continuation checks still reject partial results.
+    const composite = await get('indexes', 'firestore', `/v1/projects/${p}/databases/(default)/collectionGroups/-/indexes`);
     const fields = [];
     for (const [i, override] of plan.indexes.fieldOverrides.entries()) fields.push(await get('field-' + i, 'firestore',
       `/v1/projects/${p}/databases/(default)/collectionGroups/${override.collectionGroup}/fields/${override.fieldPath}`));

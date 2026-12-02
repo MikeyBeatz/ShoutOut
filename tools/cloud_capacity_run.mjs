@@ -12,6 +12,7 @@ import { capacityWorkManagementPort, finishCapacityMeasurements } from './cloud_
 import { installCapacityCohort } from './cloud_capacity_cohort.mjs';
 import { createCapacityWriteRegistry } from './cloud_capacity_registry.mjs';
 import { inspectCapacityReadiness, explainCapacityQuery } from './cloud_capacity_readiness.mjs';
+import { validateCapacityIndexSupplement } from './cloud_capacity_indexes.mjs';
 import { capacityPriceProof, inspectCapacityArtifactStorage, verifyCapacityStorageAllowance } from './cloud_capacity_pricing.mjs';
 import { runCapacityCloudStage } from './cloud_capacity_stage.mjs';
 import { teardownCapacityProject } from './cloud_capacity_teardown.mjs';
@@ -53,6 +54,15 @@ export async function runCapacityProject(root, proof, binding, plan, directory, 
     settings.projectId === p && settings.projectNumber === n && settings.currencyCode === 'CZK' &&
     /^billingAccounts\/[A-F0-9-]+$/.test(settings.billingAccountName ?? ''), 'capacity-run-installed-source-and-budget-required');
   (dependencies.verifyArtifact ?? verifyCapacityServerArtifact)(root, artifact, proof);
+  let readinessPlan = plan;
+  if (plan.indexes) {
+    const proposal = readCapacityCheckpoint(file('index-supplement-proposal')), supplement = readCapacityCheckpoint(file('index-supplement'));
+    check(supplement.digest === proposal.digest && supplement.phase === 'applied-awaiting-readiness' &&
+      supplement.basePlanDigest === plan.digest && supplement.actions.length === 32 && supplement.actions.every(action => action.complete),
+      'capacity-run-index-supplement-required');
+    readinessPlan = validateCapacityIndexSupplement(proposal, plan, proposal.digest);
+    check(supplement.profileDigest === readinessPlan.digest, 'capacity-run-index-profile-changed');
+  }
   const prices = capacityPriceProof(catalogs), work = capacityWorkManagementPort(rawPort);
   const registry = createCapacityWriteRegistry(manifest, file('ownership'));
   const authorization = createCapacityLiveAuthorization(manifest, { pricingDigest: prices.digest,
@@ -73,7 +83,7 @@ export async function runCapacityProject(root, proof, binding, plan, directory, 
       const billing = await port.request({ id: 'run-billing/' + port.summary().requests, api: 'billing', path: `/v1/projects/${p}/billingInfo` });
       check(billing.status === 200 && billing.data.billingEnabled === true && billing.data.billingAccountName === settings.billingAccountName,
         'capacity-run-billing-link-changed');
-      const initial = await ready(manifest, artifact, installed, plan, port, { ownership: registry.snapshot(), expectedPublications: 0 });
+      const initial = await ready(manifest, artifact, installed, readinessPlan, port, { ownership: registry.snapshot(), expectedPublications: 0 });
       check(initial.ready === true, 'capacity-run-initial-readiness-required'); writeCapacityCheckpoint(file('initial-readiness'), initial);
       const authConfig = await port.request({ id: 'run-auth-config/' + port.summary().requests, api: 'auth', path: `/v2/projects/${p}/config` });
       check(authConfig.status === 200 && authConfig.data.client?.permissions?.disabledUserSignup === true &&
@@ -83,11 +93,17 @@ export async function runCapacityProject(root, proof, binding, plan, directory, 
       await (dependencies.installCohort ?? installCapacityCohort)(manifest, binding, port, file('cohort'));
     },
     verifySeededReadiness: async ({ port, registry: ownership }) => {
-      const observed = await ready(manifest, artifact, installed, plan, port, { ownership, expectedPublications: 200 });
+      // The index audit ran immediately before this cohort. Do not fetch the
+      // same52 field definitions twice; still recheck project/database/source,
+      // ownership and actual populated queries, and identify the earlier proof.
+      const initial = readCapacityCheckpoint(file('initial-readiness'));
+      check(initial.ready === true && initial.manifestDigest === manifest.digest, 'capacity-run-initial-index-proof-required');
+      const observed = await ready(manifest, artifact, installed, readinessPlan, port, { ownership, expectedPublications: 200, includeIndexes: false });
       const queries = [];
       for (const q of capacityExplainQueries(manifest)) queries.push({ label: q.label,
         ...await explain(port, q.parent, q.query, 'run-explain/' + port.summary().requests) });
-      const result = { ...observed, queryExplain: queries, evidenceDigest: hash({ source: manifest.source, observed: observed.evidenceDigest, queries }) };
+      const result = { ...observed, preCohortIndexEvidenceDigest: initial.evidenceDigest, queryExplain: queries,
+        evidenceDigest: hash({ source: manifest.source, observed: observed.evidenceDigest, preCohort: initial.evidenceDigest, queries }) };
       writeCapacityCheckpoint(file('seeded-readiness'), result); return result;
     },
     finishMeasurements: dependencies.finishMeasurements ?? finishCapacityMeasurements,
