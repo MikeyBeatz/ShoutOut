@@ -1963,3 +1963,90 @@ celou aplika?n? sadu. Zdroj d7d10f0 m? nad?le v??e dolo?en? ?sp??n? ?pln? CI
 a metadatov? zm?ny pro?ly m?stn? kontrolou dokumentace/metrik. Tento
 vysv?tluj?c? Markdown checkpoint m? samostatnou lehkou kontrolu; nen? to
 n?hrada ?pln?ho CI pro jin? aplika?n? zdroj. Konfigurace selektoru se nem?n?.
+
+
+<a id="next-run-readonly-proposal"></a>
+
+### Příprava dalšího pokusu – čtecí ověření 3. prosince 2026
+
+Vlastník navazujícím „pokračuj“ zadal přípravu nového plánu, nikoli jeho živé
+spuštění. [Redigované důkazy a výpočty](../benchmarks/CAPACITY_NEXT_RUN_READINESS_2026-12-03.json).
+Na ověřený zdroj d7d10f0 navazuje pouze plán ve větvi
+feature/capacity-next-run-plan; zdrojový kód ani konfigurace se nemění.
+
+Dva nové GET dotazy v 2026-12-02T23:09:29.354Z potvrdily tentýž projekt
+shoutout-capacity-20261201 /256947301604 ve stavu DELETE_REQUESTED, deleteTime
+2026-12-02T19:29:34.807930Z, billingEnabled=false a žádný připojený fakturační
+účet. Žádné provider mutace, obnova, nové účty, secrets ani nasazení.
+Původní uzavřené journaly se neotevíraly k zápisu. Tyto dva plánovací dotazy
+jsou oddělené od původních 1012 evidovaných správních požadavků.
+
+Není k dispozici skutečná faktura ani doložený billing export. Prohlížečový
+host je nedostupný; alternativní přístup k oknu Chrome skončil přesně
+„Computer Use app approval timed out“, bez zadání vstupu do aplikace.
+Uživatel byl požádán o projektový nákladový přehled za 1.–3.12.2026 v Kč
+s rozlišením kreditů. Žádné heslo, token ani číslo billing účtu nepotřebujeme.
+Podle [Google Cloud Reports](https://docs.cloud.google.com/billing/docs/how-to/reports)
+se náklady různých služeb doplňují se zpožděním; částka z přehledu není důvod
+k odstranění rezervy na pozdější zaúčtování. Programové analýze slouží
+[předem zapnutý export](https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery),
+který v místních podkladech není doložený. Jeho konfigurace se neměnila.
+
+**Potvrzená mezera:** současná nová prázdná bank vytvoří opět samostatný
+420Kč provozní strop, bez odečtení starého pokusu od původních1000 Kč.
+Stará bank je stopped, jednorázové preflightRecovery spotřebované a escrow
+terminal. Nesmí se odemknout ani použít nová složka jako skrytý reset rozpočtu.
+Samotná opakovaná 420+115 obálka se zachováním starých16,902903+115 netto
+dává806,95251263 Kč včetně21% plánovací daně: pod1000, ale nad700Kč
+pracovní alokací po zachování30% rezervy. **Nejde o fakturovanou částku.**
+
+Kandidát nového provozního stropu330 Kč netto se stejnými setup/tail alokacemi
+dává698,05251263 Kč včetně plánovací daně. Je to návrh k místnímu ověření,
+ne nový aktivní limit ani potvrzený zůstatek. Starý setup/tail musí zůstat
+konzervativně krytý, dokud nebude jeho časová/objemová obálka doložená;
+staré buildy3,7830648 Kč se do115 Kč započítávají, nikoli přičítají podruhé.
+
+**Další plánovací nález:** 2113 měřených nabídek +200 seedů po jednom pokusu,
+750 work,650 cleanup,400 Auth a32 App Check rezervací stojí154,279878 Kč netto,
+ale dává2032 lifecycle pokusů proti dnešním2000. Tři pokusy u všech nabídek
+a seedů překračují i reads/index/writes a kandidát330 Kč. Dílčí maxima nejsou
+současně garantované množství; ani původních420 Kč to neřeší. Auth/App Check
+čísla jsou ilustrativní allowance, nikoli dnes vynucované komponentní kvóty.
+Před novým během je nutný konečný plán jednotlivých fází pod původními stropy,
+včetně vyhrazeného prostoru na opakování, dohledu a úklidu. Monitoring a
+závěrečný sweep jsou uvnitř společného work budgetu, nesmějí se započítat dvakrát.
+Při200 sekvenčních požadavcích po15 s by seed sám překročil30min okno;
+časový plán musí zachovat prostor pro celý14min měřený/recovery scénář.
+Nedostatek času nebo rozpočtu má zastavit přípravu, nikoli otevřít další okno.
+
+**Navrhovaný společný místní implementační balík ke schválení:**
+
+1. Jedno nové explicitní runId a nový manifest/verze evidence, bez odemykání
+   starého STOP, přepisování jeho historie či kopírování starých inkarnací.
+2. Společný campaign ledger původních1000 Kč s přesnými hashi starých
+   dokladů a přenesením konzervativních rezervací. Nový pokus se rezervuje
+   proti zbývající kampani; souběh procesů, restart či nový adresář nesmějí
+   vytvořit druhé přidělení peněz. Staré v1 doklady zůstanou čitelné a neměnné.
+3. Kandidát330 Kč netto pro novou provozní banku,115 Kč setup/tail a původní
+   plánovací daň/30% rezerva; bez změn technických/serverových mezí.
+   Předběžná admission odvodí plný základní plán100 relací s rozpočty fází
+   a rezervou retry. Pokud se nevejde, výstupem je odmítnutí a doklad;
+   limity, počet relací ani délka okna se automaticky nemění.
+4. Testy souběhu, restartu, ztracené odpovědi, STOP, nesouladu hashů, podvržené
+   ceny a celého počtu operací; místní/mock/emulátorové ověření, revize,
+   dokumentace/metriky a společný commit/push s úplným CI.
+
+Tento balík je pouze návrh: dosavadní „pokračuj“ nepovoluje jeho zdrojovou
+implementaci. Novou evidenci více běhů předkládáme podle AGENTS.md
+(„při podstatném rozšíření si vyžádej nový souhlas“). Bez živých mutací,
+nových Auth/secrets, změn Rules/Scheduleru/retence nebo nasazení.
+
+Pro pozdější živý plán doporučujeme po výslovném souhlasu obnovit tentýž
+izolovaný projekt a provést úplnou čerstvou inventuru; jeho identita je již
+přísně svázaná s kódem. To neobnoví staré povolení k běhu. Podle
+[oficiálního postupu obnovy](https://docs.cloud.google.com/resource-manager/docs/delete-restore-projects)
+existuje30denní okno, fakturace se nepřipojí automaticky a některé prostředky
+se nemusejí vrátit. Nejde o schválenou ani provedenou obnovu. Nový target je
+alternativa vyžadující samostatnou přesnou vazbu; DEV/produkci nepoužijeme
+jako náhradu kapacitního prostředí. Živý souhlas předložíme až s úplnými
+nákladovými podklady, cílem, inkarnací a úspěšným přesným CI.

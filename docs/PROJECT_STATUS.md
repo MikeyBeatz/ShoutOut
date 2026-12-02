@@ -1,23 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní oprava ověřená úplným CI
+## Cloudová kapacita – nový plán připravený ke schválení
 
-Dokončené bezpečné uvolnění vlastních transakcí v dosavadní 15s obálce při
-zachování 12s hranice běžné práce, sekvenční příprava dat a kontrola
-potvrzeného mazání Functions včetně restartu. Žádné zvýšení limitů.
-Místně 405 nástrojových a 282 aktivních Functions testů, 15 cílených jednotkových,
-4 SDK/emulátorové integrace a 22 diagnostických testů prošlo; ESLint v pořádku.
-Souběžné scénáře nadále ukazují soupeření, nikoli přijatou cloudovou kapacitu.
-[Výsledek, důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-repair-local-results).
+Původní oprava d7d10f0 má [úspěšné úplné CI46980915200](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200);
+405 nástrojových,282 aktivních Functions a příslušné emulátorové regrese prošly.
+Čtecí ověření3.12. potvrdilo kapacitní projekt stále DELETE_REQUESTED,
+fakturaci odpojenou; dva GET, žádná provider mutace. Skutečná útrata dosud
+není doložená a přístup k oknu Chrome vypršel při čekání na povolení.
 
-Větev feature/capacity-seed-diagnostics obsahuje diagnózu i opravu
-d7d10f0d774bf1b015ea12683df92418e4510531 / [úspěšné úplné CI 46980915200](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200). Nic nebylo
-nasazeno a žádný nový cloudový běh ani živé identity nevznikly.
-Původní pokus je uklizený, fakturace vypnutá a projekt DELETE_REQUESTED;
-fyzické dokončení a konečná faktura nejsou ověřené. Měřených 100 relací
-nezačalo. [Původní výsledek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
-Původní 1 000 Kč, STOP a rezervace zůstávají. Další živý plán potřebuje
-samostatné rozhodnutí; DEV/produkce/main beze změny. Bez ručního testu.
+Nový plán potřebuje společný rozpočet více pokusů: dnešní prázdná bank by
+znovu přidělila celý limit bez starého čerpání. Navržený místní balík zavede
+runId/campaign ledger a kontrolu celého plánu před instalací, s kandidátem
+330 Kč netto a zachováním původních1000 Kč/30% rezervy. Ještě není schválený
+ani implementovaný. [Fakta, výpočty a konkrétní návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-readonly-proposal).
+
+Živý pokus, obnova projektu, nové identity i okno zůstávají k samostatnému
+souhlasu po doložení nákladů. Staré STOP/rezervace/checkpointy se nemění;
+měřených100 relací nezačalo, capacity-cloud zůstává otevřené. DEV/produkce/main
+beze změny. Ruční test aplikace teď není potřeba, čeká se jen nákladový údaj.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

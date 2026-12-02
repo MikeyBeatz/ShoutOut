@@ -1,0 +1,106 @@
+{
+  "kind": "capacity-next-run-readonly-readiness",
+  "version": 1,
+  "observation": {
+    "checkedAt": "2026-12-02T23:09:29.354Z",
+    "scope": "read-only-next-plan",
+    "providerMutations": 0,
+    "requests": [
+      {
+        "label": "project",
+        "status": 200,
+        "name": "projects/256947301604",
+        "projectId": "shoutout-capacity-20261201",
+        "state": "DELETE_REQUESTED",
+        "createTime": "2026-12-01T19:14:14.684Z",
+        "deleteTime": "2026-12-02T19:29:34.807930Z"
+      },
+      {
+        "label": "billing",
+        "status": 200,
+        "projectId": "shoutout-capacity-20261201",
+        "billingEnabled": false,
+        "linkedAccountPresent": false
+      }
+    ]
+  },
+  "oldEvidenceHashes": {
+    "bank.json": "a4e01c01794890bb59502dcac182e7e103d179bad620c6ccdf3062a802412e45",
+    "preflight-recovery-outcome.json": "743bff9b453817468d7507967e876be0b70367768bcb741077012dd26c916968",
+    "build-cost.json": "2bccfeb4dc2ea92df142e6a511a75b3e8a8b067fbc3f3ab8ee56e0892be2f813",
+    "pricing.json": "98de92aa1a3fe95853fc77c5bc9c2917e225bd6850bfc692d8415433745c4051"
+  },
+  "oldRun": {
+    "status": "stopped",
+    "stopReason": "stage-failed",
+    "recoveryConsumed": true,
+    "counters": {
+      "attempts": 1280,
+      "measureAttempts": 0,
+      "lifecycleAttempts": 1280,
+      "reads": 118000,
+      "indexReadBatches": 1304,
+      "writes": 35950,
+      "deletes": 32500,
+      "cpuMillis": 360000,
+      "gibMillis": 180000,
+      "egressBytes": 671088640,
+      "logBytes": 41943040,
+      "costMicros": 16902903
+    }
+  },
+  "budgetProposal": {
+    "oldOperationNet": 16.902903,
+    "retainedOldSetupTailNet": 115,
+    "newSetupTailNet": 115,
+    "newOperationCandidateNet": 330,
+    "planningTaxFraction": 0.21,
+    "reserveFraction": 0.3,
+    "approvedCampaignGross": 1000,
+    "planningAllowanceGross": 700,
+    "candidateTotalGross": 698.05251263,
+    "oldPlusRepeatedFullEnvelopeGross": 806.95251263,
+    "actualInvoiceVerified": false,
+    "spendingAuthorized": false
+  },
+  "offlineIllustrations": {
+    "assumptions": "750 shared work calls at most expensive operator.inspect bound,650 cleanup,400 auth,32 appcheck; synthetic planning allowances, not enforced separate component quotas.",
+    "oneAttempt": {
+      "measure": 2113,
+      "seed": 200,
+      "totalAttempts": 4145,
+      "lifecycleAttempts": 2032,
+      "costNet": 154.279878,
+      "reads": 4417600,
+      "indexReadBatches": 7358,
+      "writes": 292850,
+      "lifecycleFits": false,
+      "reason": "2032 > existing2000; independent maxima are not a feasible planned trace"
+    },
+    "allThreeAttempts": {
+      "measure": 6339,
+      "seed": 600,
+      "totalAttempts": 8771,
+      "lifecycleAttempts": 2432,
+      "costNet": 333.02787,
+      "reads": 12769600,
+      "indexReadBatches": 18410,
+      "writes": 878550,
+      "fits": false,
+      "reason": "Exceeds candidate cost and existing lifecycle/read/index/write limits;420net alone would not fix this."
+    }
+  },
+  "codeChanged": false,
+  "cloudCapacityVerified": false,
+  "newRunAuthorized": false,
+  "blockers": [
+    "actual-cost-report-unavailable",
+    "campaign-carryover-not-implemented",
+    "new-one-time-run-authorization-not-implemented",
+    "full-phase-admission-not-yet-derived",
+    "project-restore-or-new-target-not-approved"
+  ],
+  "actualCostCollectionDeferredByUser": true,
+  "localPreparationRequiresActualInvoice": false,
+  "liveAdmissionRequiresActualCostEvidence": true
+}

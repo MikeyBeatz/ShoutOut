@@ -33,17 +33,17 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: místní oprava dokončená a ověřená úplným CI.**
-Zdroj d7d10f0 / [úplné CI 46980915200 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200).
-Bezpečné uvolnění transakcí, sekvenční seed a restartové pozorování DELETE
-jsou připravené. Prošlo 405 nástrojových, 282 aktivních Functions, 15 cílených
-jednotkových, 4 SDK/emulátorové a 22 diagnostických testů; ESLint v pořádku.
-[Přesné důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-repair-local-results).
-Další živý pilot, nové identity a okno jsou samostatné rozhodnutí. Původní
-pokus je uklizený, fakturace vypnutá, projekt DELETE_REQUESTED; měřených
-100 relací nezačalo. Limity, historie a rezervace zůstaly zachované.
-Capacity-cloud a 100 000/5 000 zůstávají otevřené, procenta se nemění.
-DEV/produkce/main beze změny; ruční test není potřeba.
+**Kapacitní balík B: oprava ověřená, připravený návrh nového pokusu.**
+[Zdroj d7d10f0 / úplné CI46980915200](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200).
+Čtecí kontrola3.12.: projekt DELETE_REQUESTED, billing vypnutý, žádná mutace.
+Nový místní balík ke schválení: runId, společná nákladová evidence pokusů,
+přenesení starých rezervací a předběžná kontrola fází100relací bez zvýšení
+technických stropů. Kandidát330 Kč netto se ještě neaktivuje.
+[Podklady a konkrétní rozsah](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-readonly-proposal).
+Skutečná útrata není ověřená; vyžádaný projektový přehled1.–3.12. v Kč.
+Obnova projektu/nové Auth/živý běh mají samostatný pozdější souhlas.
+Původní1000 Kč, historie/STOP a rezervace zůstávají; capacity-cloud a cíl
+100000/5000 nejsou přijaté. Bez ručního testu aplikace a bez změn DEV/produkce.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
