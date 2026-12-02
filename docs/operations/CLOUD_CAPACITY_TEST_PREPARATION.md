@@ -1792,3 +1792,86 @@ Zahrnout trvalou diagnostiku selhání i tehdy, když úklid nejprve vyhodí vý
 Konkrétní zdrojovou opravu předložit ke schválení; bez nového souhlasu
 nezakládat kohortu ani další cloudové okno. Toto konkrétní pokračování již
 bylo spotřebováno. Cíl100 000/5 000 a capacity-cloud zůstávají otevřené.
+
+
+<a id="seed-diagnostics-local-results"></a>
+
+### Místní diagnóza přípravy dat – 2. prosince 2026
+
+Vlastník navazujícím „pokračuj“ schválil místní porovnání writeru, testovací
+ochrany a sdíleného ledgeru, studeného/zahřátého SDK a zachování diagnostiky.
+Výsledek je pouze místní; původní jednorázové cloudové pokračování je uzavřené.
+Základ větve feature/capacity-seed-diagnostics je
+5c24a8389781599d730fb7430f1367557a57ebb2. Nový balík má místní checkpoint;
+push a úplné CI se spojí s navazující schválenou opravou před dalším použitím.
+Nic nebylo nasazeno, projekt se neobnovoval a nevznikly živé účty ani volání.
+
+[Úplné anonymní měření](../benchmarks/CAPACITY_SEED_DIAGNOSTICS_2026-12-02.json)
+váže SHA-256 skutečně měřených souborů; sourceCommit=working-tree přiznává
+měření před commitem. Sada prošla 22/22 emulátorových a 395/395 nástrojových
+testů, bez skipů. YAML workflow a cesty obou měřicích artefaktů jsou ověřené.
+Nová emulátorová sada je připojená k existujícímu capacity-current kroku CI;
+jeho 15min timeout se nezměnil. Úplné CI tohoto nového zdroje zatím neběželo.
+
+**Co bylo měřeno:** skutečné instalované Firestore SDK 9.4.0, dnešní writer,
+archivní identita, tři indexové generace a související stav. Stejná syntetická
+fixture má jeden počáteční zdroj. Porovnání raw-writer / guard-only /
+guard-ledger při 1/4/8 souběžných publikacích a fresh/primed SDK dává 18
+scénářů. Auth/App Check jsou laboratorní kontrakt, nikoli síťové ověření.
+Čerstvý SDK klient není studený Cloud Run kontejner. Jeden lokální průchod
+neprokazuje cloudovou latenci, náklady ani kapacitu 100/5 000 relací.
+
+**Potvrzené nálezy:**
+
+- Sekvenční guard-only účtuje 44 čtených jednotek /16 zápisů /33 GAPIC
+  volání, guard-ledger 46/17/35 v obou stavech SDK. Sdílený testovací ledger
+  tedy přidává 2 čtení, 1 zápis a 2 volání; není jedinou příčinou soupeření.
+- Samotný writer při souběhu opakuje transakce. V tomto průchodu raw/8
+  dokončil všech osm, ale až za 18,15–19,48 s, bez 12s testovací ochrany.
+  Varianta s ledgerem při souběhu 8 potvrdila 2/8 a 4/8 odpovědí; varianta
+  bez ledgeru měla chyby také. Zahřátí SDK potíž spolehlivě neodstranilo.
+  Výsledek časově závisí na emulátoru; nelze jej vydávat za propustnost cloudu.
+- Nezměněná ochrana po 12 s odmítá i best-effort rollback skutečného SDK.
+  Samostatný deterministický test posune monotónní čas na 12 001 ms a
+  prokáže jedno odmítnuté uvolnění transakce. Test následně uvolní pouze
+  vlastní emulátorovou transakci nezávislým klientem; není to provozní bypass.
+- Ve dvou souběžných scénářích byl zdroj potvrzen databází i přes chybnou
+  odpověď. Samostatná cílená ztráta odpovědi po skutečném commitu to dále
+  prokazuje: 0 úspěšných odpovědí, 1 konzistentní zdroj/archiv/vlákno/karta,
+  ledger 2 včetně původního zdroje. Stejný požadavek vrátí stejné ID,
+  nevytvoří druhý Shout a nemá další zapisované mutace.
+
+Verifikace zdrojů a ledgeru používá samostatnou silně konzistentní čtecí
+transakci. Opakování již zapsané operace má vlastní oddělené počty a není
+zahrnuté do původního měření. logicalCoreSdk.committedWrites označuje
+SDK potvrzené zápisy; při ztrátě odpovědi nemusí odpovídat skutečnému stavu.
+gapic.commitWriteAttempts zahrnuje pokusy i opakování, nikoli fakturované
+zápisy. Skutečné počty zdrojů jsou zvlášť ve verification. Původní cloudové
+logy tím nejsou zpětně reinterpretované: skutečný vliv cold startu zůstává
+neověřený a nový lokální nález neprokazuje, že způsobil všechny tehdejší chyby.
+
+**Dokončená místní oprava diagnostiky:** operátor nyní uloží diagnostic.json
+před spuštěním úklidu a při jeho chybě zachová původní fázi i příčinu spolu
+s oddělenou chybou úklidu. Exportuje jen povolené kategorie, číselné počty,
+stav HTTP a rezervace; žádné tokeny, hlavičky, URL, texty ani identifikátory
+akcí. Test ověřuje existenci souboru už uvnitř úklidového callbacku a zákaz
+vynulování rezervací či označení neúspěšného měření za úspěšné. Tato změna
+není nový cloudový běh ani oprava původního uzavřeného journalu.
+
+**Navazující návrh ke schválení:** v testovací ochraně povolit pouze omezené
+uvolnění vlastní rozpracované transakce po 12s pracovní hranici, nejdéle
+v dosavadním zbývajícím okně 15s Function, s evidencí každého RPC a bez
+další práce, mutací nebo vracení rezervací. Přípravu seed dat provádět po
+jednom; měřený plán 100 relací s tím nezaměňovat. Ověřit více rozpracovaných
+transakcí, souběh, STOP, restart a ztracené potvrzení při zachování identity
+operace; potřebné cleanup požadavky nesmějí oslabit nákladové meze.
+Spojit s přesným pozorováním přechodných metadat při již potvrzeném DELETE
+vlastní Function, bez druhého nejasného DELETE. Konkrétní počty cleanup RPC
+určí kontrola skutečného SDK a všech transakčních pokusů před implementací.
+
+To je nová runtime oprava, nikoli již provedená diagnóza; vyžaduje souhlas
+podle AGENTS.md. Zahrnout společný push/úplné CI obou místních checkpointů.
+Další živý projekt/pilot, nové identity a okno budou samostatné rozhodnutí;
+původní souhlas se neobnovuje. Finanční limit 1 000 Kč, všechny čítače,
+retence, DEV, produkce i main zůstávají beze změny. Ruční test není potřeba.
+capacity-cloud zůstává nehotové a váhy/procenta se kvůli diagnóze nemění.

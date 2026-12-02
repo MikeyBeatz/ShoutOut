@@ -283,6 +283,7 @@ jobs:
         env:
           CAPACITY_SOURCE_COMMIT: ${{ github.sha }}
           CAPACITY_REPORT: ../build/capacity-current-ci.json
+          CAPACITY_SEED_REPORT: ../build/capacity-seed-ci.json
         run: npm run test:capacity-current
 
       - name: Upload current capacity measurements
@@ -291,7 +292,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: capacity-current-${{ github.run_id }}-${{ github.run_attempt }}
-          path: build/capacity-current-ci.json
+          path: |
+            build/capacity-current-ci.json
+            build/capacity-seed-ci.json
           if-no-files-found: ignore
           retention-days: 7
 

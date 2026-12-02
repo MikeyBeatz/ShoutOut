@@ -54,10 +54,50 @@ test('failed seeded proof offers no measurement and still invokes already-financ
 });
 
 test('cleanup failure is never reported as a successful stage', async t => {
-  const f = fixture(t); f.options.cleanup = async () => { throw Error('cleanup-inventory-needed'); };
-  await assert.rejects(runCapacityCloudStage(f.m, f.auth, f.options, f.dependencies), /cleanup-inventory-needed/);
+  const f = fixture(t); f.options.cleanup = async () => { throw Error('capacity-teardown-function-recreated'); };
+  await assert.rejects(runCapacityCloudStage(f.m, f.auth, f.options, f.dependencies), /capacity-teardown-function-recreated/);
   assert.equal(readCapacityCheckpoint(resolve(f.options.directory, 'stage.json')).cleanupStarted, true);
   assert.equal(readCapacityCheckpoint(resolve(f.options.directory, 'bank.json')).status, 'stopped');
+  const diagnostic = readCapacityCheckpoint(resolve(f.options.directory, 'diagnostic.json'));
+  assert.equal(diagnostic.primaryFailure, null); assert.equal(diagnostic.cleanupComplete, false);
+  assert.equal(diagnostic.cleanupFailure.reason, 'capacity-teardown-function-recreated');
+  assert.equal(diagnostic.phase, 'cleanup'); assert.equal(diagnostic.cloudCapacityVerified, false);
+});
+
+test('seed failure and redacted transport survive a later cleanup exception without resetting reservations', async t => {
+  const f = fixture(t), secret = 'MUST-NOT-EXPORT-URL-TOKEN-CONTENT';
+  const observed = { requests: 2, requestBytes: 123, responseBytes: 456, wireReadsReserved: 44, wireWrites: 20,
+    authorization: secret, attempts: [{ id: secret, endpoint: 'createShout', startedAt: 1234,
+      completedAt: 1244, elapsedMs: 10, status: 500, outcome: 'rejected-response', responseBytes: 456, url: secret, body: secret }] };
+  f.dependencies.createAdapter = () => ({ invoke() {}, close() {}, metrics: () => observed });
+  f.dependencies.createSeed = () => ({ run: async () => { throw Error('capacity-live-callable-rejected'); } });
+  let totalsBefore;
+  f.options.cleanup = async ({ bank }) => {
+    const saved = readCapacityCheckpoint(resolve(f.options.directory, 'diagnostic.json'));
+    assert.equal(saved.phase, 'seeding'); assert.equal(saved.primaryFailure.reason, 'capacity-live-callable-rejected');
+    assert.equal(saved.transport.requests, 2); assert.equal(saved.identity.signins, 100);
+    assert.equal(saved.cleanupFailure, null); assert.deepEqual(saved.reservations, bank.state.totals);
+    totalsBefore = { ...bank.state.totals }; const error = Error(secret); error.name = secret; throw error;
+  };
+  await assert.rejects(runCapacityCloudStage(f.m, f.auth, f.options, f.dependencies), { message: secret });
+  const saved = readCapacityCheckpoint(resolve(f.options.directory, 'diagnostic.json'));
+  assert.equal(saved.phase, 'seeding'); assert.equal(saved.primaryFailure.reason, 'capacity-live-callable-rejected');
+  assert.equal(saved.cleanupFailure.reason, 'capacity-provider-or-runtime-failure'); assert.equal(saved.cleanupFailure.errorClass, 'Error');
+  assert.equal(saved.transport.attempts[0].status, 500); assert.equal(saved.measuredStarted, false);
+  assert.deepEqual(saved.reservations, totalsBefore); assert.equal(saved.reservations.measureAttempts, 0);
+  assert(!readFileSync(resolve(f.options.directory, 'diagnostic.json'), 'utf8').includes(secret));
+  assert.equal(readCapacityCheckpoint(resolve(f.options.directory, 'bank.json')).status, 'stopped');
+});
+
+test('successful cleanup keeps the primary seed diagnostic and its charged attempts', async t => {
+  const f = fixture(t); f.dependencies.createSeed = () => ({ run: async () => { throw Error('capacity-wire-deadline'); } });
+  f.options.cleanup = async ({ escrow }) => { await escrow.request('e'.repeat(64), async () => ({ absent: true }));
+    return { complete: true, manifestDigest: f.m.digest }; };
+  const report = await runCapacityCloudStage(f.m, f.auth, f.options, f.dependencies);
+  assert.equal(report.complete, false); assert.equal(report.cleanupComplete, true);
+  const saved = readCapacityCheckpoint(resolve(f.options.directory, 'diagnostic.json'));
+  assert.equal(saved.primaryFailure.reason, 'capacity-wire-deadline'); assert.equal(saved.cleanupFailure, null);
+  assert.equal(saved.cleanupComplete, true); assert.deepEqual(saved.reservations, report.reservations);
 });
 test('bootstrap and cohort preparation share the same final bank before SDK seed and measurement', async t => {
   const f = fixture(t);

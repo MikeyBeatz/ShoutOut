@@ -1,0 +1,1938 @@
+{
+  "kind": "capacity-seed-emulator-diagnostics",
+  "version": 1,
+  "sourceCommit": "working-tree",
+  "cloudCapacityVerified": false,
+  "sourceInputs": {
+    "capacity_seed_lab.js": "ef744061d6eb9b40905bd5eb729348a54a89ac859003b48ef3af652dbaf2efd6",
+    "capacity_seed_diagnostics.integration.test.js": "e009f6caf8d55d9674b6ee17f5a786fdb76230951a3a324563d554a532577a76",
+    "capacity_current_lab.js": "3bb2acd6b5614423acceb643353e5bf97eb5d86cffe4f8d5744dd4af594e6d15",
+    "capacity_work_guard.js": "9490cd39166f7adf68464ce49a9f40c82d1e1e1a84fe549f2fea45deda580657",
+    "../tools/capacity_metrics.mjs": "b933a0997ee2dd4db3c772ec3e97ca776c01720dc2b5e3f3172adb23ca3f8d80"
+  },
+  "scope": "Actual SDK and existing writer; synthetic Auth/AppCheck; no external provider. Fresh SDK is not a cold Cloud Run container. GAPIC invocations and logical reads are not a network trace or invoice. Local latency cannot size cloud instances.",
+  "initialPublicationsPerCase": 1,
+  "cases": [
+    {
+      "mode": "raw-writer",
+      "concurrency": 1,
+      "sdk": "fresh",
+      "offered": 1,
+      "completed": 1,
+      "errors": {},
+      "elapsedMillisLocal": 452,
+      "latencyMillisLocal": {
+        "samples": 1,
+        "p50": 452.27,
+        "p95": 452.27,
+        "p99": 452.27,
+        "max": 452.27
+      },
+      "phases": [
+        {
+          "controlMs": 21.16,
+          "identityMs": 22.86,
+          "writerMs": 408.01,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 42,
+        "attempts": 2,
+        "commits": 2,
+        "committedWrites": 16,
+        "retries": 0,
+        "failedTransactions": 0
+      },
+      "guard": null,
+      "gapic": {
+        "attempts": 31,
+        "invoked": 31,
+        "documentNamesRequested": 42,
+        "commitWriteAttempts": 16,
+        "methods": {
+          "batchGetDocuments": 29,
+          "commit": 2
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 1,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "raw-writer",
+      "concurrency": 4,
+      "sdk": "fresh",
+      "offered": 4,
+      "completed": 4,
+      "errors": {},
+      "elapsedMillisLocal": 7351,
+      "latencyMillisLocal": {
+        "samples": 4,
+        "p50": 5081.73,
+        "p95": 7350.5,
+        "p99": 7350.5,
+        "max": 7350.5
+      },
+      "phases": [
+        {
+          "controlMs": 27.44,
+          "identityMs": 28.52,
+          "writerMs": 2204.31,
+          "failedAt": null
+        },
+        {
+          "controlMs": 26.64,
+          "identityMs": 30.19,
+          "writerMs": 5024.65,
+          "failedAt": null
+        },
+        {
+          "controlMs": 28.24,
+          "identityMs": 28.15,
+          "writerMs": 6555.29,
+          "failedAt": null
+        },
+        {
+          "controlMs": 27.68,
+          "identityMs": 32.55,
+          "writerMs": 7290.05,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 338,
+        "attempts": 13,
+        "commits": 8,
+        "committedWrites": 64,
+        "retries": 5,
+        "failedTransactions": 0
+      },
+      "guard": null,
+      "gapic": {
+        "attempts": 264,
+        "invoked": 264,
+        "documentNamesRequested": 338,
+        "commitWriteAttempts": 144,
+        "methods": {
+          "batchGetDocuments": 246,
+          "commit": 13,
+          "rollback": 5
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 4,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "raw-writer",
+      "concurrency": 8,
+      "sdk": "fresh",
+      "offered": 8,
+      "completed": 8,
+      "errors": {},
+      "elapsedMillisLocal": 19476,
+      "latencyMillisLocal": {
+        "samples": 8,
+        "p50": 11185.18,
+        "p95": 19475.46,
+        "p99": 19475.46,
+        "max": 19475.46
+      },
+      "phases": [
+        {
+          "controlMs": 27.86,
+          "identityMs": 56.32,
+          "writerMs": 2310.72,
+          "failedAt": null
+        },
+        {
+          "controlMs": 31.57,
+          "identityMs": 50.22,
+          "writerMs": 6723.76,
+          "failedAt": null
+        },
+        {
+          "controlMs": 27.18,
+          "identityMs": 56.99,
+          "writerMs": 9800.46,
+          "failedAt": null
+        },
+        {
+          "controlMs": 26.21,
+          "identityMs": 58.38,
+          "writerMs": 11100.49,
+          "failedAt": null
+        },
+        {
+          "controlMs": 29.25,
+          "identityMs": 53.06,
+          "writerMs": 14112.84,
+          "failedAt": null
+        },
+        {
+          "controlMs": 28.67,
+          "identityMs": 54.97,
+          "writerMs": 15439.42,
+          "failedAt": null
+        },
+        {
+          "controlMs": 30.83,
+          "identityMs": 50.4,
+          "writerMs": 17634.1,
+          "failedAt": null
+        },
+        {
+          "controlMs": 30.41,
+          "identityMs": 53.84,
+          "writerMs": 19391.11,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 1084,
+        "attempts": 38,
+        "commits": 16,
+        "committedWrites": 128,
+        "retries": 22,
+        "failedTransactions": 0
+      },
+      "guard": null,
+      "gapic": {
+        "attempts": 864,
+        "invoked": 864,
+        "documentNamesRequested": 1084,
+        "commitWriteAttempts": 480,
+        "methods": {
+          "batchGetDocuments": 804,
+          "commit": 38,
+          "rollback": 22
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 8,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "raw-writer",
+      "concurrency": 1,
+      "sdk": "primed",
+      "offered": 1,
+      "completed": 1,
+      "errors": {},
+      "elapsedMillisLocal": 468,
+      "latencyMillisLocal": {
+        "samples": 1,
+        "p50": 467.59,
+        "p95": 467.59,
+        "p99": 467.59,
+        "max": 467.59
+      },
+      "phases": [
+        {
+          "controlMs": 6.13,
+          "identityMs": 49.33,
+          "writerMs": 411.97,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 42,
+        "attempts": 2,
+        "commits": 2,
+        "committedWrites": 16,
+        "retries": 0,
+        "failedTransactions": 0
+      },
+      "guard": null,
+      "gapic": {
+        "attempts": 31,
+        "invoked": 31,
+        "documentNamesRequested": 42,
+        "commitWriteAttempts": 16,
+        "methods": {
+          "batchGetDocuments": 29,
+          "commit": 2
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 1,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "raw-writer",
+      "concurrency": 4,
+      "sdk": "primed",
+      "offered": 4,
+      "completed": 4,
+      "errors": {},
+      "elapsedMillisLocal": 11404,
+      "latencyMillisLocal": {
+        "samples": 4,
+        "p50": 8190.7,
+        "p95": 11404.41,
+        "p99": 11404.41,
+        "max": 11404.41
+      },
+      "phases": [
+        {
+          "controlMs": 9.49,
+          "identityMs": 23.6,
+          "writerMs": 5413.37,
+          "failedAt": null
+        },
+        {
+          "controlMs": 10.12,
+          "identityMs": 25.57,
+          "writerMs": 8154.83,
+          "failedAt": null
+        },
+        {
+          "controlMs": 8.53,
+          "identityMs": 24.37,
+          "writerMs": 10499.69,
+          "failedAt": null
+        },
+        {
+          "controlMs": 9.21,
+          "identityMs": 23.46,
+          "writerMs": 11371.56,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 474,
+        "attempts": 17,
+        "commits": 8,
+        "committedWrites": 64,
+        "retries": 9,
+        "failedTransactions": 0
+      },
+      "guard": null,
+      "gapic": {
+        "attempts": 376,
+        "invoked": 376,
+        "documentNamesRequested": 474,
+        "commitWriteAttempts": 208,
+        "methods": {
+          "batchGetDocuments": 350,
+          "commit": 17,
+          "rollback": 9
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 4,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "raw-writer",
+      "concurrency": 8,
+      "sdk": "primed",
+      "offered": 8,
+      "completed": 8,
+      "errors": {},
+      "elapsedMillisLocal": 18151,
+      "latencyMillisLocal": {
+        "samples": 8,
+        "p50": 11812.01,
+        "p95": 18151.18,
+        "p99": 18151.18,
+        "max": 18151.18
+      },
+      "phases": [
+        {
+          "controlMs": 20.74,
+          "identityMs": 27.56,
+          "writerMs": 5793.51,
+          "failedAt": null
+        },
+        {
+          "controlMs": 20.2,
+          "identityMs": 27.36,
+          "writerMs": 9826.69,
+          "failedAt": null
+        },
+        {
+          "controlMs": 18.59,
+          "identityMs": 30.12,
+          "writerMs": 11275.27,
+          "failedAt": null
+        },
+        {
+          "controlMs": 19.78,
+          "identityMs": 26.05,
+          "writerMs": 11765.88,
+          "failedAt": null
+        },
+        {
+          "controlMs": 17.78,
+          "identityMs": 30.02,
+          "writerMs": 14686.05,
+          "failedAt": null
+        },
+        {
+          "controlMs": 19.16,
+          "identityMs": 28.16,
+          "writerMs": 16179.2,
+          "failedAt": null
+        },
+        {
+          "controlMs": 19.48,
+          "identityMs": 28.8,
+          "writerMs": 16904.91,
+          "failedAt": null
+        },
+        {
+          "controlMs": 18.84,
+          "identityMs": 29.24,
+          "writerMs": 18103.02,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 1152,
+        "attempts": 40,
+        "commits": 16,
+        "committedWrites": 128,
+        "retries": 24,
+        "failedTransactions": 0
+      },
+      "guard": null,
+      "gapic": {
+        "attempts": 920,
+        "invoked": 920,
+        "documentNamesRequested": 1152,
+        "commitWriteAttempts": 512,
+        "methods": {
+          "batchGetDocuments": 856,
+          "commit": 40,
+          "rollback": 24
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 8,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-only",
+      "concurrency": 1,
+      "sdk": "fresh",
+      "offered": 1,
+      "completed": 1,
+      "errors": {},
+      "elapsedMillisLocal": 438,
+      "latencyMillisLocal": {
+        "samples": 1,
+        "p50": 437.5,
+        "p95": 437.5,
+        "p99": 437.5,
+        "max": 437.5
+      },
+      "phases": [
+        {
+          "controlMs": 19.52,
+          "identityMs": 54.73,
+          "writerMs": 362.99,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 42,
+        "attempts": 2,
+        "commits": 2,
+        "committedWrites": 16,
+        "retries": 0,
+        "failedTransactions": 0
+      },
+      "guard": {
+        "transactionAttempts": 2,
+        "wireReadUnits": 44,
+        "wireWrites": 16,
+        "wireRequests": 33
+      },
+      "gapic": {
+        "attempts": 33,
+        "invoked": 33,
+        "documentNamesRequested": 44,
+        "commitWriteAttempts": 16,
+        "methods": {
+          "batchGetDocuments": 31,
+          "commit": 2
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 1,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-only",
+      "concurrency": 4,
+      "sdk": "fresh",
+      "offered": 4,
+      "completed": 4,
+      "errors": {},
+      "elapsedMillisLocal": 7107,
+      "latencyMillisLocal": {
+        "samples": 4,
+        "p50": 5426.46,
+        "p95": 7106.44,
+        "p99": 7106.44,
+        "max": 7106.44
+      },
+      "phases": [
+        {
+          "controlMs": 24.74,
+          "identityMs": 29.05,
+          "writerMs": 3132.22,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.21,
+          "identityMs": 26.19,
+          "writerMs": 5376.89,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.52,
+          "identityMs": 25.38,
+          "writerMs": 6502.65,
+          "failedAt": null
+        },
+        {
+          "controlMs": 25.34,
+          "identityMs": 24.64,
+          "writerMs": 7056.29,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 372,
+        "attempts": 14,
+        "commits": 8,
+        "committedWrites": 64,
+        "retries": 6,
+        "failedTransactions": 0
+      },
+      "guard": {
+        "transactionAttempts": 14,
+        "wireReadUnits": 386,
+        "wireWrites": 160,
+        "wireRequests": 306
+      },
+      "gapic": {
+        "attempts": 306,
+        "invoked": 306,
+        "documentNamesRequested": 386,
+        "commitWriteAttempts": 160,
+        "methods": {
+          "batchGetDocuments": 286,
+          "commit": 14,
+          "rollback": 6
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 4,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-only",
+      "concurrency": 8,
+      "sdk": "fresh",
+      "offered": 8,
+      "completed": 7,
+      "errors": {
+        "9": 1
+      },
+      "elapsedMillisLocal": 12097,
+      "latencyMillisLocal": {
+        "samples": 8,
+        "p50": 6787.47,
+        "p95": 12093.65,
+        "p99": 12093.65,
+        "max": 12093.65
+      },
+      "phases": [
+        {
+          "controlMs": 25.5,
+          "identityMs": 29.1,
+          "writerMs": 2216.68,
+          "failedAt": null
+        },
+        {
+          "controlMs": 24.03,
+          "identityMs": 23.69,
+          "writerMs": 5561.85,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.36,
+          "identityMs": 22.13,
+          "writerMs": 6250.49,
+          "failedAt": null
+        },
+        {
+          "controlMs": 26.2,
+          "identityMs": 26.75,
+          "writerMs": 6734.38,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.74,
+          "identityMs": 23.05,
+          "writerMs": 9479.67,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.8,
+          "identityMs": 26.87,
+          "writerMs": 11222.12,
+          "failedAt": null
+        },
+        {
+          "controlMs": 25.81,
+          "identityMs": 25.36,
+          "writerMs": 11743.68,
+          "failedAt": null
+        },
+        {
+          "controlMs": 24.17,
+          "identityMs": 21.92,
+          "writerMs": 12047.39,
+          "failedAt": "writer"
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 846,
+        "attempts": 31,
+        "commits": 15,
+        "committedWrites": 112,
+        "retries": 15,
+        "failedTransactions": 1
+      },
+      "guard": {
+        "transactionAttempts": 32,
+        "wireReadUnits": 877,
+        "wireWrites": 368,
+        "wireRequests": 700
+      },
+      "gapic": {
+        "attempts": 701,
+        "invoked": 700,
+        "documentNamesRequested": 877,
+        "commitWriteAttempts": 368,
+        "methods": {
+          "batchGetDocuments": 653,
+          "commit": 31,
+          "rollback": 16
+        },
+        "blockedByDeadline": 1,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 7,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-only",
+      "concurrency": 1,
+      "sdk": "primed",
+      "offered": 1,
+      "completed": 1,
+      "errors": {},
+      "elapsedMillisLocal": 436,
+      "latencyMillisLocal": {
+        "samples": 1,
+        "p50": 435.73,
+        "p95": 435.73,
+        "p99": 435.73,
+        "max": 435.73
+      },
+      "phases": [
+        {
+          "controlMs": 7.77,
+          "identityMs": 64.32,
+          "writerMs": 363.48,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 42,
+        "attempts": 2,
+        "commits": 2,
+        "committedWrites": 16,
+        "retries": 0,
+        "failedTransactions": 0
+      },
+      "guard": {
+        "transactionAttempts": 2,
+        "wireReadUnits": 44,
+        "wireWrites": 16,
+        "wireRequests": 33
+      },
+      "gapic": {
+        "attempts": 33,
+        "invoked": 33,
+        "documentNamesRequested": 44,
+        "commitWriteAttempts": 16,
+        "methods": {
+          "batchGetDocuments": 31,
+          "commit": 2
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 1,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-only",
+      "concurrency": 4,
+      "sdk": "primed",
+      "offered": 4,
+      "completed": 3,
+      "errors": {
+        "9": 1
+      },
+      "elapsedMillisLocal": 12738,
+      "latencyMillisLocal": {
+        "samples": 4,
+        "p50": 7425.06,
+        "p95": 12737.53,
+        "p99": 12737.53,
+        "max": 12737.53
+      },
+      "phases": [
+        {
+          "controlMs": 9.48,
+          "identityMs": 27.04,
+          "writerMs": 5703.29,
+          "failedAt": null
+        },
+        {
+          "controlMs": 9.58,
+          "identityMs": 26.44,
+          "writerMs": 7388.93,
+          "failedAt": null
+        },
+        {
+          "controlMs": 10.28,
+          "identityMs": 26.21,
+          "writerMs": 9522.67,
+          "failedAt": null
+        },
+        {
+          "controlMs": 10.06,
+          "identityMs": 25.77,
+          "writerMs": 12701.51,
+          "failedAt": "writer"
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 406,
+        "attempts": 15,
+        "commits": 7,
+        "committedWrites": 48,
+        "retries": 7,
+        "failedTransactions": 1
+      },
+      "guard": {
+        "transactionAttempts": 16,
+        "wireReadUnits": 421,
+        "wireWrites": 176,
+        "wireRequests": 336
+      },
+      "gapic": {
+        "attempts": 337,
+        "invoked": 336,
+        "documentNamesRequested": 421,
+        "commitWriteAttempts": 176,
+        "methods": {
+          "batchGetDocuments": 313,
+          "commit": 15,
+          "rollback": 8
+        },
+        "blockedByDeadline": 1,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 3,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-only",
+      "concurrency": 8,
+      "sdk": "primed",
+      "offered": 8,
+      "completed": 4,
+      "errors": {
+        "9": 4
+      },
+      "elapsedMillisLocal": 17069,
+      "latencyMillisLocal": {
+        "samples": 8,
+        "p50": 9287.99,
+        "p95": 17067.8,
+        "p99": 17067.8,
+        "max": 17067.8
+      },
+      "phases": [
+        {
+          "controlMs": 10.3,
+          "identityMs": 33.76,
+          "writerMs": 2205.74,
+          "failedAt": null
+        },
+        {
+          "controlMs": 9.36,
+          "identityMs": 28.1,
+          "writerMs": 5649.8,
+          "failedAt": null
+        },
+        {
+          "controlMs": 10.47,
+          "identityMs": 32.74,
+          "writerMs": 6130.5,
+          "failedAt": null
+        },
+        {
+          "controlMs": 8.9,
+          "identityMs": 29.99,
+          "writerMs": 9248.96,
+          "failedAt": null
+        },
+        {
+          "controlMs": 9.85,
+          "identityMs": 29.43,
+          "writerMs": 13811.3,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 8.87,
+          "identityMs": 28.44,
+          "writerMs": 15617.6,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 10.09,
+          "identityMs": 34.12,
+          "writerMs": 16353.45,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 10.23,
+          "identityMs": 32.75,
+          "writerMs": 17024.66,
+          "failedAt": "writer"
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 914,
+        "attempts": 33,
+        "commits": 12,
+        "committedWrites": 64,
+        "retries": 17,
+        "failedTransactions": 4
+      },
+      "guard": {
+        "transactionAttempts": 37,
+        "wireReadUnits": 947,
+        "wireWrites": 400,
+        "wireRequests": 757
+      },
+      "gapic": {
+        "attempts": 765,
+        "invoked": 757,
+        "documentNamesRequested": 947,
+        "commitWriteAttempts": 400,
+        "methods": {
+          "batchGetDocuments": 707,
+          "commit": 33,
+          "rollback": 17
+        },
+        "blockedByDeadline": 8,
+        "blockedRollbacks": 4,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 5,
+        "committedWithoutSuccessfulResponse": 1,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 1,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 1,
+        "replayGapic": {
+          "attempts": 9,
+          "invoked": 9,
+          "documentNamesRequested": 16,
+          "commitWriteAttempts": 0,
+          "methods": {
+            "batchGetDocuments": 7,
+            "commit": 2
+          },
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 14,
+          "committedWrites": 0,
+          "attempts": 2
+        },
+        "replayGuard": {
+          "wireReadUnits": 16,
+          "wireWrites": 0,
+          "wireRequests": 9
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-ledger",
+      "concurrency": 1,
+      "sdk": "fresh",
+      "offered": 1,
+      "completed": 1,
+      "errors": {},
+      "elapsedMillisLocal": 487,
+      "latencyMillisLocal": {
+        "samples": 1,
+        "p50": 486.59,
+        "p95": 486.59,
+        "p99": 486.59,
+        "max": 486.59
+      },
+      "phases": [
+        {
+          "controlMs": 19.45,
+          "identityMs": 67.56,
+          "writerMs": 399.43,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 42,
+        "attempts": 2,
+        "commits": 2,
+        "committedWrites": 16,
+        "retries": 0,
+        "failedTransactions": 0
+      },
+      "guard": {
+        "transactionAttempts": 2,
+        "wireReadUnits": 46,
+        "wireWrites": 17,
+        "wireRequests": 35
+      },
+      "gapic": {
+        "attempts": 35,
+        "invoked": 35,
+        "documentNamesRequested": 46,
+        "commitWriteAttempts": 17,
+        "methods": {
+          "batchGetDocuments": 33,
+          "commit": 2
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 1,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 2,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-ledger",
+      "concurrency": 4,
+      "sdk": "fresh",
+      "offered": 4,
+      "completed": 4,
+      "errors": {},
+      "elapsedMillisLocal": 6943,
+      "latencyMillisLocal": {
+        "samples": 4,
+        "p50": 5007.05,
+        "p95": 6942.85,
+        "p99": 6942.85,
+        "max": 6942.85
+      },
+      "phases": [
+        {
+          "controlMs": 24.05,
+          "identityMs": 27.89,
+          "writerMs": 2132.04,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.01,
+          "identityMs": 28.89,
+          "writerMs": 4954.97,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.26,
+          "identityMs": 25.82,
+          "writerMs": 6241.81,
+          "failedAt": null
+        },
+        {
+          "controlMs": 23.95,
+          "identityMs": 28.57,
+          "writerMs": 6890.21,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 338,
+        "attempts": 13,
+        "commits": 8,
+        "committedWrites": 64,
+        "retries": 5,
+        "failedTransactions": 0
+      },
+      "guard": {
+        "transactionAttempts": 13,
+        "wireReadUnits": 364,
+        "wireWrites": 153,
+        "wireRequests": 290
+      },
+      "gapic": {
+        "attempts": 290,
+        "invoked": 290,
+        "documentNamesRequested": 364,
+        "commitWriteAttempts": 153,
+        "methods": {
+          "batchGetDocuments": 272,
+          "commit": 13,
+          "rollback": 5
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 4,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 5,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-ledger",
+      "concurrency": 8,
+      "sdk": "fresh",
+      "offered": 8,
+      "completed": 2,
+      "errors": {
+        "9": 6
+      },
+      "elapsedMillisLocal": 16933,
+      "latencyMillisLocal": {
+        "samples": 8,
+        "p50": 12034.05,
+        "p95": 16932.24,
+        "p99": 16932.24,
+        "max": 16932.24
+      },
+      "phases": [
+        {
+          "controlMs": 23.85,
+          "identityMs": 25.67,
+          "writerMs": 5815.14,
+          "failedAt": null
+        },
+        {
+          "controlMs": 24.07,
+          "identityMs": 24.84,
+          "writerMs": 9944.37,
+          "failedAt": null
+        },
+        {
+          "controlMs": 22.71,
+          "identityMs": 28.9,
+          "writerMs": 11951.96,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 24.79,
+          "identityMs": 29.07,
+          "writerMs": 11980.07,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 25.08,
+          "identityMs": 28.93,
+          "writerMs": 14033.97,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 22.97,
+          "identityMs": 28.77,
+          "writerMs": 14836.2,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 23.86,
+          "identityMs": 26.44,
+          "writerMs": 15164.5,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 23.01,
+          "identityMs": 26.63,
+          "writerMs": 16882.5,
+          "failedAt": "writer"
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 988,
+        "attempts": 36,
+        "commits": 10,
+        "committedWrites": 32,
+        "retries": 20,
+        "failedTransactions": 6
+      },
+      "guard": {
+        "transactionAttempts": 41,
+        "wireReadUnits": 1060,
+        "wireWrites": 459,
+        "wireRequests": 856
+      },
+      "gapic": {
+        "attempts": 867,
+        "invoked": 856,
+        "documentNamesRequested": 1060,
+        "commitWriteAttempts": 459,
+        "methods": {
+          "batchGetDocuments": 800,
+          "commit": 35,
+          "rollback": 21
+        },
+        "blockedByDeadline": 11,
+        "blockedRollbacks": 5,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 2,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 3,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-ledger",
+      "concurrency": 1,
+      "sdk": "primed",
+      "offered": 1,
+      "completed": 1,
+      "errors": {},
+      "elapsedMillisLocal": 485,
+      "latencyMillisLocal": {
+        "samples": 1,
+        "p50": 484.63,
+        "p95": 484.63,
+        "p99": 484.63,
+        "max": 484.63
+      },
+      "phases": [
+        {
+          "controlMs": 9.74,
+          "identityMs": 84.18,
+          "writerMs": 390.38,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 42,
+        "attempts": 2,
+        "commits": 2,
+        "committedWrites": 16,
+        "retries": 0,
+        "failedTransactions": 0
+      },
+      "guard": {
+        "transactionAttempts": 2,
+        "wireReadUnits": 46,
+        "wireWrites": 17,
+        "wireRequests": 35
+      },
+      "gapic": {
+        "attempts": 35,
+        "invoked": 35,
+        "documentNamesRequested": 46,
+        "commitWriteAttempts": 17,
+        "methods": {
+          "batchGetDocuments": 33,
+          "commit": 2
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 1,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 2,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-ledger",
+      "concurrency": 4,
+      "sdk": "primed",
+      "offered": 4,
+      "completed": 4,
+      "errors": {},
+      "elapsedMillisLocal": 7756,
+      "latencyMillisLocal": {
+        "samples": 4,
+        "p50": 5527.75,
+        "p95": 7755.62,
+        "p99": 7755.62,
+        "max": 7755.62
+      },
+      "phases": [
+        {
+          "controlMs": 18.13,
+          "identityMs": 35.46,
+          "writerMs": 2111.99,
+          "failedAt": null
+        },
+        {
+          "controlMs": 17.99,
+          "identityMs": 31.09,
+          "writerMs": 5478.39,
+          "failedAt": null
+        },
+        {
+          "controlMs": 18.58,
+          "identityMs": 33.79,
+          "writerMs": 7281.55,
+          "failedAt": null
+        },
+        {
+          "controlMs": 17,
+          "identityMs": 36.15,
+          "writerMs": 7702.27,
+          "failedAt": null
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 338,
+        "attempts": 13,
+        "commits": 8,
+        "committedWrites": 64,
+        "retries": 5,
+        "failedTransactions": 0
+      },
+      "guard": {
+        "transactionAttempts": 13,
+        "wireReadUnits": 364,
+        "wireWrites": 153,
+        "wireRequests": 290
+      },
+      "gapic": {
+        "attempts": 290,
+        "invoked": 290,
+        "documentNamesRequested": 364,
+        "commitWriteAttempts": 153,
+        "methods": {
+          "batchGetDocuments": 272,
+          "commit": 13,
+          "rollback": 5
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 4,
+        "committedWithoutSuccessfulResponse": 0,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 5,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 0,
+        "replayGapic": {
+          "attempts": 0,
+          "invoked": 0,
+          "documentNamesRequested": 0,
+          "commitWriteAttempts": 0,
+          "methods": {},
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 0,
+          "committedWrites": 0,
+          "attempts": 0
+        },
+        "replayGuard": {
+          "wireReadUnits": 0,
+          "wireWrites": 0,
+          "wireRequests": 0
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    },
+    {
+      "mode": "guard-ledger",
+      "concurrency": 8,
+      "sdk": "primed",
+      "offered": 8,
+      "completed": 4,
+      "errors": {
+        "9": 4
+      },
+      "elapsedMillisLocal": 16979,
+      "latencyMillisLocal": {
+        "samples": 8,
+        "p50": 10820.66,
+        "p95": 16978.48,
+        "p99": 16978.48,
+        "max": 16978.48
+      },
+      "phases": [
+        {
+          "controlMs": 4.21,
+          "identityMs": 26.66,
+          "writerMs": 2202.05,
+          "failedAt": null
+        },
+        {
+          "controlMs": 5.1,
+          "identityMs": 24.09,
+          "writerMs": 5717.89,
+          "failedAt": null
+        },
+        {
+          "controlMs": 3.34,
+          "identityMs": 22.08,
+          "writerMs": 9633.85,
+          "failedAt": null
+        },
+        {
+          "controlMs": 3.71,
+          "identityMs": 23.79,
+          "writerMs": 10793.04,
+          "failedAt": null
+        },
+        {
+          "controlMs": 3.39,
+          "identityMs": 16.99,
+          "writerMs": 14020.84,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 4.58,
+          "identityMs": 22.29,
+          "writerMs": 14680.93,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 2.35,
+          "identityMs": 20.4,
+          "writerMs": 16862.73,
+          "failedAt": "writer"
+        },
+        {
+          "controlMs": 2.97,
+          "identityMs": 22.32,
+          "writerMs": 16953.04,
+          "failedAt": "writer"
+        }
+      ],
+      "logicalCoreSdk": {
+        "readUnits": 948,
+        "attempts": 34,
+        "commits": 12,
+        "committedWrites": 64,
+        "retries": 18,
+        "failedTransactions": 4
+      },
+      "guard": {
+        "transactionAttempts": 38,
+        "wireReadUnits": 1016,
+        "wireWrites": 442,
+        "wireRequests": 820
+      },
+      "gapic": {
+        "attempts": 828,
+        "invoked": 820,
+        "documentNamesRequested": 1016,
+        "commitWriteAttempts": 442,
+        "methods": {
+          "batchGetDocuments": 768,
+          "commit": 34,
+          "rollback": 18
+        },
+        "blockedByDeadline": 8,
+        "blockedRollbacks": 4,
+        "syntheticLostCommitResponses": 0
+      },
+      "verification": {
+        "committedSources": 5,
+        "committedWithoutSuccessfulResponse": 1,
+        "lateCommitsDuringVerification": 0,
+        "ledgerPublished": 6,
+        "uniqueSourcePerActor": true,
+        "sourceArchiveThreadCardCoherent": true,
+        "idempotentReplays": 1,
+        "replayGapic": {
+          "attempts": 11,
+          "invoked": 11,
+          "documentNamesRequested": 18,
+          "commitWriteAttempts": 0,
+          "methods": {
+            "batchGetDocuments": 9,
+            "commit": 2
+          },
+          "blockedByDeadline": 0,
+          "blockedRollbacks": 0,
+          "syntheticLostCommitResponses": 0
+        },
+        "replayLogicalSdk": {
+          "readUnits": 14,
+          "committedWrites": 0,
+          "attempts": 2
+        },
+        "replayGuard": {
+          "wireReadUnits": 18,
+          "wireWrites": 0,
+          "wireRequests": 11
+        },
+        "replayAndVerificationExcludedFromMeasurement": true
+      }
+    }
+  ],
+  "rollbackProbe": {
+    "deadlineMillis": 12000,
+    "advancedToMillis": 12001,
+    "attempts": 2,
+    "invoked": 1,
+    "documentNamesRequested": 1,
+    "commitWriteAttempts": 0,
+    "methods": {
+      "batchGetDocuments": 1,
+      "rollback": 0
+    },
+    "blockedByDeadline": 1,
+    "blockedRollbacks": 1,
+    "syntheticLostCommitResponses": 0,
+    "productionGuardChanged": false,
+    "locksReleasedByIndependentEmulatorDisposal": true
+  },
+  "ambiguousCommitProbe": {
+    "fault": "synthetic-response-loss-after-real-emulator-commit",
+    "mode": "guard-ledger",
+    "concurrency": 1,
+    "sdk": "primed",
+    "offered": 1,
+    "completed": 0,
+    "errors": {
+      "9": 1
+    },
+    "elapsedMillisLocal": 512,
+    "latencyMillisLocal": {
+      "samples": 1,
+      "p50": 510.98,
+      "p95": 510.98,
+      "p99": 510.98,
+      "max": 510.98
+    },
+    "phases": [
+      {
+        "controlMs": 4.66,
+        "identityMs": 73.55,
+        "writerMs": 428.3,
+        "failedAt": "writer"
+      }
+    ],
+    "logicalCoreSdk": {
+      "readUnits": 42,
+      "attempts": 2,
+      "commits": 1,
+      "committedWrites": 0,
+      "retries": 0,
+      "failedTransactions": 1
+    },
+    "guard": {
+      "transactionAttempts": 2,
+      "wireReadUnits": 46,
+      "wireWrites": 17,
+      "wireRequests": 36
+    },
+    "gapic": {
+      "attempts": 36,
+      "invoked": 36,
+      "documentNamesRequested": 46,
+      "commitWriteAttempts": 17,
+      "methods": {
+        "batchGetDocuments": 33,
+        "commit": 2,
+        "rollback": 1
+      },
+      "blockedByDeadline": 0,
+      "blockedRollbacks": 0,
+      "syntheticLostCommitResponses": 1
+    },
+    "verification": {
+      "committedSources": 1,
+      "committedWithoutSuccessfulResponse": 1,
+      "lateCommitsDuringVerification": 0,
+      "ledgerPublished": 2,
+      "uniqueSourcePerActor": true,
+      "sourceArchiveThreadCardCoherent": true,
+      "idempotentReplays": 1,
+      "replayGapic": {
+        "attempts": 11,
+        "invoked": 11,
+        "documentNamesRequested": 18,
+        "commitWriteAttempts": 0,
+        "methods": {
+          "batchGetDocuments": 9,
+          "commit": 2
+        },
+        "blockedByDeadline": 0,
+        "blockedRollbacks": 0,
+        "syntheticLostCommitResponses": 0
+      },
+      "replayLogicalSdk": {
+        "readUnits": 14,
+        "committedWrites": 0,
+        "attempts": 2
+      },
+      "replayGuard": {
+        "wireReadUnits": 18,
+        "wireWrites": 0,
+        "wireRequests": 11
+      },
+      "replayAndVerificationExcludedFromMeasurement": true
+    }
+  }
+}

@@ -1,35 +1,26 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – oprava ověřená, příprava zátěže zastavená a uklizená
+## Cloudová kapacita – místní diagnóza seedu dokončená
 
-Pouze v shoutout-capacity-20261201 / 256947301604, v původním limitu
-1 000 Kč. Operátor 2a3831a9ded493342b0468cd7efbc5cf99fcc938 má [úspěšné úplné CI 46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565);
-29 cílených a 385 nástrojových testů prošlo. Původní payload 93388a1 a jeho
-úplné CI 46823922036 zůstaly zachované; žádné nové nasazení Functions.
+Původní cloudový pokus v shoutout-capacity-20261201 je uzavřený a uklizený:
+100 testovacích Auth, databáze a vlastní prostředky mají potvrzenou absenci,
+fakturace je vypnutá a projekt DELETE_REQUESTED. Fyzické dokončení odstranění
+a konečná faktura nejsou ověřené. Měřených 100 relací nezačalo.
+[Živý výsledek a původní CI](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
 
-Skutečná předběžná kontrola prošla: indexy 23/52 bez TTL, prázdný Auth,
-bootstrap/hierarchie, osm Functions a všech deset metrik. Jediné schválené
-30minutové pokračování bylo využito bez vynulování původního STOP či čítačů.
-Vzniklo 100 syntetických Auth účtů a 20 potvrzených seed Shoutů; **měřený
-stupeň 100 relací nezačal**. Logy potvrzují časovou ochranu capacity-wire-deadline
-a HTTP504 při seedu se souběhem 8. Přihlášení/App Check byly platné; podíl
-studeného startu a souběžných transakcí zatím není prokázaný.
+Místně prošlo 22 emulátorových a 395 nástrojových testů. Porovnání 18 scénářů
+oddělilo writer, testovací ledger a čerstvé/zahřáté SDK. Potvrzeno odmítnutí
+SDK rollbacku po vypršení ochrany i možnost zápisu přes chybnou odpověď;
+opakování stejné operace nevytvoří duplikát. Diagnostika operátoru nově
+uchová původní selhání i při další chybě úklidu, bez tokenů nebo obsahu.
+[Měření, omezení a návrh opravy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-diagnostics-local-results).
 
-Úklid je dokončený: ověřena absence všech 100 Auth a databáze po inventuře
-719 vlastních dokumentů/20 publikací; odstraněno osm Functions, vlastní
-klíče, servisní identity a zdrojové prostředky. Fakturace projektu je vypnutá,
-projekt je DELETE_REQUESTED; fyzické dokončení odstranění a konečná faktura
-nejsou potvrzené. 1012 správních požadavků,
-475/650 úklidových slotů spotřebováno; všechny záměry
-mazání mají potvrzení. Původní historie, rezervace a finanční limit zachované.
-Dokončovací opravy vlastního úklidu mají [úplné CI 46945297383](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46945297383),
-zdroj 9360f6357fb6672e7f313c2ede8a4578dba474a4, 23 cílených/391 nástrojových testů.
-[Výsledek a další postup](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
-
-Další práce: místně prokázat příčinu seed timeoutů a opravit pozorování
-přechodných metadat při mazání Function. Nový cloudový běh ani účty nejsou
-součástí již spotřebovaného jednorázového pokračování. Capacity-cloud zůstává
-otevřené; 100 ani 5 000 relací nejsou přijaty. DEV, produkce a main beze změny.
+Připravený kód je v feature/capacity-seed-diagnostics, místní checkpoint;
+push/úplné CI se spojí s navazující schválenou opravou. Následuje konkrétní
+souhlas s omezeným uvolněním transakcí, sekvenční přípravou dat a bezpečným
+pozorováním DELETE. Žádné nové cloudové okno, účty ani nasazení neproběhly.
+Původní 1 000 Kč, STOP a rezervace zůstaly zachované; DEV/produkce/main beze
+změny. Capacity-cloud a cíl 100 000/5 000 zůstávají otevřené. Bez ručního testu.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

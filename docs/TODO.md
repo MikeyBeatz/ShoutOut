@@ -33,21 +33,18 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: předběžné kontroly opravené, seed zastavený a uklizený.**
-Operátor 2a3831a má [úspěšné úplné CI 46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565), 29 cílených/385 nástrojových testů.
-Živá kontrola indexů 23/52, Auth/bootstrap a deseti metrik prošla; původní
-93388a1 payload zůstal stejný. Jediné schválené pokračování bylo využité.
-Ze 100 testovacích účtů vzniklo 20 potvrzených Shoutů; měřená zátěž nezačala.
-Server potvrzuje časovou ochranu při seedu se souběhem 8, Auth/App Check platné.
-Všech 100 Auth, databáze a vlastní prostředky jsou uklizené, fakturace vypnutá,
-projekt DELETE_REQUESTED. Fyzické dokončení a konečná faktura zatím nepotvrzené.
-Dokončení úklidu: [úplné CI 46945297383](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46945297383), 23 cílených/391 nástrojových testů.
-[Důkazy a omezení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
-Následuje návrh místní diagnózy seed timeoutů a dočištění kontroly přechodných
-metadat při DELETE Functions. Nový cloudový běh/účty potřebují nový souhlas;
-další okno se automaticky neotevře. Původní 1 000 Kč, všechny čítače i rezervace
-zůstaly zachované, DEV/produkce beze změny. Ruční test není potřeba.
-Capacity-cloud, kapacita 100/5 000 relací a skutečná faktura zůstávají otevřené.
+**Kapacitní balík B: místní diagnóza seedu dokončená, cloudový test zůstává otevřený.**
+Původní pokus je uklizený, fakturace vypnutá a projekt DELETE_REQUESTED;
+měřených 100 relací nezačalo. [Původní živý výsledek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-recovery-live-outcome).
+Nově 22/22 emulátorových a 395/395 nástrojových testů: 18 srovnávacích scénářů,
+prokázané odmítnutí rollbacku po časové hranici a bezpečné opakování po zápisu
+se ztracenou odpovědí. Operátor uchová původní diagnostiku i při chybě úklidu.
+[Výsledek a přesný další návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#seed-diagnostics-local-results).
+Další runtime oprava vyžaduje souhlas: omezené uvolnění transakcí, příprava
+dat po jednom a bezpečné pozorování DELETE; poté společný push/úplné CI.
+Živý projekt, nové identity ani další okno nejsou tímto povolené. Limity,
+historie, rezervace, retence a DEV/produkce zůstaly; ruční test není potřeba.
+Capacity-cloud se neuzavírá; stav vah a procent zůstává beze změny.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

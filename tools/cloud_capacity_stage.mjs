@@ -12,6 +12,7 @@ import { createCapacityWriteRegistry } from './cloud_capacity_registry.mjs';
 import { createCapacitySupervisor, waitCapacityRecovery } from './cloud_capacity_supervision.mjs';
 import { financeCapacityBootstrap, financedCapacityManagementPort } from './cloud_capacity_financing.mjs';
 import { runCapacitySchedule } from './cloud_capacity_schedule.mjs';
+import { capacityStageDiagnostic } from './cloud_capacity_diagnostics.mjs';
 import { writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
 export async function runCapacityCloudStage(manifest, authorization, { directory, config, port, operatorAccessToken,
@@ -32,6 +33,12 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
   const save = () => writeCapacityCheckpoint(stateFile, state); save();
   const bank = new CapacityBank(manifest, file('bank'), { recoverDeadOwner });
   let escrow, supervisor, adapter, transport = null, identityMetrics = null, result = null, failed = false;
+  let identityCounters = null, primaryFailure = null, failedPhase = null;
+  const observeFailure = cleanupFailure => writeCapacityCheckpoint(file('diagnostic'), capacityStageDiagnostic(manifest, {
+    phase: failedPhase ?? (cleanupFailure ? 'cleanup' : state.phase), primaryFailure, cleanupFailure,
+    transport: adapter?.metrics() ?? transport, identity: identityCounters,
+    reservations: bank.state.totals, measuredStarted: state.measuredStarted, cleanupComplete: state.cleanupComplete,
+  }));
   const registry = createCapacityWriteRegistry(manifest, file('ownership'));
   const withIdentity = dependencies.withIdentity ?? withCapacityCloudIdentity;
   const createAdapter = dependencies.createAdapter ?? createCapacityLiveAdapter;
@@ -50,6 +57,7 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
     const adminPort = financedCapacityManagementPort(bank, port);
     await prepareCohort({ manifest, bank, port: adminPort, signal: linkedSignal });
     await withIdentity(manifest, authorization, bank, config, async ({ identity, metrics }) => {
+      identityCounters = metrics;
       let seed, workflow;
       adapter = createAdapter(manifest, authorization, { bank, identity, beforeAttempt: action => supervisor.beforeAttempt(action),
         onTransport: event => supervisor.onTransport(event),
@@ -77,11 +85,15 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
     }, { operatorAccessToken });
     state.complete = true; state.phase = 'measured'; save();
   } catch (error) {
+    primaryFailure = error; failedPhase = state.phase;
     failed = true; bank.stop('stage-failed'); state.phase = 'stopped'; state.failure = 'capacity-stage-stopped'; save();
     // Error messages from SDK/providers can contain sensitive URLs. Export only
     // our own fixed failure category; private transport journals carry hashes.
     result = { complete: false, failure: 'capacity-stage-stopped', errorClass: error?.name ?? 'Error',
       reason: /^capacity-[a-z0-9-]+$/.test(error?.message ?? '') ? error.message : 'capacity-provider-or-runtime-failure' };
+    // Persist BEFORE teardown: a second exception must not erase the seed's
+    // original reason, completed transport attempts or charged reservations.
+    observeFailure(null);
   } finally {
     adapter?.close(); transport = adapter?.metrics() ?? null; await supervisor?.close();
     // Monitoring deliberately stops before its own project is removed. Keep
@@ -93,11 +105,12 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
       const cleaned = await cleanup({ manifest, bank, escrow, ownership: registry.snapshot(), measuredComplete: state.complete });
       check(cleaned?.complete === true && cleaned.manifestDigest === manifest.digest, 'capacity-stage-cleanup-incomplete');
       escrow?.finish(); state.phase = 'cleaned'; state.cleanupComplete = true; save();
+      if (failed) observeFailure(null);
       // Unknown attempts retain their reservations and cannot be called a
       // successful run merely because resource cleanup succeeded.
       if (!failed && bank.state.status === 'running' && Object.values(bank.state.operations).every(row => row.status === 'done')) bank.complete();
     } catch (error) {
-      bank.stop('cleanup-incomplete'); state.phase = 'cleanup-incomplete'; save(); throw error;
+      bank.stop('cleanup-incomplete'); state.phase = 'cleanup-incomplete'; save(); observeFailure(error); throw error;
     } finally { clearInterval(cleanupHeartbeat); escrow?.close(); bank.close(); }
   }
   const report = { kind: 'capacity-cloud-stage100', manifestDigest: manifest.digest, source: manifest.source,
