@@ -29,7 +29,7 @@ function fixture() {
     creates: profile.indexes.indexes.slice(17).map(({ collectionGroup, ...body }) => ({ method: 'POST', resource: groups + collectionGroup + '/indexes', body })), patches });
   const fields = new Map(patches.map(action => [action.resource, structuredClone(action.before)])), composite = base.indexes.indexes.map(readyIndex);
   let state, failAt = null, failed = false, finish = true;
-  const operations = new Set(), calls = [];
+  const operations = new Set(), calls = [], waits = [];
   const port = { request: async r => {
     calls.push(r); capacityManagementRequest(binding, r.api, r.method, r.path, r.body, { operations });
     const path = r.path.split('?')[0].slice(4); let data;
@@ -47,8 +47,8 @@ function fixture() {
     if (r.method === failAt && !failed) { failed = true; throw Error('lost-reply'); }
     return { status: 200, data };
   } };
-  const options = { approvedDigest: proposal.digest, save: value => { state = structuredClone(value); }, load: () => structuredClone(state), wait: async () => {} };
-  return { base, profile, proposal, db, calls, fields, composite, options, port, fail: value => { failAt = value; }, finish: value => { finish = value; },
+  const options = { approvedDigest: proposal.digest, save: value => { state = structuredClone(value); }, load: () => structuredClone(state), wait: async ms => { waits.push(ms); } };
+  return { base, profile, proposal, db, calls, fields, composite, options, port, waits, fail: value => { failAt = value; }, finish: value => { finish = value; },
     load: options.load, run: () => executeCapacityIndexSupplement(proposal, base, port, options) };
 }
 
@@ -81,6 +81,7 @@ for (const method of ['POST', 'PATCH']) test('lost ' + method + ' reply is posit
 test('pending operation resumes only bounded fresh polls, without new creates', async () => {
   const f = fixture(); f.finish(false); await assert.rejects(f.run(), /operation-unfinished/);
   assert.equal(f.calls.filter(r => r.path.includes('/operations/')).length, 80);
+  assert.equal(f.waits.length, 80); assert(f.waits.every(ms => ms === 15000));
   f.finish(true); await f.run(); assert.equal(f.calls.filter(r => r.method !== 'GET').length, 32);
 });
 

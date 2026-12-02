@@ -1425,7 +1425,9 @@ je 23/52. Každý ze 32 zápisových záměrů se uloží před síťovým poža
 Po nejasném výsledku se zápis neopakuje: musí existovat právě odpovídající
 index/field konfigurace. Jiná inkarnace databáze, chybějící původní index,
 cizí či duplicitní index a změna původní field/TTL konfigurace běh zastaví.
-Probíhající operace má nejvýše 80 nových čtení na průchod; ani obnovení
+Probíhající operace má nejvýše 80 nových čtení na průchod s rozestupem 15 s;
+první skutečný index potřeboval přibližně osm minut, takže husté čtení by
+zbytečně spotřebovalo původní správní rezervu. Ani obnovení
 neobchází společný správní rozpočet 750 pracovních / 650 úklidových požadavků.
 
 `tools/cloud_capacity_index_command.mjs` vyžaduje samostatné úplné CI a čistý

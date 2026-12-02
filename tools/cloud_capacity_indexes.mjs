@@ -14,6 +14,9 @@ const specKey = row => hash({ collectionGroup: row.collectionGroup, ...shape(row
 const fieldKey = row => row.collectionGroup + '/' + row.fieldPath;
 const fieldSpecs = row => (row.indexConfig?.indexes ?? []).map(shape).map(hash).sort();
 const noTtl = row => !row.ttlConfig || row.ttlConfig.state === 'DISABLED';
+// The empty database's first index took roughly8 minutes in the actual
+// installation. Coarse polling protects the unchanged750-request work budget.
+const pollMs = 15000;
 
 export function capacityCurrentIndexProfile(base) {
   verifyCapacityDigest(base);
@@ -128,7 +131,7 @@ export async function executeCapacityIndexSupplement(proposal, base, port, { app
     if (intent.recoveredResource) {
       let resource;
       do {
-        if (polls++) await wait(1500);
+        if (polls++) await wait(pollMs);
         resource = await request('recover-' + i, 'GET', '/v1/' + intent.recoveredResource);
         check(polls <= 80, 'capacity-index-operation-unfinished');
       } while (intent.method === 'POST' ? resource.state === 'CREATING' : resource.indexConfig?.indexes?.some(row => row.state === 'CREATING'));
@@ -137,7 +140,7 @@ export async function executeCapacityIndexSupplement(proposal, base, port, { app
         (resource.indexConfig.indexes ?? []).every(row => row.state === 'READY'), 'capacity-index-recovery-not-ready');
     } else if (operation?.name?.includes('/operations/')) {
       check(operation.name.startsWith(root + '/operations/'), 'capacity-index-operation-foreign');
-      while (!operation.done && polls++ < 80) { await wait(1500); operation = await request('poll-' + i, 'GET', '/v1/' + intent.response.name); }
+      while (!operation.done && polls++ < 80) { await wait(pollMs); operation = await request('poll-' + i, 'GET', '/v1/' + intent.response.name); }
       check(operation.done && !operation.error, 'capacity-index-operation-unfinished');
     } else check(operation && !operation.error, 'capacity-index-response-required');
     intent.complete = true; save(state);
