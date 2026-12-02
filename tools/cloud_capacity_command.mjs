@@ -11,14 +11,16 @@ import { prepareCapacityServerArtifact } from './cloud_capacity_deployment.mjs';
 import { deployCapacityFunctions } from './cloud_capacity_deploy_run.mjs';
 import { capacityBuildPriceProof, createCapacityBuildBudget } from './cloud_capacity_build_cost.mjs';
 import { capacityWorkManagementPort } from './cloud_capacity_supervision.mjs';
-import { capacityProjectNumber as n, liveCapacityBounds } from './cloud_capacity_live.mjs';
-import { createCapacityManifest, requireCapacity as check } from './cloud_capacity_core.mjs';
+import { capacityProjectNumber as n, liveCapacityBounds, prepareCapacityCleanupEscrow } from './cloud_capacity_live.mjs';
+import { createCapacityManifest, requireCapacity as check, CapacityBank, validateCapacityManifest } from './cloud_capacity_core.mjs';
+import { createCapacityWriteRegistry } from './cloud_capacity_registry.mjs';
+import { teardownCapacityProject } from './cloud_capacity_teardown.mjs';
 import { writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 export function parseCapacityCommand(argv) {
   const [action, ...args] = argv, options = {};
-  check(['plan', 'install', 'recover', 'status', 'artifact', 'stop', 'deploy'].includes(action) && args.length % 2 === 0, 'capacity-command-usage');
+  check(['plan', 'install', 'recover', 'status', 'artifact', 'stop', 'deploy', 'cleanup'].includes(action) && args.length % 2 === 0, 'capacity-command-usage');
   for (let i = 0; i < args.length; i += 2) {
     check(['--project', '--project-number', '--ci-run', '--directory', '--approved-digest', '--build-catalog'].includes(args[i]) &&
       !Object.hasOwn(options, args[i]) && typeof args[i + 1] === 'string' && !args[i + 1].startsWith('--'), 'capacity-command-option');
@@ -28,7 +30,7 @@ export function parseCapacityCommand(argv) {
   const directory = resolve(root, options['--directory']), inside = relative(resolve(root, 'build'), directory);
   check(inside && !inside.startsWith('..') && !isAbsolute(inside), 'capacity-command-private-build-directory');
   if (!['status', 'stop'].includes(action)) check(/^\d+$/.test(options['--ci-run'] ?? ''), 'capacity-command-exact-ci-required');
-  if (['install', 'recover', 'deploy'].includes(action)) check(/^[a-f0-9]{64}$/.test(options['--approved-digest'] ?? ''), 'capacity-command-plan-digest-required');
+  if (['install', 'recover', 'deploy', 'cleanup'].includes(action)) check(/^[a-f0-9]{64}$/.test(options['--approved-digest'] ?? ''), 'capacity-command-plan-digest-required');
   if (action === 'deploy') {
     const catalog = resolve(root, options['--build-catalog'] ?? ''), inside = relative(resolve(root, 'build'), catalog);
     check(options['--build-catalog'] && inside && !inside.startsWith('..') && !isAbsolute(inside), 'capacity-command-private-build-catalog-required');
@@ -54,7 +56,7 @@ export async function capacityCommand(argv, dependencies = {}) {
   }
   // Refuse an off-source live install before OAuth/CLI account lookup. The
   // read-only recovery command can still reconcile an already owned operation.
-  if (['install', 'deploy'].includes(action)) check(capacityReleasePhase === 'active' || dependencies.port, 'capacity-command-release-off');
+  if (['install', 'deploy', 'cleanup'].includes(action)) check(capacityReleasePhase === 'active' || dependencies.port, 'capacity-command-release-off');
   const proof = (dependencies.inspectRelease ?? inspectTransitionRelease)(options), binding = capacityManagementBinding(proof);
   const expected = planCapacityCloudInstallation(binding);
   mkdirSync(directory, { recursive: true });
@@ -79,9 +81,30 @@ export async function capacityCommand(argv, dependencies = {}) {
     return { action, source: proof.commit, manifestDigest: manifest.digest, artifactDigest: artifact.digest, cloudWrites: 0 };
   }
   const port = dependencies.port ?? createCapacityManagementPort(binding, file('management'),
-    { operatorEmail: (dependencies.operatorEmail ?? capacityOperatorEmail)() });
+    { operatorEmail: (dependencies.operatorEmail ?? capacityOperatorEmail)(), recoverDeadOwner: action === 'cleanup' });
   const work = capacityWorkManagementPort(port);
   try {
+    if (action === 'cleanup') {
+      const manifest = validateCapacityManifest(readCapacityCheckpoint(file('manifest')), proof.commit);
+      const installation = readCapacityCheckpoint(file('installation')), settings = readCapacityCheckpoint(file('operator-settings'));
+      check(installation.planDigest === plan.digest && installation.source === proof.commit &&
+        settings.projectId === p && settings.projectNumber === n &&
+        /^billingAccounts\/[A-F0-9-]+$/.test(settings.billingAccountName ?? '') && existsSync(file('bank')),
+        'capacity-command-existing-stage-cleanup-required');
+      const bank = new CapacityBank(manifest, file('bank'), { recoverDeadOwner: true });
+      let escrow;
+      try {
+        bank.stop('operator-cleanup');
+        escrow = prepareCapacityCleanupEscrow(manifest, bank, file('cleanup-escrow'), { recoverDeadOwner: true });
+        const ownership = createCapacityWriteRegistry(manifest, file('ownership')).snapshot();
+        const deployment = existsSync(file('deployment')) ? readCapacityCheckpoint(file('deployment')) : null;
+        const result = await (dependencies.teardownProject ?? teardownCapacityProject)(manifest, { directory, installation, ownership,
+          port, escrow, billingAccountName: settings.billingAccountName, sourceMd5: deployment?.zipMd5 ?? null,
+          cohort: existsSync(file('cohort')) ? readCapacityCheckpoint(file('cohort')) : null });
+        check(result.complete === true && result.manifestDigest === manifest.digest, 'capacity-command-cleanup-incomplete');
+        escrow.finish(); return { action, ...result };
+      } finally { escrow?.close(); bank.close(); }
+    }
     if (action === 'deploy') {
       const artifact = readCapacityCheckpoint(file('artifact'));
       const prices = capacityBuildPriceProof(JSON.parse(readFileSync(resolve(root, options['--build-catalog']), 'utf8')));

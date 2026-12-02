@@ -6,7 +6,7 @@ import { testCapacityFolder } from './cloud_capacity_test_helpers.mjs';
 import { CapacityBank, createCapacityManifest } from './cloud_capacity_core.mjs';
 import { liveCapacityBounds } from './cloud_capacity_live.mjs';
 import { capacityWorkManagementPort, capacityMetricTypes, capacityMetricRequest, capacityMetricSnapshot,
-  createCapacitySupervisor, waitCapacityRecovery } from './cloud_capacity_supervision.mjs';
+  createCapacitySupervisor, waitCapacityRecovery, finishCapacityMeasurements } from './cloud_capacity_supervision.mjs';
 
 const p = 'shoutout-capacity-20261201';
 test('work management cannot consume the independently retained cleanup slots', async () => {
@@ -76,4 +76,15 @@ test('recovery observes the full 120+600+120 seconds and 120 seconds after a del
   last = 900000; await waitCapacityRecovery(m, options); assert.equal(now, 1020000);
   await assert.rejects(waitCapacityRecovery(m, { ...options, oversight: () => false }), /oversight/);
   await assert.rejects(waitCapacityRecovery(m, { ...options, signal: AbortSignal.abort() }), /oversight/);
+});
+
+test('final metric sweep waits for the four-minute Firestore export window under the same STOP and heartbeat', async () => {
+  let now = 840000, checks = 0, refreshed = 0;
+  const manifest = { digest: 'a'.repeat(64) }, bank = { check() { checks++; }, heartbeat() {} };
+  const supervisor = { lastRequestAt: () => 630000, healthy: () => true, refreshAll: async () => refreshed++ };
+  const options = { manifest, bank, supervisor, clock: () => now, wait: async ms => now += ms };
+  const result = await finishCapacityMeasurements(options);
+  assert.equal(now, 870000); assert.equal(refreshed, 1); assert(checks >= 30);
+  assert.equal(result.completeSeriesNotAssumed, true);
+  await assert.rejects(finishCapacityMeasurements({ ...options, signal: AbortSignal.abort() }), /oversight/);
 });

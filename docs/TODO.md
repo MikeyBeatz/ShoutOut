@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 1. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 2. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -32,6 +32,11 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+Navazující místní B má připravený [obnovitelný úklid a vyhodnocení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-teardown-checkpoint):
+338/338 nástrojových, 11/11 následných cílených a 8/8 emulátorových kontrol.
+Živý běh ani kapacitní akceptace tím nejsou dokončené. Před aktivací zbývá
+příkazový run/nákladová brána, návrat z částečného bootstrapu a přesné úplné CI.
 
 **Místní kapacitní runner je hotový a ověřený úplným CI.**
 [Scénář, ochrany a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-runner).

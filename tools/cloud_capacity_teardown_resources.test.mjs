@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { testCapacityFolder, testCapacityManifest } from './cloud_capacity_test_helpers.mjs';
+import { capacityManagementBinding, capacityManagementRequest, capacityRequiredChecks } from './cloud_capacity_management.mjs';
+import { observeCapacityResources } from './cloud_capacity_resources.mjs';
+import { createCapacityTeardownSession } from './cloud_capacity_teardown_session.mjs';
+import { teardownCapacityResources } from './cloud_capacity_teardown_resources.mjs';
+
+const p = 'shoutout-capacity-20261201', n = '256947301604', source = 'a'.repeat(40), app = `1:${n}:web:` + 'b'.repeat(22);
+function fixture(t) {
+  const folder = testCapacityFolder(t), m = testCapacityManifest({ sessions: 100, projectNumber: n, appId: app }), born = Date.now() - 30000;
+  const b = capacityManagementBinding({ dirty: '', commit: source, ci: { headSha: source, status: 'completed', conclusion: 'success', workflowName: 'Flutter checks',
+    jobs: [{ conclusion: 'success', steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] } });
+  const bucket = `gcf-v2-uploads-${n}-europe-west3`, repo = `projects/${p}/locations/europe-west3/repositories/gcf-artifacts`;
+  const build = { name: `projects/${p}/locations/europe-west3/builds/` + 'c'.repeat(32), status: 'SUCCESS' }, md5 = Buffer.alloc(16, 1).toString('base64');
+  const fn = { name: `projects/${p}/locations/europe-west3/functions/getFeedPage`, labels: { shoutout_capacity_source: source },
+    serviceConfig: { environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: source } }, buildConfig: { build: build.name } };
+  const bucketData = { name: bucket, projectNumber: n, metageneration: '1' };
+  const blobs = [0, 1].map(i => ({ bucket, name: 'source-' + i + '.zip', generation: String(i + 1), md5Hash: md5, size: '123' }));
+  const debugName = `projects/${n}/apps/${app}/debugTokens/` + 'd'.repeat(32);
+  const resource = new Map([
+    ['functions:' + fn.name, fn], ['storage:' + bucket, bucketData], ['artifacts:' + repo, { name: repo, format: 'DOCKER', createTime: new Date(born + 1000).toISOString() }],
+    ['appcheck:' + debugName, { name: debugName }],
+    ...['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'].map(name => ['secrets:projects/' + p + '/secrets/' + name, { labels: { shoutout_capacity_source: source } }]),
+    ...['capacity-runtime', 'capacity-signer'].map(name => ['iam:projects/' + p + '/serviceAccounts/' + name + '@' + p + '.iam.gserviceaccount.com',
+      { email: `${name}@${p}.iam.gserviceaccount.com`, displayName: 'Capacity ' + source.slice(0, 12) }]),
+  ]);
+  let projectState = 'ACTIVE', billing = true, lostBlob = false;
+  const calls = [], observed = { buckets: [], builds: [], sources: [] }, rows = new Map();
+  function reply(r) {
+    const url = new URL(r.path, 'https://owned.invalid'), path = decodeURIComponent(url.pathname);
+    if (r.api === 'project') { if (r.method === 'DELETE') { projectState = 'DELETE_REQUESTED'; return {}; }
+      return { projectId: p, name: 'projects/' + n, state: projectState }; }
+    if (r.api === 'billing') { if (r.method === 'PUT') billing = false; return { billingAccountName: billing ? 'billingAccounts/ABCDEF-123456-ABCDEF' : '', billingEnabled: billing }; }
+    if (r.api === 'firestore' && path.endsWith('/databases')) return { databases: [] };
+    if (r.api === 'firebase' && path.endsWith('/webApps')) return { apps: [{ appId: app }] };
+    if (r.api === 'builds') { if (path.endsWith(':cancel')) { build.status = 'CANCELLED'; return build; }
+      return path.endsWith('/builds') ? { builds: path.includes('/global/') ? [] : [build] } : build; }
+    if (r.api === 'functions' && path.endsWith('/functions')) return { functions: resource.has('functions:' + fn.name) ? [fn] : [] };
+    if (r.api === 'storage' && path === '/storage/v1/b') return { items: resource.has('storage:' + bucket) ? [bucketData] : [] };
+    if (r.api === 'storage' && path.endsWith('/o')) return { items: blobs };
+    if (r.api === 'storage' && path.includes('/o/')) {
+      const object = path.split('/o/')[1], index = blobs.findIndex(blob => blob.name === object && blob.generation ===
+        (url.searchParams.get(r.method === 'DELETE' ? 'ifGenerationMatch' : 'generation')));
+      if (index < 0) return null;
+      if (r.method === 'DELETE') { blobs.splice(index, 1); if (lostBlob) { lostBlob = false; throw Error('lost-blob-delete'); } return {}; }
+      return blobs[index];
+    }
+    if (r.api === 'artifacts' && path.endsWith('/repositories')) return { repositories: resource.has('artifacts:' + repo) ? [resource.get('artifacts:' + repo)] : [] };
+    const key = r.api + ':' + (r.api === 'storage' ? bucket : path.replace(/^\/v[123]\//, ''));
+    const value = resource.get(key); if (!value) return null;
+    if (r.method === 'DELETE') { resource.delete(key); return {}; }
+    return value;
+  }
+  const port = { summary: () => ({ requests: calls.length }), resources: () => structuredClone(observed), request: async r => {
+    capacityManagementRequest(b, r.api, r.method, r.path, r.body, { resources: observed }); calls.push(r);
+    const data = reply(r); if (data) observeCapacityResources(observed, r.api, data, source);
+    return { status: data === null ? 404 : 200, data };
+  } };
+  const escrow = { async request(proof, run) { assert(rows.size < 650); rows.set(proof, { state: 'uncertain' }); const value = await run(); rows.get(proof).state = 'done'; return value; },
+    inspect: key => rows.get(key), reconcile(key) { rows.get(key).state = 'done'; } };
+  const install = { source, preparedAt: born, private: { debugTokenName: debugName, appId: app } }, options = {
+    dataGoneProof: { manifestDigest: m.digest, databaseAbsent: true, identitiesAbsent: true, ownershipDigest: 'e'.repeat(64) },
+    sourceMd5: md5, billingAccountName: 'billingAccounts/ABCDEF-123456-ABCDEF', wait: async () => {},
+  };
+  const session = () => createCapacityTeardownSession(m, port, escrow, resolve(folder, 'transport'), { wait: async () => {} });
+  const run = () => teardownCapacityResources(m, install, port, session(), resolve(folder, 'resources'), options);
+  return { m, calls, resource, fn, blobs, bucketData, build, options, run, loseBlob: () => { lostBlob = true; }, rows };
+}
+test('owned resources disappear, only this project billing detaches, shutdown is explicitly pending physical deletion', async t => {
+  const f = fixture(t), result = await f.run();
+  assert.equal(result.complete, true); assert.equal(result.billingDisabledVerified, true); assert.equal(result.physicalProjectDeletionComplete, false);
+  assert.equal(result.removedFunctions, 1); assert.equal(result.removedSourceObjects, 2); assert.equal(f.resource.size, 0);
+  assert.equal(f.calls.filter(r => r.method === 'PUT').length, 1);
+  assert(f.calls.every(r => !r.path.includes('shoutout-dev-46c81')));
+  const again = await f.run(); assert.equal(again.projectState, 'DELETE_REQUESTED');
+  assert.equal(f.calls.filter(r => r.api === 'project' && r.method === 'DELETE').length, 1);
+});
+test('foreign function/source/bucket or missing data proof stops before deletion', async t => {
+  const f = fixture(t); f.fn.labels.shoutout_capacity_source = 'foreign';
+  await assert.rejects(f.run(), /foreign-function/); assert.equal(f.calls.filter(r => r.method === 'DELETE').length, 0);
+  const g = fixture(t); g.blobs[0].md5Hash = Buffer.alloc(16, 2).toString('base64');
+  await assert.rejects(g.run(), /foreign-source-object/); assert.equal(g.calls.filter(r => r.method === 'DELETE').length, 0);
+  const h = fixture(t); h.options.dataGoneProof.identitiesAbsent = false;
+  await assert.rejects(h.run(), /data-proof/); assert.equal(h.calls.length, 0);
+});
+test('lost object deletion resumes from the immutable original resource plan rather than shifted list indices', async t => {
+  const f = fixture(t); f.loseBlob();
+  await assert.rejects(f.run(), /lost-blob-delete/);
+  assert.equal(f.blobs.length, 1);
+  const result = await f.run(); assert.equal(result.complete, true); assert.equal(f.blobs.length, 0);
+  assert.equal(f.calls.filter(r => r.method === 'DELETE' && r.path.includes('/o/') && r.path.includes('ifGenerationMatch=1')).length, 1);
+  assert([...f.rows.values()].every(row => row.state === 'done'));
+});
+test('an owned active build is cancelled before source snapshots and project removal', async t => {
+  const f = fixture(t); f.build.status = 'WORKING';
+  await f.run(); assert.equal(f.build.status, 'CANCELLED');
+  const cancelled = f.calls.findIndex(r => r.path.endsWith(':cancel')), sourceRead = f.calls.findIndex(r => r.api === 'storage');
+  assert(cancelled >= 0 && cancelled < sourceRead);
+});

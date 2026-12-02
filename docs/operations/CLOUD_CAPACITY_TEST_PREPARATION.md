@@ -1118,3 +1118,70 @@ testů** a lint zůstávají platné; v tomto doplňku se serverové jádro nem�
 Zdroj je stále off, bez push/aktivačního CI či živého deploye a nových dat.
 Zbývá finální příkazový run/úklid, úplné indexové/nákladové ověření, revize
 a přesné aktivační úplné CI před schváleným cloudovým průchodem.
+
+<a id="local-B-teardown-checkpoint"></a>
+
+### Úplný místní úklid, připravenost a vyhodnocení
+
+Navazující společný balík doplnil skutečné transportní adaptéry úklidu:
+pozastavení writerů s doběhem, inventuru celé databázové hierarchie po 50
+metadatových záznamech, kontrolu původních Auth inkarnací a podmíněné odstranění
+původní databáze. Dotaz vybírá všechny vnořené kolekce, nikoli pouze seznam
+předpokládaných názvů. Skrytý cizí záznam pod jinak povolenou cestou úklid
+zastaví. [CollectionSelector](https://docs.cloud.google.com/firestore/docs/reference/rest/v1/StructuredQuery)
+umožňuje vynechat collectionId; tento konkrétní REST průchod je ověřený také
+skutečným emulátorem na 263 záznamech a přidaném nepovoleném potomku.
+
+Samostatné fáze ověřují vlastní Functions, buildy, zdrojové ZIPy a jejich
+generace/MD5, buckety a jejich projektové číslo, spravované úložiště artefaktů,
+vlastní secrets, servisní účty a App Check token. Neznámý prostředek zastaví
+mazání. Aktivní vlastní build se nejprve zruší. Úklid pak odpojí fakturaci
+pouze testovacího projektu a požádá o jeho odstranění. Stav DELETE_REQUESTED
+je výslovně odlišený od fyzického smazání a vypořádání pozdější faktury:
+[životní cyklus projektu](https://docs.cloud.google.com/resource-manager/docs/delete-restore-projects).
+Před vypnutím projektu se trvale uloží důkaz nepřítomnosti dat/identit;
+návrat proto nevyžaduje číst již vypnutou databázi.
+
+CLI `cleanup` používá již založený manifest/bank a původních 650 předem
+rezervovaných úklidových pokusů i po STOP. Ztracený DELETE se neposílá znovu;
+čerstvá inventura musí doložit jeho výsledek. Zachová se nákladová rezervace
+a rozlišení neznámé původní odpovědi. Převzetí místního zámku dovolí jen
+prokazatelně ukončený původní proces. Tento vstup je určen pro existující běh;
+úplné zapojení návratu z částečného bootstrapu před vznikem manifestu ještě
+zbývá před aktivací.
+
+Připravenost kontroluje všech osm Functions, přesný projekt/number/databázi,
+READY schémata složených indexů a explicitních výjimek bez TTL i celý obsah
+po seedu. Query Explain vyžaduje skutečné provider execution counters;
+emulátorové počty dokumentů se za tyto údaje nevydávají. Explain smí číst jen
+ID, nejvýše 202 dokumentů; inspekční požadavek předem rezervuje 250 čtení.
+Podklad běžného úklidu zůstává po 50. Aktuální kontrola běžících prostředků
+a cloudový Explain zatím neproběhly.
+
+Historické správní pokusy se před měřením přenesou do společné rezervace bez
+vracení kreditu; nové správní a SDK požadavky mají tutéž banku. Vnitřní
+přípravná rezerva je 115 Kč před daní, měřicí obálka zůstává 420 Kč:
+součet s plánovací 21% daní je 647,35 Kč, pod 700 Kč po ponechání 30% rezervy
+z již schválených 1 000 Kč. Jde o konzervativní alokaci, ne doloženou fakturu
+ani dokončené ověření všech reálných nákladových mezí.
+
+Vyhodnocení odděluje logické akce, fyzické HTTP pokusy/retry, čekání ve frontě,
+časy/velikosti odpovědí a zátěž místního generátoru. Serverové distribuce se
+uchovávají celé, chybějící či zkrácené metriky se nezaměňují za nulu.
+Závěrečný sběr zachová dohled/STOP po dobu až čtyř minut od poslední odpovědi,
+aby obsáhl [zpoždění exportu Firestore](https://firebase.google.com/docs/firestore/monitor-usage).
+Průchod 100 relací sám nepotvrdí kapacitu 5 000 relací.
+
+**Místní ověření:** 338/338 nástrojových testů v celé sadě, následně 11/11
+cílených kontrol po zpřesnění inspekční rezervace; 8/8 společných emulátorových
+testů, lint bez chyb. [Přesné počty, omezení a hashe](../benchmarks/CAPACITY_B_OPERATOR_LOCAL_2026-12-02.json).
+První běh celé sady při souběhu s emulátorem vyvolal 14 skutečných místních
+HTTP retry a porušil očekávání ideálního počtu 2 113. Test se neoslabil:
+současné testovací soubory jsou omezené na čtyři; vlastní 16 souběžných akcí
+fixture zůstalo zachované a celý nový běh prošel.
+
+Zdroj zůstává off. Následuje dokončení příkazového běhu a nákladové brány,
+ověření částečného bootstrapu/úklidu, společná revize a přesné úplné CI před
+živou instalací a jediným schváleným API během. Žádné cloudové mutace,
+nové identity či zátěž se v tomto místním úseku neprovedly. DEV/produkce
+ani původní data se nemění; balík B a jeho živá akceptace zůstávají otevřené.

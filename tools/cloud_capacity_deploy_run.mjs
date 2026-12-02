@@ -32,7 +32,7 @@ export async function deployCapacityFunctions(root, plan, proof, port, file, {
   check(typeof onFunction === 'function', 'capacity-deployment-build-budget-check-required');
   verifyCapacityServerArtifact(root, plan, proof);
   const zip = await zipCapacityServerArtifact(root, plan, proof);
-  const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: plan.digest, zipSha256: zip.sha256, requests: 0, uploadAttempts: 0, upload: null, creates: {}, ready: [], phase: 'preflight' };
+  const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: plan.digest, zipSha256: zip.sha256, zipMd5: zip.md5, requests: 0, uploadAttempts: 0, upload: null, creates: {}, ready: [], phase: 'preflight' };
   check(state.digest === plan.digest && state.zipSha256 === zip.sha256, 'capacity-deployment-checkpoint-mismatch');
   const save = () => writeCapacityCheckpoint(file, state); save();
   const request = async (label, api, method, path, body) => {

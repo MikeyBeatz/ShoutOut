@@ -121,5 +121,129 @@
       "tools/cloud_capacity_deploy_run.mjs": "fe1f5f6431ed7f4dc67df460c847eefb512cf82be767da0a7b9c17bbdba71b7b",
       "tools/package.json": "c801e64606f1f4c5135f1795414e6bc043f53e115c8bd008a1f8f886b38d9092"
     }
+  },
+  "teardownFollowup": {
+    "checkedAt": "2026-12-02T00:22:14.531Z",
+    "kind": "local-mock-and-emulator-not-cloud",
+    "releasePhase": "off",
+    "cloudWrites": 0,
+    "paidLoadStarted": false,
+    "tests": {
+      "tools": {
+        "tests": 338,
+        "pass": 338,
+        "fail": 0,
+        "skipped": 0,
+        "fileConcurrency": 4
+      },
+      "followingExplainBounds": {
+        "tests": 11,
+        "pass": 11,
+        "fail": 0,
+        "skipped": 0
+      },
+      "emulator": {
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0
+      },
+      "lint": "passed"
+    },
+    "initialParallelToolsFailure": {
+      "tests": 314,
+      "pass": 313,
+      "fail": 1,
+      "expectedIdealHTTP": 2113,
+      "observedReservedAttempts": 2127,
+      "concurrentWithEmulator": true,
+      "assertionPreserved": true
+    },
+    "implemented": [
+      "full-hierarchy-metadata-inventory",
+      "original-Auth-incarnations",
+      "database-etag-deletion",
+      "owned-resources-billing-and-project-teardown",
+      "lost-response-resumption",
+      "CLI-cleanup-existing-bank",
+      "bootstrap-financing",
+      "ready-index-and-provider-Explain-contract",
+      "individual-HTTP-timing",
+      "separate-logical-physical-evaluation",
+      "four-minute-final-metric-collection"
+    ],
+    "absent": [
+      "CLI-run-and-final-pricing-gate",
+      "pre-manifest-partial-bootstrap-teardown",
+      "real-QueryExplain",
+      "actual-cloud-build-observations",
+      "active-source-full-CI",
+      "cloud-installation-and-load",
+      "5000-session-acceptance"
+    ],
+    "budget": {
+      "approvedGrossCzk": 1000,
+      "operationCeilingCzk": 420,
+      "setupReserveCzk": 115,
+      "planningTaxReserve": 0.21,
+      "reservedGrossCzk": 647.35,
+      "spendingCapGuaranteed": false,
+      "actualInvoiceVerified": false
+    },
+    "schema": {
+      "metadataPage": 50,
+      "allDescendants": true,
+      "collectionIdOmitted": true,
+      "emulatorMetadataFixtureDocuments": 263,
+      "foreignDeepChildRejected": true,
+      "explainSelectedField": "__name__",
+      "explainMaxDocuments": 202,
+      "inspectionReadReservation": 250,
+      "cleanupReadReservation": 50,
+      "cleanupSlots": 650
+    },
+    "proofHashes": {
+      "functions/capacity_cleanup_inventory.integration.test.js": "2d4d4cd2db1f8dc67fb09910a3d924e303c1ed6b17e5e59ae7f803c4740fecf5",
+      "tools/cloud_capacity_evaluation.mjs": "63818a9c1fe9c2ba0d0f0cfdb2ee113ce3f64852148c5affbc015a02194868b1",
+      "tools/cloud_capacity_evaluation.test.mjs": "98146d01be94bcee4ee211dd77be102b7f6c073c9ef9ba56b15827bd1d7d616d",
+      "tools/cloud_capacity_financing.mjs": "f1ada2b3ebc562ae22aa38dcba02a571d98559e018dd6585e3148b32ebb0895c",
+      "tools/cloud_capacity_financing.test.mjs": "868315738fdb4195e6f43e5f6b1a90bd6863939e492cc4fec24d18c0f73e111b",
+      "tools/cloud_capacity_readiness.mjs": "01d11fcc4996481db29c49c9b2f1fdf1668f8980384d2e7b0752d0386c02802e",
+      "tools/cloud_capacity_readiness.test.mjs": "c22fa428378a92074d6ccb880b1b2af091d4aad5e1884201d6936beeb50c4e81",
+      "tools/cloud_capacity_teardown.mjs": "b8327e609081e00e3020fda1e3b9e7f5f9b67b0fcb4f360443f93e4cb3bcbddc",
+      "tools/cloud_capacity_teardown.test.mjs": "90cd14fcd7c692d77720bca1164e5ba8bc62b38ce1c3f52a1af979ca1d02d1e1",
+      "tools/cloud_capacity_teardown_auth.mjs": "462681fb700e3df9785fe21c44935225e9efb257465d033203fe595d6957814a",
+      "tools/cloud_capacity_teardown_auth.test.mjs": "6886be7f9fab893bfe5bf08e3ac3051d349dcbb37b48ed6e355b544a20fb5d96",
+      "tools/cloud_capacity_teardown_data.mjs": "f95ac3832e0f250c42006f5993e51c2f84ed77f069b2f4dc9dc50dc5c889d16b",
+      "tools/cloud_capacity_teardown_data.test.mjs": "9de55ce54d40687dc5ecb7f64f882596fdd0ca698dbd2519cd51ff40eb66eadb",
+      "tools/cloud_capacity_teardown_resources.mjs": "f6302e5cdfe73105c18c3c6c8b6f93840f3e0e7c36cb823eef2bb71461b59167",
+      "tools/cloud_capacity_teardown_resources.test.mjs": "2e29ae0bb9f79720c951fd9895710782e79398e878d3fc529dd83e2789d64ae0",
+      "tools/cloud_capacity_teardown_session.mjs": "bf7e643f7dc464b54852d4c037ca902dcee5fa209b32ef1bb50775481f9f49db",
+      "tools/cloud_capacity_teardown_session.test.mjs": "a844670790da9e793fe1ed5550e6a479bb72a882396a616afebb8ee4a49d2107",
+      "tools/cloud_capacity_build_cost.mjs": "9843d1540ba6d63cb0a72b10cf5980c7880f69e8bbde28e6b96495711c597667",
+      "tools/cloud_capacity_cleanup_data.mjs": "36eefa7e7263f0a5e804c4d7534d3ab61d4714871552c9f2dfa50ef073667bbb",
+      "tools/cloud_capacity_cleanup_data.test.mjs": "cd8e7ea0bda454e7a6fa0b606ae33e949cbe90b84f3874368677d6147ec84a3c",
+      "tools/cloud_capacity_cohort.mjs": "54a7446981c76146095669df5670201ddf286ffed5e36cbf7e57c274d79e5053",
+      "tools/cloud_capacity_cohort.test.mjs": "549e226c4a32f22013f75e23569f84abba2748a076f73878dddd3e85945009d7",
+      "tools/cloud_capacity_command.mjs": "dc13b2e4d776e0901ded5b2dbba946bb9efc002bbfa9edc141d95650c896801d",
+      "tools/cloud_capacity_command.test.mjs": "54fd48acccb064c2e686f022a4c3a27b1e098ad1b3beb8776d9da9198be9e09e",
+      "tools/cloud_capacity_deploy_run.mjs": "4d5e29a0e2a74aa338648003b4a153a41ad3205b12c64d825b2843392c8bc6ad",
+      "tools/cloud_capacity_live.mjs": "4a9fc5efbeb9de64ad8928c9cb2163dca1e4bd058e6903bd2e56059f80b8232a",
+      "tools/cloud_capacity_live.test.mjs": "efe66912d568d142c3a9579c220c472f0908ad01fe109600f081bbe4c0355aab",
+      "tools/cloud_capacity_management.mjs": "65fa49b53b5dbfac52fc4b52c66502b6507f4600b4ddd305763eb1a77c661ecc",
+      "tools/cloud_capacity_stage.mjs": "1cb1217be2986899b723c6698eb3ef82d190c5341d2eceb5c25e2b2a496a8d14",
+      "tools/cloud_capacity_stage.test.mjs": "7af63929e6928eecc38f4fd3a28483f47374e7c14833e8d01c467b3c016f72f8",
+      "tools/cloud_capacity_supervision.mjs": "596d2c8187c92a55955ba7de54eccccb49655d392e506e88c62238a672f0b37b",
+      "tools/cloud_capacity_supervision.test.mjs": "649caa70315448b5e02b108e2827b153a5cc6e4e460efecbcbe188bd4b7c32b6",
+      "tools/package.json": "d2da0c283a11f559e1483e1892d14bc8a11fd572efe5345506a14b6b85bd4a4f"
+    },
+    "logHashes": {
+      "capacity-B-tools-bounded-final.log": "771023468759d0b7c54b1a8155bf572a453b8f0cf59ba25735630e39a95658bb",
+      "capacity-B-explain-budget-targeted.log": "f7b9d4849103801df16e268fc7c5087f25f4dbbc829bb1c29b9225a50065c5d7",
+      "capacity-B-teardown-emulator-final.log": "653a5f3160a3d90fd9f77ea27be45a053a7e8f7cf2dc6ab898abdebc01084b4a",
+      "capacity-B-new-teardown-tests.log": "d3877ec03fb67dce0606d7fa3eecc3d78c69cdef574eea70f8cb2d5cb9e10fb0",
+      "capacity-B-teardown-lint.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "capacity-B-tools-final338.log": "41546db32ba184a48608b7331909bb0f0bb754e40a1c6ccd03ccf9f87a4a6a62"
+    }
   }
 }

@@ -8,10 +8,13 @@ import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, 
 import { existsSync } from 'node:fs';
 
 export const capacityProjectNumber = '256947301604';
+export const capacitySetupReserveCzk = 115;
 export function liveCapacityBounds() {
   return Object.fromEntries(allCapacityEndpoints.map(endpoint => {
     const policy = capacityEndpoints.includes(endpoint) ? capacityWorkPolicy(endpoint) : null;
-    const units = { reads: policy?.reads ?? (endpoint === 'operator.cleanup' ? 50 : 50),
+    // Analyze:true Query Explain can inspect the complete202-document fixture.
+    // Inspection reserves250 reads before transport; cleanup pages remain50.
+    const units = { reads: policy?.reads ?? (endpoint === 'operator.inspect' ? 250 : 50),
       writes: policy?.writes ?? (endpoint === 'operator.install' ? 50 : 0),
       deletes: endpoint === 'operator.cleanup' ? 50 : 0, indexReadBatches: policy?.indexReadBatches ?? 1,
       cpuMillis: policy ? 15000 : 0, gibMillis: policy ? 7500 : 0,
@@ -34,7 +37,7 @@ export function createCapacityLiveAuthorization(manifest, { pricingDigest, inven
   return digestCapacity({ v: 1, kind: 'approved-capacity-B', manifestDigest: manifest.digest, source: manifest.source,
     projectId: capacityProjectId, projectNumber: capacityProjectNumber, appId: manifest.appId,
     approval: 'call_461fe16d71564391b486d047dfbffe6d', budgetCzkGross: 1000, planningTaxReserve: .21,
-    operationCzkCeiling: 420, setupTailStorageAuthCzkReserve: 96.25, reserveFraction: .30,
+    operationCzkCeiling: 420, setupTailStorageAuthCzkReserve: capacitySetupReserveCzk, reserveFraction: .30,
     pricingDigest, inventoryDigest, boundsEvidenceDigest, ci, stage: 100,
     cleanupSlots: 650, permitHigherStage: false, permitDevProduction: false });
 }
@@ -48,9 +51,9 @@ export function validateCapacityLiveAuthorization(value, manifest) {
 
 // Allocate before any load: STOP forbids new reservations, but cannot prevent
 // already financed, narrowly scoped cleanup. No uncertain request is refunded.
-export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650 } = {}) {
+export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650, recoverDeadOwner = false } = {}) {
   check(bank.manifest.digest === manifest.digest && slots === 650, 'capacity-cleanup-binding-required');
-  const release = ownCapacityCheckpoint(file + '.lock', false);
+  const release = ownCapacityCheckpoint(file + '.lock', recoverDeadOwner);
   try {
     const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, slots, next: 0, results: [], terminal: false };
     check(state.digest === manifest.digest && state.slots === slots && Number.isInteger(state.next) && state.next >= 0 && state.next <= slots &&
@@ -75,9 +78,15 @@ export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650
       reconcile(proof, inventoryProof) {
         const slot = state.results.findIndex(row => row.proof === proof);
         check(slot >= 0 && state.results[slot].state === 'uncertain' && /^[a-f0-9]{64}$/.test(inventoryProof ?? ''), 'capacity-cleanup-inventory-proof-required');
-        const resultHash = hash({ reconciled: true, proof, inventoryProof }); bank.settle('cleanup/' + slot, 'done', resultHash);
+        // A crash can land after bank.settle but before the escrow's own
+        // checkpoint. Preserve that original charged result rather than
+        // inventing a second settlement hash on recovery.
+        const existing = bank.state.operations['cleanup/' + slot];
+        const resultHash = existing.status === 'done' ? existing.resultHash : hash({ reconciled: true, proof, inventoryProof });
+        if (existing.status !== 'done') bank.settle('cleanup/' + slot, 'done', resultHash);
         Object.assign(state.results[slot], { state: 'done', resultHash, inventoryProof }); writeCapacityCheckpoint(file, state);
       },
+      inspect(proof) { const row = state.results.find(row => row.proof === proof); return row ? { ...row } : null; },
       finish() {
         check(state.results.every(row => row.state === 'done'), 'capacity-cleanup-reconcile-required');
         for (let n = state.next; n < slots; n++) bank.settle('cleanup/' + n, 'done', hash({ unused: true, slot: n }));
@@ -113,7 +122,7 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
   check(capacityReleasePhase === 'active' && bank.manifest.digest === manifest.digest, 'capacity-live-release-off');
   const viewers = new Set(Array.from({ length: 100 }, (_, i) => capacityViewerId(manifest, i)));
   const agent = new Agent({ keepAlive: true, maxSockets: 100 });
-  const active = new Set(), metrics = { requests: 0, requestBytes: 0, responseBytes: 0, wireReadsReserved: 0, wireWrites: 0 };
+  const active = new Set(), metrics = { requests: 0, requestBytes: 0, responseBytes: 0, wireReadsReserved: 0, wireWrites: 0, attempts: [] };
   let closed = false;
   return {
     async invoke({ id, endpoint, data, viewer, retryable = true, bucket = 'measure' }, signal) {
@@ -129,11 +138,17 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
         if (reservation.done) return { replayed: true, resultHash: reservation.resultHash };
         const controller = new AbortController(); active.add(controller);
         const abort = () => controller.abort(); signal?.addEventListener('abort', abort); if (signal?.aborted) abort();
+        let sample, started;
         try {
           const body = { data }; metrics.requests++; metrics.requestBytes += Buffer.byteLength(JSON.stringify(body));
+          started = performance.now();
+          sample = { id, endpoint, startedAt: Date.now(), elapsedMs: null, status: null, outcome: 'unknown', responseBytes: null };
+          metrics.attempts.push(sample);
           const response = await network(`https://europe-west3-${capacityProjectId}.cloudfunctions.net/${endpoint}`, {
             body, signal: controller.signal, agent, headers: { Authorization: 'Bearer ' + tokens.idToken, 'X-Firebase-AppCheck': tokens.appCheckToken } });
-          onTransport({ id, endpoint, completedAt: Date.now(), status: response.status });
+          sample.elapsedMs = performance.now() - started; sample.completedAt = Date.now(); sample.status = response.status;
+          sample.outcome = response.status === 200 && !response.data?.error ? 'response' : 'rejected-response'; sample.responseBytes = response.bytes;
+          onTransport({ id, endpoint, completedAt: sample.completedAt, status: response.status });
           metrics.responseBytes += response.bytes;
           check(response.headers['x-capacity-source'] === manifest.source && response.headers['x-capacity-project'] === capacityProjectId &&
             response.headers['x-capacity-app'] === manifest.appId, 'capacity-live-target-proof-mismatch');
@@ -146,6 +161,10 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
           const result = await onResult({ id, endpoint, data, viewer, retryable, bucket }, response.data.result, signal);
           bank.settle(id, 'done', hash(result)); return { result, responseBytes: response.bytes };
         } catch (error) {
+          if (sample?.elapsedMs === null) {
+            sample.elapsedMs = Math.max(0, performance.now() - started); sample.completedAt = Date.now(); sample.outcome = 'transport-or-parse-failed';
+            onTransport({ id, endpoint, completedAt: sample.completedAt, status: null });
+          }
           if (bank.state.operations[id].status === 'done') throw error;
           if (bank.state.operations[id].status === 'rejected') throw error;
           bank.settle(id, 'uncertain');
@@ -156,6 +175,6 @@ export function createCapacityLiveAdapter(manifest, authorization, { bank, ident
       }
     },
     close() { closed = true; for (const controller of active) controller.abort(); agent.destroy(); },
-    metrics: () => ({ ...metrics }),
+    metrics: () => ({ ...metrics, attempts: metrics.attempts.map(row => ({ ...row })) }),
   };
 }

@@ -6,7 +6,7 @@ import { createCapacityManifest, CapacityBank } from './cloud_capacity_core.mjs'
 import { liveCapacityBounds, createCapacityLiveAuthorization, validateCapacityLiveAuthorization, prepareCapacityCleanupEscrow } from './cloud_capacity_live.mjs';
 import { capacityManagementBinding, capacityManagementRequest, addCapacityIamBinding, createCapacityManagementPort, capacityRequiredChecks } from './cloud_capacity_management.mjs';
 import { testCapacityFolder } from './cloud_capacity_test_helpers.mjs';
-import { runnerDigest as hash } from './cloud_capacity_runner.mjs';
+import { runnerDigest as hash, readCapacityCheckpoint, writeCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
 const source = 'a'.repeat(40), p = 'shoutout-capacity-20261201', n = '256947301604';
 const proof = () => ({ dirty: '', commit: source, ci: { headSha: source, status: 'completed', conclusion: 'success', workflowName: 'Flutter checks',
@@ -14,6 +14,15 @@ const proof = () => ({ dirty: '', commit: source, ci: { headSha: source, status:
 const manifest = () => createCapacityManifest({ source, sessions: 100, projectNumber: n, appId: `1:${n}:web:` + 'b'.repeat(22), mock: false,
   bounds: liveCapacityBounds(), ci: { headSha: source, status: 'completed', conclusion: 'success', mode: 'full', url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123' } });
 const evidence = { pricingDigest: 'a'.repeat(64), inventoryDigest: 'b'.repeat(64), boundsEvidenceDigest: 'c'.repeat(64) };
+
+test('only metadata-only provider Explain may inspect202 records and its250 read reservation precedes transport', () => {
+  const binding = capacityManagementBinding(proof()), path = `/v1/projects/${p}/databases/(default)/documents:runQuery`;
+  const body = { structuredQuery: { from: [{ collectionId: 'cells' }], limit: 202, select: { fields: [{ fieldPath: '__name__' }] } }, explainOptions: { analyze: true } };
+  assert(capacityManagementRequest(binding, 'firestore', 'POST', path, body).endsWith(':runQuery'));
+  assert.equal(liveCapacityBounds()['operator.inspect'].reads, 250); assert.equal(liveCapacityBounds()['operator.cleanup'].reads, 50);
+  for (const bad of [{ ...body, explainOptions: undefined }, { ...body, structuredQuery: { ...body.structuredQuery, select: undefined } },
+    { ...body, structuredQuery: { ...body.structuredQuery, limit: 203 } }]) assert.throws(() => capacityManagementRequest(binding, 'firestore', 'POST', path, bad), /query-limit/);
+});
 
 test('live authorization binds exact source/app/number/full CI/financial envelope; prepared manifest stays inert', () => {
   const m = manifest(), a = createCapacityLiveAuthorization(m, evidence);
@@ -94,11 +103,20 @@ test('off source refuses real management mutations before credentials or transpo
 
 test('preallocated cleanup can finish after STOP; no refunds, duplicate sends or unproven replay', async t => {
   const folder = testCapacityFolder(t), m = manifest(), bank = new CapacityBank(m, resolve(folder, 'bank.json'));
-  const escrow = prepareCapacityCleanupEscrow(m, bank, resolve(folder, 'cleanup.json'));
+  const cleanupFile = resolve(folder, 'cleanup.json');
+  let escrow = prepareCapacityCleanupEscrow(m, bank, cleanupFile);
   t.after(() => { escrow.close(); bank.close(); });
   assert.equal(bank.state.totals.attempts, 650); bank.stop('manual-stop');
   await escrow.request(hash('delete-owned-page'), async () => ({ deleted: 50 }));
   assert.equal(bank.state.operations['cleanup/0'].status, 'done');
+  const originalHash = bank.state.operations['cleanup/0'].resultHash;
+  const partial = readCapacityCheckpoint(cleanupFile);
+  partial.results[0].state = 'uncertain'; partial.results[0].resultHash = null;
+  writeCapacityCheckpoint(cleanupFile, partial); escrow.close();
+  escrow = prepareCapacityCleanupEscrow(m, bank, cleanupFile);
+  escrow.reconcile(hash('delete-owned-page'), hash('fresh positive inventory after escrow checkpoint crash'));
+  assert.equal(escrow.inspect(hash('delete-owned-page')).resultHash, originalHash);
+  assert.equal(bank.state.operations['cleanup/0'].resultHash, originalHash);
   await assert.rejects(escrow.request(hash('ambiguous'), async () => { throw Error('lost'); }));
   await assert.rejects(escrow.request(hash('ambiguous'), async () => ({})), /reconcile/);
   await escrow.request(hash('inventory-owned-page'), async () => ({ absent: true }));

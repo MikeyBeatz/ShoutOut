@@ -29,7 +29,7 @@ function fixture() {
     const group = q.from[0].collectionId, after = q.startAt?.values[0].referenceValue;
     return { status: 200, data: docs.filter(row => {
       const parts = row.name.split('/documents/')[1].split('/');
-      return parts.at(-2) === group && (q.from[0].allDescendants || parts.length === 2) && (!after || row.name > after);
+      return (!group || parts.at(-2) === group) && (q.from[0].allDescendants || parts.length === 2) && (!after || row.name > after);
     }).sort((a, b) => a.name < b.name ? -1 : 1).slice(0, 50).map(document => ({ document })) };
   };
   return { m, ownership, uid, doc, docs, queries, request };
@@ -46,7 +46,8 @@ test('database incarnation proof refuses absent UID, reused ID, wrong project/ed
 test('metadata-only inventory binds source, ownership, ledger, descendants and original database', async () => {
   const f = fixture(), result = await inventoryCapacityCleanupData(f.m, f.ownership, db, f.request);
   assert.equal(result.documents, 6); assert.equal(result.publications, 1); assert.equal(result.comments, 0);
-  assert.match(result.metadataDigest, /^[a-f0-9]{64}$/); assert(f.queries.some(q => q.from[0].collectionId === 'legal' && q.from[0].allDescendants));
+  assert.match(result.metadataDigest, /^[a-f0-9]{64}$/); assert.equal(result.fullHierarchyVerified, true);
+  assert(f.queries.every(q => q.from[0].allDescendants && !q.from[0].collectionId));
   assert(!JSON.stringify(result).includes(f.uid));
   await assert.rejects(inventoryCapacityCleanupData(f.m, f.ownership, { ...db, uid: 'replacement-uid' }, f.request), /recreated/);
 });
@@ -61,6 +62,12 @@ test('foreign content, profiles, parent, generation, schema or unpaused writes s
   await assert.rejects(inventoryCapacityCleanupData(f.m, f.ownership, db, f.request), /not-paused/);
   f.docs.push(f.doc('foreignRoot/foreign', {}));
   await assert.rejects(inventoryCapacityCleanupData(f.m, f.ownership, db, f.request), /foreign-root/);
+});
+test('full hierarchy query discovers foreign data below an otherwise allowed leaf and orphan parent', async () => {
+  const f = fixture(); f.docs.push(f.doc('users/' + f.uid + '/legal/acceptance/unexpected/orphan', {}));
+  await assert.rejects(inventoryCapacityCleanupData(f.m, f.ownership, db, f.request), /foreign-schema/);
+  f.docs.pop(); f.docs.push(f.doc('shouts/absent/comments/orphan', { authorId: f.uid }));
+  await assert.rejects(inventoryCapacityCleanupData(f.m, f.ownership, db, f.request), /unregistered-content/);
 });
 
 test('pause uses exact updateTime CAS, drains15seconds and does not rewrite an already paused control', async () => {
@@ -77,7 +84,7 @@ test('pause uses exact updateTime CAS, drains15seconds and does not rewrite an a
 
 test('database deletion is etag conditional, single intent, and only a later observed404 completes it', async t => {
   const f = fixture(), path = resolve(testCapacityFolder(t), 'cleanup-db'), calls = []; let absent = false;
-  const inventory = { manifestDigest: f.m.digest, database: db };
+  const inventory = { manifestDigest: f.m.digest, database: db, fullHierarchyVerified: true, writersPaused: true };
   const port = { summary: () => ({ requests: calls.length }), request: async r => { calls.push(r); return r.method === 'DELETE' ?
     { status: 200, data: { name: base + '/operations/delete' } } : { status: absent ? 404 : 200, data: absent ? {} : db }; } };
   const escrow = { request: async (_proof, send) => send() };

@@ -10,11 +10,13 @@ import { createCapacitySeed } from './cloud_capacity_cohort.mjs';
 import { createCapacityWorkflow } from './cloud_capacity_workflow.mjs';
 import { createCapacityWriteRegistry } from './cloud_capacity_registry.mjs';
 import { createCapacitySupervisor, waitCapacityRecovery } from './cloud_capacity_supervision.mjs';
+import { financeCapacityBootstrap, financedCapacityManagementPort } from './cloud_capacity_financing.mjs';
 import { runCapacitySchedule } from './cloud_capacity_schedule.mjs';
 import { writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
 export async function runCapacityCloudStage(manifest, authorization, { directory, config, port, operatorAccessToken,
-  verifySeededReadiness, cleanup, signal, recoverDeadOwner = false,
+  verifySeededReadiness, cleanup, prepareCohort = async () => {}, finishMeasurements = async () => {},
+  priorManagementRequests = [], signal, recoverDeadOwner = false,
 } = {}, dependencies = {}) {
   validateCapacityLiveAuthorization(authorization, manifest);
   check(directory && typeof verifySeededReadiness === 'function' && typeof cleanup === 'function' &&
@@ -24,7 +26,8 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
   check(capacityReleasePhase === 'active' || dependencies.withIdentity && dependencies.createAdapter,
     'capacity-stage-release-off');
   const file = name => resolve(directory, name + '.json'), stateFile = file('stage');
-  const state = existsSync(stateFile) ? readCapacityCheckpoint(stateFile) : { digest: manifest.digest, phase: 'preparing', measuredStarted: false, complete: false };
+  const state = existsSync(stateFile) ? readCapacityCheckpoint(stateFile) : { digest: manifest.digest, phase: 'preparing',
+    priorManagementRequests, measuredStarted: false, complete: false };
   check(state.digest === manifest.digest && !state.complete && state.phase !== 'cleaned', 'capacity-stage-single-run-required');
   const save = () => writeCapacityCheckpoint(stateFile, state); save();
   const bank = new CapacityBank(manifest, file('bank'), { recoverDeadOwner });
@@ -34,10 +37,13 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
   const createAdapter = dependencies.createAdapter ?? createCapacityLiveAdapter;
   try {
     escrow = prepareCapacityCleanupEscrow(manifest, bank, file('cleanup-escrow'));
+    state.bootstrapCharges = financeCapacityBootstrap(bank, state.priorManagementRequests ?? []); save();
     supervisor = createCapacitySupervisor(manifest, { bank, port, file: file('supervision'), stopFile: resolve(directory, 'STOP'), registry,
       stop: () => adapter?.close() });
     await supervisor.start();
     const linkedSignal = signal ? AbortSignal.any([signal, supervisor.signal]) : supervisor.signal;
+    const adminPort = financedCapacityManagementPort(bank, port);
+    await prepareCohort({ manifest, bank, port: adminPort, signal: linkedSignal });
     await withIdentity(manifest, authorization, bank, config, async ({ identity, metrics }) => {
       let seed, workflow;
       adapter = createAdapter(manifest, authorization, { bank, identity, beforeAttempt: action => supervisor.beforeAttempt(action),
@@ -49,7 +55,7 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
       check(supervisor.healthy() && !linkedSignal.aborted, 'capacity-stage-stopped');
       // Real index-entry/ownership evidence must be checked AFTER all200 sources,
       // before offering the first measured action. Never recreate the bank here.
-      const readiness = await verifySeededReadiness({ manifest, bank, fixtures, registry: registry.snapshot(), signal: linkedSignal });
+      const readiness = await verifySeededReadiness({ manifest, bank, port: adminPort, fixtures, registry: registry.snapshot(), signal: linkedSignal });
       check(readiness?.ready === true && readiness.manifestDigest === manifest.digest &&
         /^[a-f0-9]{64}$/.test(readiness.evidenceDigest ?? ''), 'capacity-stage-seeded-readiness-required');
       state.readinessDigest = readiness.evidenceDigest; state.phase = 'measuring'; state.measuredStarted = true; save();
@@ -61,6 +67,7 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
       state.phase = 'recovery'; save();
       result.recovery = await (dependencies.waitRecovery ?? waitCapacityRecovery)(manifest, { bank, oversight: () => supervisor.healthy(),
         lastRequestAt: () => supervisor.lastRequestAt(), signal: linkedSignal });
+      result.finalMetrics = await finishMeasurements({ manifest, bank, port: adminPort, supervisor, signal: linkedSignal, result, registry: registry.snapshot() });
       result.workflow = workflow.summary(); identityMetrics = { ...metrics };
     }, { operatorAccessToken });
     state.complete = true; state.phase = 'measured'; save();
@@ -71,6 +78,10 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
     result = { complete: false, failure: 'capacity-stage-stopped', errorClass: error?.name ?? 'Error' };
   } finally {
     adapter?.close(); transport = adapter?.metrics() ?? null; await supervisor?.close();
+    // Monitoring deliberately stops before its own project is removed. Keep
+    // the local lease alive during financed teardown without further load or
+    // metric requests. Escrow remains usable even after a duration STOP.
+    const cleanupHeartbeat = setInterval(() => { try { if (bank.state.status === 'running') bank.heartbeat(); } catch { /* Escrow owns the remaining cleanup. */ } }, 1000);
     try {
       state.cleanupStarted = true; save();
       const cleaned = await cleanup({ manifest, bank, escrow, ownership: registry.snapshot(), measuredComplete: state.complete });
@@ -78,14 +89,16 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
       escrow?.finish(); state.phase = 'cleaned'; state.cleanupComplete = true; save();
       // Unknown attempts retain their reservations and cannot be called a
       // successful run merely because resource cleanup succeeded.
-      if (!failed && Object.values(bank.state.operations).every(row => row.status === 'done')) bank.complete();
+      if (!failed && bank.state.status === 'running' && Object.values(bank.state.operations).every(row => row.status === 'done')) bank.complete();
     } catch (error) {
       bank.stop('cleanup-incomplete'); state.phase = 'cleanup-incomplete'; save(); throw error;
-    } finally { escrow?.close(); bank.close(); }
+    } finally { clearInterval(cleanupHeartbeat); escrow?.close(); bank.close(); }
   }
   const report = { kind: 'capacity-cloud-stage100', manifestDigest: manifest.digest, source: manifest.source,
     complete: state.complete && state.cleanupComplete, cloudCapacityVerified: false, stage: 100,
     higherStageAllowed: false, result, transport, identity: identityMetrics, oversight: supervisor?.summary(),
     ownership: registry.summary(), reservations: { ...bank.state.totals }, cleanupComplete: state.cleanupComplete === true };
+  report.bankState = { status: bank.state.status, stopReason: bank.state.stopReason };
+  report.bootstrapCharges = state.bootstrapCharges;
   writeCapacityCheckpoint(file('report'), report); return report;
 }

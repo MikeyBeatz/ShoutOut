@@ -1,6 +1,7 @@
 // CZK catalog arithmetic and real finished-build accounting. Not a billing cap.
 import { existsSync } from 'node:fs';
 import { capacityBuildName } from './cloud_capacity_resources.mjs';
+import { capacitySetupReserveCzk } from './cloud_capacity_live.mjs';
 import { requireCapacity as check, digestCapacity, verifyCapacityDigest } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
@@ -50,11 +51,11 @@ export function createCapacityBuildBudget(source, prices, file) {
       check(state.created.length < 8 && !state.created.includes(name) && state.created.length === Object.keys(state.builds).length,
         'capacity-build-observation-before-next-create');
       // Only one as-yet-unobserved build can exist. Even its conservative
-      // one-hour32CPU32GiB cost +96.25 setup/tail allowance fits the original
+      // one-hour32CPU32GiB cost +setup/tail allowance fits the original
       // gross budget with30% reserve. Measurement is disallowed above50CZK
       // finished builds; none of its420CZK operations run during bootstrap.
       const unknownOneHour = 62 * 32 * (prices.cpu.czkPerMinute + prices.memory.czkPerMinute);
-      check((total() + unknownOneHour + 96.25) * 1.21 <= 700, 'capacity-build-bootstrap-budget-exhausted');
+      check((total() + unknownOneHour + capacitySetupReserveCzk) * 1.21 <= 700, 'capacity-build-bootstrap-budget-exhausted');
       state.created.push(name); save();
     },
     observe(name, build, ownedNames) {

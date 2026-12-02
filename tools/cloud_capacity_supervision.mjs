@@ -66,7 +66,7 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
   const startedAt = prior?.startedAt ?? clock(), samples = prior?.samples ?? [], metrics = prior?.metrics ?? [], controller = new AbortController();
   let lastApiAt = null, lastRequestAt = prior?.lastRequestAt ?? null, stopped = false, closed = false, reason = null,
     counter = prior?.counter ?? 0, metricIndex = prior?.metricIndex ?? 0;
-  let polling = null, timer = null, nextPollAt = clock(), lastTick = clock(), priorCpu = process.cpuUsage();
+  let polling = null, refreshing = false, timer = null, nextPollAt = clock(), lastTick = clock(), priorCpu = process.cpuUsage();
   const persist = () => writeCapacityCheckpoint(file, { digest: manifest.digest, startedAt, lastApiAt, lastRequestAt,
     stopped, reason, counter, metricIndex, samples, metrics });
   function halt(cause) {
@@ -106,7 +106,7 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
         bank.heartbeat(); const now = clock(), cpu = process.cpuUsage(priorCpu); priorCpu = process.cpuUsage();
         samples.push({ at: now, eventLoopLagMs: Math.max(0, now - lastTick - 1000), rssBytes: process.memoryUsage().rss,
           cpuUserMicros: cpu.user, cpuSystemMicros: cpu.system }); lastTick = now;
-        if (!polling && now >= nextPollAt) {
+        if (!polling && !refreshing && now >= nextPollAt) {
           nextPollAt = now + 10000;
           polling = poll().catch(() => {}).finally(() => { polling = null; });
         }
@@ -114,6 +114,13 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
     },
     beforeAttempt(action) { check(healthy(), 'capacity-oversight-unavailable'); bank.check(); registry?.record(action); },
     onTransport(event) { lastRequestAt = event.completedAt; },
+    async refreshAll() {
+      check(healthy() && !refreshing, 'capacity-oversight-unavailable'); refreshing = true;
+      try {
+        if (polling) await polling;
+        for (let i = 0; i < capacityMetricTypes.length; i++) { check(healthy(), 'capacity-oversight-unavailable'); bank.heartbeat(); await poll(); }
+      } finally { refreshing = false; nextPollAt = clock() + 10000; }
+    },
     healthy,
     signal: controller.signal,
     lastRequestAt: () => lastRequestAt,
@@ -136,4 +143,19 @@ export async function waitCapacityRecovery(manifest, { bank, oversight, lastRequ
     if (clock() < until) await wait(Math.min(1000, until - clock()));
   } while (clock() < until);
   return { recoveryObservedUntil: clock(), requiredUntil: until, bankCompleted: false };
+}
+
+// Firestore counters can arrive later than the recovery interval. Keep the
+// same heartbeat/STOP/budget while waiting, then read all metric types once.
+export async function finishCapacityMeasurements({ manifest, bank, supervisor, signal,
+  clock = () => Date.now(), wait = ms => new Promise(ok => setTimeout(ok, ms)) }) {
+  const until = Math.max(clock(), (supervisor.lastRequestAt() ?? clock()) + 240000);
+  while (clock() < until) {
+    check(!signal?.aborted && supervisor.healthy(), 'capacity-final-metrics-oversight-lost'); bank.check(); bank.heartbeat();
+    await wait(Math.min(1000, until - clock()));
+  }
+  check(!signal?.aborted && supervisor.healthy(), 'capacity-final-metrics-oversight-lost');
+  await supervisor.refreshAll();
+  return { manifestDigest: manifest.digest, checkedAt: clock(), exportDelayObservedUntil: until,
+    completeSeriesNotAssumed: true, actualInvoiceVerified: false };
 }

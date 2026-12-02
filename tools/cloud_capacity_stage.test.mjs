@@ -7,6 +7,7 @@ import { createCapacityManifest } from './cloud_capacity_core.mjs';
 import { liveCapacityBounds, createCapacityLiveAuthorization } from './cloud_capacity_live.mjs';
 import { runCapacityCloudStage } from './cloud_capacity_stage.mjs';
 import { readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
+import { runnerDigest as hash } from './cloud_capacity_runner.mjs';
 
 const source = 'a'.repeat(40), n = '256947301604';
 function fixture(t) {
@@ -57,4 +58,17 @@ test('cleanup failure is never reported as a successful stage', async t => {
   await assert.rejects(runCapacityCloudStage(f.m, f.auth, f.options, f.dependencies), /cleanup-inventory-needed/);
   assert.equal(readCapacityCheckpoint(resolve(f.options.directory, 'stage.json')).cleanupStarted, true);
   assert.equal(readCapacityCheckpoint(resolve(f.options.directory, 'bank.json')).status, 'stopped');
+});
+test('bootstrap and cohort preparation share the same final bank before SDK seed and measurement', async t => {
+  const f = fixture(t);
+  f.options.priorManagementRequests = [{ id: 'install/0', fingerprint: hash('install'), state: 'done', responseHash: hash('reply') }];
+  f.options.prepareCohort = async ({ bank, port }) => {
+    f.order.push('cohort'); assert.equal(bank.state.operations['management/prior/0'].status, 'done');
+    await port.request({ id: 'cohort/inspect', api: 'firestore', path: '/owned' });
+  };
+  f.dependencies.runSchedule = async (_m, o) => { f.order.push('schedule'); assert.equal(o.bank.state.totals.attempts, 662);
+    o.bank.startSchedule(Date.now()); return { complete: true }; };
+  const report = await runCapacityCloudStage(f.m, f.auth, f.options, f.dependencies);
+  assert.equal(report.complete, true); assert.equal(report.bootstrapCharges.managementRequests, 1);
+  assert.deepEqual(f.order, ['cohort', 'seed', 'readiness', 'schedule', 'recovery', 'identities-closed', 'cleanup']);
 });

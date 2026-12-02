@@ -25,7 +25,7 @@ export function capacityCohortRecords(manifest) {
 export async function installCapacityCohort(manifest, binding, port, file) {
   const rows = capacityCohortRecords(manifest);
   check(binding.source === manifest.source && binding.projectId === p && binding.projectNumber === manifest.projectNumber, 'capacity-cohort-binding-required');
-  const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, phase: 'prepared', request: 0, importAttempted: false, pages: {}, pending: null };
+  const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, phase: 'prepared', preparedAt: Date.now(), request: 0, importAttempted: false, pages: {}, pending: null };
   check(state.digest === manifest.digest, 'capacity-cohort-checkpoint-mismatch');
   const save = () => writeCapacityCheckpoint(file, state); save();
   const request = async (label, api, method, path, body) => {
@@ -46,10 +46,11 @@ export async function installCapacityCohort(manifest, binding, port, file) {
   let actual = await inventory();
   if (!state.importAttempted) {
     check(actual.length === 0, 'capacity-cohort-auth-not-empty');
-    state.importAttempted = true; state.pending = 'auth-import'; save();
+    state.importAttempted = true; state.initialAuthEmpty = true; state.importAttemptedAt = Date.now(); state.pending = 'auth-import'; save();
     // Persist intent first: an ambiguous response is resolved by inventory,
     // never by importing the same identity a second time.
-    const imported = await request('auth-import', 'auth', 'POST', `/v1/projects/${p}/accounts:batchCreate`, { users: rows.map(row => row.auth) });
+    const imported = await request('auth-import', 'auth', 'POST', `/v1/projects/${p}/accounts:batchCreate`,
+      { users: rows.map(row => ({ ...row.auth, createdAt: String(state.importAttemptedAt) })) });
     check(!imported.error?.length, 'capacity-cohort-auth-import-errors'); actual = await inventory();
   }
   check(actual.length === 100 && new Set(actual.map(row => row.localId)).size === 100 && rows.every(row => {

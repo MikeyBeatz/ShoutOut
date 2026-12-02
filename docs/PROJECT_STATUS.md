@@ -45,6 +45,13 @@ Příkazový deploy je navíc místně propojený s
 [kontrolou buildových metadat a cen](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-build-cost-checkpoint);
 ověření skutečných cloudových buildů teprve následuje.
 
+Navazující [úklid/připravenost/vyhodnocení](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#local-B-teardown-checkpoint)
+je místně připravený včetně CLI obnovy úklidu po STOP, úplné hierarchické
+inventury a ochrany původních inkarnací. Prošlo **338/338 nástrojových + 11/11
+následných cílených a 8/8 emulátorových kontrol**, lint bez chyb. Přepínač
+zůstává off; zbývá finální run/nákladová brána, návrat z částečného bootstrapu
+a přesné úplné CI před skutečným cloudovým během. Bez dalších živých zápisů.
+
 [Scénář a kalkulátor](operations/CLOUD_CAPACITY_TEST_PREPARATION.md).
 Přípravná větev vychází z ověřeného 9ea1437 a zachovává opravu startu,
 překlady i uzavřený pilot. Schválený místní runner je připravený: 25 nových

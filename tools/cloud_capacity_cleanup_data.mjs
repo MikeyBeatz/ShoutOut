@@ -26,6 +26,13 @@ export function decodeCapacityRestValue(value) {
   return null;
 }
 const dataOf = doc => Object.fromEntries(Object.entries(doc.fields ?? {}).map(([k, v]) => [k, decodeCapacityRestValue(v)]));
+const compareReferences = (a, b) => {
+  const left = a.split('/'), right = b.split('/');
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    const compared = Buffer.compare(Buffer.from(left[i]), Buffer.from(right[i])); if (compared) return compared;
+  }
+  return left.length - right.length;
+};
 
 export function verifyCapacityCleanupDocument(manifest, ownership, doc, databaseCreatedAt) {
   check(doc?.name?.startsWith(root + '/'), 'capacity-cleanup-foreign-database');
@@ -53,25 +60,28 @@ export function verifyCapacityCleanupDocument(manifest, ownership, doc, database
   return { path, data: d, updateTime: doc.updateTime ?? null };
 }
 
-export async function inventoryCapacityCleanupData(manifest, ownership, originalDatabase, request) {
+export async function inventoryCapacityCleanupData(manifest, ownership, originalDatabase, request, { controlMode = 'paused' } = {}) {
   validateCapacityManifest(manifest);
   check(ownership.digest === manifest.digest && ownership.users?.length === 100 && ownership.paths?.length <= 213 &&
-    originalDatabase?.name === database, 'capacity-cleanup-binding-required');
+    originalDatabase?.name === database && ['paused', 'active'].includes(controlMode), 'capacity-cleanup-binding-required');
   const ok = reply => { check(reply.status === 200, 'capacity-cleanup-inventory-failed'); return reply.data; };
   const db = capacityDatabaseIdentity(ok(await request('database', 'GET', '/v1/' + database)));
   check(db.uid === originalDatabase.uid && db.createTime === originalDatabase.createTime, 'capacity-cleanup-database-recreated');
   const collections = ok(await request('collections', 'POST', '/v1/' + root + ':listCollectionIds', { pageSize: 50 }));
   check(!collections.nextPageToken && (collections.collectionIds ?? []).every(name => roots.has(name)), 'capacity-cleanup-foreign-root');
-  const records = new Map(), query = async (group, allDescendants) => {
+  const records = new Map(), query = async () => {
     let after;
-    for (let page = 0; page < 200; page++) {
-      const structuredQuery = { select: { fields: fields.map(fieldPath => ({ fieldPath })) }, from: [{ collectionId: group, allDescendants }],
+    for (let page = 0; page < 450; page++) {
+      // CollectionSelector.collectionId is intentionally omitted: select every
+      // descendant collection, including undeclared/orphan/deeper collections.
+      // A whitelist of group names alone cannot prove a whole database is owned.
+      const structuredQuery = { select: { fields: ['__name__', ...fields].map(fieldPath => ({ fieldPath })) }, from: [{ allDescendants: true }],
         orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit: 50,
         ...(after ? { startAt: { values: [{ referenceValue: after }], before: false } } : {}) };
-      const response = ok(await request('query-' + group, 'POST', '/v1/' + root + ':runQuery', { structuredQuery }));
+      const response = ok(await request('query-all-metadata', 'POST', '/v1/' + root + ':runQuery', { structuredQuery }));
       check(Array.isArray(response), 'capacity-cleanup-query-response');
       const docs = response.filter(row => row.document).map(row => row.document);
-      check(docs.length <= 50 && docs.every(doc => !after || doc.name > after), 'capacity-cleanup-query-continuation');
+      check(docs.length <= 50 && docs.every(doc => !after || compareReferences(doc.name, after) > 0), 'capacity-cleanup-query-continuation');
       for (const doc of docs) {
         const row = verifyCapacityCleanupDocument(manifest, ownership, doc, db.createTime);
         check(!records.has(row.path), 'capacity-cleanup-duplicate-path'); records.set(row.path, row);
@@ -81,12 +91,9 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
     }
     throw Error('capacity-cleanup-inventory-overflow');
   };
-  for (const group of collections.collectionIds ?? []) await query(group, false);
-  // Collection-group reads also cover orphan descendants whose parent has no
-  // document. Every returned path must still match the approved writer schema.
-  for (const group of new Set(Object.values(children).flat())) await query(group, true);
+  await query();
   const control = records.get('capacityControl/current');
-  check(control?.data.source === manifest.source && control.data.mode === 'paused', 'capacity-cleanup-writers-not-paused');
+  check(control?.data.source === manifest.source && control.data.mode === controlMode, 'capacity-cleanup-writers-not-paused');
   const all = [...records.values()], count = pattern => all.filter(row => pattern.test(row.path)).length;
   const publications = count(/^shouts\/[^/]+$/), comments = count(/^shouts\/[^/]+\/comments\/[^/]+$/), reports = count(/^reports\/[^/]+$/);
   check(publications <= 202 && comments <= 10 && reports <= 1, 'capacity-cleanup-dataset-overflow');
@@ -94,7 +101,9 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
   check(ledger?.source === manifest.source && ledger.published === publications && ledger.comments === comments && ledger.reports === reports,
     'capacity-cleanup-ledger-mismatch');
   return { manifestDigest: manifest.digest, database: db, documents: records.size, publications, comments, reports,
-    metadataDigest: hash(all), schema: 'approved-capacity-writers', roots: [...(collections.collectionIds ?? [])].sort() };
+    metadataDigest: hash(all), schema: 'approved-capacity-writers', fullHierarchyVerified: true,
+    controlMode, writersPaused: controlMode === 'paused',
+    hierarchyQuery: { allDescendants: true, collectionIdOmitted: true }, roots: [...(collections.collectionIds ?? [])].sort() };
 }
 
 // Pause is CAS protected and may be resumed by observing exactly its resulting
@@ -120,6 +129,7 @@ export async function pauseCapacityWriters(manifest, request, wait = ms => new P
 export async function deleteCapacityOwnedDatabase(manifest, originalDatabase, inventory, port, escrow, file) {
   const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, attempted: false, complete: false };
   check(state.digest === manifest.digest && inventory.manifestDigest === manifest.digest &&
+    inventory.fullHierarchyVerified === true && inventory.writersPaused === true &&
     inventory.database.uid === originalDatabase.uid && inventory.database.createTime === originalDatabase.createTime,
     'capacity-cleanup-database-proof-required');
   const save = () => writeCapacityCheckpoint(file, state); save();

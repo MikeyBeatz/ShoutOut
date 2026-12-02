@@ -6,6 +6,8 @@ import { capacityEndpoints } from '../functions/capacity_profile.js';
 import { capacityCommand, parseCapacityCommand } from './cloud_capacity_command.mjs';
 import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
 import { writeCapacityCheckpoint } from './cloud_capacity_runner.mjs';
+import { createCapacityManifest, CapacityBank } from './cloud_capacity_core.mjs';
+import { liveCapacityBounds, prepareCapacityCleanupEscrow } from './cloud_capacity_live.mjs';
 
 const root = resolve(import.meta.dirname, '..'), p = 'shoutout-capacity-20261201', n = '256947301604', source = 'a'.repeat(40);
 function fixture(t) {
@@ -64,4 +66,28 @@ test('deploy command connects per-function create admission to actual build-cost
     } };
   const result = await capacityCommand(['deploy', ...f.args, '--approved-digest', plan.planDigest, '--build-catalog', pricing], deps);
   assert.equal(result.buildCost.measuredStageAllowed, true); assert.equal(result.buildCost.finishedBuilds, 8); assert.equal(requests, 8);
+});
+
+test('cleanup command uses the original manifest bank and escrow after STOP instead of financing another workload', async t => {
+  const f = fixture(t), plan = await capacityCommand(['plan', ...f.args], f.deps);
+  const m = createCapacityManifest({ source, sessions: 100, projectNumber: n, appId: `1:${n}:web:` + 'b'.repeat(22), bounds: liveCapacityBounds(),
+    ci: { ...f.proof.ci, mode: 'full', url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123' } });
+  writeCapacityCheckpoint(resolve(f.folder, 'manifest.json'), m);
+  writeCapacityCheckpoint(resolve(f.folder, 'installation.json'), { source, planDigest: plan.planDigest, private: {} });
+  writeCapacityCheckpoint(resolve(f.folder, 'operator-settings.json'), { projectId: p, projectNumber: n, billingAccountName: 'billingAccounts/ABCDEF-123456' });
+  const bank = new CapacityBank(m, resolve(f.folder, 'bank.json'));
+  const escrow = prepareCapacityCleanupEscrow(m, bank, resolve(f.folder, 'cleanup-escrow.json'));
+  bank.stop('previous-stage-failure'); escrow.close(); bank.close();
+  let requests = 0;
+  const port = { summary: () => ({ requests }), resources: () => ({}), request: async () => { requests++; return { status: 200, data: {} }; } };
+  const result = await capacityCommand(['cleanup', ...f.args, '--approved-digest', plan.planDigest], { ...f.deps, port,
+    teardownProject: async (actual, options) => {
+      assert.equal(actual.digest, m.digest); assert.equal(options.escrow.remaining(), 650); assert.equal(options.port, port);
+      assert.equal(options.ownership.users.length, 100); assert.equal(options.sourceMd5, null);
+      await options.escrow.request('d'.repeat(64), () => options.port.request({}));
+      return { complete: true, manifestDigest: m.digest, physicalProjectDeletionComplete: false };
+    } });
+  assert.equal(result.complete, true); assert.equal(requests, 1);
+  const restored = new CapacityBank(m, resolve(f.folder, 'bank.json')); t.after(() => restored.close());
+  assert.equal(restored.state.totals.attempts, 650); assert.equal(restored.state.status, 'stopped');
 });

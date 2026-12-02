@@ -30,7 +30,8 @@ test('lost Auth import and lost profile commit reconcile by exact inventory with
     calls.push(request); capacityManagementRequest(b, request.api, request.method, request.path, request.body);
     if (request.path.includes(':batchGet') && request.api === 'auth') return { status: 200, data: { users } };
     if (request.path.includes(':batchCreate')) {
-      users = request.body.users.map(row => ({ ...row, createdAt: String(Date.now()) }));
+      assert(request.body.users.every(row => Number.isSafeInteger(Number(row.createdAt)) && Number(row.createdAt) > 0));
+      users = request.body.users.map(row => ({ ...row }));
       if (lose === 'auth') { lose = 'profiles'; throw Error('lost-auth-import'); }
       return { status: 200, data: {} };
     }
