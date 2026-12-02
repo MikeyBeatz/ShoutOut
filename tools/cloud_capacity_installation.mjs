@@ -47,6 +47,13 @@ export function capacityDatabaseIdentity(value, createdAfter = 0) {
     Number.isFinite(Date.parse(value.createTime)) && Date.parse(value.createTime) >= createdAfter, 'capacity-database-incarnation-required');
   return { name: value.name, uid: value.uid, createTime: value.createTime, etag: value.etag };
 }
+export function capacityDatabaseConfigurationDigest(value) {
+  capacityDatabaseIdentity(value);
+  // Both changed between consecutive real GETs without a configuration change.
+  // Keep every other field, including creation identity and mutable settings.
+  const { etag, earliestVersionTime, ...configuration } = value;
+  return hash(configuration);
+}
 export function capacityInitialDocuments(source) {
   check(/^[a-f0-9]{40}$/.test(source ?? ''), 'capacity-source-required');
   const records = [['capacityControl/current', { v: 1, revision: 1, source, mode: 'active' }],

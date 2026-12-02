@@ -41,9 +41,11 @@ DELETE jej zastavil měnící se etag/earliestVersionTime při stejné inkarnaci
 Úklid je neúplný, osm Functions/min0 a vlastní prostředky zatím zůstaly.
 517 správních požadavků,24/650 úklidových slotů spotřebováno,626 zbývá.
 [Skutečné nálezy a konkrétní návrh pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal).
-Nový souhlas je vyžádaný pro kontrolované pokračování po STOP s novým30min
-oknem a zpřesněný doklad podmíněného mazání, bez vynulování čítačů či rezerv.
-Návrh zatím není implementovaný. Limit1 000 Kč, původní750/650 a ostatní meze
+Vlastník schválil kontrolované pokračování po STOP s novým30min oknem,
+20s polling a zpřesněný doklad podmíněného mazání bez vynulování čítačů či rezerv.
+Lokální implementace a31 cílených regresí jsou hotové; offline prošel i skutečný
+původní checkpoint. Před živým použitím zbývá přesné úplné CI.
+Limit1 000 Kč, původní750/650 a ostatní meze
 se nemění; DEV/produkce beze změny. Ruční test není potřeba. První100,
 kapacita5 000 i skutečná faktura zůstávají otevřené.
 

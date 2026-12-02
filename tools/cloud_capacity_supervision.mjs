@@ -33,9 +33,9 @@ export function capacityWorkManagementPort(port) {
 export function capacityMetricRequest(type, start, end) {
   check(capacityMetricTypes.includes(type) && Number.isFinite(start) && end > start, 'capacity-metric-scope-required');
   const run = type.startsWith('run.');
-  const services = capacityEndpoints.map(name => `resource.labels.service_name="${name.toLowerCase()}"`).join(' OR ');
+  const services = capacityEndpoints.map(name => `"${name.toLowerCase()}"`).join(',');
   const filter = `metric.type="${type}" AND resource.labels.project_id="${p}"` +
-    (run ? ` AND resource.type="cloud_run_revision" AND resource.labels.location="europe-west3" AND (${services})` : ' AND resource.type="firestore_instance"');
+    (run ? ` AND resource.type="cloud_run_revision" AND resource.labels.location="europe-west3" AND resource.labels.service_name=one_of(${services})` : ' AND resource.type="firestore_instance"');
   return `/v3/projects/${p}/timeSeries?` + new URLSearchParams({ filter,
     'interval.startTime': new Date(start).toISOString(), 'interval.endTime': new Date(end).toISOString(),
     view: 'FULL', pageSize: '50' });
@@ -58,17 +58,20 @@ export function capacityMetricSnapshot(type, response, checkedAt) {
     empty: series.length === 0, truncated: Boolean(response.data.nextPageToken), series };
 }
 
-export function createCapacitySupervisor(manifest, { bank, port, file, stopFile, registry,
+export function createCapacitySupervisor(manifest, { bank, port, file, stopFile, registry, preflightRecovery = null,
   clock = () => Date.now(), stop = () => {} } = {}) {
   check(bank.manifest.digest === manifest.digest && port && file && stopFile, 'capacity-supervisor-binding');
   const prior = existsSync(file) ? readCapacityCheckpoint(file) : null;
-  check(!prior || prior.digest === manifest.digest && !prior.stopped && Number.isSafeInteger(prior.counter), 'capacity-supervisor-restart-mismatch');
-  const startedAt = prior?.startedAt ?? clock(), samples = prior?.samples ?? [], metrics = prior?.metrics ?? [], controller = new AbortController();
+  const recovered = prior?.stopped === true && preflightRecovery?.priorSupervisionDigest === hash(prior) &&
+    bank.state.preflightRecovery?.proofDigest === preflightRecovery.digest;
+  check(!prior || prior.digest === manifest.digest && (!prior.stopped || recovered) && Number.isSafeInteger(prior.counter), 'capacity-supervisor-restart-mismatch');
+  const startedAt = recovered ? clock() : prior?.startedAt ?? clock(), samples = prior?.samples ?? [], metrics = prior?.metrics ?? [], controller = new AbortController();
   let lastApiAt = null, lastRequestAt = prior?.lastRequestAt ?? null, stopped = false, closed = false, reason = null,
     counter = prior?.counter ?? 0, metricIndex = prior?.metricIndex ?? 0;
   let polling = null, refreshing = false, timer = null, nextPollAt = clock(), lastTick = clock(), priorCpu = process.cpuUsage();
   const persist = () => writeCapacityCheckpoint(file, { digest: manifest.digest, startedAt, lastApiAt, lastRequestAt,
-    stopped, reason, counter, metricIndex, samples, metrics });
+    stopped, reason, counter, metricIndex, samples, metrics,
+    ...(recovered ? { priorStoppedEvidenceDigest: preflightRecovery.priorSupervisionDigest } : {}) });
   function halt(cause) {
     if (stopped || closed) return;
     stopped = true; reason = cause; controller.abort(); bank.stop(cause); persist(); stop(cause);
@@ -97,7 +100,7 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
       for (let i = 0; i < capacityMetricTypes.length; i++) {
         check(!existsSync(stopFile), 'capacity-manual-stop'); bank.heartbeat(); await poll();
       }
-      lastTick = clock(); nextPollAt = clock() + 10000;
+      lastTick = clock(); nextPollAt = clock() + 20000;
       timer = setInterval(() => this.tick(), 1000); persist();
     },
     tick() {
@@ -107,7 +110,7 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
         samples.push({ at: now, eventLoopLagMs: Math.max(0, now - lastTick - 1000), rssBytes: process.memoryUsage().rss,
           cpuUserMicros: cpu.user, cpuSystemMicros: cpu.system }); lastTick = now;
         if (!polling && !refreshing && now >= nextPollAt) {
-          nextPollAt = now + 10000;
+          nextPollAt = now + 20000;
           polling = poll().catch(() => {}).finally(() => { polling = null; });
         }
       } catch { halt('supervisor-failed'); }
@@ -119,7 +122,7 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
       try {
         if (polling) await polling;
         for (let i = 0; i < capacityMetricTypes.length; i++) { check(healthy(), 'capacity-oversight-unavailable'); bank.heartbeat(); await poll(); }
-      } finally { refreshing = false; nextPollAt = clock() + 10000; }
+      } finally { refreshing = false; nextPollAt = clock() + 20000; }
     },
     healthy,
     signal: controller.signal,

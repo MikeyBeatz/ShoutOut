@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { capacityProjectId as p } from '../functions/capacity_profile.js';
 import { capacityProjectNumber as n } from './cloud_capacity_live.mjs';
-import { capacityDatabaseIdentity } from './cloud_capacity_installation.mjs';
+import { capacityDatabaseIdentity, capacityDatabaseConfigurationDigest } from './cloud_capacity_installation.mjs';
 import { pauseCapacityWriters, inventoryCapacityCleanupData, inventoryCapacityBootstrapData } from './cloud_capacity_cleanup_data.mjs';
 import { teardownCapacityAuth } from './cloud_capacity_teardown_auth.mjs';
 import { requireCapacity as check } from './cloud_capacity_core.mjs';
@@ -55,12 +55,13 @@ export async function teardownCapacityData(manifest, installation, ownership, co
   state.identitiesAbsent = true; save();
   const inventory = state.inventory;
   await session.erase('database', 'firestore', '/v1/' + database, {
-    verify: actual => {
+    verify: (actual, { beforeDelete = true } = {}) => {
       const observed = capacityDatabaseIdentity(actual);
       check(inventory?.fullHierarchyVerified === true && observed.uid === original.uid && observed.createTime === original.createTime &&
-        observed.etag === inventory.database.etag, 'capacity-teardown-database-proof-changed');
+        (!beforeDelete || inventory.databaseConfigurationDigest === capacityDatabaseConfigurationDigest(actual)), 'capacity-teardown-database-proof-changed');
     },
     deletePath: actual => '/v1/' + database + '?etag=' + encodeURIComponent(actual.etag),
+    retryConditionalDelete: true,
   });
   state.databaseAbsent = true; state.complete = true; save();
   return { complete: true, manifestDigest: manifest.digest, databaseAbsent: true, identitiesAbsent: true,

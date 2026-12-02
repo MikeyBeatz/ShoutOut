@@ -118,6 +118,9 @@ export class CapacityBank {
     const s = this.state, m = this.manifest;
     requireCapacity(s.digest === m.digest && s.source === m.source && ['running', 'complete', 'stopped'].includes(s.status) &&
       integer(s.startedAt) && integer(s.heartbeatAt) && s.heartbeatAt >= s.startedAt, 'capacity-invalid-checkpoint');
+    requireCapacity(s.windowStartedAt === undefined || s.preflightRecovery?.approval === 'call_d5f17b5d7e9d48d29ca0eff1152f4489' &&
+      /^[a-f0-9]{64}$/.test(s.preflightRecovery.proofDigest ?? '') && integer(s.windowStartedAt) && s.windowStartedAt >= s.startedAt,
+      'capacity-invalid-recovery-window');
     requireCapacity((s.scheduleStartedAt === null || integer(s.scheduleStartedAt)) && s.scheduleSamples && typeof s.scheduleSamples === 'object', 'capacity-invalid-schedule-checkpoint');
     for (const [id, sample] of Object.entries(s.scheduleSamples)) requireCapacity(sample.id === id && s.operations[id] &&
       Object.keys(sample).sort().join() === 'actualStartMs,elapsedMs,endpoint,id,outcome,plannedAtMs,queueLagMs' &&
@@ -150,7 +153,7 @@ export class CapacityBank {
     if (this.state.status !== 'running') throw Error('capacity-run-not-active');
     const now = this.now();
     requireCapacity(integer(now) && now >= this.state.startedAt, 'capacity-invalid-clock');
-    if (now - this.state.startedAt >= this.manifest.limits.durationMs) this.stop('time-budget');
+    if (now - (this.state.windowStartedAt ?? this.state.startedAt) >= this.manifest.limits.durationMs) this.stop('time-budget');
     if (now - this.state.heartbeatAt >= this.manifest.limits.oversightMs) this.stop('oversight-lost');
     requireCapacity(this.state.status === 'running', 'capacity-run-stopped');
   }
@@ -189,6 +192,31 @@ export class CapacityBank {
       for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
       this.persist();
     }
+  }
+  resumeApprovedPreflight(proof) {
+    verifyCapacityDigest(proof);
+    const s = this.state, m = this.manifest, metric = s.operations['metrics/0'];
+    requireCapacity(!this.closed && !s.preflightRecovery && proof.kind === 'capacity-precohort-recovery' &&
+      proof.approval === 'call_d5f17b5d7e9d48d29ca0eff1152f4489' && proof.manifestDigest === m.digest &&
+      proof.bankStateDigest === hash(s) && /^[a-f0-9]{64}$/.test(proof.guardEvidenceDigest ?? '') &&
+      /^[a-f0-9]{64}$/.test(proof.snapshotDigest ?? '') && s.status === 'stopped' && s.stopReason === 'metrics-poll-failed' &&
+      s.totals.attempts === 1144 && s.totals.measureAttempts === 0 && s.scheduleStartedAt === null && Object.keys(s.scheduleSamples).length === 0 &&
+      Object.entries(s.operations).every(([id, op]) => op.endpoint === 'operator.install' && /^management\/prior\/[0-9]+$/.test(id) && op.status === 'done' ||
+        op.endpoint === 'operator.cleanup' && /^cleanup\/[0-9]+$/.test(id) || id === 'metrics/0' && op.endpoint === 'operator.inspect') &&
+      metric?.status === 'uncertain' && proof.rejectedMetric?.status === 400 && proof.rejectedMetric.requestId === 'metrics/0' &&
+      /^[a-f0-9]{64}$/.test(proof.rejectedMetric.responseHash ?? ''), 'capacity-preflight-recovery-not-authorized');
+    requireCapacity(Object.values(s.operations).filter(op => op.endpoint === 'operator.cleanup').length === 650,
+      'capacity-preflight-original-escrow-required');
+    const at = this.now(); requireCapacity(integer(at) && at >= s.heartbeatAt && integer(proof.guardCheckedAt) &&
+      at >= proof.guardCheckedAt && at - proof.guardCheckedAt < m.limits.oversightMs, 'capacity-preflight-guard-stale');
+    s.preflightRecovery = { approval: proof.approval, proofDigest: proof.digest, originalStopReason: s.stopReason,
+      originalStartedAt: s.startedAt, originalMetricOperation: structuredClone(metric), resumedAt: at,
+      snapshotDigest: proof.snapshotDigest, guardEvidenceDigest: proof.guardEvidenceDigest };
+    // A definitive HTTP400 settles the original request's outcome, not a
+    // successful metric observation. Its full original reservation is retained.
+    metric.status = 'done'; metric.resultHash = hash({ rejectedRequest: proof.rejectedMetric, noRefund: true });
+    s.windowStartedAt = at; s.heartbeatAt = at; s.status = 'running'; s.stopReason = null; this.persist();
+    return { proofDigest: proof.digest, originalCountersPreserved: true, newWindowStartedAt: at };
   }
   complete() { this.check(); requireCapacity(Object.values(this.state.operations).every(o => o.status === 'done'), 'capacity-unfinished-operations'); this.state.status = 'complete'; this.persist(); }
   close() { if (!this.closed) { this.closed = true; this.release(); } }

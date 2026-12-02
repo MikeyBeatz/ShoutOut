@@ -33,7 +33,7 @@ function fixture(t) {
     }
     if (r.path.endsWith('/databases')) return { status: 200, data: { databases: foreignDb ? [{ ...db, name: database.replace('(default)', 'foreign') }] : present ? [db] : [] } };
     if (r.method === 'DELETE') {
-      assert(r.path.endsWith('?etag=etag')); present = false; if (lostDelete) { lostDelete = false; throw Error('lost-database-delete'); }
+      assert(r.path.endsWith('?etag=' + encodeURIComponent(db.etag))); present = false; if (lostDelete) { lostDelete = false; throw Error('lost-database-delete'); }
       return { status: 200, data: {} };
     }
     if (r.path === '/v1/' + database) return { status: present ? 200 : 404, data: present ? db : {} };
@@ -47,7 +47,7 @@ function fixture(t) {
     inspect: key => slots.get(key), reconcile(key) { slots.get(key).state = 'done'; } };
   const open = () => createCapacityTeardownSession(m, port, escrow, resolve(folder, 'transport'), { wait: async () => {} });
   const run = () => teardownCapacityData(m, { source: m.source, private: { database: db } }, ownership, cohort, open(), resolve(folder, 'data'), { wait: async () => {} });
-  return { m, calls, docs, run, users, lose: () => { lostDelete = true; }, foreignDb: () => { foreignDb = true; }, slots,
+  return { m, calls, docs, run, users, db, port, lose: () => { lostDelete = true; }, foreignDb: () => { foreignDb = true; }, slots,
     unseeded: () => { delete cohort.authIncarnations; delete cohort.authProof; identities = []; docs.splice(2);
       docs[1] = doc('capacityWorkload/current', { source: m.source, published: 0, comments: 0, reports: 0 }); } };
 }
@@ -76,4 +76,48 @@ test('interrupted bootstrap before Auth import removes only initial controls and
   assert.equal(result.complete, true); assert.equal(result.documentsObserved, 2);
   assert.equal(f.calls.filter(r => r.api === 'auth' && r.method === 'POST').length, 0);
   assert.equal(f.calls.filter(r => r.method === 'DELETE').length, 1);
+});
+
+test('moving earliestVersionTime/etag keeps full identity/configuration proof and sends the freshest conditional delete', async t => {
+  const f = fixture(t), original = f.port.request; let gets = 0;
+  f.port.request = async r => {
+    if (r.path === '/v1/' + database) { f.db.etag = 'fresh-' + ++gets; f.db.earliestVersionTime = new Date(Date.now() + gets).toISOString(); }
+    return original(r);
+  };
+  assert.equal((await f.run()).complete, true);
+  assert(f.calls.find(row => row.method === 'DELETE').path.endsWith('?etag=fresh-' + (gets - 1)));
+});
+
+test('any other database configuration change still refuses deletion', async t => {
+  const f = fixture(t), original = f.port.request; let queried = false;
+  f.port.request = async r => {
+    if (r.path.endsWith(':runQuery')) queried = true;
+    if (queried && r.path === '/v1/' + database) f.db.deleteProtectionState = 'DELETE_PROTECTION_ENABLED';
+    return original(r);
+  };
+  await assert.rejects(f.run(), /database-proof-changed/); assert(!f.calls.some(row => row.method === 'DELETE'));
+});
+
+test('a definitively rejected etag condition is observed afresh and retried within the original action bound', async t => {
+  const f = fixture(t), original = f.port.request; let deletes = 0, gets = 0;
+  f.port.request = async r => {
+    if (r.path === '/v1/' + database) f.db.etag = 'etag-' + ++gets;
+    if (r.method === 'DELETE' && deletes++ === 0) {
+      f.calls.push(r); return { status: 400, data: { error: { status: 'FAILED_PRECONDITION', message: 'etag mismatch' } } };
+    }
+    return original(r);
+  };
+  assert.equal((await f.run()).complete, true); assert.equal(deletes, 2);
+  const sent = f.calls.filter(r => r.method === 'DELETE'); assert.notEqual(sent[0].path, sent[1].path);
+});
+
+test('repeated etag rejection cannot exceed the existing per-action budget or become an unconditional delete', async t => {
+  const f = fixture(t), original = f.port.request; let deletes = 0;
+  f.port.request = async r => {
+    if (r.method === 'DELETE') { f.calls.push(r); deletes++; assert(r.path.includes('?etag='));
+      return { status: 412, data: { error: { status: 'FAILED_PRECONDITION', message: 'ETag changed' } } }; }
+    return original(r);
+  };
+  await assert.rejects(f.run(), /precondition-attempts-exhausted/); assert.equal(deletes, f.m.limits.perAction);
+  await assert.rejects(f.run(), /precondition-attempts-exhausted/); assert.equal(deletes, f.m.limits.perAction);
 });

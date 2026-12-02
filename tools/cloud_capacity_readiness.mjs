@@ -34,7 +34,7 @@ export function verifyCapacityIndexes(plan, composite, fields) {
 }
 
 export async function inspectCapacityReadiness(manifest, artifact, installation, plan, port, {
-  ownership, expectedPublications, includeIndexes = true,
+  ownership, expectedPublications, includeIndexes = true, controlMode = 'active',
 } = {}) {
   check(plan.source === manifest.source && artifact.source === manifest.source && installation.source === manifest.source &&
     installation.private?.appId === manifest.appId && Number.isInteger(expectedPublications) && expectedPublications >= 0 && expectedPublications <= 200,
@@ -61,7 +61,7 @@ export async function inspectCapacityReadiness(manifest, artifact, installation,
     indexes = verifyCapacityIndexes(plan, composite, fields);
   }
   const data = await inventoryCapacityCleanupData(manifest, ownership, installation.private.database,
-    (label, method, path, body) => request(label, 'firestore', method, path, body), { controlMode: 'active' });
+    (label, method, path, body) => request(label, 'firestore', method, path, body), { controlMode });
   check(data.publications === expectedPublications && data.comments === 0 && data.reports === 0 && data.fullHierarchyVerified,
     'capacity-ready-unexpected-dataset');
   return { ready: true, manifestDigest: manifest.digest, evidenceDigest: hash({ source: manifest.source, functions, indexes, data }),

@@ -1518,6 +1518,47 @@ Celkových1 000 Kč, původních750 pracovních/650 celkových úklidových pož
 všechny ostatní provozní meze, payload/Functions, role, retence a zákaz DEV/
 produkčních změn se nezvyšují. Pokud zbývající rozpočet nestačí, zátěž nezačne.
 Žádné nové služby, Auth nad původních100, prostředky nebo testovací projekt.
-Tento návrh **není implementovaný ani schválený**. Nový výslovný souhlas podle
-AGENTS.md potřebuje především pokračování po STOP s novým časovým oknem a
-zpřesněný doklad podmíněného mazání; původní ochrany se potichu nevypínají.
+Vlastník výslovně schválil celý rozsah odpovědí **„Schvaluji opravu a vymezené
+pokračování“** (`call_d5f17b5d7e9d48d29ca0eff1152f4489`). Konkrétní původní
+STOP a nový časový rámec jsou tím autorizované; jiné zastavení tento souhlas
+nepřebírá. Před živým použitím zůstává povinné přesné úplné CI.
+
+#### Místní realizace schváleného pokračování
+
+`cloud_capacity_preflight_recovery.mjs` přijímá právě původní důkaz:
+1144 rezervací/0 měřených,493 již financovaných bootstrap záznamů,517 správních
+požadavků,24 spotřebovaných escrow slotů, prázdnou registraci obsahu a přesný
+odmítnutý Monitoring HTTP400. Původní stav uloží do neměnného snapshotu.
+Před novým oknem provede financovanou čtecí kontrolu Auth, přísného bootstrap
+whitelistu, celé hierarchie, osmi Functions, profilu23/52 a všech deseti metrik.
+Čtení spotřebují již rezervované sloty; žádné se nevracejí ani nedoplňují.
+
+Bank uchová původní startedAt/STOP, všechny operace a jednotkové součty.
+Nový windowStartedAt platí pouze pro právě jeden schválený30min rámec.
+Původní HTTP400 je explicitně zachované odmítnutí, nikoli úspěšná metrika;
+jeho plná rezervace zůstane. Zastaralý důkaz (původní30s mez dohledu), ruční
+STOP, jakýkoli import/seed/workflow nebo již spotřebované pokračování běh odmítne.
+Supervisor pokračuje číslováním od metrics/1, zachová původní neúspěšný doklad,
+udržuje1s heartbeat/30s dohled a úplné úvodní/závěrečné čtení deseti metrik.
+
+Serverový control se vrátí do active jen přes source/revision/updateTime CAS.
+Nejasná odpověď nesmí vyvolat další zápis. Čerstvé indexové ověření před CAS
+má vlastní důkaz; po aktivaci se znovu ověří zdroj/databáze/hierarchie a po seedu
+skutečný Query Explain. Běžné `run` neobnovuje stopped ani již jednou obnovenou
+banku. Explicitní `resume-preflight` a úklidové `cleanup-preflight`/`cleanup-owned`
+ověřují oba čisté zdroje a jejich samostatné úplné CI; žádný nový Functions build.
+
+Úklid porovnává všechna metadata DB kromě doložených earliestVersionTime/etag,
+zachovává UID/createTime a čerstvý etag v DELETE. Jen doložené odmítnutí etagu
+(FAILED_PRECONDITION) lze znovu ověřit v původní mezi3 pokusů; nejasný DELETE
+se nikdy neopakuje. Jiná konfigurace nebo cizí data zůstávají blokující.
+Po již odeslaném DELETE se pouze sleduje původní inkarnace do404.
+Pozdější kohorta používá samostatný dokument
+úklidu/birth důkazů, takže původní doklad0 Auth zůstane zachovaný.
+
+Místně prošlo31 cílených a379 celkových nástrojových testů bez chyb/skipů;
+dokumentace a přepočet stupnic také. Skutečný původní soukromý checkpoint byl
+ověřen čistě offline, bez jeho změny. Test celé durable stage zachoval493
+bootstrap položek i650 původních escrow rezerv, původní STOP a čítače,
+ověřil jednorázové okno a bezpečně dokončil pouze mock průchod. Živý pilot
+tím není nahrazen a cílových5000 relací zůstává otevřených.

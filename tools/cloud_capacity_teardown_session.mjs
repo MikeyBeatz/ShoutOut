@@ -14,14 +14,21 @@ export function createCapacityTeardownSession(manifest, port, escrow, file, {
     if (escrow.inspect(row.proof)?.state === 'uncertain') escrow.reconcile(row.proof, evidence);
     row.state = 'resolved'; row.inventoryProof = evidence; save();
   }
-  async function request(label, api, method, path, body, { deleteIntent, intentResourcePath } = {}) {
+  async function request(label, api, method, path, body, { deleteIntent, intentResourcePath, retryPrecondition = false } = {}) {
     check(/^[a-zA-Z0-9_-]{1,60}$/.test(label), 'capacity-teardown-label-required');
     const id = 'teardown/' + state.requests.length + '/' + label;
     const fingerprint = hash({ api, method, path, body: body ?? null });
     const row = { id, label, api, method, path, fingerprint, proof: hash({ digest: manifest.digest, id, fingerprint }), state: 'uncertain' };
     state.requests.push(row);
-    if (deleteIntent) { check(!state.deletes[deleteIntent], 'capacity-teardown-delete-already-attempted');
-      state.deletes[deleteIntent] = { requestId: id, api, resourcePath: intentResourcePath, done: false }; }
+    if (deleteIntent) {
+      const previous = state.deletes[deleteIntent];
+      check(!previous || retryPrecondition && previous.rejectedPrecondition === true &&
+        previous.api === api && previous.resourcePath === intentResourcePath &&
+        state.requests.find(row => row.id === previous.requestId)?.state === 'received', 'capacity-teardown-delete-already-attempted');
+      state.deletes[deleteIntent] = { requestId: id, api, resourcePath: intentResourcePath, done: false,
+        attempts: (previous?.attempts ?? (previous ? 1 : 0)) + 1,
+        rejectedRequestIds: [...(previous?.rejectedRequestIds ?? []), ...(previous ? [previous.requestId] : [])] };
+    }
     save();
     const reply = await escrow.request(row.proof, () => port.request({ id, api, method, path, ...(body ? { body } : {}) }));
     row.state = 'received'; row.responseHash = hash(reply); row.status = reply.status; save();
@@ -35,11 +42,13 @@ export function createCapacityTeardownSession(manifest, port, escrow, file, {
     return reply;
   }
   async function erase(label, api, resourcePath, { verify, deletePath = () => resourcePath, body,
-    gone = reply => reply.status === 404, polls = 40 } = {}) {
+    gone = reply => reply.status === 404, polls = 40, retryConditionalDelete = false } = {}) {
     check(typeof verify === 'function' && Number.isInteger(polls) && polls > 0 && polls <= 40, 'capacity-teardown-resource-verifier-required');
     const observe = () => request(label + '-observe', api, 'GET', resourcePath);
     let intent = state.deletes[label];
     check(!intent || intent.api === api && intent.resourcePath === resourcePath, 'capacity-teardown-resource-intent-changed');
+    check(!retryConditionalDelete || api === 'firestore' && resourcePath === '/v1/projects/shoutout-capacity-20261201/databases/(default)',
+      'capacity-teardown-conditional-retry-scope');
     let reply = await observe();
     const finish = () => {
       if (intent) {
@@ -51,19 +60,32 @@ export function createCapacityTeardownSession(manifest, port, escrow, file, {
         state.requests.find(row => row.id === intent.requestId).state === 'resolved' : false };
     };
     if (gone(reply)) return finish();
-    check(reply.status === 200, 'capacity-teardown-observation-failed'); verify(reply.data);
+    check(reply.status === 200, 'capacity-teardown-observation-failed'); verify(reply.data, { beforeDelete: !intent || intent.rejectedPrecondition === true });
     check(!intent?.done, 'capacity-teardown-resource-reappeared');
-    if (!intent) {
+    while (!intent || retryConditionalDelete && intent.rejectedPrecondition === true) {
+      check((intent?.attempts ?? (intent ? 1 : 0)) < manifest.limits.perAction, 'capacity-teardown-precondition-attempts-exhausted');
       const path = deletePath(reply.data);
-      const deletion = await request(label + '-delete', api, 'DELETE', path, body, { deleteIntent: label, intentResourcePath: resourcePath });
+      check(!retryConditionalDelete || path.startsWith(resourcePath + '?etag=') && new URL(path, 'https://firestore.googleapis.com').searchParams.get('etag') === reply.data.etag,
+        'capacity-teardown-fresh-etag-required');
+      const deletion = await request(label + '-delete', api, 'DELETE', path, body,
+        { deleteIntent: label, intentResourcePath: resourcePath, retryPrecondition: Boolean(intent) });
       intent = state.deletes[label];
+      if (retryConditionalDelete && [400, 412].includes(deletion.status) && deletion.data?.error?.status === 'FAILED_PRECONDITION' &&
+        /etag/i.test(deletion.data.error.message ?? '')) {
+        intent.rejectedPrecondition = true; save();
+        reply = await observe();
+        if (gone(reply)) return finish();
+        check(reply.status === 200, 'capacity-teardown-observation-failed'); verify(reply.data, { beforeDelete: true });
+        continue;
+      }
       check(deletion.status >= 200 && deletion.status < 300 && !deletion.data?.error, 'capacity-teardown-delete-unconfirmed');
+      break;
     }
     // Unknown/asynchronous DELETE is observed, never sent a second time.
     for (let i = 0; i < polls; i++) {
       await wait(1500); reply = await observe();
       if (gone(reply)) return finish();
-      check(reply.status === 200, 'capacity-teardown-observation-failed'); verify(reply.data);
+      check(reply.status === 200, 'capacity-teardown-observation-failed'); verify(reply.data, { beforeDelete: false });
     }
     throw Error('capacity-teardown-deletion-still-pending');
   }

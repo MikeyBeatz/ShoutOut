@@ -13,6 +13,7 @@ import { installCapacityCohort } from './cloud_capacity_cohort.mjs';
 import { createCapacityWriteRegistry } from './cloud_capacity_registry.mjs';
 import { inspectCapacityReadiness, explainCapacityQuery } from './cloud_capacity_readiness.mjs';
 import { validateCapacityIndexSupplement } from './cloud_capacity_indexes.mjs';
+import { activateCapacityPreflightControl } from './cloud_capacity_preflight_recovery.mjs';
 import { capacityPriceProof, inspectCapacityArtifactStorage, verifyCapacityStorageAllowance } from './cloud_capacity_pricing.mjs';
 import { runCapacityCloudStage } from './cloud_capacity_stage.mjs';
 import { teardownCapacityProject } from './cloud_capacity_teardown.mjs';
@@ -54,6 +55,12 @@ export async function runCapacityProject(root, proof, binding, plan, directory, 
     settings.projectId === p && settings.projectNumber === n && settings.currencyCode === 'CZK' &&
     /^billingAccounts\/[A-F0-9-]+$/.test(settings.billingAccountName ?? ''), 'capacity-run-installed-source-and-budget-required');
   (dependencies.verifyArtifact ?? verifyCapacityServerArtifact)(root, artifact, proof);
+  const recovery = dependencies.preflightRecovery ?? null;
+  if (existsSync(file('bank'))) {
+    const bank = readCapacityCheckpoint(file('bank'));
+    check(!bank.preflightRecovery, 'capacity-run-recovered-bank-already-consumed');
+    check(bank.status !== 'stopped' || recovery, 'capacity-run-stopped-recovery-required');
+  }
   let readinessPlan = plan;
   if (plan.indexes) {
     const proposal = readCapacityCheckpoint(file('index-supplement-proposal')), supplement = readCapacityCheckpoint(file('index-supplement'));
@@ -63,6 +70,10 @@ export async function runCapacityProject(root, proof, binding, plan, directory, 
     readinessPlan = validateCapacityIndexSupplement(proposal, plan, proposal.digest);
     check(supplement.profileDigest === readinessPlan.digest, 'capacity-run-index-profile-changed');
   }
+  if (recovery) check(recovery.profileDigest === readinessPlan.digest &&
+    dependencies.recoveryReadiness?.evidenceDigest === recovery.indexEvidenceDigest &&
+    dependencies.recoveryReadiness.indexes?.composites === 23 && dependencies.recoveryReadiness.indexes.fieldOverrides === 52,
+    'capacity-run-recovery-index-proof-required');
   const prices = capacityPriceProof(catalogs), work = capacityWorkManagementPort(rawPort);
   const registry = createCapacityWriteRegistry(manifest, file('ownership'));
   const authorization = createCapacityLiveAuthorization(manifest, { pricingDigest: prices.digest,
@@ -79,11 +90,17 @@ export async function runCapacityProject(root, proof, binding, plan, directory, 
   const report = await (dependencies.runStage ?? runCapacityCloudStage)(manifest, authorization, { directory,
     config: { ...installed.private.config, debugToken: installed.private.debugToken }, port: work, operatorAccessToken: async () => token,
     priorManagementRequests: initialHistory,
+    preflightRecovery: recovery,
     prepareCohort: async ({ port }) => {
+      if (recovery) await activateCapacityPreflightControl(manifest, recovery, port, file('preflight-recovery'));
       const billing = await port.request({ id: 'run-billing/' + port.summary().requests, api: 'billing', path: `/v1/projects/${p}/billingInfo` });
       check(billing.status === 200 && billing.data.billingEnabled === true && billing.data.billingAccountName === settings.billingAccountName,
         'capacity-run-billing-link-changed');
-      const initial = await ready(manifest, artifact, installed, readinessPlan, port, { ownership: registry.snapshot(), expectedPublications: 0 });
+      let initial = await ready(manifest, artifact, installed, readinessPlan, port,
+        { ownership: registry.snapshot(), expectedPublications: 0, ...(recovery ? { includeIndexes: false } : {}) });
+      if (recovery) initial = { ...initial, indexes: dependencies.recoveryReadiness.indexes,
+        preActivationIndexEvidenceDigest: recovery.indexEvidenceDigest,
+        evidenceDigest: hash({ active: initial.evidenceDigest, pausedIndexAudit: recovery.indexEvidenceDigest }) };
       check(initial.ready === true, 'capacity-run-initial-readiness-required'); writeCapacityCheckpoint(file('initial-readiness'), initial);
       const authConfig = await port.request({ id: 'run-auth-config/' + port.summary().requests, api: 'auth', path: `/v2/projects/${p}/config` });
       check(authConfig.status === 200 && authConfig.data.client?.permissions?.disabledUserSignup === true &&
@@ -109,6 +126,7 @@ export async function runCapacityProject(root, proof, binding, plan, directory, 
     finishMeasurements: dependencies.finishMeasurements ?? finishCapacityMeasurements,
     cleanup: async ({ escrow, ownership }) => (dependencies.teardown ?? teardownCapacityProject)(manifest, { directory, installation: installed,
       ownership, port: rawPort, escrow, billingAccountName: settings.billingAccountName, sourceMd5: deployment.zipMd5,
+      preflightRecovery: recovery,
       cohort: existsSync(file('cohort')) ? readCapacityCheckpoint(file('cohort')) : null }),
   });
   const evaluation = (dependencies.evaluate ?? evaluateCapacityStage)(report, readCapacityCheckpoint(file('supervision')));

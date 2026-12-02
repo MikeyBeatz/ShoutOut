@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { testCapacityFolder, testCapacityManifest } from './cloud_capacity_test_helpers.mjs';
 import { readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { teardownCapacityProject } from './cloud_capacity_teardown.mjs';
+import { digestCapacity } from './cloud_capacity_core.mjs';
 
 test('shutdown resumes from durable data-absence evidence without querying an already disabled database again', async t => {
   const m = testCapacityManifest({ sessions: 100 }), directory = testCapacityFolder(t), order = [];
@@ -30,4 +31,14 @@ test('an incomplete data phase cannot authorize resource shutdown or detach bill
   await assert.rejects(teardownCapacityProject(m, options, { createSession: () => ({}),
     teardownData: async () => ({ complete: false, manifestDigest: m.digest }), teardownResources: async () => shutdown++ }), /data-proof/);
   assert.equal(shutdown, 0); assert.equal(readCapacityCheckpoint(resolve(directory, 'teardown.json')).dataGoneProof, null);
+});
+
+test('a resumed cohort uses a separate birth-checked data/Auth proof while retaining the original bootstrap evidence', async t => {
+  const m = testCapacityManifest({ sessions: 100 }), directory = testCapacityFolder(t);
+  const recovery = digestCapacity({ approval: 'call_d5f17b5d7e9d48d29ca0eff1152f4489', manifestDigest: m.digest });
+  const options = { directory, installation: { source: m.source }, ownership: { digest: m.digest }, port: {}, escrow: {}, preflightRecovery: recovery };
+  await teardownCapacityProject(m, options, { createSession: () => ({ summary: () => ({ requests: 1 }) }),
+    teardownData: async (_m, _i, _o, _c, _s, file) => { assert.equal(file, resolve(directory, 'teardown-data-post-preflight.json'));
+      return { complete: true, manifestDigest: m.digest, databaseAbsent: true, identitiesAbsent: true, ownershipDigest: 'a'.repeat(64) }; },
+    teardownResources: async () => ({ complete: true, manifestDigest: m.digest, billingDisabledVerified: true, projectState: 'DELETE_REQUESTED' }) });
 });

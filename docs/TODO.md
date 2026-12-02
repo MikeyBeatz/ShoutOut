@@ -46,9 +46,11 @@ se zastavilo už na syntaxi filtru monitoringu, bez Auth/seed/měřené zátěž
 Úklid ověřil12 controls/0 obsahu/0 Auth a paused writery, ale před DELETE
 narazil na průběžně se měnící etag DB. Prostředky zatím zůstaly; úklid neúplný.
 [Nález a návrh opravy/pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal)
-jsou připravené ke konkrétnímu schválení. Zachovat starý STOP, všechny čítače,
+vlastník schválil. Místní implementace a31 cílených regresí prošly, skutečný
+checkpoint ověřen offline; před živým použitím zbývá přesné úplné CI.
+Zachovat starý STOP, všechny čítače,
 podmíněné mazání a zbývajících626 z650 úklidových slotů; žádné vynulování.
-Nové30min okno vyžaduje souhlas; původní1 000 Kč/750/650 a ostatní meze
+Nové30min okno je konkrétně schválené; původní1 000 Kč/750/650 a ostatní meze
 se nezvyšují. Ruční test není potřeba. První100 a úklid zůstávají otevřené.
 
 **Následuje již schválené živé B** pouze v `shoutout-capacity-20261201`

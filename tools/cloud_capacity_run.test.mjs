@@ -61,6 +61,13 @@ test('unproven price/build or changed billing prevents cohort creation and the c
     finally { await options.cleanup({ escrow: {}, ownership: { digest: g.manifest.digest } }); cleaned++; } };
   await assert.rejects(g.run(), /billing-link-changed/); assert.equal(cleaned, 1); assert(!g.order.includes('cohort'));
 });
+
+test('an ordinary run refuses the stopped bank before any attempt to rerun or clean the project', async t => {
+  const f = fixture(t); writeCapacityCheckpoint(f.file('bank'), { status: 'stopped' });
+  await assert.rejects(f.run(), /stopped-recovery-required/); assert.deepEqual(f.order, ['artifact']);
+  const g = fixture(t); writeCapacityCheckpoint(g.file('bank'), { status: 'running', preflightRecovery: { proofDigest: 'a'.repeat(64) } });
+  await assert.rejects(g.run(), /recovered-bank-already-consumed/); assert.deepEqual(g.order, ['artifact']);
+});
 test('Explain coverage uses actual directory range shapes for three maintained generations, movement, promo and read downloads', t => {
   const f = fixture(t), queries = capacityExplainQueries(f.manifest);
   assert.equal(queries.filter(q => q.label.includes('-directory-')).length, 6);

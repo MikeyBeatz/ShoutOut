@@ -21,6 +21,8 @@ test('metric selection covers only approved project/services and distinguishes l
   const type = capacityMetricTypes[0], url = new URL(capacityMetricRequest(type, 0, 1000), 'https://monitoring.googleapis.com');
   assert.equal(url.searchParams.get('pageSize'), '50');
   assert.match(url.searchParams.get('filter'), /getfeedpage/); assert(!url.searchParams.get('filter').includes('cleanup'));
+  assert(url.searchParams.get('filter').includes('resource.labels.service_name=one_of('));
+  assert(!url.searchParams.get('filter').includes(' OR '));
   const empty = capacityMetricSnapshot(type, { status: 200, data: {} }, 1000);
   assert.equal(empty.empty, true); assert.equal(empty.newestPointAt, null);
   const series = { metric: { type }, resource: { type: 'cloud_run_revision', labels: { project_id: p, service_name: 'getfeedpage', location: 'europe-west3' } },
@@ -45,10 +47,10 @@ test('independent supervision covers seed gaps, persists restart, records owners
   await s.start(); assert.equal(calls, 10); assert.equal(s.healthy(), true);
   s.beforeAttempt({}); assert.equal(records, 1);
   for (let i = 0; i < 13; i++) { now += 10000; s.tick(); await new Promise(ok => setImmediate(ok)); }
-  assert.equal(s.healthy(), true); assert.equal(bank.state.heartbeatAt, now); assert.equal(calls, 23);
+  assert.equal(s.healthy(), true); assert.equal(bank.state.heartbeatAt, now); assert.equal(calls, 16);
   s.onTransport({ completedAt: now }); await s.close();
-  s = createCapacitySupervisor(m, options); await s.start(); assert.equal(calls, 33);
-  assert.equal(s.lastRequestAt(), now); assert.equal(s.summary().metricPolls, 33);
+  s = createCapacitySupervisor(m, options); await s.start(); assert.equal(calls, 26);
+  assert.equal(s.lastRequestAt(), now); assert.equal(s.summary().metricPolls, 26);
   writeFileSync(options.stopFile, 'STOP'); assert.equal(s.healthy(), false); assert.equal(s.signal.aborted, true);
   assert.equal(bank.state.stopReason, 'manual-stop-file'); assert.throws(() => s.beforeAttempt({}), /oversight/);
   assert(!readFileSync(options.file, 'utf8').includes('Authorization'));
@@ -61,7 +63,8 @@ test('a failed metrics read or lost oversight stops the bank without a backgroun
   const bank = new CapacityBank(m, resolve(folder, 'bank'), { now: () => now }); t.after(() => bank.close());
   s = createCapacitySupervisor(m, { bank, file: resolve(folder, 'oversight'), stopFile: resolve(folder, 'STOP'), clock: () => now,
     port: { request: async () => { calls++; if (fail) throw Error('lost'); return { status: 200, data: {} }; } } });
-  await s.start(); fail = true; now += 10000; s.tick(); await new Promise(ok => setImmediate(ok));
+  await s.start(); fail = true; now += 10000; s.tick(); assert.equal(calls, 10);
+  now += 10000; s.tick(); await new Promise(ok => setImmediate(ok));
   assert.equal(s.healthy(), false); assert.equal(calls, 11); s.tick(); assert.equal(calls, 11);
   assert.equal(bank.state.stopReason, 'metrics-poll-failed'); assert.equal(bank.state.operations['metrics/10'].status, 'uncertain');
 });

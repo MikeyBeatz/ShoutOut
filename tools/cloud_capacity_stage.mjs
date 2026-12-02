@@ -16,7 +16,7 @@ import { writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacit
 
 export async function runCapacityCloudStage(manifest, authorization, { directory, config, port, operatorAccessToken,
   verifySeededReadiness, cleanup, prepareCohort = async () => {}, finishMeasurements = async () => {},
-  priorManagementRequests = [], signal, recoverDeadOwner = false,
+  priorManagementRequests = [], signal, recoverDeadOwner = false, preflightRecovery = null,
 } = {}, dependencies = {}) {
   validateCapacityLiveAuthorization(authorization, manifest);
   check(directory && typeof verifySeededReadiness === 'function' && typeof cleanup === 'function' &&
@@ -36,10 +36,15 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
   const withIdentity = dependencies.withIdentity ?? withCapacityCloudIdentity;
   const createAdapter = dependencies.createAdapter ?? createCapacityLiveAdapter;
   try {
+    if (preflightRecovery) {
+      check(!existsSync(resolve(directory, 'STOP')), 'capacity-preflight-manual-stop');
+      bank.resumeApprovedPreflight(preflightRecovery);
+      state.preflightRecoveryDigest = preflightRecovery.digest; save();
+    }
     escrow = prepareCapacityCleanupEscrow(manifest, bank, file('cleanup-escrow'));
     state.bootstrapCharges = financeCapacityBootstrap(bank, state.priorManagementRequests ?? []); save();
     supervisor = createCapacitySupervisor(manifest, { bank, port, file: file('supervision'), stopFile: resolve(directory, 'STOP'), registry,
-      stop: () => adapter?.close() });
+      stop: () => adapter?.close(), preflightRecovery });
     await supervisor.start();
     const linkedSignal = signal ? AbortSignal.any([signal, supervisor.signal]) : supervisor.signal;
     const adminPort = financedCapacityManagementPort(bank, port);
@@ -101,5 +106,7 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
     ownership: registry.summary(), reservations: { ...bank.state.totals }, cleanupComplete: state.cleanupComplete === true };
   report.bankState = { status: bank.state.status, stopReason: bank.state.stopReason };
   report.bootstrapCharges = state.bootstrapCharges;
+  if (preflightRecovery) report.priorPreflightFailure = { recovered: true, proofDigest: preflightRecovery.digest,
+    originalStopRetained: true, originalCountersPreserved: true, rejectedMetric: preflightRecovery.rejectedMetric };
   writeCapacityCheckpoint(file('report'), report); return report;
 }

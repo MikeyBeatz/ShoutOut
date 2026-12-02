@@ -1,7 +1,7 @@
 // Only the freshly created isolated database and its single synthetic cohort.
 // Metadata queries deliberately exclude bodies, contacts, proofs and credentials.
 import { capacityProjectId as p } from '../functions/capacity_profile.js';
-import { capacityDatabaseIdentity, capacityRestValue, capacityInitialDocuments } from './cloud_capacity_installation.mjs';
+import { capacityDatabaseIdentity, capacityDatabaseConfigurationDigest, capacityRestValue, capacityInitialDocuments } from './cloud_capacity_installation.mjs';
 import { validateCapacityManifest, requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { existsSync } from 'node:fs';
@@ -65,7 +65,7 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
   check(ownership.digest === manifest.digest && ownership.users?.length === 100 && ownership.paths?.length <= 213 &&
     originalDatabase?.name === database && ['paused', 'active'].includes(controlMode), 'capacity-cleanup-binding-required');
   const ok = reply => { check(reply.status === 200, 'capacity-cleanup-inventory-failed'); return reply.data; };
-  const db = capacityDatabaseIdentity(ok(await request('database', 'GET', '/v1/' + database)));
+  const databaseMetadata = ok(await request('database', 'GET', '/v1/' + database)), db = capacityDatabaseIdentity(databaseMetadata);
   check(db.uid === originalDatabase.uid && db.createTime === originalDatabase.createTime, 'capacity-cleanup-database-recreated');
   const collections = ok(await request('collections', 'POST', '/v1/' + root + ':listCollectionIds', { pageSize: 50 }));
   check(!collections.nextPageToken && (collections.collectionIds ?? []).every(name => roots.has(name)), 'capacity-cleanup-foreign-root');
@@ -100,7 +100,7 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
   const ledger = records.get('capacityWorkload/current')?.data;
   check(ledger?.source === manifest.source && ledger.published === publications && ledger.comments === comments && ledger.reports === reports,
     'capacity-cleanup-ledger-mismatch');
-  return { manifestDigest: manifest.digest, database: db, documents: records.size, publications, comments, reports,
+  return { manifestDigest: manifest.digest, database: db, databaseConfigurationDigest: capacityDatabaseConfigurationDigest(databaseMetadata), documents: records.size, publications, comments, reports,
     metadataDigest: hash(all), schema: 'approved-capacity-writers', fullHierarchyVerified: true,
     controlMode, writersPaused: controlMode === 'paused',
     hierarchyQuery: { allDescendants: true, collectionIdOmitted: true }, roots: [...(collections.collectionIds ?? [])].sort() };
@@ -132,7 +132,7 @@ export async function inventoryCapacityBootstrapData(manifest, originalDatabase,
     if (doc.name === root + '/capacityWorkload/current') check(data.published === 0 && data.comments === 0 && data.reports === 0,
       'capacity-bootstrap-cohort-already-started');
   }
-  return { manifestDigest: manifest.digest, database: db, documents: docs.length, publications: 0, comments: 0, reports: 0,
+  return { manifestDigest: manifest.digest, database: db, databaseConfigurationDigest: capacityDatabaseConfigurationDigest(actual.data), documents: docs.length, publications: 0, comments: 0, reports: 0,
     metadataDigest: hash(docs), fullHierarchyVerified: true, writersPaused: true, unseededBootstrapOnly: true };
 }
 
