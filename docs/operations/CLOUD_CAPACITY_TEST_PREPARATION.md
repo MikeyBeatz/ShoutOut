@@ -1600,3 +1600,44 @@ Pro tuto navazující opravu platí původní konkrétní souhlas. Před další
 použitím je povinné přesné úplné CI nového zdroje, nikoli staršího e00dca0.
 Místně prošlo29 cílených a385 celkových nástrojových testů bez chyb/skipů,
 včetně skutečného readiness adaptéru a předtransportních750/1400 hranic.
+
+
+<a id="debug-token-cleanup-contract"></a>
+
+### Dokončení vlastního úklidu – skutečný formát App Check resource ID
+
+Úplné CI46927485565 potvrdilo2a3831a a živá admission opravdu prošla
+profilem23/52 i všemi deseti metrikami. Schválené jednorázové okno bylo
+otevřené. Vzniklo100 Auth a20 potvrzených seed Shoutů; poté se příprava
+zastavila. Scoped provider logy dokládají24 createShout HTTP požadavků:
+20×200,3×500,1×504; capacity-wire-deadline a request timeout, Auth/App Check
+VALID. Měřený stupeň100 nezačal, measureAttempts=0. Rozlišení příčiny
+studeného startu versus souběžných zápisů vyžaduje místní diagnostiku.
+
+Úklid potvrdil absenci všech100 Auth, databáze po inventuře719 vlastních
+dokumentů/20 publikací a osmi Functions. Měnící se etag DB je vyřešený;
+DELETE měl čerstvou podmínku i původní UID/createTime/configuration důkaz.
+První pozorování vlastního asynchronního DELETE Function odmítalo přechodná
+metadata; opakovaný cleanup-owned pouze četl do404 a každý DELETE odeslal
+právě jednou. Tato kontrola nebyla oslabena.
+
+Potom správní brána odmítla GET debug tokenu ještě před credentials/transportem:
+uložené provider resource ID má48 znaků a je kanonické base64url UUID,
+zatímco původní výraz připouštěl jen hex/pomlčky. Souhlas s dokončením
+původního vlastního úklidu pokrývá tuto technickou opravu stejného resource;
+nejde o nový token, účet, oprávnění, kvótu nebo další testovací okno.
+
+Validace zachovává původní podporované ID a navíc přijme pouze přesný
+kanonický48znakový zápis, který se dekóduje na UUID a zakódováním vrátí
+stejný řetězec. Projekt/app hranice zůstávají. Regrese používá skutečný tvar
+ID v celé teardown kompozici přes capacityManagementRequest, nikoli port mock
+obcházející bránu. Další test odmítá cizí projekt/app, nekanonický zápis,
+libovolný zakódovaný text a další části cesty před credentials/transportem.
+24 cílených testů prošlo; před živým použitím je nutné úplné CI přesného zdroje.
+
+Zbývající debug token/secrets/servisní identity/zdrojové objekty a fakturace
+projektu dosud nejsou označené za odstraněné. Původní bank/journals/escrow
+zůstaly, při zjištění této chyby bylo použito340/650 escrow slotů. Rezervace
+odmítnutého GET se zachová a dokončí pouze čerstvým pozorováním stejné cesty.
+Po dokončení úklidu doplnit skutečný konečný výsledek; fyzické odstranění
+projektu a fakturu nevydávat za ověřené bez provider důkazu.

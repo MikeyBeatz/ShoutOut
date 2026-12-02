@@ -75,6 +75,28 @@ test('exact function create spec rejects arbitrary endpoints, project, secret, r
   assert.throws(() => capacityManagementRequest(b, 'functions', 'POST', path + '&functionId=unapproved', body, { resources: r }));
   assert.throws(() => capacityFunctionCreateBody(plan, 'cleanupOperationReceipts', blob));
 });
+
+test('App Check cleanup accepts the actual encoded UUID resource ID but rejects foreign and malformed names', async t => {
+  const b = binding(), app = `1:${n}:web:` + 'b'.repeat(22), uuid = 'a231233c-56d1-4d04-a15c-9fa6d4e0e533';
+  const base = `/v1/projects/${n}/apps/${app}/debugTokens/`, encoded = Buffer.from(uuid).toString('base64url');
+  for (const id of [uuid, encoded, 'd'.repeat(32)]) for (const method of ['GET', 'DELETE'])
+    assert(capacityManagementRequest(b, 'appcheck', method, base + id));
+  const invalid = [base + encoded + '=', base + Buffer.from('x'.repeat(36)).toString('base64url'),
+    base + encoded + '/other', base.replace(n, '123456789012') + encoded,
+    base.replace(`1:${n}:web:`, '1:123456789012:web:') + encoded];
+  let credentials = 0, requests = 0;
+  const port = createCapacityManagementPort(b, resolve(testCapacityFolder(t), 'debug-port.json'), {
+    accessToken: async () => { credentials++; return 'mock-private'; }, network: async () => {
+      requests++; return { status: 404, data: {}, bytes: 2, headers: {} };
+    },
+  });
+  try {
+    for (const [i, path] of invalid.entries()) await assert.rejects(port.request({ id: 'invalid/' + i, api: 'appcheck', method: 'DELETE', path }));
+    assert.equal(credentials, 0); assert.equal(requests, 0);
+    await port.request({ id: 'encoded-observe', api: 'appcheck', path: base + encoded });
+    assert.equal(credentials, 1); assert.equal(requests, 1);
+  } finally { port.close(); }
+});
 test('uncertain create is never resent under another action ID, even after reopening management checkpoint', async t => {
   const file = resolve(testCapacityFolder(t), 'port.json'), b = binding(); let count = 0;
   const options = { accessToken: async () => 'mock-private', network: async url => {

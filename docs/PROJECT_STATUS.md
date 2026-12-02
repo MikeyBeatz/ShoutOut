@@ -1,59 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – indexy doplněné, pilot zastavený před kohortou
+## Cloudová kapacita – předběžná oprava ověřená, seed zastavený, úklid pokračuje
 
-Schválený cíl je 100 000 účtů / 5 000 aktivních relací. Balík B dovoluje
-první samostatný API stupeň **100 relací** pouze v `shoutout-capacity-20261201`
-/ **256947301604**, se stávající fakturací a **1 000 Kč celkem**.
-Projekt a CZK fakturace jsou založené; vlastní budget je pouze upozornění.
-[Schválení a skutečný stav prostředí](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#budget-approved).
-DEV, produkce a původní účty/data se v tomto balíku nemění.
+Pouze shoutout-capacity-20261201 /256947301604, limit1 000 Kč, bez DEV/produkce.
+Operátor2a3831a má [úspěšné úplné CI46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565),
+29 cílených/385 nástrojových testů. Nezměněný Functions payload93388a1 má úplné
+CI46823922036. Živá admission prošla: indexy23/52 bez TTL, prázdný Auth,
+bootstrap/hierarchie, osm Functions a všech deset metrik HTTP200.
+Jediné schválené30min okno bylo využito bez vynulování původního STOP/čítačů.
 
-Aktivační zdroj `93388a1fe17bda4f27ab82c768bc3d8a34b5e007` má
-[úspěšné úplné CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
-Opravený operátor 8ddcad1 má [úspěšné úplné CI 46829320510](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46829320510).
-Instalace je skutečně dokončená: Standard Firestore Frankfurt, uzavřený Auth,
-dvě servisní identity, dva secrets po jedné verzi, app/debug token,
-17 indexů/26 field změn bez TTL a počáteční řídicí dokumenty.
-První oprava IAM i delší indexová úloha jsou doložené čerstvým provider
-čtením se zachováním původního checkpointu; nic se nevytvářelo znovu.
-Operátor `f54b1c8e54c03f27a18b96ba62bc916f1125f422` má
-[úspěšné úplné CI 46836579685](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46836579685).
-Opravil Cloud Run IAM GET a restart delšího pollu; 25 cílených a 358 celkových
-nástrojových testů prošlo. Všech osm Functions je nyní ACTIVE s ověřeným
-zdrojem/aplikací/secret i prostředky, přesně osm buildů SUCCESS. Souhrnný
-horní odhad buildů je 3,79 Kč před daní, nikoli faktura. **0 Auth účtů,
-0 Shoutů; zátěž ještě neběžela.**
-[Živý důkaz](benchmarks/CAPACITY_B_INSTALLATION_LIVE_2026-12-02.json).
+Vzniklo100 syntetických Auth a20 potvrzených seed Shoutů; měřený stupeň100
+nezačal. Scoped logy potvrzují capacity-wire-deadline/HTTP504, Auth i App Check
+VALID. Podíl studeného startu a souběžných transakcí zatím není prokázaný.
+Úklid ověřil719 vlastních dokumentů/20 publikací a odstranil všech100 Auth,
+databázi s čerstvým etagem i všech osm Functions; jejich absence je potvrzená.
+Opakovaně se pouze pozoroval vlastní DELETE, žádný nejasný DELETE se neopakoval.
 
-Operátor `d13ecd78b9dc2084211b26e36e95a5a78325f1e1` má
-[úspěšné úplné CI 46897720065](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46897720065).
-24 cílených/367 nástrojových testů prošlo; finální9 ověřují i15s poll.
-Všech6 create +26 field operací schváleného doplňku skončilo úspěšně,
-profil je23/52 bez TTL; původní17/26 plán/payload i prostředky zachované.
-Úplná společná readiness zůstává před kohortou povinná.
-
-Pokus o100 relací zastavil úvodní Monitoring HTTP400 (neplatná AND/OR syntaxe).
-Čtecí alternativa one_of již vrátila200 pro všech10 metrik. Bank zůstala
-stopped; účty/seed/měřená zátěž nevznikly. Bezpečný úklid ověřil12 vlastních
-controls,0 obsahu/0 Auth a přepnul capacityControl do paused, ale před prvním
-DELETE jej zastavil měnící se etag/earliestVersionTime při stejné inkarnaci DB.
-Úklid je neúplný, osm Functions/min0 a vlastní prostředky zatím zůstaly.
-517 správních požadavků,24/650 úklidových slotů spotřebováno,626 zbývá.
-[Skutečné nálezy a konkrétní návrh pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal).
-Vlastník schválil kontrolované pokračování po STOP s novým30min oknem,
-20s polling a zpřesněný doklad podmíněného mazání bez vynulování čítačů či rezerv.
-Implementace e00dca0 prošla [úplným CI46916532410](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46916532410).
-První čtecí admission ale odmítla chybně předané prázdné pole přípustných ID;
-okno se neotevřelo.577 fyzických požadavků/84 spotřebovaných escrow/566 zbývá,
-stále0 Auth/obsahu a1144 rezervací. Oprava napojení prochází skutečnou readiness
-regresí; provázání již financovaných cleanup slotů zachovává750/650/1400 i peníze.
-[Kontrakt a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preflight-participant-contract).
-Před opakováním čtecí admission zbývá přesné úplné CI nového zdroje.
-Limit1 000 Kč, původní750/650 a ostatní meze
-se nemění; DEV/produkce beze změny. Ruční test není potřeba. První100,
-kapacita5 000 i skutečná faktura zůstávají otevřené.
-
+Další úklid blokuje konkrétní chyba validace App Check resource ID: provider
+vrátil kanonické base64url UUID, brána přijímala pouze hex/pomlčky. Přesná
+oprava a test přes skutečnou správní bránu jsou připravené;24 cílených testů
+prošlo. Zbývá úplné CI přesného nového zdroje, potom jen schválený vlastní úklid.
+[Nález a meze](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#debug-token-cleanup-contract).
+Zbývající vlastní prostředky/fakturace/projekt zatím nejsou uklizené. Žádné
+další okno ani účty nevzniknou; capacity-cloud a100/5 000 relací zůstávají otevřené.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

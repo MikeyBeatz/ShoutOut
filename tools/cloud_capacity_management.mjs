@@ -1,6 +1,7 @@
 // Approved B management boundary, fixed to the newly created isolated project.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { Buffer } from 'node:buffer';
 import { dirname, resolve } from 'node:path';
 import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../functions/capacity_profile.js';
 import { capacityProjectNumber, capacityHttpsJson } from './cloud_capacity_live.mjs';
@@ -48,6 +49,16 @@ const hosts = { project: 'cloudresourcemanager.googleapis.com', firestore: 'fire
   iam: 'iam.googleapis.com', secrets: 'secretmanager.googleapis.com', firebase: 'firebase.googleapis.com',
   appcheck: 'firebaseappcheck.googleapis.com', auth: 'identitytoolkit.googleapis.com', services: 'serviceusage.googleapis.com',
   functions: 'cloudfunctions.googleapis.com', run: 'run.googleapis.com', monitoring: 'monitoring.googleapis.com', logging: 'logging.googleapis.com' };
+
+function capacityDebugTokenId(id) {
+  if (/^[a-f0-9-]+$/.test(id)) return true; // Previously supported resource IDs.
+  if (!/^[A-Za-z0-9_-]{48}$/.test(id)) return false;
+  // The actual provider create response encodes its UUID resource ID. Accept
+  // that canonical representation, not arbitrary opaque paths or token values.
+  const decoded = Buffer.from(id, 'base64url').toString('utf8');
+  return /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(decoded) &&
+    Buffer.from(decoded, 'utf8').toString('base64url') === id;
+}
 
 export function capacityManagementRequest(binding, api, method, path, body, { operations = new Set(), resources = {} } = {}) {
   verifyCapacityDigest(binding);
@@ -105,7 +116,10 @@ export function capacityManagementRequest(binding, api, method, path, body, { op
       Boolean(target.searchParams.get('etag')), 'capacity-database-delete-precondition-required');
   } else if (api === 'secrets') allowed ||= matchProject && /^\/v1\/projects\/[^/]+\/secrets(?:\/SHOUTOUT_(?:FEED_CURSOR|ARCHIVE_IDENTITY)_KEY(?:\/versions(?:\/\d+(?::access)?)?|:addVersion|:getIamPolicy|:setIamPolicy)?)?$/.test(plain);
   else if (api === 'firebase') allowed ||= matchProject && /^\/v1beta1\/projects\/[^/]+\/webApps(?:\/1:[0-9]+:web:[a-f0-9]+(?:\/config)?)?$/.test(plain);
-  else if (api === 'appcheck') allowed ||= matchProject && /^\/v1(?:beta)?\/projects\/[^/]+\/apps\/1:256947301604:web:[a-f0-9]+\/debugTokens(?:\/[a-f0-9-]+)?$/.test(plain);
+  else if (api === 'appcheck') {
+    const tokenPath = /^\/v1(?:beta)?\/projects\/[^/]+\/apps\/1:256947301604:web:[a-f0-9]+\/debugTokens(?:\/([^/]+))?$/.exec(plain);
+    allowed ||= matchProject && tokenPath && (!tokenPath[1] || capacityDebugTokenId(tokenPath[1]));
+  }
   else if (api === 'auth') allowed ||= matchProject && (/^\/v1\/projects\/[^/]+\/(?:accounts:batchGet|accounts:batchCreate|accounts:batchDelete)$/.test(plain) ||
     plain === '/v2/projects/' + p + '/config' && (method === 'GET' || method === 'PATCH' &&
       target.searchParams.get('updateMask') === 'client.permissions' &&

@@ -18,7 +18,10 @@ function fixture(t) {
     serviceConfig: { environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: source } }, buildConfig: { build: build.name } };
   const bucketData = { name: bucket, projectNumber: n, metageneration: '1' };
   const blobs = [0, 1].map(i => ({ bucket, name: 'source-' + i + '.zip', generation: String(i + 1), md5Hash: md5, size: '123' }));
-  const debugName = `projects/${n}/apps/${app}/debugTokens/` + 'd'.repeat(32);
+  // Actual provider resource names contain the canonical base64url UUID,
+  // unlike the old hex-only fixture which missed the management-port refusal.
+  const debugName = `projects/${n}/apps/${app}/debugTokens/` +
+    Buffer.from('a231233c-56d1-4d04-a15c-9fa6d4e0e533').toString('base64url');
   const resource = new Map([
     ['functions:' + fn.name, fn], ['storage:' + bucket, bucketData], ['artifacts:' + repo, { name: repo, format: 'DOCKER', createTime: new Date(born + 1000).toISOString() }],
     ['appcheck:' + debugName, { name: debugName }],

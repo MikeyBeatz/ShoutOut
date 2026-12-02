@@ -33,36 +33,17 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: indexy doplněné; vyřešit zastavenou předkohortní kontrolu.**
-Aktivační 93388a1 má [úspěšné úplné CI 46823922036](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46823922036).
-Oprava 8ddcad1 má [úspěšné úplné CI 46829320510](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46829320510).
-Operátor f54b1c8 má [úspěšné úplné CI 46836579685](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46836579685).
-**8 ACTIVE Functions / 0 Auth / 0 Shoutů**, bez zátěže; zdroj/prostředky
-ověřené, osm úspěšných buildů. Původní payload a artefakt zůstávají 93388a1.
-[Živý důkaz](benchmarks/CAPACITY_B_INSTALLATION_LIVE_2026-12-02.json).
-Operátor d13ecd7 má [úspěšné úplné CI46897720065](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46897720065).
-Všech6 indexových a26 field operací prošlo, profil23/52 bez TTL. První100
-se zastavilo už na syntaxi filtru monitoringu, bez Auth/seed/měřené zátěže.
-Úklid ověřil12 controls/0 obsahu/0 Auth a paused writery, ale před DELETE
-narazil na průběžně se měnící etag DB. Prostředky zatím zůstaly; úklid neúplný.
-[Nález a návrh opravy/pokračování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#capacity-preflight-recovery-proposal)
-vlastník schválil. e00dca0 má úplné CI46916532410; první čtecí admission
-zastavil kontrakt seznamu přípustných ID před otevřením okna. Nová regrese
-prochází skutečnou readiness.577 požadavků/84 escrow použito/566 zbývá,
-stále0 Auth/obsahu; před opakováním zbývá přesné úplné CI opravy.
-Zachovat starý STOP, všechny čítače,
-podmíněné mazání a zbývajících626 z650 úklidových slotů; žádné vynulování.
-Nové30min okno je konkrétně schválené; původní1 000 Kč/750/650 a ostatní meze
-se nezvyšují. Ruční test není potřeba. První100 a úklid zůstávají otevřené.
-
-**Následuje již schválené živé B** pouze v `shoutout-capacity-20261201`
-/ 256947301604: ověřit prostředí/indexy/ceny/buildy, jeden stupeň 100 relací,
-závěrečné metriky a obnovený úklid vlastních dat/prostředků. Schválený
-rozpočet 1 000 Kč ani současná fakturace se nemění. Živý běh, skutečný výkon
-a 5 000 relací nejsou přijaty místními testy; capacity-cloud zůstává otevřené.
-DEV/produkce a původní data se nemění. Ruční klientský test ani opakovaný
-souhlas s tímto rozsahem nyní nepotřebujeme.
-
+**Kapacitní balík B: admission prošla, seed zastavený; dokončit vlastní úklid.**
+Operátor2a3831a /[úplné CI46927485565](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46927485565),
+29 cílených/385 nástrojových testů. Indexy23/52 a všech deset metrik prošly.
+Jediné schválené pokračování bylo využité;100 Auth/20 potvrzených Shoutů,
+potom časová ochrana během seedu. Měřený stupeň100 nezačal. Všech100 Auth,
+databáze i osm Functions mají potvrzenou absenci. Zbývající vlastní prostředky,
+fakturaci a projekt uklidit až po přesném úplném CI opravy App Check resource ID.
+[Konkrétní nález a regrese](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#debug-token-cleanup-contract).
+Původní STOP, čítače a1 000 Kč zachované; žádné nové cloudové okno/účty,
+DEV/produkce beze změny. Místní diagnózu seed timeoutů navrhnout zvlášť.
+Capacity-cloud a skutečná kapacita100/5 000 relací zůstávají otevřené.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
