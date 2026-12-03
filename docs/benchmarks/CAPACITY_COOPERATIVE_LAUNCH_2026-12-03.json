@@ -1,0 +1,111 @@
+{
+  "kind": "capacity-local-cooperative-launch-foundation",
+  "version": 1,
+  "approval": {
+    "scope": "CLOUD_CAPACITY_TEST_PREPARATION.md#append-scheduling-local-proposal",
+    "question": "call_51758f4d80b9441e9bb43f71ccc93d9f",
+    "base": "badfd3475a98c213280af24f16246eee5addd93b",
+    "localOnly": true
+  },
+  "sourceEvidence": "LF hashes of selected runtime/protocol/fixture sources; exact commit and CI recorded in accompanying Markdown. Not a complete transitive dependency graph.",
+  "sourceInputs": [
+    {
+      "path": "tools/cloud_capacity_core.mjs",
+      "sha256": "298e4ef1cfb9daae91e4dd8f0ab6c175e11af679b764b92332fab28e354800d1"
+    },
+    {
+      "path": "tools/cloud_capacity_campaign.mjs",
+      "sha256": "cb87fc65c1377cfddf512d19f278c9e33ebb9d6673200d2ca627a8d40e86b4d7"
+    },
+    {
+      "path": "tools/cloud_capacity_admission.mjs",
+      "sha256": "784f4a9fe946007d4dc5c7705613136ea4fa6c60bb3c061e8f34ac2e65450659"
+    },
+    {
+      "path": "tools/cloud_capacity_stage.mjs",
+      "sha256": "3b28c41e7679226afdced3ae1ae74a9bd00d4cee72f3d5c438f10d219727e8bb"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_authorization.mjs",
+      "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+    },
+    {
+      "path": "tools/cloud_capacity_live.mjs",
+      "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b"
+    },
+    {
+      "path": "tools/cloud_capacity_runner.mjs",
+      "sha256": "adbdfbb283158b792d47934debaad6855d0c75b683247bd27090be5e32704e1f"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+      "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_fixture.mjs",
+      "sha256": "808c71b7420523f952cf6f9223cb76e467032a771c2d167d8f8f3012995ef605"
+    },
+    {
+      "path": "tools/cloud_capacity_host_probe.mjs",
+      "sha256": "d038213749a037cfd58fd1c937606f6d5119bc97eb443dfae090e81047a8b050"
+    },
+    {
+      "path": "tools/cloud_capacity_schedule.mjs",
+      "sha256": "0c48d2f968ce31dd42c04cc2d648cc94f17baabc721a125942561fcc01d118d7"
+    },
+    {
+      "path": "tools/cloud_capacity_supervision.mjs",
+      "sha256": "f2f13a8082fc87e66af6cffcefffd63748f61e1fd289ddaea09261a27863f4db"
+    },
+    {
+      "path": "tools/cloud_capacity_canonical.mjs",
+      "sha256": "bc60c104aaa38f64e3d32ac3ec27ad140c9aacc961bf38afc2a3916aea05d63d"
+    },
+    {
+      "path": "tools/cloud_capacity_append_store.mjs",
+      "sha256": "3a7294ea2d2709ec10d8de8c365c73dae20e5605baf7e5e0dca416da3dc93975"
+    },
+    {
+      "path": "tools/cloud_capacity_timing.mjs",
+      "sha256": "986f5d93bdadda0b4cc7ee0e6b057f4e32972546d492c64aeb1a7492ab084ecd"
+    }
+  ],
+  "defaultEnabled": false,
+  "mockV2Only": true,
+  "appendStorageRequiredByStage": true,
+  "plannedMeasuredActions": 2113,
+  "maxConcurrent": 100,
+  "metricPeriodMs": 20000,
+  "oversightMs": 30000,
+  "totalWindowMs": 1800000,
+  "fundingBarriersChanged": false,
+  "fsyncProtocolChanged": false,
+  "financialBoundsChanged": false,
+  "workflowChanged": false,
+  "diagnostics": {
+    "kind": "capacity-local-scalar-timing",
+    "capacity": 1024,
+    "keeps": "last events plus all-event counts/maxima",
+    "fields": "approved scalar times/counts; no identity/content/credentials",
+    "invalidObservations": "skip without clock modification, count failures; successful host gate requires0"
+  },
+  "tests": {
+    "command": "npm run test:tools",
+    "passed": 645,
+    "failed": 0,
+    "skipped": 0,
+    "elapsedMillisLocal": 116589.8089,
+    "targeted": {
+      "scheduler": 19,
+      "supervisionNew": 7,
+      "timing": 7,
+      "integration": 4
+    }
+  },
+  "actualWholeTrace": "pending separate actual-clock report; no acceptance claimed",
+  "physicalProviderRequests": 0,
+  "registeredAccounts": 0,
+  "deployments": 0,
+  "cloudCapacityVerified": false,
+  "actualInvoiceVerified": false
+}

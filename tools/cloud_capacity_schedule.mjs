@@ -1,9 +1,14 @@
 import { requireCapacity as check, capacitySchedule } from './cloud_capacity_core.mjs';
+import { setImmediate } from 'node:timers';
+import { isCapacityTimingDiagnostics } from './cloud_capacity_timing.mjs';
 
 /** Fixed offered schedule with bounded concurrency. No closed-loop hiding of skipped load. */
 export async function runCapacitySchedule(manifest, { bank, adapter, payload, viewerId, signal,
   clock = () => Date.now(), wait = ms => new Promise(ok => setTimeout(ok, ms)), oversight = () => true,
-  schedule = capacitySchedule(manifest), finishBank = true } = {}) {
+  schedule = capacitySchedule(manifest), finishBank = true, cooperativeLaunch = false, diagnostics } = {}) {
+  check(typeof cooperativeLaunch === 'boolean', 'capacity-schedule-cooperative-option');
+  check(!cooperativeLaunch || manifest.v === 2 && manifest.mock === true, 'capacity-schedule-cooperative-local-only');
+  check(diagnostics === undefined || cooperativeLaunch && isCapacityTimingDiagnostics(diagnostics), 'capacity-schedule-diagnostics-required');
   const expected = capacitySchedule(manifest);
   check(JSON.stringify(schedule) === JSON.stringify(expected), 'capacity-schedule-changed');
   const start = bank.state.status === 'complete' ? bank.state.scheduleStartedAt : bank.startSchedule(clock());
@@ -20,9 +25,10 @@ export async function runCapacitySchedule(manifest, { bank, adapter, payload, vi
     catch (e) { fatal ??= e; stopped = true; controller.abort(); adapter.close(); }
   }, 1000);
   async function launch(event) {
-    const actualStartMs = clock() - start;
+    const at = clock(), actualStartMs = at - start;
     states.set(event.id, 'running');
     try {
+      diagnostics?.record('launch', { at, plannedAtMs: event.plannedAtMs, actualStartMs, running: work.size + 1 });
       const data = await payload(event);
       await adapter.invoke({ id: event.id, endpoint: event.endpoint, data, viewer: viewerId(event.viewer), retryable: event.retryable }, controller.signal);
       states.set(event.id, 'done'); const sample = { id: event.id, endpoint: event.endpoint, plannedAtMs: event.plannedAtMs,
@@ -39,10 +45,25 @@ export async function runCapacitySchedule(manifest, { bank, adapter, payload, vi
       bank.check();
       if (oversight() !== true) { bank.stop('oversight-lost'); stopped = true; break; }
       const elapsed = clock() - start;
+      diagnostics?.record('wave-start', { at: start + elapsed, elapsedMs: elapsed,
+        dueCount: schedule.filter(event => event.plannedAtMs <= elapsed && !states.has(event.id) &&
+          (!event.after || states.get(event.after) === 'done')).length, running: work.size });
       for (const event of schedule) {
         if (event.plannedAtMs > elapsed || states.has(event.id) || work.size >= manifest.limits.maxConcurrent ||
           event.after && states.get(event.after) !== 'done') continue;
         const promise = launch(event).finally(() => work.delete(promise)); work.add(promise);
+        if (cooperativeLaunch) {
+          // A genuine event-loop turn separates independent launches. The
+          // adapter's synchronous reservation/charge/bank/ACK boundaries are
+          // never split, and original offered times remain unchanged.
+          diagnostics?.record('yield-start', { at: clock(), running: work.size });
+          await new Promise(ok => setImmediate(ok));
+          diagnostics?.record('yield-end', { at: clock(), running: work.size });
+          if (signal?.aborted) { if (!stopped) abort(); break; }
+          if (stopped) break;
+          bank.check();
+          if (oversight() !== true) { bank.stop('oversight-lost'); stopped = true; break; }
+        }
       }
       if (states.size === schedule.length) break;
       await wait(10);

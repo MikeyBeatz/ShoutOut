@@ -15,13 +15,17 @@ import { runCapacitySchedule } from './cloud_capacity_schedule.mjs';
 import { capacityStageDiagnostic } from './cloud_capacity_diagnostics.mjs';
 import { validateCapacityPreparedAuthorization } from './cloud_capacity_prepared_authorization.mjs';
 import { writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
+import { isCapacityTimingDiagnostics } from './cloud_capacity_timing.mjs';
 
 export async function runCapacityCloudStage(manifest, authorization, { directory, config, port, operatorAccessToken,
   verifySeededReadiness, cleanup, prepareCohort = async () => {}, finishMeasurements = async () => {},
   priorManagementRequests = [], signal, recoverDeadOwner = false, preflightRecovery = null, campaign = null, admission = null,
-  storageFormat,
+  storageFormat, cooperativeLaunch = false, diagnostics,
 } = {}, dependencies = {}) {
   const prepared = manifest.v === 2;
+  check(typeof cooperativeLaunch === 'boolean' && (!cooperativeLaunch || prepared && manifest.mock === true &&
+    dependencies.localOnly === true && storageFormat === 'append-v1'), 'capacity-cooperative-stage-local-only');
+  check(diagnostics === undefined || cooperativeLaunch && isCapacityTimingDiagnostics(diagnostics), 'capacity-cooperative-diagnostics-required');
   check(storageFormat === undefined || storageFormat === 'append-v1' && prepared && dependencies.localOnly === true && manifest.mock === true,
     'capacity-append-stage-local-only');
   if (prepared) {
@@ -66,7 +70,8 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
     escrow = prepareCapacityCleanupEscrow(manifest, bank, file('cleanup-escrow'));
     state.bootstrapCharges = financeCapacityBootstrap(bank, state.priorManagementRequests ?? []); save();
     supervisor = (prepared ? dependencies.createSupervisor ?? createCapacitySupervisor : createCapacitySupervisor)(manifest, { bank, port, file: file('supervision'), stopFile: resolve(directory, 'STOP'), registry,
-      stop: () => adapter?.close(), preflightRecovery, ...(prepared && dependencies.clock ? { clock: dependencies.clock } : {}) });
+      stop: () => adapter?.close(), preflightRecovery, ...(diagnostics ? { diagnostics } : {}),
+      ...(prepared && dependencies.clock ? { clock: dependencies.clock } : {}) });
     await supervisor.start();
     const linkedSignal = signal ? AbortSignal.any([signal, supervisor.signal]) : supervisor.signal;
     const adminPort = financedCapacityManagementPort(bank, port);
@@ -93,7 +98,8 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
       workflow = (dependencies.createWorkflow ?? createCapacityWorkflow)(manifest, file('workflow'), { identity, fixtures, bank, invoke });
       result = await (dependencies.runSchedule ?? runCapacitySchedule)(manifest, { bank, adapter,
         payload: event => workflow.payload(event), viewerId: index => capacityViewerId(manifest, index),
-        signal: linkedSignal, oversight: () => supervisor.healthy(), finishBank: false });
+        signal: linkedSignal, oversight: () => supervisor.healthy(), finishBank: false,
+        ...(cooperativeLaunch ? { cooperativeLaunch, ...(diagnostics ? { diagnostics } : {}) } : {}) });
       check(result.complete === true, 'capacity-stage-incomplete-schedule');
       state.phase = 'recovery'; enter('recovery'); save();
       result.recovery = await (dependencies.waitRecovery ?? waitCapacityRecovery)(manifest, { bank, oversight: () => supervisor.healthy(),

@@ -2651,7 +2651,7 @@ aplikace nebo nasazení. Původní váhy/stavy milníků zůstávají.
 
 ### Další návrh – pouze místní férové plánování zátěžového runneru
 
-**Návrh; zatím není schválený ani implementovaný.** Nová přírůstková
+**Schváleno vlastníkem; implementace a nástrojové testy hotové, celý průchod běží.** Nová přírůstková
 evidence a její dávka jsou ověřené; celý skutečný průchod ukázal samostatné
 omezení spouštění vln. Nejde o nový nález v nasazené aplikaci. Pevný
 20s interval dotazů na metriky a naměřené zpoždění event loop 17,873 s se
@@ -2686,3 +2686,42 @@ Scheduleru, DEV/produkce či main. Jde o nový kontrakt plánování spuštění
 nikoli další opravu diskového formátu. Proto jej před implementací
 předkládáme podle [AGENTS.md](../../AGENTS.md), Práce se změnami:
 „při podstatném rozšíření si vyžádej nový souhlas“.
+
+
+<a id="cooperative-local-results"></a>
+
+### Kooperativní spouštění – místní implementace a nástrojové ověření
+
+[Strojové podklady](../benchmarks/CAPACITY_COOPERATIVE_LAUNCH_2026-12-03.json).
+Větev feature/capacity-cooperative-launch nad badfd34. Výchozí běh zůstává
+původní; nový režim vyžaduje explicitní --real-clock --append-journal
+--cooperative-launch, lokální mock v2 a skutečnou diagnostickou capability.
+Brány odmítají jiné kombinace před založením stage či portovým požadavkem.
+
+Po startu nezávislé splatné akce následuje skutečný setImmediate turn,
+pak znovu STOP/bank/oversight před dalším startem. Finanční WAL/charge/
+bank/ACK uvnitř adapteru se nerozdělují; původní offered/plannedAt,
+2 113 akcí, závislosti a souběh nejvýše 100 zůstávají. QueueLag se dál
+počítá ze skutečného startu, nic se nevynechává. Není přidaný heartbeat,
+poll, časová rezerva, nový Scheduler ani úprava trvanlivosti.
+
+Diagnostika uchová posledních 1 024 skalárních událostí a souhrny všech
+počtů/maxim. Tick zaznamená původní splatnost před healthy kontrolou;
+poll zaznamená skutečný start po rezervaci a návrat odpovědi před
+settlementem. Neplatné časy se nepřevádějí ani nenahrazují: původní
+STOP pokračuje a timingObservationFailures odliší chybějící pozorování.
+Přijetí hosta vyžaduje všech 2 113 launch/turn konců, 2 113 trvalých
+vzorků a nula chyb pozorování vedle původních finančních/IO bran.
+
+Prošlo **645/645 nástrojových testů**, bez skipu, za 116,590 s. Nové
+regrese: 19 schedulerových případů včetně všech nabídek, skutečných
+turnů a peak100 s opožděnými odpověďmi; 7 supervisor, 7 diagnostických
+a 4 integrační. STOP mezi starty i během synchronní ACK bariéry,
+restart a výchozí původní vlna zachované. Regrese chybných hodin
+porovnává přesný původní STOP i jeho bajty bez vlivu pozorovače.
+
+**Ještě neuzavřeno:** celý stejný trace se skutečnými hodinami právě běží;
+úplné CI přesného zdroje a jeho artefakty se teprve připraví. Předchozí
+negativní výsledek 563/2 113 zůstává zachovaný samostatně. Nové měření
+se nebude vydávat za úspěšné pouze podle zelených testů. Žádné provider
+volání, živé Auth, obnova projektu, nasazení ani změna rozpočtu/hostu.

@@ -13,6 +13,7 @@ import { runCapacitySchedule } from './cloud_capacity_schedule.mjs';
 import { createCapacitySupervisor, waitCapacityRecovery, finishCapacityMeasurements } from './cloud_capacity_supervision.mjs';
 import { capacityEndpoints } from '../functions/capacity_profile.js';
 import { runnerDigest as hash, writeCapacityCheckpoint as write, readCapacityCheckpoint as read } from './cloud_capacity_runner.mjs';
+import { createCapacityTimingDiagnostics } from './cloud_capacity_timing.mjs';
 
 const source = 'a'.repeat(40), byteHash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 
@@ -21,7 +22,7 @@ export function capacityPreparedSourceInputs() {
     'cloud_capacity_stage.mjs', 'cloud_capacity_prepared_authorization.mjs', 'cloud_capacity_live.mjs',
     'cloud_capacity_runner.mjs', 'cloud_capacity_prepared_stage.test.mjs', 'cloud_capacity_prepared_fixture.mjs',
     'cloud_capacity_host_probe.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_supervision.mjs',
-    'cloud_capacity_canonical.mjs', 'cloud_capacity_append_store.mjs']
+    'cloud_capacity_canonical.mjs', 'cloud_capacity_append_store.mjs', 'cloud_capacity_timing.mjs']
     .map(path => ({ path: 'tools/' + path, sha256: createHash('sha256')
       .update(readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n')).digest('hex') }));
 }
@@ -32,9 +33,13 @@ export const capacityPreparedPlan = () => ({ work: { bootstrap: { install: 400, 
   retry: { seed: 10, measured: Object.fromEntries(capacityEndpoints.map(endpoint => [endpoint, endpoint === 'getFeedPage' ? 40 : 0])) },
   time: { preparationMs: 60000, seedWorkMs: 240000, seededReadinessMs: 60000, retryMs: 60000, cleanupMs: 180000 } });
 
-export function createCapacityPreparedFixture({ failSeed = false, realClock = false, storageFormat, deferCampaign = false } = {}) {
+export function createCapacityPreparedFixture({ failSeed = false, realClock = false, storageFormat, deferCampaign = false,
+  cooperativeLaunch = false } = {}) {
   assert.equal(typeof failSeed, 'boolean'); assert.equal(typeof realClock, 'boolean');
   assert(storageFormat === undefined || storageFormat === 'append-v1', 'capacity-prepared-storage-format');
+  assert(typeof cooperativeLaunch === 'boolean' && (!cooperativeLaunch || realClock === true && storageFormat === 'append-v1'),
+    'capacity-cooperative-fixture-local-real-append-only');
+  const diagnostics = cooperativeLaunch ? createCapacityTimingDiagnostics() : undefined;
   assert.equal(typeof deferCampaign, 'boolean');
   const base = resolve(tmpdir()), folder = mkdtempSync(resolve(base, 'shoutout-prepared-stage-'));
   const old = resolve(folder, 'old'), directory = resolve(folder, 'new'); mkdirSync(old); mkdirSync(directory);
@@ -97,7 +102,8 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
       if (realClock) await yieldMockIoTurn();
     }
   };
-  const options = { directory, campaign, admission, ...(storageFormat ? { storageFormat } : {}), config: {}, port, operatorAccessToken: async () => { throw Error('credentials-must-not-be-loaded'); },
+  const options = { directory, campaign, admission, ...(storageFormat ? { storageFormat } : {}),
+    ...(cooperativeLaunch ? { cooperativeLaunch, diagnostics } : {}), config: {}, port, operatorAccessToken: async () => { throw Error('credentials-must-not-be-loaded'); },
     priorManagementRequests: failSeed ? [] : Array.from({ length: 400 }, (_, n) => ({ id: 'synthetic-bootstrap/' + n,
       fingerprint: hash('bootstrap/' + n), state: 'done', responseHash: hash({ localPriorResponse: n }) })),
     prepareCohort: async ({ port }) => { if (!failSeed) {
@@ -221,6 +227,7 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
     catch { return { available: false, reason: 'unreadable-checkpoint' }; }
   };
   return { manifest, definition, authorization, options, dependencies, directory, campaign, evidence, realClock, storageFormat,
+    cooperativeLaunch, diagnostics,
     counts: () => ({ seedCompleted, measuredCompleted, peak, seedPeak, cleanupRequests, metricCounter, identityCounter,
       mockPortRequests, mockIoMacrotaskYields, elapsedClockMillis: clock() - initialTime, endpoints: { ...endpoints } }),
     capture() {
@@ -250,7 +257,8 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
       supervision: supervision.available ? { available: true, stopped: supervision.data.stopped,
         reason: supervision.data.reason, lastApiAt: supervision.data.lastApiAt,
         metricPolls: (supervision.data.metrics ?? []).length, processSamples: (supervision.data.samples ?? []).length,
-        maxEventLoopLagMs: lags.length ? Math.max(...lags) : null } : supervision,
+        maxEventLoopLagMs: lags.length ? Math.max(...lags) : null,
+        ...(cooperativeLaunch ? { timingObservationFailures: supervisor?.summary()?.timingObservationFailures ?? null } : {}) } : supervision,
       campaign: capturedCampaign };
     },
     async dispose() {

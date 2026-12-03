@@ -14,11 +14,16 @@ test('host probe accepts only real clock and a fresh local build JSON, before cr
   assert.deepEqual(parseCapacityHostProbe(['--real-clock', '--output', path]), { realClock: true, output: path });
   assert.deepEqual(parseCapacityHostProbe(['--real-clock', '--append-journal', '--output', path]),
     { realClock: true, output: path, storageFormat: 'append-v1' });
+  assert.deepEqual(parseCapacityHostProbe(['--real-clock', '--append-journal', '--cooperative-launch', '--output', path]),
+    { realClock: true, output: path, storageFormat: 'append-v1', cooperativeLaunch: true });
   for (const args of [[], ['--output', path], ['--real-clock', '--output', 'https://example.invalid/report.json'],
     ['--real-clock', '--output', '\\\\server\\share\\report.json'], ['--real-clock', '--output', resolve(import.meta.dirname, '../docs/report.json')],
     ['--real-clock', '--output', path, '--project', 'any'], ['--real-clock', '--output', path, '--duration', '1'],
     ['--real-clock', '--url', 'https://example.invalid'], ['--real-clock', '--append-journal', '--append-journal', '--output', path],
-    ['--real-clock', '--output', path, '--append-journal'], ['--real-clock', '--append-journal', '--output', path, '--duration', '1']])
+    ['--real-clock', '--output', path, '--append-journal'], ['--real-clock', '--append-journal', '--output', path, '--duration', '1'],
+    ['--real-clock', '--cooperative-launch', '--output', path],
+    ['--real-clock', '--append-journal', '--cooperative-launch', '--cooperative-launch', '--output', path],
+    ['--real-clock', '--append-journal', '--output', path, '--cooperative-launch']])
     assert.throws(() => parseCapacityHostProbe(args), /host-probe/);
   assert.equal(existsSync(path), false);
 });
@@ -54,10 +59,10 @@ test('real-clock host probe preserves partial journals on rejection before initi
 
 test('source evidence covers the shared synthetic fixture and all actual clock/scheduler/protocol implementations', () => {
   const inputs = capacityPreparedSourceInputs();
-  assert.equal(inputs.length, 14);
+  assert.equal(inputs.length, 15);
   for (const file of ['cloud_capacity_prepared_fixture.mjs', 'cloud_capacity_host_probe.mjs', 'cloud_capacity_runner.mjs',
     'cloud_capacity_admission.mjs', 'cloud_capacity_supervision.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_canonical.mjs',
-    'cloud_capacity_append_store.mjs'])
+    'cloud_capacity_append_store.mjs', 'cloud_capacity_timing.mjs'])
     assert(inputs.some(row => row.path === 'tools/' + file && /^[a-f0-9]{64}$/.test(row.sha256)));
 });
 

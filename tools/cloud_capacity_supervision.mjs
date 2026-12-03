@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { capacityProjectId as p, capacityEndpoints } from '../functions/capacity_profile.js';
 import { requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
+import { isCapacityTimingDiagnostics } from './cloud_capacity_timing.mjs';
 
 export const capacityMetricTypes = Object.freeze([
   'run.googleapis.com/container/instance_count',
@@ -61,7 +62,9 @@ export function capacityMetricSnapshot(type, response, checkedAt) {
 }
 
 export function createCapacitySupervisor(manifest, { bank, port, file, stopFile, registry, preflightRecovery = null,
-  clock = () => Date.now(), stop = () => {} } = {}) {
+  clock = () => Date.now(), stop = () => {}, diagnostics } = {}) {
+  check(diagnostics === undefined || manifest.v === 2 && manifest.mock === true && isCapacityTimingDiagnostics(diagnostics),
+    'capacity-supervisor-local-diagnostics-required');
   check(bank.manifest.digest === manifest.digest && port && file && stopFile, 'capacity-supervisor-binding');
   const prior = existsSync(file) ? readCapacityCheckpoint(file) : null;
   const recovered = prior?.stopped === true && preflightRecovery?.priorSupervisionDigest === hash(prior) &&
@@ -70,12 +73,27 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
   const startedAt = recovered ? clock() : prior?.startedAt ?? clock(), samples = prior?.samples ?? [], metrics = prior?.metrics ?? [], controller = new AbortController();
   let lastApiAt = null, lastRequestAt = prior?.lastRequestAt ?? null, stopped = false, closed = false, reason = null,
     counter = prior?.counter ?? 0, metricIndex = prior?.metricIndex ?? 0;
+  let timingObservationFailures = 0;
   let polling = null, refreshing = false, timer = null, nextPollAt = clock(), lastTick = clock(), priorCpu = process.cpuUsage();
+  const observedAge = at => lastApiAt === null ? null : typeof at === 'number' && typeof lastApiAt === 'number' ? at - lastApiAt : NaN;
+  function observe(kind, fields) {
+    // Invalid observation clocks must not obstruct the original control path.
+    // Keep their absence explicit rather than clamping time or refreshing age.
+    if (Object.values(fields).some(value => value !== null &&
+      (typeof value !== 'number' || !Number.isFinite(value) || value < 0))) { timingObservationFailures++; return; }
+    try { diagnostics.record(kind, fields); }
+    catch (error) {
+      if (!(error instanceof TypeError) || error.message !== 'capacity-timing-diagnostic-record') throw error;
+      timingObservationFailures++;
+    }
+  }
   const persist = () => writeCapacityCheckpoint(file, { digest: manifest.digest, startedAt, lastApiAt, lastRequestAt,
     stopped, reason, counter, metricIndex, samples, metrics,
     ...(recovered ? { priorStoppedEvidenceDigest: preflightRecovery.priorSupervisionDigest } : {}) });
   function halt(cause) {
     if (stopped || closed) return;
+    if (diagnostics) { const at = clock(); observe('supervisor-stop',
+      { at, lastApiAt, ageMs: observedAge(at) }); }
     stopped = true; reason = cause; controller.abort(); bank.stop(cause); persist(); stop(cause);
   }
   function healthy() {
@@ -84,13 +102,18 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
     if (lastApiAt === null || clock() - lastApiAt >= manifest.limits.oversightMs) { halt('metrics-oversight-lost'); return false; }
     return true;
   }
-  async function poll() {
+  async function poll(dueAt = null) {
     const type = capacityMetricTypes[metricIndex++ % capacityMetricTypes.length], id = 'metrics/' + counter++;
+    const pollCounter = counter;
     const reservation = bank.reserve({ id, endpoint: 'operator.inspect', fingerprint: hash({ type, id }), bucket: 'lifecycle', retryable: false });
     check(!reservation.done, 'capacity-metric-id-replayed'); persist();
     try {
       const now = clock();
+      if (diagnostics) { const at = clock(); observe('poll-start',
+        { at, dueAt, lastApiAt, ageMs: observedAge(at), counter: pollCounter }); }
       const result = await port.request({ id, api: 'monitoring', path: capacityMetricRequest(type, Math.min(startedAt - 300000, now - 1), now) });
+      if (diagnostics) { const at = clock(); observe('poll-end',
+        { at, dueAt, lastApiAt, ageMs: observedAge(at), counter: pollCounter }); }
       metrics.push(capacityMetricSnapshot(type, result, clock()));
       lastApiAt = clock(); bank.settle(id, 'done', hash(metrics.at(-1))); persist();
     } catch (error) { bank.settle(id, 'uncertain'); halt('metrics-poll-failed'); throw error; }
@@ -107,13 +130,16 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
     },
     tick() {
       try {
+        if (diagnostics) { const at = clock(); observe('tick',
+          { at, dueAt: lastTick + 1000, lastApiAt, ageMs: observedAge(at), lastTick }); }
         if (!healthy()) return;
         bank.heartbeat(); const now = clock(), cpu = process.cpuUsage(priorCpu); priorCpu = process.cpuUsage();
         samples.push({ at: now, eventLoopLagMs: Math.max(0, now - lastTick - 1000), rssBytes: process.memoryUsage().rss,
           cpuUserMicros: cpu.user, cpuSystemMicros: cpu.system }); lastTick = now;
         if (!polling && !refreshing && now >= nextPollAt) {
+          const dueAt = nextPollAt;
           nextPollAt = now + 20000;
-          polling = poll().catch(() => {}).finally(() => { polling = null; });
+          polling = poll(dueAt).catch(() => {}).finally(() => { polling = null; });
         }
       } catch { halt('supervisor-failed'); }
     },
@@ -130,7 +156,8 @@ export function createCapacitySupervisor(manifest, { bank, port, file, stopFile,
     signal: controller.signal,
     lastRequestAt: () => lastRequestAt,
     summary: () => ({ digest: manifest.digest, stopped, reason, lastApiAt, lastRequestAt,
-      metricPolls: metrics.length, truncatedPolls: metrics.filter(row => row.truncated).length, processSamples: samples.length }),
+      metricPolls: metrics.length, truncatedPolls: metrics.filter(row => row.truncated).length, processSamples: samples.length,
+      ...(diagnostics ? { timingObservationFailures } : {}) }),
     async close() { if (closed) return; if (timer) clearInterval(timer); closed = true; controller.abort(); if (polling) await polling; persist(); },
   };
 }

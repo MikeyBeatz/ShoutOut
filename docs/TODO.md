@@ -33,16 +33,14 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Místní přírůstková evidence má úplné CI; skutečný host dál není přijatý.**
-Zdroj 7c516391995f90925e8b8418e32f4121c150750b má [úspěšné úplné CI 47172064019](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47172064019).
-[Důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-journal-local-results).
-608/608 nástrojových testů a skutečná dávka 100/25,208 s prošly.
-Celý průchod skončil STOP při 563/2 113 akcích; úklid doběhl.
-[Report](benchmarks/CAPACITY_APPEND_REAL_CLOCK_2026-12-03.md). Oba joby a 20 vybraných raw hashů prošly.
-Další [návrh plánování runneru](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-scheduling-local-proposal)
-není zatím schválený ani implementovaný.
-Volba zůstává vypnutá; bez živých volání, Auth, obnovy projektu, nasazení,
-změny limitů nebo rozpočtu. Ruční test aplikace teď není potřeba.
+**Místní řízení souběžných vln má 645 testů; celý skutečný průchod běží.**
+[Konkrétní rozsah](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-scheduling-local-proposal).
+Časová diagnostika a skutečné předání řízení mezi nezávislými akcemi;
+všechny plánované akce, finanční bariéry a časové meze zůstávají.
+[Implementace a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results).
+Nový celý skutečný průchod běží, úplné CI ještě čeká.
+Volba zůstane vypnutá, bez živých dat/Auth, obnovy projektu či nasazení.
+Ruční test aplikace teď není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
