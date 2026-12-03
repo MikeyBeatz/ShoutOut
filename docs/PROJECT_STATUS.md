@@ -1,28 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – předplacení a validace místně ověřené
+## Cloudová kapacita – bajtově shodný kodér místně ověřený
 
-Společný místní balík ve větvi feature/capacity-preallocation je implementovaný
-a lokálně ověřený: pevné předplacení 650 slotů, bezpečné znovupoužití důkazů
-a kontrola shody mezí obou evidencí. Formát, částky, rezervace před odesláním,
-STOP a 30s/30min pojistky zůstaly. 508 nástrojových testů a 3 celé
-trvalé scénáře prošly.
-Zdroj dc14cbd51f323a8e85c3ff497bafcc6e8caa8d9c má [úspěšné úplné CI 47127461395](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47127461395).
-Oba joby a 3 reporty/2 artefakty/17 hashů ověřeno; bez nasazení.
-[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preallocation-local-results).
+Ve větvi feature/capacity-canonical-encoding je dokončený schválený místní
+kodér a kontrola 100 rezervací nad deníkem s 2 000 řádky. Formát, SHA,
+atomické zápisy, ceny, rezervace/ACK před odesláním a 30s/30min pojistky zůstaly.
+Prošlo 558 nástrojových testů. Úplný push/CI finálního zdroje zatím čeká.
+[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#canonical-encoding-local-results).
 
-**Skutečné časové měření neprošlo.** První průchod překonal původní 650-slotový
-problém, ale okamžité mocky nepouštěly timer. Po opravě pouze testové férovosti
-event loopu druhý průchod vytvořil 200 seedů a dokončil 373/2 113
-akcí; po 380,216 s nastal metrics-oversight-lost. Úklid doběhl.
-Naměřená režie celých checkpointů zůstává překážkou. Dodatečný pre-write
-paritní guard je ověřený cíleně, měření jeho finální zdroj netvrdí jako způsobilý.
-[Další návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-encoding-next-proposal).
-
-Žádné nové provider volání, živé účty ani nasazení. Původní doklady/STOP,
-1 000 Kč a 30% rezerva zůstaly; Usage cost 0,04 Kč je údaj od vlastníka,
-bez ověření kreditů, daně či konečnosti. Cloudový test a cíl 100 000/5 000
-zůstávají otevřené. Kód je v build/reviews/capacity-seed-diagnostics;
+Finální omezená dávka: původní kodér 93/100 za 30,089 s,
+kandidát 100/100 za 24,841 s.
+Celý místní průchod se skutečnými hodinami právě běží; výsledek není přijatý.
+Jde o místní syntetický generátor, nikoli potvrzení cloudové kapacity aplikace.
+Žádné nové provider volání, Auth ani nasazení; projekt se neobnovil.
+Původních 1 000 Kč, rezervy a STOP zůstaly. Capacity-cloud a cíl 100 000/5 000
+jsou dál otevřené. Kód je v build/reviews/capacity-seed-diagnostics;
 nesouvisející změny hlavní pracovní kopie se nepřebírají.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno

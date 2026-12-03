@@ -20,7 +20,8 @@ export function capacityPreparedSourceInputs() {
   return ['cloud_capacity_core.mjs', 'cloud_capacity_campaign.mjs', 'cloud_capacity_admission.mjs',
     'cloud_capacity_stage.mjs', 'cloud_capacity_prepared_authorization.mjs', 'cloud_capacity_live.mjs',
     'cloud_capacity_runner.mjs', 'cloud_capacity_prepared_stage.test.mjs', 'cloud_capacity_prepared_fixture.mjs',
-    'cloud_capacity_host_probe.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_supervision.mjs']
+    'cloud_capacity_host_probe.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_supervision.mjs',
+    'cloud_capacity_canonical.mjs']
     .map(path => ({ path: 'tools/' + path, sha256: createHash('sha256')
       .update(readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n')).digest('hex') }));
 }

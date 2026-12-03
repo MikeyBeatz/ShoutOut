@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, sep } from 'node:path';
-import { beginCapacityCheckpointProbe, runnerDigest, writeCapacityCheckpoint as write,
+import { beginCapacityCheckpointProbe, beginCapacityCanonicalComparison, runnerDigest, writeCapacityCheckpoint as write,
   readCapacityCheckpoint as read } from './cloud_capacity_runner.mjs';
 
 function folder(t) {
@@ -13,6 +13,22 @@ function folder(t) {
 }
 function probe(t) { const result = beginCapacityCheckpointProbe(); t.after(() => result.close()); return result; }
 function caught(run) { try { run(); } catch (error) { return error; } assert.fail('Expected original failure'); }
+
+test('canonical comparison scopes preserve checkpoint bytes, mutations and exclusive ownership', t => {
+  const directory = folder(t), file = resolve(directory, 'bank.json');
+  const value = { '10': 10, '2': 2, z: 'Příliš 🦊', a: { x: 1 } };
+  assert.throws(() => beginCapacityCanonicalComparison('other'), /capacity-canonical-comparison-mode/);
+  const first = beginCapacityCanonicalComparison('legacy'); t.after(() => first.close());
+  assert.throws(() => beginCapacityCanonicalComparison('candidate'), /capacity-canonical-comparison-active/);
+  write(file, value); const old = readFileSync(file), checksum = runnerDigest(value);
+  first.close(); first.close();
+  const second = beginCapacityCanonicalComparison('candidate'); t.after(() => second.close());
+  first.close();
+  assert.throws(() => beginCapacityCanonicalComparison('legacy'), /capacity-canonical-comparison-active/);
+  write(file, value); assert.deepEqual(readFileSync(file), old); assert.equal(runnerDigest(value), checksum);
+  value.a.x = 2; write(file, value); assert.notEqual(runnerDigest(value), checksum); assert.deepEqual(read(file), value);
+  second.close(); assert.deepEqual(read(file), value);
+});
 
 test('checkpoint observation preserves exact bytes and checksum and aggregates actual UTF8 payload size', t => {
   const directory = folder(t), plain = resolve(directory, 'plain.json'), measured = resolve(directory, 'bank.json');

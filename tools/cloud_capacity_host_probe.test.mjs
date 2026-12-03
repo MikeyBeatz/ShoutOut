@@ -50,9 +50,9 @@ test('real-clock host probe preserves partial journals on rejection before initi
 
 test('source evidence covers the shared synthetic fixture and all actual clock/scheduler/protocol implementations', () => {
   const inputs = capacityPreparedSourceInputs();
-  assert.equal(inputs.length, 12);
+  assert.equal(inputs.length, 13);
   for (const file of ['cloud_capacity_prepared_fixture.mjs', 'cloud_capacity_host_probe.mjs', 'cloud_capacity_runner.mjs',
-    'cloud_capacity_admission.mjs', 'cloud_capacity_supervision.mjs', 'cloud_capacity_schedule.mjs'])
+    'cloud_capacity_admission.mjs', 'cloud_capacity_supervision.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_canonical.mjs'])
     assert(inputs.some(row => row.path === 'tools/' + file && /^[a-f0-9]{64}$/.test(row.sha256)));
 });
 

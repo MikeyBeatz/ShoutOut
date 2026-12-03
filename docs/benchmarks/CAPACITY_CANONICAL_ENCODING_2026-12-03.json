@@ -1,0 +1,1182 @@
+{
+  "kind": "capacity-local-byte-compatible-canonical-encoding",
+  "version": 1,
+  "approval": {
+    "instruction": "dobře pokračuj",
+    "concreteScope": "CLOUD_CAPACITY_TEST_PREPARATION.md#journal-encoding-next-proposal",
+    "sourceBase": "8be99bb3f6edb6b44d88025acb862cf445970605",
+    "localOnly": true
+  },
+  "sourceEvidence": "Final LF code hashes; exact committed source/full CI are recorded in the accompanying Markdown, not attested by this JSON.",
+  "sourceInputs": [
+    {
+      "path": "tools/cloud_capacity_core.mjs",
+      "sha256": "114a319d50c69112c798761bb6891d2866d27aab5fc10108233dec8fa18ca74f"
+    },
+    {
+      "path": "tools/cloud_capacity_campaign.mjs",
+      "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a"
+    },
+    {
+      "path": "tools/cloud_capacity_admission.mjs",
+      "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6"
+    },
+    {
+      "path": "tools/cloud_capacity_stage.mjs",
+      "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_authorization.mjs",
+      "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+    },
+    {
+      "path": "tools/cloud_capacity_live.mjs",
+      "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b"
+    },
+    {
+      "path": "tools/cloud_capacity_runner.mjs",
+      "sha256": "adbdfbb283158b792d47934debaad6855d0c75b683247bd27090be5e32704e1f"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+      "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_fixture.mjs",
+      "sha256": "14135ac12659fb980e0ca03872e426ba00594d7856017188928b3426cf085e7f"
+    },
+    {
+      "path": "tools/cloud_capacity_host_probe.mjs",
+      "sha256": "40a623ff7ae2315d063b6ff81efe4cd01928130b94fdc2eaf3df91096527a790"
+    },
+    {
+      "path": "tools/cloud_capacity_schedule.mjs",
+      "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89"
+    },
+    {
+      "path": "tools/cloud_capacity_supervision.mjs",
+      "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0"
+    },
+    {
+      "path": "tools/cloud_capacity_canonical.mjs",
+      "sha256": "bc60c104aaa38f64e3d32ac3ec27ad140c9aacc961bf38afc2a3916aea05d63d"
+    }
+  ],
+  "firstBurst": {
+    "v": 1,
+    "kind": "capacity-local-checkpoint-100-burst",
+    "sourceCommit": "working-tree",
+    "sourceInputs": [
+      {
+        "path": "tools/cloud_capacity_core.mjs",
+        "sha256": "114a319d50c69112c798761bb6891d2866d27aab5fc10108233dec8fa18ca74f"
+      },
+      {
+        "path": "tools/cloud_capacity_campaign.mjs",
+        "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a"
+      },
+      {
+        "path": "tools/cloud_capacity_admission.mjs",
+        "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6"
+      },
+      {
+        "path": "tools/cloud_capacity_stage.mjs",
+        "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_authorization.mjs",
+        "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+      },
+      {
+        "path": "tools/cloud_capacity_live.mjs",
+        "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b"
+      },
+      {
+        "path": "tools/cloud_capacity_runner.mjs",
+        "sha256": "adbdfbb283158b792d47934debaad6855d0c75b683247bd27090be5e32704e1f"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+        "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_fixture.mjs",
+        "sha256": "14135ac12659fb980e0ca03872e426ba00594d7856017188928b3426cf085e7f"
+      },
+      {
+        "path": "tools/cloud_capacity_host_probe.mjs",
+        "sha256": "40a623ff7ae2315d063b6ff81efe4cd01928130b94fdc2eaf3df91096527a790"
+      },
+      {
+        "path": "tools/cloud_capacity_schedule.mjs",
+        "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89"
+      },
+      {
+        "path": "tools/cloud_capacity_supervision.mjs",
+        "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0"
+      },
+      {
+        "path": "tools/cloud_capacity_canonical.mjs",
+        "sha256": "8caf1093ec5e94926dcef7f14e108a9d499a3a2410944f0ffde6fae5da72b083"
+      },
+      {
+        "path": "tools/cloud_capacity_checkpoint_burst.mjs",
+        "sha256": "a816b1b5dcb71fe479fae2a25a514aa2a32256c785db001ee892eb75e83c83b4"
+      },
+      {
+        "path": "tools/cloud_capacity_checkpoint_burst.test.mjs",
+        "sha256": "3f5f6903f7ba1dd661b9008f8062dd6267dec680bb983b7b2132a6db381e7c5b"
+      }
+    ],
+    "executionAllowed": false,
+    "cloudCapacityVerified": false,
+    "actualInvoiceVerified": false,
+    "scope": "Independent synthetic2000-row v2 bank/campaign/admission snapshots, not a resumed cloud run. Genuine constructors fully validate proofs/ACKs. Real supervisor primes10 newly financed empty-series metric requests. Then100 genuine reserve/durable-before-wire-check/settle actions execute synchronously without yielding, heartbeat injection, timer/limit changes or clock resets. Additional assertion reads are included in measured cost. No credentials, network or actual providers. This isolates a bounded host checkpoint burst and does not prove the full2113 trace or cloud readiness.",
+    "physicalProviderRequests": 0,
+    "registeredAccounts": 0,
+    "httpRequests": 0,
+    "acceptedLocalCandidateBurst": true,
+    "comparison": {
+      "sameInitialTotals": true,
+      "sameOriginalLimits": true,
+      "sameOriginalBounds": true,
+      "sameOfferedSchedule": true,
+      "bothFinalCheckpointsMatchLegacyOracle": true
+    },
+    "cases": [
+      {
+        "mode": "legacy",
+        "acceptedLocalBurst": false,
+        "failure": {
+          "category": "Error",
+          "reason": "capacity-oversight-unavailable"
+        },
+        "startedAt": 1796313459924,
+        "elapsedMillisLocal": 33900.918900000004,
+        "timing": {
+          "constructorMillis": 353.80049999999983,
+          "primingMillis": 3058.8764,
+          "burstMillis": 30035.410600000003
+        },
+        "cpuUserMicros": 30547000,
+        "cpuSystemMicros": 3656000,
+        "rssBytesAfter": 195092480,
+        "setup": {
+          "synthetic": true,
+          "priorActionsWereNotReplayed": true,
+          "checkpointFrameCreatedBeforeOpen": true,
+          "initialRows": 2000,
+          "mix": {
+            "cleanup": 650,
+            "bootstrap": 400,
+            "identity": 301,
+            "seed": 200,
+            "preparation": 40,
+            "seededReadiness": 40,
+            "metrics": 20,
+            "measured": 349
+          },
+          "initialTotals": {
+            "attempts": 2000,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1651,
+            "reads": 1094550,
+            "indexReadBatches": 2741,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1048576000,
+            "logBytes": 65536000,
+            "costMicros": 70759549
+          },
+          "startedAt": 1796313459804,
+          "fullConstructorValidation": true,
+          "manifestLimits": {
+            "measureAttempts": 8000,
+            "lifecycleAttempts": 2000,
+            "attempts": 10000,
+            "perAction": 3,
+            "maxConcurrent": 100,
+            "durationMs": 1800000,
+            "oversightMs": 30000,
+            "reads": 5000000,
+            "indexReadBatches": 10000,
+            "writes": 500000,
+            "deletes": 500000,
+            "cpuMillis": 180000000,
+            "gibMillis": 90000000,
+            "egressBytes": 5368709120,
+            "logBytes": 1073741824,
+            "costMicros": 330000000
+          },
+          "boundsDigest": "2beff4ce2cb3bb1e241f7ead8dc487afbbe4ac20ae3f7157785fbe4dc0f0d735",
+          "admissionDigest": "1e148da8337125d878327c9013d16aa690d700683f44e82ccd7f3750ec5d6e52"
+        },
+        "measured": {
+          "offered": 100,
+          "completed": 91,
+          "mockWireRequests": 91,
+          "synchronousMacrotask": true,
+          "beforeWireDurabilityChecked": 91,
+          "guardHealthyAfterBurst": false,
+          "reopenedValidated": true,
+          "beforeBurstTotals": {
+            "attempts": 2010,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1661,
+            "reads": 1097050,
+            "indexReadBatches": 2751,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1053818880,
+            "logBytes": 65863680,
+            "costMicros": 70824559
+          },
+          "offeredScheduleDigest": "fbd09feb50056aba23c787d74d11643fd9384255a3cee9bcb36c838cb7a83c48",
+          "admissionRequestsBeforeBurst": 2010
+        },
+        "durable": {
+          "status": "stopped",
+          "stopReason": "metrics-oversight-lost",
+          "startedAt": 1796313459804,
+          "heartbeatAt": 1796313463076,
+          "totals": {
+            "attempts": 2101,
+            "measureAttempts": 440,
+            "lifecycleAttempts": 1661,
+            "reads": 1255050,
+            "indexReadBatches": 2981,
+            "writes": 114400,
+            "deletes": 32500,
+            "cpuMillis": 9600000,
+            "gibMillis": 4800000,
+            "egressBytes": 1101529088,
+            "logBytes": 68845568,
+            "costMicros": 73969141
+          },
+          "operations": 2101,
+          "campaignChargedCostMicros": 73969141,
+          "cleanupRows": 650,
+          "admissionPhase": "measuring",
+          "reservationsRefunded": false
+        },
+        "supervision": {
+          "stopped": true,
+          "reason": "metrics-oversight-lost",
+          "counter": 30,
+          "metricPolls": 30,
+          "processSamples": 0,
+          "maxRecordedEventLoopLagMs": null
+        },
+        "localCheckpointIO": {
+          "v": 1,
+          "kind": "capacity-local-checkpoint-io",
+          "digestCalls": 28222,
+          "digestMillis": 20819.02029999998,
+          "checkpointAttempts": 746,
+          "checkpointWrites": 746,
+          "checkpointBytes": 810839721,
+          "checkpointFailures": 0,
+          "checksumMillis": 14767.78070000001,
+          "payloadSerializeMillis": 3351.896799999996,
+          "ioMillis": 1247.2546000000282,
+          "renameRetries": 0,
+          "classes": {
+            "bank": {
+              "checkpointAttempts": 520,
+              "checkpointWrites": 520,
+              "checkpointBytes": 621150649,
+              "checkpointFailures": 0,
+              "checksumMillis": 11664.852300000015,
+              "payloadSerializeMillis": 2675.2100999999793,
+              "ioMillis": 926.0292000000018,
+              "renameRetries": 0
+            },
+            "campaign": {
+              "checkpointAttempts": 203,
+              "checkpointWrites": 203,
+              "checkpointBytes": 189595700,
+              "checkpointFailures": 0,
+              "checksumMillis": 3099.6798000000026,
+              "payloadSerializeMillis": 676.3291000000193,
+              "ioMillis": 304.09850000002757,
+              "renameRetries": 0
+            },
+            "supervision": {
+              "checkpointAttempts": 23,
+              "checkpointWrites": 23,
+              "checkpointBytes": 93372,
+              "checkpointFailures": 0,
+              "checksumMillis": 3.2485999999917112,
+              "payloadSerializeMillis": 0.35759999999754655,
+              "ioMillis": 17.12689999999884,
+              "renameRetries": 0
+            }
+          }
+        },
+        "legacyOracle": {
+          "records": [
+            {
+              "name": "bank",
+              "checksum": "6e8ad8b6218e588138181b1c60a42da59a28885daa98f66308d6349a2e07fa76",
+              "payloadBytes": 1222279,
+              "payloadSha256": "2695500a3e6b838cbad384766e10a0f139433ab786b6190dce40ed0095d47b66",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "campaign",
+              "checksum": "378e392440a93636f1bef7c17316a174a27152deb5d886df0c71456b3b4ff6ed",
+              "payloadBytes": 952707,
+              "payloadSha256": "67baf48cd89cccbe52c76ca24f502224d85f3dedcc03495ff0d2c4f8d7b586db",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "supervision",
+              "checksum": "e9549834d4218eab26c4ea9267a8109a793027fe90b54226d07bdf9ea5e1471d",
+              "payloadBytes": 4718,
+              "payloadSha256": "708b2341949fae345b00b7c675f61633d37f31caa3f673c9195ac32262d8ff7f",
+              "diskBytesMatch": true
+            }
+          ],
+          "canonicalDigestsMatch": true,
+          "checkpointPayloadBytesMatch": true,
+          "actualDiskBytesMatch": true
+        },
+        "transport": {
+          "mockMetricRequests": 10,
+          "physicalProviderRequests": 0,
+          "registeredAccounts": 0,
+          "httpRequests": 0
+        },
+        "fixtureDisposed": true
+      },
+      {
+        "mode": "candidate",
+        "acceptedLocalBurst": true,
+        "failure": null,
+        "startedAt": 1796313494240,
+        "elapsedMillisLocal": 29448.174700000003,
+        "timing": {
+          "constructorMillis": 408.7671000000046,
+          "primingMillis": 2625.5871999999945,
+          "burstMillis": 25673.699700000005
+        },
+        "cpuUserMicros": 25110000,
+        "cpuSystemMicros": 4500000,
+        "rssBytesAfter": 257019904,
+        "setup": {
+          "synthetic": true,
+          "priorActionsWereNotReplayed": true,
+          "checkpointFrameCreatedBeforeOpen": true,
+          "initialRows": 2000,
+          "mix": {
+            "cleanup": 650,
+            "bootstrap": 400,
+            "identity": 301,
+            "seed": 200,
+            "preparation": 40,
+            "seededReadiness": 40,
+            "metrics": 20,
+            "measured": 349
+          },
+          "initialTotals": {
+            "attempts": 2000,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1651,
+            "reads": 1094550,
+            "indexReadBatches": 2741,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1048576000,
+            "logBytes": 65536000,
+            "costMicros": 70759549
+          },
+          "startedAt": 1796313494124,
+          "fullConstructorValidation": true,
+          "manifestLimits": {
+            "measureAttempts": 8000,
+            "lifecycleAttempts": 2000,
+            "attempts": 10000,
+            "perAction": 3,
+            "maxConcurrent": 100,
+            "durationMs": 1800000,
+            "oversightMs": 30000,
+            "reads": 5000000,
+            "indexReadBatches": 10000,
+            "writes": 500000,
+            "deletes": 500000,
+            "cpuMillis": 180000000,
+            "gibMillis": 90000000,
+            "egressBytes": 5368709120,
+            "logBytes": 1073741824,
+            "costMicros": 330000000
+          },
+          "boundsDigest": "2beff4ce2cb3bb1e241f7ead8dc487afbbe4ac20ae3f7157785fbe4dc0f0d735",
+          "admissionDigest": "de08c2133a8369cbfa182f6c8bd85b39e3e5d13480f2a5cac541042e1915b151"
+        },
+        "measured": {
+          "offered": 100,
+          "completed": 100,
+          "mockWireRequests": 100,
+          "synchronousMacrotask": true,
+          "beforeWireDurabilityChecked": 100,
+          "guardHealthyAfterBurst": true,
+          "reopenedValidated": true,
+          "beforeBurstTotals": {
+            "attempts": 2010,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1661,
+            "reads": 1097050,
+            "indexReadBatches": 2751,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1053818880,
+            "logBytes": 65863680,
+            "costMicros": 70824559
+          },
+          "offeredScheduleDigest": "fbd09feb50056aba23c787d74d11643fd9384255a3cee9bcb36c838cb7a83c48",
+          "admissionRequestsBeforeBurst": 2010
+        },
+        "durable": {
+          "status": "running",
+          "stopReason": null,
+          "startedAt": 1796313494124,
+          "heartbeatAt": 1796313522988,
+          "totals": {
+            "attempts": 2111,
+            "measureAttempts": 449,
+            "lifecycleAttempts": 1662,
+            "reads": 1270300,
+            "indexReadBatches": 3006,
+            "writes": 114490,
+            "deletes": 32500,
+            "cpuMillis": 9735000,
+            "gibMillis": 4867500,
+            "egressBytes": 1106771968,
+            "logBytes": 69173248,
+            "costMicros": 74280550
+          },
+          "operations": 2111,
+          "campaignChargedCostMicros": 74280550,
+          "cleanupRows": 650,
+          "admissionPhase": "measuring",
+          "reservationsRefunded": false
+        },
+        "supervision": {
+          "stopped": false,
+          "reason": null,
+          "counter": 31,
+          "metricPolls": 31,
+          "processSamples": 1,
+          "maxRecordedEventLoopLagMs": 24741
+        },
+        "localCheckpointIO": {
+          "v": 1,
+          "kind": "capacity-local-checkpoint-io",
+          "digestCalls": 28930,
+          "digestMillis": 14607.83590000034,
+          "checkpointAttempts": 817,
+          "checkpointWrites": 817,
+          "checkpointBytes": 891478098,
+          "checkpointFailures": 0,
+          "checksumMillis": 9227.481900000043,
+          "payloadSerializeMillis": 3743.032500000023,
+          "ioMillis": 1316.4379000000627,
+          "renameRetries": 0,
+          "classes": {
+            "bank": {
+              "checkpointAttempts": 571,
+              "checkpointWrites": 571,
+              "checkpointBytes": 683641275,
+              "checkpointFailures": 0,
+              "checksumMillis": 7428.993899999958,
+              "payloadSerializeMillis": 2983.0640000000785,
+              "ioMillis": 966.5537000000186,
+              "renameRetries": 0
+            },
+            "campaign": {
+              "checkpointAttempts": 222,
+              "checkpointWrites": 222,
+              "checkpointBytes": 207738155,
+              "checkpointFailures": 0,
+              "checksumMillis": 1794.1763000000865,
+              "payloadSerializeMillis": 759.5022999999492,
+              "ioMillis": 328.55970000004163,
+              "renameRetries": 0
+            },
+            "supervision": {
+              "checkpointAttempts": 24,
+              "checkpointWrites": 24,
+              "checkpointBytes": 98668,
+              "checkpointFailures": 0,
+              "checksumMillis": 4.311699999998382,
+              "payloadSerializeMillis": 0.4661999999952968,
+              "ioMillis": 21.324500000002445,
+              "renameRetries": 0
+            }
+          }
+        },
+        "legacyOracle": {
+          "records": [
+            {
+              "name": "bank",
+              "checksum": "429cca51f4b6de7e8503f9ac7bbe292b7049621785380b8783abdef6dd2d92ce",
+              "payloadBytes": 1227703,
+              "payloadSha256": "1647373b03430d60ded50cf39ec783f23013ca8726539dbad9985d7723681094",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "campaign",
+              "checksum": "deb83f931c2af309a66e11db2312ab9c49be141bb04ed9129b25ad7c019e80cb",
+              "payloadBytes": 956460,
+              "payloadSha256": "1446e44d2389cce94af85710bb2f140a402a79e58de7a52b709c9d79e4771f87",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "supervision",
+              "checksum": "65976c37f37b9eb683fdb9a57ec91c8640314a7cc14d849633ef0defd38ac4b3",
+              "payloadBytes": 4959,
+              "payloadSha256": "8d839a9627401df3f866bbfcaa5bb471cd4e3a95472f007cd2760374acaa95e9",
+              "diskBytesMatch": true
+            }
+          ],
+          "canonicalDigestsMatch": true,
+          "checkpointPayloadBytesMatch": true,
+          "actualDiskBytesMatch": true
+        },
+        "transport": {
+          "mockMetricRequests": 11,
+          "physicalProviderRequests": 0,
+          "registeredAccounts": 0,
+          "httpRequests": 0
+        },
+        "fixtureDisposed": true
+      }
+    ]
+  },
+  "firstMeasuredSourceReconstruction": [
+    {
+      "path": "tools/cloud_capacity_core.mjs",
+      "sha256": "114a319d50c69112c798761bb6891d2866d27aab5fc10108233dec8fa18ca74f",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_campaign.mjs",
+      "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_admission.mjs",
+      "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_stage.mjs",
+      "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_authorization.mjs",
+      "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_live.mjs",
+      "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_runner.mjs",
+      "sha256": "adbdfbb283158b792d47934debaad6855d0c75b683247bd27090be5e32704e1f",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+      "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_fixture.mjs",
+      "sha256": "14135ac12659fb980e0ca03872e426ba00594d7856017188928b3426cf085e7f",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_host_probe.mjs",
+      "sha256": "40a623ff7ae2315d063b6ff81efe4cd01928130b94fdc2eaf3df91096527a790",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_schedule.mjs",
+      "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_supervision.mjs",
+      "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0",
+      "reconstruction": "same-final-file"
+    },
+    {
+      "path": "tools/cloud_capacity_canonical.mjs",
+      "sha256": "8caf1093ec5e94926dcef7f14e108a9d499a3a2410944f0ffde6fae5da72b083",
+      "reconstruction": "build/canonical-measured-before-prototype-guard.mjs"
+    },
+    {
+      "path": "tools/cloud_capacity_checkpoint_burst.mjs",
+      "sha256": "a816b1b5dcb71fe479fae2a25a514aa2a32256c785db001ee892eb75e83c83b4",
+      "reconstruction": "build/canonical-measured-burst-before-acceptance-guard.mjs"
+    },
+    {
+      "path": "tools/cloud_capacity_checkpoint_burst.test.mjs",
+      "sha256": "3f5f6903f7ba1dd661b9008f8062dd6267dec680bb983b7b2132a6db381e7c5b",
+      "reconstruction": "build/canonical-measured-burst-test-before-acceptance-guard.mjs"
+    }
+  ],
+  "finalBurst": {
+    "v": 1,
+    "kind": "capacity-local-checkpoint-100-burst",
+    "sourceCommit": "working-tree",
+    "sourceInputs": [
+      {
+        "path": "tools/cloud_capacity_core.mjs",
+        "sha256": "114a319d50c69112c798761bb6891d2866d27aab5fc10108233dec8fa18ca74f"
+      },
+      {
+        "path": "tools/cloud_capacity_campaign.mjs",
+        "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a"
+      },
+      {
+        "path": "tools/cloud_capacity_admission.mjs",
+        "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6"
+      },
+      {
+        "path": "tools/cloud_capacity_stage.mjs",
+        "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_authorization.mjs",
+        "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+      },
+      {
+        "path": "tools/cloud_capacity_live.mjs",
+        "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b"
+      },
+      {
+        "path": "tools/cloud_capacity_runner.mjs",
+        "sha256": "adbdfbb283158b792d47934debaad6855d0c75b683247bd27090be5e32704e1f"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+        "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_fixture.mjs",
+        "sha256": "14135ac12659fb980e0ca03872e426ba00594d7856017188928b3426cf085e7f"
+      },
+      {
+        "path": "tools/cloud_capacity_host_probe.mjs",
+        "sha256": "40a623ff7ae2315d063b6ff81efe4cd01928130b94fdc2eaf3df91096527a790"
+      },
+      {
+        "path": "tools/cloud_capacity_schedule.mjs",
+        "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89"
+      },
+      {
+        "path": "tools/cloud_capacity_supervision.mjs",
+        "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0"
+      },
+      {
+        "path": "tools/cloud_capacity_canonical.mjs",
+        "sha256": "bc60c104aaa38f64e3d32ac3ec27ad140c9aacc961bf38afc2a3916aea05d63d"
+      },
+      {
+        "path": "tools/cloud_capacity_checkpoint_burst.mjs",
+        "sha256": "682e7199c02103ed9f21fd84cbc5fe67b210e42ae119f251517cddf0b01deaf1"
+      },
+      {
+        "path": "tools/cloud_capacity_checkpoint_burst.test.mjs",
+        "sha256": "b301ebf983866a2ce1ea6f611b575cfeba2b64f8fca07c24c97be28b3f86a592"
+      }
+    ],
+    "executionAllowed": false,
+    "cloudCapacityVerified": false,
+    "actualInvoiceVerified": false,
+    "scope": "Independent synthetic2000-row v2 bank/campaign/admission snapshots, not a resumed cloud run. Genuine constructors fully validate proofs/ACKs. Real supervisor primes10 newly financed empty-series metric requests. Then100 genuine reserve/durable-before-wire-check/settle actions execute synchronously without yielding, heartbeat injection, timer/limit changes or clock resets. Additional assertion reads are included in measured cost. No credentials, network or actual providers. This isolates a bounded host checkpoint burst and does not prove the full2113 trace or cloud readiness.",
+    "physicalProviderRequests": 0,
+    "registeredAccounts": 0,
+    "httpRequests": 0,
+    "acceptedLocalCandidateBurst": true,
+    "comparison": {
+      "sameInitialTotals": true,
+      "sameOriginalLimits": true,
+      "sameOriginalBounds": true,
+      "sameOfferedSchedule": true,
+      "bothFixturesDisposed": true,
+      "noProviderActivity": true,
+      "bothFinalCheckpointsMatchLegacyOracle": true
+    },
+    "cases": [
+      {
+        "mode": "legacy",
+        "acceptedLocalBurst": false,
+        "failure": {
+          "category": "Error",
+          "reason": "capacity-oversight-unavailable"
+        },
+        "startedAt": 1796313924943,
+        "elapsedMillisLocal": 33850.1729,
+        "timing": {
+          "constructorMillis": 348.5734,
+          "primingMillis": 2958.9352999999996,
+          "burstMillis": 30088.595100000002
+        },
+        "cpuUserMicros": 31000000,
+        "cpuSystemMicros": 3313000,
+        "rssBytesAfter": 236167168,
+        "setup": {
+          "synthetic": true,
+          "priorActionsWereNotReplayed": true,
+          "checkpointFrameCreatedBeforeOpen": true,
+          "initialRows": 2000,
+          "mix": {
+            "cleanup": 650,
+            "bootstrap": 400,
+            "identity": 301,
+            "seed": 200,
+            "preparation": 40,
+            "seededReadiness": 40,
+            "metrics": 20,
+            "measured": 349
+          },
+          "initialTotals": {
+            "attempts": 2000,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1651,
+            "reads": 1094550,
+            "indexReadBatches": 2741,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1048576000,
+            "logBytes": 65536000,
+            "costMicros": 70759549
+          },
+          "startedAt": 1796313924830,
+          "fullConstructorValidation": true,
+          "manifestLimits": {
+            "measureAttempts": 8000,
+            "lifecycleAttempts": 2000,
+            "attempts": 10000,
+            "perAction": 3,
+            "maxConcurrent": 100,
+            "durationMs": 1800000,
+            "oversightMs": 30000,
+            "reads": 5000000,
+            "indexReadBatches": 10000,
+            "writes": 500000,
+            "deletes": 500000,
+            "cpuMillis": 180000000,
+            "gibMillis": 90000000,
+            "egressBytes": 5368709120,
+            "logBytes": 1073741824,
+            "costMicros": 330000000
+          },
+          "boundsDigest": "2beff4ce2cb3bb1e241f7ead8dc487afbbe4ac20ae3f7157785fbe4dc0f0d735",
+          "admissionDigest": "013b6a49511cd80bb6145be60a67322c48f40c71b78b73c9059fc6d018da3268"
+        },
+        "measured": {
+          "offered": 100,
+          "completed": 93,
+          "mockWireRequests": 93,
+          "synchronousMacrotask": true,
+          "beforeWireDurabilityChecked": 93,
+          "guardHealthyAfterBurst": false,
+          "reopenedValidated": true,
+          "beforeBurstTotals": {
+            "attempts": 2010,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1661,
+            "reads": 1097050,
+            "indexReadBatches": 2751,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1053818880,
+            "logBytes": 65863680,
+            "costMicros": 70824559
+          },
+          "offeredScheduleDigest": "fbd09feb50056aba23c787d74d11643fd9384255a3cee9bcb36c838cb7a83c48",
+          "admissionRequestsBeforeBurst": 2010
+        },
+        "durable": {
+          "status": "stopped",
+          "stopReason": "metrics-oversight-lost",
+          "startedAt": 1796313924830,
+          "heartbeatAt": 1796313927995,
+          "totals": {
+            "attempts": 2103,
+            "measureAttempts": 442,
+            "lifecycleAttempts": 1661,
+            "reads": 1256050,
+            "indexReadBatches": 2991,
+            "writes": 114420,
+            "deletes": 32500,
+            "cpuMillis": 9630000,
+            "gibMillis": 4815000,
+            "egressBytes": 1102577664,
+            "logBytes": 68911104,
+            "costMicros": 74014195
+          },
+          "operations": 2103,
+          "campaignChargedCostMicros": 74014195,
+          "cleanupRows": 650,
+          "measurementRowsDone": 93,
+          "measurementRowsAcked": 93,
+          "admissionPhase": "measuring",
+          "reservationsRefunded": false
+        },
+        "supervision": {
+          "stopped": true,
+          "reason": "metrics-oversight-lost",
+          "counter": 30,
+          "metricPolls": 30,
+          "processSamples": 0,
+          "maxRecordedEventLoopLagMs": null
+        },
+        "localCheckpointIO": {
+          "v": 1,
+          "kind": "capacity-local-checkpoint-io",
+          "digestCalls": 28561,
+          "digestMillis": 20753.7605999996,
+          "checkpointAttempts": 760,
+          "checkpointWrites": 760,
+          "checkpointBytes": 826884639,
+          "checkpointFailures": 0,
+          "checksumMillis": 14843.335699999961,
+          "payloadSerializeMillis": 3238.7509000000027,
+          "ioMillis": 1169.1186000000337,
+          "renameRetries": 0,
+          "classes": {
+            "bank": {
+              "checkpointAttempts": 530,
+              "checkpointWrites": 530,
+              "checkpointBytes": 633381789,
+              "checkpointFailures": 0,
+              "checksumMillis": 11710.294599999965,
+              "payloadSerializeMillis": 2597.7025999999914,
+              "ioMillis": 848.0630000000044,
+              "renameRetries": 0
+            },
+            "campaign": {
+              "checkpointAttempts": 207,
+              "checkpointWrites": 207,
+              "checkpointBytes": 193409478,
+              "checkpointFailures": 0,
+              "checksumMillis": 3129.9553000000014,
+              "payloadSerializeMillis": 640.6982000000148,
+              "ioMillis": 304.45010000003117,
+              "renameRetries": 0
+            },
+            "supervision": {
+              "checkpointAttempts": 23,
+              "checkpointWrites": 23,
+              "checkpointBytes": 93372,
+              "checkpointFailures": 0,
+              "checksumMillis": 3.085799999994606,
+              "payloadSerializeMillis": 0.3500999999969281,
+              "ioMillis": 16.605499999998074,
+              "renameRetries": 0
+            }
+          }
+        },
+        "legacyOracle": {
+          "records": [
+            {
+              "name": "bank",
+              "checksum": "7b0e7d5474a1b5804bd06963f33ccaf8177ddb0be3cf34b055195b2b1158fbba",
+              "payloadBytes": 1223383,
+              "payloadSha256": "405ebb47d544c5738d69b6e335c005761a7c4621e22c8ce27c58bc5489cf69c9",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "campaign",
+              "checksum": "2eee7cb81645cd680739495e7d84aab8cca121f79d70195f09f547c4e92fb6f0",
+              "payloadBytes": 953467,
+              "payloadSha256": "a9a411c6a4125878773cfad52324b0c1ea82d18940f594d24218fdbb4e673a95",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "supervision",
+              "checksum": "c4cd8bde584806116df15e9650ed0e81f74550c4223e73cda497ab8011e31a9c",
+              "payloadBytes": 4718,
+              "payloadSha256": "2ef8c67f05be1d735cd57bfc8eefa34ea07ddbcbac96ebb0c0c1c64e76c5244d",
+              "diskBytesMatch": true
+            }
+          ],
+          "canonicalDigestsMatch": true,
+          "checkpointPayloadBytesMatch": true,
+          "actualDiskBytesMatch": true
+        },
+        "transport": {
+          "mockMetricRequests": 10,
+          "physicalProviderRequests": 0,
+          "registeredAccounts": 0,
+          "httpRequests": 0
+        },
+        "fixtureDisposed": true
+      },
+      {
+        "mode": "candidate",
+        "acceptedLocalBurst": true,
+        "failure": null,
+        "startedAt": 1796313959237,
+        "elapsedMillisLocal": 28309.832300000002,
+        "timing": {
+          "constructorMillis": 372.418700000002,
+          "primingMillis": 2339.2271000000037,
+          "burstMillis": 24841.319900000002
+        },
+        "cpuUserMicros": 25719000,
+        "cpuSystemMicros": 3609000,
+        "rssBytesAfter": 238727168,
+        "setup": {
+          "synthetic": true,
+          "priorActionsWereNotReplayed": true,
+          "checkpointFrameCreatedBeforeOpen": true,
+          "initialRows": 2000,
+          "mix": {
+            "cleanup": 650,
+            "bootstrap": 400,
+            "identity": 301,
+            "seed": 200,
+            "preparation": 40,
+            "seededReadiness": 40,
+            "metrics": 20,
+            "measured": 349
+          },
+          "initialTotals": {
+            "attempts": 2000,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1651,
+            "reads": 1094550,
+            "indexReadBatches": 2741,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1048576000,
+            "logBytes": 65536000,
+            "costMicros": 70759549
+          },
+          "startedAt": 1796313959100,
+          "fullConstructorValidation": true,
+          "manifestLimits": {
+            "measureAttempts": 8000,
+            "lifecycleAttempts": 2000,
+            "attempts": 10000,
+            "perAction": 3,
+            "maxConcurrent": 100,
+            "durationMs": 1800000,
+            "oversightMs": 30000,
+            "reads": 5000000,
+            "indexReadBatches": 10000,
+            "writes": 500000,
+            "deletes": 500000,
+            "cpuMillis": 180000000,
+            "gibMillis": 90000000,
+            "egressBytes": 5368709120,
+            "logBytes": 1073741824,
+            "costMicros": 330000000
+          },
+          "boundsDigest": "2beff4ce2cb3bb1e241f7ead8dc487afbbe4ac20ae3f7157785fbe4dc0f0d735",
+          "admissionDigest": "6dcbea4b176fbacf4827b2c0025d0fa20272696bf50d32be4259500a58215bc6"
+        },
+        "measured": {
+          "offered": 100,
+          "completed": 100,
+          "mockWireRequests": 100,
+          "synchronousMacrotask": true,
+          "beforeWireDurabilityChecked": 100,
+          "guardHealthyAfterBurst": true,
+          "reopenedValidated": true,
+          "beforeBurstTotals": {
+            "attempts": 2010,
+            "measureAttempts": 349,
+            "lifecycleAttempts": 1661,
+            "reads": 1097050,
+            "indexReadBatches": 2751,
+            "writes": 113490,
+            "deletes": 32500,
+            "cpuMillis": 8235000,
+            "gibMillis": 4117500,
+            "egressBytes": 1053818880,
+            "logBytes": 65863680,
+            "costMicros": 70824559
+          },
+          "offeredScheduleDigest": "fbd09feb50056aba23c787d74d11643fd9384255a3cee9bcb36c838cb7a83c48",
+          "admissionRequestsBeforeBurst": 2010
+        },
+        "durable": {
+          "status": "running",
+          "stopReason": null,
+          "startedAt": 1796313959100,
+          "heartbeatAt": 1796313986826,
+          "totals": {
+            "attempts": 2111,
+            "measureAttempts": 449,
+            "lifecycleAttempts": 1662,
+            "reads": 1270300,
+            "indexReadBatches": 3006,
+            "writes": 114490,
+            "deletes": 32500,
+            "cpuMillis": 9735000,
+            "gibMillis": 4867500,
+            "egressBytes": 1106771968,
+            "logBytes": 69173248,
+            "costMicros": 74280550
+          },
+          "operations": 2111,
+          "campaignChargedCostMicros": 74280550,
+          "cleanupRows": 650,
+          "measurementRowsDone": 100,
+          "measurementRowsAcked": 100,
+          "admissionPhase": "measuring",
+          "reservationsRefunded": false
+        },
+        "supervision": {
+          "stopped": false,
+          "reason": null,
+          "counter": 31,
+          "metricPolls": 31,
+          "processSamples": 1,
+          "maxRecordedEventLoopLagMs": 23907
+        },
+        "localCheckpointIO": {
+          "v": 1,
+          "kind": "capacity-local-checkpoint-io",
+          "digestCalls": 29130,
+          "digestMillis": 14085.797099999902,
+          "checkpointAttempts": 817,
+          "checkpointWrites": 817,
+          "checkpointBytes": 891478098,
+          "checkpointFailures": 0,
+          "checksumMillis": 8855.70800000013,
+          "payloadSerializeMillis": 3550.6441999998788,
+          "ioMillis": 1237.5341999999655,
+          "renameRetries": 0,
+          "classes": {
+            "bank": {
+              "checkpointAttempts": 571,
+              "checkpointWrites": 571,
+              "checkpointBytes": 683641275,
+              "checkpointFailures": 0,
+              "checksumMillis": 7186.666000000056,
+              "payloadSerializeMillis": 2836.731199999922,
+              "ioMillis": 898.193299999919,
+              "renameRetries": 0
+            },
+            "campaign": {
+              "checkpointAttempts": 222,
+              "checkpointWrites": 222,
+              "checkpointBytes": 207738155,
+              "checkpointFailures": 0,
+              "checksumMillis": 1665.1390000000465,
+              "payloadSerializeMillis": 713.4743999999482,
+              "ioMillis": 322.0233000000444,
+              "renameRetries": 0
+            },
+            "supervision": {
+              "checkpointAttempts": 24,
+              "checkpointWrites": 24,
+              "checkpointBytes": 98668,
+              "checkpointFailures": 0,
+              "checksumMillis": 3.9030000000275322,
+              "payloadSerializeMillis": 0.43860000000859145,
+              "ioMillis": 17.31760000000213,
+              "renameRetries": 0
+            }
+          }
+        },
+        "legacyOracle": {
+          "records": [
+            {
+              "name": "bank",
+              "checksum": "8bbe0a2faf458be7e0325914a9b4432ce431783adfd666ecea6e3219c9d5342a",
+              "payloadBytes": 1227703,
+              "payloadSha256": "2fcadff55d3a66a9ec692ed6469777018d27281d490e45c76d45554c53852df2",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "campaign",
+              "checksum": "f735f8045d77fbc0aa42c09b0bcf20a676ff204b32b19ca1a265afad150809e6",
+              "payloadBytes": 956460,
+              "payloadSha256": "7f20ede83a151a5fa779b126d9eea38014ce40c563fbb4295a4742d14ac9a4fb",
+              "diskBytesMatch": true
+            },
+            {
+              "name": "supervision",
+              "checksum": "428a25a57d44971ef3e31425291aa12d2c621ffc56fc91f9d8d6c0675a42f618",
+              "payloadBytes": 4959,
+              "payloadSha256": "7dca33f08b738a82daddbf8a68e2caa50a19b3a46f1243a10fa1a9b58f36f27e",
+              "diskBytesMatch": true
+            }
+          ],
+          "canonicalDigestsMatch": true,
+          "checkpointPayloadBytesMatch": true,
+          "actualDiskBytesMatch": true
+        },
+        "transport": {
+          "mockMetricRequests": 11,
+          "physicalProviderRequests": 0,
+          "registeredAccounts": 0,
+          "httpRequests": 0
+        },
+        "fixtureDisposed": true
+      }
+    ]
+  },
+  "fullRealClockMeasurement": {
+    "state": "pending-at-source-checkpoint",
+    "accepted": null,
+    "permanentFinalEvidence": "CLOUD_CAPACITY_TEST_PREPARATION.md#canonical-real-clock-results",
+    "note": "Full actual-clock trace is separate from completed100burst. Final exact-hash report and CI outcome are recorded in Markdown after measurement, without changing this pre-CI source evidence."
+  },
+  "tests": {
+    "tools": {
+      "pass": 558,
+      "fail": 0,
+      "skipped": 0,
+      "durationMillis": 101029.5598
+    }
+  },
+  "contract": {
+    "sameCanonicalBytesAndSHA": true,
+    "sameStoredPayloadOrderAndFormat": true,
+    "unsupportedValuesUseOriginalOracle": true,
+    "leafIdentityAloneNeverTrusted": true,
+    "atomicRenameAndRetryPolicyUnchanged": true,
+    "beforeWireReservationAndACKUnchanged": true,
+    "originalOversightMillis": 30000,
+    "originalDurationMillis": 1800000,
+    "noInsertedHeartbeatOrYieldInsideReservationBurst": true,
+    "appendOnlyJournalImplemented": false
+  },
+  "boundaries": {
+    "physicalProviderRequests": 0,
+    "registeredAccounts": 0,
+    "deployments": 0,
+    "cloudProjectRestored": false,
+    "grossBudgetCzk": 1000,
+    "grossReserveFraction": 0.3,
+    "actualCloudCapacityVerified": false,
+    "actualInvoiceVerified": false
+  }
+}

@@ -7,9 +7,19 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { buildCloudCapacityPlan } from './cloud_capacity_plan.mjs';
+import { canonicalCapacity } from './cloud_capacity_canonical.mjs';
 
-const canonical = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
+const legacyCanonical = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+let canonicalComparison = null;
+const canonical = value => canonicalComparison?.mode === 'legacy' ? legacyCanonical(value) : canonicalCapacity(value);
+/** Local, exclusive comparison scope only. No disk/configuration policy changes. */
+export function beginCapacityCanonicalComparison(mode) {
+  insist(mode === 'legacy' || mode === 'candidate', 'capacity-canonical-comparison-mode');
+  insist(!canonicalComparison, 'capacity-canonical-comparison-active');
+  const scope = { mode }; canonicalComparison = scope;
+  return Object.freeze({ close() { if (canonicalComparison === scope) canonicalComparison = null; } });
+}
 let checkpointProbe = null;
 const checkpointCounterNames = ['checkpointAttempts', 'checkpointWrites', 'checkpointBytes', 'checkpointFailures',
   'checksumMillis', 'payloadSerializeMillis', 'ioMillis', 'renameRetries'];

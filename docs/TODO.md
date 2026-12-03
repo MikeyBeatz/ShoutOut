@@ -33,19 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Předplacení a validace jsou dokončené a ověřené úplným CI.**
-[Zdroj dc14cbd / CI 47127461395](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47127461395); oba joby a 17 hashů ověřené.
-[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preallocation-local-results).
-Prošlo 508 nástrojových testů a 3 celé trvalé scénáře se stejnými
-2 113/200/650 a částkami. Skutečné hodiny zastavily druhý průchod po
-380,216 s při 373/2 113 akcích; úklid doběhl.
-Další navržený místní úsek je bajtově shodný kodér/checkpoint experiment a
-omezená reálná dávka 100 rezervací, bez změny formátu, hostu nebo pojistek.
-[Konkrétní návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-encoding-next-proposal).
-Cloudový projekt se neobnovil; žádná živá data/Auth, deploy, DEV/produkce/main.
-Původních 1 000 Kč a rezervy zůstávají. Usage cost 0,04 Kč je zaznamenaný
-údaj od vlastníka, konečnost není ověřená. Capacity-cloud a cíl 100 000/5 000
-nejsou přijaté. Pro tento místní balík není potřeba ruční test aplikace.
+**Místní kodér a srovnávací dávka jsou hotové; společný push/CI čeká.**
+[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#canonical-encoding-local-results).
+Prošlo 558 nástrojových testů. Finální kandidát zvládl
+100/100 synchronních rezervací za 24,841 s.
+Celý místní průchod se skutečnými hodinami právě běží; výsledek není přijatý.
+Další krok stanoví výsledek úplného CI a přiložené měření; cloudový test
+a cíl 100 000/5 000 tím nejsou přijaté. Nový diskový formát nebo nový živý
+pokus vyžadují konkrétní návrh; nyní se neaktivují. Ruční test aplikace není potřeba.
+Bez obnovení projektu, nasazení, živých dat/Auth, změny rozpočtu, DEV/produkce/main.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

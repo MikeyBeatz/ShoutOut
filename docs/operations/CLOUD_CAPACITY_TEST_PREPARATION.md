@@ -2425,3 +2425,57 @@ kodér nemusí stačit, protože objem úplných přepisů stále roste kvadrati
 Append-only nebo rozdělená evidence je samostatný formát/obnovovací kontrakt
 a potřebuje nový konkrétní návrh a souhlas. Tento odstavec je zatím návrh,
 nikoli povolení k další implementaci, obnovení projektu či živé zátěži.
+
+<a id="canonical-encoding-local-results"></a>
+
+### Bajtově shodný kodér – místní výsledek 3. prosince 2026
+
+Výslovný pokyn vlastníka „dobře pokračuj“ navazuje na konkrétní
+[místní návrh](#journal-encoding-next-proposal). Větev
+feature/capacity-canonical-encoding nad 8be99bb. Implementace a místní
+ověření hotové; společný push a úplné CI přesného zdroje čekají.
+[Redigované důkazy](../benchmarks/CAPACITY_CANONICAL_ENCODING_2026-12-03.json).
+
+**Kontrakt:** kanonické bajty a SHA zachované, payload se dál zapisuje
+v původním pořadí klíčů. Paměťově omezené plány klíčů a primitivní fragmenty
+vždy znovu kontrolují přesné klíče i hodnoty; identita objektu nestačí.
+Getter/toJSON/Proxy, nestandardní objekty, díry, BigInt a cykly použijí
+původní kodér bez předčasných vedlejších účinků. Změny použitých Array metod
+přepnou na původní cestu. Číselné klíče respektují nativní pořadí.
+Atomický rename/retry, probe on/off, WAL → intent → bank → ACK,
+STOP, finance a časové meze zůstaly. Jediný místní comparison scope
+umožňuje přesné srovnání; vnoření se odmítne a starý handle neuzavře nový.
+Návrat na původní kodér nevyžaduje převod souborů.
+
+**Regrese:** 558/558 nástrojových testů,
+nezávislý zmrazený oracle včetně 600 stromů a kontrol vedlejších účinků.
+Přísná akceptace vyžaduje skutečné 3 finální checkpointy, úplný restart,
+100 DONE +100 ACK z diskových řádků, stejné limity/čas, 650 slotů,
+bank/campaign shodu, nulové IO chyby i externí přenosy a odstraněné fixture.
+56 negativních mutací ověřuje odmítnutí neúplných důkazů.
+
+**Skutečné hodiny, finální dávka:** dvě nezávislé syntetické 2 000řádkové
+evidence se stejným mixem, plné původní konstruktory, 10 nově financovaných
+kontrol dohledu a poté 100 synchronních reserve/ACK/read-disk/settle kroků.
+Žádný yield ani heartbeat uvnitř dávky. Původní cesta dokončila
+93/100 za 30,089 s, kandidát
+100/100 za 24,841 s.
+Kandidát je přijatý pro tuto místní dávku.
+Celkový elapsed zahrnuje i studené ověření po zavření dohledu;
+není tvrzením, že celý experiment trval pod 30 sekund.
+
+První starší dávka také prošla kandidátem 100/25,674 s proti 91/30,035 s.
+Následné defenzivní opravy prototypové parity a akceptace mají jiné hashe;
+původních 15 hashů lze přesně rekonstruovat ze zachovaných zdrojů.
+Finální dávka i celý následující průchod mají své vlastní finální hashe.
+
+**Celý místní trace:** Celý místní průchod se skutečnými hodinami právě běží; výsledek není přijatý.
+Finální bankovní součty a kampaň budou zapsané po dokončení měření.
+Syntetické identity, odpovědi a registry podhodnocují skutečnou klientskou
+práci; toto není cloudový test, faktura ani měření kapacity 5 000 relací.
+
+**Hranice:** nula provider/HTTP volání a živých Auth, bez deploy/main,
+obnovení projektu, nového formátu, změn hostu/workflow/limitů/retence.
+Původních 1 000 Kč a 30% rezerva zůstávají; Usage cost 0,04 Kč je stále
+údaj od vlastníka bez ověření konečnosti. Append-only evidence nebyla
+implementovaná; případný návrh je samostatný schvalovaný kontrakt.
