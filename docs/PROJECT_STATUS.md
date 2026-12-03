@@ -19,6 +19,7 @@ Celkový trvalý ACK před měřením, potom RAM lístky bez finančních zápis
 u jednotlivých čtení. Po pádu pouze úklid, bez refundace nebo nového workloadu.
 K6 používá jen vlastní 127.0.0.1 bránu a syntetické identity.
 [Měřené důkazy](benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
+[Finální akceptace](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md).
 První plný i 100× rychlý negativní report zachované; chybná klasifikace
 prázdného callbacku na konci je opravená se samostatnou diagnostikou.
 

@@ -44,6 +44,7 @@ Zdroj b6bf4bd9064625562e4fc9544b851c81254cd546 má úspěšné
 [úplné CI 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161);
 oba joby, dva vybrané artefakty/tři reporty a 21 raw Git hashů ověřené.
 [První skutečné měření a zachované neúspěchy](benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
+[Finální akceptace](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md).
 Původní [negativní průchod 1970/2113](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md)
 a [úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818)
 zůstávají důkazy předchozí etapy. Jen místní 127.0.0.1, bez živých dat/Auth,

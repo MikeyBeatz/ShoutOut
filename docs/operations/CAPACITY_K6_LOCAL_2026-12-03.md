@@ -106,6 +106,7 @@ uzavření serveru a odstranění místní fixture.
 Společná sada **698/698 nástrojových testů** prošla, bez přeskočení;
 53 nových případů tohoto balíku, 115 356,4958 ms celkem.
 [Číselné důkazy](../benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
+[Finální akceptace](../benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md).
 První skutečný
 průchod dokončil všech 4 448 měřených požadavků a 100 úvodních kontrol;
 žádný drop, chybějící slot ani chyba odpovědi. Odesílací maximum 165 ms,
@@ -163,6 +164,9 @@ haše a oddělené výsledky bez místních finančních cest či textů obsahu.
 
 Schválený místní balík je tím dokončený. Další ladění generátoru se bez
 nově doloženého problému nezahajuje; navazuje samostatný návrh cloudového mostu.
+Změna výsledkového JSONu spustila další úplné CI dokumentačního commitu
+2dc1b8c; zbytečný běh 47221107007 byl zrušen. Finální přehled a jeho další
+aktualizace jsou v Markdownu, bez změny CI workflow nebo měřeného kódu.
 
 ## Další hranice
 
