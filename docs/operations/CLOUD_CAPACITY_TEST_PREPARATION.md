@@ -2115,14 +2115,14 @@ stropy ani30minutové pracovní okno se nezvyšují. Již předfinancovaný úkl
 pokračovat po STOP či pracovním deadline; jeho prodlení se přizná a nikdy
 nepovolí další pracovní požadavky.
 
-**Místní ověření dokončené:** 440 nástrojových testů a3 samostatné trvalé scénáře
+**Místní ověření dokončené:** 440 nástrojových testů a 3 samostatné trvalé scénáře
 prošly bez chyby či přeskočení. [Redigovaný výsledek](../benchmarks/CAPACITY_NEXT_RUN_LOCAL_2026-12-03.json)
 je nový doklad; předchozí readonly JSON zachovává tehdejší stav před implementací.
 Celý test použil skutečné trvalé soubory kampaně/banky, syntetické historické
 doklady a vloženou místní identitu, seed, transport a dohled s urychlenými hodinami.
-To není100 souběžných cloudových relací ani potvrzení cíle100000/5000.
-Všech2113 nabídek a200 seedů prošlo,650 cleanup slotů zůstalo započtených.
-Celkem3850 rezervací, z toho1737 lifecycle, s částkou138,672733 Kč netto;
+To není 100 souběžných cloudových relací ani potvrzení cíle 100 000/5 000.
+Všech 2 113 nabídek a 200 seedů prošlo, 650 cleanup slotů zůstalo započtených.
+Celkem 3 850 rezervací, z toho 1 737 lifecycle, s částkou 138,672733 Kč netto;
 nákladová evidence přesně souhlasí s bankou. Je to rezervace horních mezí,
 nikoli faktura. Druhý průchod potvrdil původní diagnostiku/STOP i dokončený
 předfinancovaný úklid bez refundace. Neúplné místní vstupy včetně chybějícího
@@ -2130,14 +2130,27 @@ mock dohledu jsou odmítnuté před transportem. Živý seed zůstává chráně
 mock test jeho produkční ochranu neuvolnil. Nezávislá revize protokolu,
 aritmetiky a rozsahu prošla; šest starších stage regresí prošlo také po
 poslední změně guardu. Kontroly dokumentace/metrik pro obě pracovní kopie prošly.
-Přesné úplné CI je dosud otevřené. První zdroj b567dec /[CI47052471651](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47052471651)
+Zdroj f0f92de44887b7e9b56750c94ed77585a8fbfb7a má [úspěšné úplné CI 47059555192](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47059555192).
+Tři stažené kapacitní JSON ve dvou artefaktech byly ověřené proti tomuto SHA, včetně 13
+otisků přesných Git objektů. Původní emulátorové matice obsahují 43 čtecích,
+40 zápisových a 8 údržbových záznamů; seed diagnostika 18 případů
+s rollbackem a nejasným commitem. Nový trvalý simulovaný průchod v CI trval
+18 min 19,870 s a potvrdil 2 113/200/650 i dokončený STOP úklid.
+Celá prepared sada trvala 18 min 48,639 s, původní kapacitní sada 6 min 3,756 s
+a nástrojové testy 52,321 s. Všechny tři CI časové limity byly dodrženy.
+Oba nezávislé CI joby prošly. Redigovaný capacity-prepared-ci.json vznikl
+v samostatném jobu mimo Java emulátor. Ani CI artefakty nejsou
+cloudovým testem nebo důkazem skutečné útraty. Následný Markdown/progress
+checkpoint má pouze dokumentační kontrolu a nenahrazuje tento úplný zdroj.
+
+První zdroj b567dec /[CI47052471651](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47052471651)
 neprošel: kombinovaný kapacitní krok42 vyčerpal15 minut, celý job skončil
 cancelled. Kroky1–41 prošly; nástrojová sada trvala73,400s v původním120s
 limitu. Původní backendové a seed případy v kroku42 prošly po přibližně377s;
 nový souborový průchod se ve zbývajícím čase nedokončil. Jeho úspěch v CI
 proto netvrdíme a tento neúspěšný pokus zachováváme.
 
-CI se opravuje rozdělením odpovědností: původní verify45min a kapacitní
+CI je opravené rozdělením odpovědností: původní verify45min a kapacitní
 emulátorový krok15min zůstávají, test:capacity-current opět obsahuje pouze
 původní dvě integrační sady. Stejný plný souborový test bez změny jeho osmi
 zdrojových hashů má vlastní nezávislý capacity-prepared job30min /test25min,
@@ -2167,3 +2180,25 @@ doložený včetně zachované rezervy. Následně je potřeba konkrétní souhl
 obnovu cíle, inventuru a nový živý běh/identity/okno s vazbou na přesný zdroj a CI.
 Tato implementace staré povolení ani projekt neobnovuje. DEV, produkce, main,
 Functions, Rules, plánovače, secrets, retenční lhůty a skuteční uživatelé se nemění.
+
+<a id="next-run-host-proposal"></a>
+
+### Navržený další místní úsek – režie trvalé evidence
+
+Před novým živým pokusem doporučujeme místně změřit počet zápisů, objem,
+serializaci/hashování a čas generátoru pro celý stejný trace. Kandidáty jsou
+vynechání zápisu přesně nezměněného checkpointu a atomické souhrnné uzavření
+předplacených nevyužitých úklidových slotů. Vynechat se smí jen stav, jehož
+poslední uložení skutečně uspělo; neúspěšný zápis zůstane nutný pro opakování.
+Každý skutečný transport musí
+nadále následovat až po trvalém zapsání své rezervace a finančního potvrzení;
+žádný nejasný pokus se nevrací do rozpočtu. Souhrnné uzavření nevyužitých
+slotů nemění jejich rezervované částky a neodesílá požadavky.
+
+Výstupem by byly regrese pádu mezi zápisy, restartu, souběhu a STOP, stejných
+2113/200/650 operací a měření se skutečnými hodinami na zvoleném hostu.
+Časovou proveditelnost musí ukázat měření včetně přípravy a celého scénáře,
+nikoli jen rychlejší CI. Pokud by bylo nutné změnit diskový formát nebo hosta,
+předloží se tato konkrétní varianta zvlášť. Jde zatím pouze o návrh, bez
+zahájení další implementace, změny pracovního okna či živého prostředí.
+Skutečný nákladový přehled zůstává další nezávislou podmínkou živého povolení.

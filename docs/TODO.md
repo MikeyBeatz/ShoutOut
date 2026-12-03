@@ -33,16 +33,16 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: dokončuje se místní evidence nového pokusu.**
-[Zdroj d7d10f0 / úplné CI46980915200](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200).
+**Kapacitní balík B: místní evidence nového pokusu dokončená a ověřená.**
+[Zdroj f0f92de / úplné CI47059555192](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47059555192).
 Čtecí kontrola3.12.: projekt DELETE_REQUESTED, billing vypnutý, žádná mutace.
 Schválený místní balík má runId, společnou nákladovou evidenci pokusů,
 přenesení starých rezervací a předběžnou kontrolu fází100relací bez zvýšení
 technických stropů. Kandidát330 Kč netto se živě neaktivuje. Prošlo440
-nástrojových testů a3 trvalé simulované scénáře. Společné úplné CI se připravuje;
-před živým plánem zbývá také ověřit skutečnou časovou režii runneru.
-První CI vyčerpalo15min kapacitní krok; připravený souborový test se odděluje
-od původní emulátorové sady, aby oba měly vlastní ověření.
+nástrojových testů a 3 trvalé simulované scénáře; úplné CI obou jobů prošlo.
+První CI vyčerpalo 15min kapacitní krok; nynější samostatné sady jsou ověřené.
+Před živým plánem zbývá nákladový přehled a skutečná časová režie runneru.
+[Navržený místní úsek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-host-proposal).
 [Výsledek a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results).
 Skutečná útrata není ověřená; vlastník přehled1.–3.12. v Kč odložil na konec.
 Obnova projektu/nové Auth/živý běh mají samostatný pozdější souhlas.
