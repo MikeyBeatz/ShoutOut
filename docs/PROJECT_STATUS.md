@@ -3,11 +3,12 @@
 ## Cloudová kapacita – optimalizace journalů místně ověřená
 
 Schválené vynechání nezměněných uložených checkpointů a atomické uzavření
-předplaceného nevyužitého úklidu jsou dokončené. Neúspěšný zápis se znovu
-uloží, nejasný výsledek banku uzavře do bezpečného znovuotevření. Formát,
+předplaceného nevyužitého úklidu jsou dokončené. Neúspěšný admission zápis se znovu
+uloží; nejasný hromadný zápis uzavře banku do bezpečného znovuotevření. Formát,
 částky, předtransportní rezervace a finanční potvrzení zůstaly zachované.
 Prošlo 462 nástrojových testů, tři celé trvalé scénáře a nezávislá revize.
-Úplný push/CI tohoto zdroje zatím čeká; nasazení není součástí tohoto úseku.
+Zdroj 974290fa4de0389ce1f5c10556ea7a702514541d má [úspěšné úplné CI 47076448153](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47076448153).
+Oba joby prošly; 3 reporty/2 artefakty a 17 Git hashů ověřeno. Nasazení nebylo.
 [Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-overhead-local-results).
 
 **Skutečné časové měření neprošlo.** Po 30,160 s přípravy

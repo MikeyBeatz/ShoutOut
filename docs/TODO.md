@@ -33,7 +33,8 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Místní optimalizace journalů je dokončená; úplný push/CI čeká.**
+**Místní optimalizace journalů je dokončená a ověřená úplným CI.**
+[Zdroj 974290f / CI 47076448153](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47076448153), oba joby a 17 zdrojových hashů ověřeno.
 [Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-overhead-local-results).
 Prošlo 462 nástrojových testů a 3 trvalé simulované scénáře se stejnými
 2 113 nabídkami, 200 seedy, 650 sloty a částkami. Skutečné hodiny však po

@@ -2212,8 +2212,17 @@ commit/push a CI; živé prostředí ani diskový formát tím neměníme.
 
 Schválený balík z call_385dd97dbd304ecda150af9aca966c7a je místně dokončený
 ve větvi feature/capacity-journal-overhead nad 20956d0. Výsledek předchozího
-balíku f0f92de/CI47059555192 se tím nepřepisuje. Nový zdroj ještě čeká na
-společný push a úplné CI. [Redigované měření](../benchmarks/CAPACITY_JOURNAL_OVERHEAD_2026-12-03.json).
+balíku f0f92de/CI47059555192 se tím nepřepisuje. Zdroj 974290fa4de0389ce1f5c10556ea7a702514541d má
+[úspěšné úplné CI 47076448153](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47076448153); oba nezávislé joby verify a capacity-prepared
+prošly. Tři stažené reporty ve dvou artefaktech odpovídají přesnému SHA,
+včetně 17 hashů Git objektů (5 seed + 12 journal/pacing zdrojů). CI potvrzuje
+2 113/200/650, 3 850 rezervací/138,672733 Kč a nulovou refundaci při STOP;
+plný syntetický průchod trval 908,659 s.
+Aktuální emulátorové reporty obsahují 43 čtecích,
+40 zápisových a 8 údržbových záznamů;
+seed 18 případů s rollbackem i nejasným commitem.
+I/O metriky a vazby banky/kampaně jsou rovněž ověřené. Tento úspěch
+nenahrazuje níže uvedené odmítnutí místní časové brány a není živým testem. [Redigované měření](../benchmarks/CAPACITY_JOURNAL_OVERHEAD_2026-12-03.json).
 
 - Přesně nezměněný již úspěšně uložený admission checkpoint se nepřepisuje.
   Časové kontroly běží vždy; neúspěšný zápis zůstane nutný pro další pokus.
@@ -2266,6 +2275,13 @@ obsahovalo 447930758 bajtů a 17,054 s hashování.
 Zrychlený test tento výsledek nenahrazuje. I úspěšný místní průchod by byl jen
 dolní mez: skutečné identity, payloady a write registry jsou zde syntetické.
 Cloudový cíl ani časová způsobilost runneru proto nejsou potvrzené.
+
+Místní časový pokus lze z kořene samostatné pracovní kopie zopakovat příkazem
+`node tools/cloud_capacity_host_probe.mjs --real-clock --output build/capacity-host-NEW.json`.
+Výstupní název musí být nový; CLI odmítne přepis, cestu mimo místní build,
+URL, projekt i jiné přepínače. Přijatý místní průchod vrací exit 0,
+naměřené odmítnutí exit 2, odmítnutý příkaz či zápis reportu exit 1.
+Tento příkaz nikdy nepovoluje cloudový běh; provozní cíle z CLI přijmout neumí.
 
 Vlastník uvedl **Usage cost 0,04 Kč** pro vyžádaný projekt
 shoutout-capacity-20261201 za 1.–3. 12. 2026. Údaj není nezávisle ověřený;
