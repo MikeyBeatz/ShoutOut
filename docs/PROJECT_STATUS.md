@@ -6,7 +6,9 @@ Společný místní balík ve větvi feature/capacity-preallocation je implement
 a lokálně ověřený: pevné předplacení 650 slotů, bezpečné znovupoužití důkazů
 a kontrola shody mezí obou evidencí. Formát, částky, rezervace před odesláním,
 STOP a 30s/30min pojistky zůstaly. 508 nástrojových testů a 3 celé
-trvalé scénáře prošly; společný push a úplné CI tohoto zdroje zatím čekají.
+trvalé scénáře prošly.
+Zdroj dc14cbd51f323a8e85c3ff497bafcc6e8caa8d9c má [úspěšné úplné CI 47127461395](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47127461395).
+Oba joby a 3 reporty/2 artefakty/17 hashů ověřeno; bez nasazení.
 [Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preallocation-local-results).
 
 **Skutečné časové měření neprošlo.** První průchod překonal původní 650-slotový

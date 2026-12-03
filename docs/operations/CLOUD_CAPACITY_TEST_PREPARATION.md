@@ -2322,7 +2322,16 @@ nasazení ani další produktové změny součástí tohoto místního pokynu ne
 Dokončený společný místní balík navazuje na výslovný pokyn vlastníka
 „pokračuj v práci a udělej toho co nejvíc najednou“ po konkrétním návrhu.
 Větev feature/capacity-preallocation nad f8b1ee1; kód i automatické místní
-ověření hotové. Úplný push/CI finálního zdroje zatím čeká.
+ověření hotové. Zdroj dc14cbd51f323a8e85c3ff497bafcc6e8caa8d9c má
+[úspěšné úplné CI 47127461395](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47127461395). Oba joby verify a capacity-prepared prošly.
+Tři stažené reporty ve dvou artefaktech odpovídají přesnému SHA, včetně
+17 hashů Git objektů (5 seed + 12 zdrojů protokolu/měření). CI potvrzuje
+2 113/200/650, 3 850 rezervací/138,672733 Kč a nulovou refundaci při STOP.
+Celý simulovaný protokol v CI trval 692,803 s;
+emulátorové reporty obsahují 43 čtecích, 40 zápisových
+a 8 údržbových záznamů, seed 18 případů s rollbackem
+i nejasným commitem. I/O a bank/campaign vazby jsou ověřené. Tento úspěch
+nenahrazuje níže uvedené odmítnutí skutečného časového měření.
 [Redigované důkazy](../benchmarks/CAPACITY_PREALLOCATION_2026-12-03.json).
 
 **Pevná dávka:** všechny staré prefixy, identity, ceny a konečné kvóty se

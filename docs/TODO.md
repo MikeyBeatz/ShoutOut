@@ -33,7 +33,8 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Předplacení a validace jsou lokálně dokončené; úplný push/CI čeká.**
+**Předplacení a validace jsou dokončené a ověřené úplným CI.**
+[Zdroj dc14cbd / CI 47127461395](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47127461395); oba joby a 17 hashů ověřené.
 [Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preallocation-local-results).
 Prošlo 508 nástrojových testů a 3 celé trvalé scénáře se stejnými
 2 113/200/650 a částkami. Skutečné hodiny zastavily druhý průchod po
