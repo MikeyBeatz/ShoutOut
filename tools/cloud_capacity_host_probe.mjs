@@ -5,6 +5,7 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runCapacityCloudStage } from './cloud_capacity_stage.mjs';
 import { beginCapacityCheckpointProbe } from './cloud_capacity_runner.mjs';
+import { beginCapacityAppendProbe } from './cloud_capacity_append_store.mjs';
 import { createCapacityPreparedFixture, capacityPreparedSourceInputs } from './cloud_capacity_prepared_fixture.mjs';
 
 const localBuild = resolve(import.meta.dirname, '../build');
@@ -15,10 +16,12 @@ const canonicalCandidate = path => {
   return resolve(realpathSync(parent), relative(parent, path));
 };
 export function parseCapacityHostProbe(args) {
-  if (!Array.isArray(args) || args.length !== 3 || args[0] !== '--real-clock' || args[1] !== '--output' ||
-    typeof args[2] !== 'string' || !args[2] || /^[a-z][a-z0-9+.-]*:\/\//i.test(args[2]) || /^[/\\]{2}/.test(args[2]))
+  if (!Array.isArray(args)) throw Error('capacity-host-probe-usage');
+  const append = args[1] === '--append-journal', selected = append ? [args[0], ...args.slice(2)] : args;
+  if (selected.length !== 3 || selected[0] !== '--real-clock' || selected[1] !== '--output' ||
+    typeof selected[2] !== 'string' || !selected[2] || /^[a-z][a-z0-9+.-]*:\/\//i.test(selected[2]) || /^[/\\]{2}/.test(selected[2]))
     throw Error('capacity-host-probe-usage');
-  const output = resolve(args[2]);
+  const output = resolve(selected[2]);
   if (!insideBuild(output) || !output.endsWith('.json')) throw Error('capacity-host-probe-local-output-required');
   // A local-looking path through a junction must not redirect a report to an
   // external directory or network share. No fixture exists at this point.
@@ -26,22 +29,24 @@ export function parseCapacityHostProbe(args) {
   const realPart = relative(resolvedBuild, resolvedParent);
   if (realPart.startsWith('..') || isAbsolute(realPart)) throw Error('capacity-host-probe-local-output-required');
   if (existsSync(output)) throw Error('capacity-host-probe-output-already-exists');
-  return { realClock: true, output };
+  return { realClock: true, output, ...(append ? { storageFormat: 'append-v1' } : {}) };
 }
 
 // Test seams replace only local synthetic fixtures/the stage. The command
 // line has no target, URL, credentials, clock, duration or provider override.
 export async function runCapacityHostProbe(options, { fixtureFactory = createCapacityPreparedFixture,
   stage = runCapacityCloudStage, checkpointProbe = beginCapacityCheckpointProbe } = {}) {
-  if (!options || Object.keys(options).sort().join() !== 'output,realClock' || options.realClock !== true)
+  if (!options || !['output,realClock', 'output,realClock,storageFormat'].includes(Object.keys(options).sort().join()) ||
+    options.realClock !== true || Object.hasOwn(options, 'storageFormat') && options.storageFormat !== 'append-v1')
     throw Error('capacity-host-probe-usage');
-  const checked = parseCapacityHostProbe(['--real-clock', '--output', options.output]);
-  const f = fixtureFactory({ realClock: true });
-  let sourceInputs, probe;
-  try { sourceInputs = capacityPreparedSourceInputs(); probe = checkpointProbe(); }
-  catch (error) { await f.dispose(); throw error; }
+  const checked = parseCapacityHostProbe(['--real-clock', ...(options.storageFormat ? ['--append-journal'] : []), '--output', options.output]);
+  const f = fixtureFactory({ realClock: true, ...(checked.storageFormat ? { storageFormat: checked.storageFormat } : {}) });
+  let sourceInputs, probe, appendProbe;
+  try { sourceInputs = capacityPreparedSourceInputs(); probe = checkpointProbe();
+    if (checked.storageFormat) appendProbe = beginCapacityAppendProbe(); }
+  catch (error) { appendProbe?.close(); probe?.close(); await f.dispose(); throw error; }
   const began = performance.now(), cpuStart = process.cpuUsage();
-  const startTime = Date.now(); let result = null, failure = null, aggregate, io;
+  const startTime = Date.now(); let result = null, failure = null, aggregate, io, appendIO;
   try {
     result = await stage(f.manifest, f.authorization, f.options, f.dependencies);
   } catch (error) {
@@ -54,18 +59,23 @@ export async function runCapacityHostProbe(options, { fixtureFactory = createCap
     try { aggregate = f.capture(); }
     catch { aggregate = { available: false, reason: 'aggregate-capture-failed' }; }
     io = probe.snapshot(); probe.close();
+    if (appendProbe) { appendIO = appendProbe.snapshot(); appendProbe.close(); }
   }
   const elapsedMillisLocal = Math.round(performance.now() - began), cpu = process.cpuUsage(cpuStart), counts = f.counts();
   const complete = result?.complete === true && aggregate?.bank?.available === true && aggregate.bank.status === 'complete' &&
     counts.seedCompleted === 200 && counts.measuredCompleted === 2113 && counts.seedPeak === 1 &&
-    aggregate.bank.totals.costMicros === aggregate.campaign?.chargedCostMicros;
+    aggregate.bank.totals.costMicros === aggregate.campaign?.chargedCostMicros && (!checked.storageFormat ||
+      appendIO?.failures === 0 && appendIO.logBytesWritten > 0 && appendIO.sealBytesWritten > 0 && appendIO.fsyncs > 0);
   const record = { kind: 'capacity-local-real-clock-host-probe', version: 1,
     sourceCommit: process.env.CAPACITY_SOURCE_COMMIT ?? 'working-tree', sourceInputs,
     scope: 'Actual Date.now/setTimeout, fixed offered scheduler and recovery/export rules, real local supervisor and durable journals. Completed synthetic I/O yields a setImmediate macrotask to model network callback fairness without excluding CPU or journal cost. Synthetic payloads, identity, transport, write registry and provider results; no network or credentials. Not a cloud readiness, billing, latency or capacity result.',
-    realClock: true, executionAllowed: false, physicalProviderRequests: 0, registeredAccounts: 0, httpRequests: 0,
+    realClock: true, ...(checked.storageFormat ? { storageFormat: checked.storageFormat } : {}),
+    executionAllowed: false, physicalProviderRequests: 0, registeredAccounts: 0, httpRequests: 0,
     cloudCapacityVerified: false, actualInvoiceVerified: false, acceptedLocalHostMeasurement: complete,
     startTime, elapsedMillisLocal, cpuUserMicros: cpu.user, cpuSystemMicros: cpu.system,
     rssBytesAfter: process.memoryUsage().rss, localCheckpointIO: io,
+    ...(checked.storageFormat ? { localAppendIO: appendIO,
+      ioScope: 'Checkpoint and append observers are separate. Append counters measure actual cumulative log/seal writes and fsyncs; their timing/digest counters must not be added to overlapping checkpoint measurements.' } : {}),
     failure, counts, aggregate, cleanupComplete: result?.cleanupComplete ?? aggregate?.stage?.cleanupComplete ?? false,
     differencesFromAcceleratedFixture: { realOfferedPacing: true, scheduleSamplesWritten: true,
       realSupervisorCadenceAndOversight: true, artificialPreparationWaits: false, artificialPerSeedWait: false,

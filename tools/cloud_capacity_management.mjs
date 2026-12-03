@@ -219,8 +219,10 @@ export function createCapacityManagementPort(binding, file, { accessToken = capa
     if (!cleanupFinancing) return null;
     check(cleanupFinancing.escrowFile === resolve(dirname(file), 'cleanup-escrow.json') &&
       cleanupFinancing.bankFile === resolve(dirname(file), 'bank.json'), 'capacity-management-funding-files');
+    const bank = readCapacityCheckpoint(cleanupFinancing.bankFile);
+    check(bank.kind !== 'capacity-append-marker', 'capacity-management-append-local-only');
     const counts = capacityCleanupFunding(state.requests, cleanupFinancing.manifestDigest,
-      readCapacityCheckpoint(cleanupFinancing.escrowFile), readCapacityCheckpoint(cleanupFinancing.bankFile));
+      readCapacityCheckpoint(cleanupFinancing.escrowFile), bank);
     check(Object.entries(state.cleanupFunding ?? {}).every(([id, proof]) => counts.funded[id] === proof), 'capacity-management-funding-proof-lost');
     state.cleanupFunding = counts.funded; return counts;
   };

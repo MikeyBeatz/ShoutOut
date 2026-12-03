@@ -19,8 +19,11 @@ import { writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacit
 export async function runCapacityCloudStage(manifest, authorization, { directory, config, port, operatorAccessToken,
   verifySeededReadiness, cleanup, prepareCohort = async () => {}, finishMeasurements = async () => {},
   priorManagementRequests = [], signal, recoverDeadOwner = false, preflightRecovery = null, campaign = null, admission = null,
+  storageFormat,
 } = {}, dependencies = {}) {
   const prepared = manifest.v === 2;
+  check(storageFormat === undefined || storageFormat === 'append-v1' && prepared && dependencies.localOnly === true && manifest.mock === true,
+    'capacity-append-stage-local-only');
   if (prepared) {
     validateCapacityPreparedAuthorization(authorization, manifest, admission, campaign?.definition);
     check(dependencies.localOnly === true && ['withIdentity', 'createAdapter', 'createSeed', 'createWorkflow', 'runSchedule', 'waitRecovery', 'createSupervisor']
@@ -41,7 +44,7 @@ export async function runCapacityCloudStage(manifest, authorization, { directory
     priorManagementRequests, measuredStarted: false, complete: false };
   check(state.digest === manifest.digest && !state.complete && state.phase !== 'cleaned', 'capacity-stage-single-run-required');
   const save = () => writeCapacityCheckpoint(stateFile, state); save();
-  const bank = new CapacityBank(manifest, file('bank'), { recoverDeadOwner, campaign, admission,
+  const bank = new CapacityBank(manifest, file('bank'), { recoverDeadOwner, campaign, admission, storageFormat,
     ...(prepared && dependencies.clock ? { now: dependencies.clock } : {}) });
   const enter = phase => bank.fence?.enter(phase);
   let escrow, supervisor, adapter, transport = null, identityMetrics = null, result = null, failed = false;

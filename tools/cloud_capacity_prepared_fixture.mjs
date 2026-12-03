@@ -4,10 +4,10 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname, sep } from 'node:path';
-import { createCapacityManifest, capacitySchedule, capacityViewerId } from './cloud_capacity_core.mjs';
+import { createCapacityManifest, capacitySchedule, capacityViewerId, readCapacityBankCheckpoint } from './cloud_capacity_core.mjs';
 import { liveCapacityBounds } from './cloud_capacity_live.mjs';
 import { createCapacityAdmission } from './cloud_capacity_admission.mjs';
-import { createCapacityCampaignDefinition, initializeCapacityCampaign, CapacityCampaign } from './cloud_capacity_campaign.mjs';
+import { createCapacityCampaignDefinition, initializeCapacityCampaign, CapacityCampaign, readCapacityCampaignCheckpoint } from './cloud_capacity_campaign.mjs';
 import { createCapacityPreparedAuthorization } from './cloud_capacity_prepared_authorization.mjs';
 import { runCapacitySchedule } from './cloud_capacity_schedule.mjs';
 import { createCapacitySupervisor, waitCapacityRecovery, finishCapacityMeasurements } from './cloud_capacity_supervision.mjs';
@@ -21,7 +21,7 @@ export function capacityPreparedSourceInputs() {
     'cloud_capacity_stage.mjs', 'cloud_capacity_prepared_authorization.mjs', 'cloud_capacity_live.mjs',
     'cloud_capacity_runner.mjs', 'cloud_capacity_prepared_stage.test.mjs', 'cloud_capacity_prepared_fixture.mjs',
     'cloud_capacity_host_probe.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_supervision.mjs',
-    'cloud_capacity_canonical.mjs']
+    'cloud_capacity_canonical.mjs', 'cloud_capacity_append_store.mjs']
     .map(path => ({ path: 'tools/' + path, sha256: createHash('sha256')
       .update(readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n')).digest('hex') }));
 }
@@ -32,8 +32,10 @@ export const capacityPreparedPlan = () => ({ work: { bootstrap: { install: 400, 
   retry: { seed: 10, measured: Object.fromEntries(capacityEndpoints.map(endpoint => [endpoint, endpoint === 'getFeedPage' ? 40 : 0])) },
   time: { preparationMs: 60000, seedWorkMs: 240000, seededReadinessMs: 60000, retryMs: 60000, cleanupMs: 180000 } });
 
-export function createCapacityPreparedFixture({ failSeed = false, realClock = false } = {}) {
+export function createCapacityPreparedFixture({ failSeed = false, realClock = false, storageFormat, deferCampaign = false } = {}) {
   assert.equal(typeof failSeed, 'boolean'); assert.equal(typeof realClock, 'boolean');
+  assert(storageFormat === undefined || storageFormat === 'append-v1', 'capacity-prepared-storage-format');
+  assert.equal(typeof deferCampaign, 'boolean');
   const base = resolve(tmpdir()), folder = mkdtempSync(resolve(base, 'shoutout-prepared-stage-'));
   const old = resolve(folder, 'old'), directory = resolve(folder, 'new'); mkdirSync(old); mkdirSync(directory);
   const legacy = { bank: { status: 'stopped', preflightRecovery: { consumed: true }, totals: { costMicros: 16902903 } },
@@ -46,8 +48,8 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
   }));
   const definition = createCapacityCampaignDefinition({ campaignId: 'original-1000-czk', ledgerPath: resolve(directory, 'campaign.json'),
     runId: 'capacity100-prepared-stage-local', source, evidence });
-  initializeCapacityCampaign(definition);
-  const campaign = new CapacityCampaign(definition);
+  if (!deferCampaign) initializeCapacityCampaign(definition, { ...(storageFormat ? { storageFormat } : {}) });
+  const campaign = deferCampaign ? null : new CapacityCampaign(definition, undefined, { ...(storageFormat ? { storageFormat } : {}) });
   const draft = createCapacityManifest({ source, sessions: 100, mock: true, bounds: liveCapacityBounds(),
     run: { id: definition.runId, campaignDigest: definition.digest, admissionDigest: '0'.repeat(64) } });
   const admission = createCapacityAdmission(draft, capacityPreparedPlan()), manifest = createCapacityManifest({ ...draft,
@@ -95,7 +97,7 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
       if (realClock) await yieldMockIoTurn();
     }
   };
-  const options = { directory, campaign, admission, config: {}, port, operatorAccessToken: async () => { throw Error('credentials-must-not-be-loaded'); },
+  const options = { directory, campaign, admission, ...(storageFormat ? { storageFormat } : {}), config: {}, port, operatorAccessToken: async () => { throw Error('credentials-must-not-be-loaded'); },
     priorManagementRequests: failSeed ? [] : Array.from({ length: 400 }, (_, n) => ({ id: 'synthetic-bootstrap/' + n,
       fingerprint: hash('bootstrap/' + n), state: 'done', responseHash: hash({ localPriorResponse: n }) })),
     prepareCohort: async ({ port }) => { if (!failSeed) {
@@ -214,16 +216,21 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
   const checkpoint = name => {
     const file = resolve(directory, name + '.json');
     if (!existsSync(file)) return { available: false, reason: 'not-created' };
-    try { return { available: true, data: read(file) }; }
+    try { return { available: true, data: name === 'bank' ? readCapacityBankCheckpoint(file, manifest, { storageFormat }) :
+      name === 'campaign' ? readCapacityCampaignCheckpoint(file, definition, { storageFormat }) : read(file) }; }
     catch { return { available: false, reason: 'unreadable-checkpoint' }; }
   };
-  return { manifest, authorization, options, dependencies, directory, campaign, evidence, realClock,
+  return { manifest, definition, authorization, options, dependencies, directory, campaign, evidence, realClock, storageFormat,
     counts: () => ({ seedCompleted, measuredCompleted, peak, seedPeak, cleanupRequests, metricCounter, identityCounter,
       mockPortRequests, mockIoMacrotaskYields, elapsedClockMillis: clock() - initialTime, endpoints: { ...endpoints } }),
     capture() {
       const bankState = checkpoint('bank'), stage = checkpoint('stage'), diagnostic = checkpoint('diagnostic'),
-        supervision = checkpoint('supervision'), rawCampaign = campaign.summary();
+        supervision = checkpoint('supervision'), rawCampaign = campaign?.summary() ?? { available: false, reason: 'deferred-campaign' };
       const { bankPath: _bankPath, ...campaignSummary } = rawCampaign;
+      const durableCampaign = storageFormat ? checkpoint('campaign') : null;
+      const capturedCampaign = durableCampaign ? durableCampaign.available ? { ...campaignSummary,
+        status: durableCampaign.data.status, chargedCostMicros: durableCampaign.data.chargedCostMicros,
+        reservations: Object.keys(durableCampaign.data.reservations).length, checkpointView: 'durable-append-replay' } : durableCampaign : campaignSummary;
       const admission = bankState.available ? bankState.data.admissionState : null;
       const lags = supervision.available ? (supervision.data.samples ?? []).map(row => row.eventLoopLagMs).filter(Number.isFinite) : [];
       return { bank: bankState.available ? { available: true, status: bankState.data.status,
@@ -244,10 +251,10 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
         reason: supervision.data.reason, lastApiAt: supervision.data.lastApiAt,
         metricPolls: (supervision.data.metrics ?? []).length, processSamples: (supervision.data.samples ?? []).length,
         maxEventLoopLagMs: lags.length ? Math.max(...lags) : null } : supervision,
-      campaign: campaignSummary };
+      campaign: capturedCampaign };
     },
     async dispose() {
-      await supervisor?.close?.(); campaign.close();
+      await supervisor?.close?.(); campaign?.close();
       if (!folder.startsWith(base + sep) || dirname(folder) !== base || !folder.split(sep).at(-1).startsWith('shoutout-prepared-stage-'))
         throw Error('invalid-test-cleanup');
       rmSync(folder, { recursive: true, force: true });

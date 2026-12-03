@@ -5,11 +5,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { CapacityBank, capacitySchedule, unitNames } from './cloud_capacity_core.mjs';
-import { CapacityCampaign } from './cloud_capacity_campaign.mjs';
+import { CapacityBank, capacitySchedule, unitNames, initializeCapacityBankCheckpoint,
+  readCapacityBankCheckpoint, readCapacityBankAppendEvidence } from './cloud_capacity_core.mjs';
+import { CapacityCampaign, initializeCapacityCampaign, readCapacityCampaignCheckpoint,
+  readCapacityCampaignAppendEvidence } from './cloud_capacity_campaign.mjs';
 import { createCapacitySupervisor, capacityMetricTypes, capacityMetricSnapshot } from './cloud_capacity_supervision.mjs';
 import { createCapacityPreparedFixture, capacityPreparedSourceInputs } from './cloud_capacity_prepared_fixture.mjs';
 import { parseCapacityHostProbe } from './cloud_capacity_host_probe.mjs';
+import { beginCapacityAppendProbe } from './cloud_capacity_append_store.mjs';
 import * as runner from './cloud_capacity_runner.mjs';
 
 const { runnerDigest: hash, writeCapacityCheckpoint: write, readCapacityCheckpoint: read } = runner;
@@ -53,16 +56,34 @@ export function acceptCapacityCheckpointBurstEvidence(value) {
     totals.attempts !== initial.attempts + 100 + t.mockMetricRequests || d.operations !== totals.attempts) return false;
   if (io.checkpointFailures !== 0 || !positive(io.checkpointWrites) || !positive(io.checkpointBytes) ||
     io.checkpointAttempts !== io.checkpointWrites) return false;
-  if (oracle.canonicalDigestsMatch !== true || oracle.checkpointPayloadBytesMatch !== true || oracle.actualDiskBytesMatch !== true ||
+  const append = value.storageFormat === 'append-v1';
+  if (value.storageFormat !== undefined && !['append-v1', 'checkpoint-v1'].includes(value.storageFormat)) return false;
+  if (append && (!positive(value.localAppendIO?.logBytesWritten) || !positive(value.localAppendIO?.sealBytesWritten) ||
+    !positive(value.localAppendIO?.fsyncs) || value.localAppendIO?.failures !== 0)) return false;
+  if (oracle.canonicalDigestsMatch !== true || oracle.checkpointPayloadBytesMatch !== true ||
+    (append ? oracle.actualDiskBytesMatch !== false || oracle.physicalStorageVerified !== true : oracle.actualDiskBytesMatch !== true) ||
     !Array.isArray(oracle.records) || oracle.records.length !== 3 ||
     oracle.records.map(row => row?.name).sort().join() !== 'bank,campaign,supervision' ||
-    !oracle.records.every(row => digest(row.checksum) && digest(row.payloadSha256) && positive(row.payloadBytes) && row.diskBytesMatch === true)) return false;
+    !oracle.records.every(row => digest(row.checksum) && digest(row.payloadSha256) && positive(row.payloadBytes) &&
+      (append && row.name !== 'supervision' ? row.diskBytesMatch === null && verifiedAppendEvidence(row.physicalAppendEvidence) :
+        row.diskBytesMatch === true))) return false;
   return true;
 }
 
+function verifiedAppendEvidence(value) {
+  return value?.replayVerified === true && value.logicalStateMatches === true && digest(value.markerSha256) &&
+    positive(value.receipt?.seq) && digest(value.receipt?.checksum) && digest(value.receipt?.bindingDigest) &&
+    value.summary?.seq === value.receipt.seq && value.summary?.checksum === value.receipt.checksum &&
+    positive(value.summary?.logBytes) && value.summary?.records === value.receipt.seq &&
+    value.summary.unknownWrite === false;
+}
+
 export function parseCapacityCheckpointBurst(args) {
-  if (!Array.isArray(args) || args.length !== 2 || args[0] !== '--output') throw Error('capacity-checkpoint-burst-usage');
-  return { output: parseCapacityHostProbe(['--real-clock', '--output', args[1]]).output };
+  if (!Array.isArray(args)) throw Error('capacity-checkpoint-burst-usage');
+  const append = args[0] === '--append-journal', selected = append ? args.slice(1) : args;
+  if (selected.length !== 2 || selected[0] !== '--output') throw Error('capacity-checkpoint-burst-usage');
+  return { output: parseCapacityHostProbe(['--real-clock', '--output', selected[1]]).output,
+    ...(append ? { storageFormat: 'append-v1' } : {}) };
 }
 
 /** A deliberately synthesized valid checkpoint, not a replay or a live run.
@@ -70,9 +91,10 @@ export function parseCapacityCheckpointBurst(args) {
  * the snapshot once, before its first open, and never reset after opening.
  * Both production constructors subsequently validate every row/proof/ACK.
  */
-export function createCapacityCheckpointBurstFixture() {
-  const f = createCapacityPreparedFixture({ realClock: true }), { manifest, campaign: original } = f;
-  const definition = original.definition, bankFile = resolve(f.directory, 'bank.json'); original.close();
+export function createCapacityCheckpointBurstFixture({ storageFormat } = {}) {
+  assert(storageFormat === undefined || storageFormat === 'append-v1', 'capacity-burst-storage-format');
+  const f = createCapacityPreparedFixture({ realClock: true, ...(storageFormat ? { storageFormat, deferCampaign: true } : {}) });
+  const { manifest, definition, campaign: original } = f, bankFile = resolve(f.directory, 'bank.json'); original?.close();
   const rows = [], offers = capacitySchedule(manifest), offeredById = new Map(offers.map(row => [row.id, row]));
   const add = (id, endpoint, bucket, phase, category, fingerprint = hash({ syntheticPrior: id }), result = hash({ syntheticAccepted: id })) =>
     rows.push({ id, endpoint, bucket, phase, category, fingerprint, result });
@@ -116,17 +138,23 @@ export function createCapacityCheckpointBurstFixture() {
   const campaignState = { v: 1, definitionDigest: definition.digest, ledgerPath: definition.ledgerPath, status: 'open', stopReason: null,
     run: { runId: definition.runId, source: manifest.source, manifestDigest: manifest.digest, bankPath: bankFile, bounds: manifest.bounds },
     chargedCostMicros: totals.costMicros, reservations };
-  write(bankFile, bankState); write(definition.ledgerPath, campaignState);
+  if (storageFormat) {
+    // Both files are absent here: this explicitly initializes an independent
+    // synthetic genesis. It never imports or rewrites an existing journal.
+    const bankReceipt = initializeCapacityBankCheckpoint(bankFile, manifest, bankState, { storageFormat });
+    initializeCapacityCampaign(definition, { storageFormat, initialState: campaignState,
+      initialWitness: { bank: bankReceipt, keys: Object.keys(reservations) } });
+  } else { write(bankFile, bankState); write(definition.ledgerPath, campaignState); }
   write(resolve(f.directory, 'supervision.json'), { digest: manifest.digest, startedAt, lastApiAt: startedAt,
     lastRequestAt: null, stopped: false, reason: null, counter: ids.metrics, metricIndex: ids.metrics, samples: [], metrics: priorMetrics });
   let bank, campaign, supervisor, mockMetricRequests = 0;
-  return { manifest, definition, admission: f.options.admission, directory: f.directory, bankFile,
+  return { manifest, definition, admission: f.options.admission, directory: f.directory, bankFile, storageFormat,
     startingState: { rows: 2000, mix: { ...ids }, totals: structuredClone(totals), startedAt },
     actions: offers.slice(ids.measured, ids.measured + 100),
     open() {
       assert(!bank && !campaign, 'capacity-burst-fixture-already-open');
-      campaign = new CapacityCampaign(definition);
-      try { bank = new CapacityBank(manifest, bankFile, { campaign, admission: f.options.admission, now: Date.now }); }
+      campaign = new CapacityCampaign(definition, undefined, { storageFormat });
+      try { bank = new CapacityBank(manifest, bankFile, { campaign, admission: f.options.admission, now: Date.now, storageFormat }); }
       catch (error) { campaign.close(); throw error; }
       // Exactly the production supervisor; only the transport response is a
       // local empty-series mock. Every metric still pays the original bank.
@@ -143,7 +171,8 @@ export function createCapacityCheckpointBurstFixture() {
 }
 
 function verifyBeforeMockWire(f, action, fingerprint, attempt) {
-  const bank = read(f.bankFile), campaign = read(f.definition.ledgerPath), key = action.id + '/' + attempt;
+  const bank = readCapacityBankCheckpoint(f.bankFile, f.manifest, { storageFormat: f.storageFormat }),
+    campaign = readCapacityCampaignCheckpoint(f.definition.ledgerPath, f.definition, { storageFormat: f.storageFormat }), key = action.id + '/' + attempt;
   const operation = bank.operations[action.id], row = campaign.reservations[key];
   assert.equal(bank.digest, f.manifest.digest); assert.equal(bank.source, f.manifest.source);
   assert.equal(campaign.definitionDigest, f.definition.digest); assert.equal(campaign.run.runId, f.definition.runId);
@@ -162,30 +191,36 @@ async function parity(records) {
   const results = {};
   for (const mode of ['legacy', 'candidate']) {
     const scope = runner.beginCapacityCanonicalComparison(mode);
-    try { results[mode] = records.map(({ name, value, diskSha }) => {
+    try { results[mode] = records.map(({ name, value, diskSha, physicalAppendEvidence }) => {
       const checksum = hash(value), payload = JSON.stringify({ ...value, checksum });
-      return { name, checksum, payloadBytes: Buffer.byteLength(payload), payloadSha256: sha(payload), diskBytesMatch: sha(payload) === diskSha };
+      return { name, checksum, payloadBytes: Buffer.byteLength(payload), payloadSha256: sha(payload),
+        diskBytesMatch: physicalAppendEvidence ? null : sha(payload) === diskSha,
+        ...(physicalAppendEvidence ? { physicalAppendEvidence } : {}) };
     }); } finally { scope.close(); }
   }
   return { records: results.candidate, canonicalDigestsMatch: results.legacy.every((row, i) => row.checksum === results.candidate[i].checksum),
     checkpointPayloadBytesMatch: results.legacy.every((row, i) => row.payloadSha256 === results.candidate[i].payloadSha256 &&
-      row.payloadBytes === results.candidate[i].payloadBytes), actualDiskBytesMatch: results.candidate.every(row => row.diskBytesMatch) };
+      row.payloadBytes === results.candidate[i].payloadBytes), actualDiskBytesMatch: results.candidate.every(row => row.diskBytesMatch === true),
+    physicalStorageVerified: results.candidate.every(row => row.physicalAppendEvidence ? verifiedAppendEvidence(row.physicalAppendEvidence) : row.diskBytesMatch === true),
+    physicalByteScope: 'Payload bytes/SHA compare the logical sealed-JSON representation only. Append bank/campaign evidence separately verifies replay, chain receipt and physical marker; those files are not claimed byte-identical to sealed JSON.' };
 }
 
 export async function runCapacityCheckpointBurstCase(mode) {
-  assert(['legacy', 'candidate'].includes(mode), 'capacity-burst-mode-required');
-  const encoding = runner.beginCapacityCanonicalComparison(mode); let f, probe, bank, campaign, supervisor;
+  assert(['legacy', 'candidate', 'checkpoint-v1', 'append-v1'].includes(mode), 'capacity-burst-mode-required');
+  const storageFormat = mode === 'append-v1' ? 'append-v1' : undefined;
+  const encoding = runner.beginCapacityCanonicalComparison(mode === 'legacy' ? 'legacy' : 'candidate'); let f, probe, appendProbe, appendIO, bank, campaign, supervisor;
   let failure = null, completed = 0, mockWireRequests = 0, admissionBefore, beforeTotals, finalState, supervision, io,
     constructorMillis = null, primingMillis = null, burstMillis = null, postGuardHealthy = false, reopenedValidated = false,
     measurementRowsDone = 0, measurementRowsAcked = 0;
   const snapshots = [];
   let measuredAt, cpuAt, startedAt;
   try {
-    f = createCapacityCheckpointBurstFixture();
+    f = createCapacityCheckpointBurstFixture({ storageFormat });
     // Setup was synthesized once. Neither clock nor counters can be reset
     // after the genuine constructors have opened it.
     measuredAt = performance.now(); cpuAt = process.cpuUsage(); startedAt = Date.now();
     probe = runner.beginCapacityCheckpointProbe();
+    if (storageFormat) appendProbe = beginCapacityAppendProbe();
     let at = performance.now(); ({ bank, campaign, supervisor } = f.open()); constructorMillis = performance.now() - at;
     assert.equal(Object.keys(bank.state.operations).length, 2000); assert.equal(bank.state.startedAt, f.startingState.startedAt);
     assert.equal(campaign.state.chargedCostMicros, bank.state.totals.costMicros);
@@ -219,12 +254,24 @@ export async function runCapacityCheckpointBurstCase(mode) {
       // A fresh object/process view must rehash/validate all proof rows and
       // match the durable bank. No warm proof cache survives these opens.
       try {
-        const freshCampaign = new CapacityCampaign(f.definition); let freshBank;
-        try { freshBank = new CapacityBank(f.manifest, f.bankFile, { campaign: freshCampaign, admission: f.admission, now: Date.now });
+        const freshCampaign = new CapacityCampaign(f.definition, undefined, { storageFormat }); let freshBank;
+        try { freshBank = new CapacityBank(f.manifest, f.bankFile, { campaign: freshCampaign, admission: f.admission, now: Date.now, storageFormat });
           finalState = structuredClone(freshBank.state); freshCampaign.verifyAppliedBank(); reopenedValidated = true;
           for (const [name, path] of [['bank', f.bankFile], ['campaign', f.definition.ledgerPath],
             ['supervision', resolve(f.directory, 'supervision.json')]]) {
-            const value = read(path), diskSha = sha(readFileSync(path)); snapshots.push({ name, value, diskSha });
+            let value, physicalAppendEvidence;
+            if (storageFormat && name !== 'supervision') {
+              const view = name === 'bank' ? readCapacityBankAppendEvidence(path, f.manifest) : readCapacityCampaignAppendEvidence(path, f.definition);
+              value = view.state;
+              const expected = name === 'bank' ? freshBank.state : freshCampaign.state;
+              const summary = view.summary(), receipt = view.receipt;
+              physicalAppendEvidence = { replayVerified: true, logicalStateMatches: hash(value) === hash(expected),
+                markerSha256: sha(readFileSync(path)), receipt: { seq: receipt.seq, checksum: receipt.checksum, bindingDigest: receipt.bindingDigest },
+                summary: Object.fromEntries(['seq', 'checksum', 'logBytes', 'records', 'patches', 'fsyncs', 'closed', 'unknownWrite', 'readonly']
+                  .filter(key => Object.hasOwn(summary, key)).map(key => [key, summary[key]])) };
+            } else value = read(path);
+            const diskSha = physicalAppendEvidence ? null : sha(readFileSync(path));
+            snapshots.push({ name, value, diskSha, ...(physicalAppendEvidence ? { physicalAppendEvidence } : {}) });
             if (name === 'supervision') supervision = value;
           }
           const durableCampaign = snapshots.find(row => row.name === 'campaign').value;
@@ -240,6 +287,7 @@ export async function runCapacityCheckpointBurstCase(mode) {
       } catch (error) { failure ??= safeFailure(error); }
     }
     if (probe) { io = probe.snapshot(); probe.close(); }
+    if (appendProbe) { appendIO = appendProbe.snapshot(); appendProbe.close(); }
     encoding.close();
   }
   const elapsedMillisLocal = measuredAt === undefined ? null : performance.now() - measuredAt;
@@ -247,7 +295,7 @@ export async function runCapacityCheckpointBurstCase(mode) {
   let oracle;
   try { oracle = await parity(snapshots); } catch (error) { failure ??= safeFailure(error); }
   const bankTotals = finalState?.totals ?? null, campaignState = snapshots.find(row => row.name === 'campaign')?.value;
-  const result = { mode, acceptedLocalBurst: false, failure, startedAt,
+  const result = { mode, storageFormat: storageFormat ?? 'checkpoint-v1', acceptedLocalBurst: false, failure, startedAt,
     elapsedMillisLocal, timing: { constructorMillis, primingMillis, burstMillis },
     cpuUserMicros: cpu?.user ?? null, cpuSystemMicros: cpu?.system ?? null, rssBytesAfter: process.memoryUsage().rss,
     setup: f ? { synthetic: true, priorActionsWereNotReplayed: true, checkpointFrameCreatedBeforeOpen: true,
@@ -268,6 +316,8 @@ export async function runCapacityCheckpointBurstCase(mode) {
       metricPolls: supervision.metrics.length, processSamples: supervision.samples.length,
       maxRecordedEventLoopLagMs: supervision.samples.length ? Math.max(...supervision.samples.map(row => row.eventLoopLagMs)) : null } : null,
     localCheckpointIO: io ?? null, legacyOracle: oracle ?? null,
+    ...(storageFormat ? { localAppendIO: appendIO ?? null,
+      ioScope: 'Cumulative append log/seal/fsync IO is measured separately. Do not add overlapping digest/timing totals to checkpoint observer measurements.' } : {}),
     transport: f?.counts() ?? { physicalProviderRequests: 0, registeredAccounts: 0, httpRequests: 0 } };
   try { await f?.dispose(); result.fixtureDisposed = true; }
   catch { result.fixtureDisposed = false; result.acceptedLocalBurst = false; result.failure ??= { category: 'Error', reason: 'capacity-local-fixture-disposal-failed' }; }
@@ -276,12 +326,13 @@ export async function runCapacityCheckpointBurstCase(mode) {
 }
 
 export async function runCapacityCheckpointBurst(options) {
-  assert(options && Object.keys(options).join() === 'output', 'capacity-checkpoint-burst-usage');
-  const checked = parseCapacityCheckpointBurst(['--output', options.output]);
+  assert(options && ['output', 'output,storageFormat'].includes(Object.keys(options).sort().join()) &&
+    (!Object.hasOwn(options, 'storageFormat') || options.storageFormat === 'append-v1'), 'capacity-checkpoint-burst-usage');
+  const checked = parseCapacityCheckpointBurst([...(options.storageFormat ? ['--append-journal'] : []), '--output', options.output]);
   const sourceInputs = [...capacityPreparedSourceInputs(), ...['cloud_capacity_checkpoint_burst.mjs', 'cloud_capacity_checkpoint_burst.test.mjs']
     .map(path => ({ path: 'tools/' + path, sha256: sha(readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n')) }))];
   const cases = [];
-  for (const mode of ['legacy', 'candidate']) cases.push(await runCapacityCheckpointBurstCase(mode));
+  for (const mode of checked.storageFormat ? ['checkpoint-v1', 'append-v1'] : ['legacy', 'candidate']) cases.push(await runCapacityCheckpointBurstCase(mode));
   const ready = cases.every(row => row.setup !== null);
   const comparison = { sameInitialTotals: ready && hash(cases[0].setup.initialTotals) === hash(cases[1].setup.initialTotals),
     sameOriginalLimits: ready && hash(cases[0].setup.manifestLimits) === hash(cases[1].setup.manifestLimits),
@@ -290,11 +341,12 @@ export async function runCapacityCheckpointBurst(options) {
     bothFixturesDisposed: cases.every(row => row.fixtureDisposed === true),
     noProviderActivity: cases.every(row => row.transport.physicalProviderRequests === 0 && row.transport.registeredAccounts === 0 && row.transport.httpRequests === 0),
     bothFinalCheckpointsMatchLegacyOracle: cases.every(row => row.legacyOracle?.canonicalDigestsMatch &&
-      row.legacyOracle.checkpointPayloadBytesMatch && row.legacyOracle.actualDiskBytesMatch) };
+      row.legacyOracle.checkpointPayloadBytesMatch && (row.storageFormat === 'append-v1' ? row.legacyOracle.physicalStorageVerified : row.legacyOracle.actualDiskBytesMatch)) };
   const record = { v: 1, kind: 'capacity-local-checkpoint-100-burst', sourceCommit: process.env.CAPACITY_SOURCE_COMMIT ?? 'working-tree',
     sourceInputs, executionAllowed: false, cloudCapacityVerified: false, actualInvoiceVerified: false,
     scope: 'Independent synthetic2000-row v2 bank/campaign/admission snapshots, not a resumed cloud run. Genuine constructors fully validate proofs/ACKs. Real supervisor primes10 newly financed empty-series metric requests. Then100 genuine reserve/durable-before-wire-check/settle actions execute synchronously without yielding, heartbeat injection, timer/limit changes or clock resets. Additional assertion reads are included in measured cost. No credentials, network or actual providers. This isolates a bounded host checkpoint burst and does not prove the full2113 trace or cloud readiness.',
     physicalProviderRequests: 0, registeredAccounts: 0, httpRequests: 0,
+    ...(checked.storageFormat ? { comparisonKind: 'checkpoint-v1-vs-append-v1', canonicalModeForBoth: 'candidate' } : {}),
     acceptedLocalCandidateBurst: cases[1].acceptedLocalBurst && Object.values(comparison).every(Boolean), comparison, cases };
   mkdirSync(dirname(checked.output), { recursive: true });
   writeFileSync(checked.output, JSON.stringify(record, null, 2) + '\n', { flag: 'wx' });

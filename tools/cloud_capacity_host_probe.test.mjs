@@ -12,10 +12,14 @@ const output = () => resolve(import.meta.dirname, '../build/host-probe-' + rando
 test('host probe accepts only real clock and a fresh local build JSON, before creating any fixture', () => {
   const path = output();
   assert.deepEqual(parseCapacityHostProbe(['--real-clock', '--output', path]), { realClock: true, output: path });
+  assert.deepEqual(parseCapacityHostProbe(['--real-clock', '--append-journal', '--output', path]),
+    { realClock: true, output: path, storageFormat: 'append-v1' });
   for (const args of [[], ['--output', path], ['--real-clock', '--output', 'https://example.invalid/report.json'],
     ['--real-clock', '--output', '\\\\server\\share\\report.json'], ['--real-clock', '--output', resolve(import.meta.dirname, '../docs/report.json')],
     ['--real-clock', '--output', path, '--project', 'any'], ['--real-clock', '--output', path, '--duration', '1'],
-    ['--real-clock', '--url', 'https://example.invalid']]) assert.throws(() => parseCapacityHostProbe(args), /host-probe/);
+    ['--real-clock', '--url', 'https://example.invalid'], ['--real-clock', '--append-journal', '--append-journal', '--output', path],
+    ['--real-clock', '--output', path, '--append-journal'], ['--real-clock', '--append-journal', '--output', path, '--duration', '1']])
+    assert.throws(() => parseCapacityHostProbe(args), /host-probe/);
   assert.equal(existsSync(path), false);
 });
 
@@ -50,10 +54,39 @@ test('real-clock host probe preserves partial journals on rejection before initi
 
 test('source evidence covers the shared synthetic fixture and all actual clock/scheduler/protocol implementations', () => {
   const inputs = capacityPreparedSourceInputs();
-  assert.equal(inputs.length, 13);
+  assert.equal(inputs.length, 14);
   for (const file of ['cloud_capacity_prepared_fixture.mjs', 'cloud_capacity_host_probe.mjs', 'cloud_capacity_runner.mjs',
-    'cloud_capacity_admission.mjs', 'cloud_capacity_supervision.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_canonical.mjs'])
+    'cloud_capacity_admission.mjs', 'cloud_capacity_supervision.mjs', 'cloud_capacity_schedule.mjs', 'cloud_capacity_canonical.mjs',
+    'cloud_capacity_append_store.mjs'])
     assert(inputs.some(row => row.path === 'tools/' + file && /^[a-f0-9]{64}$/.test(row.sha256)));
+});
+
+test('append host opt-in reaches the fresh fixture and preserves partial paid journals on a local STOP', async () => {
+  const path = output();
+  try {
+    const report = await runCapacityHostProbe({ realClock: true, output: path, storageFormat: 'append-v1' }, {
+      fixtureFactory: options => {
+        assert.deepEqual(options, { realClock: true, storageFormat: 'append-v1' });
+        return createCapacityPreparedFixture(options);
+      },
+      stage: async (manifest, _authorization, options) => {
+        assert.equal(options.storageFormat, 'append-v1');
+        const bank = new CapacityBank(manifest, resolve(options.directory, 'bank.json'),
+          { campaign: options.campaign, admission: options.admission, storageFormat: options.storageFormat });
+        try {
+          bank.reserve({ id: 'identity/0', endpoint: 'auth.sign', bucket: 'lifecycle', fingerprint: hash('synthetic append identity') });
+          bank.settle('identity/0', 'uncertain'); bank.stop('early-append-stop');
+        } finally { bank.close(); }
+        throw Error('bounded-local-stop');
+      },
+    });
+    assert.equal(report.storageFormat, 'append-v1'); assert.equal(report.acceptedLocalHostMeasurement, false);
+    assert.equal(report.aggregate.bank.available, true); assert.equal(report.aggregate.bank.status, 'stopped');
+    assert.equal(report.aggregate.bank.totals.attempts, 1);
+    assert.equal(report.aggregate.bank.totals.costMicros, report.aggregate.campaign.chargedCostMicros);
+    assert.equal(report.physicalProviderRequests, 0); assert.equal(report.registeredAccounts, 0);
+    assert.equal(report.fixtureDisposed, true);
+  } finally { if (existsSync(path)) rmSync(path); }
 });
 
 test('a later cleanup exception cannot erase a genuine partial charged bank or replace it with zeroes', async () => {

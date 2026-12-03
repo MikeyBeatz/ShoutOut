@@ -9,6 +9,8 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
 import { runnerDigest as hash, writeCapacityCheckpoint as write, readCapacityCheckpoint as read,
   ownCapacityCheckpoint as own } from './cloud_capacity_runner.mjs';
+import { openCapacityAppendStore, readCapacityAppendCheckpoint, readCapacityAppendEvidence,
+  freezeCapacityAppendRows, isCapacityAppendImmutableRow } from './cloud_capacity_append_store.mjs';
 
 const check = (condition, message) => { if (!condition) throw Error(message); };
 const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -82,8 +84,24 @@ function requireClaim(definition) {
 const initialState = definition => ({ v: 1, definitionDigest: definition.digest, ledgerPath: definition.ledgerPath,
   status: 'open', stopReason: null, run: null, chargedCostMicros: 0, reservations: {} });
 
-export function initializeCapacityCampaign(definition, { recoverDeadOwner = false } = {}) {
+export function capacityCampaignAppendBinding(definition) {
   validateCapacityCampaignDefinition(definition);
+  return { v: 1, kind: 'campaign', definitionDigest: definition.digest, source: definition.source, runId: definition.runId };
+}
+export function readCapacityCampaignAppendEvidence(file, definition) {
+  return readCapacityAppendCheckpoint(file, { kind: 'campaign', binding: capacityCampaignAppendBinding(definition) });
+}
+export function readCapacityCampaignCheckpoint(file, definition, { storageFormat } = {}) {
+  if (storageFormat === 'append-v1') return readCapacityCampaignAppendEvidence(file, definition).state;
+  check(storageFormat === undefined, 'capacity-storage-format-unsupported');
+  const value = read(file); check(value.kind !== 'capacity-append-marker', 'capacity-append-opt-in-required'); return value;
+}
+
+export function initializeCapacityCampaign(definition, { recoverDeadOwner = false, storageFormat, initialState: genesis,
+  initialWitness } = {}) {
+  validateCapacityCampaignDefinition(definition);
+  check(storageFormat === undefined || storageFormat === 'append-v1', 'capacity-storage-format-unsupported');
+  check((genesis === undefined && initialWitness === undefined) || storageFormat === 'append-v1', 'capacity-append-genesis-local-only');
   const release = own(definition.claimPath + '.lock', recoverDeadOwner);
   try {
     let claim;
@@ -97,11 +115,18 @@ export function initializeCapacityCampaign(definition, { recoverDeadOwner = fals
     }
     if (claim.phase === 'initialized') {
       check(existsSync(definition.ledgerPath), 'capacity-campaign-ledger-missing');
+      readCapacityCampaignCheckpoint(definition.ledgerPath, definition, { storageFormat });
       return definition;
     }
     // A prepared claim has never authorized a run. Only the exact pristine
     // initial ledger can finish a crash interrupted initialization.
-    if (existsSync(definition.ledgerPath)) check(hash(read(definition.ledgerPath)) === hash(initialState(definition)),
+    if (storageFormat === 'append-v1') {
+      const expected = genesis ?? initialState(definition);
+      const store = openCapacityAppendStore(definition.ledgerPath, { kind: 'campaign', binding: capacityCampaignAppendBinding(definition),
+        recoverDeadOwner, ...(!existsSync(definition.ledgerPath) ? { initialState: expected, initialWitness } : {}) });
+      try { check(hash(store.read()) === hash(expected), 'capacity-campaign-initialization-conflict'); }
+      finally { store.close(); }
+    } else if (existsSync(definition.ledgerPath)) check(hash(readCapacityCampaignCheckpoint(definition.ledgerPath, definition)) === hash(initialState(definition)),
       'capacity-campaign-initialization-conflict');
     else write(definition.ledgerPath, initialState(definition));
     write(definition.claimPath, claimValue(definition, 'initialized'));
@@ -123,14 +148,27 @@ export class CapacityCampaign {
   // Only an exact primitive proof preimage can reuse a previous hash result.
   // A new process starts empty and fully validates every row from disk again.
   #validatedProofs = new WeakMap();
-  constructor(definition, file = definition?.ledgerPath, { recoverDeadOwner = false } = {}) {
+  #validatedAppendRows = new WeakSet();
+  #ackedKeys = new Set();
+  constructor(definition, file = definition?.ledgerPath, { recoverDeadOwner = false, storageFormat } = {}) {
     this.definition = freeze(structuredClone(validateCapacityCampaignDefinition(definition)));
     check(canonicalFile(file) === definition.ledgerPath, 'capacity-campaign-canonical-ledger-required');
     requireClaim(definition);
     check(existsSync(file), 'capacity-campaign-ledger-missing');
+    check(storageFormat === undefined || storageFormat === 'append-v1', 'capacity-storage-format-unsupported');
+    this.storageFormat = storageFormat;
     this.file = definition.ledgerPath;
-    this.release = own(this.file + '.lock', recoverDeadOwner);
-    try { this.state = read(this.file); this.validate(); this.verifyAppliedBank(); }
+    this.release = () => {};
+    try {
+      if (storageFormat === 'append-v1') {
+        this.appendStore = openCapacityAppendStore(this.file, { kind: 'campaign', binding: capacityCampaignAppendBinding(definition), recoverDeadOwner });
+        this.release = () => this.appendStore.close(); this.state = this.appendStore.read();
+      } else {
+        this.release = own(this.file + '.lock', recoverDeadOwner);
+        this.state = readCapacityCampaignCheckpoint(this.file, definition);
+      }
+      this.validate(); this.verifyAppliedBank();
+    }
     catch (error) { this.release(); throw error; }
   }
   validate() {
@@ -142,6 +180,11 @@ export class CapacityCampaign {
     const boundDigests = s.run ? Object.fromEntries(Object.entries(s.run.bounds).map(([endpoint, units]) => [endpoint, hash(units)])) : {};
     let sum = 0;
     for (const [key, row] of Object.entries(s.reservations)) {
+      if (this.appendStore && this.#validatedAppendRows.has(row) && isCapacityAppendImmutableRow(row)) {
+        check(s.run && key === `${row.opId}/${row.attempt}` && row.unitsDigest === boundDigests[row.endpoint] &&
+          row.costMicros === s.run.bounds[row.endpoint]?.costMicros, 'capacity-campaign-reservation-invalid');
+        sum += row.costMicros; continue;
+      }
       check(s.run && key === `${row.opId}/${row.attempt}` && /^[A-Za-z0-9:/_-]{1,128}$/.test(row.opId) &&
         Number.isSafeInteger(row.attempt) && row.attempt >= 1 && row.attempt <= 3 && digest(row.fingerprint) &&
         row.unitsDigest === boundDigests[row.endpoint] && row.costMicros === s.run.bounds[row.endpoint]?.costMicros &&
@@ -157,21 +200,79 @@ export class CapacityCampaign {
       check((reused || proof === hash({ definitionDigest: d.digest, runId: d.runId, ...identity })) &&
         (status !== 'done' || digest(resultHash)), 'capacity-campaign-reservation-proof');
       if (generated && !reused) this.#validatedProofs.set(row, proofFields.map(name => row[name]));
+      if (this.appendStore && generated && isCapacityAppendImmutableRow(row)) this.#validatedAppendRows.add(row);
       sum += row.costMicros;
     }
     check(integer(sum) && sum === s.chargedCostMicros && sum <= d.financials.newOperationCapMicros,
       'capacity-campaign-reservations-corrupt');
   }
-  persist() { check(!this.closed, 'capacity-campaign-closed'); requireClaim(this.definition); this.validate(); write(this.file, this.state); }
+  persist({ bankWitness } = {}) {
+    check(!this.closed, 'capacity-campaign-closed'); requireClaim(this.definition); this.validate();
+    if (!this.appendStore) { write(this.file, this.state); return; }
+    for (const key of this.#ackedKeys) check(this.state.reservations[key]?.bankApplied === true, 'capacity-append-ack-regressed');
+    const added = Object.entries(this.state.reservations).filter(([key, row]) => row.bankApplied && !this.#ackedKeys.has(key)).map(([key]) => key);
+    if (added.length) {
+      check(bankWitness && hash([...bankWitness.keys].sort()) === hash([...added].sort()), 'capacity-append-ack-witness-required');
+      this.#verifyBankWitness(bankWitness);
+    } else check(bankWitness === undefined, 'capacity-append-unexpected-ack-witness');
+    try {
+      this.appendStore.write(this.state, added.length ? { witness: bankWitness } : {});
+      for (const key of added) this.#ackedKeys.add(key);
+      freezeCapacityAppendRows(this.state, 'campaign');
+    } catch (error) { this.close(); throw error; }
+  }
+  bankEvidence(run = this.state.run, { metadataOnly = false } = {}) {
+    check(run && this.storageFormat === 'append-v1', 'capacity-append-bank-binding-required');
+    const readBank = metadataOnly ? readCapacityAppendEvidence : readCapacityAppendCheckpoint;
+    return readBank(run.bankPath, { kind: 'bank', binding: { v: 1, kind: 'bank', source: run.source,
+      manifestDigest: run.manifestDigest, runId: run.runId, campaignDigest: this.definition.digest } });
+  }
+  makeBankWitness(keys) {
+    if (!this.appendStore) return undefined;
+    const view = this.bankEvidence(this.state.run, { metadataOnly: true }); return { bank: view.receipt, keys: [...keys] };
+  }
+  #verifyBankWitness(witness, bank = null) {
+    check(witness && Object.keys(witness).sort().join() === 'bank,keys' && Array.isArray(witness.keys) &&
+      witness.keys.length > 0 && new Set(witness.keys).size === witness.keys.length, 'capacity-append-invalid-ack-witness');
+    bank ??= this.bankEvidence(this.state.run, { metadataOnly: true });
+    for (const key of witness.keys) {
+      const row = this.state.reservations[key];
+      check(row?.bankApplied === true, 'capacity-append-foreign-ack-witness');
+      const operation = bank.at(witness.bank, ['operations', row.opId]);
+      const proof = bank.at(witness.bank, ['campaignProofs', key]);
+      this.requireBankAttempt({ operations: { [row.opId]: operation }, campaignProofs: { [key]: proof } }, row);
+    }
+  }
   verifyAppliedBank() {
     if (!this.state.run) return;
-    const bank = this.readBoundBank();
+    // One coherent cold replay supplies every historical ACK check. Each at()
+    // still checks its precise prefix and the live disk/HEAD guards.
+    const bankView = this.appendStore ? this.bankEvidence() : null;
+    const bank = bankView ? bankView.state : this.readBoundBank();
+    check(bank.source === this.state.run.source && bank.digest === this.state.run.manifestDigest, 'capacity-campaign-bank-binding');
     for (const row of Object.values(this.state.reservations)) if (row.bankApplied) this.requireBankAttempt(bank, row);
+    if (this.appendStore) {
+      const covered = new Set();
+      const bindingDigest = this.appendStore.receipt().bindingDigest;
+      for (const record of this.appendStore.witnesses()) {
+        this.#verifyBankWitness(record.witness, bankView);
+        const receipt = { seq: record.seq, checksum: record.checksum, bindingDigest };
+        for (const key of record.witness.keys) {
+          const atAck = this.appendStore.at(receipt, ['reservations', key]);
+          check(atAck?.bankApplied === true && !covered.has(key) && atAck.proof === this.state.reservations[key]?.proof,
+            'capacity-append-ack-history-conflict');
+          covered.add(key);
+        }
+      }
+      for (const [key, row] of Object.entries(this.state.reservations)) if (row.bankApplied)
+        check(covered.has(key), 'capacity-append-ack-witness-missing');
+      this.#ackedKeys = covered;
+    }
   }
   readBoundBank() {
     const run = this.state.run;
     check(run && existsSync(run.bankPath), 'capacity-campaign-bank-missing');
-    const bank = read(run.bankPath);
+    const bank = this.appendStore ? this.bankEvidence(run).state : read(run.bankPath);
     check(bank.source === run.source && bank.digest === run.manifestDigest, 'capacity-campaign-bank-binding');
     return bank;
   }
@@ -185,7 +286,7 @@ export class CapacityCampaign {
     check(!this.closed, 'capacity-campaign-closed');
     const next = binding(this.definition, value);
     check(existsSync(next.bankPath), 'capacity-campaign-bank-missing');
-    const bank = read(next.bankPath);
+    const bank = this.appendStore ? this.bankEvidence(next).state : read(next.bankPath);
     check(bank.digest === next.manifestDigest && bank.source === next.source, 'capacity-campaign-bank-binding');
     if (this.state.run) check(hash(this.state.run) === hash(next), 'capacity-campaign-run-already-bound');
     else {
@@ -270,7 +371,7 @@ export class CapacityCampaign {
     if (newlyConfirmed) {
       const previous = this.state;
       this.state = { ...previous, reservations: { ...previous.reservations, ...additions } };
-      try { this.persist(); }
+      try { this.persist({ bankWitness: this.makeBankWitness(Object.keys(additions)) }); }
       catch (error) { this.state = previous; try { this.close(); } catch { /* Preserve the original unknown-write failure. */ } throw error; }
     }
     return { confirmed: 650, newlyConfirmed };
@@ -280,7 +381,11 @@ export class CapacityCampaign {
     const row = this.state.reservations[`${opId}/${attempt}`];
     check(row && row.proof === proof, 'capacity-campaign-bank-confirmation-conflict');
     this.requireBankAttempt(this.readBoundBank(), row);
-    if (!row.bankApplied) { row.bankApplied = true; this.persist(); }
+    if (!row.bankApplied) {
+      if (this.appendStore) this.state.reservations[`${opId}/${attempt}`] = { ...row, bankApplied: true };
+      else row.bankApplied = true;
+      this.persist({ bankWitness: this.makeBankWitness([`${opId}/${attempt}`]) });
+    }
     return proof;
   }
   settleAttempt({ runId, opId, attempt, proof, status, resultHash = null }) {
@@ -289,7 +394,9 @@ export class CapacityCampaign {
     const row = this.state.reservations[`${opId}/${attempt}`];
     check(row && row.proof === proof && row.bankApplied && (status !== 'done' || digest(resultHash)) &&
       (row.status !== 'done' || status === 'done' && row.resultHash === resultHash), 'capacity-campaign-settlement-conflict');
-    row.status = status; row.resultHash = resultHash; this.persist();
+    if (this.appendStore) this.state.reservations[`${opId}/${attempt}`] = { ...row, status, resultHash };
+    else { row.status = status; row.resultHash = resultHash; }
+    this.persist();
   }
   stop(reason = 'operator-stop') {
     check(!this.closed && typeof reason === 'string' && reason.length > 0 && reason.length <= 120, 'capacity-campaign-stop-reason');

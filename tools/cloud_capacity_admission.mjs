@@ -4,6 +4,7 @@ import { capacityEndpoints } from '../functions/capacity_profile.js';
 import { capacitySchedule, validateCapacityManifest, verifyCapacityDigest, digestCapacity,
   requireCapacity as check, unitNames } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash } from './cloud_capacity_runner.mjs';
+import { freezeCapacityAppendRows, isCapacityAppendImmutableRow } from './cloud_capacity_append_store.mjs';
 
 const phases = ['bootstrap', 'preparation', 'seededReadiness', 'recovery'];
 const identityNames = ['sign', 'signin', 'lookup', 'refresh', 'appcheck'];
@@ -118,8 +119,9 @@ const groupKey = row => [row.phase, row.bucket, row.endpoint].join('|');
  * Existing DONE operations skip reserve entirely; actual retries supply the
  * next bank attempt. save() must persist the snapshot before returning. */
 export function createCapacityAdmissionFence(report, manifest, { startedAt, now = () => Date.now(), state = null,
-  save = () => {} } = {}) {
+  save = () => {}, immutableRows = false } = {}) {
   validateCapacityAdmission(report, manifest);
+  check(typeof immutableRows === 'boolean', 'capacity-admission-immutable-mode');
   check(count(startedAt), 'capacity-admission-clock-required');
   let value = state ? structuredClone(state) : { v: 1, digest: report.digest, startedAt,
     phase: 'preparation', phaseStartedAt: startedAt, checkedAt: startedAt,
@@ -177,7 +179,19 @@ export function createCapacityAdmissionFence(report, manifest, { startedAt, now 
   // save may have changed checkedAt (or a reservation/phase) already, so the
   // next same-clock check must retry rather than treating it as durable.
   let persisted = false;
-  const persist = () => { persisted = false; save(structuredClone(value)); persisted = true; };
+  const persist = () => {
+    persisted = false;
+    if (!immutableRows) save(structuredClone(value));
+    else {
+      // Private immutable leaf rows may be shared; headers/maps and every
+      // mutable or nested row retain their independent snapshot boundary.
+      freezeCapacityAppendRows({ admissionState: value }, 'bank');
+      const requests = Object.fromEntries(Object.entries(value.requests).map(([key, row]) =>
+        [key, isCapacityAppendImmutableRow(row) ? row : structuredClone(row)]));
+      save({ ...value, elapsed: { ...value.elapsed }, requests });
+    }
+    persisted = true;
+  };
   const at = () => {
     const time = now(); check(count(time) && time >= value.checkedAt, 'capacity-admission-clock-regressed'); return time;
   };

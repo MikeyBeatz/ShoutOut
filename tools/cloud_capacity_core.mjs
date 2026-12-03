@@ -5,6 +5,8 @@ import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../f
 import { createLocalManifest, runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, ownCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { costEnvelope } from './cloud_capacity_plan.mjs';
 import { createCapacityAdmissionFence, validateCapacityAdmission } from './cloud_capacity_admission.mjs';
+import { openCapacityAppendStore, readCapacityAppendCheckpoint, freezeCapacityAppendRows,
+  isCapacityAppendImmutableRow } from './cloud_capacity_append_store.mjs';
 
 export const systemEndpoints = Object.freeze(['auth.sign', 'auth.signin', 'auth.lookup', 'auth.refresh', 'appcheck.exchange',
   'operator.install', 'operator.inspect', 'operator.cleanup']);
@@ -106,31 +108,71 @@ export function capacitySchedule(manifest) {
   return events.sort((a, b) => a.plannedAtMs - b.plannedAtMs || a.viewer - b.viewer || a.id.localeCompare(b.id));
 }
 
+export function capacityBankAppendBinding(manifest) {
+  validateCapacityManifest(manifest);
+  requireCapacity(manifest.v === 2 && manifest.mock === true, 'capacity-append-local-v2-only');
+  return { v: 1, kind: 'bank', source: manifest.source, manifestDigest: manifest.digest,
+    runId: manifest.run.id, campaignDigest: manifest.run.campaignDigest };
+}
+export function initializeCapacityBankCheckpoint(file, manifest, state, { storageFormat } = {}) {
+  requireCapacity(storageFormat === 'append-v1' && !existsSync(file), 'capacity-append-fresh-bank-required');
+  const store = openCapacityAppendStore(file, { kind: 'bank', binding: capacityBankAppendBinding(manifest), initialState: state });
+  try { return store.receipt(); } finally { store.close(); }
+}
+export function readCapacityBankAppendEvidence(file, manifest) {
+  return readCapacityAppendCheckpoint(file, { kind: 'bank', binding: capacityBankAppendBinding(manifest) });
+}
+export function readCapacityBankCheckpoint(file, manifest, { storageFormat } = {}) {
+  if (storageFormat === 'append-v1') return readCapacityBankAppendEvidence(file, manifest).state;
+  requireCapacity(storageFormat === undefined, 'capacity-storage-format-unsupported');
+  const value = readCapacityCheckpoint(file);
+  requireCapacity(value.kind !== 'capacity-append-marker', 'capacity-append-opt-in-required');
+  return value;
+}
+
 export class CapacityBank {
-  constructor(manifest, file, { now = () => Date.now(), recoverDeadOwner = false, campaign = null, admission = null } = {}) {
+  #validatedAppendOperations = new WeakSet();
+  constructor(manifest, file, { now = () => Date.now(), recoverDeadOwner = false, campaign = null, admission = null,
+    storageFormat } = {}) {
     this.manifest = structuredClone(validateCapacityManifest(manifest));
     requireCapacity(manifest.bounds, 'capacity-request-bounds-missing');
     requireCapacity(manifest.v === 2 ? campaign?.definition?.digest === manifest.run.campaignDigest &&
       campaign.definition.source === manifest.source && campaign.definition.runId === manifest.run.id && admission : !campaign && !admission,
       'capacity-campaign-and-admission-required');
     if (manifest.v === 2) validateCapacityAdmission(admission, manifest);
+    requireCapacity(storageFormat === undefined || storageFormat === 'append-v1' && manifest.v === 2 && manifest.mock === true,
+      'capacity-storage-format-unsupported');
+    requireCapacity(storageFormat === campaign?.storageFormat, 'capacity-append-format-mismatch');
+    this.storageFormat = storageFormat;
     this.file = file; this.now = now; this.campaign = campaign; mkdirSync(dirname(file), { recursive: true });
-    this.release = ownCapacityCheckpoint(file + '.lock', recoverDeadOwner);
+    this.release = () => {};
     try {
       if (campaign?.state.run) requireCapacity(existsSync(file), 'capacity-campaign-bank-missing');
-      this.state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, source: manifest.source,
+      const fresh = () => ({ digest: manifest.digest, source: manifest.source,
         startedAt: now(), status: 'running', totals: Object.fromEntries(['attempts', 'measureAttempts', 'lifecycleAttempts', ...unitNames].map(k => [k, 0])),
         ...(manifest.v === 2 ? { run: structuredClone(manifest.run), campaignProofs: {}, admissionState: null } : {}),
-        operations: {}, stopReason: null, heartbeatAt: now(), scheduleStartedAt: null, scheduleSamples: {} };
+        operations: {}, stopReason: null, heartbeatAt: now(), scheduleStartedAt: null, scheduleSamples: {} });
+      if (storageFormat === 'append-v1') {
+        this.appendStore = openCapacityAppendStore(file, { kind: 'bank', binding: capacityBankAppendBinding(manifest),
+          recoverDeadOwner, ...(!existsSync(file) ? { initialState: fresh() } : {}) });
+        this.release = () => this.appendStore.close(); this.state = this.appendStore.read();
+      } else {
+        this.release = ownCapacityCheckpoint(file + '.lock', recoverDeadOwner);
+        this.state = existsSync(file) ? readCapacityBankCheckpoint(file, manifest) : fresh();
+      }
       this.validate(); this.persist();
       if (campaign) {
         campaign.bindRun({ runId: manifest.run.id, source: manifest.source, manifestDigest: manifest.digest, bankPath: file, bounds: manifest.bounds });
         campaign.verifyAppliedBank();
         if (this.state.status === 'stopped') campaign.stop(this.state.stopReason);
         this.fence = createCapacityAdmissionFence(admission, manifest, { startedAt: this.state.startedAt,
-          now, state: this.state.admissionState, save: value => { this.state.admissionState = value; this.persist(); } });
+          now, state: this.state.admissionState, immutableRows: storageFormat === 'append-v1',
+          save: value => { this.state.admissionState = value; this.persist(); } });
       }
-      for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
+      for (const [id, op] of Object.entries(this.state.operations)) if (op.status === 'inflight') {
+        if (this.appendStore) this.state.operations[id] = { ...op, status: 'uncertain' };
+        else op.status = 'uncertain';
+      }
       this.persist();
     } catch (e) { this.release(); throw e; }
   }
@@ -152,11 +194,22 @@ export class CapacityBank {
     const totals = Object.fromEntries(Object.keys(s.totals).map(k => [k, 0]));
     requireCapacity(Object.keys(totals).sort().join() === ['attempts', 'measureAttempts', 'lifecycleAttempts', ...unitNames].sort().join(), 'capacity-invalid-counters');
     for (const [id, op] of Object.entries(s.operations)) {
-      requireCapacity(/^[A-Za-z0-9:/_-]{1,128}$/.test(id) && allCapacityEndpoints.includes(op.endpoint) &&
-        /^[a-f0-9]{64}$/.test(op.fingerprint) && ['measure', 'lifecycle'].includes(op.bucket) &&
-        ['inflight', 'uncertain', 'done', 'rejected'].includes(op.status) && Number.isInteger(op.attempts) && op.attempts >= 1 &&
-        op.attempts <= m.limits.perAction && typeof op.retryable === 'boolean', 'capacity-invalid-operation');
-      requireCapacity(op.status !== 'done' || /^[a-f0-9]{64}$/.test(op.resultHash ?? ''), 'capacity-invalid-confirmation');
+      requireCapacity(/^[A-Za-z0-9:/_-]{1,128}$/.test(id), 'capacity-invalid-operation');
+      const cached = this.appendStore && this.#validatedAppendOperations.has(op) && isCapacityAppendImmutableRow(op);
+      if (!cached) {
+        requireCapacity(allCapacityEndpoints.includes(op.endpoint) &&
+          /^[a-f0-9]{64}$/.test(op.fingerprint) && ['measure', 'lifecycle'].includes(op.bucket) &&
+          ['inflight', 'uncertain', 'done', 'rejected'].includes(op.status) && Number.isInteger(op.attempts) && op.attempts >= 1 &&
+          op.attempts <= m.limits.perAction && typeof op.retryable === 'boolean', 'capacity-invalid-operation');
+        requireCapacity(op.status !== 'done' || /^[a-f0-9]{64}$/.test(op.resultHash ?? ''), 'capacity-invalid-confirmation');
+        if (this.appendStore && isCapacityAppendImmutableRow(op) && typeof op.fingerprint === 'string') {
+          const keys = Object.keys(op).sort().join();
+          if (keys === 'attempts,bucket,endpoint,fingerprint,retryable,status' ||
+            keys === 'attempts,bucket,endpoint,fingerprint,resultHash,retryable,status') this.#validatedAppendOperations.add(op);
+        }
+      }
+      // Mutable limits, unit prices, counters and every bank proof stay fresh.
+      if (cached) requireCapacity(op.attempts <= m.limits.perAction, 'capacity-invalid-operation');
       totals.attempts += op.attempts; totals[op.bucket + 'Attempts'] += op.attempts;
       for (const key of unitNames) totals[key] += m.bounds[op.endpoint][key] * op.attempts;
       if (m.v === 2) for (let attempt = 1; attempt <= op.attempts; attempt++) requireCapacity(
@@ -165,7 +218,12 @@ export class CapacityBank {
     requireCapacity(Object.entries(totals).every(([k, v]) => integer(v) && v === s.totals[k] && v <= m.limits[k]), 'capacity-corrupt-reservations');
     requireCapacity(s.status !== 'complete' || Object.values(s.operations).every(o => o.status === 'done'), 'capacity-incomplete-checkpoint');
   }
-  persist() { requireCapacity(!this.closed, 'capacity-bank-closed'); this.validate(); writeCapacityCheckpoint(this.file, this.state); }
+  persist() {
+    requireCapacity(!this.closed, 'capacity-bank-closed'); this.validate();
+    if (!this.appendStore) { writeCapacityCheckpoint(this.file, this.state); return; }
+    try { this.appendStore.write(this.state); freezeCapacityAppendRows(this.state, 'bank'); }
+    catch (error) { this.close(); throw error; }
+  }
   startSchedule(at) {
     this.check(); requireCapacity(integer(at), 'capacity-invalid-schedule-clock');
     if (this.state.scheduleStartedAt === null) { this.state.scheduleStartedAt = at; this.persist(); }
@@ -295,7 +353,9 @@ export class CapacityBank {
       (resultHash === null || /^[a-f0-9]{64}$/.test(resultHash)), 'capacity-invalid-settlement');
     const op = this.state.operations[id];
     requireCapacity(op.status !== 'done' || status === 'done' && op.resultHash === resultHash, 'capacity-confirmation-conflict');
-    op.status = status; if (resultHash) op.resultHash = resultHash; this.persist();
+    if (this.appendStore) this.state.operations[id] = { ...op, status, ...(resultHash ? { resultHash } : {}) };
+    else { op.status = status; if (resultHash) op.resultHash = resultHash; }
+    this.persist();
   }
   settleUnusedCleanup(next) {
     // Only the escrow's untouched, already charged suffix may be settled in
@@ -327,9 +387,12 @@ export class CapacityBank {
   stop(reason) {
     if (!this.closed && this.state.status === 'running') {
       this.state.status = 'stopped'; this.state.stopReason = reason;
-      for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
+      for (const [id, op] of Object.entries(this.state.operations)) if (op.status === 'inflight') {
+        if (this.appendStore) this.state.operations[id] = { ...op, status: 'uncertain' };
+        else op.status = 'uncertain';
+      }
       this.persist();
-      this.campaign?.stop(reason);
+      if (this.campaign && !this.campaign.closed) this.campaign.stop(reason);
     }
   }
   resumeApprovedPreflight(proof) {

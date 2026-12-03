@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseCapacityCheckpointBurst, createCapacityCheckpointBurstFixture, acceptCapacityCheckpointBurstEvidence } from './cloud_capacity_checkpoint_burst.mjs';
-import { CapacityBank, capacitySchedule } from './cloud_capacity_core.mjs';
-import { CapacityCampaign } from './cloud_capacity_campaign.mjs';
+import { CapacityBank, capacitySchedule, readCapacityBankCheckpoint, readCapacityBankAppendEvidence } from './cloud_capacity_core.mjs';
+import { CapacityCampaign, readCapacityCampaignCheckpoint, readCapacityCampaignAppendEvidence } from './cloud_capacity_campaign.mjs';
 import { readCapacityCheckpoint as read, writeCapacityCheckpoint as write, runnerDigest as hash } from './cloud_capacity_runner.mjs';
 
 const output = () => resolve(import.meta.dirname, '../build/checkpoint-burst-' + randomUUID() + '.json');
@@ -13,11 +13,35 @@ const output = () => resolve(import.meta.dirname, '../build/checkpoint-burst-' +
 test('checkpoint burst command accepts only a fresh local build report, with no target or clock overrides', () => {
   const path = output();
   assert.deepEqual(parseCapacityCheckpointBurst(['--output', path]), { output: path });
+  assert.deepEqual(parseCapacityCheckpointBurst(['--append-journal', '--output', path]), { output: path, storageFormat: 'append-v1' });
   for (const args of [[], ['--output'], ['--output', path, '--mode', 'candidate'], ['--output', path, '--duration', '30001'],
     ['--output', 'https://example.invalid/report.json'], ['--output', '\\\\server\\share\\report.json'],
-    ['--output', resolve(import.meta.dirname, '../docs/report.json')], ['--output', path, '--project', 'any']])
+    ['--output', resolve(import.meta.dirname, '../docs/report.json')], ['--output', path, '--project', 'any'],
+    ['--append-journal', '--append-journal', '--output', path], ['--output', path, '--append-journal'],
+    ['--append-journal', '--output', path, '--duration', '30001']])
     assert.throws(() => parseCapacityCheckpointBurst(args), /burst|host-probe/);
   assert.equal(existsSync(path), false);
+});
+
+test('append burst has a fresh2000-row genesis, verifiable receipts and ordinary full cold opens, without migration', async () => {
+  const f = createCapacityCheckpointBurstFixture({ storageFormat: 'append-v1' });
+  try {
+    const bankState = readCapacityBankCheckpoint(f.bankFile, f.manifest, { storageFormat: 'append-v1' });
+    const campaignState = readCapacityCampaignCheckpoint(f.definition.ledgerPath, f.definition, { storageFormat: 'append-v1' });
+    assert.equal(Object.keys(bankState.operations).length, 2000); assert.equal(Object.keys(campaignState.reservations).length, 2000);
+    assert.equal(bankState.totals.costMicros, campaignState.chargedCostMicros);
+    assert.equal(read(f.bankFile).kind, 'capacity-append-marker');
+    assert.equal(read(f.definition.ledgerPath).kind, 'capacity-append-marker');
+    const bankView = readCapacityBankAppendEvidence(f.bankFile, f.manifest), campaignView = readCapacityCampaignAppendEvidence(f.definition.ledgerPath, f.definition);
+    assert.equal(typeof bankView.receipt, 'object'); assert.equal(typeof campaignView.receipt, 'object');
+    assert.match(bankView.receipt.checksum, /^[a-f0-9]{64}$/); assert.match(campaignView.receipt.checksum, /^[a-f0-9]{64}$/);
+    assert.equal(hash(bankView.state), hash(bankState)); assert.equal(hash(campaignView.state), hash(campaignState));
+    assert.throws(() => new CapacityCampaign(f.definition), /append|ledger-invalid|checkpoint/);
+    const { bank, campaign } = f.open();
+    assert.equal(bank.state.startedAt, f.startingState.startedAt); assert.equal(bank.fence.phase, 'measuring');
+    assert.equal(bank.state.totals.attempts, 2000); campaign.verifyAppliedBank();
+    assert.equal(f.counts().physicalProviderRequests, 0); assert.equal(f.counts().mockMetricRequests, 0);
+  } finally { await f.dispose(); }
 });
 
 test('synthetic2000-row history opens with genuine v2 validators and the next100 original schedule identities', async () => {
@@ -165,4 +189,48 @@ test('pure burst acceptance permits only fully paid additional real supervisor p
   row.durable.operations++; row.durable.totals.attempts++; row.durable.totals.lifecycleAttempts++;
   row.durable.totals.costMicros++; row.durable.campaignChargedCostMicros++;
   assert.equal(acceptCapacityCheckpointBurstEvidence(row), true);
+});
+
+test('append acceptance verifies physical replay/receipts and cumulative append IO separately from logical JSON parity', () => {
+  const evidence = () => {
+    const row = acceptedEvidence(); row.storageFormat = 'append-v1';
+    row.localAppendIO = { logBytesWritten: 100000, sealBytesWritten: 50000, fsyncs: 200, failures: 0 };
+    row.legacyOracle.actualDiskBytesMatch = false; row.legacyOracle.physicalStorageVerified = true;
+    for (const record of row.legacyOracle.records.filter(record => record.name !== 'supervision')) {
+      record.diskBytesMatch = null;
+      record.physicalAppendEvidence = { replayVerified: true, logicalStateMatches: true, markerSha256: 'c'.repeat(64),
+        receipt: { seq: 100, checksum: 'd'.repeat(64), bindingDigest: 'e'.repeat(64) },
+        summary: { seq: 100, checksum: 'd'.repeat(64), logBytes: 100000, records: 100, unknownWrite: false } };
+    }
+    return row;
+  };
+  assert.equal(acceptCapacityCheckpointBurstEvidence(evidence()), true);
+  const changes = [
+    row => { row.legacyOracle.actualDiskBytesMatch = true; }, // Never claim append files equal sealed JSON bytes.
+    row => { row.legacyOracle.physicalStorageVerified = false; },
+    row => { row.localAppendIO = undefined; }, row => { row.localAppendIO.failures++; },
+    row => { row.localAppendIO.logBytesWritten = 0; }, row => { row.localAppendIO.sealBytesWritten = 0; },
+    row => { row.localAppendIO.fsyncs = 0; },
+    row => { row.legacyOracle.records[0].diskBytesMatch = true; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.replayVerified = false; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.logicalStateMatches = false; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.markerSha256 = 'bad'; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.receipt.bindingDigest = 'bad'; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.summary.seq--; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.summary.checksum = 'f'.repeat(64); },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.summary.logBytes = 0; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.summary.records = 0; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.summary.records++; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.summary.unknownWrite = true; },
+    row => { row.legacyOracle.records[0].physicalAppendEvidence.summary.readonly = true;
+      delete row.legacyOracle.records[0].physicalAppendEvidence.summary.unknownWrite; },
+    row => { delete row.legacyOracle.records[1].physicalAppendEvidence; },
+  ];
+  for (const change of changes) { const row = evidence(); change(row); assert.equal(acceptCapacityCheckpointBurstEvidence(row), false); }
+  const cold = evidence();
+  for (const record of cold.legacyOracle.records.filter(record => record.name !== 'supervision')) {
+    record.physicalAppendEvidence.summary.readonly = true;
+    record.physicalAppendEvidence.summary.closed = true;
+  }
+  assert.equal(acceptCapacityCheckpointBurstEvidence(cold), true); // Complete cold replay retains exact prefix count and no unknown write.
 });

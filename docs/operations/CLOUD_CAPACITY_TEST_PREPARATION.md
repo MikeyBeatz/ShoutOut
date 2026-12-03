@@ -2529,7 +2529,7 @@ aplikace nebo nasazení. Původní váhy/stavy milníků zůstávají.
 
 ### Další konkrétní návrh – pouze místní verzovaná evidence přírůstků
 
-**Zatím neschváleno, bez implementace.** Kodér snížil konstantu, ale banka
+**Schváleno vlastníkem; implementace a dávka jsou hotové, celý průchod se ověřuje.** Kodér snížil konstantu, ale banka
 při fence/reserve/settle/sample/heartbeat dál serializuje operations,
 campaignProofs, admission.requests a vzorky; kampaň při intent/ACK celý
 reservations. Cena jedné akce roste s historií, celkově přibližně O(N²).
@@ -2563,3 +2563,51 @@ Auth/klíčů, obnovy projektu či nasazení. Živý pokus se rozhodne zvlášť
 Nový souhlas je nutný, protože současný schválený balík výslovně zakazoval
 změnu diskového/obnovovacího formátu; [AGENTS.md](../../AGENTS.md),
 Práce se změnami, vyžaduje „při podstatném rozšíření si vyžádej nový souhlas“.
+
+
+<a id="append-journal-local-results"></a>
+
+### Přírůstková evidence – místní implementace a finální dávka
+
+[Strojové důkazy](../benchmarks/CAPACITY_APPEND_JOURNAL_2026-12-03.json).
+Nový formát append-v1 je výslovná volba pouze pro místní mock v2;
+výchozí checkpoint-v1 ani živý adaptér se nezapínají jinak. Banka/admission
+a kampaň mají vlastní řetězený log a malou trvale potvrzenou HEAD pečeť.
+Sdílený původní zámek a nový marker blokují starého writera; není zde
+tichý návrat k zastaralému checkpointu, truncation ani refund nejasného pokusu.
+
+WAL → finanční rezervace → banka → ACK zůstávají před přenosem. ACK nese
+přesné bankovní pořadí/hash; studené otevření ověří celý řetězec a historický
+prefix. Každý append dál provádí tři fsync. Neúplný/nejasný zápis uzavře
+vlastníka. Horká cesta používá ověřený skutečný owner, stat/HEAD/tail a sdílí
+jen ověřené neměnné primitivní řádky; změněné či neznámé vstupy kontroluje
+znovu. Předpokladem je důvěryhodný místní filesystem, nikoli odolnost proti
+útočníkovi přepisujícímu soubory i jejich metadata.
+
+Po odstranění opakovaného načítání celého bankovního důkazu a bezpečném
+sdílení neměnných řádků prošlo **608/608 nástrojových testů**, bez skipu,
+za 106,025 s. Zahrnují pádové hranice, dva vlastníky, nejasný zápis,
+starého writera, restart, exact-prefix ACK, COW a izolaci veřejných snapshotů.
+Celý zrychlený průchod starého i nového formátu bude součástí společného CI;
+jeho úspěch se zatím netvrdí. Předběžný místní append průchod 3/3 prošel,
+ale byl před finálními optimalizacemi, a proto není důkazem přesného zdroje.
+
+| Skutečně časovaná dávka se 2 000 výchozími řádky | Dokončeno | Dávka | Výsledek |
+|---|---:|---:|---|
+| Původní checkpoint s dnešním kodérem | 100/100 | 26,804 s | přijata |
+| Nový append-v1 | 100/100 | 25,208 s | přijata |
+
+V témže rozsahu pozorování původní cesta zapsala 817 checkpointů /
+891 478 098 B. Append zapsal 789 přírůstků / 570 288 B logu + 585 414 B
+pečetí a 24 zbývajících checkpointů / 98 668 B; provedl 2 367 fsync.
+Studené otevření 2,383 s a příprava 2,547 s jsou vykázané zvlášť, nejsou
+součástí 25,208 s. Obě fixture jsou uklizené, chyby zápisů nulové.
+Logická kanonická reprezentace je shodná; fyzické append soubory se
+nezaměňují za byte-identické staré JSON soubory. Předběžné pokusy 91/100,
+99/100 a 100/100 se zachovávají v důkazech včetně vlastních hashů zdrojů.
+
+**Otevřené:** celý průchod se skutečným časem a úplné CI přesného commitu.
+Dávka sama nepotvrzuje celou 100relační orchestraci. Rozpočet, STOP,
+30s/30min hranice, 650 financovaných úklidových slotů a staré důkazy
+zůstávají. Žádné cloudové volání, Auth, obnova projektu, nasazení ani
+změna prostředků nevznikly. Kapacita 100 000/5 000 není tímto přijata.

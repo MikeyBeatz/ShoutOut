@@ -33,17 +33,12 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Místní kodér a srovnávací dávka mají úspěšné úplné CI.**
-Zdroj 500f7246255ebcf51f795ec540dd3d3799e3978b má [úspěšné úplné CI 47147385367](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47147385367).
-[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#canonical-encoding-local-results).
-Prošlo 558 nástrojových testů. Finální kandidát zvládl
-100/100 synchronních rezervací za 24,841 s.
-Celý místní průchod neprošel: 200/200 seedů, 298/2 113 akcí, 297,216 s; úklid dokončený, fixture odstraněná.
-Další navržený úsek je oddělená místní přírůstková evidence; zatím není
-schválená. [Přesný návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-journal-local-proposal). Cloudový test
-a cíl 100 000/5 000 tím nejsou přijaté. Nový diskový formát nebo nový živý
-pokus vyžadují konkrétní návrh; nyní se neaktivují. Ruční test aplikace není potřeba.
-Bez obnovení projektu, nasazení, živých dat/Auth, změny rozpočtu, DEV/produkce/main.
+**Přírůstková evidence je připravená; celý průchod a CI se ověřují.**
+[Důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-journal-local-results).
+608/608 nástrojových testů a skutečná dávka 100/25,208 s prošly.
+Celý generátor dál čeká na výsledek skutečně časovaného průchodu a přesné CI.
+Volba zůstává vypnutá; bez živých volání, Auth, obnovy projektu, nasazení,
+změny limitů nebo rozpočtu. Ruční test aplikace teď není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

@@ -1,22 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – bajtově shodný kodér místně ověřený
+## Cloudová kapacita – přírůstková evidence, závěrečné ověřování
 
-Ve větvi feature/capacity-canonical-encoding je dokončený schválený místní
-kodér a kontrola 100 rezervací nad deníkem s 2 000 řádky. Formát, SHA,
-atomické zápisy, ceny, rezervace/ACK před odesláním a 30s/30min pojistky zůstaly.
-Prošlo 558 nástrojových testů. Zdroj 500f7246255ebcf51f795ec540dd3d3799e3978b má [úspěšné úplné CI 47147385367](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47147385367).
-Oba joby, 3 reporty/2 artefakty a 18 hashů ověřené; bez nasazení.
-[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#canonical-encoding-local-results).
-
-Finální omezená dávka: původní kodér 93/100 za 30,089 s,
-kandidát 100/100 za 24,841 s.
-Celý místní průchod neprošel: 200/200 seedů, 298/2 113 akcí, 297,216 s; úklid dokončený, fixture odstraněná.
-Jde o místní syntetický generátor, nikoli potvrzení cloudové kapacity aplikace.
-Žádné nové provider volání, Auth ani nasazení; projekt se neobnovil.
-Původních 1 000 Kč, rezervy a STOP zůstaly. Capacity-cloud a cíl 100 000/5 000
-jsou dál otevřené. Kód je v build/reviews/capacity-seed-diagnostics;
-nesouvisející změny hlavní pracovní kopie se nepřebírají.
+Schválený místní balík je implementovaný ve větvi feature/capacity-append-journal.
+[Výsledek a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-journal-local-results),
+[strojové důkazy](benchmarks/CAPACITY_APPEND_JOURNAL_2026-12-03.json).
+Prošlo 608/608 nástrojových testů; finální skutečná dávka 100 akcí nad
+2 000 řádky trvala 25,208 s a prošla původním dohledem. Celý časovaný průchod
+a přesné úplné CI se nyní ověřují; zatím se netvrdí jejich úspěch.
+Nový formát zůstává výchozí vypnutý a pouze v místním mock v2.
+Bez živých volání, Auth, obnovy projektu či nasazení; částky, STOP a
+30s/30min meze zachované. Cloudová kapacita není přijatá. Nesouvisející
+změny hlavní pracovní kopie se nepřebírají.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 
