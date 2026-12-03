@@ -1,0 +1,1241 @@
+{
+  "kind": "capacity-local-preallocation-validation-results",
+  "version": 1,
+  "approval": {
+    "userInstruction": "pokračuj v práci a udělej toho co nejvíc najednou",
+    "context": "Direct continuation after the concrete atomic650 prepayment and repeated validation proposal",
+    "localOnly": true,
+    "sourceBase": "f8b1ee1f737f9291d734784a98e12789de71fc23"
+  },
+  "sourceEvidence": "Final LF source hashes; exact committed source and full CI recorded in CLOUD_CAPACITY_TEST_PREPARATION.md#preallocation-local-results. This file does not attest a CI outcome.",
+  "sourceInputs": [
+    {
+      "path": "tools/cloud_capacity_core.mjs",
+      "sha256": "114a319d50c69112c798761bb6891d2866d27aab5fc10108233dec8fa18ca74f"
+    },
+    {
+      "path": "tools/cloud_capacity_campaign.mjs",
+      "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a"
+    },
+    {
+      "path": "tools/cloud_capacity_admission.mjs",
+      "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6"
+    },
+    {
+      "path": "tools/cloud_capacity_stage.mjs",
+      "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_authorization.mjs",
+      "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+    },
+    {
+      "path": "tools/cloud_capacity_live.mjs",
+      "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b"
+    },
+    {
+      "path": "tools/cloud_capacity_runner.mjs",
+      "sha256": "c9d3d1b89ac75aa8c6f8e0e36bbf8de25d26162bd3b53d27e92a4e71d1e3be96"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+      "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_fixture.mjs",
+      "sha256": "d0e819eebc534d20d412f8209d58b0e007a745b751cfe98b649f748f6a5ea354"
+    },
+    {
+      "path": "tools/cloud_capacity_host_probe.mjs",
+      "sha256": "40a623ff7ae2315d063b6ff81efe4cd01928130b94fdc2eaf3df91096527a790"
+    },
+    {
+      "path": "tools/cloud_capacity_schedule.mjs",
+      "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89"
+    },
+    {
+      "path": "tools/cloud_capacity_supervision.mjs",
+      "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0"
+    }
+  ],
+  "scope": {
+    "physicalProviderRequests": 0,
+    "registeredAuthAccounts": 0,
+    "httpRequests": 0,
+    "deployments": 0,
+    "liveAuthorized": false,
+    "cloudCapacityVerified": false,
+    "diskFormatChanged": false,
+    "hostChanged": false,
+    "workWindowChanged": false,
+    "oversightChanged": false,
+    "workflowChanged": false
+  },
+  "ownerBillingObservation": {
+    "projectId": "shoutout-capacity-20261201",
+    "periodContext": "2026-12-01/2026-12-03",
+    "usageCostCzk": 0.04,
+    "source": "Owner response to exact project/date question",
+    "credits": "not supplied",
+    "tax": "not supplied",
+    "independentlyVerified": false,
+    "finalInvoiceVerified": false,
+    "reservationsReleased": false
+  },
+  "financialEnvelope": {
+    "originalGrossCzk": 1000,
+    "planningReserveFraction": 0.3,
+    "planningTaxFraction": 0.21,
+    "oldOperationReservedNetCzk": 16.902903,
+    "oldSetupTailReservedNetCzk": 115,
+    "newSetupTailReservedNetCzk": 115,
+    "newOperationCandidateNetCzk": 330,
+    "oldEvidence": [
+      {
+        "name": "bank.json",
+        "sha256": "a4e01c01794890bb59502dcac182e7e103d179bad620c6ccdf3062a802412e45",
+        "unchanged": true
+      },
+      {
+        "name": "preflight-recovery-outcome.json",
+        "sha256": "743bff9b453817468d7507967e876be0b70367768bcb741077012dd26c916968",
+        "unchanged": true
+      },
+      {
+        "name": "build-cost.json",
+        "sha256": "2bccfeb4dc2ea92df142e6a511a75b3e8a8b067fbc3f3ab8ee56e0892be2f813",
+        "unchanged": true
+      },
+      {
+        "name": "pricing.json",
+        "sha256": "98de92aa1a3fe95853fc77c5bc9c2917e225bd6850bfc692d8415433745c4051",
+        "unchanged": true
+      }
+    ],
+    "actualOldClaimInitialized": false
+  },
+  "tests": {
+    "tools": {
+      "pass": 508,
+      "fail": 0
+    },
+    "componentsBeforeMockCorrection": {
+      "pass": 139,
+      "fail": 0
+    },
+    "campaignAndCache": {
+      "pass": 22,
+      "fail": 0
+    },
+    "preallocationFaultMatrix": {
+      "pass": 31,
+      "fail": 0
+    },
+    "admission": {
+      "pass": 21,
+      "fail": 0
+    },
+    "finalHostMockFairness": {
+      "pass": 5,
+      "fail": 0
+    },
+    "durablePrepared": {
+      "pass": 3,
+      "fail": 0
+    },
+    "independentProtocolAndMockFairnessReview": "no further blocker found"
+  },
+  "preallocation": {
+    "slots": 650,
+    "identityAndProofUnchanged": true,
+    "barriers": [
+      "admission WAL",
+      "campaign funded intent",
+      "bank operations and proofs",
+      "campaign persisted ACK",
+      "escrow capability"
+    ],
+    "observedFixedClockBankWrites": 2,
+    "observedFixedClockCampaignWrites": 2,
+    "advancingClockMayPersistCheckedAtSeparately": true,
+    "baselinePerSlotWritesDerivedFromPriorCode": {
+      "bank": 1300,
+      "campaign": 1300
+    },
+    "scope": "Fixed clock650 group only; all slots remain charged. Unknown writes close owner and require durable reopen. Partial STOP cannot acquire missing slots; full existing funded group may reconcile ACK for cleanup only."
+  },
+  "validation": {
+    "endpointBoundDigestOncePerValidation": true,
+    "proofCache": "Private per-instance WeakMap, exact generated ten-key shape and seven unchanged actual primitive identity/proof inputs only. Unknown or nonprimitive legacy rows use full original hashing; reopen starts empty.",
+    "mutableChecksAlwaysRun": [
+      "status",
+      "resultHash",
+      "bankApplied",
+      "current bounds",
+      "run binding",
+      "total and cap",
+      "claim",
+      "persisted bank ACK"
+    ],
+    "bankNumericTotals": "Exact validated key set and per-key integer equality; run hashes unchanged"
+  },
+  "initialRejectedProbe": {
+    "report": {
+      "kind": "capacity-local-real-clock-host-probe",
+      "version": 1,
+      "sourceCommit": "working-tree",
+      "sourceInputs": [
+        {
+          "path": "tools/cloud_capacity_core.mjs",
+          "sha256": "3614d38f8d4fe78ce22024779b389867f37e419873d1e6c2053f886b9803532a"
+        },
+        {
+          "path": "tools/cloud_capacity_campaign.mjs",
+          "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a"
+        },
+        {
+          "path": "tools/cloud_capacity_admission.mjs",
+          "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6"
+        },
+        {
+          "path": "tools/cloud_capacity_stage.mjs",
+          "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7"
+        },
+        {
+          "path": "tools/cloud_capacity_prepared_authorization.mjs",
+          "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+        },
+        {
+          "path": "tools/cloud_capacity_live.mjs",
+          "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b"
+        },
+        {
+          "path": "tools/cloud_capacity_runner.mjs",
+          "sha256": "c9d3d1b89ac75aa8c6f8e0e36bbf8de25d26162bd3b53d27e92a4e71d1e3be96"
+        },
+        {
+          "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+          "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010"
+        },
+        {
+          "path": "tools/cloud_capacity_prepared_fixture.mjs",
+          "sha256": "0160f15dd5cd2b136fdc68b6f79b8c15cbc1f62f7d12530bd3a63a01d2713288"
+        },
+        {
+          "path": "tools/cloud_capacity_host_probe.mjs",
+          "sha256": "ecb8f70c0575cf1bef1a5fa8baa242f7ab61cf52b51883e200836efb0d13a7b8"
+        },
+        {
+          "path": "tools/cloud_capacity_schedule.mjs",
+          "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89"
+        },
+        {
+          "path": "tools/cloud_capacity_supervision.mjs",
+          "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0"
+        }
+      ],
+      "scope": "Actual Date.now/setTimeout, fixed offered scheduler and recovery/export rules, real local supervisor and durable journals. Synthetic payloads, identity, transport, write registry and provider results; no network or credentials. Not a cloud readiness, billing, latency or capacity result.",
+      "realClock": true,
+      "executionAllowed": false,
+      "physicalProviderRequests": 0,
+      "registeredAccounts": 0,
+      "httpRequests": 0,
+      "cloudCapacityVerified": false,
+      "actualInvoiceVerified": false,
+      "acceptedLocalHostMeasurement": false,
+      "startTime": 1796305926949,
+      "elapsedMillisLocal": 72964,
+      "cpuUserMicros": 61453000,
+      "cpuSystemMicros": 8532000,
+      "rssBytesAfter": 242458624,
+      "localCheckpointIO": {
+        "v": 1,
+        "kind": "capacity-local-checkpoint-io",
+        "digestCalls": 56182,
+        "digestMillis": 42850.12239999988,
+        "checkpointAttempts": 3798,
+        "checkpointWrites": 3798,
+        "checkpointBytes": 1792058974,
+        "checkpointFailures": 0,
+        "checksumMillis": 35087.577400000184,
+        "payloadSerializeMillis": 6798.238600000142,
+        "ioMillis": 4433.02660000002,
+        "renameRetries": 1,
+        "classes": {
+          "stage": {
+            "checkpointAttempts": 5,
+            "checkpointWrites": 5,
+            "checkpointBytes": 423308,
+            "checkpointFailures": 0,
+            "checksumMillis": 4.797899999987521,
+            "payloadSerializeMillis": 0.7880999999799769,
+            "ioMillis": 3.6795000000033724,
+            "renameRetries": 0
+          },
+          "bank": {
+            "checkpointAttempts": 2527,
+            "checkpointWrites": 2527,
+            "checkpointBytes": 1314731132,
+            "checkpointFailures": 0,
+            "checksumMillis": 26742.300700000003,
+            "payloadSerializeMillis": 5188.896000000209,
+            "ioMillis": 3063.444100000104,
+            "renameRetries": 1
+          },
+          "campaign": {
+            "checkpointAttempts": 1236,
+            "checkpointWrites": 1236,
+            "checkpointBytes": 476584773,
+            "checkpointFailures": 0,
+            "checksumMillis": 8333.30030000018,
+            "payloadSerializeMillis": 1607.4206999999574,
+            "ioMillis": 1344.9638999999272,
+            "renameRetries": 0
+          },
+          "ownership": {
+            "checkpointAttempts": 1,
+            "checkpointWrites": 1,
+            "checkpointBytes": 168,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.09489999999982501,
+            "payloadSerializeMillis": 0.0024000000000796717,
+            "ioMillis": 0.8125,
+            "renameRetries": 0
+          },
+          "cleanup-escrow": {
+            "checkpointAttempts": 4,
+            "checkpointWrites": 4,
+            "checkpointBytes": 1279,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.17799999999078864,
+            "payloadSerializeMillis": 0.008100000003196328,
+            "ioMillis": 2.702500000011014,
+            "renameRetries": 0
+          },
+          "supervision": {
+            "checkpointAttempts": 22,
+            "checkpointWrites": 22,
+            "checkpointBytes": 24395,
+            "checkpointFailures": 0,
+            "checksumMillis": 1.4690000000045984,
+            "payloadSerializeMillis": 0.123299999977462,
+            "ioMillis": 15.02479999998468,
+            "renameRetries": 0
+          },
+          "diagnostic": {
+            "checkpointAttempts": 2,
+            "checkpointWrites": 2,
+            "checkpointBytes": 1463,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.11290000000735745,
+            "payloadSerializeMillis": 0.0076000000117346644,
+            "ioMillis": 1.4029999999911524,
+            "renameRetries": 0
+          },
+          "report": {
+            "checkpointAttempts": 1,
+            "checkpointWrites": 1,
+            "checkpointBytes": 292456,
+            "checkpointFailures": 0,
+            "checksumMillis": 5.3237000000081025,
+            "payloadSerializeMillis": 0.9924000000028173,
+            "ioMillis": 0.9962999999988824,
+            "renameRetries": 0
+          }
+        }
+      },
+      "failure": null,
+      "counts": {
+        "seedCompleted": 0,
+        "measuredCompleted": 0,
+        "peak": 0,
+        "seedPeak": 0,
+        "cleanupRequests": 1,
+        "metricCounter": 10,
+        "identityCounter": 167,
+        "mockPortRequests": 50,
+        "elapsedClockMillis": 72970,
+        "endpoints": {
+          "getFeedPage": 0,
+          "getReadStatePage": 0,
+          "syncReadBatch": 0,
+          "createShout": 0,
+          "createComment": 0,
+          "toggleShoutReaction": 0,
+          "toggleShoutSave": 0,
+          "createContentReport": 0
+        }
+      },
+      "aggregate": {
+        "bank": {
+          "available": true,
+          "status": "stopped",
+          "startedAt": 1796305927008,
+          "heartbeatAt": 1796305969608,
+          "stopReason": "oversight-lost",
+          "totals": {
+            "attempts": 1266,
+            "measureAttempts": 0,
+            "lifecycleAttempts": 1266,
+            "reads": 73300,
+            "indexReadBatches": 1266,
+            "writes": 20000,
+            "deletes": 32500,
+            "cpuMillis": 0,
+            "gibMillis": 0,
+            "egressBytes": 663748608,
+            "logBytes": 41484288,
+            "costMicros": 29375216
+          },
+          "admissionPhase": "cleanup",
+          "admission": {
+            "phase": "cleanup",
+            "phaseStartedAt": 1796305999790,
+            "checkedAt": 1796305999790,
+            "elapsed": {
+              "preparation": 72782,
+              "seed": 0,
+              "seededReadiness": 0,
+              "measuring": 0,
+              "recovery": 0,
+              "finalExport": 0,
+              "cleanup": 0
+            },
+            "currentPhaseElapsedMs": 124
+          },
+          "operations": 1266,
+          "recordedScheduleSamples": 0
+        },
+        "stage": {
+          "available": true,
+          "phase": "cleaned",
+          "failure": "capacity-stage-stopped",
+          "measuredStarted": false,
+          "complete": false,
+          "cleanupComplete": true
+        },
+        "diagnostic": {
+          "available": true,
+          "primaryFailure": {
+            "reason": "capacity-provider-or-runtime-failure",
+            "errorClass": "Error"
+          },
+          "cleanupFailure": null,
+          "cleanupComplete": true
+        },
+        "supervision": {
+          "available": true,
+          "stopped": false,
+          "reason": null,
+          "lastApiAt": 1796305969732,
+          "metricPolls": 10,
+          "processSamples": 0,
+          "maxEventLoopLagMs": null
+        },
+        "campaign": {
+          "campaignDigest": "ca9c739ebe3a231b8b1f76ecfbf45cb81e841af05fce875c927deb8a3e803fb9",
+          "runId": "capacity100-prepared-stage-local",
+          "status": "stopped",
+          "carriedOperationMicros": 16902903,
+          "carriedSetupMicros": 115000000,
+          "newSetupMicros": 115000000,
+          "newOperationCapMicros": 330000000,
+          "chargedCostMicros": 29375216,
+          "reservations": 1266,
+          "actualInvoiceVerified": false,
+          "liveAuthorized": false
+        }
+      },
+      "cleanupComplete": true,
+      "differencesFromAcceleratedFixture": {
+        "realOfferedPacing": true,
+        "scheduleSamplesWritten": true,
+        "realSupervisorCadenceAndOversight": true,
+        "artificialPreparationWaits": false,
+        "artificialPerSeedWait": false,
+        "seedGapMillis": 120000,
+        "extraSyntheticRecoveryRequests": false,
+        "syntheticProductionWriteRegistryOmitted": true,
+        "mockPayloadAndIdentityJournalsUnderstateActualClientWork": true
+      },
+      "fixtureDisposed": true
+    },
+    "preservedRawSha256": "8750c79d238dbc51e6b7c02824f5528b1b7f21b7995051ad0856d9b045a2556f",
+    "measuredSourcesReconstructed": [
+      {
+        "path": "tools/cloud_capacity_core.mjs",
+        "sha256": "3614d38f8d4fe78ce22024779b389867f37e419873d1e6c2053f886b9803532a",
+        "origin": "final core with the documented defensive parity insertion removed"
+      },
+      {
+        "path": "tools/cloud_capacity_campaign.mjs",
+        "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_admission.mjs",
+        "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_stage.mjs",
+        "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_authorization.mjs",
+        "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_live.mjs",
+        "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_runner.mjs",
+        "sha256": "c9d3d1b89ac75aa8c6f8e0e36bbf8de25d26162bd3b53d27e92a4e71d1e3be96",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+        "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_fixture.mjs",
+        "sha256": "0160f15dd5cd2b136fdc68b6f79b8c15cbc1f62f7d12530bd3a63a01d2713288",
+        "origin": "f8b1ee1f737f9291d734784a98e12789de71fc23"
+      },
+      {
+        "path": "tools/cloud_capacity_host_probe.mjs",
+        "sha256": "ecb8f70c0575cf1bef1a5fa8baa242f7ab61cf52b51883e200836efb0d13a7b8",
+        "origin": "f8b1ee1f737f9291d734784a98e12789de71fc23"
+      },
+      {
+        "path": "tools/cloud_capacity_schedule.mjs",
+        "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89",
+        "origin": "final local candidate"
+      },
+      {
+        "path": "tools/cloud_capacity_supervision.mjs",
+        "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0",
+        "origin": "final local candidate"
+      }
+    ],
+    "explanation": "Bulk funding succeeded. Instant synthetic identity operations formed a resolved-promise chain with no actual I/O turn, starving genuine supervisor timers. STOP remained genuine; no attempt was resumed or clock reset.",
+    "identitySequenceOrdinal": 167,
+    "fundedIdentityReservations": 166
+  },
+  "testFidelityCorrection": {
+    "productionCodeChanged": false,
+    "acceleratedClockPathChanged": false,
+    "realClockOnly": "setImmediate after completed synthetic identity/admin/adapter operations, outside all financial boundaries",
+    "manualHeartbeatOrTick": false,
+    "syntheticLatencyAdded": false,
+    "genuineSynchronousBatchOverheadRemainsMeasured": true,
+    "priorRejectedReportRewritten": false
+  },
+  "realClockCandidateBeforeDefensiveGuard": {
+    "kind": "capacity-local-real-clock-host-probe",
+    "version": 1,
+    "sourceCommit": "working-tree",
+    "sourceInputs": [
+      {
+        "path": "tools/cloud_capacity_core.mjs",
+        "sha256": "3614d38f8d4fe78ce22024779b389867f37e419873d1e6c2053f886b9803532a"
+      },
+      {
+        "path": "tools/cloud_capacity_campaign.mjs",
+        "sha256": "2b2769e2608e3ec706d8550a3fa272b342508698a9ae7a3c69c8e66a4615527a"
+      },
+      {
+        "path": "tools/cloud_capacity_admission.mjs",
+        "sha256": "ee42d2af15c12739bb6f53f718f966011b12a52b973ecc9c071b4d63277d2bc6"
+      },
+      {
+        "path": "tools/cloud_capacity_stage.mjs",
+        "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_authorization.mjs",
+        "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+      },
+      {
+        "path": "tools/cloud_capacity_live.mjs",
+        "sha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b"
+      },
+      {
+        "path": "tools/cloud_capacity_runner.mjs",
+        "sha256": "c9d3d1b89ac75aa8c6f8e0e36bbf8de25d26162bd3b53d27e92a4e71d1e3be96"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+        "sha256": "da5b9bcacb5e9c4a807e5e81fde8bd3dc8758ea872d07f789a21ab4110ada010"
+      },
+      {
+        "path": "tools/cloud_capacity_prepared_fixture.mjs",
+        "sha256": "d0e819eebc534d20d412f8209d58b0e007a745b751cfe98b649f748f6a5ea354"
+      },
+      {
+        "path": "tools/cloud_capacity_host_probe.mjs",
+        "sha256": "40a623ff7ae2315d063b6ff81efe4cd01928130b94fdc2eaf3df91096527a790"
+      },
+      {
+        "path": "tools/cloud_capacity_schedule.mjs",
+        "sha256": "a1cdba138b18c8baa130b261255f24f90bc9fe48bb6344f91bd8691972a2dc89"
+      },
+      {
+        "path": "tools/cloud_capacity_supervision.mjs",
+        "sha256": "87a2137dd8e24707111c31c1963e44c5ecba025a81f1e65244b1f048f11129b0"
+      }
+    ],
+    "scope": "Actual Date.now/setTimeout, fixed offered scheduler and recovery/export rules, real local supervisor and durable journals. Completed synthetic I/O yields a setImmediate macrotask to model network callback fairness without excluding CPU or journal cost. Synthetic payloads, identity, transport, write registry and provider results; no network or credentials. Not a cloud readiness, billing, latency or capacity result.",
+    "realClock": true,
+    "executionAllowed": false,
+    "physicalProviderRequests": 0,
+    "registeredAccounts": 0,
+    "httpRequests": 0,
+    "cloudCapacityVerified": false,
+    "actualInvoiceVerified": false,
+    "acceptedLocalHostMeasurement": false,
+    "startTime": 1796306280770,
+    "elapsedMillisLocal": 380216,
+    "cpuUserMicros": 235109000,
+    "cpuSystemMicros": 27750000,
+    "rssBytesAfter": 243019776,
+    "localCheckpointIO": {
+      "v": 1,
+      "kind": "capacity-local-checkpoint-io",
+      "digestCalls": 114471,
+      "digestMillis": 159786.66680000297,
+      "checkpointAttempts": 10061,
+      "checkpointWrites": 10061,
+      "checkpointBytes": 7039683639,
+      "checkpointFailures": 0,
+      "checksumMillis": 136638.30160000152,
+      "payloadSerializeMillis": 28943.675899999227,
+      "ioMillis": 13368.208799997943,
+      "renameRetries": 0,
+      "classes": {
+        "stage": {
+          "checkpointAttempts": 7,
+          "checkpointWrites": 7,
+          "checkpointBytes": 592946,
+          "checkpointFailures": 0,
+          "checksumMillis": 7.087600000086923,
+          "payloadSerializeMillis": 1.1412999999529347,
+          "ioMillis": 5.149199999992561,
+          "renameRetries": 0
+        },
+        "bank": {
+          "checkpointAttempts": 7034,
+          "checkpointWrites": 7034,
+          "checkpointBytes": 5549834964,
+          "checkpointFailures": 0,
+          "checksumMillis": 109966.28290000153,
+          "payloadSerializeMillis": 23337.49099999951,
+          "ioMillis": 9787.292799998384,
+          "renameRetries": 0
+        },
+        "campaign": {
+          "checkpointAttempts": 2760,
+          "checkpointWrites": 2760,
+          "checkpointBytes": 1486460045,
+          "checkpointFailures": 0,
+          "checksumMillis": 26595.188399999748,
+          "payloadSerializeMillis": 5592.47929999951,
+          "ioMillis": 3387.712399999662,
+          "renameRetries": 0
+        },
+        "ownership": {
+          "checkpointAttempts": 1,
+          "checkpointWrites": 1,
+          "checkpointBytes": 168,
+          "checkpointFailures": 0,
+          "checksumMillis": 0.027700000000095315,
+          "payloadSerializeMillis": 0.0015999999998257408,
+          "ioMillis": 0.698799999999892,
+          "renameRetries": 0
+        },
+        "cleanup-escrow": {
+          "checkpointAttempts": 4,
+          "checkpointWrites": 4,
+          "checkpointBytes": 1279,
+          "checkpointFailures": 0,
+          "checksumMillis": 0.15789999998469284,
+          "payloadSerializeMillis": 0.008199999964290328,
+          "ioMillis": 2.7597999999529748,
+          "renameRetries": 0
+        },
+        "supervision": {
+          "checkpointAttempts": 51,
+          "checkpointWrites": 51,
+          "checkpointBytes": 580862,
+          "checkpointFailures": 0,
+          "checksumMillis": 17.49460000014369,
+          "payloadSerializeMillis": 2.911000000181957,
+          "ioMillis": 37.063999999983935,
+          "renameRetries": 0
+        },
+        "seed": {
+          "checkpointAttempts": 201,
+          "checkpointWrites": 201,
+          "checkpointBytes": 1759258,
+          "checkpointFailures": 0,
+          "checksumMillis": 43.794100000028266,
+          "payloadSerializeMillis": 8.00470000009227,
+          "ioMillis": 145.14369999998598,
+          "renameRetries": 0
+        },
+        "diagnostic": {
+          "checkpointAttempts": 2,
+          "checkpointWrites": 2,
+          "checkpointBytes": 1883,
+          "checkpointFailures": 0,
+          "checksumMillis": 0.1521000000066124,
+          "payloadSerializeMillis": 0.01069999998435378,
+          "ioMillis": 1.3123999999952503,
+          "renameRetries": 0
+        },
+        "report": {
+          "checkpointAttempts": 1,
+          "checkpointWrites": 1,
+          "checkpointBytes": 452234,
+          "checkpointFailures": 0,
+          "checksumMillis": 8.116299999994226,
+          "payloadSerializeMillis": 1.6281000000308268,
+          "ioMillis": 1.075699999986682,
+          "renameRetries": 0
+        }
+      }
+    },
+    "failure": null,
+    "counts": {
+      "seedCompleted": 200,
+      "measuredCompleted": 373,
+      "peak": 67,
+      "seedPeak": 1,
+      "cleanupRequests": 1,
+      "metricCounter": 24,
+      "identityCounter": 301,
+      "mockPortRequests": 104,
+      "mockIoMacrotaskYields": 954,
+      "elapsedClockMillis": 380221,
+      "endpoints": {
+        "getFeedPage": 235,
+        "getReadStatePage": 138,
+        "syncReadBatch": 0,
+        "createShout": 200,
+        "createComment": 0,
+        "toggleShoutReaction": 0,
+        "toggleShoutSave": 0,
+        "createContentReport": 0
+      }
+    },
+    "aggregate": {
+      "bank": {
+        "available": true,
+        "status": "stopped",
+        "startedAt": 1796306280825,
+        "heartbeatAt": 1796306637025,
+        "stopReason": "manual-stop",
+        "totals": {
+          "attempts": 2028,
+          "measureAttempts": 373,
+          "lifecycleAttempts": 1655,
+          "reads": 1032550,
+          "indexReadBatches": 3015,
+          "writes": 113730,
+          "deletes": 32500,
+          "cpuMillis": 8595000,
+          "gibMillis": 4297500,
+          "egressBytes": 1063256064,
+          "logBytes": 66453504,
+          "costMicros": 70596451
+        },
+        "admissionPhase": "cleanup",
+        "admission": {
+          "phase": "cleanup",
+          "phaseStartedAt": 1796306660788,
+          "checkedAt": 1796306660788,
+          "elapsed": {
+            "preparation": 96643,
+            "seed": 162214,
+            "seededReadiness": 7708,
+            "measuring": 113398,
+            "recovery": 0,
+            "finalExport": 0,
+            "cleanup": 0
+          },
+          "currentPhaseElapsedMs": 198
+        },
+        "operations": 2028,
+        "recordedScheduleSamples": 373
+      },
+      "stage": {
+        "available": true,
+        "phase": "cleaned",
+        "failure": "capacity-stage-stopped",
+        "measuredStarted": true,
+        "complete": false,
+        "cleanupComplete": true
+      },
+      "diagnostic": {
+        "available": true,
+        "primaryFailure": {
+          "reason": "capacity-stage-incomplete-schedule",
+          "errorClass": "Error"
+        },
+        "cleanupFailure": null,
+        "cleanupComplete": true
+      },
+      "supervision": {
+        "available": true,
+        "stopped": true,
+        "reason": "metrics-oversight-lost",
+        "lastApiAt": 1796306619799,
+        "metricPolls": 24,
+        "processSamples": 226,
+        "maxEventLoopLagMs": 16449
+      },
+      "campaign": {
+        "campaignDigest": "62e9651746157f5e478c5e2c306bda57c93e511020a94e56c92ddbfee06200da",
+        "runId": "capacity100-prepared-stage-local",
+        "status": "stopped",
+        "carriedOperationMicros": 16902903,
+        "carriedSetupMicros": 115000000,
+        "newSetupMicros": 115000000,
+        "newOperationCapMicros": 330000000,
+        "chargedCostMicros": 70596451,
+        "reservations": 2028,
+        "actualInvoiceVerified": false,
+        "liveAuthorized": false
+      }
+    },
+    "cleanupComplete": true,
+    "differencesFromAcceleratedFixture": {
+      "realOfferedPacing": true,
+      "scheduleSamplesWritten": true,
+      "realSupervisorCadenceAndOversight": true,
+      "artificialPreparationWaits": false,
+      "artificialPerSeedWait": false,
+      "seedGapMillis": 120000,
+      "extraSyntheticRecoveryRequests": false,
+      "completedSyntheticIoMacrotaskYields": true,
+      "actualSynchronousReservationBatchCostStillUnresolved": true,
+      "syntheticProductionWriteRegistryOmitted": true,
+      "mockPayloadAndIdentityJournalsUnderstateActualClientWork": true
+    },
+    "fixtureDisposed": true
+  },
+  "postMeasurementValidation": {
+    "finalSourceTimedAgain": false,
+    "reason": "The candidate already failed its time gate. Afterwards only a pre-write units parity guard was restored for accidentally changed in-memory bounds; targeted mutation tests and exact-source CI verify it. No qualified host is claimed.",
+    "measuredCoreSha256": "3614d38f8d4fe78ce22024779b389867f37e419873d1e6c2053f886b9803532a",
+    "finalCoreSha256": "114a319d50c69112c798761bb6891d2866d27aab5fc10108233dec8fa18ca74f",
+    "reproduceMeasuredCore": {
+      "file": "tools/cloud_capacity_core.mjs",
+      "removeThisExactInsertion": "    const cleanupUnits = this.manifest.bounds['operator.cleanup'], cleanupUnitsDigest = hash(cleanupUnits);\n    requireCapacity(plan.reservations.every(row => row.unitsDigest === cleanupUnitsDigest && row.costMicros === cleanupUnits.costMicros),\n      'capacity-cleanup-units-conflict');\n"
+    },
+    "allOtherMeasuredSourceHashesMatchFinal": true
+  },
+  "accelerated": {
+    "full": {
+      "elapsedMillisLocal": 889839,
+      "offeredMeasured": 2113,
+      "seedPublications": 200,
+      "seedPeak": 1,
+      "cleanupSlotsCharged": 650,
+      "cleanupRequests": 1,
+      "monitoringRequests": 96,
+      "identityReservations": 301,
+      "localMockPortRequests": 186,
+      "acceleratedClockMillis": 1520000,
+      "reservations": {
+        "attempts": 3850,
+        "measureAttempts": 2113,
+        "lifecycleAttempts": 1737,
+        "reads": 4290050,
+        "indexReadBatches": 7063,
+        "writes": 312850,
+        "deletes": 32500,
+        "cpuMillis": 34695000,
+        "gibMillis": 17347500,
+        "egressBytes": 2018508800,
+        "logBytes": 126156800,
+        "costMicros": 138672733
+      },
+      "endpointInvocations": {
+        "getFeedPage": 1400,
+        "getReadStatePage": 300,
+        "syncReadBatch": 100,
+        "createShout": 202,
+        "createComment": 10,
+        "toggleShoutReaction": 200,
+        "toggleShoutSave": 100,
+        "createContentReport": 1
+      },
+      "bankComplete": true,
+      "campaignMatchesBank": true,
+      "oldOperationCarriedMicros": 16902903,
+      "oldSetupCarriedMicros": 115000000,
+      "newSetupMicros": 115000000,
+      "newOperationCapMicros": 330000000,
+      "localCheckpointIO": {
+        "v": 1,
+        "kind": "capacity-local-checkpoint-io",
+        "digestCalls": 230605,
+        "digestMillis": 542346.7438999978,
+        "checkpointAttempts": 20521,
+        "checkpointWrites": 20521,
+        "checkpointBytes": 23784629107,
+        "checkpointFailures": 0,
+        "checksumMillis": 457509.7874000007,
+        "payloadSerializeMillis": 108278.0192999965,
+        "ioMillis": 33174.69160000319,
+        "renameRetries": 0,
+        "classes": {
+          "stage": {
+            "checkpointAttempts": 8,
+            "checkpointWrites": 8,
+            "checkpointBytes": 677575,
+            "checkpointFailures": 0,
+            "checksumMillis": 9.021400000056019,
+            "payloadSerializeMillis": 1.2847000000388107,
+            "ioMillis": 6.467399999856298,
+            "renameRetries": 0
+          },
+          "bank": {
+            "checkpointAttempts": 13903,
+            "checkpointWrites": 13903,
+            "checkpointBytes": 18093616644,
+            "checkpointFailures": 0,
+            "checksumMillis": 356421.9960000005,
+            "payloadSerializeMillis": 84717.5988999973,
+            "ioMillis": 23771.463300003263,
+            "renameRetries": 0
+          },
+          "campaign": {
+            "checkpointAttempts": 6403,
+            "checkpointWrites": 6403,
+            "checkpointBytes": 5687746104,
+            "checkpointFailures": 0,
+            "checksumMillis": 101014.52340000014,
+            "payloadSerializeMillis": 23548.271099999194,
+            "ioMillis": 9250.369599999889,
+            "renameRetries": 0
+          },
+          "ownership": {
+            "checkpointAttempts": 1,
+            "checkpointWrites": 1,
+            "checkpointBytes": 168,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.020999999999958163,
+            "payloadSerializeMillis": 0.002200000000129876,
+            "ioMillis": 0.6047000000000935,
+            "renameRetries": 0
+          },
+          "cleanup-escrow": {
+            "checkpointAttempts": 4,
+            "checkpointWrites": 4,
+            "checkpointBytes": 1279,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.16679999992129524,
+            "payloadSerializeMillis": 0.008499999973764716,
+            "ioMillis": 2.679500000143207,
+            "renameRetries": 0
+          },
+          "seed": {
+            "checkpointAttempts": 201,
+            "checkpointWrites": 201,
+            "checkpointBytes": 1759258,
+            "checkpointFailures": 0,
+            "checksumMillis": 48.140700000032666,
+            "payloadSerializeMillis": 7.35559999999532,
+            "ioMillis": 141.96880000004603,
+            "renameRetries": 0
+          },
+          "report": {
+            "checkpointAttempts": 1,
+            "checkpointWrites": 1,
+            "checkpointBytes": 828079,
+            "checkpointFailures": 0,
+            "checksumMillis": 15.918100000009872,
+            "payloadSerializeMillis": 3.498299999977462,
+            "ioMillis": 1.1382999999914318,
+            "renameRetries": 0
+          }
+        }
+      },
+      "aggregateState": {
+        "bank": {
+          "available": true,
+          "status": "complete",
+          "startedAt": 1796256000000,
+          "heartbeatAt": 1796257520000,
+          "stopReason": null,
+          "totals": {
+            "attempts": 3850,
+            "measureAttempts": 2113,
+            "lifecycleAttempts": 1737,
+            "reads": 4290050,
+            "indexReadBatches": 7063,
+            "writes": 312850,
+            "deletes": 32500,
+            "cpuMillis": 34695000,
+            "gibMillis": 17347500,
+            "egressBytes": 2018508800,
+            "logBytes": 126156800,
+            "costMicros": 138672733
+          },
+          "admissionPhase": "cleanup",
+          "admission": {
+            "phase": "cleanup",
+            "phaseStartedAt": 1796257520000,
+            "checkedAt": 1796257520000,
+            "elapsed": {
+              "preparation": 60000,
+              "seed": 320000,
+              "seededReadiness": 60000,
+              "measuring": 628801,
+              "recovery": 211199,
+              "finalExport": 240000,
+              "cleanup": 0
+            },
+            "currentPhaseElapsedMs": 0
+          },
+          "operations": 3850,
+          "recordedScheduleSamples": 0
+        },
+        "stage": {
+          "available": true,
+          "phase": "cleaned",
+          "failure": null,
+          "measuredStarted": true,
+          "complete": true,
+          "cleanupComplete": true
+        },
+        "diagnostic": {
+          "available": false,
+          "reason": "not-created"
+        },
+        "supervision": {
+          "available": false,
+          "reason": "not-created"
+        },
+        "campaign": {
+          "campaignDigest": "bae847ec396fbb12f302532f6c8ce9d5b1b07ef7f0fd31e1f9fa16dc7623b90e",
+          "runId": "capacity100-prepared-stage-local",
+          "status": "open",
+          "carriedOperationMicros": 16902903,
+          "carriedSetupMicros": 115000000,
+          "newSetupMicros": 115000000,
+          "newOperationCapMicros": 330000000,
+          "chargedCostMicros": 138672733,
+          "reservations": 3850,
+          "actualInvoiceVerified": false,
+          "liveAuthorized": false
+        }
+      },
+      "timingMode": "accelerated"
+    },
+    "stopped": {
+      "measuredRequests": 0,
+      "cleanupComplete": true,
+      "cleanupRequests": 1,
+      "cleanupSlotsCharged": 650,
+      "chargedCostMicros": 3321153,
+      "originalDiagnosticKept": true,
+      "campaignStopped": true,
+      "refundedCostMicros": 0,
+      "localCheckpointIO": {
+        "v": 1,
+        "kind": "capacity-local-checkpoint-io",
+        "digestCalls": 17235,
+        "digestMillis": 617.6908000010299,
+        "checkpointAttempts": 90,
+        "checkpointWrites": 90,
+        "checkpointBytes": 21958996,
+        "checkpointFailures": 0,
+        "checksumMillis": 386.81909999996424,
+        "payloadSerializeMillis": 75.48450000036974,
+        "ioMillis": 79.34020000009332,
+        "renameRetries": 0,
+        "classes": {
+          "stage": {
+            "checkpointAttempts": 6,
+            "checkpointWrites": 6,
+            "checkpointBytes": 2204,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.22880000004079193,
+            "payloadSerializeMillis": 0.013499999884516,
+            "ioMillis": 3.6480000000447035,
+            "renameRetries": 0
+          },
+          "bank": {
+            "checkpointAttempts": 47,
+            "checkpointWrites": 47,
+            "checkpointBytes": 14749107,
+            "checkpointFailures": 0,
+            "checksumMillis": 276.1288999998942,
+            "payloadSerializeMillis": 53.240600000252016,
+            "ioMillis": 44.741900000022724,
+            "renameRetries": 0
+          },
+          "campaign": {
+            "checkpointAttempts": 28,
+            "checkpointWrites": 28,
+            "checkpointBytes": 7049235,
+            "checkpointFailures": 0,
+            "checksumMillis": 107.33739999996033,
+            "payloadSerializeMillis": 21.749700000160374,
+            "ioMillis": 24.34960000019055,
+            "renameRetries": 0
+          },
+          "ownership": {
+            "checkpointAttempts": 1,
+            "checkpointWrites": 1,
+            "checkpointBytes": 168,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.012100000050850213,
+            "payloadSerializeMillis": 0.0010999999940395355,
+            "ioMillis": 0.6729999999515712,
+            "renameRetries": 0
+          },
+          "cleanup-escrow": {
+            "checkpointAttempts": 4,
+            "checkpointWrites": 4,
+            "checkpointBytes": 1279,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.13820000004488975,
+            "payloadSerializeMillis": 0.008100000093691051,
+            "ioMillis": 2.3670999999158084,
+            "renameRetries": 0
+          },
+          "seed": {
+            "checkpointAttempts": 1,
+            "checkpointWrites": 1,
+            "checkpointBytes": 168,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.035900000017136335,
+            "payloadSerializeMillis": 0.0010999999940395355,
+            "ioMillis": 0.8510999999707565,
+            "renameRetries": 0
+          },
+          "diagnostic": {
+            "checkpointAttempts": 2,
+            "checkpointWrites": 2,
+            "checkpointBytes": 1805,
+            "checkpointFailures": 0,
+            "checksumMillis": 0.15399999998044223,
+            "payloadSerializeMillis": 0.011700000031851232,
+            "ioMillis": 1.9673999999649823,
+            "renameRetries": 0
+          },
+          "report": {
+            "checkpointAttempts": 1,
+            "checkpointWrites": 1,
+            "checkpointBytes": 155030,
+            "checkpointFailures": 0,
+            "checksumMillis": 2.7837999999755993,
+            "payloadSerializeMillis": 0.45869999995920807,
+            "ioMillis": 0.7421000000322238,
+            "renameRetries": 0
+          }
+        }
+      },
+      "aggregateState": {
+        "bank": {
+          "available": true,
+          "status": "stopped",
+          "startedAt": 1796256000000,
+          "heartbeatAt": 1796256000000,
+          "stopReason": "stage-failed",
+          "totals": {
+            "attempts": 662,
+            "measureAttempts": 0,
+            "lifecycleAttempts": 662,
+            "reads": 37050,
+            "indexReadBatches": 663,
+            "writes": 450,
+            "deletes": 32500,
+            "cpuMillis": 15000,
+            "gibMillis": 7500,
+            "egressBytes": 347078656,
+            "logBytes": 21692416,
+            "costMicros": 3321153
+          },
+          "admissionPhase": "cleanup",
+          "admission": {
+            "phase": "cleanup",
+            "phaseStartedAt": 1796256000000,
+            "checkedAt": 1796256000000,
+            "elapsed": {
+              "preparation": 0,
+              "seed": 0,
+              "seededReadiness": 0,
+              "measuring": 0,
+              "recovery": 0,
+              "finalExport": 0,
+              "cleanup": 0
+            },
+            "currentPhaseElapsedMs": 0
+          },
+          "operations": 662,
+          "recordedScheduleSamples": 0
+        },
+        "stage": {
+          "available": true,
+          "phase": "cleaned",
+          "failure": "capacity-stage-stopped",
+          "measuredStarted": false,
+          "complete": false,
+          "cleanupComplete": true
+        },
+        "diagnostic": {
+          "available": true,
+          "primaryFailure": {
+            "reason": "capacity-seed-stopped",
+            "errorClass": "Error"
+          },
+          "cleanupFailure": null,
+          "cleanupComplete": true
+        },
+        "supervision": {
+          "available": false,
+          "reason": "not-created"
+        },
+        "campaign": {
+          "campaignDigest": "53b6c279635ae20f97150d31a4a2159db0ebfdfc1b5887b7d95d447fa9e3cab8",
+          "runId": "capacity100-prepared-stage-local",
+          "status": "stopped",
+          "carriedOperationMicros": 16902903,
+          "carriedSetupMicros": 115000000,
+          "newSetupMicros": 115000000,
+          "newOperationCapMicros": 330000000,
+          "chargedCostMicros": 3321153,
+          "reservations": 662,
+          "actualInvoiceVerified": false,
+          "liveAuthorized": false
+        }
+      },
+      "timingMode": "accelerated"
+    },
+    "observationBefore": {
+      "source": "974290fa4de0389ce1f5c10556ea7a702514541d",
+      "windowsFullMillis": 1106195,
+      "ciFullMillis": 908659,
+      "limitation": "Historical single observations with different code. No controlled repeated timing distribution or cloud latency inferred."
+    }
+  },
+  "measurementLimits": [
+    "Synthetic payloads, identity, network and production write registry understate complete actual client work.",
+    "Digest time includes canonical serialization and capture reads; checkpoint checksum time is a subset, never add twice.",
+    "Checkpoint bytes are cumulative successful local replacement bytes, not retained storage size or network egress.",
+    "Campaign capture is in-memory summary; bank/stage/diagnostic are checksum-verified disk rereads.",
+    "A low recorded eventLoopLag maximum cannot exclude starvation before a rejected tick recorded a sample.",
+    "Final real timer trace differs from accelerated metric counts and includes real schedule sample writes."
+  ],
+  "nextGate": "Final real-clock trace rejected; preserve exact reason/counts and resolve measured local overhead without loosening guards. No live run is admitted."
+}

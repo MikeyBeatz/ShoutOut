@@ -40,6 +40,8 @@ test('real-clock host probe preserves partial journals on rejection before initi
     assert.equal(record.localCheckpointIO.checkpointWrites, 0); assert.equal(record.counts.measuredCompleted, 0);
     assert.equal(record.failure.reason, 'capacity-local-stage-rejected');
     assert.equal(record.differencesFromAcceleratedFixture.scheduleSamplesWritten, true);
+    assert.equal(record.differencesFromAcceleratedFixture.completedSyntheticIoMacrotaskYields, true);
+    assert.equal(record.differencesFromAcceleratedFixture.actualSynchronousReservationBatchCostStillUnresolved, true);
     assert.equal(closed, true); assert.equal(disposed, true);
     assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), record);
     assert.throws(() => parseCapacityHostProbe(['--real-clock', '--output', path]), /already-exists/);
@@ -81,4 +83,41 @@ test('a later cleanup exception cannot erase a genuine partial charged bank or r
     assert(record.aggregate.bank.startedAt > 0); assert.equal(record.aggregate.bank.admission.phase, 'preparation');
     assert(record.localCheckpointIO.checkpointWrites > 0); assert.equal(record.registeredAccounts, 0);
   } finally { if (existsSync(path)) rmSync(path); }
+});
+
+test('real-clock mock I/O returns to a macrotask only after identity, admin and adapter completion', async () => {
+  for (const realClock of [true, false]) {
+    const f = createCapacityPreparedFixture({ realClock });
+    try {
+      let identityCalls = 0, identitySettled = false, identityObserved = false;
+      const bank = { state: { status: 'running' }, reserve(action) {
+        if (action.id.startsWith('identity/') && identityCalls++ > 0) {
+          assert.equal(identityObserved, realClock); throw Error('bounded-identity-stop');
+        }
+        return { attempt: 1 };
+      }, settle(id) { if (id.startsWith('identity/')) identitySettled = true; } };
+      const observer = new Promise(ok => setImmediate(() => { assert.equal(identitySettled, true); identityObserved = true; ok(); }));
+      await assert.rejects(f.dependencies.withIdentity(f.manifest, f.authorization, bank, {}, () => {}), /bounded-identity-stop/);
+      await observer;
+      let adminCalls = 0, adminComplete = false, adminObserved = false;
+      const adminObserver = new Promise(ok => setImmediate(() => { assert.equal(adminComplete, true); adminObserved = true; ok(); }));
+      await assert.rejects(f.options.prepareCohort({ port: { async request() {
+        if (adminCalls++ > 0) { assert.equal(adminObserved, realClock); throw Error('bounded-admin-stop'); }
+        adminComplete = true; return { status: 200 };
+      } } }), /bounded-admin-stop/);
+      await adminObserver;
+      let resultAccepted = false, settled = false, transported = false, adapterObserved = false;
+      bank.settle = () => { settled = true; };
+      const adapter = f.dependencies.createAdapter(f.manifest, f.authorization, { beforeAttempt() {},
+        async onResult(_action, result) { resultAccepted = true; return result; }, onTransport() { transported = true; } });
+      const adapterObserver = new Promise(ok => setImmediate(() => {
+        assert(resultAccepted && settled && transported); adapterObserved = true; ok();
+      }));
+      const result = await adapter.invoke({ id: 'probe/0', endpoint: 'getFeedPage', data: {}, viewer: 'synthetic' });
+      assert.equal(adapterObserved, realClock); assert.equal(result.localSyntheticResult, true);
+      await adapterObserver;
+      assert.equal(f.counts().mockIoMacrotaskYields, realClock ? 3 : 0);
+      adapter.close();
+    } finally { await f.dispose(); }
+  }
 });

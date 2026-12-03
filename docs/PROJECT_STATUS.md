@@ -1,29 +1,27 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – optimalizace journalů místně ověřená
+## Cloudová kapacita – předplacení a validace místně ověřené
 
-Schválené vynechání nezměněných uložených checkpointů a atomické uzavření
-předplaceného nevyužitého úklidu jsou dokončené. Neúspěšný admission zápis se znovu
-uloží; nejasný hromadný zápis uzavře banku do bezpečného znovuotevření. Formát,
-částky, předtransportní rezervace a finanční potvrzení zůstaly zachované.
-Prošlo 462 nástrojových testů, tři celé trvalé scénáře a nezávislá revize.
-Zdroj 974290fa4de0389ce1f5c10556ea7a702514541d má [úspěšné úplné CI 47076448153](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47076448153).
-Oba joby prošly; 3 reporty/2 artefakty a 17 Git hashů ověřeno. Nasazení nebylo.
-[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-overhead-local-results).
+Společný místní balík ve větvi feature/capacity-preallocation je implementovaný
+a lokálně ověřený: pevné předplacení 650 slotů, bezpečné znovupoužití důkazů
+a kontrola shody mezí obou evidencí. Formát, částky, rezervace před odesláním,
+STOP a 30s/30min pojistky zůstaly. 508 nástrojových testů a 3 celé
+trvalé scénáře prošly; společný push a úplné CI tohoto zdroje zatím čekají.
+[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#preallocation-local-results).
 
-**Skutečné časové měření neprošlo.** Po 30,160 s přípravy
-správně zasáhl 30s STOP oversight-lost, při 616/650 rezervacích a před
-účty, seedem i měřenou zátěží. Místní fixture byla odstraněná; cloudové
-požadavky ani nové účty nevznikly. Zelený zrychlený scénář časovou bránu nenahrazuje.
-Další návrh musí řešit přípravu/rostoucí journaly bez oslabení dohledu.
-[Navržený další úsek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-preallocation-proposal).
+**Skutečné časové měření neprošlo.** První průchod překonal původní 650-slotový
+problém, ale okamžité mocky nepouštěly timer. Po opravě pouze testové férovosti
+event loopu druhý průchod vytvořil 200 seedů a dokončil 373/2 113
+akcí; po 380,216 s nastal metrics-oversight-lost. Úklid doběhl.
+Naměřená režie celých checkpointů zůstává překážkou. Dodatečný pre-write
+paritní guard je ověřený cíleně, měření jeho finální zdroj netvrdí jako způsobilý.
+[Další návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-encoding-next-proposal).
 
-Vlastník uvedl Usage cost 0,04 Kč za 1.–3. 12.; kredity, daň a konečnost
-nejsou ověřené. Původních 1 000 Kč, 30% rezerva, staré doklady i STOP se
-zachovávají. Poslední čtecí kontrola 3. 12. doložila projekt DELETE_REQUESTED
-a vypnutou fakturaci. Obnova, identity a nový živý běh vyžadují konkrétní souhlas.
-DEV/produkce/main se nemění; capacity-cloud a cíl 100 000/5 000 zůstávají otevřené.
-Kód je oddělený v build/reviews/capacity-seed-diagnostics, větev feature/capacity-journal-overhead.
+Žádné nové provider volání, živé účty ani nasazení. Původní doklady/STOP,
+1 000 Kč a 30% rezerva zůstaly; Usage cost 0,04 Kč je údaj od vlastníka,
+bez ověření kreditů, daně či konečnosti. Cloudový test a cíl 100 000/5 000
+zůstávají otevřené. Kód je v build/reviews/capacity-seed-diagnostics;
+nesouvisející změny hlavní pracovní kopie se nepřebírají.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

@@ -58,7 +58,8 @@ export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650
     const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, slots, next: 0, results: [], terminal: false };
     check(state.digest === manifest.digest && state.slots === slots && Number.isInteger(state.next) && state.next >= 0 && state.next <= slots &&
       Array.isArray(state.results) && state.results.length === state.next, 'capacity-invalid-cleanup-checkpoint');
-    for (let n = 0; n < slots; n++) {
+    if (manifest.v === 2) bank.preallocateCleanupSlots();
+    else for (let n = 0; n < slots; n++) {
       const id = 'cleanup/' + n, existing = bank.state.operations[id];
       if (!existing) bank.reserve({ id, endpoint: 'operator.cleanup', fingerprint: hash({ digest: manifest.digest, slot: n }), bucket: 'lifecycle', retryable: false });
       else check(existing.endpoint === 'operator.cleanup' && existing.fingerprint === hash({ digest: manifest.digest, slot: n }), 'capacity-cleanup-reservation-conflict');

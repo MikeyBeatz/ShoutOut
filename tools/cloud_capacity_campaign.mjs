@@ -26,6 +26,8 @@ export const capacityCampaignFinancials = Object.freeze({ grossMicros: 100000000
   reserveBasisPoints: 3000, oldOperationMicros: 16902903, oldSetupMicros: 115000000,
   newSetupMicros: 115000000, newOperationCapMicros: 330000000 });
 const evidenceNames = ['bank', 'outcome', 'buildCost', 'pricing'];
+const proofFields = ['opId', 'attempt', 'endpoint', 'fingerprint', 'unitsDigest', 'costMicros', 'proof'];
+const generatedRowShape = [...proofFields, 'bankApplied', 'status', 'resultHash'].sort().join();
 
 function verifiedEvidence(evidence) {
   check(evidence && Object.keys(evidence).sort().join() === [...evidenceNames].sort().join(), 'capacity-campaign-old-evidence-required');
@@ -118,6 +120,9 @@ function binding(definition, value) {
 }
 
 export class CapacityCampaign {
+  // Only an exact primitive proof preimage can reuse a previous hash result.
+  // A new process starts empty and fully validates every row from disk again.
+  #validatedProofs = new WeakMap();
   constructor(definition, file = definition?.ledgerPath, { recoverDeadOwner = false } = {}) {
     this.definition = freeze(structuredClone(validateCapacityCampaignDefinition(definition)));
     check(canonicalFile(file) === definition.ledgerPath, 'capacity-campaign-canonical-ledger-required');
@@ -134,15 +139,24 @@ export class CapacityCampaign {
       integer(s.chargedCostMicros) && s.reservations && typeof s.reservations === 'object' && !Array.isArray(s.reservations),
     'capacity-campaign-ledger-invalid');
     if (s.run) check(hash(binding(d, s.run)) === hash(s.run), 'capacity-campaign-run-changed');
+    const boundDigests = s.run ? Object.fromEntries(Object.entries(s.run.bounds).map(([endpoint, units]) => [endpoint, hash(units)])) : {};
     let sum = 0;
     for (const [key, row] of Object.entries(s.reservations)) {
       check(s.run && key === `${row.opId}/${row.attempt}` && /^[A-Za-z0-9:/_-]{1,128}$/.test(row.opId) &&
         Number.isSafeInteger(row.attempt) && row.attempt >= 1 && row.attempt <= 3 && digest(row.fingerprint) &&
-        row.unitsDigest === hash(s.run.bounds[row.endpoint]) && row.costMicros === s.run.bounds[row.endpoint]?.costMicros &&
+        row.unitsDigest === boundDigests[row.endpoint] && row.costMicros === s.run.bounds[row.endpoint]?.costMicros &&
         typeof row.bankApplied === 'boolean' && ['reserved', 'uncertain', 'done', 'rejected'].includes(row.status), 'capacity-campaign-reservation-invalid');
       const { proof, status, resultHash, bankApplied, ...identity } = row;
-      check(proof === hash({ definitionDigest: d.digest, runId: d.runId, ...identity }) &&
+      const generated = Object.keys(row).sort().join() === generatedRowShape &&
+        ['opId', 'endpoint', 'fingerprint', 'unitsDigest', 'proof'].every(name => typeof row[name] === 'string') &&
+        Number.isSafeInteger(row.attempt) && Number.isSafeInteger(row.costMicros);
+      const cached = generated ? this.#validatedProofs.get(row) : null;
+      const reused = cached && proofFields.every((name, index) => row[name] === cached[index]);
+      // Unknown identity fields retain their original canonical-hash contract;
+      // merely adding a field cannot be hidden behind the known-field cache.
+      check((reused || proof === hash({ definitionDigest: d.digest, runId: d.runId, ...identity })) &&
         (status !== 'done' || digest(resultHash)), 'capacity-campaign-reservation-proof');
+      if (generated && !reused) this.#validatedProofs.set(row, proofFields.map(name => row[name]));
       sum += row.costMicros;
     }
     check(integer(sum) && sum === s.chargedCostMicros && sum <= d.financials.newOperationCapMicros,
@@ -186,9 +200,11 @@ export class CapacityCampaign {
     const run = this.state.run;
     check(run && runId === run.runId && /^[A-Za-z0-9:/_-]{1,128}$/.test(opId ?? '') &&
       Number.isSafeInteger(attempt) && attempt >= 1 && attempt <= 3 && digest(fingerprint) &&
-      run.bounds[endpoint] && units && typeof units === 'object' && hash(units) === hash(run.bounds[endpoint]), 'capacity-campaign-attempt-binding');
+      run.bounds[endpoint] && units && typeof units === 'object', 'capacity-campaign-attempt-binding');
+    const unitsDigest = hash(units);
+    check(unitsDigest === hash(run.bounds[endpoint]), 'capacity-campaign-attempt-binding');
     const key = `${opId}/${attempt}`, identity = { opId, attempt, endpoint, fingerprint,
-      unitsDigest: hash(units), costMicros: units.costMicros };
+      unitsDigest, costMicros: units.costMicros };
     const prior = this.state.reservations[key];
     if (prior) {
       const { proof, status, resultHash, bankApplied, ...previousIdentity } = prior;
@@ -201,6 +217,63 @@ export class CapacityCampaign {
     this.state.reservations[key] = { ...identity, proof, bankApplied: false, status: 'reserved', resultHash: null };
     this.state.chargedCostMicros += units.costMicros; this.persist();
     return { proof, alreadyReserved: false };
+  }
+  planCleanupSlots() {
+    check(!this.closed, 'capacity-campaign-closed'); this.validate();
+    const run = this.state.run, units = run?.bounds['operator.cleanup'];
+    check(run && units && integer(units.costMicros) && units.costMicros > 0, 'capacity-campaign-cleanup-binding');
+    const unitsDigest = hash(units), reservations = [], expected = new Map();
+    let newReservations = 0, missingSeen = false;
+    for (let slot = 0; slot < 650; slot++) {
+      const identity = { opId: 'cleanup/' + slot, attempt: 1, endpoint: 'operator.cleanup',
+        fingerprint: hash({ digest: run.manifestDigest, slot }), unitsDigest, costMicros: units.costMicros };
+      const proof = hash({ definitionDigest: this.definition.digest, runId: this.definition.runId, ...identity });
+      const row = { ...identity, proof }, key = identity.opId + '/1', previous = this.state.reservations[key];
+      if (previous) check(!missingSeen && proofFields.every(name => previous[name] === row[name]) &&
+        Object.keys(previous).sort().join() === generatedRowShape, 'capacity-campaign-cleanup-conflict');
+      else { newReservations++; missingSeen = true; }
+      expected.set(key, row); reservations.push(row);
+    }
+    for (const [key, row] of Object.entries(this.state.reservations)) if (row.opId.startsWith('cleanup/'))
+      check(expected.has(key), 'capacity-campaign-cleanup-conflict');
+    const addedCostMicros = newReservations * units.costMicros;
+    check(integer(addedCostMicros) && integer(this.state.chargedCostMicros + addedCostMicros) &&
+      this.state.chargedCostMicros + addedCostMicros <= this.definition.financials.newOperationCapMicros,
+    'capacity-campaign-budget-exhausted');
+    check(newReservations === 0 || this.state.status === 'open', 'capacity-campaign-stopped');
+    return { reservations, newReservations, addedCostMicros };
+  }
+  reserveCleanupSlots() {
+    const plan = this.planCleanupSlots();
+    if (!plan.newReservations) return plan;
+    const additions = Object.fromEntries(plan.reservations.filter(row => !this.state.reservations[row.opId + '/1'])
+      .map(row => [row.opId + '/1', { ...row, bankApplied: false, status: 'reserved', resultHash: null }]));
+    const previous = this.state;
+    this.state = { ...previous, chargedCostMicros: previous.chargedCostMicros + plan.addedCostMicros,
+      reservations: { ...previous.reservations, ...additions } };
+    try { this.persist(); }
+    catch (error) { this.state = previous; try { this.close(); } catch { /* Preserve the original unknown-write failure. */ } throw error; }
+    return plan;
+  }
+  confirmCleanupSlots() {
+    const plan = this.planCleanupSlots();
+    check(plan.newReservations === 0, 'capacity-campaign-cleanup-not-funded');
+    const bank = this.readBoundBank(), additions = {};
+    for (const row of plan.reservations) {
+      const key = row.opId + '/1', previous = this.state.reservations[key], operation = bank.operations?.[row.opId];
+      this.requireBankAttempt(bank, previous);
+      check(operation.attempts === 1 && operation.bucket === 'lifecycle' && operation.retryable === false,
+        'capacity-campaign-cleanup-bank-conflict');
+      if (!previous.bankApplied) additions[key] = { ...previous, bankApplied: true };
+    }
+    const newlyConfirmed = Object.keys(additions).length;
+    if (newlyConfirmed) {
+      const previous = this.state;
+      this.state = { ...previous, reservations: { ...previous.reservations, ...additions } };
+      try { this.persist(); }
+      catch (error) { this.state = previous; try { this.close(); } catch { /* Preserve the original unknown-write failure. */ } throw error; }
+    }
+    return { confirmed: 650, newlyConfirmed };
   }
   confirmBankAttempt({ runId, opId, attempt, proof }) {
     check(!this.closed && runId === this.definition.runId, 'capacity-campaign-bank-confirmation-binding');

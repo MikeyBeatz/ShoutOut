@@ -267,3 +267,44 @@ test('restored checks establish a successful local save without clock reset and 
   expiredWork.enter('cleanup'); assert.equal(expiredWork.check().cleanupFinancedAfterStop, true);
   assert.equal(writes, before + 2); // cleanup entry writes; unchanged check does not
 });
+
+test('fixed cleanup preallocation persists its entire remaining prefix once and never reacquires its allowance', () => {
+  const initial = manifest(), report = createCapacityAdmission(initial, plan()), m = bind(initial, report);
+  let writes = 0, stored;
+  const fence = createCapacityAdmissionFence(report, m, { startedAt: 1000, now: () => 1000,
+    save: value => { writes++; stored = structuredClone(value); } });
+  for (let slot = 0; slot < 2; slot++) fence.reserve({ id: 'cleanup/' + slot, endpoint: 'operator.cleanup', bucket: 'lifecycle' });
+  const before = writes;
+  assert.deepEqual(fence.reserveCleanupSlots(), { reserved: 650, newlyReserved: 648 });
+  assert.equal(writes, before + 1); assert.equal(Object.keys(stored.requests).length, 650);
+  assert(Object.values(stored.requests).every(row => row.attempt === 1 && row.endpoint === 'operator.cleanup' &&
+    row.bucket === 'lifecycle' && row.group === 'cleanup-preallocated|lifecycle|operator.cleanup'));
+  const complete = structuredClone(stored);
+  assert.deepEqual(fence.reserveCleanupSlots(), { reserved: 650, newlyReserved: 0 });
+  assert.equal(writes, before + 1); assert.deepEqual(fence.snapshot(), complete);
+});
+
+test('cleanup preallocation rejects a gapped old prefix before changing any request or persisted state', () => {
+  const initial = manifest(), report = createCapacityAdmission(initial, plan()), m = bind(initial, report);
+  let writes = 0;
+  const fence = createCapacityAdmissionFence(report, m, { startedAt: 1000, now: () => 1000, save: () => writes++ });
+  fence.reserve({ id: 'cleanup/1', endpoint: 'operator.cleanup', bucket: 'lifecycle' });
+  const before = fence.snapshot(), count = writes;
+  assert.throws(() => fence.reserveCleanupSlots(), /cleanup-prefix-conflict/);
+  assert.equal(writes, count); assert.deepEqual(fence.snapshot(), before);
+});
+
+test('failed cleanup WAL remains dirty for same-clock retry; expired time cannot acquire the group', () => {
+  const initial = manifest(), report = createCapacityAdmission(initial, plan()), m = bind(initial, report);
+  let writes = 0, fail = false, time = 1000, stored;
+  const fence = createCapacityAdmissionFence(report, m, { startedAt: 1000, now: () => time,
+    save: value => { writes++; if (fail) throw Error('cleanup-wal-write-failed'); stored = structuredClone(value); } });
+  fail = true;
+  assert.throws(() => fence.reserveCleanupSlots(), /cleanup-wal-write-failed/);
+  assert.equal(Object.keys(stored.requests).length, 0); assert.equal(writes, 2);
+  assert.throws(() => fence.check(), /cleanup-wal-write-failed/); assert.equal(writes, 3);
+  fail = false; fence.check(); assert.equal(writes, 4); assert.equal(Object.keys(stored.requests).length, 650);
+  assert.equal(fence.reserveCleanupSlots().newlyReserved, 0); assert.equal(writes, 4);
+  time = 121001;
+  assert.throws(() => fence.reserveCleanupSlots(), /phase-time-exhausted/); assert.equal(writes, 4);
+});

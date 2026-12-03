@@ -55,8 +55,13 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
   const initialTime = realClock ? Date.now() : 1796256000000;
   let now = initialTime, bank, supervisor, mockPortRequests = 0, cleanupRequests = 0,
     metricCounter = 0, identityCounter = 0, seedCompleted = 0, measuredCompleted = 0, active = 0, peak = 0,
-    workflowResults = 0, nextPollAt = null, seedActive = 0, seedPeak = 0;
+    workflowResults = 0, nextPollAt = null, seedActive = 0, seedPeak = 0, mockIoMacrotaskYields = 0;
   const clock = realClock ? Date.now : () => now;
+  // Real SDK/network completions return through the event loop. Resolved-only
+  // mocks otherwise form an artificial microtask chain that starves the real
+  // supervisor. Yield only AFTER a complete mock operation, never inside its
+  // admission/financial WAL/bank/ACK/settlement boundaries.
+  const yieldMockIoTurn = () => new Promise(ok => setImmediate(() => { mockIoMacrotaskYields++; ok(); }));
   const endpoints = Object.fromEntries(capacityEndpoints.map(endpoint => [endpoint, 0])), metrics = { requests: 0 };
   const controller = new AbortController(); let supervisorClosed = false, adapterClosed = false;
   const poll = async () => {
@@ -84,7 +89,10 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
   },
     summary: () => ({ requests: mockPortRequests }), resources: () => ({}) };
   const adminReads = async (port, phase, count) => {
-    for (let n = 0; n < count; n++) await port.request({ id: phase + '/' + n, api: 'synthetic', method: 'GET', path: '/local/' + phase + '/' + n });
+    for (let n = 0; n < count; n++) {
+      await port.request({ id: phase + '/' + n, api: 'synthetic', method: 'GET', path: '/local/' + phase + '/' + n });
+      if (realClock) await yieldMockIoTurn();
+    }
   };
   const options = { directory, campaign, admission, config: {}, port, operatorAccessToken: async () => { throw Error('credentials-must-not-be-loaded'); },
     priorManagementRequests: failSeed ? [] : Array.from({ length: 400 }, (_, n) => ({ id: 'synthetic-bootstrap/' + n,
@@ -130,9 +138,11 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
     },
     withIdentity: async (_manifest, _authorization, actual, _config, run) => {
       bank = actual;
-      if (failSeed) chargeIdentity('auth.sign');
-      else { for (let n = 0; n < 100; n++) for (const endpoint of ['auth.sign', 'auth.signin', 'auth.lookup']) chargeIdentity(endpoint);
-        chargeIdentity('appcheck.exchange'); }
+      if (failSeed) { chargeIdentity('auth.sign'); if (realClock) await yieldMockIoTurn(); }
+      else { for (let n = 0; n < 100; n++) for (const endpoint of ['auth.sign', 'auth.signin', 'auth.lookup']) {
+        chargeIdentity(endpoint); if (realClock) await yieldMockIoTurn();
+      }
+        chargeIdentity('appcheck.exchange'); if (realClock) await yieldMockIoTurn(); }
       const identity = { get: async uid => ({ uid, serverIssuedSeconds: Math.floor(clock() / 1000) }) };
       return run({ identity, metrics: { signings: failSeed ? 1 : 100, signins: failSeed ? 0 : 100,
         lookups: failSeed ? 0 : 100, refreshes: 0, appchecks: failSeed ? 0 : 1, wireRequests: 0 } });
@@ -153,6 +163,7 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
           const accepted = await args.onResult(action, result, signal);
           bank.settle(action.id, 'done', hash(result)); args.onTransport({ completedAt: clock() });
           if (action.id.startsWith('seed/')) seedCompleted++; else measuredCompleted++;
+          if (realClock) await yieldMockIoTurn();
           return accepted;
         } finally { active--; if (seedAction) seedActive--; }
       },
@@ -207,7 +218,7 @@ export function createCapacityPreparedFixture({ failSeed = false, realClock = fa
   };
   return { manifest, authorization, options, dependencies, directory, campaign, evidence, realClock,
     counts: () => ({ seedCompleted, measuredCompleted, peak, seedPeak, cleanupRequests, metricCounter, identityCounter,
-      mockPortRequests, elapsedClockMillis: clock() - initialTime, endpoints: { ...endpoints } }),
+      mockPortRequests, mockIoMacrotaskYields, elapsedClockMillis: clock() - initialTime, endpoints: { ...endpoints } }),
     capture() {
       const bankState = checkpoint('bank'), stage = checkpoint('stage'), diagnostic = checkpoint('diagnostic'),
         supervision = checkpoint('supervision'), rawCampaign = campaign.summary();

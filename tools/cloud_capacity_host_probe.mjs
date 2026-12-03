@@ -61,7 +61,7 @@ export async function runCapacityHostProbe(options, { fixtureFactory = createCap
     aggregate.bank.totals.costMicros === aggregate.campaign?.chargedCostMicros;
   const record = { kind: 'capacity-local-real-clock-host-probe', version: 1,
     sourceCommit: process.env.CAPACITY_SOURCE_COMMIT ?? 'working-tree', sourceInputs,
-    scope: 'Actual Date.now/setTimeout, fixed offered scheduler and recovery/export rules, real local supervisor and durable journals. Synthetic payloads, identity, transport, write registry and provider results; no network or credentials. Not a cloud readiness, billing, latency or capacity result.',
+    scope: 'Actual Date.now/setTimeout, fixed offered scheduler and recovery/export rules, real local supervisor and durable journals. Completed synthetic I/O yields a setImmediate macrotask to model network callback fairness without excluding CPU or journal cost. Synthetic payloads, identity, transport, write registry and provider results; no network or credentials. Not a cloud readiness, billing, latency or capacity result.',
     realClock: true, executionAllowed: false, physicalProviderRequests: 0, registeredAccounts: 0, httpRequests: 0,
     cloudCapacityVerified: false, actualInvoiceVerified: false, acceptedLocalHostMeasurement: complete,
     startTime, elapsedMillisLocal, cpuUserMicros: cpu.user, cpuSystemMicros: cpu.system,
@@ -70,6 +70,7 @@ export async function runCapacityHostProbe(options, { fixtureFactory = createCap
     differencesFromAcceleratedFixture: { realOfferedPacing: true, scheduleSamplesWritten: true,
       realSupervisorCadenceAndOversight: true, artificialPreparationWaits: false, artificialPerSeedWait: false,
       seedGapMillis: 120000, extraSyntheticRecoveryRequests: false,
+      completedSyntheticIoMacrotaskYields: true, actualSynchronousReservationBatchCostStillUnresolved: true,
       syntheticProductionWriteRegistryOmitted: true, mockPayloadAndIdentityJournalsUnderstateActualClientWork: true },
   };
   try { await f.dispose(); record.fixtureDisposed = true; }

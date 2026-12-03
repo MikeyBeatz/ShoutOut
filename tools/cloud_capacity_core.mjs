@@ -162,7 +162,7 @@ export class CapacityBank {
       if (m.v === 2) for (let attempt = 1; attempt <= op.attempts; attempt++) requireCapacity(
         /^[a-f0-9]{64}$/.test(s.campaignProofs[`${id}/${attempt}`] ?? ''), 'capacity-campaign-bank-proof-required');
     }
-    requireCapacity(hash(totals) === hash(s.totals) && Object.entries(totals).every(([k, v]) => integer(v) && v <= m.limits[k]), 'capacity-corrupt-reservations');
+    requireCapacity(Object.entries(totals).every(([k, v]) => integer(v) && v === s.totals[k] && v <= m.limits[k]), 'capacity-corrupt-reservations');
     requireCapacity(s.status !== 'complete' || Object.values(s.operations).every(o => o.status === 'done'), 'capacity-incomplete-checkpoint');
   }
   persist() { requireCapacity(!this.closed, 'capacity-bank-closed'); this.validate(); writeCapacityCheckpoint(this.file, this.state); }
@@ -220,6 +220,75 @@ export class CapacityBank {
     if (this.campaign) this.campaign.confirmBankAttempt({ runId: this.manifest.run.id, opId: id, attempt,
       proof: this.state.campaignProofs[`${id}/${attempt}`] });
     return { done: false, attempt };
+  }
+  preallocateCleanupSlots() {
+    requireCapacity(!this.closed && this.manifest.v === 2 && this.campaign && this.fence,
+      'capacity-cleanup-bulk-v2-required');
+    this.validate();
+    const plan = this.campaign.planCleanupSlots(), admission = this.fence.snapshot();
+    const cleanupUnits = this.manifest.bounds['operator.cleanup'], cleanupUnitsDigest = hash(cleanupUnits);
+    requireCapacity(plan.reservations.every(row => row.unitsDigest === cleanupUnitsDigest && row.costMicros === cleanupUnits.costMicros),
+      'capacity-cleanup-units-conflict');
+    const cleanupIds = new Set(plan.reservations.map(row => row.opId));
+    requireCapacity(Object.keys(this.state.operations).filter(id => id.startsWith('cleanup/')).every(id => cleanupIds.has(id)) &&
+      Object.keys(this.state.campaignProofs).filter(id => id.startsWith('cleanup/')).every(id => cleanupIds.has(id.slice(0, -2)) && id.endsWith('/1')),
+    'capacity-cleanup-reservation-conflict');
+    const missing = [], totals = { ...this.state.totals }; let gap = false, admissionGap = false;
+    for (const row of plan.reservations) {
+      const id = row.opId, op = this.state.operations[id], key = id + '/1';
+      const intent = admission.requests[hash({ id, attempt: 1 })];
+      if (intent) {
+        requireCapacity(!admissionGap && intent.id === id && intent.attempt === 1 && intent.endpoint === 'operator.cleanup' &&
+          intent.bucket === 'lifecycle' && intent.group === 'cleanup-preallocated|lifecycle|operator.cleanup',
+        'capacity-cleanup-admission-conflict');
+      } else admissionGap = true;
+      requireCapacity(!this.campaign.state.reservations[key] || intent, 'capacity-cleanup-admission-conflict');
+      if (op) {
+        requireCapacity(!gap && intent && op.endpoint === 'operator.cleanup' && op.fingerprint === row.fingerprint &&
+          op.bucket === 'lifecycle' && op.retryable === false && op.attempts === 1 &&
+          ['inflight', 'uncertain', 'done'].includes(op.status) && this.state.campaignProofs[key] === row.proof &&
+          this.campaign.state.reservations[key]?.proof === row.proof, 'capacity-cleanup-reservation-conflict');
+      } else {
+        gap = true;
+        requireCapacity(this.state.campaignProofs[key] === undefined &&
+          this.campaign.state.reservations[key]?.bankApplied !== true, 'capacity-cleanup-reservation-conflict');
+        missing.push(row); totals.attempts++; totals.lifecycleAttempts++;
+        for (const name of unitNames) totals[name] += this.manifest.bounds['operator.cleanup'][name];
+      }
+    }
+    requireCapacity(plan.reservations.length === 650 &&
+      Object.entries(totals).every(([key, n]) => integer(n) && n <= this.manifest.limits[key]), 'capacity-budget-exhausted');
+    // STOP can reopen an entirely funded escrow, but cannot fill a partial
+    // allocation or acquire a new work window. Existing charges stay put.
+    requireCapacity(!missing.length || this.state.status === 'running' && this.campaign.state.status === 'open' &&
+      this.fence.phase === 'preparation', 'capacity-cleanup-partial-after-stop');
+    let writing = false;
+    try {
+      if (missing.length) {
+        writing = true; this.check();
+        this.fence.reserveCleanupSlots();
+        this.campaign.reserveCleanupSlots();
+        const operations = { ...this.state.operations }, proofs = { ...this.state.campaignProofs };
+        for (const row of missing) {
+          operations[row.opId] = { endpoint: row.endpoint, fingerprint: row.fingerprint,
+            bucket: 'lifecycle', retryable: false, attempts: 1, status: 'inflight' };
+          proofs[row.opId + '/1'] = row.proof;
+        }
+        this.state = { ...this.state, totals, operations, campaignProofs: proofs };
+        this.persist();
+      } else {
+        // A complete bank may be the durable side of a lost ACK. Re-read all
+        // financial rows, never fabricate a missing charge during recovery.
+        requireCapacity(plan.newReservations === 0 && !admissionGap, 'capacity-cleanup-reservation-conflict');
+      }
+      writing = true; this.campaign.confirmCleanupSlots();
+      return { reserved: 650, newlyReserved: missing.length };
+    } catch (error) {
+      // Any failed write may have renamed successfully. Do not let stage
+      // teardown overwrite either durable side from a stale memory view.
+      if (writing || this.campaign.closed) this.close();
+      throw error;
+    }
   }
   settle(id, status, resultHash = null) {
     requireCapacity(!this.closed && this.state.operations[id] && ['done', 'uncertain', 'rejected'].includes(status) &&

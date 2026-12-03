@@ -243,6 +243,31 @@ export function createCapacityAdmissionFence(report, manifest, { startedAt, now 
       used.set(row.group, (used.get(row.group) ?? 0) + 1); value.requests[key] = row; value.checkedAt = time;
       persist(); return { alreadyReserved: false };
     },
+    reserveCleanupSlots() {
+      // The fixed prefinanced group has no transport side effect. Validate
+      // its complete old prefix and final allowance before changing memory;
+      // one durable admission WAL then covers all650 original identities.
+      const time = at(); checkTime(time);
+      const additions = []; let missing = false;
+      for (let slot = 0; slot < 650; slot++) {
+        const id = 'cleanup/' + slot, key = hash({ id, attempt: 1 }), previous = value.requests[key];
+        const row = { id, endpoint: 'operator.cleanup', bucket: 'lifecycle', attempt: 1, phase: value.phase };
+        row.group = route(row, value.phase);
+        if (previous) {
+          check(!missing && previous.id === id && previous.attempt === 1 && previous.endpoint === row.endpoint &&
+            previous.bucket === row.bucket && previous.group === row.group, 'capacity-admission-cleanup-prefix-conflict');
+        } else { missing = true; additions.push([key, row]); }
+      }
+      const group = groupKey({ phase: 'cleanup-preallocated', bucket: 'lifecycle', endpoint: 'operator.cleanup' });
+      check((used.get(group) ?? 0) + additions.length <= (capacity.get(group) ?? 0), 'capacity-admission-group-exhausted');
+      if (additions.length) {
+        used.set(group, (used.get(group) ?? 0) + additions.length);
+        value.requests = { ...value.requests, ...Object.fromEntries(additions) };
+      }
+      const changed = time !== value.checkedAt; value.checkedAt = time;
+      if (additions.length || changed || !persisted) persist();
+      return { reserved: 650, newlyReserved: additions.length };
+    },
     // This verifies the budgeted request trace, not server acknowledgments.
     // The stage must separately require successful bank settlements and the
     // real seeded-readiness/final-metric evidence before reporting completion.

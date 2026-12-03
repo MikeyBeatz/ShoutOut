@@ -2307,5 +2307,112 @@ testy každé hranice zápisu banky/kampaně/ACK, restartu, souběhu a nulového
 transportu z neúplné přípravy. Potom opět celý lokální scénář se skutečnými
 hodinami. Pokud samotné předplacení nestačí, nejdřív doložit další konkrétní
 příčinu; diskový formát nebo host měnit až po samostatném rozhodnutí.
-Jde zatím pouze o návrh mimo dokončené dvě optimalizace, bez povolení
-k implementaci nebo obnovení cloudového projektu.
+Vlastník na konkrétní návrh navázal pokynem „pokračuj v práci a udělej toho
+co nejvíc najednou“. Tento pokyn přijímáme jako souhlas s popsaným společným
+místním balíkem předplacení a validací, včetně regresí, časového průchodu,
+dokumentace, commitu/pushe a společného CI. Místní výsledek je dokončený ve větvi
+feature/capacity-preallocation nad f8b1ee1; konkrétní důkazy jsou níže. Formát, host, finance, STOP a
+provozní meze zůstávají. Obnova cloudového projektu, živé identity, volání,
+nasazení ani další produktové změny součástí tohoto místního pokynu nejsou.
+
+<a id="preallocation-local-results"></a>
+
+### Pevné předplacení a opakované validace – místní výsledek 3. prosince 2026
+
+Dokončený společný místní balík navazuje na výslovný pokyn vlastníka
+„pokračuj v práci a udělej toho co nejvíc najednou“ po konkrétním návrhu.
+Větev feature/capacity-preallocation nad f8b1ee1; kód i automatické místní
+ověření hotové. Úplný push/CI finálního zdroje zatím čeká.
+[Redigované důkazy](../benchmarks/CAPACITY_PREALLOCATION_2026-12-03.json).
+
+**Pevná dávka:** všechny staré prefixy, identity, ceny a konečné kvóty se
+ověří před změnou. Následují trvalé etapy admission WAL → campaign intent
+a cena → bankovní operace/proofs → campaign ACK nad čerstvě přečtenou bankou
+→ escrow. Každá finanční etapa má jeden atomický zápis do svého existujícího
+JSON; obnovení po pádu používá stejné řádky a důkazy. Čerstvá pevná dávka
+v testu s pevným časem vyžaduje 2 bankovní a 2 campaign zápisy; dřívějších
+1 300 + 1 300 je odvozeno z původního postupu po 650 slotech. Při postupujícím
+čase může kontrola checkedAt uložit samostatný časový checkpoint.
+Nejasný zápis zavře vlastníka do znovuotevření. STOP nedofinancuje neúplný
+prefix; pouze již úplná zaplacená dávka může dokončit ACK pro úklid.
+
+**Validace:** hash mezí každého endpointu se počítá jednou za validaci.
+Soukromá instance cache může použít dříve ověřený důkaz pouze při přesném
+tvaru deseti polí a shodě všech sedmi skutečně primitivních vstupů.
+Stav, výsledek, bankApplied, aktuální meze, vazba běhu, součty/strop, claim
+a diskové ACK se kontrolují dál. Neznámá či objektová legacy pole používají
+původní úplné hashování; restart začíná prázdnou cache. Regrese zahrnuje
+změnu uvnitř pole fingerprintu i String-object opId. Bankovní číselné součty
+se porovnávají přes přesnou sadu klíčů a jednotlivá celá čísla; run hash zůstal.
+
+**Regrese:** 508/508 nástrojových a 3/3 trvalé scénáře prošly.
+Cílené sady ověřily všechny čtyři hranice finančního zápisu před/po chybě,
+ztracené ACK, prefix/díru/foreign row, restart, dva vlastníky, STOP a escrow.
+Paritní sada 31/31 navíc mění costMicros, deletes a reads po konstruktoru:
+neshoda končí před prvním zápisem a zachová bajty obou evidencí i admission.
+Zrychlený celý průchod obsahuje 2 113 nabídek, 200 sekvenčních seedů a 650
+předplacených slotů, 3 850 rezervací/138,672733 Kč netto; banka a kampaň souhlasí.
+STOP scénář zachoval původní diagnostiku i všechny částky, úklid dokončil.
+Aktuální celý průchod trval 889,839 s, s 20521
+checkpoint zápisy/23784629107 kumulativními bajty.
+Historický Windows zdroj 974290f měl 1 106,195 s; jde o jednotlivá pozorování,
+nikoli kontrolovaný benchmark ani cloudovou latenci.
+
+**Skutečné hodiny:** první kandidát skončil po 72,964 s během synchronního
+mock řetězce identit; celé předplacení již bylo hotové, původní timer ale
+neměl příležitost běžet. Tento report i jeho zdrojové hashe zůstaly zachované.
+Oprava věrnosti testu přidala jen realClock setImmediate po dokončených
+syntetických I/O operacích. Žádné předání řízení uvnitř WAL/intent/bank/ACK,
+ruční heartbeat/tick, zpoždění, změna času či limitu. Regrese 5/5 ověřila
+skutečné fixture cesty a rozdíl real/accelerated; zrychlená větev žádné nové
+čekání nezískala. Report model callbacků výslovně označuje.
+
+Druhý kandidát prošel přípravou a 200 seedy, potom skončil po
+380,216 s při 373/2 113 měřených akcích.
+Supervision důvod je metrics-oversight-lost; bankovní manual-stop vznikl
+propagací abort signálu scheduleru, ne zásahem člověka. Všech 373 dokončených
+akcí má časový vzorek. Úklid dokončený, dočasná fixture odstraněná.
+Naměřeno 10 061 zápisů/7 039 683 639 bajtů, bez I/O chyby či rename retry;
+kontrolní součty 136,638 s jsou podmnožinou celkových 159,787 s hashování.
+Serializace výsledného JSON 28,944 s, souborové I/O 13,368 s. Zaznamenaný
+lag dosáhl 16,449 s; chybějící další vzorek nelze vydávat za absenci blokování.
+Dominují přepisy celých rostoucích souborů. Časová brána je odmítnutá.
+
+Po dokončení druhého měření se doplnila jen obranná shoda celého unitsDigest
+a ceny před prvním zápisem, která obnovuje kontrakt původní per-slot cesty.
+Je ověřená cíleně a úplným finálním protokolem; známý neúspěšný časový trace
+se kvůli této kontrole neplatné konfigurace neopakoval. JSON zachovává původní
+hash měřeného jádra, hash finálního jádra i přesnou vloženou kontrolu pro
+rekonstrukci. Všech ostatních 11 hashů druhého měření souhlasí s finálním zdrojem.
+Žádný úspěch finálního hostu tím netvrdíme.
+
+**Hranice:** nula provider/HTTP volání a živých Auth účtů, bez deploy/main,
+nových služeb, změn formátu/hostu/workflow/limitů/retence. Původní čtyři skutečné
+historické doklady mají stejné SHA a claim nevznikl. Usage cost 0,04 Kč
+zůstává údajem od vlastníka bez nezávislého ověření, kreditů/daně či finálnosti.
+Původních 1 000 Kč a 30% rezerva se zachovávají. Syntetické částky nejsou faktura.
+MVP cloudový test, skutečný plný generátor i kapacita aplikace zůstávají otevřené.
+
+<a id="journal-encoding-next-proposal"></a>
+
+### Další návrh – bajtově shodný kodér a omezená dávka
+
+Navrhnout samostatný místní experiment rychlejšího kanonického kódování
+a bezpečného opakovaného použití přesně nezměněných fragmentů. Výsledek musí
+mít stejné kanonické bajty a SHA jako zmrazený původní kodér; uložený payload
+dál zachová dosavadní pořadí klíčů a formát. Atomické zápisy, předtransportní
+rezervace/ACK, STOP, kvóty a časové pojistky zůstanou.
+
+Ověřit skutečné snapshoty banky/kampaně i Unicode/escapování, číselné klíče
+(JSON enumeruje array-index klíče číselně), pole/díry/undefined, -0, NaN a nekonečná
+čísla, sdílené reference a vnořené mutace. Objektová identita sama není důkaz
+neměnnosti. Pro toJSON/accessory/nonplain/BigInt/cykly zachovat původní cestu,
+pokud přesná shoda chování není prokázaná. Probe on/off i před/po rename musí
+zachovat původní chyby a checkpoint bajty.
+
+První skutečné časové měření omezit na dávku 100 rezervací nad realisticky
+velkou evidencí 2 000 řádků; teprve podle výsledku celý místní trace. Rychlejší
+kodér nemusí stačit, protože objem úplných přepisů stále roste kvadraticky.
+Append-only nebo rozdělená evidence je samostatný formát/obnovovací kontrakt
+a potřebuje nový konkrétní návrh a souhlas. Tento odstavec je zatím návrh,
+nikoli povolení k další implementaci, obnovení projektu či živé zátěži.
