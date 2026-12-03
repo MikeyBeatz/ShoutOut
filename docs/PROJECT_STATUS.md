@@ -1,37 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní k6 balík dokončený včetně úplného CI
+## Cloudová kapacita – schválený místní protokolový most v ověřování
 
-Vlastník schválil společný místní balík k6 a jednorázového financování.
-[Konkrétní rozsah, měření a hranice](operations/CAPACITY_K6_LOCAL_2026-12-03.md).
-Větev feature/capacity-prepaid-k6 v build/reviews/capacity-seed-diagnostics.
-Prošlo 698/698 nástrojových testů. Finální skutečný průchod prošel:
-4 448/4 448 měřených RPC +100 kontrol za 721,428 s, bez drop/miss/chyb;
-odesílací maximum 42 ms. Claim, celý ACK, 15 zdrojových hashů a všechny
-slotové metriky nezávisle ověřené; úklid i disposal hotové.
-Zdroj b6bf4bd9064625562e4fc9544b851c81254cd546 má úspěšné
-[úplné CI 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161):
-verify 52 úspěšných/1 přeskočený krok, capacity-prepared 13 úspěšných.
-Dva vybrané artefakty/tři reporty a 21 raw Git hashů ověřené.
-100 relací, jedna stránka za 15 s, 4 448 měřených příležitostí +100 kontrol;
-5 000 financovaných feedových slotů, 452 nepoužitelných rezerv, žádné retry.
-Celkový trvalý ACK před měřením, potom RAM lístky bez finančních zápisů
-u jednotlivých čtení. Po pádu pouze úklid, bez refundace nebo nového workloadu.
-K6 používá jen vlastní 127.0.0.1 bránu a syntetické identity.
-[Měřené důkazy](benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
-[Finální akceptace](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md).
-První plný i 100× rychlý negativní report zachované; chybná klasifikace
-prázdného callbacku na konci je opravená se samostatnou diagnostikou.
-
-Původní [kooperativní balík](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results)
-670fe0d má [úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818),
-645/645 testů. [Negativní průchod 1 970/2 113](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md)
-a úspěšný úklid zůstávají doložené. Původní scénář slouží funkčním/chybovým kontrolám.
-Nový laboratorní profil nemění cloudové technické meze a neprokazuje výkon
-Firebase ani 5 000 uživatelů. Bez živých volání, Auth, obnovy projektu, nasazení
-nebo výdajů; limit 1 000 Kč zachovaný. Ruční test aplikace teď není potřeba.
-Další krok je samostatný návrh Node cloudového mostu a prvního skutečného
-čtecího měření 100 relací; další místní ladění generátoru není otevřené.
+[Konkrétní rozsah, hranice a příští živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md).
+Větev feature/capacity-k6-protocol-bridge v build/reviews/capacity-seed-diagnostics.
+Oddělený Node most používá skutečný Firebase SDK proti vlastněnému 127.0.0.1
+mocku; tokeny zůstávají v Node RAM. Původní generátor/finance zůstávají beze změny:
+100 relací, 4 448 měřených prvních stránek +100 kontrol, bez retry/pagination.
+Cílené kontraktové/SDK/bridge testy procházejí; celý časovaný průchod a společné
+úplné CI přesného zdroje se teprve provádějí. Bez Firebase/provider volání,
+živé inventury, Auth účtů, obnovení projektu či nasazení; 1 000 Kč zachováno.
+Původní generátor b6bf4bd má [úspěšné úplné CI 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161)
+a [akceptaci](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md), 698/698 testů,
+celý průchod 4 448+100 bez chyb. Nový balík neměří Firebase ani 5 000 lidí.
+Živá kapacita a sedm zbývajících částí MVP-22 zůstávají otevřené. Ruční test teď není potřeba.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

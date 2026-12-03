@@ -384,3 +384,5 @@ No deployment is authorized by a local configuration change.
 `set_moderator.mjs` now check the service account project before initializing
 Admin SDK and pin it to `shoutout-dev-46c81`. Their guards have negative tests
 with synthetic credentials; no real credentials are used.
+
+Místní protokolový most k6: `node cloud_capacity_k6_probe_local.mjs --local-protocol <k6.exe> <novy-build-adresar>`. Skutečný SDK pouze proti vlastněnému loopback mocku; bez živých přenosů, Auth účtů, retry či obnovení cloudu. [Rozsah a důkazy](../docs/operations/CAPACITY_K6_PROTOCOL_2026-12-04.md).
