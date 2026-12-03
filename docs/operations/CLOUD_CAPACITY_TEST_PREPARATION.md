@@ -2199,6 +2199,97 @@ Výstupem by byly regrese pádu mezi zápisy, restartu, souběhu a STOP, stejný
 2113/200/650 operací a měření se skutečnými hodinami na zvoleném hostu.
 Časovou proveditelnost musí ukázat měření včetně přípravy a celého scénáře,
 nikoli jen rychlejší CI. Pokud by bylo nutné změnit diskový formát nebo hosta,
-předloží se tato konkrétní varianta zvlášť. Jde zatím pouze o návrh, bez
-zahájení další implementace, změny pracovního okna či živého prostředí.
-Skutečný nákladový přehled zůstává další nezávislou podmínkou živého povolení.
+předloží se tato konkrétní varianta zvlášť.
+
+Vlastník tento místní úsek výslovně schválil odpovědí „Schvaluji místní
+optimalizaci a testy“ na call_385dd97dbd304ecda150af9aca966c7a. Souhlas
+zahrnuje uvedené dvě optimalizace, chybové a časové testy, dokumentaci,
+commit/push a CI; živé prostředí ani diskový formát tím neměníme.
+
+<a id="journal-overhead-local-results"></a>
+
+### Optimalizace journalů – místní výsledek 3. prosince 2026
+
+Schválený balík z call_385dd97dbd304ecda150af9aca966c7a je místně dokončený
+ve větvi feature/capacity-journal-overhead nad 20956d0. Výsledek předchozího
+balíku f0f92de/CI47059555192 se tím nepřepisuje. Nový zdroj ještě čeká na
+společný push a úplné CI. [Redigované měření](../benchmarks/CAPACITY_JOURNAL_OVERHEAD_2026-12-03.json).
+
+- Přesně nezměněný již úspěšně uložený admission checkpoint se nepřepisuje.
+  Časové kontroly běží vždy; neúspěšný zápis zůstane nutný pro další pokus.
+  Obnovená instance nejdřív znovu prokáže úspěšný zápis, čas ani rezervace neresetuje.
+- Pouze deterministický nevyužitý suffix již předplacených 650 slotů se uzavře
+  jedním atomickým zápisem. Celý rozsah se ověří před první změnou. Skutečné
+  požadavky si zachovávají jednotlivá potvrzení a nejasný výsledek se nerefunduje.
+  Při nejasném zápisu se bankovní instance zavře; její stará paměť nesmí
+  přepsat možný úspěšný rename. Terminální escrow se uloží až po bance.
+- Volitelný místní probe měří počty, úspěšně zapsané UTF8 bajty, hashování,
+  serializaci a I/O pouze v paměti. Výchozí stav je vypnutý; formát/checksum
+  bajty se nemění. Do měření neukládá hodnoty, cesty, obsah ani tokeny.
+
+**Regrese:** 462/462 nástrojových testů a 3/3 trvalé připravené
+scénáře prošly; cílená dřívější sada 97/97 a konečné host testy zahrnují i zachování
+skutečné částečné banky při druhé chybě úklidu. Ověřený je neúspěšný zápis,
+pád před/po rename, restart, opakování, souběžný vlastník, STOP, neztracené
+finanční ACK a zákaz skutečného požadavku z již uzavřeného nevyužitého slotu.
+Nezávislá revize protokolu, měření a časových cest nenašla další blocker.
+Skutečné staré čtyři doklady mají původní SHA; původní campaign claim nevznikl.
+
+**Zrychlený celý průchod:** 2 113 nabídek, 200 sekvenčních seedů, 650 nabitých
+úklidových slotů, celkem 3 850 rezervací/138,672733 Kč netto; přesná shoda banky
+a kampaně. Jde o syntetickou rezervaci, nikoli novou skutečnou útratu. STOP
+scénář dokončil předfinancovaný úklid, původní diagnostiku i všechny částky zachoval.
+Celý aktuální průchod trval 1106,195 s. Probe zaznamenal
+23117 úspěšných checkpoint zápisů a 24171920817 bajtů;
+hashování/kanonická serializace 753,504 s, výsledná JSON serializace
+107,147 s, souborové I/O 34,513 s.
+Čas checkpoint checksumů je podmnožina celkového hashování, nesčítá se dvakrát.
+Probe zahrnuje také závěrečné čtení důkazů. Souhrn kampaně je paměťový pohled;
+banka, fáze a diagnostika jsou znovu načtené kontrolované diskové doklady.
+
+Historický Windows plný průchod byl 1 437,231 s bez nového probe; starý CI
+1 099,870 s. Nejde o opakovaný kontrolovaný benchmark se stejnými podmínkami.
+Jedna skutečná operace v pevném čase nyní vyžaduje tři bankovní zápisy;
+původních pět je odvozeno ze starého kódu. Závěrečný nevyužitý rozsah po
+jednom skutečném úklidu nyní vyžaduje jeden bankovní zápis namísto 649 jednotlivých.
+Tyto úspory nelze vydávat za stejné procento zrychlení celého běhu.
+
+**Skutečné hodiny – odmítnutá časová brána:** jediný samostatný měřicí pokus
+bez souběžných testů skončil po 30,160 s. Banka správně
+zastavila práci kvůli oversight-lost během počátečního předplacení, při
+616/650 rezervacích a 2903824 syntetických µKč. Supervisor ještě nebyl spuštěný.
+Nevznikla kohorta, seed ani měřený transport; po chybě nedokončeného escrow je
+uložená i druhá diagnostika úklidu. Dočasná místní fixture byla odstraněná.
+Nula provider/HTTP volání a živých Auth účtů. Těchto 3094 zápisů
+obsahovalo 447930758 bajtů a 17,054 s hashování.
+Žádný deadline, 30s dohled, množství rezervací nebo hodiny se kvůli neúspěchu nezměnily.
+Zrychlený test tento výsledek nenahrazuje. I úspěšný místní průchod by byl jen
+dolní mez: skutečné identity, payloady a write registry jsou zde syntetické.
+Cloudový cíl ani časová způsobilost runneru proto nejsou potvrzené.
+
+Vlastník uvedl **Usage cost 0,04 Kč** pro vyžádaný projekt
+shoutout-capacity-20261201 za 1.–3. 12. 2026. Údaj není nezávisle ověřený;
+kredity, daň ani konečnost nebyly uvedené. Nenahrazuje staré rezervace a
+neuvolňuje konzervativní obálku. Původních 1 000 Kč, 30% rezerva a staré
+doklady/STOP zůstávají; nové živé povolení nevzniká. CI workflow, diskový
+formát, host, DEV/produkce, Functions, Rules a retenční lhůty se nemění.
+
+<a id="journal-preallocation-proposal"></a>
+
+### Další návrh – příprava předplaceného úklidu a rostoucí evidence
+
+Před novým živým plánem navrhnout a samostatně schválit omezené hromadné
+předplacení pevných 650 cleanup slotů. Každý slot musí mít stejnou částku,
+identitu, admission vazbu a důkaz kampaně jako dnes; teprve úplný trvalý zápis
+a finanční ACK všech rezervací mohou povolit první skutečný požadavek.
+Nejasné mezikroky zůstávají nabité a obnovitelné. Zachovat dnešní diskový
+formát, úplnou kontrolu při znovuotevření, STOP a 30s dohled; neopravovat
+výkon přidáváním falešného heartbeat, resetem hodin nebo delším limitem.
+
+Součástí navazujícího návrhu mají být měření rostoucích validací/hashů a
+testy každé hranice zápisu banky/kampaně/ACK, restartu, souběhu a nulového
+transportu z neúplné přípravy. Potom opět celý lokální scénář se skutečnými
+hodinami. Pokud samotné předplacení nestačí, nejdřív doložit další konkrétní
+příčinu; diskový formát nebo host měnit až po samostatném rozhodnutí.
+Jde zatím pouze o návrh mimo dokončené dvě optimalizace, bez povolení
+k implementaci nebo obnovení cloudového projektu.

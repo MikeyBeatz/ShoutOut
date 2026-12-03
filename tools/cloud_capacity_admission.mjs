@@ -173,7 +173,11 @@ export function createCapacityAdmissionFence(report, manifest, { startedAt, now 
       check(prior?.endpoint === row.endpoint && prior?.bucket === row.bucket, 'capacity-admission-runtime-reservations');
     }
   }
-  const persist = () => save(structuredClone(value));
+  // Only successful writes establish a clean in-memory snapshot. A failed
+  // save may have changed checkedAt (or a reservation/phase) already, so the
+  // next same-clock check must retry rather than treating it as durable.
+  let persisted = false;
+  const persist = () => { persisted = false; save(structuredClone(value)); persisted = true; };
   const at = () => {
     const time = now(); check(count(time) && time >= value.checkedAt, 'capacity-admission-clock-regressed'); return time;
   };
@@ -197,7 +201,12 @@ export function createCapacityAdmissionFence(report, manifest, { startedAt, now 
   const openedAt = at(); if (!state) { checkTime(openedAt); persist(); }
   return {
     get phase() { return value.phase; },
-    check() { const time = at(), result = checkTime(time); value.checkedAt = time; persist(); return result; },
+    check() {
+      const time = at(), result = checkTime(time), unchanged = time === value.checkedAt;
+      value.checkedAt = time;
+      if (!unchanged || !persisted) persist();
+      return result;
+    },
     enter(phase) {
       check(runtimePhases.includes(phase), 'capacity-admission-phase-required');
       const current = runtimePhases.indexOf(value.phase), next = runtimePhases.indexOf(phase), time = at();

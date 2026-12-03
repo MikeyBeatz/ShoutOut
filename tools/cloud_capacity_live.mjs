@@ -67,6 +67,8 @@ export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650
     return {
       async request(proof, run) {
         check(!state.terminal && state.next < slots && /^[a-f0-9]{64}$/.test(proof ?? '') && !state.results.some(row => row.proof === proof), 'capacity-cleanup-reconcile-or-budget-required');
+        check(!bank.closed && ['inflight', 'uncertain'].includes(bank.state.operations['cleanup/' + state.next]?.status),
+          'capacity-cleanup-reconcile-or-budget-required');
         const slot = state.next++;
         const row = { proof, state: 'uncertain', resultHash: null }; state.results.push(row); writeCapacityCheckpoint(file, state);
         // A lost response remains pending until inventory proves its outcome.
@@ -89,8 +91,13 @@ export function prepareCapacityCleanupEscrow(manifest, bank, file, { slots = 650
       inspect(proof) { const row = state.results.find(row => row.proof === proof); return row ? { ...row } : null; },
       finish() {
         check(state.results.every(row => row.state === 'done'), 'capacity-cleanup-reconcile-required');
-        for (let n = state.next; n < slots; n++) bank.settle('cleanup/' + n, 'done', hash({ unused: true, slot: n }));
-        state.terminal = true; writeCapacityCheckpoint(file, state);
+        bank.settleUnusedCleanup(state.next);
+        if (!state.terminal) {
+          // A crash after the bank write leaves an idempotently replayable
+          // suffix; never publish terminal before the charged bank is durable.
+          writeCapacityCheckpoint(file, { ...state, terminal: true });
+          state.terminal = true;
+        }
       },
       remaining: () => state.terminal ? 0 : slots - state.next,
       close: release,

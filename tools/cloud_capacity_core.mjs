@@ -165,7 +165,7 @@ export class CapacityBank {
     requireCapacity(hash(totals) === hash(s.totals) && Object.entries(totals).every(([k, v]) => integer(v) && v <= m.limits[k]), 'capacity-corrupt-reservations');
     requireCapacity(s.status !== 'complete' || Object.values(s.operations).every(o => o.status === 'done'), 'capacity-incomplete-checkpoint');
   }
-  persist() { this.validate(); writeCapacityCheckpoint(this.file, this.state); }
+  persist() { requireCapacity(!this.closed, 'capacity-bank-closed'); this.validate(); writeCapacityCheckpoint(this.file, this.state); }
   startSchedule(at) {
     this.check(); requireCapacity(integer(at), 'capacity-invalid-schedule-clock');
     if (this.state.scheduleStartedAt === null) { this.state.scheduleStartedAt = at; this.persist(); }
@@ -228,8 +228,35 @@ export class CapacityBank {
     requireCapacity(op.status !== 'done' || status === 'done' && op.resultHash === resultHash, 'capacity-confirmation-conflict');
     op.status = status; if (resultHash) op.resultHash = resultHash; this.persist();
   }
+  settleUnusedCleanup(next) {
+    // Only the escrow's untouched, already charged suffix may be settled in
+    // bulk. Real requests keep their individual durable settlement boundary.
+    requireCapacity(!this.closed && integer(next) && next <= 650, 'capacity-invalid-unused-cleanup');
+    this.validate();
+    const updates = [];
+    for (let slot = next; slot < 650; slot++) {
+      const id = 'cleanup/' + slot, op = this.state.operations[id];
+      const resultHash = hash({ unused: true, slot });
+      requireCapacity(op && op.endpoint === 'operator.cleanup' && op.bucket === 'lifecycle' &&
+        op.fingerprint === hash({ digest: this.manifest.digest, slot }) && op.attempts === 1 && op.retryable === false &&
+        ['inflight', 'uncertain', 'done'].includes(op.status) &&
+        (op.status === 'done' ? op.resultHash === resultHash : op.resultHash === undefined),
+      'capacity-unused-cleanup-conflict');
+      if (op.status !== 'done') updates.push([id, { ...op, status: 'done', resultHash }]);
+    }
+    if (!updates.length) return 0;
+    const previous = this.state;
+    this.state = { ...previous, operations: { ...previous.operations, ...Object.fromEntries(updates) } };
+    try { this.persist(); }
+    catch (error) {
+      // The rename may already have succeeded. Require a durable reopen rather
+      // than letting this process send a slot from an uncertain memory view.
+      this.state = previous; this.close(); throw error;
+    }
+    return updates.length;
+  }
   stop(reason) {
-    if (this.state.status === 'running') {
+    if (!this.closed && this.state.status === 'running') {
       this.state.status = 'stopped'; this.state.stopReason = reason;
       for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
       this.persist();

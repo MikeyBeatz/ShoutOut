@@ -1,0 +1,93 @@
+// A local filesystem/host experiment, never a cloud-capacity runner.
+import { performance } from 'node:perf_hooks';
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runCapacityCloudStage } from './cloud_capacity_stage.mjs';
+import { beginCapacityCheckpointProbe } from './cloud_capacity_runner.mjs';
+import { createCapacityPreparedFixture, capacityPreparedSourceInputs } from './cloud_capacity_prepared_fixture.mjs';
+
+const localBuild = resolve(import.meta.dirname, '../build');
+const insideBuild = path => { const part = relative(localBuild, path); return part && !part.startsWith('..') && !isAbsolute(part); };
+const canonicalCandidate = path => {
+  let parent = path;
+  while (!existsSync(parent)) parent = dirname(parent);
+  return resolve(realpathSync(parent), relative(parent, path));
+};
+export function parseCapacityHostProbe(args) {
+  if (!Array.isArray(args) || args.length !== 3 || args[0] !== '--real-clock' || args[1] !== '--output' ||
+    typeof args[2] !== 'string' || !args[2] || /^[a-z][a-z0-9+.-]*:\/\//i.test(args[2]) || /^[/\\]{2}/.test(args[2]))
+    throw Error('capacity-host-probe-usage');
+  const output = resolve(args[2]);
+  if (!insideBuild(output) || !output.endsWith('.json')) throw Error('capacity-host-probe-local-output-required');
+  // A local-looking path through a junction must not redirect a report to an
+  // external directory or network share. No fixture exists at this point.
+  const resolvedParent = canonicalCandidate(dirname(output)), resolvedBuild = canonicalCandidate(localBuild);
+  const realPart = relative(resolvedBuild, resolvedParent);
+  if (realPart.startsWith('..') || isAbsolute(realPart)) throw Error('capacity-host-probe-local-output-required');
+  if (existsSync(output)) throw Error('capacity-host-probe-output-already-exists');
+  return { realClock: true, output };
+}
+
+// Test seams replace only local synthetic fixtures/the stage. The command
+// line has no target, URL, credentials, clock, duration or provider override.
+export async function runCapacityHostProbe(options, { fixtureFactory = createCapacityPreparedFixture,
+  stage = runCapacityCloudStage, checkpointProbe = beginCapacityCheckpointProbe } = {}) {
+  if (!options || Object.keys(options).sort().join() !== 'output,realClock' || options.realClock !== true)
+    throw Error('capacity-host-probe-usage');
+  const checked = parseCapacityHostProbe(['--real-clock', '--output', options.output]);
+  const f = fixtureFactory({ realClock: true });
+  let sourceInputs, probe;
+  try { sourceInputs = capacityPreparedSourceInputs(); probe = checkpointProbe(); }
+  catch (error) { await f.dispose(); throw error; }
+  const began = performance.now(), cpuStart = process.cpuUsage();
+  const startTime = Date.now(); let result = null, failure = null, aggregate, io;
+  try {
+    result = await stage(f.manifest, f.authorization, f.options, f.dependencies);
+  } catch (error) {
+    const category = ['Error', 'TypeError', 'RangeError', 'AssertionError'].includes(error?.name) ? error.name : 'Error';
+    failure = { category, reason: 'capacity-local-stage-rejected' };
+  } finally {
+    // Capture both journals even if an early allocation or cleanup exception
+    // prevented the ordinary stage report from being produced. Unknown or
+    // unreadable checkpoint values stay unknown, never fabricated zeroes.
+    try { aggregate = f.capture(); }
+    catch { aggregate = { available: false, reason: 'aggregate-capture-failed' }; }
+    io = probe.snapshot(); probe.close();
+  }
+  const elapsedMillisLocal = Math.round(performance.now() - began), cpu = process.cpuUsage(cpuStart), counts = f.counts();
+  const complete = result?.complete === true && aggregate?.bank?.available === true && aggregate.bank.status === 'complete' &&
+    counts.seedCompleted === 200 && counts.measuredCompleted === 2113 && counts.seedPeak === 1 &&
+    aggregate.bank.totals.costMicros === aggregate.campaign?.chargedCostMicros;
+  const record = { kind: 'capacity-local-real-clock-host-probe', version: 1,
+    sourceCommit: process.env.CAPACITY_SOURCE_COMMIT ?? 'working-tree', sourceInputs,
+    scope: 'Actual Date.now/setTimeout, fixed offered scheduler and recovery/export rules, real local supervisor and durable journals. Synthetic payloads, identity, transport, write registry and provider results; no network or credentials. Not a cloud readiness, billing, latency or capacity result.',
+    realClock: true, executionAllowed: false, physicalProviderRequests: 0, registeredAccounts: 0, httpRequests: 0,
+    cloudCapacityVerified: false, actualInvoiceVerified: false, acceptedLocalHostMeasurement: complete,
+    startTime, elapsedMillisLocal, cpuUserMicros: cpu.user, cpuSystemMicros: cpu.system,
+    rssBytesAfter: process.memoryUsage().rss, localCheckpointIO: io,
+    failure, counts, aggregate, cleanupComplete: result?.cleanupComplete ?? aggregate?.stage?.cleanupComplete ?? false,
+    differencesFromAcceleratedFixture: { realOfferedPacing: true, scheduleSamplesWritten: true,
+      realSupervisorCadenceAndOversight: true, artificialPreparationWaits: false, artificialPerSeedWait: false,
+      seedGapMillis: 120000, extraSyntheticRecoveryRequests: false,
+      syntheticProductionWriteRegistryOmitted: true, mockPayloadAndIdentityJournalsUnderstateActualClientWork: true },
+  };
+  try { await f.dispose(); record.fixtureDisposed = true; }
+  catch { record.fixtureDisposed = false; record.acceptedLocalHostMeasurement = false;
+    record.failure ??= { category: 'Error', reason: 'capacity-local-fixture-disposal-failed' }; }
+  mkdirSync(dirname(checked.output), { recursive: true });
+  writeFileSync(checked.output, JSON.stringify(record, null, 2) + '\n', { flag: 'wx' });
+  return record;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const options = parseCapacityHostProbe(process.argv.slice(2)), record = await runCapacityHostProbe(options);
+    console.log(JSON.stringify({ kind: record.kind, acceptedLocalHostMeasurement: record.acceptedLocalHostMeasurement,
+      elapsedMillisLocal: record.elapsedMillisLocal, seedPublications: record.counts.seedCompleted,
+      offeredMeasuredCompleted: record.counts.measuredCompleted, output: options.output }));
+    if (!record.acceptedLocalHostMeasurement) process.exitCode = 2;
+  } catch {
+    console.error('capacity-host-probe-refused-or-report-write-failed'); process.exitCode = 1;
+  }
+}

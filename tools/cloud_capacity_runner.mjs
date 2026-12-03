@@ -5,29 +5,99 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, openSync, closeSync
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { performance } from 'node:perf_hooks';
 import { buildCloudCapacityPlan } from './cloud_capacity_plan.mjs';
 
 const canonical = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
-export const runnerDigest = v => createHash('sha256').update(canonical(v)).digest('hex');
+let checkpointProbe = null;
+const checkpointCounterNames = ['checkpointAttempts', 'checkpointWrites', 'checkpointBytes', 'checkpointFailures',
+  'checksumMillis', 'payloadSerializeMillis', 'ioMillis', 'renameRetries'];
+const checkpointCounters = () => Object.fromEntries(checkpointCounterNames.map(name => [name, 0]));
+const checkpointClass = file => {
+  const name = typeof file === 'string' ? file.replaceAll('\\', '/').split('/').at(-1) : '';
+  if (/^workflow\.json\.viewer-[0-9]+\.json$/.test(name)) return 'workflow-viewer';
+  if (name === 'bank.json.campaign-claim') return 'campaign-claim';
+  return ['bank', 'campaign', 'workflow', 'seed', 'stage', 'diagnostic', 'ownership', 'supervision', 'cleanup-escrow',
+    'report', 'manifest', 'fixture-receipts', 'ledger'].find(label => name === label + '.json') ?? 'other';
+};
+function checkpointContext(file) {
+  const probe = checkpointProbe;
+  if (!probe) return null;
+  const label = checkpointClass(file), counters = probe.data.classes[label] ??= checkpointCounters();
+  const context = { probe, counters, finished: false };
+  addCheckpointCounter(context, 'checkpointAttempts', 1); return context;
+}
+function addCheckpointCounter(context, key, amount) {
+  context.probe.data[key] += amount; context.counters[key] += amount;
+}
+function failCheckpoint(context) {
+  if (!context.finished) { context.finished = true; addCheckpointCounter(context, 'checkpointFailures', 1); }
+}
+function measuredDigest(value, probe, context = null) {
+  const start = performance.now();
+  try { return createHash('sha256').update(canonical(value)).digest('hex'); }
+  finally {
+    const elapsed = performance.now() - start;
+    probe.data.digestCalls++; probe.data.digestMillis += elapsed;
+    if (context) addCheckpointCounter(context, 'checksumMillis', elapsed);
+  }
+}
+export const runnerDigest = value => checkpointProbe ? measuredDigest(value, checkpointProbe) :
+  createHash('sha256').update(canonical(value)).digest('hex');
+
+/** Opt-in local IO observation only. Aggregate in memory; never retain paths,
+ * values or hashes, install callbacks, or change checkpoint bytes/ordering.
+ * Bytes count successful atomic checkpoint replacements, not failed attempts.
+ * digestMillis includes canonical serialization; checksumMillis is its subset.
+ */
+export function beginCapacityCheckpointProbe() {
+  insist(!checkpointProbe, 'capacity-checkpoint-probe-active');
+  const probe = { data: { v: 1, kind: 'capacity-local-checkpoint-io', digestCalls: 0, digestMillis: 0,
+    ...checkpointCounters(), classes: {} } };
+  checkpointProbe = probe;
+  return Object.freeze({ snapshot: () => structuredClone(probe.data),
+    close() { if (checkpointProbe === probe) checkpointProbe = null; } });
+}
 const owned = new WeakMap();
 const unitCosts = Object.freeze({ getReadStatePage: [3, 0], syncReadBatch: [2, 1],
   getFeedPage: [4, 0], toggleShoutReaction: [3, 2], toggleShoutSave: [3, 2],
   createComment: [4, 3], createShout: [6, 8], createContentReport: [5, 4] });
 function insist(ok, message) { if (!ok) throw Error(message); }
-function atomic(file, value) {
-  writeFileSync(file + '.tmp', JSON.stringify(value));
+function atomicPayload(file, temporary, payload, context) {
+  writeFileSync(temporary, payload);
   for (let attempt = 0; ; attempt++) {
-    try { renameSync(file + '.tmp', file); return; }
+    try { renameSync(temporary, file); return; }
     catch (error) {
       if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code) || attempt >= 10) throw error;
       // Short-lived Windows scanner/editor handles must not turn a durable write into a send.
+      if (context) addCheckpointCounter(context, 'renameRetries', 1);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
     }
   }
 }
+function atomic(file, value, context = checkpointContext(file)) {
+  if (!context) { atomicPayload(file, file + '.tmp', JSON.stringify(value), null); return; }
+  try {
+    const temporary = file + '.tmp';
+    let payload, start = performance.now();
+    try { payload = JSON.stringify(value); }
+    finally { addCheckpointCounter(context, 'payloadSerializeMillis', performance.now() - start); }
+    const bytes = typeof payload === 'string' ? Buffer.byteLength(payload, 'utf8') : 0;
+    start = performance.now();
+    try { atomicPayload(file, temporary, payload, context); }
+    finally { addCheckpointCounter(context, 'ioMillis', performance.now() - start); }
+    context.finished = true;
+    addCheckpointCounter(context, 'checkpointWrites', 1); addCheckpointCounter(context, 'checkpointBytes', bytes);
+  } catch (error) { failCheckpoint(context); throw error; }
+}
 function read(file) { return JSON.parse(readFileSync(file, 'utf8')); }
-function sealed(file, value) { atomic(file, { ...value, checksum: runnerDigest(value) }); }
+function sealed(file, value) {
+  const context = checkpointContext(file);
+  if (!context) { atomic(file, { ...value, checksum: runnerDigest(value) }, null); return; }
+  try { atomic(file, { ...value, checksum: measuredDigest(value, context.probe, context) }, context); }
+  catch (error) { failCheckpoint(context); throw error; }
+}
 function unseal(file) { const { checksum, ...data } = read(file); insist(checksum === runnerDigest(data), 'corrupt-checkpoint'); return data; }
 function bodyCost(op) { const [reads, writes] = unitCosts[op.endpoint]; return { reads, writes }; }
 // Reuse the proven local checkpoint/ownership primitives; no new network capability.

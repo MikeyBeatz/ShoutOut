@@ -206,3 +206,64 @@ test('completion requires the complete2113 measured and200 seed trace, minimum i
     assert.throws(() => incomplete.requireBaseComplete(), /base-incomplete/);
   }
 });
+
+test('same-clock checks retain validation but save once; advanced time, reservations and phase entries still persist', () => {
+  const initial = manifest(), report = createCapacityAdmission(initial, plan()), m = bind(initial, report);
+  let time = 1000, writes = 0, stored;
+  const fence = createCapacityAdmissionFence(report, m, { startedAt: 1000, now: () => time,
+    save: state => { writes++; stored = structuredClone(state); } });
+  assert.equal(writes, 1);
+  for (let i = 0; i < 100; i++) assert.equal(fence.check().workElapsedMs, 0);
+  assert.equal(writes, 1);
+  time++;
+  for (let i = 0; i < 100; i++) assert.equal(fence.check().workElapsedMs, 1);
+  assert.equal(writes, 2); assert.equal(stored.checkedAt, 1001);
+  fence.reserve({ id: 'identity/0', endpoint: 'auth.sign', bucket: 'lifecycle' });
+  assert.equal(writes, 3); fence.check(); assert.equal(writes, 3);
+  fence.enter('seed'); assert.equal(writes, 4); fence.check(); assert.equal(writes, 4);
+  fence.enter('seed'); assert.equal(writes, 5); // entry durability remains unchanged
+  fence.reserve({ id: 'identity/0', endpoint: 'auth.sign', bucket: 'lifecycle' });
+  assert.equal(writes, 6); fence.check(); assert.equal(writes, 6);
+  assert.equal(Object.keys(stored.requests).length, 1);
+  time = 1000; assert.throws(() => fence.check(), /clock-regressed/); assert.equal(writes, 6);
+});
+
+test('a same-clock check retries a failed save of clock, reservation or phase before it can skip later writes', () => {
+  for (const mutation of ['clock', 'reservation', 'phase']) {
+    const initial = manifest(), report = createCapacityAdmission(initial, plan()), m = bind(initial, report);
+    let time = 1000, writes = 0, fail = false, stored;
+    const fence = createCapacityAdmissionFence(report, m, { startedAt: 1000, now: () => time,
+      save: state => { writes++; if (fail) throw Error('disk-write-failed'); stored = structuredClone(state); } });
+    fail = true;
+    const action = mutation === 'clock' ? () => { time++; fence.check(); } : mutation === 'reservation' ?
+      () => fence.reserve({ id: 'identity/0', endpoint: 'auth.sign', bucket: 'lifecycle' }) : () => fence.enter('seed');
+    assert.throws(action, /disk-write-failed/); assert.equal(writes, 2);
+    assert.deepEqual(stored.requests, {}); assert.equal(stored.phase, 'preparation'); assert.equal(stored.checkedAt, 1000);
+    assert.throws(() => fence.check(), /disk-write-failed/); assert.equal(writes, 3);
+    fail = false; fence.check(); assert.equal(writes, 4);
+    assert.deepEqual(stored, fence.snapshot());
+    for (let i = 0; i < 100; i++) fence.check();
+    assert.equal(writes, 4);
+    assert.equal(Object.keys(stored.requests).length, mutation === 'reservation' ? 1 : 0);
+    assert.equal(stored.phase, mutation === 'phase' ? 'seed' : 'preparation');
+  }
+});
+
+test('restored checks establish a successful local save without clock reset and still reject expired time at the same timestamp', () => {
+  const initial = manifest(), report = createCapacityAdmission(initial, plan()), m = bind(initial, report);
+  let time = 1000, writes = 0, stored;
+  const open = state => createCapacityAdmissionFence(report, m, { startedAt: 1000, now: () => time, state,
+    save: value => { writes++; stored = structuredClone(value); } });
+  const original = open(null); time = 1001; original.check();
+  const before = writes, restored = open(stored);
+  assert.equal(writes, before); restored.check(); assert.equal(writes, before + 1);
+  restored.check(); assert.equal(writes, before + 1); assert.equal(stored.checkedAt, 1001);
+  // Loading an expired work phase is permitted solely to reach funded
+  // cleanup. An equal checkedAt must never bypass the actual time check.
+  const expired = structuredClone(stored); time = expired.checkedAt = 121001;
+  const expiredWork = open(expired);
+  assert.throws(() => expiredWork.check(), /phase-time-exhausted/);
+  assert.throws(() => expiredWork.check(), /phase-time-exhausted/); assert.equal(writes, before + 1);
+  expiredWork.enter('cleanup'); assert.equal(expiredWork.check().cleanupFinancedAfterStop, true);
+  assert.equal(writes, before + 2); // cleanup entry writes; unchanged check does not
+});

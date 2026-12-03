@@ -1,23 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní balík dokončený
+## Cloudová kapacita – optimalizace journalů místně ověřená
 
-Zdroj f0f92de má [úspěšné úplné CI 47059555192](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47059555192).
-Prošlo 440 nástrojových testů a 3 trvalé scénáře včetně 2 113 nabídek, 200 seedů
-a 650 úklidových rezervací; tři CI reporty a 13 zdrojových hashů jsou ověřené.
-Nový v2 runId/kampaň/admission přenáší staré rezervace, brání opakovanému
-přidělení a zachovává STOP i původní technické meze. Kandidát 330 Kč netto
-se živě neaktivuje; v2 je pouze místní. [Důkazy a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results).
-Kód je v build/reviews/capacity-seed-diagnostics, nikoli v hlavní kopii.
+Schválené vynechání nezměněných uložených checkpointů a atomické uzavření
+předplaceného nevyužitého úklidu jsou dokončené. Neúspěšný zápis se znovu
+uloží, nejasný výsledek banku uzavře do bezpečného znovuotevření. Formát,
+částky, předtransportní rezervace a finanční potvrzení zůstaly zachované.
+Prošlo 462 nástrojových testů, tři celé trvalé scénáře a nezávislá revize.
+Úplný push/CI tohoto zdroje zatím čeká; nasazení není součástí tohoto úseku.
+[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-overhead-local-results).
 
-Skutečné náklady zůstávají nedoložené; vlastník přehled odložil na konec.
-Windows trvalý průchod trval 23 min 57 s, takže živý plán potřebuje také časovou
-bránu skutečného runneru. Poslední dva čtecí GET 3. 12. potvrdily projekt
-DELETE_REQUESTED a odpojenou fakturaci. Obnova, identity a nový živý běh
-vyžadují nový konkrétní souhlas. Staré doklady zůstaly neměnné; původních
-1 000 Kč i 30% rezerva se zachovávají. Žádné provider mutace či nasazení v tomto
-balíku; capacity-cloud a cíl 100 000/5 000 zůstávají otevřené.
-[Navržený další místní úsek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-host-proposal).
+**Skutečné časové měření neprošlo.** Po 30,160 s přípravy
+správně zasáhl 30s STOP oversight-lost, při 616/650 rezervacích a před
+účty, seedem i měřenou zátěží. Místní fixture byla odstraněná; cloudové
+požadavky ani nové účty nevznikly. Zelený zrychlený scénář časovou bránu nenahrazuje.
+Další návrh musí řešit přípravu/rostoucí journaly bez oslabení dohledu.
+[Navržený další úsek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-preallocation-proposal).
+
+Vlastník uvedl Usage cost 0,04 Kč za 1.–3. 12.; kredity, daň a konečnost
+nejsou ověřené. Původních 1 000 Kč, 30% rezerva, staré doklady i STOP se
+zachovávají. Poslední čtecí kontrola 3. 12. doložila projekt DELETE_REQUESTED
+a vypnutou fakturaci. Obnova, identity a nový živý běh vyžadují konkrétní souhlas.
+DEV/produkce/main se nemění; capacity-cloud a cíl 100 000/5 000 zůstávají otevřené.
+Kód je oddělený v build/reviews/capacity-seed-diagnostics, větev feature/capacity-journal-overhead.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

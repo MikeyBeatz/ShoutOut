@@ -33,21 +33,19 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: místní evidence nového pokusu dokončená a ověřená.**
-[Zdroj f0f92de / úplné CI47059555192](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47059555192).
-Čtecí kontrola3.12.: projekt DELETE_REQUESTED, billing vypnutý, žádná mutace.
-Schválený místní balík má runId, společnou nákladovou evidenci pokusů,
-přenesení starých rezervací a předběžnou kontrolu fází100relací bez zvýšení
-technických stropů. Kandidát330 Kč netto se živě neaktivuje. Prošlo440
-nástrojových testů a 3 trvalé simulované scénáře; úplné CI obou jobů prošlo.
-První CI vyčerpalo 15min kapacitní krok; nynější samostatné sady jsou ověřené.
-Před živým plánem zbývá nákladový přehled a skutečná časová režie runneru.
-[Navržený místní úsek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-host-proposal).
-[Výsledek a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results).
-Skutečná útrata není ověřená; vlastník přehled1.–3.12. v Kč odložil na konec.
-Obnova projektu/nové Auth/živý běh mají samostatný pozdější souhlas.
-Původní1000 Kč, historie/STOP a rezervace zůstávají; capacity-cloud a cíl
-100000/5000 nejsou přijaté. Bez ručního testu aplikace a bez změn DEV/produkce.
+**Místní optimalizace journalů je dokončená; úplný push/CI čeká.**
+[Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-overhead-local-results).
+Prošlo 462 nástrojových testů a 3 trvalé simulované scénáře se stejnými
+2 113 nabídkami, 200 seedy, 650 sloty a částkami. Skutečné hodiny však po
+30,160 s vyvolaly STOP už při přípravě 616/650 rezervací.
+Živý test proto není připravený; nejbližší navazující návrh řeší tuto režii
+se zachováním finančních potvrzení a 30s dohledu.
+[Konkrétní návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#journal-preallocation-proposal).
+Původní projekt zůstává podle poslední čtecí kontroly DELETE_REQUESTED, billing vypnutý.
+Vlastník uvedl Usage cost 0,04 Kč; konečnost není ověřená a rezervy se neuvolňují.
+Bez nových cloudových volání, Auth, změn DEV/produkce nebo ručního testu aplikace.
+Capacity-cloud a cíl 100 000/5 000 zůstávají otevřené; před novým živým pokusem
+zbývá skutečná časová brána, nákladový podklad a konkrétní souhlas.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
