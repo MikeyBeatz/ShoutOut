@@ -1,27 +1,27 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní souběh uzavřený, skutečný host nepřijatý
+## Cloudová kapacita – místní k6 scénář v ověření
 
-Schválený místní balík je dokončený ve větvi feature/capacity-cooperative-launch,
-v build/reviews/capacity-seed-diagnostics. Prošlo **645/645 nástrojových testů**.
-Zdroj 670fe0d023724a144d440607fd7e5c729cdf9419 má
-[úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818);
-oba joby, tři reporty/dva artefakty a 21 vybraných raw hashů ověřené.
-[Implementace a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results).
+Vlastník schválil společný místní balík k6 a jednorázového financování.
+[Konkrétní rozsah, měření a hranice](operations/CAPACITY_K6_LOCAL_2026-12-03.md).
+Větev feature/capacity-prepaid-k6 v build/reviews/capacity-seed-diagnostics.
+Prošlo 698/698 nástrojových testů. První celý skutečný průchod doručil vše,
+ale skončil na chybné klasifikaci čtyř prázdných koncových callbacků.
+Oprava má regresi; finální opakování a nové úplné CI zatím nepřijaté.
+100 relací, jedna stránka za 15 s, 4 448 měřených příležitostí +100 kontrol;
+5 000 financovaných feedových slotů, 452 nepoužitelných rezerv, žádné retry.
+Celkový trvalý ACK před měřením, potom RAM lístky bez finančních zápisů
+u jednotlivých čtení. Po pádu pouze úklid, bez refundace nebo nového workloadu.
+K6 používá jen vlastní 127.0.0.1 bránu a syntetické identity.
+[Měřené důkazy](benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
 
-Celý skutečný průchod **neprošel: 1 970/2 113 akcí za 1 133,071 s**.
-Banka zastavila po vyčerpání časového rozpočtu fází; úklid doběhl,
-banka a kampaň souhlasí. Dohled už nepřekročil 30 s: největší pozorované
-stáří metrik 21,348 s, tick lag 0,629 s, nula chybných pozorování.
-[Celý report](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md)
-zachovává i skutečné zpoždění startů vůči nabízenému plánu.
-
-Finanční WAL/ACK/fsync, všech 2 113 nabídek, souběh nejvýše 100 a
-20s/30s/30min meze zůstaly. Výchozí volba je vypnutá a pouze místní mock v2.
-Bez živých volání, Auth, obnovy projektu, nasazení nebo změny prostředků/rozpočtu.
-Cloudová kapacita není přijatá. Další návrh má řešit trvalé řídicí IO a
-validace; zatím není schválený ani implementovaný. Ruční test aplikace
-teď není potřeba. Nesouvisející změny hlavní kopie se nepřebírají.
+Původní [kooperativní balík](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results)
+670fe0d má [úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818),
+645/645 testů. [Negativní průchod 1 970/2 113](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md)
+a úspěšný úklid zůstávají doložené. Původní scénář slouží funkčním/chybovým kontrolám.
+Nový laboratorní profil nemění cloudové technické meze a neprokazuje výkon
+Firebase ani 5 000 uživatelů. Bez živých volání, Auth, obnovy projektu, nasazení
+nebo výdajů; limit 1 000 Kč zachovaný. Ruční test aplikace teď není potřeba.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

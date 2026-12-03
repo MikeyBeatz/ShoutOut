@@ -33,17 +33,18 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Místní řízení souběžných vln má úplné CI; skutečný průchod neprošel.**
-Zdroj 670fe0d023724a144d440607fd7e5c729cdf9419 má [úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818).
-[Konkrétní rozsah](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-scheduling-local-proposal).
-Časová diagnostika a skutečné předání řízení mezi nezávislými akcemi;
-všechny plánované akce, finanční bariéry a časové meze zůstávají.
-[Implementace a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results).
-Celý skutečný průchod neprošel: 1970/2 113 akcí; úklid doběhl.
-[Report](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md). Oba joby a 21 vybraných raw hashů ověřené.
-Další návrh má zrychlit trvalé řídicí IO a validace; zatím není schválený.
-Volba zůstane vypnutá, bez živých dat/Auth, obnovy projektu či nasazení.
-Ruční test aplikace teď není potřeba.
+**Schválený místní balík k6 a jednorázového financování je v ověření.**
+[Konkrétní rozsah a finanční hranice](operations/CAPACITY_K6_LOCAL_2026-12-03.md).
+100 relací, 120s náběh +600s souvislá fáze, jedna stránka za 15 s;
+4 448 nabídek +100 kontrol, financováno 5 000 feedových slotů bez retry.
+Celkový trvalý ACK před měřením, potom RAM lístky; po pádu pouze úklid.
+Prošlo 698/698 testů; finální celý průchod a nové CI zatím nepřijaté.
+[První skutečné měření a zachované neúspěchy](benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
+Původní [negativní průchod 1970/2113](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md)
+a [úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818)
+zůstávají důkazy předchozí etapy. Jen místní 127.0.0.1, bez živých dat/Auth,
+obnovy projektu, nasazení nebo výdajů. Cloudová kapacita zůstává otevřená.
+Ruční test aplikace není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

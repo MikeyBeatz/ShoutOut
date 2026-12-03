@@ -23,6 +23,73 @@ always select full checks; a green lightweight run is not release build proof.
 
 ## Development utilities
 
+### Local k6 read generator and prepaid fixture
+
+`cloud_capacity_k6_local.mjs` measures a native k6 generator against its own
+`127.0.0.1` HTTP gate and a frozen 200-source RAM fixture using the current
+feed response codec. It creates no real accounts and makes no Firebase,
+Auth/App Check, storage or provider calls. This is local generator/protocol
+evidence; it does not verify application, Firestore or cloud capacity.
+
+From the repository root, use the SHA-256-pinned k6 binary and a **new** output
+directory inside this checkout's `build/`:
+
+```powershell
+node tools/cloud_capacity_k6_local.mjs --local "C:\path\to\verified\k6.exe" build/k6-prepaid-local-NEW
+```
+
+The primary profile has 100 separate sessions, a 120-second ramp and 600-second
+steady period. Each session offers one first-page `getFeedPage` request every
+15 seconds, starting at `600 + 1200 * account` milliseconds. The half-open
+720-second window contains exactly 4,448 measured opportunities: 100 cold
+body-cache reads followed by 4,348 metadata-only warm reads. A separate 100
+cold preflights run before k6 starts. The 5,000-request feed allocation includes
+452 unused reserve slots; those slots do not authorize retries. Steady offered
+load is about 6.67 requests/second, with at most one request in flight per
+session and 100 overall. This does not mean 100 simultaneous HTTP requests.
+
+The complete finite allocation is reserved before transport, including funded
+cleanup. Prior model charges remain included, and unused or uncertain
+allocations are not refunded. A claimed run is one-shot: do not resume after a
+crash, reuse its output directory or overwrite rejected evidence. There are no
+automatic retries, redirects, continuation or missing-body completion calls.
+Preparing/reset, wrong-scope, malformed and unknown-body responses fail the run.
+The wrapper supplies an empty k6 runtime configuration, isolates inherited
+outputs and disables usage reporting; do not substitute `k6 cloud`.
+
+An explicitly accelerated laboratory profile is available separately:
+
+```powershell
+node tools/cloud_capacity_k6_local.mjs --local-fast-fixture "C:\path\to\verified\k6.exe" build/k6-prepaid-fast-NEW
+```
+
+This compresses the same offered schedule 100 times into 7.2 seconds, about
+667 requests/second during its steady period. It is not representative cloud
+load. CPU competition can reject this profile; preserve such a failure rather
+than changing the offered schedule or thresholds to make it pass.
+
+Local acceptance requires all 4,448 measured sends and valid completions, the
+exact cold/warm counts, zero native dropped iterations, missed/skipped slots,
+HTTP or contract errors, and successful cleanup. Maximum dispatch lateness is
+250 ms for the primary profile and 75 ms for the accelerated fixture; the
+native-clock early-dispatch precision is at most 1 ms. These are laboratory
+generator thresholds, not application latency SLOs. Actual lag, latency and
+body-byte metrics remain recorded, including maxima and p95/p99 values.
+
+`report.json` retains acceptance/failure, funding, gate counts, cleanup/disposal
+and host observations. `engine.json`, `metrics.jsonl`, and captured engine
+stdout/stderr preserve native aggregates and per-slot synthetic metrics.
+`config.json` contains only local fixture identifiers, not credentials. A
+rejected run still attempts its bounded cleanup and records the outcome;
+inspect both `cleanupComplete` and `disposalComplete` rather than inferring
+cleanup from the engine exit code. This first-page-only proof excludes real
+identity, pagination, writes, movement, promo and browser rendering. It grants
+no authority for a live test or different cloud read/index limits.
+
+The profile, prepaid and local-wrapper unit tests are explicit members of
+`npm --prefix tools run test:tools`. The full native k6 run is a separate,
+deliberate command and is not launched by that unit-test script.
+
 `npm --prefix tools run test:report-decisions` runs the isolated prepared
 approve/escalate/resolve core for all three content report types. It verifies
 complete bounded groups, concurrent reports/moderators, immutable retry,

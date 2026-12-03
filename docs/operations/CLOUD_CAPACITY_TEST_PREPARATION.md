@@ -2755,3 +2755,14 @@ na cloudovou kapacitu ani fakturu. Výchozí volba zůstává vypnutá,
 bez živých volání, Auth, obnovy projektu či nasazení. Poslední zápis
 mění pouze Markdown a evidenci postupu, bez buildu aplikace.
 Váhy a stavy milníků se touto místní kvalifikací nemění.
+
+
+<a id="k6-prepaid-local-proposal"></a>
+
+## Navazující schválený místní k6 balík – 3. prosince 2026
+
+Vlastník schválil nové jednorázové celkové financování a oddělený standardní
+čtecí generátor v odpovědi na call_acb788d6c8de4acc8b6d2d7c4da58ae1.
+[Úplný konkrétní kontrakt a aktuální důkazy](CAPACITY_K6_LOCAL_2026-12-03.md).
+Původní 2113-akční scénář, staré STOP/doklady a cloudové limity se zachovávají;
+nejde o aktivaci v2 kampaně ani povolení dalšího živého běhu.

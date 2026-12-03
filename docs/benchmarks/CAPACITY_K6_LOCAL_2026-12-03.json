@@ -1,0 +1,127 @@
+{
+  "v": 1,
+  "kind": "capacity-prepaid-k6-local-evidence",
+  "localOnly": true,
+  "cloudCapacityVerified": false,
+  "actualInvoiceVerified": false,
+  "scope": "Local generator and cold/warm first-page protocol only; no Firebase capacity inference.",
+  "sourceParent": "aaa25bba385de648334483274b1ea99a25e8d759",
+  "binary": {
+    "version": "2.4.0",
+    "sha256": "6b68dbae8de12ae761da8722f1a182ee3ff47fe68e829b89e74a2796ded83fcb",
+    "archiveSha256": "aaa90b3afc336faf90172c7addf45c4f41305f6f188e3d564f79466e80ac68e3",
+    "officialRelease": "https://github.com/grafana/k6/releases/tag/v2.4.0"
+  },
+  "tests": {
+    "passed": 698,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 115356.4958,
+    "logSha256": "be55fd5cc088574969cd898fe9874bc8148d18c1fb94fe3d0e4116d461788551"
+  },
+  "financials": {
+    "operationReservedMicros": 259785743,
+    "oldOperationMicros": 16902903,
+    "oldSetupMicros": 115000000,
+    "newSetupMicros": 115000000,
+    "newOperationCapMicros": 330000000,
+    "totalGrossApprovalMicros": 1000000000,
+    "planningTaxBasisPoints": 2100
+  },
+  "runs": {
+    "fast01": {
+      "accepted": false,
+      "failure": "capacity-k6-engine-rejected",
+      "elapsedMs": 2179,
+      "workloadRequests": 137,
+      "cleanupComplete": true,
+      "reportSha256": "3a9faacb40f2e4c92b4d6e6feb900911a7f8891a7399da62117575d5f81ae2d3"
+    },
+    "real01": {
+      "accepted": false,
+      "failure": "capacity-k6-engine-rejected",
+      "elapsedMs": 721338,
+      "measuredRequests": 4448,
+      "preflightRequests": 100,
+      "expectedMeasuredRequests": 4448,
+      "expectedPreflightRequests": 100,
+      "evaluation": {
+        "accepted": false,
+        "failures": [
+          "generator-dropped-or-missed"
+        ],
+        "droppedIterations": 0,
+        "missedSlots": 0,
+        "dispatchLagMaxMs": 165,
+        "dispatchLagLimitMs": 250,
+        "httpLatencyMs": {
+          "min": 1.0769,
+          "med": 5.8094,
+          "max": 104.9864,
+          "p(95)": 14.082449999999996,
+          "p(99)": 21.729390999999886,
+          "avg": 6.374340669964033
+        },
+        "cloudCapacityVerified": false
+      },
+      "terminalCallbacks": {
+        "count": 4,
+        "accounts": [
+          12,
+          37,
+          62,
+          87
+        ],
+        "sentRequests": 0
+      },
+      "cleanupComplete": true,
+      "disposalComplete": true,
+      "sourceInputs": [
+        {
+          "path": "tools/cloud_capacity_k6.js",
+          "sha256": "116ac6cacd2a2c61d74905b54ed7cb510b7fd34a4948b7f2f3b4b8143f125291"
+        },
+        {
+          "path": "tools/cloud_capacity_k6_profile.mjs",
+          "sha256": "ec83372699e735c3574d147526784f35fff544845dc886f7e644a80e24ff4e80"
+        },
+        {
+          "path": "tools/cloud_capacity_k6_local.mjs",
+          "sha256": "106d475c55288032fbc9f5d6419114938f10f7da7179fa0753016efbc6faef87"
+        },
+        {
+          "path": "tools/cloud_capacity_prepaid.mjs",
+          "sha256": "6ed968c75edb8e395b244d1b9394fe3037486643b2a4c5306e0188cf2ddcce3a"
+        },
+        {
+          "path": "tools/cloud_capacity_campaign.mjs",
+          "sha256": "cb87fc65c1377cfddf512d19f278c9e33ebb9d6673200d2ca627a8d40e86b4d7"
+        },
+        {
+          "path": "tools/cloud_capacity_runner.mjs",
+          "sha256": "bfd9209712bf6cf70612e4e10d6108bb157fbb51d3ad573141824e58487744be"
+        },
+        {
+          "path": "tools/cloud_capacity_live.mjs",
+          "sha256": "16302968d1316edb0c54dec1690ff20d4e445820a1fce160798a5ad0463f9356"
+        },
+        {
+          "path": "tools/cloud_capacity_prepared_fixture.mjs",
+          "sha256": "808c71b7420523f952cf6f9223cb76e467032a771c2d167d8f8f3012995ef605"
+        },
+        {
+          "path": "functions/feed_wire.js",
+          "sha256": "bdb355fb502a49b0745a1387558a8537c85eabb776dd3a170cb98e54369e1289"
+        },
+        {
+          "path": "functions/feed_body_contract.js",
+          "sha256": "5ec7ff4293d2e32cf92110fdea41b979e7a7caddad086a4ac3489533e90570d2"
+        }
+      ],
+      "reportSha256": "6f40f8104d1a8fbc655de1f03909ea3c303fa5919c5c6bf02948809c2e4fd802",
+      "rawMetricsSha256": "acfc846d3622eb9237149ad1480d0eddaec848e4f9c46bbf6b035cdb4fc567e7",
+      "independentlyVerified": true
+    }
+  },
+  "next": "Boundary callback classification corrected and regression-tested; final full real-clock rerun and exact source CI pending."
+}
