@@ -2433,7 +2433,7 @@ nikoli povolení k další implementaci, obnovení projektu či živé zátěži
 Výslovný pokyn vlastníka „dobře pokračuj“ navazuje na konkrétní
 [místní návrh](#journal-encoding-next-proposal). Větev
 feature/capacity-canonical-encoding nad 8be99bb. Implementace a místní
-ověření hotové; společný push a úplné CI přesného zdroje čekají.
+ověření hotové. Zdroj 500f7246255ebcf51f795ec540dd3d3799e3978b má [úspěšné úplné CI 47147385367](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47147385367).
 [Redigované důkazy](../benchmarks/CAPACITY_CANONICAL_ENCODING_2026-12-03.json).
 
 **Kontrakt:** kanonické bajty a SHA zachované, payload se dál zapisuje
@@ -2469,8 +2469,8 @@ Následné defenzivní opravy prototypové parity a akceptace mají jiné hashe;
 původních 15 hashů lze přesně rekonstruovat ze zachovaných zdrojů.
 Finální dávka i celý následující průchod mají své vlastní finální hashe.
 
-**Celý místní trace:** Celý místní průchod se skutečnými hodinami právě běží; výsledek není přijatý.
-Finální bankovní součty a kampaň budou zapsané po dokončení měření.
+**Celý místní trace:** celý místní průchod neprošel: 200/200 seedů, 298/2 113 akcí, 297,216 s; úklid dokončený, fixture odstraněná.
+Finální bankovní součty a kampaň jsou zapsané [níže](#canonical-real-clock-results).
 Syntetické identity, odpovědi a registry podhodnocují skutečnou klientskou
 práci; toto není cloudový test, faktura ani měření kapacity 5 000 relací.
 
@@ -2479,3 +2479,87 @@ obnovení projektu, nového formátu, změn hostu/workflow/limitů/retence.
 Původních 1 000 Kč a 30% rezerva zůstávají; Usage cost 0,04 Kč je stále
 údaj od vlastníka bez ověření konečnosti. Append-only evidence nebyla
 implementovaná; případný návrh je samostatný schvalovaný kontrakt.
+
+<a id="canonical-real-clock-results"></a>
+
+### Celý průchod se skutečnými hodinami – bezpečně odmítnutý
+
+[Původní report a ověřené hashe](../benchmarks/CAPACITY_CANONICAL_REAL_CLOCK_2026-12-03.md).
+Finální zdroj 500f724 má 13 shodných hashů s měřením. Po 200 seedech
+proběhlo 298/2 113 akcí; za 297,216 s nastal metrics-oversight-lost.
+Bankovní manual-stop je předání zrušení po tomto STOP, nikoli ruční zásah.
+Úklid doběhl, fixture odstraněná, 1 950 rezervací a 68 493 358 syntetických
+microCZK přesně souhlasí mezi bankou a kampaní; nic se nevrátilo do rozpočtu.
+
+9 405 checkpointů přepsalo kumulativně 6 357 056 447 B. Digest zabral
+84 097 ms, jeho checksum podmnožina 68 108 ms, payload serializace
+25 609 ms a IO 12 049 ms. Tyto časy nelze všechny sečíst.
+Nula IO chyb/retry. To potvrzuje přetrvávající režii celého stavu;
+neizoluje to každou jednotlivou příčinu načasování dohledu.
+Průchod není přijatý a menší počet dokončených akcí neumožňuje tvrdit
+zrychlení celého scénáře vůči předchozímu běhu.
+
+Původní 4 skutečné doklady a neexistence nového claimu se znovu ověřily.
+Původní Usage cost/rezervy/STOP zůstaly; žádný nový provider/Auth/deploy.
+Úspěch omezené dávky ani případné zelené CI nenahrazují chybějící
+celý skutečně časovaný průchod nebo cloudový kapacitní test.
+
+<a id="canonical-ci-results"></a>
+
+### Přesné úplné CI a artefakty kodéru
+
+Zdroj 500f7246255ebcf51f795ec540dd3d3799e3978b má [úspěšné úplné CI 47147385367](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47147385367).
+Oba joby dokončené úspěšně. Tři JSON reporty ve dvou artefaktech odpovídají
+přesnému zdroji; 18 hashů se ověřilo proti surovým Git souborům, včetně
+nového kodéru. Aktuální adaptéry: 43 čtecích,
+40 zápisových a 8 údržbových případů;
+18 seed případů, rollback a nejasný commit. Celý akcelerovaný protokol
+dokončil 2 113 akcí, 200 seedů, 650 placených úklidových slotů a 3 850
+rezervací /138 672 733 syntetických microCZK. STOP scénář zachoval původní
+diagnózu, nulový refund a dokončený úklid. Žádné skutečné provider/Auth.
+
+Akcelerovaný celý průchod na CI trval 356761 ms;
+to je místní CPU/IO čas s řízenými hodinami. Skutečně časovaný průchod
+výše zůstává odmítnutý při 298/2 113; zelené CI tento rozdíl nemaže.
+Poslední bookkeeping mění pouze Markdown a evidenci postupu, bez sestavení
+aplikace nebo nasazení. Původní váhy/stavy milníků zůstávají.
+
+
+<a id="append-journal-local-proposal"></a>
+
+### Další konkrétní návrh – pouze místní verzovaná evidence přírůstků
+
+**Zatím neschváleno, bez implementace.** Kodér snížil konstantu, ale banka
+při fence/reserve/settle/sample/heartbeat dál serializuje operations,
+campaignProofs, admission.requests a vzorky; kampaň při intent/ACK celý
+reservations. Cena jedné akce roste s historií, celkově přibližně O(N²).
+
+Navržený společný místní balík:
+
+1. Připravit oddělenou novou verzi pro dva přírůstkové logy banky/admission
+   a kampaně. Malé typované záznamy ponesou pořadí, předchozí hash, checksum
+   a přesnou vazbu manifest/source/run. Nový požadavek bude doplňovat změnu,
+   nikoli přepisovat staré řádky. Staré zapečetěné soubory/STOP/claim zachovat;
+   žádný skutečný starý běh ani živý projekt nepřevádět.
+2. Zachovat čtyři trvalé bariéry admission WAL → finanční rezervace →
+   bankovní rezervace → campaign ACK před přenosem. ACK musí svazovat přesné
+   bankovní pořadí a hash; výsledky a STOP se také uchovají. Změna nesmí
+   oslabit potvrzení zápisu. Žádné refundování nejasných pokusů.
+3. Studené otevření ověří oba řetězce a vazby, pak se ověřují nové přírůstky.
+   Nejasný tail, poškozený střed či chybějící potvrzený záznam skončí STOP
+   nebo již financovaným úklidem; potvrzená historie se tiše nezkrátí.
+   Po prvním novém finančním záznamu musí být starý writer blokovaný.
+   Návrat vyžaduje kompatibilní reader/export, nikoli starý neaktuální soubor.
+4. Propojit skutečnou banku, kampaň, admission a mock orchestraci za vypnutou
+   volbou. Ověřit každou crash/partial-write hranici, ztracené ACK, restart,
+   dva vlastníky, nejasné výsledky, STOP a finanční/mechanické limity;
+   následně stejnou dávku 100/2 000 řádků a celý trace se skutečnými hodinami.
+5. Zahrnout dokumentaci, důkazy bez nových vah a společný commit/push/úplné CI.
+   Obecná kompakce, více hostů a další služby nejsou pro tento balík nutné.
+
+Bez změny 30s/30min dohledu, rozpočtu, identity akce, aplikace, hostu,
+prostředků, retence, Scheduleru nebo CI workflow. Bez živých volání,
+Auth/klíčů, obnovy projektu či nasazení. Živý pokus se rozhodne zvlášť.
+Nový souhlas je nutný, protože současný schválený balík výslovně zakazoval
+změnu diskového/obnovovacího formátu; [AGENTS.md](../../AGENTS.md),
+Práce se změnami, vyžaduje „při podstatném rozšíření si vyžádej nový souhlas“.

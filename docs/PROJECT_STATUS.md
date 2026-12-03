@@ -5,12 +5,13 @@
 Ve větvi feature/capacity-canonical-encoding je dokončený schválený místní
 kodér a kontrola 100 rezervací nad deníkem s 2 000 řádky. Formát, SHA,
 atomické zápisy, ceny, rezervace/ACK před odesláním a 30s/30min pojistky zůstaly.
-Prošlo 558 nástrojových testů. Úplný push/CI finálního zdroje zatím čeká.
+Prošlo 558 nástrojových testů. Zdroj 500f7246255ebcf51f795ec540dd3d3799e3978b má [úspěšné úplné CI 47147385367](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47147385367).
+Oba joby, 3 reporty/2 artefakty a 18 hashů ověřené; bez nasazení.
 [Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#canonical-encoding-local-results).
 
 Finální omezená dávka: původní kodér 93/100 za 30,089 s,
 kandidát 100/100 za 24,841 s.
-Celý místní průchod se skutečnými hodinami právě běží; výsledek není přijatý.
+Celý místní průchod neprošel: 200/200 seedů, 298/2 113 akcí, 297,216 s; úklid dokončený, fixture odstraněná.
 Jde o místní syntetický generátor, nikoli potvrzení cloudové kapacity aplikace.
 Žádné nové provider volání, Auth ani nasazení; projekt se neobnovil.
 Původních 1 000 Kč, rezervy a STOP zůstaly. Capacity-cloud a cíl 100 000/5 000

@@ -33,12 +33,14 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Místní kodér a srovnávací dávka jsou hotové; společný push/CI čeká.**
+**Místní kodér a srovnávací dávka mají úspěšné úplné CI.**
+Zdroj 500f7246255ebcf51f795ec540dd3d3799e3978b má [úspěšné úplné CI 47147385367](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47147385367).
 [Výsledek a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#canonical-encoding-local-results).
 Prošlo 558 nástrojových testů. Finální kandidát zvládl
 100/100 synchronních rezervací za 24,841 s.
-Celý místní průchod se skutečnými hodinami právě běží; výsledek není přijatý.
-Další krok stanoví výsledek úplného CI a přiložené měření; cloudový test
+Celý místní průchod neprošel: 200/200 seedů, 298/2 113 akcí, 297,216 s; úklid dokončený, fixture odstraněná.
+Další navržený úsek je oddělená místní přírůstková evidence; zatím není
+schválená. [Přesný návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-journal-local-proposal). Cloudový test
 a cíl 100 000/5 000 tím nejsou přijaté. Nový diskový formát nebo nový živý
 pokus vyžadují konkrétní návrh; nyní se neaktivují. Ruční test aplikace není potřeba.
 Bez obnovení projektu, nasazení, živých dat/Auth, změny rozpočtu, DEV/produkce/main.
