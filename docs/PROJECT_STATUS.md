@@ -1,22 +1,27 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – schválené místní řízení souběžných vln
+## Cloudová kapacita – místní souběh uzavřený, skutečný host nepřijatý
 
-Vlastník schválil celý [místní úsek](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-scheduling-local-proposal).
-Implementace a 645/645 testů jsou hotové ve větvi feature/capacity-cooperative-launch nad badfd34,
-v build/reviews/capacity-seed-diagnostics: omezená časová diagnostika a skutečný
-event-loop turn mezi nezávislými starty, mimo finanční bariéry. Zachovat
-2 113 plánovaných akcí, souběh nejvýše 100, WAL/ACK/fsync, 20s metriky a
-30s/30min meze. Výchozí volba zůstává vypnutá a pouze místní mock v2.
+Schválený místní balík je dokončený ve větvi feature/capacity-cooperative-launch,
+v build/reviews/capacity-seed-diagnostics. Prošlo **645/645 nástrojových testů**.
+Zdroj 670fe0d023724a144d440607fd7e5c729cdf9419 má
+[úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818);
+oba joby, tři reporty/dva artefakty a 21 vybraných raw hashů ověřené.
+[Implementace a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results).
+
+Celý skutečný průchod **neprošel: 1 970/2 113 akcí za 1 133,071 s**.
+Banka zastavila po vyčerpání časového rozpočtu fází; úklid doběhl,
+banka a kampaň souhlasí. Dohled už nepřekročil 30 s: největší pozorované
+stáří metrik 21,348 s, tick lag 0,629 s, nula chybných pozorování.
+[Celý report](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md)
+zachovává i skutečné zpoždění startů vůči nabízenému plánu.
+
+Finanční WAL/ACK/fsync, všech 2 113 nabídek, souběh nejvýše 100 a
+20s/30s/30min meze zůstaly. Výchozí volba je vypnutá a pouze místní mock v2.
 Bez živých volání, Auth, obnovy projektu, nasazení nebo změny prostředků/rozpočtu.
-
-Předchozí evidence 7c51639 má úplné CI 47172064019 a 608 testů;
-dávka 100/25,208 s prošla, celý skutečný průchod 563/2 113 neprošel a úklid doběhl.
-[Důkazy](benchmarks/CAPACITY_APPEND_REAL_CLOCK_2026-12-03.md).
-Nový celý časovaný průchod právě běží; úplné CI a artefakty ještě čekají.
-[Výsledky a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results).
-Cloudová kapacita není přijatá.
-Ruční test aplikace teď není potřeba. Nesouvisející změny hlavní kopie se nepřebírají.
+Cloudová kapacita není přijatá. Další návrh má řešit trvalé řídicí IO a
+validace; zatím není schválený ani implementovaný. Ruční test aplikace
+teď není potřeba. Nesouvisející změny hlavní kopie se nepřebírají.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

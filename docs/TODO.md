@@ -33,12 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Místní řízení souběžných vln má 645 testů; celý skutečný průchod běží.**
+**Místní řízení souběžných vln má úplné CI; skutečný průchod neprošel.**
+Zdroj 670fe0d023724a144d440607fd7e5c729cdf9419 má [úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818).
 [Konkrétní rozsah](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-scheduling-local-proposal).
 Časová diagnostika a skutečné předání řízení mezi nezávislými akcemi;
 všechny plánované akce, finanční bariéry a časové meze zůstávají.
 [Implementace a důkazy](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results).
-Nový celý skutečný průchod běží, úplné CI ještě čeká.
+Celý skutečný průchod neprošel: 1970/2 113 akcí; úklid doběhl.
+[Report](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md). Oba joby a 21 vybraných raw hashů ověřené.
+Další návrh má zrychlit trvalé řídicí IO a validace; zatím není schválený.
 Volba zůstane vypnutá, bez živých dat/Auth, obnovy projektu či nasazení.
 Ruční test aplikace teď není potřeba.
 

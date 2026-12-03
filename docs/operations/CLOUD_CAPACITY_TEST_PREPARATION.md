@@ -2651,7 +2651,7 @@ aplikace nebo nasazení. Původní váhy/stavy milníků zůstávají.
 
 ### Další návrh – pouze místní férové plánování zátěžového runneru
 
-**Schváleno vlastníkem; implementace a nástrojové testy hotové, celý průchod běží.** Nová přírůstková
+**Schválený místní balík uzavřený; skutečný průchod neprošel, úplné CI prošlo.** Nová přírůstková
 evidence a její dávka jsou ověřené; celý skutečný průchod ukázal samostatné
 omezení spouštění vln. Nejde o nový nález v nasazené aplikaci. Pevný
 20s interval dotazů na metriky a naměřené zpoždění event loop 17,873 s se
@@ -2720,8 +2720,38 @@ a 4 integrační. STOP mezi starty i během synchronní ACK bariéry,
 restart a výchozí původní vlna zachované. Regrese chybných hodin
 porovnává přesný původní STOP i jeho bajty bez vlivu pozorovače.
 
-**Ještě neuzavřeno:** celý stejný trace se skutečnými hodinami právě běží;
-úplné CI přesného zdroje a jeho artefakty se teprve připraví. Předchozí
+**Celý skutečný trace neprošel:** 200/200 seedů, 1970/2 113 akcí
+za 1133,071 s, důvod admission-phase-time-budget; úklid dokončený.
+[Celý report](../benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md).
+Úplné CI přesného zdroje a 21 vybraných hashů prošlo.
+[CI a artefakty](#cooperative-ci-results). Předchozí
 negativní výsledek 563/2 113 zůstává zachovaný samostatně. Nové měření
 se nebude vydávat za úspěšné pouze podle zelených testů. Žádné provider
 volání, živé Auth, obnova projektu, nasazení ani změna rozpočtu/hostu.
+
+
+<a id="cooperative-ci-results"></a>
+
+### Kooperativní řízení – přesné úplné CI a artefakty
+
+Zdroj 670fe0d023724a144d440607fd7e5c729cdf9419 má [úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818).
+Oba joby dokončené úspěšně. Tři JSON reporty ve dvou vybraných artefaktech
+odpovídají 21 unikátním raw Git hashům, včetně timing modulu. Jsou to
+vybrané vstupy měření/protokolu, nikoli celý tranzitivní graf importů.
+Aktuální adaptéry: 43 čtecích, 40 zápisových,
+8 údržbových případů; 18 seed případů, rollback a nejasný commit.
+
+Původní i append protokol prošly pevnou zrychlenou regresí: 2 113 akcí,
+200 sériových zdrojů, 650 financovaných úklidových slotů, 3 850 rezervací
+a 138 672 733 syntetických microCZK. STOP zachoval diagnózu, žádný refund
+a dokončený úklid. Tyto protokolové reporty používají řízené hodiny
+a původní zrychlený průchod; nejsou aktivním skutečně časovaným testem
+kooperativního scheduleru. Nové schedulerové/diagnostické regrese jsou
+v nástrojových testech, celý aktivní režim se skutečným časem je doložen
+[samostatně](../benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md).
+
+Nový skutečný místní průchod neprošel. Výsledek se nepřevádí
+na cloudovou kapacitu ani fakturu. Výchozí volba zůstává vypnutá,
+bez živých volání, Auth, obnovy projektu či nasazení. Poslední zápis
+mění pouze Markdown a evidenci postupu, bez buildu aplikace.
+Váhy a stavy milníků se touto místní kvalifikací nemění.
