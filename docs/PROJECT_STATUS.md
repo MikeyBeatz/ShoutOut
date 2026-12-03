@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – nový plán připravený ke schválení
+## Cloudová kapacita – místní evidence dalšího pokusu
 
 Původní oprava d7d10f0 má [úspěšné úplné CI46980915200](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200);
 405 nástrojových,282 aktivních Functions a příslušné emulátorové regrese prošly.
@@ -8,17 +8,23 @@ Původní oprava d7d10f0 má [úspěšné úplné CI46980915200](https://github.
 fakturaci odpojenou; dva GET, žádná provider mutace. Skutečná útrata dosud
 není doložená a přístup k oknu Chrome vypršel při čekání na povolení.
 
-Nový plán potřebuje společný rozpočet více pokusů: dnešní prázdná bank by
-znovu přidělila celý limit bez starého čerpání. Navržený místní balík zavede
-runId/campaign ledger a kontrolu celého plánu před instalací, s kandidátem
-330 Kč netto a zachováním původních1000 Kč/30% rezervy. Ještě není schválený
-ani implementovaný. [Fakta, výpočty a konkrétní návrh](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-readonly-proposal).
+Vlastník schválil celý místní balík. Připravený v2 manifest váže jednorázové
+runId na společnou evidenci původních1000 Kč a původní neměnné doklady.
+Zápis rezervace před odesláním, kontrola fází a pokračování po pádu brání
+opakovanému přidělení peněz. Kandidát330 Kč netto zachovává30% rezervu;
+staré16,902903 Kč provozních rezervací i115 Kč setup/tail zůstávají započtené.
+[Výsledek a ověřovací hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results).
+Místně prošlo440 nástrojových testů a3 celé trvalé scénáře včetně2113 nabídek,
+200 seedů a650 úklidových rezervací; přesné úplné CI se připravuje.
+Zdroj je pouze v build/reviews/capacity-seed-diagnostics, nikoli v hlavní kopii.
+V2 je pouze místní a živý adaptér jej odmítá. Na tomto Windows hostu trvalý
+průchod trval23m57s, proto další živý plán potřebuje také časovou bránu runneru.
 
 Živý pokus, obnova projektu, nové identity i okno zůstávají k samostatnému
 souhlasu po doložení nákladů. Staré STOP/rezervace/checkpointy se nemění;
 měřených100 relací nezačalo, capacity-cloud zůstává otevřené. DEV/produkce/main
 beze změny. Ruční test aplikace teď není potřeba. Vlastník nákladový přehled
-odložil na konec; místní balík má vlastní konkrétní návrh ke schválení.
+odložil na konec; jeho dodání neblokuje schválené místní testy.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

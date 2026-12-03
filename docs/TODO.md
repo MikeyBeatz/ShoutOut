@@ -33,13 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Kapacitní balík B: oprava ověřená, připravený návrh nového pokusu.**
+**Kapacitní balík B: dokončuje se místní evidence nového pokusu.**
 [Zdroj d7d10f0 / úplné CI46980915200](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46980915200).
 Čtecí kontrola3.12.: projekt DELETE_REQUESTED, billing vypnutý, žádná mutace.
-Nový místní balík ke schválení: runId, společná nákladová evidence pokusů,
-přenesení starých rezervací a předběžná kontrola fází100relací bez zvýšení
-technických stropů. Kandidát330 Kč netto se ještě neaktivuje.
-[Podklady a konkrétní rozsah](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-readonly-proposal).
+Schválený místní balík má runId, společnou nákladovou evidenci pokusů,
+přenesení starých rezervací a předběžnou kontrolu fází100relací bez zvýšení
+technických stropů. Kandidát330 Kč netto se živě neaktivuje. Prošlo440
+nástrojových testů a3 trvalé simulované scénáře. Společné úplné CI se připravuje;
+před živým plánem zbývá také ověřit skutečnou časovou režii runneru.
+[Výsledek a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results).
 Skutečná útrata není ověřená; vlastník přehled1.–3.12. v Kč odložil na konec.
 Obnova projektu/nové Auth/živý běh mají samostatný pozdější souhlas.
 Původní1000 Kč, historie/STOP a rezervace zůstávají; capacity-cloud a cíl

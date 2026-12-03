@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { capacityProjectId, capacityEndpoints, capacityReleasePhase } from '../functions/capacity_profile.js';
 import { createLocalManifest, runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint, ownCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { costEnvelope } from './cloud_capacity_plan.mjs';
+import { createCapacityAdmissionFence, validateCapacityAdmission } from './cloud_capacity_admission.mjs';
 
 export const systemEndpoints = Object.freeze(['auth.sign', 'auth.signin', 'auth.lookup', 'auth.refresh', 'appcheck.exchange',
   'operator.install', 'operator.inspect', 'operator.cleanup']);
@@ -38,7 +39,7 @@ export function capacityPriceProposal() {
 }
 
 export function createCapacityManifest({ source, sessions = 100, projectNumber = null, appId = null, ci = null,
-  bounds = null, mock = false, seed = 1931 } = {}) {
+  bounds = null, mock = false, seed = 1931, run = null } = {}) {
   requireCapacity(/^[a-f0-9]{40}$/.test(source ?? '') && Number.isInteger(sessions) && sessions >= 1 && sessions <= 100 &&
     Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff && typeof mock === 'boolean', 'capacity-invalid-manifest-input');
   requireCapacity(projectNumber === null || /^\d{6,15}$/.test(projectNumber), 'capacity-invalid-project-number');
@@ -48,16 +49,22 @@ export function createCapacityManifest({ source, sessions = 100, projectNumber =
     for (const [endpoint, units] of Object.entries(bounds)) requireCapacity(Object.keys(units).sort().join() === [...unitNames].sort().join() &&
       Object.values(units).every(integer) && units.costMicros >= minimumCapacityMicros(units, endpoint) && units.costMicros > 0, 'capacity-invalid-bounds');
   }
+  if (run !== null) requireCapacity(mock === true && sessions === 100 && bounds &&
+    Object.keys(run).sort().join() === 'admissionDigest,campaignDigest,id' &&
+    /^[A-Za-z0-9_-]{1,80}$/.test(run.id ?? '') &&
+    [run.campaignDigest, run.admissionDigest].every(value => /^[a-f0-9]{64}$/.test(value ?? '')),
+  'capacity-v2-local-run-required');
   const blockers = ['live-release-off', 'live-approval-missing', ...capacityPriceProposal().unresolved];
   if (!projectNumber || !appId) blockers.push('target-metadata-missing');
   if (!ci || ci.headSha !== source || ci.status !== 'completed' || ci.conclusion !== 'success' || ci.mode !== 'full') blockers.push('exact-full-ci-missing');
   if (!bounds) blockers.push('request-bounds-missing');
-  return digestCapacity({ v: 1, kind: 'prepared-cloud-capacity', source, projectId: capacityProjectId, projectNumber, appId,
+  return digestCapacity({ v: run ? 2 : 1, kind: 'prepared-cloud-capacity', source, projectId: capacityProjectId, projectNumber, appId,
+    ...(run ? { run: structuredClone(run) } : {}),
     sessions, seed, mock, phase: capacityReleasePhase, liveAuthorized: false, executionAllowed: false, ci, bounds,
     schedule: { rampMs: 120000, steadyMs: 600000, recoveryMs: 120000, refreshSpreadMs: 60000 },
     limits: { measureAttempts: 8000, lifecycleAttempts: 2000, attempts: 10000, perAction: 3, maxConcurrent: 100,
       durationMs: 1800000, oversightMs: 30000, reads: 5000000, indexReadBatches: 10000, writes: 500000, deletes: 500000,
-      cpuMillis: 180000000, gibMillis: 90000000, egressBytes: 5 * 2 ** 30, logBytes: 2 ** 30, costMicros: 420000000 },
+      cpuMillis: 180000000, gibMillis: 90000000, egressBytes: 5 * 2 ** 30, logBytes: 2 ** 30, costMicros: run ? 330000000 : 420000000 },
     resources: { cpu: 1, memory: '512MiB', concurrency: 8, timeoutSeconds: 15, minInstances: 0,
       maxInstances: Object.fromEntries(capacityEndpoints.map(e => [e, e === 'getFeedPage' ? 5 : 2])),
       secrets: ['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'],
@@ -100,16 +107,29 @@ export function capacitySchedule(manifest) {
 }
 
 export class CapacityBank {
-  constructor(manifest, file, { now = () => Date.now(), recoverDeadOwner = false } = {}) {
+  constructor(manifest, file, { now = () => Date.now(), recoverDeadOwner = false, campaign = null, admission = null } = {}) {
     this.manifest = structuredClone(validateCapacityManifest(manifest));
     requireCapacity(manifest.bounds, 'capacity-request-bounds-missing');
-    this.file = file; this.now = now; mkdirSync(dirname(file), { recursive: true });
+    requireCapacity(manifest.v === 2 ? campaign?.definition?.digest === manifest.run.campaignDigest &&
+      campaign.definition.source === manifest.source && campaign.definition.runId === manifest.run.id && admission : !campaign && !admission,
+      'capacity-campaign-and-admission-required');
+    if (manifest.v === 2) validateCapacityAdmission(admission, manifest);
+    this.file = file; this.now = now; this.campaign = campaign; mkdirSync(dirname(file), { recursive: true });
     this.release = ownCapacityCheckpoint(file + '.lock', recoverDeadOwner);
     try {
+      if (campaign?.state.run) requireCapacity(existsSync(file), 'capacity-campaign-bank-missing');
       this.state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, source: manifest.source,
         startedAt: now(), status: 'running', totals: Object.fromEntries(['attempts', 'measureAttempts', 'lifecycleAttempts', ...unitNames].map(k => [k, 0])),
+        ...(manifest.v === 2 ? { run: structuredClone(manifest.run), campaignProofs: {}, admissionState: null } : {}),
         operations: {}, stopReason: null, heartbeatAt: now(), scheduleStartedAt: null, scheduleSamples: {} };
       this.validate(); this.persist();
+      if (campaign) {
+        campaign.bindRun({ runId: manifest.run.id, source: manifest.source, manifestDigest: manifest.digest, bankPath: file, bounds: manifest.bounds });
+        campaign.verifyAppliedBank();
+        if (this.state.status === 'stopped') campaign.stop(this.state.stopReason);
+        this.fence = createCapacityAdmissionFence(admission, manifest, { startedAt: this.state.startedAt,
+          now, state: this.state.admissionState, save: value => { this.state.admissionState = value; this.persist(); } });
+      }
       for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
       this.persist();
     } catch (e) { this.release(); throw e; }
@@ -118,6 +138,9 @@ export class CapacityBank {
     const s = this.state, m = this.manifest;
     requireCapacity(s.digest === m.digest && s.source === m.source && ['running', 'complete', 'stopped'].includes(s.status) &&
       integer(s.startedAt) && integer(s.heartbeatAt) && s.heartbeatAt >= s.startedAt, 'capacity-invalid-checkpoint');
+    if (m.v === 2) requireCapacity(hash(s.run) === hash(m.run) && s.campaignProofs &&
+      typeof s.campaignProofs === 'object' && !Array.isArray(s.campaignProofs) && !s.preflightRecovery && s.windowStartedAt === undefined,
+    'capacity-v2-run-checkpoint-binding');
     requireCapacity(s.windowStartedAt === undefined || s.preflightRecovery?.approval === 'call_d5f17b5d7e9d48d29ca0eff1152f4489' &&
       /^[a-f0-9]{64}$/.test(s.preflightRecovery.proofDigest ?? '') && integer(s.windowStartedAt) && s.windowStartedAt >= s.startedAt,
       'capacity-invalid-recovery-window');
@@ -136,6 +159,8 @@ export class CapacityBank {
       requireCapacity(op.status !== 'done' || /^[a-f0-9]{64}$/.test(op.resultHash ?? ''), 'capacity-invalid-confirmation');
       totals.attempts += op.attempts; totals[op.bucket + 'Attempts'] += op.attempts;
       for (const key of unitNames) totals[key] += m.bounds[op.endpoint][key] * op.attempts;
+      if (m.v === 2) for (let attempt = 1; attempt <= op.attempts; attempt++) requireCapacity(
+        /^[a-f0-9]{64}$/.test(s.campaignProofs[`${id}/${attempt}`] ?? ''), 'capacity-campaign-bank-proof-required');
     }
     requireCapacity(hash(totals) === hash(s.totals) && Object.entries(totals).every(([k, v]) => integer(v) && v <= m.limits[k]), 'capacity-corrupt-reservations');
     requireCapacity(s.status !== 'complete' || Object.values(s.operations).every(o => o.status === 'done'), 'capacity-incomplete-checkpoint');
@@ -153,12 +178,19 @@ export class CapacityBank {
     if (this.state.status !== 'running') throw Error('capacity-run-not-active');
     const now = this.now();
     requireCapacity(integer(now) && now >= this.state.startedAt, 'capacity-invalid-clock');
+    // Work remains bounded by the original deadline. Already-financed cleanup
+    // may outlive it; this permits lease/settlement bookkeeping, never new work.
+    if (this.fence?.phase === 'cleanup') { this.fence.check(); return; }
     if (now - (this.state.windowStartedAt ?? this.state.startedAt) >= this.manifest.limits.durationMs) this.stop('time-budget');
     if (now - this.state.heartbeatAt >= this.manifest.limits.oversightMs) this.stop('oversight-lost');
     requireCapacity(this.state.status === 'running', 'capacity-run-stopped');
+    try { this.fence?.check(); }
+    catch (error) { this.stop('admission-phase-time-budget'); throw error; }
   }
   reserve({ id, endpoint, fingerprint, bucket = 'measure', retryable = true }) {
     this.check();
+    requireCapacity(this.fence?.phase !== 'cleanup' || endpoint === 'operator.cleanup',
+      'capacity-admission-cleanup-only');
     requireCapacity(/^[A-Za-z0-9:/_-]{1,128}$/.test(id ?? '') && allCapacityEndpoints.includes(endpoint) &&
       /^[a-f0-9]{64}$/.test(fingerprint ?? '') && typeof retryable === 'boolean' && ['measure', 'lifecycle'].includes(bucket), 'capacity-invalid-reservation');
     const existing = this.state.operations[id];
@@ -175,9 +207,19 @@ export class CapacityBank {
     if (Object.entries(totals).some(([k, v]) => !integer(v) || v > this.manifest.limits[k])) {
       this.stop('operation-or-cost-budget'); throw Error('capacity-budget-exhausted');
     }
+    const attempt = (existing?.attempts ?? 0) + 1;
+    if (this.campaign) try {
+        this.fence.reserve({ id, endpoint, bucket, attempt });
+        const reserved = this.campaign.reserveAttempt({ runId: this.manifest.run.id, opId: id, attempt,
+          endpoint, fingerprint, units: this.manifest.bounds[endpoint] });
+        this.state.campaignProofs[`${id}/${attempt}`] = reserved.proof;
+      } catch (error) { this.stop('admission-or-campaign-budget'); throw error; }
     this.state.totals = totals;
-    this.state.operations[id] = { endpoint, fingerprint, bucket, retryable, attempts: (existing?.attempts ?? 0) + 1, status: 'inflight' };
-    this.persist(); return { done: false, attempt: this.state.operations[id].attempts };
+    this.state.operations[id] = { endpoint, fingerprint, bucket, retryable, attempts: attempt, status: 'inflight' };
+    this.persist();
+    if (this.campaign) this.campaign.confirmBankAttempt({ runId: this.manifest.run.id, opId: id, attempt,
+      proof: this.state.campaignProofs[`${id}/${attempt}`] });
+    return { done: false, attempt };
   }
   settle(id, status, resultHash = null) {
     requireCapacity(!this.closed && this.state.operations[id] && ['done', 'uncertain', 'rejected'].includes(status) &&
@@ -191,12 +233,13 @@ export class CapacityBank {
       this.state.status = 'stopped'; this.state.stopReason = reason;
       for (const op of Object.values(this.state.operations)) if (op.status === 'inflight') op.status = 'uncertain';
       this.persist();
+      this.campaign?.stop(reason);
     }
   }
   resumeApprovedPreflight(proof) {
     verifyCapacityDigest(proof);
     const s = this.state, m = this.manifest, metric = s.operations['metrics/0'];
-    requireCapacity(!this.closed && !s.preflightRecovery && proof.kind === 'capacity-precohort-recovery' &&
+    requireCapacity(m.v === 1 && !this.closed && !s.preflightRecovery && proof.kind === 'capacity-precohort-recovery' &&
       proof.approval === 'call_d5f17b5d7e9d48d29ca0eff1152f4489' && proof.manifestDigest === m.digest &&
       proof.bankStateDigest === hash(s) && /^[a-f0-9]{64}$/.test(proof.guardEvidenceDigest ?? '') &&
       /^[a-f0-9]{64}$/.test(proof.snapshotDigest ?? '') && s.status === 'stopped' && s.stopReason === 'metrics-poll-failed' &&

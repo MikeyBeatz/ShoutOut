@@ -284,6 +284,7 @@ jobs:
           CAPACITY_SOURCE_COMMIT: ${{ github.sha }}
           CAPACITY_REPORT: ../build/capacity-current-ci.json
           CAPACITY_SEED_REPORT: ../build/capacity-seed-ci.json
+          CAPACITY_PREPARED_REPORT: ../build/capacity-prepared-ci.json
         run: npm run test:capacity-current
 
       - name: Upload current capacity measurements
@@ -295,6 +296,7 @@ jobs:
           path: |
             build/capacity-current-ci.json
             build/capacity-seed-ci.json
+            build/capacity-prepared-ci.json
           if-no-files-found: ignore
           retention-days: 7
 

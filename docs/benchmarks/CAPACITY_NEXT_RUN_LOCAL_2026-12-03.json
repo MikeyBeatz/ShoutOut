@@ -1,0 +1,244 @@
+{
+  "kind": "capacity-next-run-local-results",
+  "version": 1,
+  "localScopeApproved": true,
+  "approvalReference": "call_802a93d60dc34677bf9ff031992640d4",
+  "sourceEvidence": "Local LF hashes below; the exact final commit and full CI are recorded in CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results. This file does not attest a CI outcome.",
+  "sourceInputs": [
+    {
+      "path": "tools/cloud_capacity_core.mjs",
+      "sha256": "001efafe2872894a417cb79ab89f389df5fbd8dc6026b39fb463964f3b4ae898"
+    },
+    {
+      "path": "tools/cloud_capacity_campaign.mjs",
+      "sha256": "2b1c5d223b9439133fb89152e2a713cf77187a962bb2c0e81e8e66c4b31ffc99"
+    },
+    {
+      "path": "tools/cloud_capacity_admission.mjs",
+      "sha256": "6db75275974600eff8995526550cd0b8d685ea61f49f072779d9a8a06fd59cf5"
+    },
+    {
+      "path": "tools/cloud_capacity_stage.mjs",
+      "sha256": "24eeffa8e98426fefe5a5e8585559e695cca59a4a3bbddb51e0de60d1d004ef7"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_authorization.mjs",
+      "sha256": "70b1f7df5ec5ee03f12f32f0cb6d7aa77088a8b21179c44b0f1efb63e1bb533e"
+    },
+    {
+      "path": "tools/cloud_capacity_live.mjs",
+      "sha256": "4a9fc5efbeb9de64ad8928c9cb2163dca1e4bd058e6903bd2e56059f80b8232a"
+    },
+    {
+      "path": "tools/cloud_capacity_runner.mjs",
+      "sha256": "5c7967f9499c8db6b6d28453c272ad243638c03f671a0d4ff3c6c545746c64bf"
+    },
+    {
+      "path": "tools/cloud_capacity_prepared_stage.test.mjs",
+      "sha256": "97513c12e2fb811bd4db2b38f9be5542b20deccc3dfa77723c88ace11af8ab1f"
+    }
+  ],
+  "campaign": {
+    "originalGrossCzk": 1000,
+    "planningReserveFraction": 0.3,
+    "planningTaxFraction": 0.21,
+    "oldOperationReservedNetCzk": 16.902903,
+    "oldSetupTailReservedNetCzk": 115,
+    "newSetupTailReservedNetCzk": 115,
+    "newOperationCandidateNetCzk": 330,
+    "capEnvelopeGrossCzk": 698.05251263,
+    "planningAllowanceGrossCzk": 700,
+    "invoiceVerified": false,
+    "actualOldClaimInitialized": false,
+    "oldEvidence": [
+      {
+        "name": "bank.json",
+        "sha256": "a4e01c01794890bb59502dcac182e7e103d179bad620c6ccdf3062a802412e45",
+        "unchanged": true
+      },
+      {
+        "name": "preflight-recovery-outcome.json",
+        "sha256": "743bff9b453817468d7507967e876be0b70367768bcb741077012dd26c916968",
+        "unchanged": true
+      },
+      {
+        "name": "build-cost.json",
+        "sha256": "2bccfeb4dc2ea92df142e6a511a75b3e8a8b067fbc3f3ab8ee56e0892be2f813",
+        "unchanged": true
+      },
+      {
+        "name": "pricing.json",
+        "sha256": "98de92aa1a3fe95853fc77c5bc9c2917e225bd6850bfc692d8415433745c4051",
+        "unchanged": true
+      }
+    ]
+  },
+  "admittedLocalPlan": {
+    "plan": {
+      "work": {
+        "bootstrap": {
+          "install": 400,
+          "inspect": 0
+        },
+        "preparation": {
+          "install": 0,
+          "inspect": 40
+        },
+        "seededReadiness": {
+          "install": 0,
+          "inspect": 40
+        },
+        "recovery": {
+          "install": 0,
+          "inspect": 10
+        }
+      },
+      "identity": {
+        "sign": 100,
+        "signin": 100,
+        "lookup": 100,
+        "refresh": 100,
+        "appcheck": 32
+      },
+      "retry": {
+        "seed": 10,
+        "measured": {
+          "getFeedPage": 40,
+          "getReadStatePage": 0,
+          "syncReadBatch": 0,
+          "createShout": 0,
+          "createComment": 0,
+          "toggleShoutReaction": 0,
+          "toggleShoutSave": 0,
+          "createContentReport": 0
+        }
+      },
+      "time": {
+        "preparationMs": 60000,
+        "seedWorkMs": 240000,
+        "seededReadinessMs": 60000,
+        "retryMs": 60000,
+        "cleanupMs": 180000
+      }
+    },
+    "time": {
+      "workMs": 1620000,
+      "scheduledMs": 840000,
+      "seedGapMs": 120000,
+      "finalExportAllowanceMs": 240000,
+      "cleanupMs": 180000,
+      "workClockResets": 0,
+      "cleanupFinancedAfterStop": true
+    },
+    "monitoring": {
+      "initial": 10,
+      "periodic": 81,
+      "final": 10
+    },
+    "offeredMeasuredActions": 2113,
+    "initialPublications": 200,
+    "workManagement": 591,
+    "totals": {
+      "attempts": 4036,
+      "measureAttempts": 2153,
+      "lifecycleAttempts": 1883,
+      "reads": 4397850,
+      "indexReadBatches": 7299,
+      "writes": 317750,
+      "deletes": 32500,
+      "cpuMillis": 35445000,
+      "gibMillis": 17722500,
+      "egressBytes": 2116026368,
+      "logBytes": 132251648,
+      "costMicros": 155036219
+    },
+    "admitted": true,
+    "liveExecutable": false
+  },
+  "tests": {
+    "tools": {
+      "passed": 440,
+      "failed": 0,
+      "elapsedMsLocal": 131903.5848
+    },
+    "legacyStageAfterGuardChange": {
+      "passed": 6,
+      "failed": 0,
+      "includedInToolsSuite": true
+    },
+    "preparedStage": {
+      "passed": 3,
+      "failed": 0,
+      "fullCase": {
+        "elapsedMillisLocal": 1437231,
+        "offeredMeasured": 2113,
+        "seedPublications": 200,
+        "seedPeak": 1,
+        "cleanupSlotsCharged": 650,
+        "cleanupRequests": 1,
+        "monitoringRequests": 96,
+        "identityReservations": 301,
+        "localMockPortRequests": 186,
+        "acceleratedClockMillis": 1520000,
+        "reservations": {
+          "attempts": 3850,
+          "measureAttempts": 2113,
+          "lifecycleAttempts": 1737,
+          "reads": 4290050,
+          "indexReadBatches": 7063,
+          "writes": 312850,
+          "deletes": 32500,
+          "cpuMillis": 34695000,
+          "gibMillis": 17347500,
+          "egressBytes": 2018508800,
+          "logBytes": 126156800,
+          "costMicros": 138672733
+        },
+        "endpointInvocations": {
+          "getFeedPage": 1400,
+          "getReadStatePage": 300,
+          "syncReadBatch": 100,
+          "createShout": 202,
+          "createComment": 10,
+          "toggleShoutReaction": 200,
+          "toggleShoutSave": 100,
+          "createContentReport": 1
+        },
+        "bankComplete": true,
+        "campaignMatchesBank": true,
+        "oldOperationCarriedMicros": 16902903,
+        "oldSetupCarriedMicros": 115000000,
+        "newSetupMicros": 115000000,
+        "newOperationCapMicros": 330000000
+      },
+      "stoppedCase": {
+        "measuredRequests": 0,
+        "cleanupComplete": true,
+        "cleanupRequests": 1,
+        "cleanupSlotsCharged": 650,
+        "chargedCostMicros": 3321153,
+        "originalDiagnosticKept": true,
+        "campaignStopped": true,
+        "refundedCostMicros": 0
+      }
+    },
+    "review": "Independent protocol and arithmetic review; missing mock supervisor closed, production seed guard preserved."
+  },
+  "limitations": [
+    "Durable campaign/admission/bank implementations use synthetic historical evidence and injected identity, seed, transport and supervisor.",
+    "Accelerated clock tests protocol/count/time checks, not real-time generator readiness or cloud latency/concurrency.",
+    "Windows journal IO overhead must be admitted on the actual runner host before live authorization.",
+    "Checksums and canonical claim assume a trusted operator filesystem.",
+    "Legacy v1 remains readable; v2 currently has no live authorization or physical default ports.",
+    "Actual project costs were deferred by the user; cost evidence and a separately approved exact live scope remain required."
+  ],
+  "physicalProviderRequestsDuringLocalPackage": 0,
+  "providerMutations": 0,
+  "deployments": 0,
+  "newLiveAuthAccounts": 0,
+  "oldStopAndCountersPreserved": true,
+  "technicalLimitsRaised": false,
+  "windowRaised": false,
+  "cloudCapacityVerified": false,
+  "newRunAuthorized": false
+}

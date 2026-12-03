@@ -2038,9 +2038,10 @@ Nedostatek času nebo rozpočtu má zastavit přípravu, nikoli otevřít dalš�
    ceny a celého počtu operací; místní/mock/emulátorové ověření, revize,
    dokumentace/metriky a společný commit/push s úplným CI.
 
-Tento balík je pouze návrh: dosavadní „pokračuj“ nepovoluje jeho zdrojovou
-implementaci. Novou evidenci více běhů předkládáme podle AGENTS.md
-(„při podstatném rozšíření si vyžádej nový souhlas“). Bez živých mutací,
+Vlastník následně výslovně schválil celý tento místní balík odpovědí
+„Schvaluji celý místní balík“ na call_802a93d60dc34677bf9ff031992640d4.
+Tento souhlas zahrnuje implementaci, testy a společný commit/push s úplným CI;
+není povolením živého pokusu. Bez živých mutací,
 nových Auth/secrets, změn Rules/Scheduleru/retence nebo nasazení.
 
 Pro pozdější živý plán doporučujeme po výslovném souhlasu obnovit tentýž
@@ -2052,3 +2053,98 @@ se nemusejí vrátit. Nejde o schválenou ani provedenou obnovu. Nový target je
 alternativa vyžadující samostatnou přesnou vazbu; DEV/produkci nepoužijeme
 jako náhradu kapacitního prostředí. Živý souhlas předložíme až s úplnými
 nákladovými podklady, cílem, inkarnací a úspěšným přesným CI.
+
+<a id="next-run-local-results"></a>
+
+### Nový jednorázový pokus – společná místní evidence a kontrola plánu
+
+Schválený místní balík navazuje na původní výše zachované doklady. Větev
+feature/capacity-next-run-plan přidává v2 manifest s runId, digestem kampaně
+a digestem admission; původní v1 manifest/digest a čtení staré banky zůstávají
+kompatibilní. V2 vyžaduje mock režim a připravenou místní autorizaci, kterou
+živý adaptér nepřijme. Neexistuje nové živé povolení, obnovený projekt ani
+aktivovaný limit. Žádné provider volání není součástí tohoto místního balíku.
+
+**Evidence kampaně:** oddělený ledger přenáší starých16,902903 Kč rezervací,
+115 Kč starého setup/tail,115 Kč nového setup/tail a nejvýše330 Kč nových
+provozních rezervací. Při21% plánovací dani je celá tato obálka698,05251263 Kč,
+pod700 Kč pracovní alokací původních1000 Kč po30% rezervě. Nejde o cenu na
+faktuře. Nová rezervace se zapíše do kampaně před bankou a potvrzení jejich
+shody musí vzniknout před odesláním. Pád mezi zápisy ponechá částku rezervovanou;
+stejný pokus se může pouze sladit, nikoli odečíst nebo přidělit znovu.
+Nejasné výsledky se nevracejí do rozpočtu. STOP je trvalý i po restartu.
+
+Čtyři původní soubory se ověřují přes SHA-256 a pouze čtou. Výslovná inicializace
+nové kampaně používá samostatný claim vedle kanonické původní banky, takže nový
+adresář či jiná cesta k ledgeru nepřidělí další obálku. Souběžné procesy odmítne
+vlastnický lock; zotavení po zaniklém procesu je výslovné. Chybějící či vrácená
+nová banka po potvrzených rezervacích se nevytvoří potichu. Kontroly předpokládají
+důvěryhodné lokální vstupy operátora; nejsou ochranou proti útočníkovi, který
+přepíše všechny doklady a jejich hashe. Skutečné staré doklady ani claim se
+v tomto balíku nemění; testy používají vlastní dočasné soubory.
+
+**Odvozený přijatelný místní plán:**
+
+| Skupina | Plánovaný počet nebo čas |
+|---|---:|
+| Základ měřených nabídek / sekvenční seed | 2113 /200 |
+| Vyhrazená opakování měřených getFeedPage / seed | 40 /10 |
+| Bootstrap / příprava / kontrola seed / recovery správní volání | 400 /40 /40 /10 |
+| Monitoring počáteční / průběžný / závěrečný | 10 /81 /10 |
+| Celý sdílený work management | 591 z750 |
+| Auth sign/signin/lookup/refresh / App Check | 100 každý /32 |
+| Předfinancované úklidové sloty | 650 |
+| Celkem measure / lifecycle / všechny pokusy | 2153 /1883 /4036 |
+| Reads / index read batches / writes | 4397850 /7299 /317750 |
+| Provozní rezervace podle dnešních horních mezí | 155,036219 Kč netto |
+| Pracovní plán / úklidová allowance | 27 min /3 min |
+
+Časový plán obsahuje1 min přípravu,4 min seed work +2 min původní seed gap,
+1 min kontrolu seed,14 min celý měřený/recovery scénář,4 min závěrečný export
+a1 min společnou rezervu na prodlevy. Není to měření cloudové latence. Jestliže
+po přípravě nezbývá celý měřený scénář +export, práce se zastaví. Počty a čas
+fází se ukládají do banky; restart nepřidává nový deadline ani kvóty. Základní
+trace musí obsahovat všechny2113 nabídky/200 seedů, identity,650 cleanup rezervací
+a samostatné závěrečné metriky. Úspěšné bankovní settlements a kontrola seedů
+jsou další samostatné podmínky, pouhá rezervace není úspěšná operace.
+
+Plán nezaručuje tři pokusy u všech akcí: libovolné kombinace retry ani celé
+nezávislé maximum750 work/400 Auth/32 App Check se nesmějí sčítat nad původní
+limity. Nepřijatelný plán, neplánovaná akce nebo vyčerpaná skupina skončí STOP;
+stropy ani30minutové pracovní okno se nezvyšují. Již předfinancovaný úklid může
+pokračovat po STOP či pracovním deadline; jeho prodlení se přizná a nikdy
+nepovolí další pracovní požadavky.
+
+**Místní ověření dokončené:** 440 nástrojových testů a3 samostatné trvalé scénáře
+prošly bez chyby či přeskočení. [Redigovaný výsledek](../benchmarks/CAPACITY_NEXT_RUN_LOCAL_2026-12-03.json)
+je nový doklad; předchozí readonly JSON zachovává tehdejší stav před implementací.
+Celý test použil skutečné trvalé soubory kampaně/banky, syntetické historické
+doklady a vloženou místní identitu, seed, transport a dohled s urychlenými hodinami.
+To není100 souběžných cloudových relací ani potvrzení cíle100000/5000.
+Všech2113 nabídek a200 seedů prošlo,650 cleanup slotů zůstalo započtených.
+Celkem3850 rezervací, z toho1737 lifecycle, s částkou138,672733 Kč netto;
+nákladová evidence přesně souhlasí s bankou. Je to rezervace horních mezí,
+nikoli faktura. Druhý průchod potvrdil původní diagnostiku/STOP i dokončený
+předfinancovaný úklid bez refundace. Neúplné místní vstupy včetně chybějícího
+mock dohledu jsou odmítnuté před transportem. Živý seed zůstává chráněný;
+mock test jeho produkční ochranu neuvolnil. Nezávislá revize protokolu,
+aritmetiky a rozsahu prošla; šest starších stage regresí prošlo také po
+poslední změně guardu. Kontroly dokumentace/metrik pro obě pracovní kopie prošly.
+Přesné úplné CI je dosud otevřené. Ukládá třetí redigovaný capacity-prepared-ci.json
+spolu s původními měřeními, bez nového jobu či navýšení jeho prostředků/limitů.
+
+Celý trvalý průchod na tomto Windows hostu trval23m57,231s bez fyzických
+provider požadavků; celá trojice24m40,040s. Urychlené hodiny tuto režii záměrně nezapočítávají do
+simulovaného scénáře. Před živým povolením je proto nutné zvlášť doložit také
+časovou režii generátoru a jeho trvalých zápisů na skutečném runner hostu.
+Přijatá aritmetika27 minut ani zelený simulovaný test tuto podmínku nesplní;
+cloudový plán se nesmí spustit s předpokladem, že místní zápisy jsou zdarma
+z hlediska času. Tímto nálezem se neprodlužuje okno ani nesnižuje odolnost
+checkpointů proti pádu.
+
+**Navazující živá brána:** vlastník odložil skutečný nákladový přehled na konec.
+Jeho absence neblokuje tuto místní práci, ale před živou aktivací musí být
+doložený včetně zachované rezervy. Následně je potřeba konkrétní souhlas pro
+obnovu cíle, inventuru a nový živý běh/identity/okno s vazbou na přesný zdroj a CI.
+Tato implementace staré povolení ani projekt neobnovuje. DEV, produkce, main,
+Functions, Rules, plánovače, secrets, retenční lhůty a skuteční uživatelé se nemění.
