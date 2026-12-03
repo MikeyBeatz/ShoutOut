@@ -1,13 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – přírůstková evidence, závěrečné ověřování
+## Cloudová kapacita – místní evidence uzavřená, skutečný host neprošel
 
 Schválený místní balík je implementovaný ve větvi feature/capacity-append-journal.
 [Výsledek a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-journal-local-results),
 [strojové důkazy](benchmarks/CAPACITY_APPEND_JOURNAL_2026-12-03.json).
 Prošlo 608/608 nástrojových testů; finální skutečná dávka 100 akcí nad
-2 000 řádky trvala 25,208 s a prošla původním dohledem. Celý časovaný průchod
-a přesné úplné CI se nyní ověřují; zatím se netvrdí jejich úspěch.
+2 000 řádky trvala 25,208 s a prošla původním dohledem. Celý skutečný průchod skončil STOP při 563/2 113 akcích (dohled metrik);
+úklid doběhl, banka/kampaň souhlasí. [Report](benchmarks/CAPACITY_APPEND_REAL_CLOCK_2026-12-03.md).
+Zdroj 7c516391995f90925e8b8418e32f4121c150750b má [úspěšné úplné CI 47172064019](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47172064019).
+Oba joby, tři reporty/dva artefakty a 20 hashů ověřené.
+Další [místní návrh plánování](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#append-scheduling-local-proposal)
+čeká na konkrétní souhlas; ruční test aplikace teď není potřeba.
 Nový formát zůstává výchozí vypnutý a pouze v místním mock v2.
 Bez živých volání, Auth, obnovy projektu či nasazení; částky, STOP a
 30s/30min meze zachované. Cloudová kapacita není přijatá. Nesouvisející

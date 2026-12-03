@@ -2529,7 +2529,7 @@ aplikace nebo nasazení. Původní váhy/stavy milníků zůstávají.
 
 ### Další konkrétní návrh – pouze místní verzovaná evidence přírůstků
 
-**Schváleno vlastníkem; implementace a dávka jsou hotové, celý průchod se ověřuje.** Kodér snížil konstantu, ale banka
+**Schváleno vlastníkem; implementace a dávka hotové, celý skutečný průchod odmítnutý.** Kodér snížil konstantu, ale banka
 při fence/reserve/settle/sample/heartbeat dál serializuje operations,
 campaignProofs, admission.requests a vzorky; kampaň při intent/ACK celý
 reservations. Cena jedné akce roste s historií, celkově přibližně O(N²).
@@ -2588,8 +2588,8 @@ Po odstranění opakovaného načítání celého bankovního důkazu a bezpečn
 sdílení neměnných řádků prošlo **608/608 nástrojových testů**, bez skipu,
 za 106,025 s. Zahrnují pádové hranice, dva vlastníky, nejasný zápis,
 starého writera, restart, exact-prefix ACK, COW a izolaci veřejných snapshotů.
-Celý zrychlený průchod starého i nového formátu bude součástí společného CI;
-jeho úspěch se zatím netvrdí. Předběžný místní append průchod 3/3 prošel,
+Celý zrychlený průchod starého i nového formátu prošel přesným úplným CI
+[47172064019](#append-journal-ci-results). Předběžný místní append průchod 3/3 prošel,
 ale byl před finálními optimalizacemi, a proto není důkazem přesného zdroje.
 
 | Skutečně časovaná dávka se 2 000 výchozími řádky | Dokončeno | Dávka | Výsledek |
@@ -2606,8 +2606,83 @@ Logická kanonická reprezentace je shodná; fyzické append soubory se
 nezaměňují za byte-identické staré JSON soubory. Předběžné pokusy 91/100,
 99/100 a 100/100 se zachovávají v důkazech včetně vlastních hashů zdrojů.
 
-**Otevřené:** celý průchod se skutečným časem a úplné CI přesného commitu.
-Dávka sama nepotvrzuje celou 100relační orchestraci. Rozpočet, STOP,
+**Celý skutečně časovaný průchod neprošel:** 200 seedů, 563/2 113 akcí
+za 425,904 s; metrics-oversight-lost, úklid dokončený.
+[Celý report a hranice](../benchmarks/CAPACITY_APPEND_REAL_CLOCK_2026-12-03.md).
+Úplné CI přesného zdroje prošlo; dávka ani řízené hodiny nepotvrzují celou
+skutečnou orchestraci. [CI a artefakty](#append-journal-ci-results). Rozpočet, STOP,
 30s/30min hranice, 650 financovaných úklidových slotů a staré důkazy
 zůstávají. Žádné cloudové volání, Auth, obnova projektu, nasazení ani
 změna prostředků nevznikly. Kapacita 100 000/5 000 není tímto přijata.
+
+
+
+<a id="append-journal-ci-results"></a>
+
+### Přírůstková evidence – přesné úplné CI a artefakty
+
+Zdroj 7c516391995f90925e8b8418e32f4121c150750b má [úspěšné úplné CI 47172064019](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47172064019).
+Oba joby jsou dokončené úspěšně. Ve třech JSON reportech dvou vybraných
+artefaktů bylo ověřeno 20 unikátních hashů proti raw Git souborům.
+Jde o vybrané vstupy měření/protokolu, nikoli celý tranzitivní graf importů.
+Aktuální adaptéry: 43 čtecích, 40 zápisových,
+8 údržbových případů; 18 seed případů, rollback a nejasný commit.
+
+Legacy i append-v1 dokončily stejný zrychlený průchod: 2 113 akcí,
+200 sériových zdrojů, 650 financovaných úklidových slotů, 3 850 rezervací
+a 138 672 733 syntetických microCZK. Oba STOP testy zachovaly původní
+diagnózu, žádný refund a dokončený úklid. Žádné skutečné provider/Auth.
+Append kampaň je doložená trvalým replayem. Zrychlený append trace trval
+293494 ms, legacy 543352 ms;
+to je CPU/IO čas s řízenými hodinami, nikoli skutečná nabídková latence.
+
+Append pozorovač ve fullCase: 19771 záznamů,
+16335972 B logu +
+14637722 B pečetí,
+59315 fsync, nula chyb.
+Časy append/checkpoint pozorovačů se nepřičítají přes sebe.
+Celý skutečně časovaný průchod nadále zůstává odmítnutý při 563/2 113;
+zelené CI jej nenahrazuje. Připravený lokální formát je uzavřený,
+hostová/cloudová akceptace a další návrh plánování zůstávají otevřené.
+Poslední bookkeeping mění pouze Markdown a evidenci postupu, bez buildu
+aplikace nebo nasazení. Původní váhy/stavy milníků zůstávají.
+
+<a id="append-scheduling-local-proposal"></a>
+
+### Další návrh – pouze místní férové plánování zátěžového runneru
+
+**Návrh; zatím není schválený ani implementovaný.** Nová přírůstková
+evidence a její dávka jsou ověřené; celý skutečný průchod ukázal samostatné
+omezení spouštění vln. Nejde o nový nález v nasazené aplikaci. Pevný
+20s interval dotazů na metriky a naměřené zpoždění event loop 17,873 s se
+mohou dostat přes dnešní 30s mez dostupnosti dohledu.
+
+Jeden společný místní balík:
+
+1. Přidat omezenou diagnostiku plánovaného/skutečného startu vln a splatného
+   dotazu na metriky, jeho zahájení/dokončení a stáří dohledu. Pouze časy,
+   pořadí a počty, bez obsahu, identity a přihlašovacích údajů.
+2. Za výchozí vypnutou místní volbou rozdělit spouštění nezávislých
+   splatných událostí skutečným setImmediate turnem. Zachovat původní
+   offered/plannedAt, všech 2 113 akcí, závislosti a maxConcurrent 100;
+   opožděné spuštění musí dál přiznaně měřit queueLag. Před dalším
+   spuštěním po await znovu ověřit STOP. Žádné obnovování deadline,
+   vynechání akce, umělý heartbeat ani přesunutí poll před healthy kontrolu.
+3. Finanční WAL → kampaň → banka → ACK zůstane souvislou trvalou bariérou
+   před přenosem. Neodstraňovat fsync, neslučovat finanční rezervace,
+   neměnit formát ani vracet nejasné částky. Plánování neurčuje novou
+   četnost metrik; původních 20 s / 30 s / 30 min zůstává.
+4. Ověřit okamžité i opožděné místní odpovědi, maxConcurrent a závislosti,
+   STOP mezi starty i během ACK, restart a poctivé časové vzorky. Spustit
+   celý stejný trace se skutečnými hodinami samostatně, bez jiných těžkých
+   místních testů. Pokud neprojde, ponechat negativní výsledek; další
+   asynchronní diskové jádro není automaticky součástí tohoto návrhu.
+5. Dokumentace, důkazy bez nových vah a společný commit/push s úplným CI;
+   žádná změna workflow CI a žádný ruční test aplikace.
+
+Pouze místní mock v2, výchozí vypnuto. Bez živých volání, Auth, klíčů,
+obnovy projektu, nasazení, změny rozpočtu/hostu/prostředků, retence,
+Scheduleru, DEV/produkce či main. Jde o nový kontrakt plánování spuštění,
+nikoli další opravu diskového formátu. Proto jej před implementací
+předkládáme podle [AGENTS.md](../../AGENTS.md), Práce se změnami:
+„při podstatném rozšíření si vyžádej nový souhlas“.
