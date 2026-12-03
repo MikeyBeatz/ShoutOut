@@ -2130,8 +2130,27 @@ mock dohledu jsou odmítnuté před transportem. Živý seed zůstává chráně
 mock test jeho produkční ochranu neuvolnil. Nezávislá revize protokolu,
 aritmetiky a rozsahu prošla; šest starších stage regresí prošlo také po
 poslední změně guardu. Kontroly dokumentace/metrik pro obě pracovní kopie prošly.
-Přesné úplné CI je dosud otevřené. Ukládá třetí redigovaný capacity-prepared-ci.json
-spolu s původními měřeními, bez nového jobu či navýšení jeho prostředků/limitů.
+Přesné úplné CI je dosud otevřené. První zdroj b567dec /[CI47052471651](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47052471651)
+neprošel: kombinovaný kapacitní krok42 vyčerpal15 minut, celý job skončil
+cancelled. Kroky1–41 prošly; nástrojová sada trvala73,400s v původním120s
+limitu. Původní backendové a seed případy v kroku42 prošly po přibližně377s;
+nový souborový průchod se ve zbývajícím čase nedokončil. Jeho úspěch v CI
+proto netvrdíme a tento neúspěšný pokus zachováváme.
+
+CI se opravuje rozdělením odpovědností: původní verify45min a kapacitní
+emulátorový krok15min zůstávají, test:capacity-current opět obsahuje pouze
+původní dvě integrační sady. Stejný plný souborový test bez změny jeho osmi
+zdrojových hashů má vlastní nezávislý capacity-prepared job30min /test25min,
+bez Java emulátoru či Flutteru. Běží v odděleném CI prostředí souběžně s verify;
+oba používají stejný konzervativní selektor rozsahu. Dokumentační push
+přeskočí těžké kroky nového jobu před instalací závislostí.
+Jde o organizaci již schváleného CI, nikoli změnu30minutového cloudového
+okna, Functions, provozní kapacity nebo finančního limitu.
+
+Nový job ukládá třetí redigovaný capacity-prepared-ci.json ve vlastním artefaktu;
+původní dvě měření zůstávají ve svém artefaktu. Před uzavřením je potřeba
+úspěch obou jobů a ověření všech tří JSON proti přesnému zdroji. Volání
+providerů ani živé identity nejsou součástí tohoto místního ověření.
 
 Celý trvalý průchod na tomto Windows hostu trval23m57,231s bez fyzických
 provider požadavků; celá trojice24m40,040s. Urychlené hodiny tuto režii záměrně nezapočítávají do

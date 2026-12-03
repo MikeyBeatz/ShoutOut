@@ -41,6 +41,8 @@ přenesení starých rezervací a předběžnou kontrolu fází100relací bez zv
 technických stropů. Kandidát330 Kč netto se živě neaktivuje. Prošlo440
 nástrojových testů a3 trvalé simulované scénáře. Společné úplné CI se připravuje;
 před živým plánem zbývá také ověřit skutečnou časovou režii runneru.
+První CI vyčerpalo15min kapacitní krok; připravený souborový test se odděluje
+od původní emulátorové sady, aby oba měly vlastní ověření.
 [Výsledek a hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results).
 Skutečná útrata není ověřená; vlastník přehled1.–3.12. v Kč odložil na konec.
 Obnova projektu/nové Auth/živý běh mají samostatný pozdější souhlas.

@@ -16,6 +16,9 @@ staré16,902903 Kč provozních rezervací i115 Kč setup/tail zůstávají zapo
 [Výsledek a ověřovací hranice](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#next-run-local-results).
 Místně prošlo440 nástrojových testů a3 celé trvalé scénáře včetně2113 nabídek,
 200 seedů a650 úklidových rezervací; přesné úplné CI se připravuje.
+První CI47052471651 se zastavilo na15min limitu kombinované kapacitní sady;
+starší backendové případy prošly. Trvalý souborový test se odděluje do vlastního
+CI jobu v odděleném prostředí; aplikační ani cloudové meze se tím nemění.
 Zdroj je pouze v build/reviews/capacity-seed-diagnostics, nikoli v hlavní kopii.
 V2 je pouze místní a živý adaptér jej odmítá. Na tomto Windows hostu trvalý
 průchod trval23m57s, proto další živý plán potřebuje také časovou bránu runneru.

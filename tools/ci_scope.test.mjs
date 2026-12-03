@@ -124,13 +124,45 @@ test('the CLI emits a fixed boolean output and an explicit mode summary without 
 test('workflow keeps verify stable and gates every heavy step, while docs/selector checks always run', () => {
   const text = readFileSync(resolve(repository, '.github/workflows/flutter.yml'), 'utf8');
   assert(text.includes('  verify:')); assert(text.includes('  workflow_dispatch:')); assert(text.includes('fetch-depth: 2'));
+  const jobs = text.slice(text.indexOf('\njobs:'));
+  assert.deepEqual([...jobs.matchAll(/^  ([A-Za-z0-9_-]+):\r?$/gm)].map(match => match[1]), ['verify', 'capacity-prepared']);
+  const preparedStart = text.search(/^  capacity-prepared:\r?$/m);
+  assert(preparedStart > 0);
+  const verify = text.slice(text.indexOf('  verify:'), preparedStart), prepared = text.slice(preparedStart);
   const always = new Set(['Check out repository', 'Set up Node.js', 'Select CI checks', 'Test CI selection and progress tools', 'Check documentation links and metrics']);
-  const matches = [...text.matchAll(/^      - name: (.+)\r?$/gm)];
+  const matches = [...verify.matchAll(/^      - name: (.+)\r?$/gm)];
   for (let i = 0; i < matches.length; i++) {
-    const name = matches[i][1].trim(), block = text.slice(matches[i].index, matches[i + 1]?.index ?? text.length);
+    const name = matches[i][1].trim(), block = verify.slice(matches[i].index, matches[i + 1]?.index ?? verify.length);
     if (always.has(name)) { assert(!block.includes('if:'), name); always.delete(name); }
     else assert(block.includes("steps.scope.outputs.full != 'false'"), name);
     if (name === 'Set up Node.js') assert(!block.includes('cache:'), 'Light checks must not restore dependency caches');
   }
   assert.equal(always.size, 0);
+  // Each job selects scope in its own checkout. Separate runners isolate the
+  // filesystem measurement from emulator load; docs-only pushes still skip
+  // dependency/cache/test work in both jobs without waiting for verify.
+  assert(!/^    needs:/m.test(prepared), 'Prepared measurement must not wait for the long verify job');
+  assert.match(prepared, /^    timeout-minutes: 30\r?$/m);
+  assert(!/(?:setup-java|java-version|flutter-action|FIRESTORE_EMULATOR_HOST|emulators:exec)/i.test(prepared),
+    'Prepared local ledgers must not initialize Flutter, Java or emulators');
+  assert(!/^\s+run:.*\b(?:flutter|firebase)\b/m.test(prepared));
+  assert.match(prepared, /CAPACITY_PREPARED_REPORT:/);
+  assert.match(prepared, /run: npm run test:capacity-prepared/);
+  const preparedSteps = [...prepared.matchAll(/^      - name: (.+)\r?$/gm)];
+  const blocks = preparedSteps.map((match, index) => prepared.slice(match.index, preparedSteps[index + 1]?.index ?? prepared.length));
+  const checkouts = blocks.filter(block => block.includes('uses: actions/checkout@'));
+  const nodes = blocks.filter(block => block.includes('uses: actions/setup-node@'));
+  const scopes = blocks.filter(block => /^        id: scope\r?$/m.test(block));
+  assert.equal(checkouts.length, 1); assert.equal(nodes.length, 1); assert.equal(scopes.length, 1);
+  assert.match(checkouts[0], /fetch-depth: 2/); assert(!nodes[0].includes('cache:'), 'Light selection must not restore dependency caches');
+  assert.match(scopes[0], /^        run: node tools\/ci_scope\.mjs\r?$/m);
+  assert(blocks.indexOf(checkouts[0]) < blocks.indexOf(nodes[0]) && blocks.indexOf(nodes[0]) < blocks.indexOf(scopes[0]));
+  for (const block of blocks) {
+    if ([checkouts[0], nodes[0], scopes[0]].includes(block)) assert(!block.includes('if:'), block);
+    else assert(block.includes("steps.scope.outputs.full != 'false'"), block);
+  }
+  const uploads = blocks.filter(block => block.includes('actions/upload-artifact@'));
+  assert.equal(uploads.length, 1);
+  assert.match(uploads[0], /^        if:.*always\(\).*steps\.scope\.outputs\.full != 'false'/m);
+  assert(uploads[0].includes('build/capacity-prepared-ci.json'));
 });
