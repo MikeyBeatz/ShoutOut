@@ -1,19 +1,26 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní k6 scénář v ověření
+## Cloudová kapacita – místní k6 balík dokončený včetně úplného CI
 
 Vlastník schválil společný místní balík k6 a jednorázového financování.
 [Konkrétní rozsah, měření a hranice](operations/CAPACITY_K6_LOCAL_2026-12-03.md).
 Větev feature/capacity-prepaid-k6 v build/reviews/capacity-seed-diagnostics.
-Prošlo 698/698 nástrojových testů. První celý skutečný průchod doručil vše,
-ale skončil na chybné klasifikaci čtyř prázdných koncových callbacků.
-Oprava má regresi; finální opakování a nové úplné CI zatím nepřijaté.
+Prošlo 698/698 nástrojových testů. Finální skutečný průchod prošel:
+4 448/4 448 měřených RPC +100 kontrol za 721,428 s, bez drop/miss/chyb;
+odesílací maximum 42 ms. Claim, celý ACK, 15 zdrojových hashů a všechny
+slotové metriky nezávisle ověřené; úklid i disposal hotové.
+Zdroj b6bf4bd9064625562e4fc9544b851c81254cd546 má úspěšné
+[úplné CI 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161):
+verify 52 úspěšných/1 přeskočený krok, capacity-prepared 13 úspěšných.
+Dva vybrané artefakty/tři reporty a 21 raw Git hashů ověřené.
 100 relací, jedna stránka za 15 s, 4 448 měřených příležitostí +100 kontrol;
 5 000 financovaných feedových slotů, 452 nepoužitelných rezerv, žádné retry.
 Celkový trvalý ACK před měřením, potom RAM lístky bez finančních zápisů
 u jednotlivých čtení. Po pádu pouze úklid, bez refundace nebo nového workloadu.
 K6 používá jen vlastní 127.0.0.1 bránu a syntetické identity.
 [Měřené důkazy](benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
+První plný i 100× rychlý negativní report zachované; chybná klasifikace
+prázdného callbacku na konci je opravená se samostatnou diagnostikou.
 
 Původní [kooperativní balík](operations/CLOUD_CAPACITY_TEST_PREPARATION.md#cooperative-local-results)
 670fe0d má [úspěšné úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818),
@@ -22,6 +29,8 @@ a úspěšný úklid zůstávají doložené. Původní scénář slouží funk�
 Nový laboratorní profil nemění cloudové technické meze a neprokazuje výkon
 Firebase ani 5 000 uživatelů. Bez živých volání, Auth, obnovy projektu, nasazení
 nebo výdajů; limit 1 000 Kč zachovaný. Ruční test aplikace teď není potřeba.
+Další krok je samostatný návrh Node cloudového mostu a prvního skutečného
+čtecího měření 100 relací; další místní ladění generátoru není otevřené.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

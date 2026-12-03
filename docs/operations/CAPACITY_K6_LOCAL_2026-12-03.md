@@ -24,6 +24,8 @@ staré STOP, rezervace, formáty banky, kampaň a důkazy se nepřepisují.
 - První měřená odpověď každé relace přenese 50 těl; zbývající odpovědi pouze
   metadata. RAM cache uchovává ID a verze. `preparing`, `reset`, neznámý
   formát, změna účtu nebo chybějící tělo test ukončí, další RPC se nevymýšlí.
+- Studená/teplá cesta zde označuje klientskou cache těl, nikoli studený
+  start Cloud Run instance.
 - Ustálené tempo je přibližně 6,67 stránky/s. Sto relací neznamená sto
   současně probíhajících HTTP požadavků.
 
@@ -122,6 +124,46 @@ schéma; finální celý průchod se doloží samostatně, první report se nep�
 Zrychlený 100× scénář se při souběžných lokálních testech přetížil a
 zůstává neúspěšným laboratorním důkazem, nikoli kapacitou aplikace.
 
+### Finální skutečný místní průchod
+
+Zdroj **b6bf4bd9064625562e4fc9544b851c81254cd546** ve větvi
+feature/capacity-prepaid-k6. Finální průchod **prošel**, bez opakování
+nebo prodloužení jeho časového okna; nové syntetické jednorázové financování.
+Celkem 721 428 ms včetně přípravy a úklidu, přesně 4 448 měřených RPC
+a 100 úvodních kontrol. Sto studených a 4 348 teplých měřených odpovědí,
+žádný drop, chybějící slot, chybné přeskočení ani chyba kontraktu.
+Tři neodesílající callbacky po dokončení se vykazují odděleně.
+
+Největší odesílací zpoždění **42 ms**, p95 **3 ms** / p99 **5 ms**.
+Pouze místní HTTP p95 **13,901225 ms** / p99 **20,819212 ms**;
+tyto hodnoty nejsou latencí Firebase. Čítač místní brány pozoroval nejvýše
+jednu současnou financovanou obsluhu; měří dobu handleru, nikoli celý
+život síťového požadavku. Sto relací není důkaz 100 současných požadavků
+nebo výkonu aplikace pro 5 000 lidí.
+
+Nezávisle znovu spočteno všech 4 448 slotů ve 12 skupinách surových metrik,
+počet a bajty skutečných HTTP přenosů. Celkem 15 runtime hashů porovnáno
+s přesným Git commitem také po výslovné normalizaci CRLF/LF. Trvalý claim
+a celý ACK prokazatelně předcházejí prvnímu požadavku. Znovu ověřeny
+definice, alokace, oba finanční snapshoty a čtyři syntetické historické
+doklady. Všech 4 548 pracovních lístků vyřízeno, nejasných nula, jeden
+trvale čerpaný úklidový lístek; 259,785743 Kč rezervace zůstalo beze změny.
+Úklid zdrojů, uzavření serveru a odstranění fixture proběhly.
+
+[Úplné CI přesného zdroje 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161)
+**prošlo**: verify 52 úspěšných kroků /1 přeskočený výpis chybových logů,
+capacity-prepared 13 úspěšných. Dva vybrané artefakty/tři JSON reporty
+znovu ověřeny proti commitu včetně 21 raw Git hashů: současné adaptéry
+43 čtecích/40 zápisových/8 údržbových případů, seed 18 případů včetně
+rollbacku a nejasného commitu. Původní legacy/append finanční průchody
+zůstaly úspěšné; nejde o další cloudové měření.
+Surové reporty, metriky a původní negativní zdroje zůstávají v ignorovaném
+build/k6-prepaid-{fast-01,real-01,real-02}; veřejný JSON uchovává jejich
+haše a oddělené výsledky bez místních finančních cest či textů obsahu.
+
+Schválený místní balík je tím dokončený. Další ladění generátoru se bez
+nově doloženého problému nezahajuje; navazuje samostatný návrh cloudového mostu.
+
 ## Další hranice
 
 Úspěch tohoto balíku potvrzuje pouze vhodnost generátoru a čtecího kontraktu.
@@ -130,3 +172,15 @@ další stránky ani vykreslování v prohlížeči. Následuje konkrétní náv
 omezeného cloudového čtecího běhu a jeho financovaného instalačního/úklidového
 plánu. Dosavadní živé přihlášení a funkční scénáře zůstávají podkladem,
 nelze je bez změny kontraktu prohlásit za hotový nový cloudový adaptér.
+
+Nejmenší navazující návrh je oddělený Node most mezi k6 a současným
+`cloud_capacity_identity/live` transportem. Auth/App Check tokeny zůstanou
+v paměti Node, k6 stále komunikuje pouze s místní bránou. Nový cloudový
+kontrakt musí skutečně ověřovat cloudový projekt a jeho UID; lokální
+identity se nesmějí přepsáním pole vydávat za ověřené cloudové účty.
+Samostatně se budou měřit místní a upstream požadavky. Reuse existující
+instalace, readiness, kohorty nejvýše 100 identit, 200 seedů a úklidu;
+stav dřívějšího odstraněného cíle musí doložit čerstvá inventura.
+Místní přípravu tohoto mostu lze spojit do jednoho balíku s testy a
+přesným živým plánem. Obnova cloudu, identity, vyšší technická obálka a
+samotný běh zůstávají k výslovnému schválení; nyní se neprovádějí.

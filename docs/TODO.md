@@ -33,17 +33,22 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Schválený místní balík k6 a jednorázového financování je v ověření.**
+**Místní k6 balík je dokončený včetně úspěšného úplného CI.**
 [Konkrétní rozsah a finanční hranice](operations/CAPACITY_K6_LOCAL_2026-12-03.md).
 100 relací, 120s náběh +600s souvislá fáze, jedna stránka za 15 s;
 4 448 nabídek +100 kontrol, financováno 5 000 feedových slotů bez retry.
 Celkový trvalý ACK před měřením, potom RAM lístky; po pádu pouze úklid.
-Prošlo 698/698 testů; finální celý průchod a nové CI zatím nepřijaté.
+Prošlo 698/698 testů a celý skutečný průchod 4 448/4 448 RPC +100 kontrol;
+odesílací maximum 42 ms, nezávislé ověření 15 hashů/slotů/financí, úklid hotový.
+Zdroj b6bf4bd9064625562e4fc9544b851c81254cd546 má úspěšné
+[úplné CI 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161);
+oba joby, dva vybrané artefakty/tři reporty a 21 raw Git hashů ověřené.
 [První skutečné měření a zachované neúspěchy](benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
 Původní [negativní průchod 1970/2113](benchmarks/CAPACITY_COOPERATIVE_REAL_CLOCK_2026-12-03.md)
 a [úplné CI 47189184818](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47189184818)
 zůstávají důkazy předchozí etapy. Jen místní 127.0.0.1, bez živých dat/Auth,
-obnovy projektu, nasazení nebo výdajů. Cloudová kapacita zůstává otevřená.
+obnovy projektu, nasazení nebo výdajů. Cloudová kapacita zůstává otevřená;
+následuje samostatný návrh cloudového mostu a skutečného čtecího běhu 100 relací.
 Ruční test aplikace není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**

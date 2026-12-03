@@ -2766,3 +2766,13 @@ Vlastník schválil nové jednorázové celkové financování a oddělený stan
 [Úplný konkrétní kontrakt a aktuální důkazy](CAPACITY_K6_LOCAL_2026-12-03.md).
 Původní 2113-akční scénář, staré STOP/doklady a cloudové limity se zachovávají;
 nejde o aktivaci v2 kampaně ani povolení dalšího živého běhu.
+
+<a id="k6-prepaid-local-results"></a>
+
+Místní balík je dokončený: 698/698 testů, skutečný průchod 4 448/4 448
+měřených RPC +100 kontrol, maximum odesílacího zpoždění 42 ms, trvalé
+financování a úklid nezávisle ověřené. Zdroj b6bf4bd9064625562e4fc9544b851c81254cd546
+má [úspěšné úplné CI 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161).
+Dva vybrané artefakty/tři reporty a 21 raw Git hashů sedí; původní negativní
+průchody se zachovávají v [číselných důkazech](../benchmarks/CAPACITY_K6_LOCAL_2026-12-03.json).
+Cloudová kapacita zůstává otevřená; další ladění generátoru není aktuální práce.

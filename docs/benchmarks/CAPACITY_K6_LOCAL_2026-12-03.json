@@ -121,7 +121,206 @@
       "reportSha256": "6f40f8104d1a8fbc655de1f03909ea3c303fa5919c5c6bf02948809c2e4fd802",
       "rawMetricsSha256": "acfc846d3622eb9237149ad1480d0eddaec848e4f9c46bbf6b035cdb4fc567e7",
       "independentlyVerified": true
+    },
+    "real02": {
+      "accepted": true,
+      "source": "b6bf4bd9064625562e4fc9544b851c81254cd546",
+      "elapsedMs": 721428,
+      "measuredRequests": 4448,
+      "preflightRequests": 100,
+      "coldResponses": 100,
+      "warmResponses": 4348,
+      "accountSessions": 100,
+      "steadyPagesPerSecond": 6.666666666666667,
+      "evaluation": {
+        "accepted": true,
+        "failures": [],
+        "droppedIterations": 0,
+        "missedSlots": 0,
+        "dispatchLagMaxMs": 42,
+        "dispatchLagLimitMs": 250,
+        "httpLatencyMs": {
+          "p(95)": 13.901224999999984,
+          "p(99)": 20.81921199999999,
+          "avg": 6.42143511690646,
+          "min": 0.9987,
+          "med": 5.7445,
+          "max": 224.3148
+        },
+        "cloudCapacityVerified": false
+      },
+      "closedCompleteCallbacks": 3,
+      "cleanupComplete": true,
+      "disposalComplete": true,
+      "funding": {
+        "operationReservedMicros": 259785743,
+        "issuedWorkTickets": 4548,
+        "unresolvedWorkTickets": 0,
+        "issuedCleanupTickets": 1,
+        "unusedFeedReserveTickets": 452,
+        "reservationProof": "7a673b940a29e1f744557c5db9ae087f4a81f632d8adc2a6349972338b8ba182",
+        "ackProof": "39a63b0c2aba9744f92306ca2bf55f92569449a50a301a530d7c082e5194afc4",
+        "fullFinalFundingVerified": true
+      },
+      "sourceInputs": [
+        {
+          "path": "tools/cloud_capacity_k6.js",
+          "runtimeSha256": "5693ac8d0d546d5965ceadffc4c27cfd415a76189dc26fa063c6ecf67ce8a3f4",
+          "gitLfSha256": "5693ac8d0d546d5965ceadffc4c27cfd415a76189dc26fa063c6ecf67ce8a3f4",
+          "gitBlob": "d7c294e86b2921fbd5a99a073cada36a2a0e5693"
+        },
+        {
+          "path": "tools/cloud_capacity_k6_profile.mjs",
+          "runtimeSha256": "e344b2b28bc69e3d29f369e315aeefb52803ef2e8dd55d94015c08fa0480bd5f",
+          "gitLfSha256": "e344b2b28bc69e3d29f369e315aeefb52803ef2e8dd55d94015c08fa0480bd5f",
+          "gitBlob": "39262dde3390c9617edfc7aa79b14b58dfdc8673"
+        },
+        {
+          "path": "tools/cloud_capacity_k6_local.mjs",
+          "runtimeSha256": "a7ec1107fcfddc5e206d5fdd466ec3a50aaafcb0c206d61c6d09a376411c6878",
+          "gitLfSha256": "a7ec1107fcfddc5e206d5fdd466ec3a50aaafcb0c206d61c6d09a376411c6878",
+          "gitBlob": "aa1edb59ac5b68c23f9686cc9d577bcf47eaa320"
+        },
+        {
+          "path": "tools/cloud_capacity_prepaid.mjs",
+          "runtimeSha256": "6ed968c75edb8e395b244d1b9394fe3037486643b2a4c5306e0188cf2ddcce3a",
+          "gitLfSha256": "6ed968c75edb8e395b244d1b9394fe3037486643b2a4c5306e0188cf2ddcce3a",
+          "gitBlob": "15a9d325a9da173369069a5c09edcb3a01848fdd"
+        },
+        {
+          "path": "tools/cloud_capacity_campaign.mjs",
+          "runtimeSha256": "cb87fc65c1377cfddf512d19f278c9e33ebb9d6673200d2ca627a8d40e86b4d7",
+          "gitLfSha256": "cb87fc65c1377cfddf512d19f278c9e33ebb9d6673200d2ca627a8d40e86b4d7",
+          "gitBlob": "ee6df286dd1a928f3bb0437fa72e20327db1072f"
+        },
+        {
+          "path": "tools/cloud_capacity_runner.mjs",
+          "runtimeSha256": "bfd9209712bf6cf70612e4e10d6108bb157fbb51d3ad573141824e58487744be",
+          "gitLfSha256": "adbdfbb283158b792d47934debaad6855d0c75b683247bd27090be5e32704e1f",
+          "gitBlob": "03f7cccd10bf0fff9bbd5a2729e27407e3b7a11e"
+        },
+        {
+          "path": "tools/cloud_capacity_live.mjs",
+          "runtimeSha256": "16302968d1316edb0c54dec1690ff20d4e445820a1fce160798a5ad0463f9356",
+          "gitLfSha256": "4546834d5b4ab2da981401593f9acaa20e44a11a65ea376594633b036b72017b",
+          "gitBlob": "cec519c7de55918335fcba429aab8aeada1e6ba1"
+        },
+        {
+          "path": "tools/cloud_capacity_prepared_fixture.mjs",
+          "runtimeSha256": "808c71b7420523f952cf6f9223cb76e467032a771c2d167d8f8f3012995ef605",
+          "gitLfSha256": "808c71b7420523f952cf6f9223cb76e467032a771c2d167d8f8f3012995ef605",
+          "gitBlob": "aa0557e6d876ff94adc256c91f610e467275ddc9"
+        },
+        {
+          "path": "functions/feed_wire.js",
+          "runtimeSha256": "bdb355fb502a49b0745a1387558a8537c85eabb776dd3a170cb98e54369e1289",
+          "gitLfSha256": "0ec192a4bc4a5aab68e96a2a9865ee6be9078832f2d65cf2c50f79a2f0c269b4",
+          "gitBlob": "a555836b14115174dd714deda5c6c1ad761dbab1"
+        },
+        {
+          "path": "functions/feed_body_contract.js",
+          "runtimeSha256": "5ec7ff4293d2e32cf92110fdea41b979e7a7caddad086a4ac3489533e90570d2",
+          "gitLfSha256": "c5be6a8628e4864d458169dba1795bb18ac77741ad89b96fd35ebd172b6fb4d2",
+          "gitBlob": "59f929fdc8a5bf5ea6dd051d1c633fc53e9e52d6"
+        },
+        {
+          "path": "tools/cloud_capacity_core.mjs",
+          "runtimeSha256": "6ae02d834e7af506ee0aa97374417facd364e99e2c0495a364812307a365f3af",
+          "gitLfSha256": "298e4ef1cfb9daae91e4dd8f0ab6c175e11af679b764b92332fab28e354800d1",
+          "gitBlob": "e49fe290538c3d46d7bf53568e2a4d08aa872cb3"
+        },
+        {
+          "path": "tools/cloud_capacity_admission.mjs",
+          "runtimeSha256": "784f4a9fe946007d4dc5c7705613136ea4fa6c60bb3c061e8f34ac2e65450659",
+          "gitLfSha256": "784f4a9fe946007d4dc5c7705613136ea4fa6c60bb3c061e8f34ac2e65450659",
+          "gitBlob": "98900a1187d7caa49d83fe4cbff4a68f8496097a"
+        },
+        {
+          "path": "tools/cloud_capacity_canonical.mjs",
+          "runtimeSha256": "bc60c104aaa38f64e3d32ac3ec27ad140c9aacc961bf38afc2a3916aea05d63d",
+          "gitLfSha256": "bc60c104aaa38f64e3d32ac3ec27ad140c9aacc961bf38afc2a3916aea05d63d",
+          "gitBlob": "1748bf24920147d8ac0ccf0fbc40ce63d9aa3187"
+        },
+        {
+          "path": "functions/capacity_work_guard.js",
+          "runtimeSha256": "d415ca73de9c33556d8bb93e01da5e70a37bf03ac2139d405fcfe08668891544",
+          "gitLfSha256": "f76676320beb51d76d848416208b7d378d041d167f36e3d08457c74908e63a62",
+          "gitBlob": "7293c40659b1f42804da448007c5458c0f3dd15d"
+        },
+        {
+          "path": "functions/capacity_profile.js",
+          "runtimeSha256": "09d2b8ff2c7da51c12a796dfe8f3757cf0d899d3e9c7765822280026d4da5e41",
+          "gitLfSha256": "e4123d7e5fcd5ab84fa4ee8f536df4eff09664a4c38580bcbcbfcea13032fa57",
+          "gitBlob": "befc1422837361d2c3a97e22f8101e48d749d566"
+        }
+      ],
+      "independentVerification": {
+        "metricFamilies": 12,
+        "uniqueSlotsPerFamily": 4448,
+        "uniqueAccounts": 100,
+        "requestBodyBytes": 892468,
+        "responseBodyBytes": 70441988,
+        "claimBeforeTraffic": true
+      },
+      "reportSha256": "1e4d0b9aed4ce73acc7ff5b5c9faaff7ecd49eec6cf4bdb774a901fabf74f2db",
+      "rawMetricsSha256": "277a3807162f9f6ceaa2860100e36e493cb559699832a0c7db64a7769078aaf7",
+      "rawMetricsBytes": 28343637,
+      "verificationSha256": "cf0fa46600632a70b452e27a27e6e36a042c50d8669252510c673a16e2808132",
+      "peakGateHandlers": 1,
+      "peakGateHandlersScope": "Financed target handler lifetime only; not full client HTTP in-flight concurrency."
     }
   },
-  "next": "Boundary callback classification corrected and regression-tested; final full real-clock rerun and exact source CI pending."
+  "next": "Prepare a separately approved Node cloud bridge and exact bounded cloud read experiment; no further local generator tuning is justified by this passing profile.",
+  "finalSource": "b6bf4bd9064625562e4fc9544b851c81254cd546",
+  "acceptedLocalGenerator": true,
+  "ci": {
+    "source": "b6bf4bd9064625562e4fc9544b851c81254cd546",
+    "runId": 47214662161,
+    "status": "completed",
+    "conclusion": "success",
+    "full": true,
+    "jobs": [
+      {
+        "name": "capacity-prepared",
+        "conclusion": "success",
+        "successfulSteps": 13,
+        "skippedSteps": 0
+      },
+      {
+        "name": "verify",
+        "conclusion": "success",
+        "successfulSteps": 52,
+        "skippedSteps": 1
+      }
+    ],
+    "artifactsVerified": true,
+    "artifacts": [
+      {
+        "name": "capacity-current-47214662161-1",
+        "digest": "sha256:41e99251bc79fa021d99043cf8318d7a2eee71ed3ff2395d3ac17a77b4adb6b5",
+        "headSha": "b6bf4bd9064625562e4fc9544b851c81254cd546"
+      },
+      {
+        "name": "capacity-prepared-47214662161-1",
+        "digest": "sha256:5ee19709672e33220c5db4f9f2b3a9c61a57047c753003bc3f7dd0a04ad5bf3c",
+        "headSha": "b6bf4bd9064625562e4fc9544b851c81254cd546"
+      }
+    ],
+    "url": "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161",
+    "artifactVerification": {
+      "verifiedFiles": 21,
+      "jsonReports": 3,
+      "selectedArtifacts": 2,
+      "current": {
+        "readCases": 43,
+        "writeCases": 40,
+        "maintenance": 8
+      },
+      "seed": {
+        "cases": 18,
+        "rollback": true,
+        "ambiguousCommit": true
+      }
+    }
+  }
 }
