@@ -1,5 +1,25 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Business promo BL-026: místní implementace připravená
+
+[Schválené pravidlo, implementace a důkazy](plans/BUSINESS_PROMO_LIMIT.md).
+Větev feature/business-promo-active-limit v build/reviews/business-promo-limit.
+Serverový limit dvou aktivních propagovaných Shoutů platí napříč pobočkami;
+kombinace zvýraznění a okénka zabere jedno místo, samotná delší platnost žádné.
+Připravená je atomická evidence se společným writerem, uvolnění při konci
+platnosti/odstranění a lokalizovaná klientská hláška se zachovaným formulářem.
+Při každém zabrání místa se omezeně ověří skutečné zdroje, takže zastaralá
+evidence po vypnutí/zapnutí nezvýší oprávnění. Beze změny rolí nebo retence.
+
+Místně prošlo 10 promo emulátorových případů, 25 souvisejících Business/Rules,
+3 nové a 26 souvisejících klientských testů, analýza, formát a serverový lint.
+Čtecí revize backendu/klienta/indexů je bez blokujícího nálezu. Nyní následuje
+jediný společný push a úplné CI přesného zdroje; automatické ověření v metrice
+zůstává do jeho konce otevřené. Kód už je započtený, váhy se nemění.
+Přepínač je false, indexy jen v samostatném místním návrhu, žádné nasazení
+nebo živá data/Auth. Kapacitní testy zůstávají odložené a jejich nedokončený
+úklid se tím nemění. Další krok je dokončit CI; DEV přechod je samostatný.
+
 ## Priorita: vývoj webového MVP, kapacitní testy odložené
 
 Vlastník 4. prosince 2026 rozhodl opustit současné kapacitní testování a

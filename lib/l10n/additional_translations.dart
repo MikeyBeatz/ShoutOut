@@ -2,6 +2,11 @@ import 'supplemental_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  'Firma může současně propagovat nejvýše 2 Shouty napříč všemi pobočkami. Počkejte, až některý skončí, nebo ho odstraňte.': [
+    'La tua attività può promuovere al massimo 2 Shout contemporaneamente in tutte le sedi. Attendi che uno scada oppure eliminalo.',
+    'Votre entreprise peut promouvoir au maximum 2 Shouts à la fois, tous établissements confondus. Attendez que l’un expire ou supprimez-en un.',
+    'Via firmao povas samtempe reklami maksimume 2 Shout tra ĉiuj filioj kune. Atendu ĝis unu eksvalidiĝos aŭ forigu unu.',
+  ],
   "Obsah": ["Contenuto", "Contenu", "Enhavo"],
   "DIČ / VAT ID": ["Partita IVA", "Numéro de TVA", "VAT-identigilo"],
   "Porušení pravidel komunity.": [

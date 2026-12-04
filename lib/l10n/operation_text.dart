@@ -1,6 +1,19 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'additional_translations.dart';
 
+/// A definitive Business promotion refusal, distinct from other quota errors.
+/// Presenting it never replaces the caller's draft or immutable request.
+String? businessPromoLimitText(Object? error, String languageCode) {
+  if (error is! FirebaseFunctionsException ||
+      error.code != 'resource-exhausted' ||
+      error.message != 'business-promo-active-limit') {
+    return null;
+  }
+  const message =
+      'Firma může současně propagovat nejvýše 2 Shouty napříč všemi pobočkami. Počkejte, až některý skončí, nebo ho odstraňte.';
+  return additionalTranslation(languageCode, message) ?? message;
+}
+
 /// Recovery instruction for an expired immutable request; never suggest an
 /// automatic replacement operation when the original outcome is uncertain.
 String? expiredOperationText(Object? error, String languageCode) {

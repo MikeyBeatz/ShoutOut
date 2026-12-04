@@ -1,0 +1,106 @@
+# Business promo: dva současně aktivní Shouty
+
+## Schválený místní rozsah
+
+Vlastník 4. prosince 2026 schválil místní dokončení [BL-026](../BACKLOG.md#bl-026)
+včetně implementace, funkčních testů, dokumentace a společného commit/push/CI.
+Samotné nasazení, živá data, nové Auth účty a další zátěžové testování nejsou
+součástí tohoto úseku. Kapacitní testy zůstávají odložené.
+
+- Firma smí mít nejvýše dva aktivní propagované Shouty napříč svými pobočkami.
+- Zvýraznění a propagační okénko téhož Shoutu dohromady spotřebují jedno místo.
+- Samotná prodloužená platnost bez propagace místo nespotřebuje.
+- Dnešní identitou firmy je Business účet / `businessProfiles/{uid}`. Nová
+  identita firmy napříč více účty ani pravidla duplicitních registrací nevznikají.
+- Autorizace, dosavadní interval publikování, denní limit, retence a archivace
+  zůstávají zachované. Nezavádí se předplatné ani placené oprávnění.
+
+## Serverový zápis
+
+`functions/business_promo_limit.js` připravuje změnu soukromé evidence
+`businessProfiles/{uid}/serverState/promo` ve stejné transakci jako zdroj,
+index, živý stav, potvrzení operace a dosavadní limity.
+Evidence drží nejvýše dvě ID Shoutů a jejich termíny, bez kopií textu nebo polohy.
+Prázdná evidence se odstraní; případný zbytek pokryje existující účtový purge
+Business podstromu. Firestore Rules se nemění a klientský přístup k evidenci
+musí být odmítnutý i vlastníkovi účtu a staff rolím.
+
+Společný `createFeedRuntime` plánuje evidenci v `indexWriter.prepareBatch`.
+Změny se seskupí podle autora, každá firma má nejvýše jeden zápis evidence
+v dávce. Čtení proběhnou před apply; zápis evidence se započítá do původního
+společného rozpočtu 450 zápisů. Při překročení limitu se neprovede žádný
+částečný zdrojový zápis ani rate/receipt/index změna.
+
+Za aktivní se počítá promo zdroj se stavem `active` a termínem pozdějším než
+serverový čas. Platí dřívější z `expiresAt` a doloženého `publicUntil`.
+Hraniční rovnost už místo neblokuje. Obě boolean pole i podporované staré
+`businessPromotion: highlighted/spotlight` se vyhodnotí stejně jako feed;
+jednotlivá ID se deduplikují.
+
+Při každém skutečném zabrání místa se autorovy zdroje znovu ověří dvěma
+omezenými OR dotazy, každý nejvýše tři dokumenty. Evidence slouží současně
+jako společný transakční záměr pro souběžné publikace. Proto její zastarání
+během vypnuté funkce nepovolí po opětovném zapnutí překročení limitu.
+Nejde o sken všech Shoutů nebo poboček. Čtení feedu, reakce a další změny,
+které promo členství nemění, tím žádné nové promo dotazy nezískají.
+
+Plná omezená stránka není důkazem úplného seznamu. Nové zabrání místa při
+neprokázaném přeplnění skončí bezpečným odmítnutím. Samotné mazání nebo
+uvolnění však projde a z neúplných výsledků nesmí vyrobit zdánlivě úplnou
+dvoumístnou evidenci. Běžné odstranění, expirace, moderace a účtové skrytí
+využívají společný writer. Samotné pozastavení Business nebo ban neuvolní
+místo zdroje, který zůstává aktivní.
+
+## Vypnutí a indexová příprava
+
+`businessPromoLimitConfiguration.enabled` má výchozí hodnotu `false`.
+Vypnutá cesta nečte ani nezapisuje promo evidenci. Zapnutí bez společného
+feed runtime nebo skutečně zapojeného writeru musí skončit odmítnutím.
+
+[Samostatný indexový návrh](BUSINESS_PROMO_INDEX_PLAN.json) obsahuje tři
+složené indexy pro `authorId`, `status`, příslušné promo pole a `expiresAt`.
+Jeden starý enum index obslouží obě hodnoty; žádná duplicitní definice není
+potřeba. Neobsahuje field výjimky ani TTL změny. Globální indexový katalog
+se v této vypnuté místní fázi nemění a nic se do cloudu neaplikuje.
+
+Budoucí DEV aktivace vyžaduje samostatný přesný rozsah, ověření indexů,
+stávajících aktivních promo zdrojů a všech writer hostů, které mohou měnit
+jejich životní stav. Místní příprava není důkaz nasazení nebo živé akceptace.
+
+## Klient a ověření
+
+Přesné odmítnutí `resource-exhausted / business-promo-active-limit` dostane
+srozumitelnou hlášku ve všech deseti jazycích. Ostatní chyby zachovají své
+zpracování. Rozepsané hodnoty ani původní idempotentní požadavek se při
+zobrazení hlášky nezahodí.
+
+Emulátorové regrese pokrývají dvě pobočky a druhy propagace, kombinaci obou
+funkcí, opakování, souběh, expiraci, vlastní/moderační odstranění a účtové
+skrytí, staré aliasy, vypnutí/opětovné zapnutí a atomický zápisový rozpočet.
+Jsou součástí existujícího `npm run test:business-review`; samostatný nový
+CI workflow, měřicí generátor nebo cloudová služba nevzniká.
+Klientské testy ověřují přesný výběr hlášky, deset překladů a zachovaný model
+rozepsaného požadavku. Skutečný klientský a DEV průchod patří až k aktivaci.
+
+<a id="local-results"></a>
+
+## Místní výsledek
+
+Implementace je připravená ve větvi `feature/business-promo-active-limit`,
+pracovní kopie `build/reviews/business-promo-limit`, výchozí přepínač stále
+`false`. Nezávislá čtecí revize backendu, klientské chyby a indexových tvarů
+nenašla po doplnění zapisovaného fence při obnově další blokující problém.
+
+- 10/10 nových promo regresí prošlo ve skutečném místním Firestore emulátoru,
+  bez přeskočených případů. Včetně závodu bez krytí dosavadním cooldownem,
+  obnovy se stejnou expirací a společného rollbacku karty, archivu a evidence.
+- Souvisejících 25 Business a Rules případů v širší sadě prošlo, včetně nové
+  kontroly nepřístupnosti promo evidence všem klientským rolím.
+- 3/3 nové klientské testy a 26 souvisejících testů překladů a opakování prošly.
+  Změna se neopírá o živý UI průchod; ten zůstává až k aktivaci.
+- Analyzátor aplikace, formát pěti Dart souborů a serverový lint prošly.
+  Čtyři testy sestavení funkčních balíčků ověřily i úplné runtime závislosti.
+
+Přesné společné úplné CI je další kontrolní bod před uzavřením automatického
+ověření. Z této místní práce neproběhlo žádné nasazení, živý zápis, vytvoření
+Auth účtu ani cloudové měření. Budoucí DEV aktivace se tím nepovoluje.

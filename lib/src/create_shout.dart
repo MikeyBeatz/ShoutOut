@@ -389,12 +389,16 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       await _recordClientError(action: 'publish_shout', error: error);
       if (!mounted) return;
       _showMessage(
-        tr(
-          context,
-          error.code == 'permission-denied'
-              ? 'Shout se nepodařilo publikovat kvůli oprávnění účtu.'
-              : 'Shout se nepodařilo publikovat. Zkuste to znovu.',
-        ),
+        businessPromoLimitText(
+              error,
+              Localizations.localeOf(context).languageCode,
+            ) ??
+            tr(
+              context,
+              error.code == 'permission-denied'
+                  ? 'Shout se nepodařilo publikovat kvůli oprávnění účtu.'
+                  : 'Shout se nepodařilo publikovat. Zkuste to znovu.',
+            ),
       );
     } finally {
       if (mounted) setState(() => _publishing = false);

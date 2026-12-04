@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`██████████████████████████░░░░░░░░░░░░░░` **65,17 %** — vážené dokončení podúseků
+`██████████████████████████░░░░░░░░░░░░░░` **65,87 %** — vážené dokončení podúseků
 
-Hotové úseky: **248/294**. Celé milníky: **10/24**; rozpracované: 10.
+Hotové úseky: **249/294**. Celé milníky: **10/24**; rozpracované: 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,72 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **72,04 %** — vážené dokončení podúseků
 
-Hotové úseky: **215/313**. Celé položky: **110/158**; rozpracované: 8.
+Hotové úseky: **216/313**. Celé položky: **110/158**; rozpracované: 9.
 <!-- progress:backlog:end -->
 
 Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyla
@@ -32,6 +32,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+**Business promo BL-026: schválená místní implementace je připravená.**
+[Pravidlo, náklady zápisu a ověření](plans/BUSINESS_PROMO_LIMIT.md).
+Maximálně dva aktivní propagované Shouty napříč pobočkami, kombinace funkcí
+na jednom Shoutu je jedno místo. Atomický serverový limit, uvolnění míst a
+lokalizovaná hláška jsou připravené. Cílené místní kontroly a revize prošly;
+následuje jediný společný push/úplné CI přesného zdroje. Přepínač zůstává
+vypnutý, žádné nasazení ani živá data. Metrika započítává pouze implementaci;
+společné ověření i budoucí DEV akceptace zůstávají oddělené.
 
 **Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
 [Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).

@@ -1,6 +1,14 @@
 // Supplements verified existing catalogs; stored keys and action codes stay unchanged.
 // Columns: English, German, Polish, Slovak, Ukrainian, Vietnamese.
 const supplementalTranslations = <String, List<String>>{
+  'Firma může současně propagovat nejvýše 2 Shouty napříč všemi pobočkami. Počkejte, až některý skončí, nebo ho odstraňte.': [
+    'Your business can promote up to 2 Shouts at a time across all locations. Wait until one ends or delete one.',
+    'Dein Unternehmen kann über alle Standorte hinweg höchstens 2 Shouts gleichzeitig bewerben. Warte, bis einer endet, oder lösche einen.',
+    'Firma może promować jednocześnie najwyżej 2 Shouty we wszystkich lokalizacjach. Poczekaj, aż jeden wygaśnie, lub go usuń.',
+    'Firma môže súčasne propagovať najviac 2 Shouty naprieč všetkými pobočkami. Počkajte, kým sa niektorý skončí, alebo ho odstráňte.',
+    'Компанія може одночасно просувати щонайбільше 2 Shout у всіх філіях разом. Зачекайте, поки один із них завершиться, або видаліть його.',
+    'Doanh nghiệp chỉ có thể quảng bá tối đa 2 Shout cùng lúc trên tất cả các chi nhánh. Hãy đợi một Shout hết hạn hoặc xóa một Shout.',
+  ],
   "Obsah": ["Content", "Inhalt", "Treść", "Obsah", "Вміст", "Nội dung"],
   "DIČ / VAT ID": [
     "VAT ID",

@@ -13,6 +13,7 @@ import { createContentLifecycleDatabase, contentLifecycleConfiguration } from '.
 import { createContentLifecycleMaintenance, contentLifecycleMaintenanceConfiguration } from './content_lifecycle_runtime.js';
 import { currentLegalPolicy, assertCaptureDisclosure } from './legal_policy.js';
 import { createModerationQueueDatabase, moderationQueueConfiguration } from './moderation_queue.js';
+import { businessPromoLimitConfiguration, prepareBusinessPromoSlots, bindBusinessPromoWriter } from './business_promo_limit.js';
 
 export const feedRuntimeConfiguration = Object.freeze({ enabled: true, compatibleGenerations: true,
   consolidateAuthorChecks: feedReadConfiguration.enabled, compactResponsesEnabled: feedReadConfiguration.enabled,
@@ -66,6 +67,7 @@ export function createFeedGenerationStore(db, generationId, { contentIdentity = 
 }
 
 export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration.enabled, clock = () => new Date(), contentIdentity = false,
+  businessPromoEnabled = businessPromoLimitConfiguration.enabled,
   compatibleGenerations = feedRuntimeConfiguration.compatibleGenerations, cardStateEnabled = feedRuntimeConfiguration.cardStateEnabled,
   newsRuntimeEnabled = feedRuntimeConfiguration.newsRuntimeEnabled,
   contentLifecycleEnabled = contentLifecycleConfiguration.enabled,
@@ -85,6 +87,7 @@ export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration
       contentCaptureEnabled && !enabled || contentLifecycleEnabled && !contentCaptureEnabled ||
       typeof contentMaintenanceEnabled !== 'boolean' || contentMaintenanceEnabled && !contentLifecycleEnabled) throw new Error('invalid-feed-runtime-enabled');
   if (typeof newsRuntimeEnabled !== 'boolean' || newsRuntimeEnabled && !cardStateEnabled) throw new Error('invalid-news-runtime-enabled');
+  if (typeof businessPromoEnabled !== 'boolean' || businessPromoEnabled && !enabled) throw new Error('invalid-business-promo-enabled');
   const format = compatibleGenerations ? 'generation' : contentIdentity;
   // Disabled wrappers keep the exact legacy database and do not even inspect
   // control/registry/queue documents or require a new Auth capability.
@@ -112,6 +115,9 @@ export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration
     if (state.mode === 'off') {
       if (!(await tx.get(database.collection('feedIndexGenerations').limit(1))).empty) throw new Error('feed-off-with-maintained-generations');
     }
+    // Reject a third promo before preparing every maintained generation.
+    // This remains read-only planning; all plans apply after all reads.
+    const promo = businessPromoEnabled ? await prepareBusinessPromoSlots(tx, database, changes, { clock }) : null;
     // Plan all generations before any apply. The same control snapshot fences
     // concurrent activation, pause and generation replacement transactions.
     const plans = [];
@@ -126,7 +132,7 @@ export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration
     const publication = newsRuntimeEnabled && options.publication ? await preparePublicationSignal(tx, database, changes, state, generationContext) : null;
     const appliedCards = cards ? registerCardSourcePlan(tx, cards.edits) : null;
     const sum = key => plans.reduce((count, plan) => count + plan[key], 0);
-    const indexWrites = sum('nodeWrites') + sum('directoryWrites') + sum('historyWrites') + (cards?.writes ?? 0) + (publication?.writes ?? 0);
+    const indexWrites = sum('nodeWrites') + sum('directoryWrites') + sum('historyWrites') + (cards?.writes ?? 0) + (publication?.writes ?? 0) + (promo?.writes ?? 0);
     const additional = options.additionalWrites ?? 0;
     if (!Number.isSafeInteger(additional) || additional < 0 || indexWrites + changes.length + additional > feedTransactionWriteBudget) {
       budget.exceeded = true;
@@ -134,16 +140,17 @@ export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration
     }
     let applied = false;
     const changedIds = new Set(plans.flatMap(plan => plan.changedIds));
-    return { reads: 1 + Number(state.mode === 'off') + sum('reads'), sourceChanges: changedIds.size, sourceChanged: changedIds.size > 0,
+    return { reads: 1 + Number(state.mode === 'off') + sum('reads') + (promo?.reads ?? 0), sourceChanges: changedIds.size, sourceChanged: changedIds.size > 0,
       nodeWrites: sum('nodeWrites'), directoryWrites: sum('directoryWrites'), historyWrites: sum('historyWrites'),
-      cardWrites: cards?.writes ?? 0, signalWrites: publication?.writes ?? 0, totalWrites: indexWrites + changes.length + additional, generations: plans.length,
+      cardWrites: cards?.writes ?? 0, signalWrites: publication?.writes ?? 0, ...(businessPromoEnabled ? { promoWrites: promo.writes } : {}), totalWrites: indexWrites + changes.length + additional, generations: plans.length,
       apply() {
         if (applied) throw new Error('index-plan-already-applied'); applied = true;
-        plans.forEach(plan => plan.apply()); cards?.apply(); publication?.apply(); appliedCards?.();
+        plans.forEach(plan => plan.apply()); cards?.apply(); publication?.apply(); appliedCards?.(); promo?.apply();
       } };
   }
   const indexWriter = Object.freeze({ prepareBatch,
     prepare: (tx, id, before, after, options) => prepareBatch(tx, [{ id, before, after }], options) });
+  if (businessPromoEnabled) bindBusinessPromoWriter(indexWriter);
   if (cardStateEnabled) bindCardPublisher(database, indexWriter);
   return Object.freeze({ enabled: true, database, indexWriter, earlyErasureQueue,
     indexMaintenance: indexMaintenance(database, earlyErasureQueue, { clock }),

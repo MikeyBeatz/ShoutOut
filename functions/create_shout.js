@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { requireCallableIdentity, requireEligibleActor } from './callable_security.js';
+import { businessPromoLimitConfiguration, isBusinessPromoWriter } from './business_promo_limit.js';
 
 const categories = new Set([
   'Událost', 'Dotaz', 'Nabídka', 'Pomoc', 'Ztráty a nálezy',
@@ -92,7 +93,10 @@ export function nextShoutRate(data, isBusiness, now, eventId) {
     windowStartedAt: reset ? now : data.windowStartedAt, count };
 }
 
-export async function createShoutOperation(request, db, clock = () => new Date(), { indexWriter = null } = {}) {
+export async function createShoutOperation(request, db, clock = () => new Date(), { indexWriter = null,
+  businessPromoEnabled = businessPromoLimitConfiguration.enabled } = {}) {
+  if (typeof businessPromoEnabled !== 'boolean' || businessPromoEnabled && !isBusinessPromoWriter(indexWriter))
+    fail('failed-precondition', 'business-promo-writer-required');
   const { uid } = requireCallableIdentity(request);
   const input = validateCreateShout(request.data);
   if (input.expectedUserId !== undefined && input.expectedUserId !== uid) {

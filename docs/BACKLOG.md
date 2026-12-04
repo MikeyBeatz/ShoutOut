@@ -176,8 +176,10 @@ nenahrazují produkční, bezpečnostní a distribuční bránu MVP.
   - Pokud vzniknou, nesmějí být Business tokeny ani prostředkem k získání
     předplatného, dosahu, moderátorských pravomocí nebo jiné funkční výhody.
 - [ ] <a id="bl-026"></a> **Omezit Business promo na nejvýše dva současně aktivní Shouty na firmu.** **MVP**
-  - Limit vynucovat serverově napříč všemi pobočkami a typy propagace; určit,
-    zda kombinované zvýraznění s okénkem spotřebuje jeden aktivní promo slot.
+  - Zvýraznění a okénko téhož Shoutu dohromady spotřebují jedno místo; samotná
+    delší platnost bez propagace se nepočítá. Limit platí napříč pobočkami.
+  - [Místní implementace a ověření](plans/BUSINESS_PROMO_LIMIT.md); přepínač false,
+    DEV nasazení a živá akceptace patří do samostatného navazujícího kroku.
 - [ ] <a id="bl-027"></a> **Navrhnout Founder balíček pro nové podniky.** **Po MVP**
   - Founder entitlement vést odděleně od veřejné role a flairu; oprávněný účet
     může mít zvláštní zvýhodnění vůči budoucímu předplatnému, jehož podobu je
@@ -200,9 +202,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,72 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **72,04 %** — vážené dokončení podúseků
 
-Hotové úseky: **215/313**. Celé položky: **110/158**; rozpracované: 8.
+Hotové úseky: **216/313**. Celé položky: **110/158**; rozpracované: 9.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.

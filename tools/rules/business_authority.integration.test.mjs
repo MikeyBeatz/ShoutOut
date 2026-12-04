@@ -72,6 +72,24 @@ test('private reads and real admin queue queries are preserved; anonymous and cr
     await assertFails(getDocs(collection(client(uid), 'businessActivationAudits')));
   }
 });
+
+test('promo slot bookkeeping stays server-only for the owner, staff and anonymous clients', async () => {
+  const path = 'businessProfiles/business/serverState/promo';
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'businessProfiles/business'), { status: 'active' });
+    await setDoc(doc(context.firestore(), path), {
+      v: 1, authorId: 'business', slots: [{ shoutId: 'fixture', expiresAt: new Date() }],
+    });
+  });
+  for (const uid of [null, ...Object.keys(roles), 'applicant', 'legacy']) {
+    const f = client(uid), ref = doc(f, path);
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, { v: 1, authorId: uid, slots: [] }));
+    await assertFails(writeBatch(f).delete(ref).commit());
+  }
+  for (const uid of ['business', 'owner'])
+    await assertFails(getDocs(collection(client(uid), 'businessProfiles/business/serverState')));
+});
 test('own registration email transition and cancellation stay usable while manual admin confirmation is closed', async () => {
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'businessApplications/applicant'), { ...application(), status: 'pending_email' }));
   await assertFails(updateDoc(doc(client('admin'), 'businessApplications/applicant'), { status: 'checking', emailVerificationMethod: 'manual_admin', emailVerifiedBy: 'admin', emailVerifiedAt: serverTimestamp() }));

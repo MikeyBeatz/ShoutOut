@@ -29,6 +29,16 @@ F-05 vlastník upřesnil na svobodný výběr adresy nebo oblasti/města firmou;
 další dokazování adresy či přítomnosti se nevyžaduje a stávající pobočky se nemění.
 
 <a id="archive-identity-local-integration"></a>
+## Business promo: schválený místní limit
+
+[Pravidlo BL-026, implementace a místní výsledek](plans/BUSINESS_PROMO_LIMIT.md).
+Připravený limit dvou aktivních propagovaných Shoutů na Business účet napříč
+pobočkami je součástí MVP-18. Kombinované zvýraznění/okénko je jedno místo,
+samotná delší platnost se nepočítá. Společný writer atomicky mění evidenci,
+zdroj a dosavadní projekce/audit; původní 450 zápisů, role i retence platí.
+Výchozí volba zůstává vypnutá. Místní regrese prošly, úplné CI čeká; žádné
+nasazení, živá migrace, Auth účty nebo nové služby. DEV aktivace bude zvlášť.
+
 ## Společná místní integrace archivu a kontaktního indexu
 
 27. listopadu vlastník schválil [celý místní úsek](plans/accounts/ARCHIVE_IDENTITY_LOOKUP.md).

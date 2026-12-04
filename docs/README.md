@@ -71,6 +71,10 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 - [Feed: přečtení, stabilní stránky a ruční obnovení](plans/feed/FEED_READ_REFRESH_PLAN.md)
 - [Zápisové cesty před připojením prostorového indexu](plans/feed/FEED_WRITER_INTEGRATION.md)
 
+## Připravovaný serverový limit Business promo
+
+- [Dvě aktivní propagace na firmu: pravidlo, implementace, ověření a hranice aktivace](plans/BUSINESS_PROMO_LIMIT.md).
+
 ## Navazující produktové a distribuční plány
 
 [Rozcestník navazujících plánů](plans/roadmap/README.md).
