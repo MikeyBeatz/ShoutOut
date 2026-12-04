@@ -1,24 +1,27 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business promo BL-026: místní implementace připravená
+## Business promo BL-026: místní úsek dokončený
 
-[Schválené pravidlo, implementace a důkazy](plans/BUSINESS_PROMO_LIMIT.md).
-Větev feature/business-promo-active-limit v build/reviews/business-promo-limit.
+[Pravidlo, implementace a důkazy](plans/BUSINESS_PROMO_LIMIT.md#local-results).
+Zdroj 0e2efece98339dd9c68a4c37f7b2f2c989c8382d ve větvi feature/business-promo-active-limit má
+[úspěšné úplné CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207).
 Serverový limit dvou aktivních propagovaných Shoutů platí napříč pobočkami;
 kombinace zvýraznění a okénka zabere jedno místo, samotná delší platnost žádné.
-Připravená je atomická evidence se společným writerem, uvolnění při konci
-platnosti/odstranění a lokalizovaná klientská hláška se zachovaným formulářem.
-Při každém zabrání místa se omezeně ověří skutečné zdroje, takže zastaralá
-evidence po vypnutí/zapnutí nezvýší oprávnění. Beze změny rolí nebo retence.
+Společný writer atomicky mění zdroj, indexy, archiv a soukromou evidenci,
+uvolňuje místo po expiraci/odstranění a bezpečně ověřuje i zastaralou evidenci.
+Původní role, retence a rozpočet 450 zápisů zůstávají zachované.
 
-Místně prošlo 10 promo emulátorových případů, 25 souvisejících Business/Rules,
-3 nové a 26 souvisejících klientských testů, analýza, formát a serverový lint.
-Čtecí revize backendu/klienta/indexů je bez blokujícího nálezu. Nyní následuje
-jediný společný push a úplné CI přesného zdroje; automatické ověření v metrice
-zůstává do jeho konce otevřené. Kód už je započtený, váhy se nemění.
-Přepínač je false, indexy jen v samostatném místním návrhu, žádné nasazení
-nebo živá data/Auth. Kapacitní testy zůstávají odložené a jejich nedokončený
-úklid se tím nemění. Další krok je dokončit CI; DEV přechod je samostatný.
+Celá Business/Rules sada v CI prošla 35/35 bez přeskočení, včetně 10 nových
+promo regresí. Prošly klientské testy deseti jazyků a zachování požadavku,
+analýza, formát, lint, ostatní projektové regrese i sestavení webu.
+Nezávislá revize backendu, klienta a indexových tvarů je bez blokujícího nálezu.
+Implementace i automatické ověření jsou zapsané v metrice bez změny vah.
+
+Přepínač zůstává false; tři indexy jsou jen v samostatném místním návrhu.
+Žádné nasazení, živá data/Auth ani cloudové měření neproběhly. Kapacitní testy
+zůstávají odložené a jejich samostatný nedokončený úklid se tím nemění.
+Další návrh je konkrétní DEV aktivace se třemi indexy a sedmi dosavadními
+writer Functions; vyžaduje samostatný schválený rozsah a živé ověření.
 
 ## Priorita: vývoj webového MVP, kapacitní testy odložené
 
@@ -31,8 +34,8 @@ se tím automaticky neruší. [Rozhodnutí a hranice](operations/CAPACITY_K6_PRO
 Odstavení samotného testovacího projektu zůstává samostatný nedořešený
 úklid, nikoli podmínka pokračování vývoje. Poslední kontrola potvrdila
 vypnutou fakturaci a absenci DB/Auth; nový omezený postup nebyl schválen.
-Konkrétní další kandidát k implementaci je již plánovaný serverový limit
-Business promo podle [BL-026](BACKLOG.md#bl-026); nový rozsah čeká na schválení.
+Místní implementace serverového limitu Business promo podle
+[BL-026](BACKLOG.md#bl-026) je schválená a dokončená; aktuální výsledek je výše.
 
 ## Kapacitní pokus 100 relací: zastavený při připojení billing
 

@@ -175,7 +175,7 @@ nenahrazují produkční, bezpečnostní a distribuční bránu MVP.
 - [ ] <a id="bl-025"></a> **Rozhodnout, zda vůbec zavést kosmetické coiny nebo obchod.** **Po MVP**
   - Pokud vzniknou, nesmějí být Business tokeny ani prostředkem k získání
     předplatného, dosahu, moderátorských pravomocí nebo jiné funkční výhody.
-- [ ] <a id="bl-026"></a> **Omezit Business promo na nejvýše dva současně aktivní Shouty na firmu.** **MVP**
+- [x] <a id="bl-026"></a> **Omezit Business promo na nejvýše dva současně aktivní Shouty na firmu.** **MVP**
   - Zvýraznění a okénko téhož Shoutu dohromady spotřebují jedno místo; samotná
     delší platnost bez propagace se nepočítá. Limit platí napříč pobočkami.
   - [Místní implementace a ověření](plans/BUSINESS_PROMO_LIMIT.md); přepínač false,
@@ -202,9 +202,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,04 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **72,35 %** — vážené dokončení podúseků
 
-Hotové úseky: **216/313**. Celé položky: **110/158**; rozpracované: 9.
+Hotové úseky: **217/313**. Celé položky: **111/158**; rozpracované: 8.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.

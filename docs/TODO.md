@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`██████████████████████████░░░░░░░░░░░░░░` **65,87 %** — vážené dokončení podúseků
+`██████████████████████████░░░░░░░░░░░░░░` **66,56 %** — vážené dokončení podúseků
 
-Hotové úseky: **249/294**. Celé milníky: **10/24**; rozpracované: 10.
+Hotové úseky: **250/294**. Celé milníky: **10/24**; rozpracované: 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,04 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **72,35 %** — vážené dokončení podúseků
 
-Hotové úseky: **216/313**. Celé položky: **110/158**; rozpracované: 9.
+Hotové úseky: **217/313**. Celé položky: **111/158**; rozpracované: 8.
 <!-- progress:backlog:end -->
 
 Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyla
@@ -33,21 +33,20 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Business promo BL-026: schválená místní implementace je připravená.**
-[Pravidlo, náklady zápisu a ověření](plans/BUSINESS_PROMO_LIMIT.md).
-Maximálně dva aktivní propagované Shouty napříč pobočkami, kombinace funkcí
+**Business promo BL-026: místní implementace a automatické ověření dokončené.**
+[Pravidlo, náklady zápisu a důkazy](plans/BUSINESS_PROMO_LIMIT.md#local-results).
+Maximálně dva aktivní propagované Shouty napříč pobočkami; kombinace funkcí
 na jednom Shoutu je jedno místo. Atomický serverový limit, uvolnění míst a
-lokalizovaná hláška jsou připravené. Cílené místní kontroly a revize prošly;
-následuje jediný společný push/úplné CI přesného zdroje. Přepínač zůstává
-vypnutý, žádné nasazení ani živá data. Metrika započítává pouze implementaci;
-společné ověření i budoucí DEV akceptace zůstávají oddělené.
+lokalizovaná hláška prošly místními testy i [úplným CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207)
+přesného zdroje 0e2efece. Metrika započítává implementaci i automatické ověření.
+Přepínač je false, žádné nasazení ani živá data. Další návrh je samostatný
+DEV přechod a živá akceptace; celé MVP-18 tím uzavřené není.
 
 **Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
 [Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).
 Nepokračovat v generátoru ani nových cloudových bězích. Jako další konkrétní
-vývojový úsek navržen serverový limit dvou aktivních Business promo Shoutů
-napříč pobočkami podle [BL-026](BACKLOG.md#bl-026); implementace čeká na schválení
-konkrétního rozsahu. Běžné cílené kontroly změn zůstávají součástí vývoje.
+vývojový úsek je dokončený serverový limit dvou aktivních Business promo
+Shoutů napříč pobočkami podle [BL-026](BACKLOG.md#bl-026); stav je výše. Běžné cílené kontroly změn zůstávají součástí vývoje.
 Samostatný nedokončený úklid kapacitního projektu neblokuje práci na aplikaci.
 
 **Kapacitní pokus se 100 relacemi skončil před zátěží na odmítnutém billing.**
@@ -73,8 +72,8 @@ Vlastník potvrdil první Ctrl+R bez pomocné obnovy, oba účty a nový testova
 Shout. Jeho vlastní smazání, archiv a přesná sedmidenní historie jsou serverově
 ověřené; předchozích šest zdrojů a tři žádosti zachované. Původní A/B i nový
 test jsou deleted a původní pilot je finished. [Důkazy](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted).
-Další ruční test tohoto úseku není otevřený. Následuje konkrétní malý kapacitní
-cloudový plán s prostředím/identitami/rozpočtem a zbývající vizuální regrese.
+Další ruční test tohoto úseku není otevřený. Kapacitní cloudový plán je
+odložený; nyní pokračuje vývoj Business promo a zbývající MVP regrese.
 Cloudový test 5 000 relací, produkce a celé MVP tím nejsou přijaté.
 
 **Technický audit překladů je dokončený a opravy jsou ověřené v DEV.**

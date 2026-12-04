@@ -101,6 +101,26 @@ nenašla po doplnění zapisovaného fence při obnově další blokující prob
 - Analyzátor aplikace, formát pěti Dart souborů a serverový lint prošly.
   Čtyři testy sestavení funkčních balíčků ověřily i úplné runtime závislosti.
 
-Přesné společné úplné CI je další kontrolní bod před uzavřením automatického
-ověření. Z této místní práce neproběhlo žádné nasazení, živý zápis, vytvoření
-Auth účtu ani cloudové měření. Budoucí DEV aktivace se tím nepovoluje.
+Zdroj [0e2efece98339dd9c68a4c37f7b2f2c989c8382d](https://github.com/MikeyBeatz/ShoutOut/commit/0e2efece98339dd9c68a4c37f7b2f2c989c8382d)
+má [úspěšné úplné CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207). Celá Business/Rules sada v něm
+prošla 35/35 bez přeskočení včetně nového promo modulu; prošly i ostatní
+povinné projektové kontroly a sestavení webu. Výsledek patří k místnímu
+vypnutému kódu. Implementace i automatické ověření jsou započítané bez změny
+vah; nasazení a živá akceptace se tím nedokládají.
+
+Z této práce neproběhlo žádné nasazení, živý zápis, vytvoření Auth účtu ani
+cloudové měření. Budoucí DEV aktivace se tím nepovoluje.
+
+## Návrh dalšího DEV kroku
+
+Čtecí audit současného zapojení našel sedm existujících hostů, které mohou
+změnit obsazení promo míst: createShout, deleteShout, prepareAccountDeletion,
+removeReportedPublicContent, stepModerationCaseDecision,
+accountDeletionRequestCreatedDev a resumeAccountDeletionJobsDev.
+Samotné reakce, komentáře, geografie nebo změna Business stavu obsazení
+aktivního Shoutu nemění. Nová Function ani Scheduler z tohoto návrhu neplynou.
+
+Před živým zapojením bude nutné předložit přesný schválený rozsah pro DEV
+shoutout-dev-46c81: ověřit tři indexy READY, stávající promo obsah, kompatibilní
+přechod všech writerů a doběhnutí starých volání; připravit řízené ověření a
+návrat. Konkrétní živá testovací data nejsou tímto místním úsekem schválená.
