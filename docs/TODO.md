@@ -40,8 +40,10 @@ shoutout-capacity-20261201. Limit 1 000 Kč, původní doklady/STOP i 30min okno
 zůstávají. Zdroj e38e975 /úplné CI47314217015 i místní průchod619 prošly.
 Skutečný financovaný run se zastavil při prvním GET na kvótové hlavičce
 s již smazaným cílovým projektem; žádná živá mutace ani zátěž nenastala.
-Dokončit úzkou opravu a pouze čtecí úklid, zachovat rezervaci/STOP;
-další měření vyžaduje nový konkrétní plán. [Důkaz](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt).
+Oprava11f5192 /úplné CI47321672693 i následný čtecí úklid prošly;
+projekt zůstal DELETE_REQUESTED, billing vypnutý, rezervace/STOP zachované.
+Další měření vyžaduje nový konkrétní plán. [Důkaz](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt),
+[předložený další balík](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-next-run-proposal).
 Předchozí místní balík má úplné CI 47232186582 a vlastní časovanou akceptaci.
 Váhy/stavy stupnic se nemění; 5 000 relací a celá provozní brána zůstávají otevřené.
 Ruční test aplikace teď není potřeba.

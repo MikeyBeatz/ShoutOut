@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## První živé měření kapacity – zastaveno před změnou projektu
+## Kapacitní pokus – opravený adaptér a uzavřený nulově-mutační běh
 
 [Rozsah, ochrany a skutečný stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#schválený-živý-balík--implementace-a-kontroly).
 Větev feature/capacity-k6-live100 v build/reviews/capacity-seed-diagnostics.
@@ -16,9 +16,13 @@ smazaným projektem; Google vrátil USER_PROJECT_DENIED403. Stejně skončil
 první úklidový GET. Žádné restore, billing změny, nasazení, Auth ani data
 neproběhly; k6 se nespustilo. Rezervace259,785743 Kč zůstává započtená,
 nejde o skutečnou fakturu. STOP se neruší a zátěž se automaticky neopakuje.
-Dokončuje se úzká oprava hlavičky a pouze čtecí uzavření tohoto běhu,
-se samostatným důkazem opravného executoru a původního financovaného zdroje.
-Další zátěž vyžaduje nový konkrétní časový/finanční plán, nikoli restart.
+Oprava11f51922e08abf70cf9634d4fff1a72e14bfb8de má
+[úspěšné úplné CI47321672693](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47321672693).
+Následné dva čtecí GETy potvrdily stejný DELETE_REQUESTED a vypnutý billing;
+úklid tohoto běhu je complete/cleaned, rezervace a původní STOP zachované.
+Nová DB/Auth absence ani fyzické smazání projektu se tím netvrdí.
+Měření kapacity neproběhlo. Další krok je předložený jednorázový návrh
+vyrovnání nevyužité rezervace a nového běhu v původních mezích; zatím není aktivní.
 Bez DEV/produkce/main. [Skutečný průběh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt).
 Předchozí místní protokolový zdroj 5e9048a má úspěšné úplné CI
 [47232186582](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582)

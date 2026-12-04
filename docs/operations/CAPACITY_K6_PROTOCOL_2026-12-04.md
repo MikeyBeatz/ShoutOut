@@ -260,7 +260,7 @@ pouze čtecí uzavření: přesná původní inventura, historie bez jediné mut
 shodná nová deletion inkarnace a vypnutý billing. Netvrdí se nové čtení
 nedostupné databáze/Auth ani fyzické smazání projektu. Původní definition,
 release/outcome a finanční doklady se nepřepisují; opravný executor má vlastní
-úspěšné přesné CI a oddělené cleanup evidence. Finální uzavření zatím čeká.
+úspěšné přesné CI a oddělené cleanup evidence.
 Společná cílená sada opravy prošla116/116 testů v8 souborech; nezávislá
 revize CLI/source kompatibility i nulově-mutačního úklidu nemá blokující nález.
 Kontrola dokumentace a přepočet stupnic prošly, váhy/stavy se nezměnily.
@@ -268,3 +268,77 @@ Kontrola dokumentace a přepočet stupnic prošly, váhy/stavy se nezměnily.
 Další skutečný test bude vyžadovat nový předložený plán časového okna
 a celokampaňových rezervací, bez automatického opakování nebo refundace.
 DEV, produkce/main, role a retence se nezměnily. Ruční test aplikace nepotřebujeme.
+
+#### Uzavření původního běhu
+
+Opravný zdroj11f51922e08abf70cf9634d4fff1a72e14bfb8de má
+[úspěšné úplné CI47321672693](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47321672693),
+včetně Build web, obou jobs a nezávislé kontroly3 artefaktů/4 reportů/20 hashů.
+CI důkaz SHA25652468f601ed5fb2c7eb311ea52b178340aa659d5bc822c18415674e1af19e84b.
+CLI cleanup pouze otevřelo původní rezervaci; nevytvořilo další ACK ani okno.
+Původní financovaný zdroj e38 a nový opravný executor11f jsou zaznamenané odděleně.
+
+Dva nové GETy projektu a billingInfo v11:39 UTC vrátily200. Projekt má stejný
+deleteTime2026-12-02T19:29:34.807930Z a stav DELETE_REQUESTED;
+billingEnabled:false, žádné připojené billingAccountName. Celkem4 financované
+management GETy (2 původní403 +2 nové200),0 mutací,0 workload a0 vlastněných
+prostředků tohoto běhu. Cleanup complete, finance cleaned, escrow terminal,
+3/650 cleanup slotů. Rezervace259785743 mikroKč, fundedAt/deadline i původní
+stopReason zůstaly stejné. Není tím potvrzená aktuální globální absence DB/Auth
+ani fyzické smazání projektu. Původní outcome zůstává measuredAccepted:false.
+
+Soukromé původní4 run soubory mají neměnné raw hashe; historický outcome
+278d524e9facc2a90a5d4a53e553d116d2fc34d66aa0237bee25ce38bc3ef93d.
+Nový cleanup-outcome SHA256
+2f822e70873d7693698795393637a8c4079d4945b23961243eb1e1e964b5204f;
+management journal0a56b08f996001b540ec50d390fbc57dc460b5aae83abfbcbc447b79c0dd6150.
+Souhrny `build/live100-cloud-01/cleanup-outcome.json` a
+`teardown-no-mutation-bootstrap.json` zůstávají mimo Git bez veřejných kontaktů/tokenů.
+
+Vlastník4.12. uvedl za období1.–4.12. v tomto projektu Cloud Run Functions
+0,11 Kč a Artifact Registry0,00 Kč. Jde o jím čtený Usage cost, nikoli nově
+ověřenou fakturu; opožděné starší náklady zůstávají možné. Nový pokus použil
+jen [Resource Manager API](https://cloud.google.com/resource-manager/pricing)
+a [Cloud Billing API](https://cloud.google.com/billing/v1/pricing), jejichž
+samotné použití je podle oficiálních ceníků bez poplatku (ověřeno4.12.).
+To se netýká předchozího provozu Functions ani jiných služeb.
+
+<a id="live100-next-run-proposal"></a>
+
+### Návrh dalšího společného balíku – zatím neschváleno
+
+Stejný profil nelze jednoduše spustit znovu: původní claim je spotřebovaný
+a další259,785743Kč rezervace se vedle něj nevejde do společného330Kč rámce.
+Nejde o vyčerpanou skutečnou hotovost; jde o konzervativní interní evidenci.
+Navržený společný úsek:
+
+1. Připravit jednorázový připojený vyrovnávací doklad pro přesně tento
+   nulově-mutační běh. Vyžadovat plnou historii4 GETů, uzavřený úklid,
+   původní/current source/CI a cenový důkaz; odmítnout jakoukoli vydanou
+   identity/seed/feed práci či mutaci. Staré ACK, STOP, původní4 finanční
+   soubory i celý neúspěšný výsledek ponechat. Jedno vyrovnání nesmí být
+   použitelné dvakrát, po pádu ani souběžnými procesy.
+2. Připravit novou aditivní návaznost kampaně a nový jednorázový runId,
+   bez obnovy starého běhu. Doloženě neprovedenou rezervaci nezapočítávat
+   podruhé; starší provozní/setup rezervy zachovat. Zachovat1 000 Kč gross,
+   společných330 Kč nového provozu,30% bezpečnostní rezervu a plánovací DPH.
+   Příští instalace použije dosud neprovedený115Kč setup rámec; další
+   samostatný115Kč rámec se nepřidá. Převod musí být stejně jednorázový.
+3. Ověřit před plným předplacením přesný projekt a konstrukci skutečných
+   metadata hlaviček. Potom stejné obnovení/instalace a pouze původní profil:
+   100 syntetických Auth,400 profilových/právních dokumentů,200 běžných24h
+   Shoutů,100 kontrol,120s náběh+600s aktivity/4 448 prvních stránek bez retry.
+   Zachovat30min celkové financované okno včetně přípravy,30s dohled,
+   650 cleanup slotů, původní technickou obálku i všechny request limity.
+4. Společné testy opakování/pádu/souběhu/STOP a vyrovnání bez dvojího kreditu,
+   revize, commit/push a úplné CI přesných zdrojů; teprve poté jediný nový
+   průchod pouze v shoutout-capacity-20261201 /256947301604 a jeho úklid.
+   Stejných8 Functions,23/52 indexy bez TTL, stejné runtime/signing identity,
+   vlastní2 signing secrets a test App Check; původní CPU/RAM/min/max/concurrency/
+   timeout se nemění. Žádný nový Scheduler, Geoapify, DEV, produkce/main,
+   role či retence. Žádný automatický vyšší stupeň nebo další pokus.
+
+Tento návrh **není provedený ani schválený**. Jednorázové vyrovnání a nový
+run mění dnešní pravidlo po STOP, proto podle [AGENTS.md](../../AGENTS.md)
+„při podstatném rozšíření si vyžádej nový souhlas“ vyžadují nový konkrétní souhlas.
+Nejde o požadavek na zvýšení1 000 Kč ani o nutnost ručního testu aplikace.
