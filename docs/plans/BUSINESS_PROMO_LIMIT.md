@@ -88,7 +88,7 @@ rozepsaného požadavku. Skutečný klientský a DEV průchod patří až k akti
 
 <a id="local-results"></a>
 
-## Místní výsledek
+## Původní místní výsledek
 
 Implementace je připravená ve větvi `feature/business-promo-active-limit`,
 pracovní kopie `build/reviews/business-promo-limit`, výchozí přepínač stále
@@ -165,8 +165,8 @@ nemění data/retence. Opětovné zapnutí vždy revaliduje skutečné zdroje.
 Nesoulad projektu/CI/artefaktu/indexů/prostředků znamená zastavení přechodu.
 Kapacitní testy, produkce, main, nové služby, klíče, role a Auth jsou mimo rozsah.
 
-Stav této navazující etapy: příprava a čtecí inventura probíhají; živá aktivace,
-pilot a jeho akceptace ještě neproběhly. Metodika ani váhy stupnic se nemění.
+Stav této navazující etapy: DEV aktivace a automatické ověření jsou dokončené;
+klientský pilot a jeho akceptace zůstávají otevřené. Metodika ani váhy se nemění.
 
 Čtecí inventura před přípravou našla osm Shoutů a jednu platnou propagaci
 TestBusiness, s původním koncem 5. prosince 2026 13:08:31 UTC. Tento obsah se
@@ -183,5 +183,47 @@ přeskakuje a cizí projekt odmítá; regrese to ověřuje.
 Přípravné lokální ověření: Business/Rules 35/35 bez přeskočení; šest nových
 konfiguračních/přechodových případů, jeden test skutečných aktivních i
 návratových balíčků a čtyři existující testy závislostí, dohromady 11/11.
-Serverový lint a dokumentační kontrola prošly. Následuje úplné CI přesného
-commitu; dosud žádná živá mutace.
+Serverový lint a dokumentační kontrola prošly. Následovalo úplné CI přesného
+commitu; výsledek živého přechodu je doložený níže.
+
+<a id="dev-rollout-results"></a>
+
+## DEV výsledek – 4. prosince 2026
+
+Zdroj [7fbea3bb7e7119573c2b24aefc08cfc204332ebc](https://github.com/MikeyBeatz/ShoutOut/commit/7fbea3bb7e7119573c2b24aefc08cfc204332ebc) /
+[úplné CI 47383021430 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430). Oba joby a všechny povinné kroky prošly;
+Business sada35/35, tři artefakty/čtyři reporty mají ověřenou vazbu na commit.
+Tři nové složené indexy jsou READY; skutečné omezené OR dotazy TestBusiness
+vrátily1/0 dokumentů. Čtení ověření projektovalo pouze authorId, bez textů.
+Po READY metadata se query krátce ještě odmítala kvůli budování indexů;
+nasazení počkalo na skutečně úspěšné dotazy. Žádné jiné indexy/TTL se neměnily.
+
+Sedm vybraných Functions má přesně ověřené zdrojové ZIP hashe a100% nové revize,
+všechny předchozí revize RETIRED. Dosavadní prostředky/IAM/secrets, dalších29
+Functions, Rules a dva joby jsou zachované. Fáze SHOUTOUT_BUSINESS_PROMO_PHASE
+je active pouze v sedmi DEV hostech; jiné projekty zůstávají vypnuté.
+Při místní přípravě chybělo propojení závislostí ve dvou nasazovacích balíčcích.
+Všech328 existujících instalovaných verzí souhlasilo s lockfilem; doplněny
+jen místní junction odkazy, bez nových verzí nebo změny zdrojového commitu.
+
+Přísné porovnání zjistilo jednu platformní odchylku: createShout už nemá
+explicitní FUNCTION_SIGNATURE_TYPE=http. [Functions Framework](https://github.com/GoogleCloudPlatform/functions-framework-nodejs#configure-the-functions-framework)
+používá při nepřítomnosti výchozí HTTP. Ověřený endpoint nemá event trigger,
+jeho entry point je createShout a HTTP callable odmítá nepřihlášené volání401.
+Původní inventura i skutečný nový snapshot jsou zachované; samostatná
+porovnávací kopie normalizuje pouze tuto jednu přesně doloženou hodnotu.
+Tři kontroly potvrzují zachycení původního rozdílu, shodu po izolovaném
+porovnání a odmítnutí jakékoli další změny aplikační fáze. Přísný zdrojový
+nástroj zůstává beze změny. Environment není tvrzen jako doslovně identický.
+
+DEV Hosting 6d4aa3e4ad4e6e5c:68 veřejných souborů +5 kontrol druhé domény souhlasí
+s release. Lokální .last_build_id zůstává v build manifestu a podle původního
+Hosting ignore se veřejně nevydává. Všech5 callables odmítá nepřihlášený POST.
+Web zachovává právní verzi2026-11-27, archiv, moderaci, logo, překlady a hru.
+
+Klientský pilot zatím nezačal; nové Shouty, Auth účty ani jiná fixture
+nevznikly. Automatická kontrola ukončila Chrome ovládání, protože nedokázala
+ověřit aktuální browser URL. Další krok je ruční přihlášení TestBusiness,
+čerstvá kontrola obsazení a schválený pilot nejvýše tří24h Shoutů s úklidem.
+Původní aktivní promo se nemaže. Žádné nové role, retence, prostředky,
+plánovače, Rules, produkce/main nebo kapacitní testy. Celé MVP-18 není uzavřené.

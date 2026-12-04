@@ -33,14 +33,14 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Business promo BL-026: schválený DEV přechod se připravuje.**
-[Pravidlo, místní důkazy a konkrétní DEV postup](plans/BUSINESS_PROMO_LIMIT.md).
-Místní implementace a automatické ověření jsou dokončené. Navazuje příprava
-aktivačních a návratových artefaktů, úplné CI a pouze DEV: tři indexy, sedm
-existujících Functions, web a nejvýše tři 24h promo testy pod TestBusiness.
-Čtecí inventura potvrdila dosavadní prostředky, 36 Functions a dva joby;
-živá aktivace ani pilot dosud neproběhly. Ruční kontrola bude na konci.
-MVP-18 zůstává otevřené, metriky a váhy se nemění.
+**Business promo BL-026: DEV nasazení a automatické provozní kontroly dokončené.**
+[Zdroj, CI, indexy, kontrola revizí a otevřený pilot](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
+7fbea3b / úplné CI47383021430 success; tři indexy READY, sedm
+existujících Functions a DEV Hosting 6d4aa3e4ad4e6e5c ověřené. Prostředky,
+ostatní Functions, Rules, oba joby, právní verze i hra zachované.
+Zbývá ruční pilot pod TestBusiness, nejvýše tři nové 24h promo Shouty a úklid.
+Fixture zatím nevznikly; původní obsah se zachovává. MVP-18 i živá akceptace
+zůstávají otevřené, metriky a váhy se nemění.
 
 **Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
 [Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).

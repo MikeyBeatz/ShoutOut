@@ -1,6 +1,18 @@
 # Vývojový a produkční web
 
-## Současný ověřený DEV web – oprava startu feedu
+## Současný DEV web – Business promo
+
+Zdroj 7fbea3bb7e7119573c2b24aefc08cfc204332ebc /[úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430),
+Hosting 6d4aa3e4ad4e6e5c. Ověřeno68 veřejných hashů +5 druhé domény.
+Sedm vybraných Functions má stejný zdroj, ověřené hashe a RETIRED staré revize;
+prostředky/IAM/secrets a dalších29 Functions, Rules a oba joby zachované.
+Tři cílené indexy READY, oba skutečné promo dotazy úspěšné; promo fáze active.
+[Podrobnosti včetně jediné platformní HTTP odchylky a otevřeného pilotu](../plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
+Právní verze2026-11-27, ostatní webové přepínače a hra/hudba zachované.
+Živá klientská akceptace Business promo ještě neproběhla; žádné nové fixture/Auth.
+Návratový artefakt: stejný zdroj, promo fáze rollback; ostatní fáze zachované.
+
+## Historický DEV checkpoint – oprava startu feedu
 
 Web `b497df23c77bda13e2922f84b2552588c10b1e25` /
 [úplné CI 46530957472](https://github.com/MikeyBeatz/ShoutOut/actions/runs/46530957472),

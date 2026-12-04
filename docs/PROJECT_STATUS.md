@@ -1,18 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business promo BL-026: schválený DEV přechod v přípravě
+## Business promo BL-026: DEV nasazený, klientský pilot otevřený
 
-[Místní výsledek a schválený DEV postup](plans/BUSINESS_PROMO_LIMIT.md).
-Místní jádro 0e2efece má úspěšné úplné CI 47371549207, Business/Rules35/35.
-Vlastník schválil navazující DEV přechod včetně tří indexů, sedmi existujících
-writer Functions a DEV webu. Čerstvá inventura potvrdila databázi Standard
-v europe-west3, 36 ACTIVE Functions, dva joby a původní prostředky hostů.
-Připravuje se explicitní DEV fáze a selektivní kontrola přechodu/návratu;
-nové úplné CI, živá aktivace a pilot zatím nejsou hotové.
-Maximálně tři 24h promo testy pod stávajícím TestBusiness až při dostupném
-klientu; ruční průchod na konec. Bez nových Auth, Rules, rolí, retencí,
-prostředků, plánovačů, produkce/main nebo kapacitního testu. Původní nedokončený
-úklid kapacitního projektu zůstává samostatný. Dosavadní místní metriky platí.
+Zdroj 7fbea3bb7e7119573c2b24aefc08cfc204332ebc má [úspěšné úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).
+[Postup a provozní výsledek](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
+Tři selektivní indexy jsou READY a oba skutečné promo dotazy prošly.
+Sedm existujících Functions má ověřené nasazené zdrojové hashe a doběhnutí
+starých revizí. CPU/paměť/instance/souběh/timeout, IAM, secrets, ostatních
+29 Functions, Rules a oba plánovače jsou zachované. DEV fáze promo je active.
+Samostatně evidovaná platformní odchylka createShout: chybí explicitní HTTP
+signature proměnná, výchozí HTTP a odmítnutí nepřihlášeného volání ověřené.
+
+Hosting 6d4aa3e4ad4e6e5c: 68 veřejných hashů web.app +5 firebaseapp.com souhlasí
+s lokálním release; všech pět vybraných callables odmítá nepřihlášené volání.
+Právní verze, ostatní webové volby, překlady i hra/hudba zachované.
+Lokálně Business/Rules35/35 a přechod/balíčky11/11; úplné CI prošlo.
+
+Klientský pilot ještě neproběhl a žádné nové fixture/Auth nevznikly. Zbývá
+přihlášený TestBusiness a nejvýše tři schválené 24h promo Shouty, včetně
+odmítnutí při plné kapacitě, opakování po smazání a běžného úklidu.
+Automatická kontrola zastavila ovládání Chrome kvůli neověřitelné URL;
+ruční součinnost je potřebná až nyní. Původní aktivní propagace se zachovává.
+Stupnice 66,56 % MVP se nezvyšuje za nedokončenou živou akceptaci.
+Produkce/main, role, retence a odložený kapacitní projekt se neměnily.
 
 ## Priorita: vývoj webového MVP, kapacitní testy odložené
 

@@ -38,7 +38,7 @@ rozpočtu 450 zápisů; role i retence platí. Zdroj 0e2efece má
 [úspěšné úplné CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207), včetně celé Business/Rules sady 35/35.
 Výchozí volba zůstává vypnutá. Žádné nasazení, živá migrace, Auth účty nebo
 nové služby. Vlastník nyní schválil [samostatný DEV přechod a pilot](plans/BUSINESS_PROMO_LIMIT.md#dev-transition),
-jehož příprava probíhá; živá aktivace a akceptace ještě nejsou dokončené.
+DEV nasazení a automatické provozní ověření jsou [dokončené](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results); klientský pilot a živá akceptace ještě neproběhly.
 
 <a id="archive-identity-local-integration"></a>
 ## Společná místní integrace archivu a kontaktního indexu
