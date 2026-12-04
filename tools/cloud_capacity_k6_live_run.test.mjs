@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, rmdirSync, symlinkSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, rmdirSync, symlinkSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { capacityK6LiveOriginalPath, capacityK6LivePrivateConfig, parseCapacityK6LiveCommand,
-  capacityK6LiveBinaryPath, capacityK6LiveCloseComponents, runCapacityK6Live } from './cloud_capacity_k6_live_run.mjs';
+  capacityK6LiveBinaryPath, capacityK6LiveCloseComponents, runCapacityK6Live, loadCapacityK6LiveCatalogs } from './cloud_capacity_k6_live_run.mjs';
 import { verifyCapacityK6LiveViewerProof } from './cloud_capacity_k6_live_run.mjs';
 import { capacityRestValue } from './cloud_capacity_installation.mjs';
+import { testCapacityCatalogs } from './cloud_capacity_test_helpers.mjs';
+import { capacityPriceProof } from './cloud_capacity_pricing.mjs';
+import { capacityBuildPriceProof } from './cloud_capacity_build_cost.mjs';
+import { readCapacityCheckpoint, writeCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), build = resolve(root, 'build');
 function fixture(t) {
@@ -41,6 +45,44 @@ test('SDK private config selects exact four fields and leaves operator callback 
     v => { v.private.config.apiKey = 'short'; }, v => { v.private.debugToken = 'invalid'; }]) {
     const changed = structuredClone(installation); mutate(changed); assert.throws(() => capacityK6LivePrivateConfig(changed), /private-config/);
   }
+});
+function catalogFixture(t) {
+  const f = fixture(t), input = testCapacityCatalogs(), catalogs = structuredClone(input.catalogs), directory = resolve(f.approved, 'catalogs');
+  catalogs['8B5D-EF7D-EB12'] = { checkedAt: new Date(input.now).toISOString(), status: 200,
+    service: { name: 'services/8B5D-EF7D-EB12', serviceId: '8B5D-EF7D-EB12' }, data: { skus: ['cpu', 'ram'].map(dimension => ({
+      skuId: dimension, description: `E2 ${dimension} utilization per minute in europe-west3`, serviceRegions: ['europe-west3'],
+      pricingInfo: [{ pricingExpression: { usageUnit: 'min', tieredRates: [{ unitPrice: { currencyCode: 'CZK', units: '0',
+        nanos: dimension === 'cpu' ? 42034054 : 9194949 } }] } }],
+    })) } };
+  catalogs['29E7-DA93-CA13'] = { checkedAt: new Date(input.now).toISOString(), status: 200,
+    service: { name: 'services/29E7-DA93-CA13', serviceId: '29E7-DA93-CA13' }, data: { skus: [] } };
+  mkdirSync(directory);
+  for (const [service, value] of Object.entries(catalogs)) writeFileSync(resolve(directory, `capacity-skus-${service}-CZK.json`), JSON.stringify(value, null, 2));
+  return { ...f, directory, catalogs, now: input.now };
+}
+test('plain public API catalog captures need no checkpoint checksum and retain identical request/build price proofs', t => {
+  const f = catalogFixture(t), paths = Object.keys(f.catalogs).map(service => resolve(f.directory, `capacity-skus-${service}-CZK.json`));
+  const before = paths.map(path => readFileSync(path, 'utf8'));
+  // Unrelated state/config files and wrong currency names are not catalog inputs.
+  writeFileSync(resolve(f.directory, 'operator-settings.json'), 'not public JSON');
+  writeFileSync(resolve(f.directory, 'capacity-skus-EE2C-7FAC-5E08-USD.json'), 'not a CZK capture');
+  const loaded = loadCapacityK6LiveCatalogs(f.approved);
+  assert.equal(Object.keys(loaded).length, 8); assert.deepEqual(loaded, f.catalogs);
+  assert.deepEqual(capacityPriceProof(loaded, f.now), capacityPriceProof(f.catalogs, f.now));
+  assert.deepEqual(capacityBuildPriceProof(loaded['8B5D-EF7D-EB12'], f.now), capacityBuildPriceProof(f.catalogs['8B5D-EF7D-EB12'], f.now));
+  assert.deepEqual(paths.map(path => readFileSync(path, 'utf8')), before);
+  assert(before.every(text => !Object.hasOwn(JSON.parse(text), 'checksum')));
+});
+test('public catalog parsing rejects corrupt/mislabelled/sealed-shaped captures without weakening financial checkpoint reads', t => {
+  const f = catalogFixture(t), path = resolve(f.directory, 'capacity-skus-EE2C-7FAC-5E08-CZK.json'), catalog = f.catalogs['EE2C-7FAC-5E08'];
+  for (const value of ['{broken', 'null', JSON.stringify({ ...catalog, service: { serviceId: '152E-C115-5142' } }),
+    JSON.stringify({ ...catalog, status: 500 }), JSON.stringify({ ...catalog, data: {} })]) {
+    writeFileSync(path, value); assert.throws(() => loadCapacityK6LiveCatalogs(f.approved));
+  }
+  writeCapacityCheckpoint(path, catalog);
+  assert.throws(() => loadCapacityK6LiveCatalogs(f.approved), /public-catalog-shape/);
+  const state = resolve(f.approved, 'definition.json'); writeFileSync(state, JSON.stringify({ v: 1, kind: 'state' }));
+  assert.throws(() => readCapacityCheckpoint(state), /corrupt-checkpoint/);
 });
 test('CLI rejects ambiguous targets, duplicate arguments and missing explicit approval before path or cloud access', () => {
   const common = ['--project', 'shoutout-capacity-20261201', '--project-number', '256947301604', '--ci-run', '12345'];

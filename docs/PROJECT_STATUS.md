@@ -8,7 +8,10 @@ Vlastník schválil první skutečný běh 100 relací pouze v původním
 shoutout-capacity-20261201 /256947301604, v rámci původních 1 000 Kč.
 Dokončují se živý SDK/management adaptér, serverové sloty jednoho běhu,
 instalace, dohled a úklid se stejnou původní finanční a časovou obálkou.
-Cílené místní kontroly probíhají; společná revize a nové úplné CI ještě nejsou uzavřené.
+SDK/most i časovaný místní průchod619 prošly, stejně jako úplné CI47306856099.
+První plánovací příkaz narazil před GCP/financováním na čtení prostých katalogů
+přes stavový checksum; oprava i kontrola skutečných vstupů prošly.
+Opravený operátor čeká na vlastní nové úplné CI.
 Čtecí inventura potvrdila DELETE_REQUESTED původního projektu; žádná nová
 živá mutace, Auth identita ani cloudová zátěž zatím neproběhla.
 Po přesném úplném CI následuje čerstvá inventura a bezpečné provedení;

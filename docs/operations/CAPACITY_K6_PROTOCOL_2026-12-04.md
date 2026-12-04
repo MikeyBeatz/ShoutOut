@@ -189,3 +189,34 @@ vedlejší preparation/inspect40 je přitom převážně nevyužitý.
 bootstrap. Celkové předplacení, každý pool, requests/reads/cena, STOP i30min
 zůstávají stejné. Nový zdroj musí před živým použitím projít vlastním úplným CI;
 starší CI a2d1504 jej nenahrazuje.
+
+
+### Přesné CI619 a oprava skutečných cenových vstupů
+
+Zdroj619f23ce8bafe8312fc762ca7666d8872f45c73f má
+[úspěšné úplné CI47306856099](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47306856099).
+Obě úlohy včetně Build web prošly;3 artefakty/4 reporty a20 zdrojových hashů
+jsou nezávisle ověřené. Druhý celý místní průchod stejného619 prošel za
+842,781 s (native720,873 s), všech4 448 slotů/100 preflightů a38 runtime hashů.
+Report4326cc8a103bba1677cc6a250d38fd793ddec91f27d4b91984e1b7e9d624b065,
+raw metrics8031cbc437d4b1a065344d287777d73c0f37228ce60750a2327787b57af636c2.
+Původní zrušené CI47302703160 zůstalo samostatným neakceptovaným archivem.
+
+První skutečné spuštění pouze plánovacího příkazu619 skončilo na
+corrupt-checkpoint ještě PŘED OAuth/GCP inventurou, vytvořením run adresáře
+nebo finančním claimem. Příčina: dva vstupy cenových katalogů použily stavový
+readCapacityCheckpoint místo čtení prostého veřejného JSON. Projekt se
+neobnovil, žádné prostředky, Auth nebo data nevznikly a rezervace se nespotřebovala.
+
+Nový dedikovaný loader přijímá přesné názvy osmi katalogů a ověřuje jejich
+serviceId/status/date/skus. Obě cesty plan/run jej sdílejí; ověřování checksumů
+stavových souborů zůstalo povinné.15 cílených testů prošlo. Na skutečných
+původních souborech dvě nezávislé kontroly potvrdily osm prostých katalogů,
+platné nastavení, všechny čtyři checksumy/raw hashe a shodu starých cenových
+důkazů. Další nesoulad formátů nalezen nebyl. Bez providerových volání/financování.
+
+Opravený operátor vyžaduje nové vlastní úplné CI. Historický native průchod
+zůstává přesně svázaný s619; neopakuje se pro změnu výhradně v katalogovém
+loaderu, který místní rehearsal neimportuje ani nespouští. Beze změny zůstává
+SDK/bridge/k6/serverové jádro; jeho totožnost musí doložit samostatné porovnání
+zdrojů. Tím se historický report nepřeznačuje za spuštění nového operátoru.

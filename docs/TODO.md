@@ -38,7 +38,9 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 Živý SDK/management adaptér, serverové sloty a návazný úklid pro původní
 shoutout-capacity-20261201. Limit 1 000 Kč, původní doklady/STOP i 30min okno
 zůstávají. Inventura zatím jen potvrdila čekající smazání projektu;
-nové úplné CI, nasazení ani skutečný čtecí výsledek nejsou doložené.
+SDK/časovaný místní průchod619 a úplné CI47306856099 prošly. Oprava
+čtení skutečných ceníků zjištěná před GCP/financováním čeká na nové vlastní CI;
+nasazení ani skutečný cloudový čtecí výsledek nejsou doložené.
 Předchozí místní balík má úplné CI 47232186582 a vlastní časovanou akceptaci.
 Váhy/stavy stupnic se nemění; 5 000 relací a celá provozní brána zůstávají otevřené.
 Ruční test aplikace teď není potřeba.

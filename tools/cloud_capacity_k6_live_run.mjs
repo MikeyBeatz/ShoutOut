@@ -61,6 +61,22 @@ export function capacityK6LivePrivateConfig(installation) {
   'capacity-live100-private-config');
   return { projectId: config.projectId, appId: config.appId, apiKey: config.apiKey, debugToken: installation.private.debugToken };
 }
+// Original public API catalog captures are plain JSON, not financial/state
+// checkpoints. Keep their reader separate; never weaken sealed state reads.
+export function loadCapacityK6LiveCatalogs(original) {
+  const directory = resolve(original, 'catalogs'), pattern = /^capacity-skus-([A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4})-CZK\.json$/;
+  const files = readdirSync(directory, { withFileTypes: true }).filter(entry => pattern.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
+  check(files.length > 0, 'capacity-live100-public-catalogs-missing');
+  return Object.fromEntries(files.map(entry => {
+    check(entry.isFile(), 'capacity-live100-public-catalog-file');
+    const serviceId = pattern.exec(entry.name)[1], row = JSON.parse(readFileSync(resolve(directory, entry.name), 'utf8'));
+    check(row && typeof row === 'object' && !Array.isArray(row) && !Object.hasOwn(row, 'checksum') &&
+      row.service?.serviceId === serviceId && row.status === 200 && Number.isFinite(Date.parse(row.checkedAt)) &&
+      row.data && typeof row.data === 'object' && !Array.isArray(row.data) && Array.isArray(row.data.skus),
+    'capacity-live100-public-catalog-shape');
+    return [serviceId, row];
+  }));
+}
 export function capacityK6LiveBinaryPath(value, signal) {
   check(!signal?.aborted, 'capacity-live100-already-stopped');
   check(typeof value === 'string' && value && !/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && !/^[/\\]{2}/.test(value) && !/[\r\n]/.test(value),
@@ -133,8 +149,7 @@ export async function planCapacityK6Live({ directory, original, ciRun }) {
     check(sha256 === publicEvidence.oldEvidenceHashes[name], 'capacity-live100-old-evidence-changed'); return [key, { path, sha256 }];
   }));
   check(!existsSync(evidence.bank.path + '.campaign-claim'), 'capacity-live100-original-allocation-already-consumed');
-  const catalogs = Object.fromEntries(readdirSync(resolve(original, 'catalogs')).filter(name => /^capacity-skus-[A-F0-9-]+-CZK\.json$/.test(name))
-    .map(name => { const row = read(resolve(original, 'catalogs', name)); return [row.service?.serviceId, row]; }));
+  const catalogs = loadCapacityK6LiveCatalogs(original);
   const prices = capacityPriceProof(catalogs), token = await capacityOperatorAccessToken();
   const response = await capacityHttpsJson(`https://cloudresourcemanager.googleapis.com/v3/projects/${n}`, {
     method: 'GET', headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) });
@@ -178,8 +193,7 @@ export async function runCapacityK6Live({ directory, original, ciRun, approvedDi
     const bootstrap = createCapacityK6LiveBootstrapAuthorization(definition, prepaid, prepaid.claim());
     management = createCapacityK6LiveManagement(bootstrap, prepaid, proof, file('management'), {
       operatorEmail: capacityOperatorEmail(), billingAccountHash: hash(settings.billingAccountName) });
-    const catalogs = Object.fromEntries(readdirSync(resolve(original, 'catalogs')).filter(name => /^capacity-skus-[A-F0-9-]+-CZK\.json$/.test(name))
-      .map(name => { const row = read(resolve(original, 'catalogs', name)); return [row.service?.serviceId, row]; }));
+    const catalogs = loadCapacityK6LiveCatalogs(original);
     setup = await setupCapacityK6Live(root, bootstrap, prepaid, proof, management, { directory,
       billingAccountName: settings.billingAccountName, operatorEmail: capacityOperatorEmail(),
       buildCatalog: catalogs['8B5D-EF7D-EB12'], onPhase: phase, onServicesReady: async () => {
