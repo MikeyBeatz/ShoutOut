@@ -1,30 +1,32 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Navazující kapacitní běh – schválená místní příprava
+## Kapacitní pokus 100 relací: zastavený při připojení billing
 
-[Schválený rozsah a stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-next-run-proposal).
+[Skutečný výsledek a důkazy](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-continuation-attempt).
+Zdroj cf4897aca465fe583afcd5a0a909b6965b6276f5 má
+[úspěšné úplné CI 47335880173](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47335880173).
 Větev feature/capacity-live100-continuation v build/reviews/capacity-seed-diagnostics.
-Vlastník4.12. výslovně schválil navazující jednorázové vyrovnání neprovedené
-rezervace259,785743 Kč a převod nepoužitého115Kč setup rámce; původní ACK,
-STOP a finanční důkazy zůstávají beze změny. Nový canonical successor claim
-dovolí právě jeden nový profil100 relací pouze v shoutout-capacity-20261201
-/256947301604. Limit1 000 Kč,330Kč provozní rámec i původní technické meze platí.
+949 nástrojových testů, celé CI, revize i vazba 3 artefaktů /4 reportů /20 hashů prošly.
+Jednorázový settlement a nový ACK vznikly přesně jednou; původních 13 důkazů
+ani čtyři finanční soubory se nezměnily. Nejde o potvrzení skutečné útraty.
 
-Připravené zdroje zahrnují settlement/campaignv2, fresh metadata kontrolu
-před ACK a vazbu původní webové app/osmi dokončených buildů při obnově.
-Úklid rozlišuje nezměněný deleted projekt a doloženou částečnou obnovu;
-nejasná historie nesmí autorizovat mazání. Cílené místní testy a nezávislá
-revize prošly; celá nástrojová sada949/949 a dokumentace jsou v pořádku.
-Vlastní úplné CI přesného společného zdroje zůstává další branou před živou etapou.
-Skutečný nový receipt, rezervace, obnova, Auth, Shouty ani zátěž zatím nevznikly.
+Živý run capacity-live100-1796390395774 obnovil pouze původní projekt
+shoutout-capacity-20261201 /256947301604. Následující připojení billing
+Google odmítl 403 /PERMISSION_DENIED. Nevznikly Auth, profily, Shouty,
+nasazení ani feedové požadavky. Kapacita aplikace tím není změřená.
 
-Původní pokus zůstal bez mutací/zátěže, s uzavřeným čtecím úklidem a billing off;
-[důkazy](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt),
-[úplné CI opravy11f5192](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47321672693).
-Následuje společný push/úplné CI přesného nového zdroje, pak jediný schválený
-průchod a úklid, pokud projdou časové/finanční/readiness brány. Ruční test
-aplikace nepotřebujeme. DEV/produkce/main beze změny; kapacita5 000 relací
-a celý MVP-22 zůstávají otevřené.
+Čerstvý cleanup prokázal absenci databází a Auth. Audit Artifact Registry
+ale blokuje 403 /BILLING_DISABLED, také při přesném point GET původního
+repozitáře. Poslední metadata potvrzují ACTIVE a billing vypnutý/bez účtu.
+Úklid je tedy zatím nedokončený: 22 management požadavků, jediná přijatá
+mutace undelete, 634 z 650 cleanup slotů zbývá a žádný nejistý výsledek.
+[Návrh úzkého odstavení](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-restore-only-shutdown-proposal)
+čeká na konkrétní souhlas před implementací; chybějící audit se nebude
+vydávat za ověřený. Zátěž ani původní běh se znovu nespustí.
+
+DEV, produkce, main, limity 1 000 Kč /330 Kč, retence a role beze změny.
+Stupnice nezapočítávají neúspěšný cloudový pokus jako dokončené ověření.
+Cíl 5 000 relací i celý MVP-22 zůstávají otevřené. Ruční test aplikace není potřeba.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

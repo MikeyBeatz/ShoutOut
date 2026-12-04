@@ -378,3 +378,75 @@ Celá nástrojová sada prošla949/949 testů bez skipů, samostatný nový live
 průchod30/30 a CLI16/16. Dokumentace/metriky prošly bez chyb. Nezměněné
 serverové/klientské cesty se znovu prověří společným úplným CI; místní mock
 není měřením Firebase ani výsledkem kapacity5 000 relací.
+
+<a id="live100-continuation-attempt"></a>
+
+#### Skutečný navazující pokus: příprava zastavená, úklid nedokončený
+
+Zdroj `cf4897aca465fe583afcd5a0a909b6965b6276f5` prošel
+[úplným CI 47335880173](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47335880173).
+Ověřeny oba joby, Build web, tři artefakty, čtyři reporty a všech dvacet
+zdrojových hashů. [Strojový souhrn skutečného výsledku](../benchmarks/CAPACITY_LIVE100_CONTINUATION_2026-12-04.json)
+odděluje tento výsledek od místních testů.
+
+Jednorázový settlement je complete, digest
+`1a3bc3ed4348880896ecdc144624a6078a38f1c3e99d782c03554a202a62897d`.
+Původních třináct důkazů a čtyři finanční soubory zůstaly nezměněné.
+Nový canonical claim i plný ACK vznikly právě jednou pro
+`capacity-live100-1796390395774`, plán
+`3eb4ca1304a1904b672b6c52f2733a6ebca8ba02bfbd8d1fc4de0f04cd8cef26`.
+Před ACK prošly plánové i čerstvé metadata GETy; účtovaná interní rezervace
+259,785743 Kč není potvrzená skutečná útrata a po STOP se nevrací.
+
+Google přijal obnovení původního projektu, ale následující PUT připojení
+stejného billing účtu vrátil HTTP 403 / PERMISSION_DENIED. Konkrétní příčina
+tohoto odmítnutí zatím není prokázaná. Běh se zastavil před službami,
+nasazením, vytvořením Auth/profilů/Shoutů i jakýmkoli feedovým požadavkem.
+Z tohoto pokusu nemáme výsledek kapacity ani latencí aplikace.
+
+Úklid po novém čtecím ověření prokázal absenci databází a Auth uživatelů.
+Obecný audit prostředků ale zastavil Artifact Registry LIST 403 /
+BILLING_DISABLED; stejný výsledek dal i financovaný point GET přesného
+původního gcf-artifacts. Tyto odpovědi nejsou důkazem absence repozitáře.
+Poslední dva financované metadata GETy potvrzují ACTIVE a billing vypnutý,
+bez připojeného účtu. Projekt tedy zatím není znovu DELETE_REQUESTED.
+Celkem je evidováno 22 management požadavků: šest bootstrap a šestnáct
+cleanup; jediná přijatá mutace je undelete. Z 650 cleanup slotů zbývá 634,
+všechny vydané odpovědi jsou doložené, bez nejistých výsledků.
+
+DEV, produkce, main, staré doklady i schválené finanční/časové limity se
+nezměnily. Žádné opětovné spuštění zátěže, nový kredit ani další Auth nejsou
+povoleny. Vlastníkem hlášených 0,11 Kč Cloud Run Functions a 0,00 Kč Artifact
+Registry za 1.–4. prosince není ověřená konečná faktura tohoto pokusu.
+
+<a id="live100-restore-only-shutdown-proposal"></a>
+
+#### Návrh úzkého odstavení po samotném obnovení
+
+Tento nový cleanup postup zatím není implementovaný ani schválený. Cílem
+je pouze dokončit odstavení konkrétního zastaveného běhu bez opětovného
+připojování billing, bez zátěže a bez tvrzení, že chybějící audit uspěl.
+
+- Připnout přesný původní projekt/inkarnaci, zdroj, nový run/digest, canonical
+  claim, ACK a úplně spárovanou historii všech financovaných přenosů. Jedinou
+  přijatou mutací smí být doložené undelete; billing attach musí být jednoznačně
+  odmítnutý. Jakýkoli create, jiná/nejistá mutace nebo chybějící přenos odmítne větev.
+- Zachovat a znovu ověřit čerstvou absenci DB/Auth, původní metadata a přesnou
+  známou app/build historii, prázdné Functions ve všech oblastech a buckety
+  bez další stránky či unreachable oblastí. Ověřit vypnutý billing. Výjimku
+  Artifact Registry vázat jen na přesný ErrorInfo BILLING_DISABLED,
+  googleapis.com a artifactregistry.googleapis.com; obecné 403 ji nepovolí.
+  Původní uzavřený úklid a jeho důkazy nezaměňovat za dnešní audit.
+- Po revizi, testech restartu/souběhu/změněné inkarnace/cizích prostředků a
+  úplném CI přesného cleanup zdroje provést financované DELETE pouze tohoto
+  projektu; potvrdit DELETE_REQUESTED a vypnutý billing. Artifact audit a
+  fyzické konečné smazání zůstanou výslovně neověřené.
+- Před DELETE trvale uložit kontrolované podklady a deletion intent. Nejasný
+  výsledek nebo restart smí pouze znovu číst stejný projekt a rekoncilovat
+  původní záměr; nesmí zopakovat DELETE ani vytvořit nový claim nebo kredit.
+- Zachovat původní STOP, rezervaci, 634 zbývajících cleanup slotů, limity,
+  všechny doklady a kompatibilitu starých cleanup cest. Bez nového účtu,
+  billing mutace, nasazení aplikace, IAM změny nebo dalšího měření.
+
+Jde o novou úzkou cleanup větev odlišnou od dnešního povinného úplného
+resource auditu; před zdrojovou implementací vyžaduje konkrétní souhlas.

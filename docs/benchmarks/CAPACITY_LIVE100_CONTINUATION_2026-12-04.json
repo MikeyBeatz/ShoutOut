@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "kind": "capacity-live100-continuation-outcome",
+  "checkedAt": "2026-12-04T13:27:25.453Z",
+  "source": "cf4897aca465fe583afcd5a0a909b6965b6276f5",
+  "ci": {
+    "runId": 47335880173,
+    "url": "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47335880173",
+    "full": true,
+    "verified": true
+  },
+  "runId": "capacity-live100-1796390395774",
+  "definitionDigest": "3eb4ca1304a1904b672b6c52f2733a6ebca8ba02bfbd8d1fc4de0f04cd8cef26",
+  "target": {
+    "projectId": "shoutout-capacity-20261201",
+    "projectNumber": "256947301604",
+    "region": "europe-west3"
+  },
+  "settlement": {
+    "approval": "call_247de1b0526144ba837865bbbce655c9",
+    "receiptDigest": "1a3bc3ed4348880896ecdc144624a6078a38f1c3e99d782c03554a202a62897d",
+    "oldEvidenceUnchanged": true,
+    "operationCreditMicros": 259785743,
+    "setupTransferMicros": 115000000
+  },
+  "outcome": {
+    "measuredAccepted": false,
+    "failure": "capacity-live100-setup-http-403",
+    "syntheticAuthCreated": 0,
+    "profileDocumentsCreated": 0,
+    "shoutsCreated": 0,
+    "preflightFeedRequests": 0,
+    "measuredFeedRequests": 0,
+    "capacityVerified": false
+  },
+  "management": {
+    "requests": 22,
+    "bootstrap": 6,
+    "cleanup": 16,
+    "acceptedMutations": [
+      {
+        "api": "project",
+        "method": "POST",
+        "id": "live-setup/1/restore",
+        "status": 200
+      }
+    ],
+    "billingAttach": {
+      "status": 403,
+      "error": "PERMISSION_DENIED",
+      "rootCauseEstablished": false
+    }
+  },
+  "cleanup": {
+    "complete": false,
+    "failure": "capacity-teardown-resource-inventory-failed",
+    "databaseAbsentVerified": true,
+    "identitiesAbsentVerified": true,
+    "resourceInventoryComplete": false,
+    "artifactListStatus": 403,
+    "artifactPointReadStatus": 403,
+    "artifactError": "BILLING_DISABLED",
+    "artifactAbsenceVerified": false,
+    "projectState": "ACTIVE",
+    "projectStateCheckedAt": 1796390807596,
+    "billingEnabled": false,
+    "billingAccountAbsent": true,
+    "billingCheckedAt": 1796390807596,
+    "cleanupSlots": 650,
+    "cleanupIssued": 16,
+    "cleanupRemaining": 634,
+    "uncertain": 0,
+    "physicalProjectDeletionComplete": false
+  },
+  "finance": {
+    "grossLimitMicros": 1000000000,
+    "newOperationCapMicros": 330000000,
+    "ackReservedMicros": 259785743,
+    "reservationIsActualInvoice": false,
+    "invoiceVerified": false,
+    "ownerReportedUsageCostCzk": {
+      "cloudRunFunctions": 0.11,
+      "artifactRegistry": 0,
+      "period": "2026-12-01/2026-12-04"
+    }
+  },
+  "higherStageAuthorized": false,
+  "devProductionMainChanged": false,
+  "localEvidenceHashesAtCheckpoint": [
+    {
+      "file": "definition.json",
+      "sha256": "60b7e9015c30101fcbbb0142d099478e6fb7c28f5ff6c8d7137471be8369839b"
+    },
+    {
+      "file": "release.json",
+      "sha256": "6d734668239684958a05dfd67dc1014cb9a59199fec8988fbaefce5c369951b2"
+    },
+    {
+      "file": "inventory.json",
+      "sha256": "3a3b63d0948a8e4cd8c8264ddfa97f4bce43b37a4e47fae9de4c442a1a9eccf6"
+    },
+    {
+      "file": "prefunding-verification.json",
+      "sha256": "1fddf0921cf493aecf71a2437b71f4625adc5831341e73332e0f067911bc610e"
+    },
+    {
+      "file": "campaign.json",
+      "sha256": "f4597d1c7a7d398fbb0dfe5a869520b2289d65601a9849c6aeca5e2031040c88"
+    },
+    {
+      "file": "management.json",
+      "sha256": "e74dc233fc262dc7f572c3c20bae3c5b88db0f625e30b64670b05df38ea5c9e5"
+    },
+    {
+      "file": "outcome.json",
+      "sha256": "f5cb302f1239ec8472c82dbdde485444898b7693029013a35a1c5a84794e2a08"
+    },
+    {
+      "file": "cleanup-outcome.json",
+      "sha256": "ec40889b7e9d820adff99635d27ab839840693e8b7e062a051cfbccada1e23df"
+    },
+    {
+      "file": "teardown.json",
+      "sha256": "8d7238bb2a360a4ce5b92a071562a6f6cc7bc68d1da4ef97bffa08d90931da8e"
+    },
+    {
+      "file": "teardown-resources.json",
+      "sha256": "ad770711df75b2be339270ea72d9698fcec81333e39830dcf67479517a288a3f"
+    },
+    {
+      "file": "cleanup-escrow.json",
+      "sha256": "597263666b7ec82db188ffffa34cd64a851e68868dc3f7b74f241630dbd66b6e"
+    },
+    {
+      "file": "known-artifact-observation.json",
+      "sha256": "8ac820d886f175ef0aa000a93a454e4849dd4c4deb1e8d703df3d137e81a97ba"
+    },
+    {
+      "file": "shutdown-plan-observation.json",
+      "sha256": "5ca9d318576e5fb054407de7974380ba559a5b55d32ef1f4775a76af38dea0c2"
+    }
+  ]
+}

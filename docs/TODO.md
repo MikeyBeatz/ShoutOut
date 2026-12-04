@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 3. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 4. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,17 +33,18 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Navazující společný balík100 relací je schválený a připravuje se místně.**
-[Rozsah, ochrany a stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-next-run-proposal).
-Jednorázové připojené vyrovnání neprovedené rezervace, nový canonical claim,
-fresh kontrola metadata hlaviček/inkarnace/billing před ACK a bezpečná obnova
-původní app/build historie. Stejný shoutout-capacity-20261201,1 000 Kč,
-330Kč rámec,100 relací,4 448 měřených požadavků a30min okno. Staré doklady
-a STOP zachované. Nejdřív společné kontroly a přesné úplné CI, potom jediný
-živý průchod s úklidem; žádná nová finanční ani cloudová mutace zatím neproběhla.
-[Původní nulově-mutační pokus je uzavřený](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt).
-Váhy/stavy stupnic se nemění; 5 000 relací a celá provozní brána zůstávají otevřené.
-Ruční test aplikace teď není potřeba.
+**Kapacitní pokus se 100 relacemi skončil před zátěží na odmítnutém billing.**
+[Skutečný výsledek](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-continuation-attempt).
+cf4897a /[úplné CI 47335880173 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47335880173).
+Settlement a jediný nový ACK jsou ověřené, staré doklady zachované. Obnovení
+původního kapacitního projektu prošlo, připojení billing vrátilo 403.
+Žádné nové účty, Shouty, nasazení ani měřená zátěž nevznikly.
+Cleanup prokázal absenci DB/Auth, ale Artifact Registry blokuje audit bez billing.
+Projekt je ACTIVE, billing vypnutý; úklid není dokončený. Zbývá 634 původních
+cleanup slotů. [Úzký návrh odstavení](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-restore-only-shutdown-proposal)
+čeká na schválení. Žádné automatické opakování zátěže, nový kredit či změna limitů.
+Stavy/váhy stupnic zůstávají: místní příprava je doložená, cloudové ověření
+100 ani 5 000 relací hotové není. DEV/produkce/main beze změny; ruční test není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
