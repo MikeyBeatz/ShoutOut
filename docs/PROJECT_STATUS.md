@@ -1,40 +1,32 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business promo BL-026: DEV nasazený, klientský pilot otevřený
+## Business promo BL-026: DEV nasazený, závěr pilotu otevřený
 
-Zdroj 7fbea3bb7e7119573c2b24aefc08cfc204332ebc má [úspěšné úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).
-[Postup a provozní výsledek](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
-Tři selektivní indexy jsou READY a oba skutečné promo dotazy prošly.
-Sedm existujících Functions má ověřené nasazené zdrojové hashe a doběhnutí
-starých revizí. CPU/paměť/instance/souběh/timeout, IAM, secrets, ostatních
-29 Functions, Rules a oba plánovače jsou zachované. DEV fáze promo je active.
-Samostatně evidovaná platformní odchylka createShout: chybí explicitní HTTP
-signature proměnná, výchozí HTTP a odmítnutí nepřihlášeného volání ověřené.
+Backend 7fbea3bb7e7119573c2b24aefc08cfc204332ebc má [úspěšné úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).
+Tři selektivní indexy READY, skutečné dotazy a zdrojové hashe sedmi Functions
+i doběhnutí starých revizí jsou [ověřené](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
+Promo fáze active; prostředky, IAM/secrets, ostatních29 Functions, Rules a oba
+plánovače zachované. Jediná doložená platformní HTTP odchylka je v protokolu.
 
-Hosting 6d4aa3e4ad4e6e5c: 68 veřejných hashů web.app +5 firebaseapp.com souhlasí
-s lokálním release; všech pět vybraných callables odmítá nepřihlášené volání.
-Právní verze, ostatní webové volby, překlady i hra/hudba zachované.
-Lokálně Business/Rules35/35 a přechod/balíčky11/11; úplné CI prošlo.
+Web 7590b3c757f1401e038dab6ec05eb4f1700e14d5 /[úplné CI47436464802 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47436464802),
+Hosting ebde8d2d04ad0e27. Oprava rozpoznává přesně oba známé tvary promo odmítnutí,
+včetně business-promo-active-limit [429], a ostatní kvóty/chyby nemění.
+Regrese nejprve selhala, po opravě17 cílených testů, všech deset jazyků,
+analýza/formát a celé CI prošly. [Výsledek a důkazy](plans/BUSINESS_PROMO_LIMIT.md#web-429-result).
+68 veřejných hashů web.app +5 firebaseapp.com souhlasí; všech5 kontrolovaných
+callables odmítá nepřihlášený POST. Všech36 Functions, Rules a oba joby po
+webovém vydání beze změny. Konfigurace, právní verze a hra/hudba zachované.
 
-Pilot TestBusiness má tři nové testy: A běžný bez propagace, B a C kombinované.
-B je vlastně smazaný, historie7 dní a archiv zachované; místo se uvolnilo.
-C po uvolnění prošel a má ověřený archiv/potvrzení. Uživatel potvrdil obě
-promo volby od prvního odmítnutého pokusu, beze změny formuláře při opakování.
-Původní propagace je zachovaná; aktivní promo tvoří původní Shout a C, 2/2.
-Žádné nové Auth, celý rozpočet tří testů je využitý. A a C zatím zůstávají.
-
-Při správném serverovém odmítnutí C UI zobrazilo obecnou chybu: webový text
-business-promo-active-limit [429] nebyl rozpoznaný přísnou shodou bez suffixu.
-Vlastník schválil úzkou opravu a pouze DEV web. Opravena přesná podpora obou
-tvarů při resource-exhausted; jiné kvóty/chyby zpracování nemění. Regrese
-nejprve reprodukovala selhání, po opravě prošlo17 cílených testů, všech deset
-jazyků, zachování stejného požadavku, analýza i formát. Následuje společné
-úplné CI přesného zdroje, pak jen DEV web; zatím není nasazená tato oprava.
-[Podrobnosti a hranice](plans/BUSINESS_PROMO_LIMIT.md#web-429-fix).
-Zbývá akceptace opravené hlášky při plné kapacitě a běžný úklid A/C.
-Chrome automatizaci zastavila kontrola neověřitelné URL; bez dalších pokusů
-o UI ovládání. MVP-18 ani živá akceptace nejsou uzavřené; váhy beze změny.
-Produkce/main, backend, Rules, role, prostředky, retence a oba joby zachované.
+Pilot TestBusiness využil všechny tři nové testy: A běžný, B/C kombinované.
+B vlastně smazaný, historie7 dní a archiv zachované; místo se uvolnilo a C
+po opakování prošel. Uživatel potvrdil obě promo volby od prvního odmítnutí,
+beze změny formuláře. Archiv a potvrzení všech tří ověřené. Původní propagace
+zachovaná; původní +C obsazují2/2 místa. A/C zatím zůstávají pro závěr pilotu.
+Zbývá živá akceptace opravené hlášky při čerstvě ověřených2/2 a běžný úklid A/C.
+Žádné nové Auth nebo další Shouty. Chrome automatizaci zastavila kontrola
+neověřitelné URL; poslední UI průchod vyžaduje ruční součinnost.
+MVP-18 ani živá akceptace nejsou uzavřené; váhy beze změny. Produkce/main,
+backend, Rules, role, prostředky, retence a oba joby zachované.
 
 ## Priorita: vývoj webového MVP, kapacitní testy odložené
 

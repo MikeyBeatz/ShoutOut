@@ -33,18 +33,16 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Business promo BL-026: DEV nasazení a automatické provozní kontroly dokončené.**
-[Zdroj, CI, indexy, kontrola revizí a otevřený pilot](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
-7fbea3b / úplné CI47383021430 success; tři indexy READY, sedm
-existujících Functions a DEV Hosting 6d4aa3e4ad4e6e5c ověřené. Prostředky,
-ostatní Functions, Rules, oba joby, právní verze i hra zachované.
-Pilot: A běžný, B/C kombinované; B smazaný, po uvolnění C publikovaný.
-Archiv, potvrzení a původní propagace ověřené; tři nové testy z tří využité.
-Zjištěna obecná hláška místo očekávaného limitu: přesný webový text má [429].
-[Schválená úzká oprava](plans/BUSINESS_PROMO_LIMIT.md#web-429-fix) je místně
-ověřená17 testy a analyzátorem, čeká společné úplné CI a pouze DEV web.
-Pak akceptace hlášky a úklid A/C; MVP-18 a živá akceptace zůstávají otevřené.
-Žádné nové Auth ani změna vah, backendu, Rules, retence či prostředků.
+**Business promo BL-026: DEV a automatické ověření dokončené, závěr pilotu otevřený.**
+[Backend7fbea3b /úplné CI47383021430 a tři READY indexy](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
+[Opravený web7590b3c /úplné CI47436464802 success](plans/BUSINESS_PROMO_LIMIT.md#web-429-result),
+Hosting ebde8d2d04ad0e27:68+5 veřejných hashů ověřených. Backend/Rules/joby,
+konfigurace, právní verze a hra zachované. Cílené testy17/17 a celé CI prošly.
+Pilot: A běžný, B/C kombinované; B smazaný, C po uvolnění úspěšně publikovaný.
+Obě volby C od prvního pokusu potvrdil uživatel. Archiv/potvrzení i původní
+propagace zachované; všechny tři nové testy využité. Zbývá jen akceptace
+opravené hlášky při plných2/2 a vlastní smazání A/C. Žádné nové Auth ani další
+Shouty. MVP-18 a živá akceptace otevřené; váhy a retenční/provozní meze beze změny.
 
 **Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
 [Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).

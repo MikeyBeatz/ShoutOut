@@ -232,8 +232,8 @@ archiv a potvrzení ověřené. Uživatel potvrdil obě promo volby od prvního
 pokusu beze změny před opakováním; živý C je tedy kombinovaný. Nyní2/2
 (původní a C). Celkem tři nové testy; A/C čekají na běžný úklid.
 Nové Auth účty nevznikly. Automatická kontrola ukončila Chrome ovládání, protože nedokázala
-ověřit aktuální browser URL. Další krok je ruční přihlášení TestBusiness,
-čerstvá kontrola obsazení a schválený pilot nejvýše tří24h Shoutů s úklidem.
+ověřit aktuální browser URL. Další krok je akceptace opravené hlášky při čerstvě ověřených2/2
+a běžný úklid existujících A/C; strop tří nových Shoutů je již využitý.
 Původní aktivní promo se nemaže. Žádné nové role, retence, prostředky,
 plánovače, Rules, produkce/main nebo kapacitní testy. Celé MVP-18 není uzavřené.
 
@@ -241,7 +241,7 @@ plánovače, Rules, produkce/main nebo kapacitní testy. Celé MVP-18 není uzav
 
 C byl serverově odmítnut: žádný nový Shout, evidence a denní čítač beze změny.
 Klient ale ukázal obecnou chybu. Technický log nese resource-exhausted /
-business-promo-active-limit [429]; přesné rozpoznávání zatím očekává tvar bez
+business-promo-active-limit [429]; tehdejší přesné rozpoznávání očekávalo tvar bez
 HTTP suffixu. Klientská oprava byla následně schválená; backend a limity se nemění.
 Původní formulář C už byl úspěšně odeslaný po vlastním smazání B.
 
@@ -264,9 +264,37 @@ Regrese s tímto skutečným textem nejprve selhala na všech deseti překladech
 a zprávě při opakování. Po opravě17 cílených testů PASS (3 promo +14 souvisejících
 lokalizace/gateway/publication), analýza bez chyb a formát ověřený.
 
-Následuje revize, společný commit/push a úplné CI přesného zdroje, potom pouze
-DEV Hosting shoutout-dev-46c81. Backend, Rules, IAM, indexy, retence a oba joby
+Revize, společný commit/push, úplné CI přesného zdroje i následný
+DEV Hosting shoutout-dev-46c81 jsou dokončené; důkazy níže. Backend, Rules, IAM, indexy, retence a oba joby
 zůstávají; žádné nové Auth nebo další Shouty nad existující A/B/C. Dokončení
 živé klientské akceptace této hlášky zatím není doložené. Před případným
 negativním ověřením znovu zjistit dvě aktivní promo místa; nepřipustit čtvrtý
 testovací Shout. Do té doby A/C ponechat, B už je smazaný.
+
+<a id="web-429-result"></a>
+
+## Výsledek opravy hlášky – DEV
+
+Zdroj [7590b3c757f1401e038dab6ec05eb4f1700e14d5](https://github.com/MikeyBeatz/ShoutOut/commit/7590b3c757f1401e038dab6ec05eb4f1700e14d5) /
+[úplné CI47436464802 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47436464802). Oba joby a všechny povinné kroky prošly;
+tři artefakty/čtyři reporty mají ověřenou vazbu na commit,36 kontrol zdrojových
+hashů souhlasí. Regrese skutečného429 nejprve selhala; opravené cílené testy17/17,
+analyzátor i formát prošly. Ostatní HTTP kódy a nesouvisející chyby se nerozpoznají
+jako promo limit. Formulář ani identita opakované akce se nemění.
+
+Nasazený pouze DEV web, Hosting ebde8d2d04ad0e27. Ověřeno68 veřejných souborů
+web.app +5 firebaseapp.com proti manifestu a5 odmítnutých nepřihlášených
+callables. Konfigurace a všechny assety včetně hry/hudby souhlasí s předchozím
+release. Po nasazení všech36 Functions, Rules a oba joby doslovně souhlasí
+s ověřeným snapshotem po původním7fbea3b přechodu. Backend/IAM/retence/limity,
+indexy a prostředky se touto opravou neměnily; žádný nový účet nebo Shout.
+Předchozí web6d4aa3e4ad4e6e5c zůstává návratový, se známou obecnou chybou429.
+
+Místní důkazy: build/business-promo-429-full-ci-verified.json,
+build/business-promo-429-web-build.json, build/business-promo-429-pipeline.json
+a build/business-promo-429-web-proof.json. Původní backendové a pilotní důkazy
+jsou zachované odděleně. Toto automatické ověření nenahrazuje živé přečtení
+nové hlášky v klientu. Před negativním UI pokusem znovu ověřit plná2/2;
+nevytvářet čtvrtý Shout. Potom zavřít odmítnutý formulář a vlastně odstranit
+pouze A/C; B již odstraněný. Původní propagaci, archiv a potvrzení zachovat.
+Živá akceptace, úklid a celé MVP-18 zůstávají otevřené, váhy beze změny.

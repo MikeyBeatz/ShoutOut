@@ -2,18 +2,20 @@
 
 ## Současný DEV web – Business promo
 
-Zdroj 7fbea3bb7e7119573c2b24aefc08cfc204332ebc /[úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430),
-Hosting 6d4aa3e4ad4e6e5c. Ověřeno68 veřejných hashů +5 druhé domény.
-Sedm vybraných Functions má stejný zdroj, ověřené hashe a RETIRED staré revize;
-prostředky/IAM/secrets a dalších29 Functions, Rules a oba joby zachované.
-Tři cílené indexy READY, oba skutečné promo dotazy úspěšné; promo fáze active.
-[Podrobnosti včetně jediné platformní HTTP odchylky a otevřeného pilotu](../plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
-Právní verze2026-11-27, ostatní webové přepínače a hra/hudba zachované.
-Pilot: A běžný, B smazaný a C kombinovaný po opakování ověřené. Obsazení2/2
-včetně původní propagace. Úzká webová oprava rozpoznání chyby [429] je
-připravená místně a čeká úplné CI; aktuální web ji ještě neobsahuje.
-Živá akceptace a úklid A/C otevřené; žádné nové Auth.
-Návratový artefakt: stejný zdroj, promo fáze rollback; ostatní fáze zachované.
+Web 7590b3c757f1401e038dab6ec05eb4f1700e14d5 /[úplné CI47436464802 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47436464802),
+Hosting ebde8d2d04ad0e27. [Oprava skutečného webového odmítnutí429](../plans/BUSINESS_PROMO_LIMIT.md#web-429-result).
+Ověřeno68 veřejných hashů +5 druhé domény a odmítnutí5 nepřihlášených callables.
+Backend zůstává7fbea3bb7e7119573c2b24aefc08cfc204332ebc /
+[úplné CI47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).
+Sedm promo Functions má ověřené hashe a RETIRED staré revize, tři indexy READY;
+po webovém vydání všech36 Functions, Rules, IAM/secrets/prostředky a oba joby
+zachované. Promo fáze active. [Původní přechod a jediná platformní HTTP odchylka](../plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
+Konfigurace, právní verze2026-11-27, překlady i hra/hudba zachované.
+Pilot A běžný/B smazaný/C kombinovaný po opakování ověřený; původní +C2/2.
+Zbývá akceptace opravené hlášky a úklid A/C, bez dalších Shoutů/Auth.
+Předchozí Hosting6d4aa3e4ad4e6e5c (web7fbea3b) je zachovaný pro návrat webu;
+má známou obecnou hlášku při429. Serverový návratový artefakt zůstává7fbea3b
+s promo fází rollback a zachováním všech ostatních fází.
 
 ## Historický DEV checkpoint – oprava startu feedu
 
