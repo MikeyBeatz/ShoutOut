@@ -1,19 +1,27 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – schválený místní protokolový most v ověřování
+## Cloudová kapacita – místní protokolový balík dokončený
 
-[Konkrétní rozsah, hranice a příští živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md).
+[Rozsah a další živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md) ·
+[naměřené výsledky a nezávislé důkazy](benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md).
 Větev feature/capacity-k6-protocol-bridge v build/reviews/capacity-seed-diagnostics.
-Oddělený Node most používá skutečný Firebase SDK proti vlastněnému 127.0.0.1
-mocku; tokeny zůstávají v Node RAM. Původní generátor/finance zůstávají beze změny:
-100 relací, 4 448 měřených prvních stránek +100 kontrol, bez retry/pagination.
-Cílené kontraktové/SDK/bridge testy procházejí; celý časovaný průchod a společné
-úplné CI přesného zdroje se teprve provádějí. Bez Firebase/provider volání,
-živé inventury, Auth účtů, obnovení projektu či nasazení; 1 000 Kč zachováno.
-Původní generátor b6bf4bd má [úspěšné úplné CI 47214662161](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47214662161)
-a [akceptaci](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md), 698/698 testů,
-celý průchod 4 448+100 bez chyb. Nový balík neměří Firebase ani 5 000 lidí.
-Živá kapacita a sedm zbývajících částí MVP-22 zůstávají otevřené. Ruční test teď není potřeba.
+Zdroj 5e9048a6fc3044f5890521246997cca21f24cedd má [úspěšné úplné CI 47232186582](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582).
+742/742 nástrojových testů v CI; obě větve i webový build prošly. Dva vybrané
+artefakty/tři reporty ověřené včetně 21 raw Git hashů.
+Skutečný Firebase klientský SDK a Node most pouze proti vlastněnému 127.0.0.1
+mocku, tokeny zůstávají v Node RAM. Původní generátor/finance beze změny:
+100 relací, 4 448+100 prvních stránek bez retry/pagination. Celý průchod
+847,976 s včetně přípravy prošel bez chyb; odesílací maximum 47 ms.
+Nezávisle ověřené všechny sloty, 23 runtime hashů, finance, 5 049 mock HTTP,
+5 052 vyřízených pracovních lístků a úklid. Proxy/upstream režie je oddělená;
+nejde o výkon Firebase. SDK/fault/STOP/restart kontroly i revize hotové.
+Bez živých dat/Auth, provider volání, inventury, obnovení projektu či nasazení;
+1 000 Kč zachováno. Původní generátor b6bf4bd má vlastní
+[akceptaci](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md).
+Další krok je konkrétně schválit a připravit první živý čtecí běh 100 relací
+v samostatném kapacitním cíli, včetně nové celkové serverové obálky; staré
+limity scénář nepřijímají. Živý adaptér ani běh nejsou tímto balíkem zapnuté.
+Cloudová kapacita a sedm zbývajících částí MVP-22 zůstávají otevřené. Ruční test teď není potřeba.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

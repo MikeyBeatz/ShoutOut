@@ -33,14 +33,17 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Schválený místní protokolový most k6 je v ověřování.**
-[Implementace, ochrany a konkrétní další živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md).
-Skutečný Firebase SDK jen proti vlastněným mockům; přístupové tokeny zůstávají
-v Node. Tempo 100 relací /4 448+100 a jednorázové finance zachované, bez retry
-či dalších stránek. Celý časovaný průchod a úplné CI přesného zdroje se provádějí.
-[Předchozí dokončený generátor](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md)
-zůstává doložený. Bez živých dat/Auth, inventury, obnovy projektu či výdajů.
-Cloudová kapacita, škálování a provozní brány zůstávají otevřené; ruční test teď není potřeba.
+**Místní protokolový balík k6 je dokončený včetně úplného CI.**
+[Rozsah a další živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md) ·
+[výsledky a nezávislé důkazy](benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md).
+Zdroj 5e9048a /[úplné CI 47232186582 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582), 742/742 nástrojových testů.
+Původních 100 relací /4 448+100 prošlo bez chyb, 23 runtime hashů/finance/úklid
+nezávisle ověřené; dva CI artefakty/tři reporty a 21 raw Git hashů sedí.
+Tokeny jen v Node RAM, bez retry/pagination, živých dat/Auth nebo providerů.
+Následuje první omezený živý čtecí běh 100 relací po konkrétním schválení jeho
+adaptéru, technické obálky a obnovy/úklidu izolovaného cíle. Staré cloudové
+limity nový profil nepřijímají. Kapacita 5 000 relací a provozní brány zůstávají
+otevřené; váhy a stavy stupnic se nemění. Ruční test teď není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

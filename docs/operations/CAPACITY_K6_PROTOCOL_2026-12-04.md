@@ -80,10 +80,11 @@ neprokazuje rychlost Cloud Functions/Firestore nebo kapacitu pro 5 000 lidí.
 
 ## Ověření a stav
 
-Implementace a cílené kontroly jsou připravené. Celý časovaný průchod,
-společná revize a úplné CI přesného zdroje zatím čekají na dokončení;
-výsledek se doplní zvlášť, také při neúspěchu. Nová vrstva výchozí
-neumožňuje živé spuštění. DEV, produkce, prostředky a retence se nemění.
+Implementace, cílené kontroly, společná revize i celý časovaný průchod
+prošly. [Naměřený výsledek a nezávislé důkazy](../benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md):
+4 448+100 bez chyb, 23 zdrojových hashů, financování i úklid ověřené.
+Zdroj 5e9048a má [úspěšné úplné CI 47232186582](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582), 742/742 nástrojových testů. Obě větve/webový build a ověření dvou vybraných artefaktů/tří reportů včetně 21 raw Git hashů prošly. Nová vrstva výchozí neumožňuje
+živé spuštění. DEV, produkce, prostředky a retence se nemění.
 
 ## Přesný návrh následujícího živého úseku
 
