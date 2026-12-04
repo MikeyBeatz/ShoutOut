@@ -2,8 +2,9 @@
 // Activation and the three bootstrap query indexes are a separate rollout.
 import { Filter, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
+import { businessPromoDeploymentProfile } from './business_promo_deployment.js';
 
-export const businessPromoLimitConfiguration = Object.freeze({ enabled: false });
+export const businessPromoLimitConfiguration = businessPromoDeploymentProfile();
 const writers = new WeakSet(), transactionContexts = new WeakMap();
 const check = (ok, code) => { if (!ok) throw new Error(code); };
 const identifier = value => typeof value === 'string' && value.length > 0 && value.length <= 128 && !value.includes('/');

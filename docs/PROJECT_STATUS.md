@@ -1,27 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business promo BL-026: místní úsek dokončený
+## Business promo BL-026: schválený DEV přechod v přípravě
 
-[Pravidlo, implementace a důkazy](plans/BUSINESS_PROMO_LIMIT.md#local-results).
-Zdroj 0e2efece98339dd9c68a4c37f7b2f2c989c8382d ve větvi feature/business-promo-active-limit má
-[úspěšné úplné CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207).
-Serverový limit dvou aktivních propagovaných Shoutů platí napříč pobočkami;
-kombinace zvýraznění a okénka zabere jedno místo, samotná delší platnost žádné.
-Společný writer atomicky mění zdroj, indexy, archiv a soukromou evidenci,
-uvolňuje místo po expiraci/odstranění a bezpečně ověřuje i zastaralou evidenci.
-Původní role, retence a rozpočet 450 zápisů zůstávají zachované.
-
-Celá Business/Rules sada v CI prošla 35/35 bez přeskočení, včetně 10 nových
-promo regresí. Prošly klientské testy deseti jazyků a zachování požadavku,
-analýza, formát, lint, ostatní projektové regrese i sestavení webu.
-Nezávislá revize backendu, klienta a indexových tvarů je bez blokujícího nálezu.
-Implementace i automatické ověření jsou zapsané v metrice bez změny vah.
-
-Přepínač zůstává false; tři indexy jsou jen v samostatném místním návrhu.
-Žádné nasazení, živá data/Auth ani cloudové měření neproběhly. Kapacitní testy
-zůstávají odložené a jejich samostatný nedokončený úklid se tím nemění.
-Další návrh je konkrétní DEV aktivace se třemi indexy a sedmi dosavadními
-writer Functions; vyžaduje samostatný schválený rozsah a živé ověření.
+[Místní výsledek a schválený DEV postup](plans/BUSINESS_PROMO_LIMIT.md).
+Místní jádro 0e2efece má úspěšné úplné CI 47371549207, Business/Rules35/35.
+Vlastník schválil navazující DEV přechod včetně tří indexů, sedmi existujících
+writer Functions a DEV webu. Čerstvá inventura potvrdila databázi Standard
+v europe-west3, 36 ACTIVE Functions, dva joby a původní prostředky hostů.
+Připravuje se explicitní DEV fáze a selektivní kontrola přechodu/návratu;
+nové úplné CI, živá aktivace a pilot zatím nejsou hotové.
+Maximálně tři 24h promo testy pod stávajícím TestBusiness až při dostupném
+klientu; ruční průchod na konec. Bez nových Auth, Rules, rolí, retencí,
+prostředků, plánovačů, produkce/main nebo kapacitního testu. Původní nedokončený
+úklid kapacitního projektu zůstává samostatný. Dosavadní místní metriky platí.
 
 ## Priorita: vývoj webového MVP, kapacitní testy odložené
 

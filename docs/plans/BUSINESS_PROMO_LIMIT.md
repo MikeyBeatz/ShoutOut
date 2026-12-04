@@ -54,6 +54,10 @@ místo zdroje, který zůstává aktivní.
 ## Vypnutí a indexová příprava
 
 `businessPromoLimitConfiguration.enabled` má výchozí hodnotu `false`.
+Schválená DEV aktivace se vybírá pouze serverovým prostředím
+`SHOUTOUT_BUSINESS_PROMO_PHASE=active` a přesným projektem shoutout-dev-46c81.
+Fáze off/compatibility/rollback, chybějící volba, emulátor a ostatní projekty
+limit nezapnou. Neznámá fáze nebo rozporné projektové proměnné jsou chyba.
 Vypnutá cesta nečte ani nezapisuje promo evidenci. Zapnutí bez společného
 feed runtime nebo skutečně zapojeného writeru musí skončit odmítnutím.
 
@@ -120,7 +124,64 @@ accountDeletionRequestCreatedDev a resumeAccountDeletionJobsDev.
 Samotné reakce, komentáře, geografie nebo změna Business stavu obsazení
 aktivního Shoutu nemění. Nová Function ani Scheduler z tohoto návrhu neplynou.
 
-Před živým zapojením bude nutné předložit přesný schválený rozsah pro DEV
+Před živým zapojením bude nutné splnit přesný schválený rozsah pro DEV
 shoutout-dev-46c81: ověřit tři indexy READY, stávající promo obsah, kompatibilní
 přechod všech writerů a doběhnutí starých volání; připravit řízené ověření a
-návrat. Konkrétní živá testovací data nejsou tímto místním úsekem schválená.
+návrat. Původní místní souhlas sám nepovoloval živá testovací data.
+
+<a id="dev-transition"></a>
+
+## Schválený DEV přechod 4. prosince 2026
+
+Vlastník výslovně schválil společný přechod a pilot (odpověď na
+call_0f1f1a9e420f45bf9fb4b92c67bb2b91). Cíl je pouze shoutout-dev-46c81,
+databáze (default), Standard, europe-west3; čerstvá čtecí inventura potvrdila
+36 ACTIVE Functions a dva dosavadní plánovače. Sedm vybraných hostů má
+min 0/max 1, concurrency 1, 256 MiB; pět callables timeout 15 s a dva účtové
+hosty 60 s. Původní fáze archivu, moderace, loga a geografie se zachovají
+individuálně podle současného nasazení, stejně jako IAM/secrets/prostředky.
+
+1. Po testech, revizi a úplném CI přesného zdroje provést tři selektivní
+   indexové změny podle čerstvého plánu/digestu. Bez TTL, výjimek a mazání
+   ostatních indexů. Vyčkat READY a ověřit skutečné query tvary.
+2. Připravit reprodukovatelné aktivní i návratové artefakty sedmi hostů.
+   Nasadit pouze uvedené Functions, doložit zdrojové hashe, původní konfiguraci
+   a 100% nové revize/doběhnutí starých přes stávající revision drain.
+   Limit nepovažovat za provozně ověřený během smíšeného přechodu.
+3. Nasadit DEV web s připravenou chybovou hláškou, zachovat dosavadní webové
+   volby, právní verzi, překlady i hru/hudbu. Rules a plánovače neměnit.
+4. Teprve při dostupném klientu založit nejvýše tři nové 24h promo Shouty
+   pod existujícím TestBusiness. Dvě publikace obsadí dvě místa, další pokus
+   má vrátit lokalizovaný limit se zachovaným formulářem a identitou požadavku.
+   Po vlastním smazání prvního Shoutu zopakovat původní odmítnutý požadavek.
+   Kombinace dvou promo funkcí se počítá jednou. Expirace a souběh jsou
+   navíc doložené emulátorem; nové účty nebo pobočky nezakládat.
+5. Testy odstranit běžnou cestou; historii, archiv a potvrzení operací ponechat
+   původním lhůtám. Stávající obsah nad limitem se nemaže ani nezkracuje.
+
+Návrat použije stejný přesně ověřený zdroj se serverovou fází rollback,
+která pouze vypne promo evidenci a vynucení. Tři indexy mohou zůstat; návrat
+nemění data/retence. Opětovné zapnutí vždy revaliduje skutečné zdroje.
+Nesoulad projektu/CI/artefaktu/indexů/prostředků znamená zastavení přechodu.
+Kapacitní testy, produkce, main, nové služby, klíče, role a Auth jsou mimo rozsah.
+
+Stav této navazující etapy: příprava a čtecí inventura probíhají; živá aktivace,
+pilot a jeho akceptace ještě neproběhly. Metodika ani váhy stupnic se nemění.
+
+Čtecí inventura před přípravou našla osm Shoutů a jednu platnou propagaci
+TestBusiness, s původním koncem 5. prosince 2026 13:08:31 UTC. Tento obsah se
+nezmění. Před pilotem se počet znovu ověří: pokud původní propagace ještě
+zabírá místo, ověří se plný limit s ní a jedním novým testem; původní obsah
+se nemaže. Celkový strop tří nových 24h Shoutů zůstává.
+Indexový plán obsahuje právě tři chybějící definice, digest čtecího plánu
+827e049eedd3e813d44e1cbd68b93b0347950c4844a7a887e23943c7ffb23a9a;
+před aplikací se zbývající práce znovu porovná s tímto přesným plánem.
+List API v tomto prostředí nepřijímá nenulový pageSize a může vrátit i jiné
+kolekce. Nástroj používá výchozí stránku/kurzor, jiné kolekce téhož projektu
+přeskakuje a cizí projekt odmítá; regrese to ověřuje.
+
+Přípravné lokální ověření: Business/Rules 35/35 bez přeskočení; šest nových
+konfiguračních/přechodových případů, jeden test skutečných aktivních i
+návratových balíčků a čtyři existující testy závislostí, dohromady 11/11.
+Serverový lint a dokumentační kontrola prošly. Následuje úplné CI přesného
+commitu; dosud žádná živá mutace.

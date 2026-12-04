@@ -33,14 +33,14 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Business promo BL-026: místní implementace a automatické ověření dokončené.**
-[Pravidlo, náklady zápisu a důkazy](plans/BUSINESS_PROMO_LIMIT.md#local-results).
-Maximálně dva aktivní propagované Shouty napříč pobočkami; kombinace funkcí
-na jednom Shoutu je jedno místo. Atomický serverový limit, uvolnění míst a
-lokalizovaná hláška prošly místními testy i [úplným CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207)
-přesného zdroje 0e2efece. Metrika započítává implementaci i automatické ověření.
-Přepínač je false, žádné nasazení ani živá data. Další návrh je samostatný
-DEV přechod a živá akceptace; celé MVP-18 tím uzavřené není.
+**Business promo BL-026: schválený DEV přechod se připravuje.**
+[Pravidlo, místní důkazy a konkrétní DEV postup](plans/BUSINESS_PROMO_LIMIT.md).
+Místní implementace a automatické ověření jsou dokončené. Navazuje příprava
+aktivačních a návratových artefaktů, úplné CI a pouze DEV: tři indexy, sedm
+existujících Functions, web a nejvýše tři 24h promo testy pod TestBusiness.
+Čtecí inventura potvrdila dosavadní prostředky, 36 Functions a dva joby;
+živá aktivace ani pilot dosud neproběhly. Ruční kontrola bude na konci.
+MVP-18 zůstává otevřené, metriky a váhy se nemění.
 
 **Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
 [Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).

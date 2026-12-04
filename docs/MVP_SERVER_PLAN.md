@@ -37,7 +37,8 @@ platnost se nepočítá. Společný writer atomicky mění evidenci a zdroj v p�
 rozpočtu 450 zápisů; role i retence platí. Zdroj 0e2efece má
 [úspěšné úplné CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207), včetně celé Business/Rules sady 35/35.
 Výchozí volba zůstává vypnutá. Žádné nasazení, živá migrace, Auth účty nebo
-nové služby. DEV aktivace a živá akceptace jsou samostatný navazující návrh.
+nové služby. Vlastník nyní schválil [samostatný DEV přechod a pilot](plans/BUSINESS_PROMO_LIMIT.md#dev-transition),
+jehož příprava probíhá; živá aktivace a akceptace ještě nejsou dokončené.
 
 <a id="archive-identity-local-integration"></a>
 ## Společná místní integrace archivu a kontaktního indexu
