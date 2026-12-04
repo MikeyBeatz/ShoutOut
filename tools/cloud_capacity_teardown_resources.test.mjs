@@ -6,14 +6,21 @@ import { capacityManagementBinding, capacityManagementRequest, capacityRequiredC
 import { observeCapacityResources } from './cloud_capacity_resources.mjs';
 import { createCapacityTeardownSession } from './cloud_capacity_teardown_session.mjs';
 import { teardownCapacityResources } from './cloud_capacity_teardown_resources.mjs';
+import { runnerDigest as hash, readCapacityCheckpoint as read } from './cloud_capacity_runner.mjs';
 
 const p = 'shoutout-capacity-20261201', n = '256947301604', source = 'a'.repeat(40), app = `1:${n}:web:` + 'b'.repeat(22);
-function fixture(t) {
-  const folder = testCapacityFolder(t), m = testCapacityManifest({ sessions: 100, projectNumber: n, appId: app }), born = Date.now() - 30000;
+const legacyBaseline = () => ({ appId: app, evidenceDigest: 'd'.repeat(64),
+  builds: Array.from({ length: 8 }, (_, i) => `projects/${n}/locations/europe-west3/builds/` + String(i).padStart(32, '0')) });
+function fixture(t, legacyResources) {
+  const folder = testCapacityFolder(t), base = testCapacityManifest({ sessions: 100, projectNumber: n, appId: app }), born = Date.now() - 30000;
+  const { digest: _digest, ...body } = base, m = legacyResources ? { ...body, legacyResources,
+    digest: hash({ ...body, legacyResources }) } : base;
   const b = capacityManagementBinding({ dirty: '', commit: source, ci: { headSha: source, status: 'completed', conclusion: 'success', workflowName: 'Flutter checks',
     jobs: [{ conclusion: 'success', steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] } });
   const bucket = `gcf-v2-uploads-${n}-europe-west3`, repo = `projects/${p}/locations/europe-west3/repositories/gcf-artifacts`;
   const build = { name: `projects/${p}/locations/europe-west3/builds/` + 'c'.repeat(32), status: 'SUCCESS' }, md5 = Buffer.alloc(16, 1).toString('base64');
+  const currentBuilds = [build], legacyBuilds = (legacyResources?.builds ?? []).map(name => ({ name, status: 'SUCCESS' })),
+    apps = [{ appId: app, ...(legacyResources ? { state: 'ACTIVE' } : {}) }];
   const fn = { name: `projects/${p}/locations/europe-west3/functions/getFeedPage`, createTime: new Date(born + 1000).toISOString(), labels: { shoutout_capacity_source: source },
     serviceConfig: { environmentVariables: { SHOUTOUT_CAPACITY_SOURCE: source } }, buildConfig: { build: build.name } };
   const bucketData = { name: bucket, projectNumber: n, metageneration: '1' };
@@ -37,9 +44,9 @@ function fixture(t) {
       return { projectId: p, name: 'projects/' + n, state: projectState }; }
     if (r.api === 'billing') { if (r.method === 'PUT') billing = false; return { billingAccountName: billing ? 'billingAccounts/ABCDEF-123456-ABCDEF' : '', billingEnabled: billing }; }
     if (r.api === 'firestore' && path.endsWith('/databases')) return { databases: [] };
-    if (r.api === 'firebase' && path.endsWith('/webApps')) return { apps: [{ appId: app }] };
+    if (r.api === 'firebase' && path.endsWith('/webApps')) return { apps };
     if (r.api === 'builds') { if (path.endsWith(':cancel')) { build.status = 'CANCELLED'; return build; }
-      return path.endsWith('/builds') ? { builds: path.includes('/global/') ? [] : [build] } : build; }
+      return path.endsWith('/builds') ? { builds: path.includes('/global/') ? [] : [...currentBuilds, ...legacyBuilds] } : build; }
     if (r.api === 'functions' && path.endsWith('/functions')) return { functions: resource.has('functions:' + fn.name) ? [resource.get('functions:' + fn.name)] : [] };
     if (r.api === 'storage' && path === '/storage/v1/b') return { items: resource.has('storage:' + bucket) ? [bucketData] : [] };
     if (r.api === 'storage' && path.endsWith('/o')) return { items: blobs };
@@ -86,7 +93,8 @@ function fixture(t) {
   };
   const session = () => createCapacityTeardownSession(m, port, escrow, resolve(folder, 'transport'), { wait: async () => {} });
   const run = () => teardownCapacityResources(m, install, port, session(), resolve(folder, 'resources'), options);
-  return { m, calls, resource, fn, blobs, bucketData, build, options, run, session, loseBlob: () => { lostBlob = true; },
+  return { m, calls, resource, fn, blobs, bucketData, build, apps, currentBuilds, legacyBuilds, observed,
+    resourcesFile: resolve(folder, 'resources'), options, run, session, loseBlob: () => { lostBlob = true; },
     loseLegacy: () => { lostLegacy = true; }, legacyRepository: ({ unknown = false } = {}) => { allowLegacyRepository = true; lostRepository = unknown; },
     delayFunction: (options = {}) => { functionDeletion = { reads: Infinity, projection: {}, ...options }; },
     finishFunction: () => { functionDeletion.reads = 0; }, rows };
@@ -99,6 +107,44 @@ test('owned resources disappear, only this project billing detaches, shutdown is
   assert(f.calls.every(r => !r.path.includes('shoutout-dev-46c81')));
   const again = await f.run(); assert.equal(again.projectState, 'DELETE_REQUESTED');
   assert.equal(f.calls.filter(r => r.api === 'project' && r.method === 'DELETE').length, 1);
+});
+
+test('exact old SUCCESS build history survives cleanup without becoming mutable run-owned resources', async t => {
+  const baseline = legacyBaseline(), f = fixture(t, baseline), original = structuredClone(f.legacyBuilds);
+  assert.equal((await f.run()).complete, true);
+  assert.deepEqual(f.legacyBuilds, original);
+  assert.deepEqual(read(f.resourcesFile).preflight.retainedLegacyBuilds, baseline.builds);
+  assert(baseline.builds.every(name => !f.observed.builds.includes(name)));
+  assert(!f.calls.some(r => r.api === 'builds' && r.method !== 'GET'));
+  assert.equal(f.calls.filter(r => r.api === 'builds' && r.path.includes('/builds?')).length, 2);
+  assert(f.calls.filter(r => r.api === 'builds' && r.path.includes('/builds?')).every(r => r.path.endsWith('pageSize=50')));
+  assert.equal((await f.run()).complete, true);
+  const count = f.calls.length; baseline.evidenceDigest = 'e'.repeat(64);
+  await assert.rejects(f.run(), /legacy-resource-binding/); assert.equal(f.calls.length, count);
+});
+
+test('unproven or ACTIVE old builds and duplicated old history fail before any destructive cleanup', async t => {
+  for (const change of [f => { f.legacyBuilds[0].status = 'WORKING'; },
+    f => { f.legacyBuilds[0].status = 'CANCELLED'; },
+    f => { f.legacyBuilds[0].name += '0'; },
+    f => { f.legacyBuilds.push({ ...f.legacyBuilds[0] }); },
+    f => { f.observed.builds.push(f.legacyBuilds[0].name); }]) {
+    const f = fixture(t, legacyBaseline()); change(f);
+    await assert.rejects(f.run(), /legacy-build-history|foreign-build|build-count/);
+    assert.equal(f.calls.filter(r => ['DELETE', 'PUT', 'POST'].includes(r.method)).length, 0);
+  }
+});
+
+test('old history does not raise the ceiling of eight current owned builds or admit another app', async t => {
+  const f = fixture(t, legacyBaseline());
+  for (let i = 0; i < 8; i++) { const name = `projects/${p}/locations/europe-west3/builds/` + 'e'.repeat(30) + String(i).padStart(2, '0');
+    f.currentBuilds.push({ name, status: 'SUCCESS' }); f.observed.builds.push(name); }
+  await assert.rejects(f.run(), /build-count/); assert.equal(f.calls.filter(r => r.method === 'DELETE').length, 0);
+  for (const change of [g => { g.apps.push({ appId: `1:${n}:web:` + 'f'.repeat(22), state: 'ACTIVE' }); },
+    g => { g.apps[0].state = 'DELETED'; }, g => { g.apps.push({ ...g.apps[0] }); }]) {
+    const g = fixture(t, legacyBaseline()); change(g);
+    await assert.rejects(g.run(), /foreign-app/); assert.equal(g.calls.filter(r => r.method === 'DELETE').length, 0);
+  }
 });
 test('foreign function/source/bucket or missing data proof stops before deletion', async t => {
   const f = fixture(t); f.fn.labels.shoutout_capacity_source = 'foreign';

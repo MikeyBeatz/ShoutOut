@@ -9,9 +9,11 @@ import { capacityProjectNumber, liveCapacityBounds } from './cloud_capacity_live
 import { createCapacityPrepaidDefinition, validateCapacityPrepaidDefinition,
   initializeCapacityPrepaid, openCapacityPrepaid } from './cloud_capacity_prepaid.mjs';
 import { validateCapacityK6Profile } from './cloud_capacity_k6_profile.mjs';
+import { validateCapacityK6LiveLegacyResources } from './cloud_capacity_k6_live_legacy_resources.mjs';
 import { runnerDigest as hash, readCapacityCheckpoint as read } from './cloud_capacity_runner.mjs';
 
 export const capacityK6LiveApproval = 'call_f459414217984b0d98c84aea5306a827';
+export const capacityK6LiveContinuationApproval = 'call_247de1b0526144ba837865bbbce655c9';
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const hex = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -34,8 +36,9 @@ function proofCopy(proof) {
   check(names.every(name => hex(proof[name])), 'capacity-k6-live-claim-proof');
   return Object.fromEntries(names.map(name => [name, proof[name]]));
 }
-function evidenceCopy(evidence, source) {
-  exact(evidence, ['projectId', 'projectNumber', 'ci', 'pricingDigest', 'inventoryDigest', 'boundsEvidenceDigest'],
+function evidenceCopy(evidence, source, continuation = false) {
+  exact(evidence, ['projectId', 'projectNumber', 'ci', 'pricingDigest', 'inventoryDigest', 'boundsEvidenceDigest',
+    ...(continuation ? ['legacyResources'] : [])],
     'capacity-k6-live-evidence-shape');
   const { ci } = evidence;
   check(evidence.projectId === capacityProjectId && evidence.projectNumber === capacityProjectNumber,
@@ -50,17 +53,20 @@ function evidenceCopy(evidence, source) {
   return { projectId: capacityProjectId, projectNumber: capacityProjectNumber,
     ci: { headSha: ci.headSha, status: ci.status, conclusion: ci.conclusion, mode: ci.mode, url: ci.url },
     ciEvidenceDigest: hash(ci), pricingDigest: evidence.pricingDigest, inventoryDigest: evidence.inventoryDigest,
-    boundsEvidenceDigest: evidence.boundsEvidenceDigest };
+    boundsEvidenceDigest: evidence.boundsEvidenceDigest,
+    ...(continuation ? { legacyResources: validateCapacityK6LiveLegacyResources(evidence.legacyResources) } : {}) };
 }
 
 export function createCapacityK6LiveDefinition(profile, campaignDefinition, evidence) {
   validateCapacityK6Profile(profile, hash);
   check(profile.fastFixture === false && profile.timingMode === 'real-clock', 'capacity-k6-live-full-profile-required');
-  const fundingDefinition = createCapacityPrepaidDefinition(profile, campaignDefinition), proofs = evidenceCopy(evidence, profile.source);
+  const continuation = campaignDefinition.v === 2;
+  const fundingDefinition = createCapacityPrepaidDefinition(profile, campaignDefinition), proofs = evidenceCopy(evidence, profile.source, continuation);
   check(fundingDefinition.chargedCostMicros === 259785743 && fundingDefinition.totals.reads === 10541850 &&
     fundingDefinition.totals.indexReadBatches === 12093 && fundingDefinition.financials.grossMicros === 1000000000 &&
     fundingDefinition.financials.newOperationCapMicros === 330000000, 'capacity-k6-live-approved-envelope');
-  const value = { v: 1, kind: 'capacity-live-k6-funding-definition', approval: capacityK6LiveApproval,
+  const value = { v: 1, kind: 'capacity-live-k6-funding-definition',
+    approval: continuation ? capacityK6LiveContinuationApproval : capacityK6LiveApproval,
     executionAllowed: false, liveAuthorized: false, cloudCapacityVerified: false,
     source: profile.source, runId: profile.runId, profileDigest: profile.digest, profile: structuredClone(profile),
     campaignDigest: campaignDefinition.digest, fundingDefinition, fundingDefinitionDigest: fundingDefinition.digest,
@@ -77,7 +83,8 @@ export function validateCapacityK6LiveDefinition(definition) {
   // Rebuild using normalized CI while retaining the original full proof hash.
   const e = definition.evidence, rebuilt = createCapacityK6LiveDefinition(definition.profile,
     definition.fundingDefinition.campaignDefinition, { projectId: e?.projectId, projectNumber: e?.projectNumber,
-      ci: e?.ci, pricingDigest: e?.pricingDigest, inventoryDigest: e?.inventoryDigest, boundsEvidenceDigest: e?.boundsEvidenceDigest });
+      ci: e?.ci, pricingDigest: e?.pricingDigest, inventoryDigest: e?.inventoryDigest, boundsEvidenceDigest: e?.boundsEvidenceDigest,
+      ...(definition.fundingDefinition.campaignDefinition.v === 2 ? { legacyResources: e?.legacyResources } : {}) });
   check(hex(e?.ciEvidenceDigest), 'capacity-k6-live-ci-evidence');
   const expected = { ...rebuilt, evidence: { ...rebuilt.evidence, ciEvidenceDigest: e.ciEvidenceDigest } };
   delete expected.digest;
@@ -173,7 +180,7 @@ function durableProof(definition, binding, proof, cleanup = false) {
 }
 function common(definition, proof, stage) {
   const prefix = 'cap_' + hash({ kind: 'capacity-live-k6-cohort', definitionDigest: definition.digest }).slice(0, 12) + '_';
-  return { v: 1, kind: 'capacity-live-k6-authorization', stage, approval: capacityK6LiveApproval,
+  return { v: 1, kind: 'capacity-live-k6-authorization', stage, approval: definition.approval,
     localOnly: false, mock: false, liveAuthorized: true, executionAllowed: true, cloudCapacityVerified: false,
     project: capacityProjectId, projectId: capacityProjectId, projectNumber: capacityProjectNumber,
     source: definition.source, runId: definition.runId, profile: definition.profile, profileDigest: definition.profileDigest,
@@ -183,7 +190,8 @@ function common(definition, proof, stage) {
     operationCeilingMicros: 330000000, budgetCzkGross: 1000, durationMs: 1800000, oversightMs: 30000,
     uidPrefix: prefix, uids: Array.from({ length: 100 }, (_, index) => prefix + index),
     seedEntropy: Array.from({ length: 200 }, (_, index) => hash({ kind: 'capacity-live-k6-seed', definitionDigest: definition.digest, index }).slice(0, 32)),
-    permitHigherStage: false, permitDevProduction: false };
+    permitHigherStage: false, permitDevProduction: false,
+    ...(definition.evidence.legacyResources ? { legacyResources: structuredClone(definition.evidence.legacyResources) } : {}) };
 }
 export function createCapacityK6LiveBootstrapAuthorization(definition, prepaid, claimProof) {
   const binding = owner(definition, prepaid), proof = proofCopy(claimProof);

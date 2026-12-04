@@ -16,6 +16,7 @@ import { liveCapacityBounds } from './cloud_capacity_live.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint as write, readCapacityCheckpoint as read } from './cloud_capacity_runner.mjs';
 import { createCapacityPrepaidDefinition, validateCapacityPrepaidDefinition, capacityPrepaidLifecycleAllocations,
   initializeCapacityPrepaid, openCapacityPrepaid, isCapacityPrepaid } from './cloud_capacity_prepaid.mjs';
+import { createCapacityK6LiveSettlementFixture } from './cloud_capacity_k6_live_settlement_fixture.mjs';
 
 const source = 'a'.repeat(40), cleanup = { phase: 'cleanup', endpoint: 'operator.cleanup', account: null };
 const preflight = account => ({ phase: 'preflight', endpoint: 'getFeedPage', account });
@@ -242,4 +243,80 @@ test('durable cleanup consumption cannot exceed650 across restart and never chan
   assert.throws(() => reopened.take(cleanup), /ticket-exhausted/);
   assert.equal(reopened.summary().issuedCleanupTickets, 650); assert.equal(reopened.summary().unresolvedCleanupTickets, 649);
   assert.equal(reopened.summary().chargedCostMicros, f.definition.chargedCostMicros);
+});
+
+async function continuationFixture(t) {
+  const prior = await createCapacityK6LiveSettlementFixture(t), folder = prior.directory, next = resolve(folder, 'next');
+  fs.mkdirSync(next);
+  const campaign = createCapacityCampaignDefinition({ campaignId: 'original-1000-czk', ledgerPath: resolve(next, 'prepaid.json'),
+    runId: 'capacity100-prepaid-continuation', source, evidence: prior.oldEvidence, settlement: prior.reference }),
+    profile = createCapacityK6Profile({ source, runId: campaign.runId, fastFixture: true }, hash),
+    definition = createCapacityPrepaidDefinition(profile, campaign), handles = [],
+    preserved = [...Object.values(prior.oldEvidence).map(item => item.path),
+      prior.oldEvidence.bank.path + '.campaign-claim', prior.reference.canonicalPath].map(path => ({ path, sha256: sha(path) }));
+  const verifyOld = () => { for (const item of preserved) assert.equal(sha(item.path), item.sha256); };
+  const acquire = initialize => { const handle = (initialize ? initializeCapacityPrepaid : openCapacityPrepaid)(definition);
+    handles.push(handle); return handle; };
+  const close = () => { for (const handle of handles) handle.close(); };
+  t.after(close);
+  return { ...prior, folder, next, campaign, profile, definition, verifyOld, close,
+    initialize: () => acquire(true), open: () => acquire(false) };
+}
+
+test('one continuation reuses the unchanged financial model and has exactly one canonical sealed successor across two new runs', async t => {
+  const f = await continuationFixture(t);
+  try {
+    assert.equal(f.campaign.v, 2); assert.deepEqual(f.definition.financials, capacityCampaignFinancials);
+    assert.equal(f.definition.chargedCostMicros, 259785743); assert.equal(f.definition.durationMs, 1800000);
+    assert.equal(f.definition.claimPath, f.reference.canonicalPath + '.continuation-claim');
+    const handle = f.initialize(), first = handle.summary(); assert.equal(first.acknowledged, true);
+    const elsewhere = resolve(f.folder, 'other-new-run'); fs.mkdirSync(elsewhere);
+    const otherCampaign = createCapacityCampaignDefinition({ ...f.campaign, ledgerPath: resolve(elsewhere, 'prepaid.json'),
+      runId: 'other-new-run', evidence: f.oldEvidence }),
+      otherProfile = createCapacityK6Profile({ source, runId: otherCampaign.runId }, hash),
+      otherDefinition = createCapacityPrepaidDefinition(otherProfile, otherCampaign);
+    assert.equal(otherDefinition.claimPath, f.definition.claimPath);
+    assert.throws(() => initializeCapacityPrepaid(otherDefinition), /runner-owner-active/);
+    handle.claim(); const work = handle.take(preflight(0)); handle.settle(work, 'done'); handle.stop('continuation-test-stop'); handle.close();
+    assert.throws(() => initializeCapacityPrepaid(otherDefinition), /fresh-provenance-required/);
+    assert.throws(() => f.initialize(), /fresh-provenance-required/);
+    const reopened = f.open(); assert.throws(() => reopened.claim(), /workload-resume-forbidden/);
+    assert.throws(() => reopened.take(preflight(1)), /workload-resume-forbidden/);
+    assert.equal(reopened.summary().fundedAt, first.fundedAt); assert.equal(reopened.summary().chargedCostMicros, first.chargedCostMicros);
+    const cleanupTicket = reopened.take(cleanup); assert.equal(cleanupTicket.ordinal, 1); reopened.settle(cleanupTicket, 'done');
+    reopened.finishCleanup('e'.repeat(64)); assert.equal(reopened.summary().status, 'cleaned');
+    assert.throws(() => reopened.take(cleanup), /cleanup-complete/);
+    f.verifyOld();
+  } finally { f.close(); }
+});
+
+test('continuation prepared/reservation/ACK crashes cannot initialize another run or resume workload, before or after each durable rename', async t => {
+  for (let at = 1; at <= 4; at++) for (const after of [false, true]) await t.test(at + '/' + after, async t => {
+    const f = await continuationFixture(t), fault = renameFault(t, f, at, after);
+    try {
+      assert.throws(() => f.initialize(), error => error === fault.error); fault.restore();
+      assert.throws(() => f.initialize(), /fresh-provenance-required/);
+      if (fs.existsSync(f.definition.ledgerPath)) {
+        const handle = f.open(); assert.throws(() => handle.claim(), /workload-resume-forbidden/);
+        assert.throws(() => handle.take(preflight(0)), /fully-funded-required|workload-resume-forbidden/);
+        assert.equal(handle.summary().chargedCostMicros, f.definition.chargedCostMicros);
+      } else assert.throws(() => f.open(), /existing-ledger-required/);
+      f.verifyOld();
+    } finally { fault.restore(); f.close(); }
+  });
+});
+
+test('continuation claim crashes preserve the successor ACK while reopen remains cleanup-only with no new allocation', async t => {
+  for (let at = 1; at <= 2; at++) for (const after of [false, true]) await t.test(at + '/' + after, async t => {
+    const f = await continuationFixture(t), handle = f.initialize(), before = handle.summary(), fault = renameFault(t, f, at, after);
+    try {
+      assert.throws(() => handle.claim(), error => error === fault.error); fault.restore();
+      assert.equal(handle.summary().closed, true); const reopened = f.open();
+      assert.throws(() => reopened.claim(), /workload-resume-forbidden/);
+      assert.throws(() => reopened.take(preflight(0)), /workload-resume-forbidden/);
+      assert.equal(reopened.summary().chargedCostMicros, before.chargedCostMicros);
+      assert.equal(reopened.summary().fundedAt, before.fundedAt);
+      assert.equal(reopened.take(cleanup).ordinal, 1); f.verifyOld();
+    } finally { fault.restore(); f.close(); }
+  });
 });

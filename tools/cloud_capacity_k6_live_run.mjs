@@ -13,11 +13,15 @@ import { capacityPriceProof, inspectCapacityArtifactStorage, verifyCapacityStora
 import { createCapacityCampaignDefinition } from './cloud_capacity_campaign.mjs';
 import { createCapacityK6LiveDefinition, initializeCapacityK6LivePrepaid, openCapacityK6LivePrepaid,
   createCapacityK6LiveBootstrapAuthorization, createCapacityK6LiveCleanupAuthorization } from './cloud_capacity_k6_live_authorization.mjs';
-import { createCapacityK6LiveManagement } from './cloud_capacity_k6_live_management.mjs';
+import { createCapacityK6LiveManagement, capacityK6LiveManagementTarget,
+  capacityK6LiveManagementQuotaOptions } from './cloud_capacity_k6_live_management.mjs';
+import { createCapacityK6LiveSettlement, initializeCapacityK6LiveSettlement,
+  inspectCapacityK6LiveSettlement } from './cloud_capacity_k6_live_settlement.mjs';
+import { createCapacityK6LiveLegacyResources } from './cloud_capacity_k6_live_legacy_resources.mjs';
 import { setupCapacityK6Live, capacityK6LiveTimeGate, createCapacityK6LiveInspectionPort } from './cloud_capacity_k6_live_setup.mjs';
 import { createCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
 import { createCapacityK6LiveSupervisor } from './cloud_capacity_k6_live_supervision.mjs';
-import { createCapacityK6LiveUpstream } from './cloud_capacity_k6_live_transport.mjs';
+import { createCapacityK6LiveUpstream, isCapacityK6LiveOwnedMock } from './cloud_capacity_k6_live_transport.mjs';
 import { withCapacityK6LiveIdentity } from './cloud_capacity_k6_live_identity.mjs';
 import { createCapacityK6LiveBridge } from './cloud_capacity_k6_live_bridge.mjs';
 import { runCapacityK6Engine } from './cloud_capacity_k6_live_engine.mjs';
@@ -33,6 +37,12 @@ const root = resolve(import.meta.dirname, '..'), p = 'shoutout-capacity-20261201
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const bytesHash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 const safe = error => /^[a-z0-9-]{1,140}$/.test(error?.message ?? '') ? error.message : 'capacity-live100-failed';
+export const capacityK6LiveApprovedPrior = Object.freeze({
+  source: 'e38e97563d70a3312710981c1b7c6330e434037b', runId: 'capacity-live100-1796381494479',
+  digest: 'bc845d2d2b9cbedf93c3821b69a21011a747dda3e0b856b6d655fd4fe56a44d1',
+  cleanupOutcomeSha256: '2f822e70873d7693698795393637a8c4079d4945b23961243eb1e1e964b5204f',
+  managementSha256: '0a56b08f996001b540ec50d390fbc57dc460b5aae83abfbcbc447b79c0dd6150',
+});
 function ownedBuildPath(value, fresh = false) {
   check(typeof value === 'string' && !/^[a-z]+:\/\//i.test(value) && !/^[/\\]{2}/.test(value), 'capacity-live100-private-path');
   const path = resolve(root, value), build = realpathSync(resolve(root, 'build')), rel = relative(build, path);
@@ -52,6 +62,81 @@ export function capacityK6LiveOriginalPath(value, { workspaceRoot } = {}) {
   const path = resolve(root, value);
   check(path === approved && existsSync(path) && realpathSync(path) === approved, 'capacity-live100-original-path');
   return path;
+}
+export function capacityK6LivePriorPath(value, { workspaceRoot = root } = {}) {
+  check(typeof value === 'string' && !/^[a-z]+:\/\//i.test(value) && !/^[/\\]{2}/.test(value), 'capacity-live100-prior-path');
+  const expected = resolve(workspaceRoot, 'build/live100-cloud-01'), path = resolve(workspaceRoot, value);
+  check(path === expected && existsSync(path) && realpathSync(path) === expected, 'capacity-live100-prior-path'); return path;
+}
+function approvedPrior(directory) {
+  directory = capacityK6LivePriorPath(directory);
+  const d = read(resolve(directory, 'definition.json'));
+  check(d.source === capacityK6LiveApprovedPrior.source && d.runId === capacityK6LiveApprovedPrior.runId &&
+    d.digest === capacityK6LiveApprovedPrior.digest && bytesHash(resolve(directory, 'cleanup-outcome.json')) ===
+      capacityK6LiveApprovedPrior.cleanupOutcomeSha256 && bytesHash(resolve(directory, 'management.json')) ===
+      capacityK6LiveApprovedPrior.managementSha256, 'capacity-live100-approved-prior-evidence');
+  return createCapacityK6LiveSettlement({ directory });
+}
+/** Same exact target validation and header transform as the funded port. Only
+ * two quota-independent metadata GETs are possible before the new ACK. */
+export function capacityK6LivePrefundingRequest(binding, kind, token, billingAccountHash) {
+  check(['project', 'billing'].includes(kind) && typeof token === 'string' && token.length > 5 && !/[\r\n]/.test(token),
+    'capacity-live100-prefunding-request');
+  const path = kind === 'project' ? '/v3/projects/' + n : '/v1/projects/' + p + '/billingInfo';
+  const target = capacityK6LiveManagementTarget(binding, { api: kind, method: 'GET', path },
+    { buckets: [], builds: [], sources: [] }, new Set(), billingAccountHash);
+  return { target, options: capacityK6LiveManagementQuotaOptions(target, { method: 'GET',
+    headers: { Authorization: 'Bearer ' + token, 'x-goog-user-project': p } }) };
+}
+export function validateCapacityK6LivePrefunding(project, billing, expectedBillingAccount, { priorProject } = {}) {
+  check(project.status === 200 && project.data?.name === 'projects/' + n && project.data.projectId === p &&
+    ['ACTIVE', 'DELETE_REQUESTED'].includes(project.data.state), 'capacity-live100-fresh-original-inventory');
+  check(billing.status === 200 && typeof billing.data?.billingEnabled === 'boolean' &&
+    (!billing.data.billingAccountName || billing.data.billingAccountName === expectedBillingAccount) &&
+    (!billing.data.billingEnabled || billing.data.billingAccountName === expectedBillingAccount) &&
+    (project.data.state !== 'DELETE_REQUESTED' || billing.data.billingEnabled === false && !billing.data.billingAccountName),
+  'capacity-live100-prefunding-billing');
+  if (priorProject !== undefined) check(priorProject?.name === 'projects/' + n && priorProject.projectId === p &&
+    priorProject.state === 'DELETE_REQUESTED' && typeof priorProject.deleteTime === 'string' &&
+    Number.isFinite(Date.parse(priorProject.deleteTime)) && project.data.state === 'DELETE_REQUESTED' &&
+    project.data.deleteTime === priorProject.deleteTime &&
+    ['createTime', 'updateTime'].every(key => project.data[key] === undefined || project.data[key] === priorProject[key]) &&
+    billing.data.billingEnabled === false && !billing.data.billingAccountName, 'capacity-live100-prior-project-changed');
+  return { projectState: project.data.state, billingEnabled: billing.data.billingEnabled };
+}
+export async function inspectCapacityK6LivePrefunding(binding, billingAccountName, token, { priorProject, ownedMock = null } = {}) {
+  check(ownedMock === null || isCapacityK6LiveOwnedMock(ownedMock), 'capacity-live100-prefunding-owned-mock');
+  const replies = {}, network = ownedMock ? (url, options) => ownedMock.request(url, options) : capacityHttpsJson;
+  for (const kind of ['project', 'billing']) {
+    const request = capacityK6LivePrefundingRequest(binding, kind, token, hash(billingAccountName));
+    replies[kind] = await network(request.target, { ...request.options, signal: AbortSignal.timeout(15000) });
+  }
+  validateCapacityK6LivePrefunding(replies.project, replies.billing, billingAccountName, { priorProject });
+  return { checkedAt: Date.now(), response: replies.project, billingResponse: replies.billing,
+    metadataReads: 2, mutations: 0, quotaIndependentMetadataHeaders: true, ownedMock: ownedMock !== null };
+}
+export function validateCapacityK6LivePlannedInventory(definition, inventory) {
+  check(hash(inventory) === definition.evidence?.inventoryDigest, 'capacity-live100-plan-inventory-changed'); return inventory;
+}
+// Preparation only, within the original100 concurrency ceiling. Drain every
+// already-issued check before failure; no retry or next group after rejection.
+export async function runCapacityK6LivePreflightChecks(checkAccount) {
+  check(typeof checkAccount === 'function', 'capacity-live100-preflight-check-function');
+  for (let offset = 0; offset < 100; offset += 4) {
+    const results = await Promise.allSettled(Array.from({ length: 4 }, (_, index) => Promise.resolve().then(() => checkAccount(offset + index))));
+    const rejected = results.find(result => result.status === 'rejected'); if (rejected) throw rejected.reason;
+  }
+}
+export async function settleCapacityK6Live({ priorDirectory, ciRun }) {
+  const definition = approvedPrior(priorDirectory), proof = inspectTransitionRelease({ '--ci-run': ciRun });
+  capacityManagementBinding(proof);
+  const reference = initializeCapacityK6LiveSettlement(definition), inspected = inspectCapacityK6LiveSettlement(reference);
+  const executionFile = resolve(priorDirectory, 'settlement-execution.json');
+  if (existsSync(executionFile)) check(hash(read(executionFile).settlement) === hash(reference), 'capacity-live100-settlement-execution-conflict');
+  else write(executionFile, { source: proof.commit, ciRun, settlement: reference, priorDefinitionDigest: definition.prior.definitionDigest,
+    providerCalls: 0, oldFilesChanged: false });
+  return { source: proof.commit, definitionDigest: definition.digest, settlement: inspected.reference,
+    originalRunPreserved: true, newReservationMade: false, providerCalls: 0 };
 }
 export function capacityK6LivePrivateConfig(installation) {
   const config = installation?.private?.config;
@@ -149,21 +234,25 @@ export function verifyCapacityK6LiveViewerProof(cap, responseChunks) {
 }
 export function parseCapacityK6LiveCommand(argv) {
   const [action, ...args] = argv, options = {};
-  check(['plan', 'run', 'cleanup'].includes(action) && args.length % 2 === 0, 'capacity-live100-usage');
+  check(['plan', 'run', 'cleanup', 'settle'].includes(action) && args.length % 2 === 0, 'capacity-live100-usage');
   for (let i = 0; i < args.length; i += 2) {
-    check(['--project', '--project-number', '--directory', '--original', '--ci-run', '--k6', '--approved-digest'].includes(args[i]) &&
+    check(['--project', '--project-number', '--directory', '--prior-directory', '--original', '--ci-run', '--k6', '--approved-digest'].includes(args[i]) &&
       !Object.hasOwn(options, args[i]) && typeof args[i + 1] === 'string', 'capacity-live100-option'); options[args[i]] = args[i + 1];
   }
   check(options['--project'] === p && options['--project-number'] === n && /^[1-9][0-9]*$/.test(options['--ci-run'] ?? ''),
     'capacity-live100-explicit-target-and-ci');
-  check(action === 'plan' || /^[a-f0-9]{64}$/.test(options['--approved-digest'] ?? ''), 'capacity-live100-plan-digest');
-  return { action, options, directory: ownedBuildPath(options['--directory'], action === 'plan'),
+  check(['plan', 'settle'].includes(action) || /^[a-f0-9]{64}$/.test(options['--approved-digest'] ?? ''), 'capacity-live100-plan-digest');
+  check(options['--prior-directory'] === undefined || ['plan', 'settle'].includes(action), 'capacity-live100-prior-option');
+  const priorDirectory = options['--prior-directory'] === undefined ? undefined : capacityK6LivePriorPath(options['--prior-directory']);
+  check(action !== 'settle' || priorDirectory && options['--directory'] === undefined && options['--k6'] === undefined &&
+    options['--approved-digest'] === undefined, 'capacity-live100-explicit-settlement');
+  return { action, options, priorDirectory, directory: action === 'settle' ? priorDirectory : ownedBuildPath(options['--directory'], action === 'plan'),
     original: capacityK6LiveOriginalPath(options['--original']) };
 }
 
-export async function planCapacityK6Live({ directory, original, ciRun }) {
+export async function planCapacityK6Live({ directory, original, ciRun, priorDirectory }) {
   check(!existsSync(directory), 'capacity-live100-fresh-directory');
-  const proof = inspectTransitionRelease({ '--ci-run': ciRun }); capacityManagementBinding(proof);
+  const proof = inspectTransitionRelease({ '--ci-run': ciRun }), binding = capacityManagementBinding(proof);
   const settings = read(resolve(original, 'operator-settings.json'));
   check(settings.projectId === p && settings.projectNumber === n && settings.currencyCode === 'CZK' &&
     /^billingAccounts\/[A-F0-9-]+$/.test(settings.billingAccountName ?? ''), 'capacity-live100-original-settings');
@@ -173,26 +262,37 @@ export async function planCapacityK6Live({ directory, original, ciRun }) {
     const path = resolve(original, name), sha256 = bytesHash(path);
     check(sha256 === publicEvidence.oldEvidenceHashes[name], 'capacity-live100-old-evidence-changed'); return [key, { path, sha256 }];
   }));
-  check(!existsSync(evidence.bank.path + '.campaign-claim'), 'capacity-live100-original-allocation-already-consumed');
+  let settlement, legacy, priorProject;
+  if (priorDirectory !== undefined) {
+    const prepared = approvedPrior(priorDirectory), canonicalPath = prepared.canonicalPath;
+    check(hash(settings.billingAccountName) === read(resolve(priorDirectory, 'management.json')).billingAccountHash,
+      'capacity-live100-original-billing-binding');
+    settlement = { canonicalPath, digest: hash(read(canonicalPath)) };
+    const inspected = inspectCapacityK6LiveSettlement(settlement);
+    check(!existsSync(inspected.successorClaimPath) && !existsSync(inspected.successorClaimPath + '.tmp'),
+      'capacity-live100-continuation-already-consumed');
+    legacy = createCapacityK6LiveLegacyResources(original);
+    priorProject = read(resolve(priorDirectory, 'inventory.json')).response.data;
+  } else check(!existsSync(evidence.bank.path + '.campaign-claim'), 'capacity-live100-original-allocation-already-consumed');
   const catalogs = loadCapacityK6LiveCatalogs(original);
   const prices = capacityPriceProof(catalogs), token = await capacityOperatorAccessToken();
-  const response = await capacityHttpsJson(`https://cloudresourcemanager.googleapis.com/v3/projects/${n}`, {
-    method: 'GET', headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) });
-  check(response.status === 200 && response.data?.name === 'projects/' + n && response.data.projectId === p &&
-    ['ACTIVE', 'DELETE_REQUESTED'].includes(response.data.state), 'capacity-live100-fresh-original-inventory');
+  const inventory = await inspectCapacityK6LivePrefunding(binding, settings.billingAccountName, token, { priorProject });
   mkdirSync(directory, { recursive: true }); const file = name => resolve(directory, name + '.json');
-  const inventory = { checkedAt: Date.now(), response, metadataReads: 1, mutations: 0 }; write(file('inventory'), inventory);
+  write(file('inventory'), inventory);
   const runId = 'capacity-live100-' + Date.now(), profile = createCapacityK6Profile({ source: proof.commit, runId, fastFixture: false }, hash),
-    campaign = createCapacityCampaignDefinition({ campaignId: 'original-1000-czk', ledgerPath: file('campaign'), runId, source: proof.commit, evidence });
+    campaign = createCapacityCampaignDefinition({ campaignId: 'original-1000-czk', ledgerPath: file('campaign'), runId, source: proof.commit,
+      evidence, ...(settlement ? { settlement } : {}) });
   const definition = createCapacityK6LiveDefinition(profile, campaign, { projectId: p, projectNumber: n,
     ci: { ...proof.ci, mode: 'full', url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/' + ciRun },
     pricingDigest: prices.digest, inventoryDigest: hash(inventory),
     boundsEvidenceDigest: hash({ source: proof.commit, bounds: liveCapacityBounds(),
-      sourceProof: bytesHash(resolve(root, 'functions/capacity_run_admission.js')) }) });
+      sourceProof: bytesHash(resolve(root, 'functions/capacity_run_admission.js')) }),
+    ...(legacy ? { legacyResources: legacy.resources } : {}) });
   write(file('definition'), definition); write(file('release'), proof); write(file('pricing'), prices);
   write(file('operator-settings'), settings);
+  if (legacy) write(file('legacy-resources'), legacy);
   return { definitionDigest: definition.digest, source: proof.commit, runId, target: definition.target,
-    originalChargesVerified: true, newReservationMade: false, metadataReads: 1, mutations: 0 };
+    originalChargesVerified: true, newReservationMade: false, metadataReads: 2, mutations: 0 };
 }
 
 export async function runCapacityK6Live({ directory, original, ciRun, approvedDigest, k6Path, cleanupOnly = false, signal }) {
@@ -206,8 +306,31 @@ export async function runCapacityK6Live({ directory, original, ciRun, approvedDi
     cleanupOnly, compatible: cleanupOnly && compatibleCleanupExecutor(definition.source, executorProof.commit) });
   check(definition.digest === approvedDigest && settings.projectId === p && settings.projectNumber === n,
     'capacity-live100-exact-approved-source');
+  const plannedInventory = validateCapacityK6LivePlannedInventory(definition, read(file('inventory')));
   check(cleanupOnly || !existsSync(file('outcome')) && !existsSync(file('management')) &&
-    Date.now() - read(file('inventory')).checkedAt < 15 * 60000, 'capacity-live100-no-load-resume');
+    Date.now() - plannedInventory.checkedAt < 15 * 60000, 'capacity-live100-no-load-resume');
+  if (!cleanupOnly && definition.fundingDefinition.campaignDefinition.v === 2) {
+    const settlement = inspectCapacityK6LiveSettlement(definition.fundingDefinition.campaignDefinition.settlement);
+    approvedPrior(settlement.definition.directory);
+    check(hash(settings.billingAccountName) === read(resolve(settlement.definition.directory, 'management.json')).billingAccountHash,
+      'capacity-live100-original-billing-binding');
+    const legacy = createCapacityK6LiveLegacyResources(original);
+    check(hash(legacy.resources) === hash(definition.evidence.legacyResources) &&
+      hash(read(file('legacy-resources'))) === hash(legacy), 'capacity-live100-original-resource-baseline-changed');
+    const inventory = plannedInventory, priorProject = read(resolve(settlement.definition.directory, 'inventory.json')).response.data;
+    validateCapacityK6LivePrefunding(inventory.response, inventory.billingResponse, settings.billingAccountName, { priorProject });
+    check(inventory.ownedMock === false && !existsSync(file('prefunding-verification')), 'capacity-live100-prefunding-already-attempted');
+    write(file('prefunding-verification'), { state: 'intent', definitionDigest: definition.digest, source: executorProof.commit, startedAt: Date.now() });
+    try {
+      const current = await inspectCapacityK6LivePrefunding(capacityManagementBinding(executorProof), settings.billingAccountName,
+        await capacityOperatorAccessToken(), { priorProject });
+      write(file('prefunding-verification'), { ...current, state: 'done', definitionDigest: definition.digest, source: executorProof.commit });
+    } catch (error) {
+      write(file('prefunding-verification'), { state: 'failed', definitionDigest: definition.digest, source: executorProof.commit, failure: safe(error) });
+      throw error;
+    }
+  }
+  check(!signal?.aborted, 'capacity-live100-already-stopped');
   if (cleanupOnly) write(file('cleanup-execution'), { ...execution, executorCIUrl: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/' + ciRun });
   let prepaid, management, setup, registry, supervisor, bridge, upstream, measured = null, readiness = null, failure = null,
     evaluation = null, serverAdmission = null, measurementComplete = false,
@@ -260,12 +383,12 @@ export async function runCapacityK6Live({ directory, original, ciRun, approvedDi
           ...await explainCapacityQuery(management, q.parent, q.query, 'live-explain/' + queryExplain.length) });
         write(file('seeded-readiness'), { ...readiness, queryExplain, indexEvidence: read(file('index-readiness')) });
         const config = await bridge.listen();
-        for (let account = 0; account < 100; account++) {
+        await runCapacityK6LivePreflightChecks(async account => {
           const reply = await capacityK6LocalPost(config.gateOrigin, '/getFeedPage', { runId: cap.runId,
             manifestDigest: cap.profileDigest, probeDigest: cap.digest, phase: 'preflight', account, slot: -1, cold: true });
           check(reply.status === 200, 'capacity-live100-preflight-rejected');
           validateCapacityK6Reply(reply.data, { project: p, uid: cap.uids[account], cold: true });
-        }
+        });
         write(file('measurement-time-admission'), capacityK6LiveTimeGate(prepaid, 720000 + 240000 + 60000));
         phase('native100-running');
         measured = await runCapacityK6Engine({ profile: cap.profile, config, k6Path,
@@ -327,13 +450,15 @@ export async function runCapacityK6Live({ directory, original, ciRun, approvedDi
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { action, options, directory, original } = parseCapacityK6LiveCommand(process.argv.slice(2)), controller = new AbortController();
+    const { action, options, directory, original, priorDirectory } = parseCapacityK6LiveCommand(process.argv.slice(2)), controller = new AbortController();
     process.once('SIGINT', () => controller.abort());
-    const result = action === 'plan' ? await planCapacityK6Live({ directory, original, ciRun: options['--ci-run'] }) :
+    const result = action === 'settle' ? await settleCapacityK6Live({ priorDirectory, ciRun: options['--ci-run'] }) :
+      action === 'plan' ? await planCapacityK6Live({ directory, original, ciRun: options['--ci-run'], priorDirectory }) :
       await runCapacityK6Live({ directory, original, ciRun: options['--ci-run'], approvedDigest: options['--approved-digest'],
         k6Path: options['--k6'] ? resolve(options['--k6']) : null, cleanupOnly: action === 'cleanup', signal: controller.signal });
     console.log(JSON.stringify({ source: result.source, definitionDigest: result.definitionDigest,
-      measuredAccepted: result.measuredAccepted ?? false, cleanupComplete: result.cleanup?.complete ?? false, failure: result.failure ?? null }));
-    if (action !== 'plan' && (!result.cleanup?.complete || action === 'run' && !result.measuredAccepted)) process.exitCode = 1;
+      measuredAccepted: result.measuredAccepted ?? false, cleanupComplete: result.cleanup?.complete ?? false, failure: result.failure ?? null,
+      ...(action === 'settle' ? { settlement: result.settlement } : {}) }));
+    if (!['plan', 'settle'].includes(action) && (!result.cleanup?.complete || action === 'run' && !result.measuredAccepted)) process.exitCode = 1;
   } catch (error) { console.error(JSON.stringify({ error: safe(error) })); process.exitCode = 1; }
 }

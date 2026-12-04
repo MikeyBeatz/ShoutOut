@@ -7,7 +7,8 @@ import { resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { runnerDigest as hash, writeCapacityCheckpoint as write, readCapacityCheckpoint as read } from './cloud_capacity_runner.mjs';
 import { createCapacityCampaignDefinition, validateCapacityCampaignDefinition, initializeCapacityCampaign,
-  CapacityCampaign, capacityCampaignFinancials } from './cloud_capacity_campaign.mjs';
+  CapacityCampaign, capacityCampaignFinancials, capacityCampaignAppendBinding } from './cloud_capacity_campaign.mjs';
+import { createCapacityK6LiveSettlementFixture } from './cloud_capacity_k6_live_settlement_fixture.mjs';
 
 const byteHash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 const source = 'a'.repeat(40), manifestDigest = 'b'.repeat(64), fingerprint = 'c'.repeat(64);
@@ -49,6 +50,17 @@ test('campaign carries immutable original charges and setup, allocates only330ne
   assert.equal(campaign.summary().carriedOperationMicros, 16902903);
   assert.throws(() => { f.definition.financials.oldOperationMicros = 0; }, TypeError);
   for (const value of Object.values(f.evidence)) assert.equal(byteHash(value.path), value.sha256);
+});
+
+test('omitting continuation keeps the original v1 definition fields, values and digest byte contract', t => {
+  const f = fixture(t), d = f.definition;
+  const expected = { v: 1, kind: 'capacity-local-campaign', campaignId: d.campaignId, ledgerPath: d.ledgerPath,
+    claimPath: f.evidence.bank.path + '.campaign-claim', runId: d.runId, source: d.source, localOnly: true,
+    liveAuthorized: false, financials: capacityCampaignFinancials, oldEvidence: f.evidence };
+  assert.equal(JSON.stringify(d), JSON.stringify({ ...expected, digest: hash(expected) }));
+  assert.equal(Object.hasOwn(d, 'settlement'), false); assert.equal(Object.hasOwn(d, 'prepaidOnly'), false);
+  assert.equal(createCapacityCampaignDefinition({ ...d, evidence: f.evidence, settlement: undefined }).digest, d.digest);
+  assert.throws(() => createCapacityCampaignDefinition({ ...d, evidence: f.evidence, settlement: null }), /settlement-reference/);
 });
 
 test('definition or old evidence mismatch cannot recompute or release historical charges', t => {
@@ -180,4 +192,41 @@ test('prepared initialization can finish only its pristine initial ledger; corru
   assert.throws(() => f.open(), /reservations-corrupt/);
   writeFileSync(f.definition.ledgerPath, '{"checksum":"not-valid"}');
   assert.throws(() => f.open(), /corrupt-checkpoint/);
+});
+
+const continuation = (f, suffix = 'one', extra = {}) => {
+  const folder = resolve(f.directory, 'successor-' + suffix); mkdirSync(folder, { recursive: true });
+  return createCapacityCampaignDefinition({ campaignId: 'original-1000-czk', ledgerPath: resolve(folder, 'campaign.json'),
+    runId: 'capacity100-continuation-' + suffix, source: 'd'.repeat(40), evidence: f.oldEvidence, settlement: f.reference, ...extra });
+};
+
+test('only a canonical verified zero-mutation settlement creates a prepaid-only v2 and one fixed successor claim', async t => {
+  const f = await createCapacityK6LiveSettlementFixture(t), originalClaim = f.oldEvidence.bank.path + '.campaign-claim',
+    before = byteHash(originalClaim), receiptBefore = byteHash(f.reference.canonicalPath), d = continuation(f);
+  assert.equal(d.v, 2); assert.equal(d.prepaidOnly, true); assert.equal(d.liveAuthorized, false);
+  assert.deepEqual(d.financials, capacityCampaignFinancials); assert.deepEqual(d.settlement, f.reference);
+  assert.equal(d.claimPath, f.reference.canonicalPath + '.continuation-claim');
+  assert.equal(d.claimPath, continuation(f, 'other').claimPath); assert.notEqual(d.claimPath, originalClaim);
+  assert.equal(validateCapacityCampaignDefinition(JSON.parse(JSON.stringify(d))).digest, d.digest);
+  assert.throws(() => initializeCapacityCampaign(d), /continuation-prepaid-only/);
+  assert.throws(() => new CapacityCampaign(d), /continuation-prepaid-only/);
+  assert.throws(() => capacityCampaignAppendBinding(d), /continuation-prepaid-only/);
+  assert.equal(existsSync(d.claimPath), false); assert.equal(existsSync(d.ledgerPath), false);
+  assert.equal(byteHash(originalClaim), before); assert.equal(byteHash(f.reference.canonicalPath), receiptBefore);
+});
+
+test('continuation cannot raise financial caps, adopt foreign evidence, relocate its receipt, or drop its prepaid-only binding', async t => {
+  const f = await createCapacityK6LiveSettlementFixture(t), other = await createCapacityK6LiveSettlementFixture(t), d = continuation(f);
+  for (const change of [value => value.financials.newOperationCapMicros++, value => value.financials.grossMicros++,
+    value => value.financials.oldOperationMicros = 0, value => value.financials.newSetupMicros = 0,
+    value => value.prepaidOnly = false, value => value.v = 1,
+    value => value.claimPath = resolve(f.directory, 'different-claim')]) {
+    const changed = structuredClone(d); change(changed); const { digest: ignored, ...body } = changed; changed.digest = hash(body);
+    assert.throws(() => validateCapacityCampaignDefinition(changed), /definition-changed/);
+  }
+  assert.throws(() => continuation(f, 'foreign', { evidence: other.oldEvidence }), /settlement-provenance/);
+  assert.throws(() => continuation(f, 'bad-digest', { settlement: { ...f.reference, digest: 'f'.repeat(64) } }), /settlement/);
+  const copy = resolve(f.directory, 'copied-receipt.json'); writeFileSync(copy, readFileSync(f.reference.canonicalPath));
+  assert.throws(() => continuation(f, 'copied', { settlement: { canonicalPath: copy, digest: f.reference.digest } }), /settlement/);
+  assert.equal(existsSync(d.claimPath), false);
 });

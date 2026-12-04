@@ -11,6 +11,7 @@ import { runnerDigest as hash, writeCapacityCheckpoint as write, readCapacityChe
   ownCapacityCheckpoint as own } from './cloud_capacity_runner.mjs';
 import { openCapacityAppendStore, readCapacityAppendCheckpoint, readCapacityAppendEvidence,
   freezeCapacityAppendRows, isCapacityAppendImmutableRow } from './cloud_capacity_append_store.mjs';
+import { inspectCapacityK6LiveSettlement } from './cloud_capacity_k6_live_settlement.mjs';
 
 const check = (condition, message) => { if (!condition) throw Error(message); };
 const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -53,16 +54,32 @@ function verifiedEvidence(evidence) {
   return entries;
 }
 
-export function createCapacityCampaignDefinition({ campaignId, ledgerPath, runId, source: commit, evidence } = {}) {
+export function createCapacityCampaignDefinition({ campaignId, ledgerPath, runId, source: commit, evidence, settlement } = {}) {
   check(id(campaignId) && id(runId) && source(commit), 'capacity-campaign-identity-required');
   const oldEvidence = verifiedEvidence(evidence), file = canonicalFile(ledgerPath);
   // The provenance claim follows the original canonical bank, never the new
   // run directory. Repointing a new definition to a fresh ledger cannot create
   // a second allocation from the same historical experiment.
-  const claimPath = oldEvidence.bank.path + '.campaign-claim';
+  let claimPath = oldEvidence.bank.path + '.campaign-claim', continuation = null;
+  if (settlement !== undefined) {
+    check(settlement && Object.keys(settlement).sort().join() === 'canonicalPath,digest' && digest(settlement.digest),
+      'capacity-campaign-settlement-reference');
+    const inspected = inspectCapacityK6LiveSettlement(settlement);
+    check(inspected.complete === true && hash(inspected.oldEvidence) === hash(oldEvidence) &&
+      hash(inspected.financials) === hash(capacityCampaignFinancials) &&
+      inspected.canonicalClaimPath === oldEvidence.bank.path + '.campaign-claim' &&
+      inspected.successorClaimPath === settlement.canonicalPath + '.continuation-claim',
+    'capacity-campaign-settlement-provenance');
+    continuation = { canonicalPath: canonicalFile(inspected.reference.canonicalPath), digest: inspected.reference.digest };
+    check(hash(continuation) === hash(settlement), 'capacity-campaign-settlement-canonical-reference');
+    claimPath = canonicalFile(inspected.successorClaimPath);
+  }
   check(file !== claimPath && !Object.values(oldEvidence).some(item => item.path === file), 'capacity-campaign-ledger-overlaps-evidence');
-  const value = { v: 1, kind: 'capacity-local-campaign', campaignId, ledgerPath: file, claimPath,
-    runId, source: commit, localOnly: true, liveAuthorized: false, financials: capacityCampaignFinancials, oldEvidence };
+  check(!continuation || file !== continuation.canonicalPath && file !== oldEvidence.bank.path + '.campaign-claim',
+    'capacity-campaign-ledger-overlaps-settlement');
+  const value = { v: continuation ? 2 : 1, kind: 'capacity-local-campaign', campaignId, ledgerPath: file, claimPath,
+    runId, source: commit, localOnly: true, liveAuthorized: false, financials: capacityCampaignFinancials, oldEvidence,
+    ...(continuation ? { prepaidOnly: true, settlement: continuation } : {}) };
   return freeze({ ...value, digest: hash(value) });
 }
 
@@ -86,6 +103,7 @@ const initialState = definition => ({ v: 1, definitionDigest: definition.digest,
 
 export function capacityCampaignAppendBinding(definition) {
   validateCapacityCampaignDefinition(definition);
+  check(definition.v === 1, 'capacity-campaign-continuation-prepaid-only');
   return { v: 1, kind: 'campaign', definitionDigest: definition.digest, source: definition.source, runId: definition.runId };
 }
 export function readCapacityCampaignAppendEvidence(file, definition) {
@@ -100,6 +118,7 @@ export function readCapacityCampaignCheckpoint(file, definition, { storageFormat
 export function initializeCapacityCampaign(definition, { recoverDeadOwner = false, storageFormat, initialState: genesis,
   initialWitness } = {}) {
   validateCapacityCampaignDefinition(definition);
+  check(definition.v === 1, 'capacity-campaign-continuation-prepaid-only');
   check(storageFormat === undefined || storageFormat === 'append-v1', 'capacity-storage-format-unsupported');
   check((genesis === undefined && initialWitness === undefined) || storageFormat === 'append-v1', 'capacity-append-genesis-local-only');
   const release = own(definition.claimPath + '.lock', recoverDeadOwner);
@@ -152,6 +171,7 @@ export class CapacityCampaign {
   #ackedKeys = new Set();
   constructor(definition, file = definition?.ledgerPath, { recoverDeadOwner = false, storageFormat } = {}) {
     this.definition = freeze(structuredClone(validateCapacityCampaignDefinition(definition)));
+    check(definition.v === 1, 'capacity-campaign-continuation-prepaid-only');
     check(canonicalFile(file) === definition.ledgerPath, 'capacity-campaign-canonical-ledger-required');
     requireClaim(definition);
     check(existsSync(file), 'capacity-campaign-ledger-missing');

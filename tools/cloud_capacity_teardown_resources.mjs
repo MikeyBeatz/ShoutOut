@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { capacityProjectId as p, capacityEndpoints } from '../functions/capacity_profile.js';
 import { capacityProjectNumber as n } from './cloud_capacity_live.mjs';
 import { capacityOwnedBucket } from './cloud_capacity_resources.mjs';
+import { validateCapacityK6LiveLegacyResources } from './cloud_capacity_k6_live_legacy_resources.mjs';
 import { requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
@@ -30,6 +31,10 @@ export async function teardownCapacityResources(manifest, installation, port, se
     /^billingAccounts\/[A-F0-9-]+$/.test(billingAccountName ?? ''), 'capacity-teardown-concrete-data-proof-required');
   const state = existsSync(file) ? readCapacityCheckpoint(file) : { digest: manifest.digest, preflight: null, complete: false };
   check(state.digest === manifest.digest, 'capacity-teardown-resource-manifest-mismatch');
+  const legacy = manifest.legacyResources === undefined ? null : validateCapacityK6LiveLegacyResources(manifest.legacyResources);
+  check((state.legacyResourcesDigest ?? null) === (legacy ? hash(legacy) : null) ||
+    !existsSync(file) && legacy, 'capacity-teardown-legacy-resource-binding');
+  if (legacy) state.legacyResourcesDigest = hash(legacy);
   const save = () => writeCapacityCheckpoint(file, state); save();
   const get = async (label, api, path) => {
     const reply = await session.request(label, api, 'GET', path); check(reply.status === 200, 'capacity-teardown-resource-inventory-failed'); return reply.data;
@@ -47,7 +52,10 @@ export async function teardownCapacityResources(manifest, installation, port, se
   const databases = await get('databases', 'firestore', `/v1/projects/${p}/databases`);
   check(!(databases.databases ?? []).length && !(databases.unreachable ?? []).length, 'capacity-teardown-databases-remain');
   const apps = await get('apps', 'firebase', `/v1beta1/projects/${p}/webApps?pageSize=50`);
-  check(!apps.nextPageToken && (apps.apps ?? []).every(app => app.appId === installation.private?.appId), 'capacity-teardown-foreign-app');
+  check(!apps.nextPageToken && (apps.apps ?? []).every(app => legacy && app.appId === legacy.appId ?
+    app.state === 'ACTIVE' : app.appId === installation.private?.appId) &&
+    (!legacy || (apps.apps ?? []).length <= (installation.private?.appId === legacy.appId ? 1 : 2) &&
+      new Set((apps.apps ?? []).map(app => app.appId)).size === (apps.apps ?? []).length), 'capacity-teardown-foreign-app');
   const functions = await get('functions', 'functions', `/v2/projects/${p}/locations/-/functions?pageSize=50`);
   check(!functions.nextPageToken && !(functions.unreachable ?? []).length && (functions.functions ?? []).length <= 8 && (functions.functions ?? []).every(fn =>
     capacityEndpoints.some(name => fn.name === `projects/${p}/locations/europe-west3/functions/${name}`)), 'capacity-teardown-foreign-function');
@@ -64,12 +72,19 @@ export async function teardownCapacityResources(manifest, installation, port, se
   check(!(functions.functions ?? []).length || sourceMd5, 'capacity-teardown-function-source-bytes-required');
   // A build in the same bucket is insufficient proof; it must have been tied
   // to a source-pinned Function or exact uploaded source by the management port.
-  const builds = [];
+  const builds = [], retainedBuilds = [];
   for (const region of ['europe-west3', 'global']) {
     const list = await get('builds-' + region, 'builds', `/v1/projects/${p}/locations/${region}/builds?pageSize=50`);
-    check(!list.nextPageToken && (list.builds ?? []).every(build => port.resources().builds.includes(build.name)), 'capacity-teardown-foreign-build');
-    builds.push(...(list.builds ?? []));
+    check(!list.nextPageToken && (list.builds ?? []).every(build => {
+      if (legacy?.builds.includes(build.name)) {
+        check(build.status === 'SUCCESS' && !port.resources().builds.includes(build.name), 'capacity-teardown-legacy-build-history');
+        retainedBuilds.push(build); return true;
+      }
+      builds.push(build); return port.resources().builds.includes(build.name);
+    }), 'capacity-teardown-foreign-build');
   }
+  check(new Set([...builds, ...retainedBuilds].map(build => build.name)).size === builds.length + retainedBuilds.length &&
+    retainedBuilds.length <= (legacy?.builds.length ?? 0), 'capacity-teardown-build-count');
   check(new Set(builds.map(build => build.name)).size === builds.length && builds.length <= 8, 'capacity-teardown-build-count');
   for (const build of builds) {
     const label = 'cancel-' + hash(build.name).slice(0, 12);
@@ -112,7 +127,8 @@ export async function teardownCapacityResources(manifest, installation, port, se
   const observed = { dataOwnershipDigest: dataGoneProof.ownershipDigest, sourceMd5,
     functions: functionInventory, builds: builds.map(build => build.name),
     buckets: (buckets.items ?? []).map(bucket => ({ name: bucket.name, metageneration: bucket.metageneration })), blobs,
-    repository: (repositories.repositories ?? [])[0] ? { createTime: repositories.repositories[0].createTime } : null };
+    repository: (repositories.repositories ?? [])[0] ? { createTime: repositories.repositories[0].createTime } : null,
+    ...(legacy ? { retainedLegacyBuilds: retainedBuilds.map(build => build.name).sort() } : {}) };
   if (!state.preflight) state.preflight = observed;
   else {
     check(state.preflight.sourceMd5 === sourceMd5 && state.preflight.dataOwnershipDigest === dataGoneProof.ownershipDigest &&

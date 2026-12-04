@@ -106,26 +106,54 @@ async function teardownCapacityK6LiveEmptyBootstrap(manifest, installation, _own
     ownershipDigest: hash({ digest: manifest.digest, project: project.data, databaseList: databases.data, auth }) };
 }
 
-// A run that never restored its already-deleted project owns no new resources.
-// This proves that narrow fact, not current database/Auth absence through APIs
-// that are unavailable while the project remains DELETE_REQUESTED.
-async function teardownCapacityK6LiveNoMutationBootstrap(cap, prepaid, management, escrow, scope, directory, inventory, wait) {
+function verifyDeletedBootstrapInventory(cap, prepaid, inventory) {
   const original = inventory.response?.data;
   check(hash(inventory) === prepaid.definition.evidence.inventoryDigest && inventory.response?.status === 200 &&
     original?.projectId === cap.projectId && original.name === 'projects/' + cap.projectNumber &&
     original.state === 'DELETE_REQUESTED' && typeof original.deleteTime === 'string' && Number.isFinite(Date.parse(original.deleteTime)) &&
     ['createTime', 'updateTime'].every(key => original[key] === undefined || typeof original[key] === 'string' && Number.isFinite(Date.parse(original[key]))),
   'capacity-live-no-mutation-original-inventory');
-  const history = management.history(), finance = prepaid.summary(), resources = management.resources();
+  return original;
+}
+
+// Select before any new socket, rather than trying the zero-mutation path and
+// catching its rejection. Accepted restoration/billing/service mutations need
+// the normal fresh data/Auth/resource audit. Unpaired or ambiguous work cannot
+// choose either path merely because the database journal is still missing.
+function hasNoMutationBootstrapHistory(cap, prepaid, management) {
+  const history = management.history(), finance = prepaid.summary(), resources = management.resources(),
+    endpoints = { bootstrap: 'operator.install', cleanup: 'operator.cleanup', preparation: 'operator.inspect',
+      seededReadiness: 'operator.inspect', 'monitoring-shared': 'operator.inspect', recovery: 'operator.inspect' };
   check(finance.issuedWorkTicketsKnown === true && finance.issuedWorkTickets === history.filter(row => row.phase !== 'cleanup').length &&
     finance.issuedCleanupTickets === history.filter(row => row.phase === 'cleanup').length &&
-    Object.entries(finance.phaseCounts).every(([phase, value]) => ['bootstrap', 'cleanup'].includes(phase) || value.issued === 0) &&
-    finance.phaseCounts.bootstrap.issued === history.filter(row => row.phase === 'bootstrap').length &&
-    history.every(row => ['bootstrap', 'cleanup'].includes(row.phase) && row.method === 'GET' &&
+    Object.entries(finance.phaseCounts).every(([phase, value]) => Number.isSafeInteger(value.issued) &&
+      value.issued === history.filter(row => row.phase === phase).length) &&
+    history.every(row => Object.hasOwn(endpoints, row.phase) && row.endpoint === endpoints[row.phase]),
+  'capacity-live-no-mutation-history-required');
+  const noMutation = Object.entries(finance.phaseCounts).every(([phase, value]) => ['bootstrap', 'cleanup'].includes(phase) || value.issued === 0) &&
+    history.every(row => row.method === 'GET' &&
       (row.api === 'project' && row.path === '/v3/projects/' + cap.projectNumber ||
        row.api === 'billing' && row.path === '/v1/projects/' + cap.projectId + '/billingInfo')) &&
-    ['buckets', 'builds', 'sources'].every(key => Array.isArray(resources[key]) && resources[key].length === 0),
+    ['buckets', 'builds', 'sources'].every(key => Array.isArray(resources[key]) && resources[key].length === 0);
+  if (noMutation) return true;
+  const readOnly = row => row.method === 'GET' || row.method === 'POST' &&
+    (/:(?:getIamPolicy|batchGet|runQuery|listCollectionIds)$/.test(row.path) || row.api === 'logging' && row.path === '/v2/entries:list');
+  const mutations = history.filter(row => !readOnly(row)), accepted = row => row.state === 'done' &&
+    row.response?.status >= 200 && row.response.status < 300 && !row.response.data?.error,
+    rejected = row => row.state === 'done' && row.response?.status >= 400 && row.response.status < 500 && row.response.status !== 408;
+  // A later explicit403 must not strand an earlier accepted restore/billing
+  // change. An unknown/timeout mutation still cannot select general cleanup.
+  check(mutations.some(accepted) && mutations.every(row => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(row.method) &&
+    (accepted(row) || rejected(row))),
   'capacity-live-no-mutation-history-required');
+  return false;
+}
+
+// A run that never restored its already-deleted project owns no new resources.
+// This proves that narrow fact, not current database/Auth absence through APIs
+// that are unavailable while the project remains DELETE_REQUESTED.
+async function teardownCapacityK6LiveNoMutationBootstrap(cap, prepaid, management, escrow, scope, directory, inventory, wait) {
+  const original = verifyDeletedBootstrapInventory(cap, prepaid, inventory), history = management.history();
   const session = createCapacityTeardownSession(scope, management, escrow, resolve(directory, 'teardown-transport.json'), { wait });
   const project = await session.request('no-mutation-project', 'project', 'GET', '/v3/projects/' + cap.projectNumber), fresh = project.data;
   check(project.status === 200 && fresh?.projectId === original.projectId && fresh.name === original.name &&
@@ -168,7 +196,12 @@ export async function runCapacityK6LiveTeardown(cap, prepaid, { directory, insta
   const escrow = createCapacityK6LiveCleanupEscrow(cap, prepaid, management, undefined, { recoverDeadOwner });
   try {
     const inventoryFile = resolve(directory, 'inventory.json'), inventory = !installation.private?.database && existsSync(inventoryFile) ? read(inventoryFile) : null;
-    const result = inventory?.response?.data?.state === 'DELETE_REQUESTED'
+    let noMutation = false;
+    if (inventory?.response?.data?.state === 'DELETE_REQUESTED') {
+      verifyDeletedBootstrapInventory(cap, prepaid, inventory);
+      noMutation = hasNoMutationBootstrapHistory(cap, prepaid, management);
+    }
+    const result = noMutation
       ? await teardownCapacityK6LiveNoMutationBootstrap(cap, prepaid, management, escrow, scope, directory, inventory, wait)
       : await teardownCapacityProject(scope, { directory, installation, ownership, port: management, escrow,
       billingAccountName, sourceMd5, cohort }, {

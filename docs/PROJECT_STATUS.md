@@ -1,34 +1,30 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Kapacitní pokus – opravený adaptér a uzavřený nulově-mutační běh
+## Navazující kapacitní běh – schválená místní příprava
 
-[Rozsah, ochrany a skutečný stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#schválený-živý-balík--implementace-a-kontroly).
-Větev feature/capacity-k6-live100 v build/reviews/capacity-seed-diagnostics.
-Vlastník schválil první skutečný běh 100 relací pouze v původním
-shoutout-capacity-20261201 /256947301604, v rámci původních 1 000 Kč.
-Živý SDK/management adaptér, serverové sloty, instalace, dohled a úklid jsou
-připravené. Zdroj e38e97563d70a3312710981c1b7c6330e434037b má
-[úspěšné úplné CI47314217015](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47314217015),
-včetně webu a nezávislé kontroly 3 artefaktů/4 reportů/20 zdrojových hashů.
-Po čerstvé inventuře byl financován přesný run capacity-live100-1796381494479.
-Hlavní management adaptér přidal k prvnímu GET kvótovou hlavičku s již
-smazaným projektem; Google vrátil USER_PROJECT_DENIED403. Stejně skončil
-první úklidový GET. Žádné restore, billing změny, nasazení, Auth ani data
-neproběhly; k6 se nespustilo. Rezervace259,785743 Kč zůstává započtená,
-nejde o skutečnou fakturu. STOP se neruší a zátěž se automaticky neopakuje.
-Oprava11f51922e08abf70cf9634d4fff1a72e14bfb8de má
-[úspěšné úplné CI47321672693](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47321672693).
-Následné dva čtecí GETy potvrdily stejný DELETE_REQUESTED a vypnutý billing;
-úklid tohoto běhu je complete/cleaned, rezervace a původní STOP zachované.
-Nová DB/Auth absence ani fyzické smazání projektu se tím netvrdí.
-Měření kapacity neproběhlo. Další krok je předložený jednorázový návrh
-vyrovnání nevyužité rezervace a nového běhu v původních mezích; zatím není aktivní.
-Bez DEV/produkce/main. [Skutečný průběh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt).
-Předchozí místní protokolový zdroj 5e9048a má úspěšné úplné CI
-[47232186582](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582)
-a vlastní [časovanou akceptaci](benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md).
-Kapacita 5 000 relací a zbývající brány MVP-22 zůstávají otevřené.
-Ruční test aplikace nyní není potřeba.
+[Schválený rozsah a stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-next-run-proposal).
+Větev feature/capacity-live100-continuation v build/reviews/capacity-seed-diagnostics.
+Vlastník4.12. výslovně schválil navazující jednorázové vyrovnání neprovedené
+rezervace259,785743 Kč a převod nepoužitého115Kč setup rámce; původní ACK,
+STOP a finanční důkazy zůstávají beze změny. Nový canonical successor claim
+dovolí právě jeden nový profil100 relací pouze v shoutout-capacity-20261201
+/256947301604. Limit1 000 Kč,330Kč provozní rámec i původní technické meze platí.
+
+Připravené zdroje zahrnují settlement/campaignv2, fresh metadata kontrolu
+před ACK a vazbu původní webové app/osmi dokončených buildů při obnově.
+Úklid rozlišuje nezměněný deleted projekt a doloženou částečnou obnovu;
+nejasná historie nesmí autorizovat mazání. Cílené místní testy a nezávislá
+revize prošly; celá nástrojová sada949/949 a dokumentace jsou v pořádku.
+Vlastní úplné CI přesného společného zdroje zůstává další branou před živou etapou.
+Skutečný nový receipt, rezervace, obnova, Auth, Shouty ani zátěž zatím nevznikly.
+
+Původní pokus zůstal bez mutací/zátěže, s uzavřeným čtecím úklidem a billing off;
+[důkazy](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt),
+[úplné CI opravy11f5192](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47321672693).
+Následuje společný push/úplné CI přesného nového zdroje, pak jediný schválený
+průchod a úklid, pokud projdou časové/finanční/readiness brány. Ruční test
+aplikace nepotřebujeme. DEV/produkce/main beze změny; kapacita5 000 relací
+a celý MVP-22 zůstávají otevřené.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

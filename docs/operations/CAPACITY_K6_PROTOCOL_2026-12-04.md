@@ -305,12 +305,13 @@ To se netýká předchozího provozu Functions ani jiných služeb.
 
 <a id="live100-next-run-proposal"></a>
 
-### Návrh dalšího společného balíku – zatím neschváleno
+### Schválený navazující společný balík
 
 Stejný profil nelze jednoduše spustit znovu: původní claim je spotřebovaný
 a další259,785743Kč rezervace se vedle něj nevejde do společného330Kč rámce.
 Nejde o vyčerpanou skutečnou hotovost; jde o konzervativní interní evidenci.
-Navržený společný úsek:
+Vlastník4.12.2026 výslovně schválil celý následující společný úsek v odpovědi
+call_247de1b0526144ba837865bbbce655c9:
 
 1. Připravit jednorázový připojený vyrovnávací doklad pro přesně tento
    nulově-mutační běh. Vyžadovat plnou historii4 GETů, uzavřený úklid,
@@ -338,7 +339,42 @@ Navržený společný úsek:
    timeout se nemění. Žádný nový Scheduler, Geoapify, DEV, produkce/main,
    role či retence. Žádný automatický vyšší stupeň nebo další pokus.
 
-Tento návrh **není provedený ani schválený**. Jednorázové vyrovnání a nový
-run mění dnešní pravidlo po STOP, proto podle [AGENTS.md](../../AGENTS.md)
-„při podstatném rozšíření si vyžádej nový souhlas“ vyžadují nový konkrétní souhlas.
-Nejde o požadavek na zvýšení1 000 Kč ani o nutnost ručního testu aplikace.
+Souhlas pokrývá právě tento jeden navazující běh, nikoli libovolné další
+vyrovnání, prodloužení či další zátěžový stupeň. Limit1 000 Kč zůstává;
+ruční test aplikace není potřeba. Skutečné provedení se eviduje odděleně níže.
+
+#### Místní implementace navazujícího balíku
+
+- Připojený prepared/complete settlement má vlastní canonical cestu vedle
+  původního claimu, fsync a zámek; ověřuje13 původních důkazů a staré4 finanční
+  soubory. Nemění jejich bajty. Změněná evidence, nejasný zápis, cizí/copy cesta
+  nebo druhý kredit se odmítnou. Samotný doklad nepovoluje cloudový přenos.
+- Campaignv2 dovoluje pouze původní finanční model a jediný successor claim;
+  v1 formát/chování je zachované. Původní bank/campaign writer v2 nepřijme.
+  Existující prepaid ACK zůstává stejný, znovuotevření dovolí pouze úklid.
+- Živá CLI připíná konkrétní původní adresář/digest i rawSHA posledního
+  management/cleanup důkazu. Před novým ACK ověřuje původní billing hash,
+  nezměněný plánový inventory digest a ještě dva skutečné fresh GETy se
+  stejným quota-header helperem jako placený transport. Změněná deleted
+  inkarnace nebo zapnutý/cizí billing skončí před rezervací; tokens se neukládají.
+- Nový definition/cap/genuineScope váže přesnou původní webApp a8 dokončených
+  build identit na5 neměnných archived podkladů. Čerstvá jediná přesná ACTIVE
+  app se znovu použije, cizí app se odmítne. Historické SUCCESS buildy se
+  nezaregistrují jako nová vlastnictví a nikdy se neruší/nemažou; nových je≤8.
+- Partial-bootstrap cleanup předem prokáže úplné ticket/history pokrytí.
+  Přijatá obnova s pozdějším jednoznačným odmítnutím services se uklidí přes
+  fresh DB/Auth/resource audit. Nejasný mutační výsledek nebo cizí DB dál
+  blokuje mazání. Původní zero-mutation důkaz i jeho formát se nemění.
+- 100 přípravných kontrol probíhá po4, bez retry a s vyčkáním celé rozpracované
+  skupiny při chybě; měřených4 448 požadavků/náběh/časy se nemění. Serverový
+  profil, žádná retence, role, Scheduler, TTL, DEV nebo produkce se nemění.
+
+Závěrečná čtecí revize nemá další blokující nález. Skutečné původní soubory
+prošly pouze čtecí validací (settlement13 důkazů,4financial hashes, původní
+billing hash a legacy8buildů). Dosud nevznikl skutečný settlement ani nový
+claim/ACK nebo cloudová změna. Nové úplné CI musí ověřit přesný společný zdroj;
+historické CI47321672693 a native619 se za něj nevydávají.
+Celá nástrojová sada prošla949/949 testů bez skipů, samostatný nový live auth
+průchod30/30 a CLI16/16. Dokumentace/metriky prošly bez chyb. Nezměněné
+serverové/klientské cesty se znovu prověří společným úplným CI; místní mock
+není měřením Firebase ani výsledkem kapacity5 000 relací.

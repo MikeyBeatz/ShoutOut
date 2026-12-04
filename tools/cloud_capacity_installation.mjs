@@ -4,6 +4,7 @@ import { capacityProjectId } from '../functions/capacity_profile.js';
 import { capacityProjectNumber } from './cloud_capacity_live.mjs';
 import { addCapacityIamBinding } from './cloud_capacity_management.mjs';
 import { capacityCurrentIndexProfile } from './cloud_capacity_indexes.mjs';
+import { validateCapacityK6LiveLegacyResources } from './cloud_capacity_k6_live_legacy_resources.mjs';
 import { digestCapacity, verifyCapacityDigest, requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
@@ -102,7 +103,7 @@ export function capacityNewsInitialDocuments(marker, token = randomUUID()) {
 // A partially completed phase requires inventory reconciliation, never replay.
 export async function executeCapacityCloudInstallation(plan, binding, port, { save, load = () => null,
   operatorEmail, wait = ms => new Promise(ok => setTimeout(ok, ms)), onPhase = () => {}, afterPhase = async () => {},
-  indexProfile } = {}) {
+  indexProfile, legacyResources } = {}) {
   verifyCapacityDigest(plan);
   check(plan.digest === planCapacityCloudInstallation(binding).digest && typeof save === 'function' &&
     typeof wait === 'function' && typeof onPhase === 'function' && typeof afterPhase === 'function', 'capacity-installation-plan-changed');
@@ -113,11 +114,14 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     selectedProfile = structuredClone(indexProfile);
   }
   const indexes = selectedProfile?.indexes ?? plan.indexes;
+  const legacy = legacyResources === undefined ? null : validateCapacityK6LiveLegacyResources(legacyResources);
   const state = load() ?? { source: plan.source, planDigest: plan.digest,
     ...(selectedProfile ? { indexProfileDigest: selectedProfile.digest } : {}),
+    ...(legacy ? { legacyResourcesDigest: hash(legacy) } : {}),
     preparedAt: Date.now(), phase: 'preflight', pending: null, completed: {}, private: {}, requests: 0, steps: [] };
   check(state.source === plan.source && state.planDigest === plan.digest, 'capacity-installation-resume-mismatch');
   check((state.indexProfileDigest ?? null) === (selectedProfile?.digest ?? null), 'capacity-installation-index-profile-resume-mismatch');
+  check((state.legacyResourcesDigest ?? null) === (legacy ? hash(legacy) : null), 'capacity-installation-legacy-resume-mismatch');
   check(state.pending === null || state.steps?.length && state.steps.every(step => step.response), 'capacity-installation-inventory-reconciliation-required');
   let stepIndex = 0, phaseResuming = false;
   const request = async (label, api, method, path, body) => {
@@ -157,6 +161,18 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     await run(); state.completed[label] = true; state.pending = null; state.steps = []; save(state);
     await afterPhase(label);
   };
+  const observeLegacyApp = async () => {
+    const id = 'install/' + state.requests++ + '/legacy-web-apps'; save(state);
+    // A fresh read on every invocation, including a restart. A cached list is
+    // never enough to adopt an app or authorize later installation mutations.
+    const response = await port.request({ id, api: 'firebase', method: 'GET', path: `/v1beta1/projects/${p}/webApps?pageSize=50` });
+    const apps = response.data?.apps ?? [];
+    check(response.status === 200 && !response.data?.nextPageToken && Array.isArray(apps) && apps.length <= 1 &&
+      apps.every(app => app.appId === (state.private.appId ?? legacy.appId) && app.state === 'ACTIVE'),
+    'capacity-installation-legacy-app-inventory');
+    return apps[0] ?? null;
+  };
+  if (legacy) await observeLegacyApp();
   await phase('project', async () => {
     const project = await request('project', 'project', 'GET', '/v3/projects/' + n);
     check(project.projectId === p && project.name === 'projects/' + n && project.state === 'ACTIVE', 'capacity-installation-foreign-project');
@@ -212,7 +228,8 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     await grant('secrets', `/v1/projects/${p}/secrets/${name}`, 'roles/secretmanager.secretAccessor', `serviceAccount:capacity-runtime@${p}.iam.gserviceaccount.com`, 'secret');
   });
   await phase('web-app', async () => {
-    const app = await poll('firebase', await request('web-app', 'firebase', 'POST', `/v1beta1/projects/${p}/webApps`, { displayName: plan.webDisplayName }));
+    const existing = legacy ? await observeLegacyApp() : null;
+    const app = existing ?? await poll('firebase', await request('web-app', 'firebase', 'POST', `/v1beta1/projects/${p}/webApps`, { displayName: plan.webDisplayName }));
     check(app.appId?.startsWith('1:' + n + ':web:'), 'capacity-installation-app-mismatch'); state.private.appId = app.appId; save(state);
     const config = await request('web-config', 'firebase', 'GET', `/v1beta1/projects/${p}/webApps/${app.appId}/config`);
     check(config.projectId === p && config.appId === app.appId, 'capacity-installation-app-config-mismatch'); state.private.config = config; save(state);

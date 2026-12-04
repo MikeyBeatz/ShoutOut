@@ -6,12 +6,12 @@ import { capacityManagementBinding, capacityManagementRequest, capacityOperatorA
   createCapacityManagementPort, addCapacityIamBinding, removeCapacityIamBinding } from './cloud_capacity_management.mjs';
 import { capacityHttpsJson } from './cloud_capacity_live.mjs';
 import { capacityOwnedBucket } from './cloud_capacity_resources.mjs';
-import { validateCapacityK6LiveAuthorization } from './cloud_capacity_k6_live_authorization.mjs';
+import { validateCapacityK6LiveAuthorization, capacityK6LiveApproval, capacityK6LiveContinuationApproval } from './cloud_capacity_k6_live_authorization.mjs';
 import { isCapacityK6LiveOwnedMock } from './cloud_capacity_k6_live_transport.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint as write, readCapacityCheckpoint as read,
   ownCapacityCheckpoint as own } from './cloud_capacity_runner.mjs';
 
-const p = 'shoutout-capacity-20261201', n = '256947301604', approval = 'call_f459414217984b0d98c84aea5306a827';
+const p = 'shoutout-capacity-20261201', n = '256947301604';
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const safe = error => /^[a-z0-9-]{1,120}$/.test(error?.message ?? '') ? error.message : 'capacity-live-management-failed';
 const managements = new WeakMap();
@@ -62,6 +62,9 @@ export function createCapacityK6LiveManagement(capability, prepaid, proof, file,
   billingAccountHash, operatorEmail, accessToken = capacityOperatorAccessToken, mock = null, recoverDeadOwner = false,
 } = {}) {
   const binding = capacityManagementBinding(proof);
+  const approval = prepaid.definition.approval;
+  check([capacityK6LiveApproval, capacityK6LiveContinuationApproval].includes(approval) && capability.approval === approval,
+    'capacity-live-management-current-approval');
   check(binding.source === capability.source && /^[a-f0-9]{64}$/.test(billingAccountHash ?? ''), 'capacity-live-management-source');
   validateCapacityK6LiveAuthorization(capability, prepaid, { stage: capability.stage, cleanup: capability.stage === 'cleanup' });
   check(mock === null || isCapacityK6LiveOwnedMock(mock), 'capacity-live-management-owned-mock');

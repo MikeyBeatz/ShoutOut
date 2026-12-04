@@ -46,6 +46,7 @@ export function createCapacityK6LiveScope(cap, prepaid, options = {}) {
       maxInstances: Object.fromEntries(capacityEndpoints.map(endpoint => [endpoint, endpoint === 'getFeedPage' ? 5 : 2])),
       secrets: ['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'], authAccounts: 100, initialShouts: 200,
       scheduler: false, geographyProvider: false },
-    schedule: { rampMs: cap.profile.rampMs, steadyMs: cap.profile.steadyMs, recoveryMs: 0, refreshSpreadMs: 0 } });
+    schedule: { rampMs: cap.profile.rampMs, steadyMs: cap.profile.steadyMs, recoveryMs: 0, refreshSpreadMs: 0 },
+    ...(cap.legacyResources ? { legacyResources: structuredClone(cap.legacyResources) } : {}) });
   genuine.add(scope); return scope;
 }

@@ -11,10 +11,16 @@ import { isCapacityPrepaid } from './cloud_capacity_prepaid.mjs';
 import { createCapacityLiveAuthorization } from './cloud_capacity_live.mjs';
 import { createCapacityManifest } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, readCapacityCheckpoint as read, writeCapacityCheckpoint as write } from './cloud_capacity_runner.mjs';
-import { capacityK6LiveApproval, createCapacityK6LiveDefinition, validateCapacityK6LiveDefinition,
+import { capacityK6LiveApproval, capacityK6LiveContinuationApproval, createCapacityK6LiveDefinition, validateCapacityK6LiveDefinition,
   initializeCapacityK6LivePrepaid, openCapacityK6LivePrepaid, isCapacityK6LivePrepaid,
   createCapacityK6LiveBootstrapAuthorization, createCapacityK6LiveAuthorization, createCapacityK6LiveCleanupAuthorization,
   isCapacityK6LiveAuthorization, validateCapacityK6LiveAuthorization, capacityK6LiveSeed } from './cloud_capacity_k6_live_authorization.mjs';
+import { createCapacityK6LiveSettlementFixture } from './cloud_capacity_k6_live_settlement_fixture.mjs';
+import { capacityK6LiveServerEnvelope } from '../functions/capacity_run_admission.js';
+import { createCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
+import { createCapacityK6LiveManagement } from './cloud_capacity_k6_live_management.mjs';
+import { createCapacityK6LiveOwnedMock } from './cloud_capacity_k6_live_transport.mjs';
+import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
 
 const appId = '1:256947301604:web:0123456789abcdef01234567';
 const target = { appId, serverEnvelopeDigest: '4'.repeat(64) };
@@ -25,6 +31,44 @@ const evidence = source => ({ projectId: 'shoutout-capacity-20261201', projectNu
   ci: { headSha: source, status: 'completed', conclusion: 'success', mode: 'full',
     url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/12345' },
   pricingDigest: '1'.repeat(64), inventoryDigest: '2'.repeat(64), boundsEvidenceDigest: '3'.repeat(64) });
+test('approved continuation retains its prior ACK while new source/CI, legacy baseline and one new funded management owner stay bound', async t => {
+  const f = await createCapacityK6LiveSettlementFixture(t), folder = resolve(f.directory, 'live-successor'); fs.mkdirSync(folder);
+  const source = 'd'.repeat(40), profile = createCapacityK6Profile({ source, runId: 'approved-continuation-live-test' }, hash),
+    campaign = createCapacityCampaignDefinition({ campaignId: 'original-1000-czk', ledgerPath: resolve(folder, 'campaign.json'),
+      source, runId: profile.runId, evidence: f.oldEvidence, settlement: f.reference }),
+    legacy = { appId, builds: Array.from({ length: 8 }, (_, i) => `projects/256947301604/locations/europe-west3/builds/${String(i).padStart(32, '0')}`),
+      evidenceDigest: 'b'.repeat(64) },
+    proof = { commit: source, dirty: '', ci: { ...evidence(source).ci, workflowName: 'Flutter checks',
+      jobs: [{ conclusion: 'success', steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] } },
+    input = { ...evidence(source), ci: proof.ci, legacyResources: legacy },
+    d = createCapacityK6LiveDefinition(profile, campaign, input), oldClaimHash = sha(f.oldClaimPath), receiptHash = sha(f.reference.canonicalPath);
+  assert.equal(d.approval, capacityK6LiveContinuationApproval); assert.equal(d.fundingDefinition.campaignDefinition.v, 2);
+  assert.equal(d.fundingDefinition.chargedCostMicros, 259785743); assert.equal(d.fundingDefinition.financials.newSetupMicros, 115000000);
+  assert.equal(d.fundingDefinition.claimPath, f.reference.canonicalPath + '.continuation-claim');
+  assert.equal(validateCapacityK6LiveDefinition(JSON.parse(JSON.stringify(d))).digest, d.digest);
+  legacy.builds.pop(); assert.equal(d.evidence.legacyResources.builds.length, 8);
+  const h = initializeCapacityK6LivePrepaid(d); t.after(() => h.close());
+  const claim = h.claim(), bootstrap = createCapacityK6LiveBootstrapAuthorization(d, h, claim),
+    envelope = capacityK6LiveServerEnvelope({ source, appId, runId: d.runId, manifestDigest: d.digest,
+      uidPrefix: bootstrap.uidPrefix, uids: bootstrap.uids, openedAt: h.summary().fundedAt }),
+    cap = createCapacityK6LiveAuthorization(d, h, claim, { appId, serverEnvelopeDigest: envelope.run.digest }), scope = createCapacityK6LiveScope(cap, h);
+  assert.equal(bootstrap.approval, capacityK6LiveContinuationApproval); assert.equal(cap.approval, d.approval);
+  assert.deepEqual(scope.legacyResources, d.evidence.legacyResources); assert(Object.isFrozen(scope.legacyResources.builds));
+  const mock = await createCapacityK6LiveOwnedMock(request => {
+    assert.equal(request.method, 'GET'); assert(!Object.keys(request.headers).some(key => key.toLowerCase() === 'x-goog-user-project'));
+    return { status: 200, data: { projectId: cap.project, name: 'projects/' + cap.projectNumber, state: 'DELETE_REQUESTED' } };
+  }); t.after(() => mock.close());
+  const port = createCapacityK6LiveManagement(cap, h, proof, resolve(folder, 'management.json'), {
+    billingAccountHash: hash('owned-test-account'), operatorEmail: 'owned@example.invalid', accessToken: async () => 'owned-token', mock });
+  t.after(() => port.close());
+  const reply = await port.request({ id: 'continued/project', api: 'project', method: 'GET', path: '/v3/projects/256947301604' });
+  assert.equal(reply.status, 200); assert.equal(h.summary().phaseCounts.bootstrap.issued, 1);
+  assert.equal(read(resolve(folder, 'management.json')).approval, capacityK6LiveContinuationApproval);
+  assert.equal(mock.summary().physicalProviderRequests, 0); assert.equal(sha(f.oldClaimPath), oldClaimHash);
+  assert.equal(sha(f.reference.canonicalPath), receiptHash);
+  await port.close(); h.stop('owned-continuation-test-end'); h.close();
+  assert.throws(() => initializeCapacityK6LivePrepaid(d), /fresh-provenance/);
+});
 function fixture(t) {
   // All historical proofs are temporary synthetic test files. This helper never
   // opens or initializes a real historical campaign or makes a provider call.

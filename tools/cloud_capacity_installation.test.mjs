@@ -8,6 +8,8 @@ import { runnerDigest as hash } from './cloud_capacity_runner.mjs';
 const source = 'a'.repeat(40), p = 'shoutout-capacity-20261201', n = '256947301604', appId = `1:${n}:web:` + 'b'.repeat(22);
 const binding = () => capacityManagementBinding({ dirty: '', commit: source, ci: { headSha: source, status: 'completed', conclusion: 'success', workflowName: 'Flutter checks',
   jobs: [{ conclusion: 'success', steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] } });
+const legacyResources = (originalApp = appId) => ({ appId: originalApp, evidenceDigest: 'c'.repeat(64),
+  builds: Array.from({ length: 8 }, (_, i) => `projects/${n}/locations/europe-west3/builds/` + String(i).padStart(32, '0')) });
 function fixture() {
   const calls = [], projects = binding(), operations = new Set(); let state, failAt = null;
   const fieldProfile = capacityCurrentIndexProfile(planCapacityCloudInstallation(projects));
@@ -104,6 +106,60 @@ test('installation enables Cloud Billing API required by project-scoped admissio
   assert(plan.serviceIds.includes('cloudbilling.googleapis.com'));
   assert.equal(new Set(plan.serviceIds).size, plan.serviceIds.length);
   assert.doesNotThrow(() => capacityManagementRequest(binding(), 'services', 'POST', `/v1/projects/${n}/services:batchEnable`, { serviceIds: plan.serviceIds }));
+});
+
+test('explicit original baseline reuses the sole fresh ACTIVE web app and never creates another', async () => {
+  const f = fixture(), plan = planCapacityCloudInstallation(f.binding), original = f.port.request;
+  f.port.request = async r => { const response = await original(r);
+    return r.api === 'firebase' && r.method === 'GET' && r.path.endsWith('/webApps?pageSize=50') ?
+      { status: 200, data: { apps: [{ appId, state: 'ACTIVE' }] } } : response; };
+  const options = { legacyResources: legacyResources(), save: f.save, load: f.load, operatorEmail: 'owner@example.invalid' };
+  assert.equal((await executeCapacityCloudInstallation(plan, f.binding, f.port, options)).appId, appId);
+  assert.equal(f.calls.filter(r => r.api === 'firebase' && r.method === 'POST' && r.path.endsWith('/webApps')).length, 0);
+  assert.equal(f.calls.filter(r => r.path.endsWith('/webApps?pageSize=50')).length, 2);
+  assert.equal(f.calls.filter(r => r.api === 'firebase' && r.path.endsWith('/config')).length, 1);
+  assert.equal(f.load().legacyResourcesDigest, hash(options.legacyResources));
+  const before = f.calls.length; await executeCapacityCloudInstallation(plan, f.binding, f.port, options);
+  assert.equal(f.calls.length, before + 1); assert.equal(f.calls.at(-1).method, 'GET');
+});
+
+test('an empty original app inventory creates one new app, then binds that saved incarnation on restart', async () => {
+  const f = fixture(), plan = planCapacityCloudInstallation(f.binding), original = f.port.request; let created = false;
+  f.port.request = async r => { const response = await original(r);
+    if (r.api === 'firebase' && r.method === 'POST' && r.path.endsWith('/webApps')) created = true;
+    return r.path.endsWith('/webApps?pageSize=50') ? { status: 200, data: { apps: created ? [{ appId, state: 'ACTIVE' }] : [] } } : response; };
+  const options = { legacyResources: legacyResources(`1:${n}:web:` + 'd'.repeat(22)), save: f.save, load: f.load, operatorEmail: 'owner@example.invalid' };
+  await executeCapacityCloudInstallation(plan, f.binding, f.port, options);
+  await executeCapacityCloudInstallation(plan, f.binding, f.port, options);
+  assert.equal(f.calls.filter(r => r.api === 'firebase' && r.method === 'POST' && r.path.endsWith('/webApps')).length, 1);
+  const count = f.calls.length, changed = structuredClone(options.legacyResources); changed.evidenceDigest = 'd'.repeat(64);
+  await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, { ...options, legacyResources: changed }), /legacy-resume-mismatch/);
+  await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, { ...options, legacyResources: undefined }), /legacy-resume-mismatch/);
+  assert.equal(f.calls.length, count);
+});
+
+test('foreign, multiple, inactive or incomplete original app inventories stop before installer mutations', async () => {
+  for (const data of [{ apps: [{ appId: `1:${n}:web:` + 'f'.repeat(22), state: 'ACTIVE' }] },
+    { apps: [{ appId, state: 'ACTIVE' }, { appId, state: 'ACTIVE' }] },
+    { apps: [{ appId, state: 'DELETED' }] }, { apps: [{ appId }] }, { apps: [], nextPageToken: 'more' }]) {
+    const f = fixture(), plan = planCapacityCloudInstallation(f.binding);
+    f.port.request = async r => { f.calls.push(r); return { status: 200, data }; };
+    await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, { legacyResources: legacyResources(), save: f.save }), /legacy-app-inventory/);
+    assert.equal(f.calls.length, 1); assert.equal(f.calls[0].method, 'GET');
+  }
+});
+
+test('a resumed installer refreshes the original app inventory before any further phase mutation', async () => {
+  const f = fixture(), plan = planCapacityCloudInstallation(f.binding), original = f.port.request; let foreign = false;
+  f.port.request = async r => { const response = await original(r);
+    return r.path.endsWith('/webApps?pageSize=50') ? { status: 200, data: { apps: [{
+      appId: foreign ? `1:${n}:web:` + 'd'.repeat(22) : appId, state: 'ACTIVE' }] } } : response; };
+  const options = { legacyResources: legacyResources(), save: f.save, load: f.load, operatorEmail: 'owner@example.invalid' };
+  await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, { ...options, afterPhase: async phase => {
+    if (phase === 'services') throw Error('after-services'); } }), /after-services/);
+  const count = f.calls.length; foreign = true;
+  await assert.rejects(executeCapacityCloudInstallation(plan, f.binding, f.port, options), /legacy-app-inventory/);
+  assert.equal(f.calls.length, count + 1); assert.equal(f.calls.at(-1).method, 'GET');
 });
 test('installation plan preserves full17/26 no-TTL catalog and creates only owned minimal controls', () => {
   const plan = planCapacityCloudInstallation(binding()); assert.equal(plan.indexes.indexes.length, 17); assert.equal(plan.indexes.fieldOverrides.length, 26);

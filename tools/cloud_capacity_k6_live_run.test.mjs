@@ -5,6 +5,8 @@ import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { capacityK6LiveOriginalPath, capacityK6LivePrivateConfig, parseCapacityK6LiveCommand,
   capacityK6LiveBinaryPath, capacityK6LiveCloseComponents, capacityK6LiveExecutionProof,
+  capacityK6LivePriorPath, capacityK6LivePrefundingRequest, validateCapacityK6LivePrefunding,
+  inspectCapacityK6LivePrefunding, validateCapacityK6LivePlannedInventory, runCapacityK6LivePreflightChecks,
   runCapacityK6Live, loadCapacityK6LiveCatalogs } from './cloud_capacity_k6_live_run.mjs';
 import { verifyCapacityK6LiveViewerProof } from './cloud_capacity_k6_live_run.mjs';
 import { capacityRestValue } from './cloud_capacity_installation.mjs';
@@ -12,7 +14,8 @@ import { testCapacityCatalogs } from './cloud_capacity_test_helpers.mjs';
 import { capacityPriceProof } from './cloud_capacity_pricing.mjs';
 import { capacityBuildPriceProof } from './cloud_capacity_build_cost.mjs';
 import { readCapacityCheckpoint, writeCapacityCheckpoint, runnerDigest as hash } from './cloud_capacity_runner.mjs';
-import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
+import { capacityRequiredChecks, capacityManagementBinding } from './cloud_capacity_management.mjs';
+import { createCapacityK6LiveOwnedMock } from './cloud_capacity_k6_live_transport.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), build = resolve(root, 'build');
 function release(source) {
@@ -55,6 +58,81 @@ function fixture(t) {
   t.after(() => { assert(resolve(workspace).startsWith(build + sep)); rmSync(workspace, { recursive: true, force: true }); });
   return { workspace, approved };
 }
+test('only the exact canonical first-run directory is eligible for the approved settlement CLI', t => {
+  const f = fixture(t), prior = resolve(f.workspace, 'build/live100-cloud-01'); mkdirSync(prior, { recursive: true });
+  assert.equal(capacityK6LivePriorPath(prior, { workspaceRoot: f.workspace }), prior);
+  for (const candidate of [f.workspace, f.approved, resolve(f.workspace, 'build/live100-cloud-02'), 'https://example.invalid/prior', '//server/share'])
+    assert.throws(() => capacityK6LivePriorPath(candidate, { workspaceRoot: f.workspace }), /prior-path/);
+  const other = resolve(f.workspace, 'other-prior'); mkdirSync(other); rmdirSync(prior);
+  symlinkSync(other, prior, process.platform === 'win32' ? 'junction' : 'dir');
+  assert.throws(() => capacityK6LivePriorPath(prior, { workspaceRoot: f.workspace }), /prior-path/);
+});
+
+const projectId = 'shoutout-capacity-20261201', projectNumber = '256947301604', billingAccount = 'billingAccounts/AAAAAA-BBBBBB-CCCCCC';
+const deletedProject = () => ({ name: 'projects/' + projectNumber, projectId, state: 'DELETE_REQUESTED',
+  deleteTime: '2026-12-02T19:29:34.807930Z', createTime: '2026-12-01T10:00:00Z', updateTime: '2026-12-02T19:29:34.807930Z' });
+test('planned inventory raw logical proof rejects even an otherwise harmless resealed metadata or freshness change before ACK', () => {
+  const inventory = { checkedAt: 12345, response: { status: 200, data: deletedProject() }, metadataReads: 2, mutations: 0 },
+    definition = { evidence: { inventoryDigest: hash(inventory) } };
+  assert.equal(validateCapacityK6LivePlannedInventory(definition, inventory), inventory);
+  for (const change of [i => { i.checkedAt++; }, i => { i.response.data.displayName = 'changed'; }, i => { i.metadataReads = 1; }]) {
+    const changed = structuredClone(inventory); change(changed);
+    assert.throws(() => validateCapacityK6LivePlannedInventory(definition, changed), /plan-inventory-changed/);
+  }
+});
+test('preflight issues each100 account exactly once with at most4 outstanding and drains its failing group without retry', async () => {
+  const seen = []; let active = 0, maximum = 0;
+  await runCapacityK6LivePreflightChecks(async account => {
+    seen.push(account); active++; maximum = Math.max(maximum, active);
+    await new Promise(resolve => setImmediate(resolve)); active--;
+  });
+  assert.deepEqual(seen, Array.from({ length: 100 }, (_, i) => i)); assert.equal(active, 0); assert.equal(maximum, 4);
+  seen.length = 0;
+  const failure = Error('owned-check-failed');
+  await assert.rejects(runCapacityK6LivePreflightChecks(async account => {
+    seen.push(account); active++; await new Promise(resolve => setImmediate(resolve)); active--;
+    if (account === 5) throw failure;
+  }), error => error === failure);
+  assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6, 7]); assert.equal(active, 0);
+});
+test('pre-ACK inventory physically uses the same quota-independent project/billing headers and cannot call another service', async t => {
+  const binding = capacityManagementBinding(release('a'.repeat(40))), priorProject = deletedProject(), seen = [];
+  const mock = await createCapacityK6LiveOwnedMock(input => {
+    assert.equal(input.method, 'GET'); assert.equal(input.body, undefined);
+    assert(Object.keys(input.headers).every(key => key.toLowerCase() !== 'x-goog-user-project'));
+    assert.equal(input.headers.Authorization, 'Bearer owned-metadata-token'); seen.push(input.target);
+    return { status: 200, data: input.target.includes('cloudresourcemanager') ? priorProject :
+      { projectId, billingEnabled: false, billingAccountName: '' } };
+  }); t.after(() => mock.close());
+  const result = await inspectCapacityK6LivePrefunding(binding, billingAccount, 'owned-metadata-token', { priorProject, ownedMock: mock });
+  assert.equal(result.metadataReads, 2); assert.equal(result.mutations, 0); assert.equal(result.ownedMock, true);
+  assert.equal(result.response.status, 200); assert.equal(result.billingResponse.status, 200);
+  assert.deepEqual(seen, ['https://cloudresourcemanager.googleapis.com/v3/projects/' + projectNumber,
+    'https://cloudbilling.googleapis.com/v1/projects/' + projectId + '/billingInfo']);
+  assert(!JSON.stringify(result).includes('owned-metadata-token')); assert.equal(mock.summary().physicalProviderRequests, 0);
+  for (const kind of ['functions', 'restore', 'firestore']) assert.throws(() =>
+    capacityK6LivePrefundingRequest(binding, kind, 'owned-metadata-token', hash(billingAccount)), /prefunding-request/);
+  assert.throws(() => capacityK6LivePrefundingRequest(binding, 'project', 'bad\ntoken', hash(billingAccount)), /prefunding-request/);
+  await assert.rejects(inspectCapacityK6LivePrefunding(binding, billingAccount, 'owned-metadata-token', { ownedMock: {} }), /owned-mock/);
+  assert.equal(mock.summary().requests, 2);
+});
+test('continuation pre-ACK metadata rejects changed project incarnation, restored state or billing while legacy checks remain compatible', () => {
+  const priorProject = deletedProject(), project = { status: 200, data: priorProject },
+    billing = { status: 200, data: { projectId, billingEnabled: false, billingAccountName: '' } };
+  assert.deepEqual(validateCapacityK6LivePrefunding(project, billing, billingAccount, { priorProject }),
+    { projectState: 'DELETE_REQUESTED', billingEnabled: false });
+  for (const mutate of [v => { v.data.state = 'ACTIVE'; }, v => { v.data.projectId = 'foreign'; },
+    v => { v.data.deleteTime = '2026-12-03T19:29:34.807930Z'; }, v => { v.data.updateTime = '2026-12-03T19:29:34.807930Z'; },
+    v => { v.data.createTime = '2026-12-03T19:29:34.807930Z'; }, v => { v.status = 403; }]) {
+    const changed = structuredClone(project); mutate(changed);
+    assert.throws(() => validateCapacityK6LivePrefunding(changed, billing, billingAccount, { priorProject }), /inventory|project-changed/);
+  }
+  for (const changed of [{ status: 403, data: billing.data }, { status: 200, data: { billingEnabled: true, billingAccountName: billingAccount } },
+    { status: 200, data: { billingEnabled: false, billingAccountName: billingAccount } }, { status: 200, data: {} }])
+    assert.throws(() => validateCapacityK6LivePrefunding(project, changed, billingAccount, { priorProject }), /billing|project-changed/);
+  assert.equal(validateCapacityK6LivePrefunding({ status: 200, data: { ...priorProject, state: 'ACTIVE' } },
+    { status: 200, data: { billingEnabled: true, billingAccountName: billingAccount } }, billingAccount).billingEnabled, true);
+});
 test('old evidence is readable only at exact approved original directory, including outside current worktreebuild', t => {
   const f = fixture(t);
   assert.equal(capacityK6LiveOriginalPath(f.approved, { workspaceRoot: f.workspace }), f.approved);

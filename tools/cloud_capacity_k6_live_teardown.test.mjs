@@ -12,6 +12,7 @@ import { createCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
 import { createCapacityK6LiveOwnedMock } from './cloud_capacity_k6_live_transport.mjs';
 import { createCapacityK6LiveManagement } from './cloud_capacity_k6_live_management.mjs';
 import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
+import { capacityMetricTypes, capacityMetricRequest } from './cloud_capacity_supervision.mjs';
 import { createCapacityTeardownSession } from './cloud_capacity_teardown_session.mjs';
 import { capacityRestValue } from './cloud_capacity_installation.mjs';
 import { inventoryCapacityCleanupData } from './cloud_capacity_cleanup_data.mjs';
@@ -233,13 +234,15 @@ test('zero-mutation recovery accepts missing optional fresh timestamps but rejec
     });
 });
 
-test('zero-mutation cleanup rejects a changed original inventory, any journaled mutation, and any unjournaled funded work before a fresh wire', async t => {
-  for (const fault of ['inventory', 'mutation', 'identity', 'bootstrap-gap']) await t.test(fault, async t => {
-    const inventory = deletedInventory(), f = await setup(t, emptyResourcesHandler(), { inventory, bootstrap: fault !== 'inventory' });
+test('bootstrap cleanup rejects changed inventory, uncertain mutations and unpaired funded work before a fresh wire', async t => {
+  for (const fault of ['inventory', 'uncertain-mutation', 'identity', 'bootstrap-gap']) await t.test(fault, async t => {
+    const inventory = deletedInventory(), empty = emptyResourcesHandler(), f = await setup(t,
+      r => fault === 'uncertain-mutation' && r.method === 'POST' ? { disconnect: true } : empty(r),
+      { inventory, bootstrap: fault !== 'inventory' });
     if (fault === 'inventory') { const changed = structuredClone(inventory); changed.response.data.deleteTime = '2026-12-03T10:00:00Z';
       write(resolve(f.directory, 'inventory.json'), changed); }
     else {
-      if (fault === 'mutation') await f.port.request({ id: 'old/restore', api: 'project', method: 'POST', path: '/v3/projects/' + n + ':undelete', body: {} });
+      if (fault === 'uncertain-mutation') await assert.rejects(f.port.request({ id: 'old/restore', api: 'project', method: 'POST', path: '/v3/projects/' + n + ':undelete', body: {} }));
       else { const ticket = f.prepaid.take({ phase: fault === 'identity' ? 'identity' : 'bootstrap', endpoint: fault === 'identity' ? 'auth.sign' : 'operator.install', account: null });
         f.prepaid.settle(ticket, 'uncertain'); }
     }
@@ -248,6 +251,63 @@ test('zero-mutation cleanup rejects a changed original inventory, any journaled 
     const before = f.mock.summary().requests;
     await assert.rejects(runCapacityK6LiveTeardown(cap, f.prepaid, noMutationOptions(f, cap)), /no-mutation-original-inventory|no-mutation-history-required/);
     assert.equal(f.mock.summary().requests, before); assert.equal(f.prepaid.summary().status, 'stopped');
+  });
+});
+
+test('restored originally-deleted project with active billing and a failure before database creation takes the normal owned cleanup path', async t => {
+  for (const { foreignDatabase, serviceStatus } of [{ foreignDatabase: false, serviceStatus: 200 },
+    { foreignDatabase: false, serviceStatus: 403 }, { foreignDatabase: true, serviceStatus: 403 }])
+    await t.test('foreignDatabase=' + foreignDatabase + '/serviceStatus=' + serviceStatus, async t => {
+    const inventory = deletedInventory(), empty = emptyResourcesHandler({ foreignDatabase });
+    let projectState = 'DELETE_REQUESTED', billingEnabled = false;
+    const f = await setup(t, r => {
+      const url = new URL(r.target);
+      if (url.hostname === 'cloudresourcemanager.googleapis.com') {
+        if (r.method === 'POST' && url.pathname.endsWith(':undelete')) { projectState = 'ACTIVE'; return { status: 200, data: {} }; }
+        if (r.method === 'DELETE') projectState = 'DELETE_REQUESTED';
+        return { status: 200, data: { projectId: p, name: 'projects/' + n, state: projectState } };
+      }
+      if (url.hostname === 'cloudbilling.googleapis.com') {
+        if (r.method === 'PUT') billingEnabled = Boolean(r.body.billingAccountName);
+        return { status: 200, data: { projectId: p, billingEnabled, billingAccountName: billingEnabled ? account : '' } };
+      }
+      if (url.hostname === 'serviceusage.googleapis.com') return { status: serviceStatus, data: {} };
+      if (url.hostname === 'monitoring.googleapis.com') return { status: 200, data: { timeSeries: [] } };
+      return empty(r);
+    }, { inventory, bootstrap: true });
+    await f.port.request(projectRequest('bootstrap/project'));
+    await f.port.request({ id: 'bootstrap/restore', api: 'project', method: 'POST', path: '/v3/projects/' + n + ':undelete', body: {} });
+    await f.port.request({ id: 'bootstrap/billing', api: 'billing', method: 'PUT', path: '/v1/projects/' + p + '/billingInfo', body: { billingAccountName: account } });
+    assert.equal((await f.port.request({ id: 'bootstrap/services', api: 'services', method: 'POST', path: '/v1/projects/' + n + '/services:batchEnable', body: { serviceIds: ['firestore.googleapis.com'] } })).status, serviceStatus);
+    // The real bootstrap starts funded Monitoring after enabling services and
+    // before acquiring a database UID. Its paid reads also belong to history.
+    if (serviceStatus === 200) await f.port.request({ id: 'bootstrap/monitoring', api: 'monitoring', method: 'GET',
+      path: capacityMetricRequest(capacityMetricTypes[0], Date.now() - 300000, Date.now()) });
+    const cap = createCapacityK6LiveCleanupAuthorization(f.definition, f.prepaid); f.port.setPhase('cleanup', cap);
+    const before = f.prepaid.summary(), options = { ...noMutationOptions(f, cap), installation: {
+      source: cap.source, preparedAt: Date.now() - 1000, private: {} } };
+    assert.equal(projectState, 'ACTIVE'); assert.equal(billingEnabled, true);
+    if (foreignDatabase) {
+      await assert.rejects(runCapacityK6LiveTeardown(cap, f.prepaid, options, { wait: async () => {} }), /unknown-present-database/);
+      assert.equal(billingEnabled, true); assert.equal(projectState, 'ACTIVE');
+      assert(f.port.history().filter(row => row.phase === 'cleanup').every(row => row.method === 'GET'));
+    } else {
+      const result = await runCapacityK6LiveTeardown(cap, f.prepaid, options, { wait: async () => {} });
+      assert.equal(result.complete, true); assert.equal(Object.hasOwn(result, 'noMutationBootstrap'), false);
+      assert.equal(result.data.partialBootstrap, true); assert.equal(result.data.databaseAbsent, true);
+      assert.equal(result.data.identitiesAbsent, true); assert.equal(result.resources.billingDisabledVerified, true);
+      assert.equal(result.resources.projectState, 'DELETE_REQUESTED'); assert.equal(billingEnabled, false);
+      assert.equal(result.finance.status, 'cleaned'); assert.equal(result.finance.chargedCostMicros, before.chargedCostMicros);
+      assert.equal(result.finance.fundedAt, before.fundedAt);
+      const cleanupMutations = f.port.history().filter(row => row.phase === 'cleanup' && row.method !== 'GET');
+      assert.deepEqual(cleanupMutations.map(({ api, method, path }) => ({ api, method, path })), [
+        { api: 'billing', method: 'PUT', path: '/v1/projects/' + p + '/billingInfo' },
+        { api: 'project', method: 'DELETE', path: '/v3/projects/' + n },
+      ]);
+      assert.equal(read(resolve(f.directory, 'teardown.json')).complete, true);
+    }
+    assert.equal(fs.existsSync(resolve(f.directory, 'teardown-no-mutation-bootstrap.json')), false);
+    assert.equal(f.mock.summary().physicalProviderRequests, 0);
   });
 });
 

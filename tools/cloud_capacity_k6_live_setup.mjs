@@ -196,6 +196,7 @@ export async function setupCapacityK6Live(root, bootstrap, prepaid, proof, manag
       try { prepaid.stop('capacity-live100-bootstrap-deploy-failed'); } catch { /* no refund */ } });
   };
   try { await executeCapacityCloudInstallation(base, binding, management, { operatorEmail, indexProfile: profile,
+    ...(bootstrap.legacyResources ? { legacyResources: bootstrap.legacyResources } : {}),
     load: () => existsSync(file('installation')) ? read(file('installation')) : null,
     save: value => write(file('installation'), value), onPhase,
     afterPhase: async name => { if (name === 'services') await onServicesReady();
