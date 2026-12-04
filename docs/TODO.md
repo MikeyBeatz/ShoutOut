@@ -33,14 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**První skutečné měření 100 relací je schválené; dokončuje se společný balík.**
+**První skutečné měření 100 relací se zastavilo před změnou projektu.**
 [Rozsah, ochrany a stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#schválený-živý-balík--implementace-a-kontroly).
 Živý SDK/management adaptér, serverové sloty a návazný úklid pro původní
 shoutout-capacity-20261201. Limit 1 000 Kč, původní doklady/STOP i 30min okno
-zůstávají. Inventura zatím jen potvrdila čekající smazání projektu;
-SDK/časovaný místní průchod619 a úplné CI47306856099 prošly. Oprava
-čtení skutečných ceníků zjištěná před GCP/financováním čeká na nové vlastní CI;
-nasazení ani skutečný cloudový čtecí výsledek nejsou doložené.
+zůstávají. Zdroj e38e975 /úplné CI47314217015 i místní průchod619 prošly.
+Skutečný financovaný run se zastavil při prvním GET na kvótové hlavičce
+s již smazaným cílovým projektem; žádná živá mutace ani zátěž nenastala.
+Dokončit úzkou opravu a pouze čtecí úklid, zachovat rezervaci/STOP;
+další měření vyžaduje nový konkrétní plán. [Důkaz](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt).
 Předchozí místní balík má úplné CI 47232186582 a vlastní časovanou akceptaci.
 Váhy/stavy stupnic se nemění; 5 000 relací a celá provozní brána zůstávají otevřené.
 Ruční test aplikace teď není potřeba.

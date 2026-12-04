@@ -220,3 +220,51 @@ zůstává přesně svázaný s619; neopakuje se pro změnu výhradně v katalog
 loaderu, který místní rehearsal neimportuje ani nespouští. Beze změny zůstává
 SDK/bridge/k6/serverové jádro; jeho totožnost musí doložit samostatné porovnání
 zdrojů. Tím se historický report nepřeznačuje za spuštění nového operátoru.
+
+<a id="live100-first-attempt"></a>
+
+### Skutečný první pokus – zastavení před obnovou projektu
+
+Opravený katalogový zdroj e38e97563d70a3312710981c1b7c6330e434037b má
+[úspěšné úplné CI47314217015](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47314217015).
+Obě úlohy a všechny povinné kroky včetně Build web jsou úspěšné; nezávislé
+ověření3 artefaktů/4 reportů/20 zdrojových hashů prošlo. Místní native důkaz
+zůstává přiřazený619; samostatný důkaz potvrzuje totožnost vykonaného jádra,
+nikoli nové spuštění nativního měření e38.
+
+Čerstvý plán z 4.12.2026 10:51:34 UTC potvrdil přesný původní projekt
+shoutout-capacity-20261201 /256947301604 v DELETE_REQUESTED. Run
+capacity-live100-1796381494479, definition digest
+bc845d2d2b9cbedf93c3821b69a21011a747dda3e0b856b6d655fd4fe56a44d1.
+Samotný plán měl1 čtecí RPC/0 mutací; původní claim v tomto okamžiku chyběl.
+
+V10:52:11 UTC byl původní celokampaňový claim a nový ACK trvale potvrzen.
+Rezervace259785743 mikroKč, původní30min okno do11:22:11 UTC; rezervace
+zůstává započtená i po STOP. Není to doklad skutečné spotřeby ani faktura.
+První financovaný bootstrap GET a následný cleanup GET oba dostaly403
+USER_PROJECT_DENIED: delegovaný původní policy port přidal x-goog-user-project
+se smazaným cílovým projektem. Inventurní GET tuto hlavičku správně neměl,
+ale tato výjimka nebyla převzatá do hlavního nového transportu. Jde o chybu
+měřicího nástroje, nikoli výsledek kapacitního testu aplikace.
+
+Skutečně proběhly pouze2 financované management GETy.0 restore/billing změn,
+0 instalací/Functions,0 Auth,0 profilů/právních dokumentů,0 Shoutů,0 k6
+požadavků. Původní outcome uchovává measuredAccepted:false, původní STOP
+a neúspěšný úklidový pokus. Nový workload ani změna fundedAt se nepovolují.
+
+Oprava odstraní quota hlavičku pouze z přesných již povolených Resource
+Manager metadata/restore cest a billing GET/odpojení; jiný quota consumer
+se nezavádí. Testy ověřují skutečné socket headers i zachování finančního
+lístku před přenosem. Pro tento nezměněný projekt se doplňuje samostatné
+pouze čtecí uzavření: přesná původní inventura, historie bez jediné mutace,
+shodná nová deletion inkarnace a vypnutý billing. Netvrdí se nové čtení
+nedostupné databáze/Auth ani fyzické smazání projektu. Původní definition,
+release/outcome a finanční doklady se nepřepisují; opravný executor má vlastní
+úspěšné přesné CI a oddělené cleanup evidence. Finální uzavření zatím čeká.
+Společná cílená sada opravy prošla116/116 testů v8 souborech; nezávislá
+revize CLI/source kompatibility i nulově-mutačního úklidu nemá blokující nález.
+Kontrola dokumentace a přepočet stupnic prošly, váhy/stavy se nezměnily.
+
+Další skutečný test bude vyžadovat nový předložený plán časového okna
+a celokampaňových rezervací, bez automatického opakování nebo refundace.
+DEV, produkce/main, role a retence se nezměnily. Ruční test aplikace nepotřebujeme.

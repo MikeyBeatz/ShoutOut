@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { createCapacityPreparedFixture } from './cloud_capacity_prepared_fixture.mjs';
 import { createCapacityK6Profile } from './cloud_capacity_k6_profile.mjs';
 import { createCapacityK6LiveDefinition, initializeCapacityK6LivePrepaid, openCapacityK6LivePrepaid,
-  createCapacityK6LiveCleanupAuthorization } from './cloud_capacity_k6_live_authorization.mjs';
+  createCapacityK6LiveCleanupAuthorization, createCapacityK6LiveBootstrapAuthorization } from './cloud_capacity_k6_live_authorization.mjs';
 import { createCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
 import { createCapacityK6LiveOwnedMock } from './cloud_capacity_k6_live_transport.mjs';
 import { createCapacityK6LiveManagement } from './cloud_capacity_k6_live_management.mjs';
@@ -21,24 +21,26 @@ import { createCapacityK6LiveCleanupEscrow, runCapacityK6LiveTeardown } from './
 
 const p = 'shoutout-capacity-20261201', n = '256947301604', account = 'billingAccounts/ABCDEF-123456-ABCDEF',
   base = `projects/${p}/databases/(default)`, root = base + '/documents';
-async function setup(t, handler) {
+async function setup(t, handler, { inventory = null, bootstrap = false } = {}) {
   const f = createCapacityPreparedFixture({ deferCampaign: true }), source = f.definition.source,
     ci = { headSha: source, status: 'completed', conclusion: 'success', mode: 'full', workflowName: 'Flutter checks',
       url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/12345', jobs: [{ conclusion: 'success',
         steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] },
     profile = createCapacityK6Profile({ source, runId: f.definition.runId }, hash),
     definition = createCapacityK6LiveDefinition(profile, f.definition, { projectId: p, projectNumber: n, ci,
-      pricingDigest: '1'.repeat(64), inventoryDigest: '2'.repeat(64), boundsEvidenceDigest: '3'.repeat(64) }),
+      pricingDigest: '1'.repeat(64), inventoryDigest: inventory ? hash(inventory) : '2'.repeat(64), boundsEvidenceDigest: '3'.repeat(64) }),
     mock = await createCapacityK6LiveOwnedMock(handler), handles = [], ports = [], escrows = [],
     managementFile = resolve(f.directory, 'live-management.json'), proof = { commit: source, dirty: '', ci };
   function owner(reopen = false) {
     const prepaid = (reopen ? openCapacityK6LivePrepaid : initializeCapacityK6LivePrepaid)(definition); handles.push(prepaid);
-    const cap = createCapacityK6LiveCleanupAuthorization(definition, prepaid),
+    const cap = bootstrap && !reopen ? createCapacityK6LiveBootstrapAuthorization(definition, prepaid, prepaid.claim()) :
+      createCapacityK6LiveCleanupAuthorization(definition, prepaid),
       port = createCapacityK6LiveManagement(cap, prepaid, proof, managementFile, { billingAccountHash: hash(account),
         operatorEmail: 'operator@example.invalid', mock, accessToken: async () => 'private-token-must-not-be-in-proof-journal' });
     ports.push(port); return { prepaid, cap, port };
   }
   const state = owner();
+  if (inventory) write(resolve(f.directory, 'inventory.json'), inventory);
   const escrow = current => { const e = createCapacityK6LiveCleanupEscrow(current.cap, current.prepaid, current.port); escrows.push(e); return e; };
   t.after(async () => { for (const e of escrows) await e.close(); for (const port of ports) await port.close();
     for (const h of handles) h.close(); await mock.close(); await f.dispose(); });
@@ -180,6 +182,110 @@ function emptyResourcesHandler({ foreignDatabase = false, foreignAccount = false
     throw Error('unexpected-owned-mock-request');
   };
 }
+
+const deletedInventory = () => ({ checkedAt: Date.now(), response: { status: 200, data: {
+  projectId: p, name: 'projects/' + n, state: 'DELETE_REQUESTED', createTime: '2026-12-01T10:00:00Z',
+  updateTime: '2026-12-02T10:00:00Z', deleteTime: '2026-12-02T10:00:00Z',
+} }, metadataReads: 1, mutations: 0 });
+const noMutationOptions = (f, cap = f.cap) => ({ directory: f.directory, installation: { source: cap.source, private: {} },
+  management: f.port, billingAccountName: account });
+
+test('never-restored bootstrap closes only its zero-mutation run through two funded GETs without inventing current data/Auth absence', async t => {
+  const inventory = deletedInventory(); let forbidden = 2;
+  const f = await setup(t, r => {
+    assert.equal(r.method, 'GET');
+    if (r.target.includes('cloudresourcemanager')) return forbidden-- > 0 ? { status: 403, data: {} } :
+      { status: 200, data: { ...inventory.response.data } };
+    assert(r.target.endsWith('/billingInfo')); return { status: 200, data: { billingEnabled: false } };
+  }, { inventory, bootstrap: true });
+  await f.port.request(projectRequest('old/bootstrap'));
+  const cap = createCapacityK6LiveCleanupAuthorization(f.definition, f.prepaid); f.port.setPhase('cleanup', cap);
+  await f.port.request(projectRequest('old/cleanup'));
+  const before = f.prepaid.summary(), originalOutcome = { failure: 'capacity-live100-setup-http-403' };
+  write(resolve(f.directory, 'outcome.json'), originalOutcome);
+  const result = await runCapacityK6LiveTeardown(cap, f.prepaid, noMutationOptions(f, cap));
+  assert.equal(result.complete, true); assert.equal(result.noMutationBootstrap, true); assert.equal(result.ownedRunCreatedZero, true);
+  assert.equal(result.currentDatabaseAbsenceVerified, false); assert.equal(result.currentAuthAbsenceVerified, false);
+  assert.equal(result.physicalProjectDeletionComplete, false); assert.equal(Object.hasOwn(result, 'dataGoneProof'), false);
+  assert.equal(Object.hasOwn(result, 'databaseAbsent'), false); assert.equal(result.finance.status, 'cleaned');
+  assert.equal(result.finance.chargedCostMicros, before.chargedCostMicros);
+  assert.equal(result.finance.fundedAt, before.fundedAt); assert.equal(result.finance.issuedWorkTickets, 1);
+  assert.equal(result.finance.issuedCleanupTickets, before.issuedCleanupTickets + 2);
+  assert.deepEqual(read(resolve(f.directory, 'outcome.json')), originalOutcome);
+  assert.equal(f.mock.summary().requests, 4); assert.equal(f.mock.summary().physicalProviderRequests, 0);
+  assert.deepEqual(f.port.history().slice(-2).map(row => row.api), ['project', 'billing']);
+  assert.equal(read(resolve(f.directory, 'teardown-no-mutation-bootstrap.json')).definitionDigest, f.definition.digest);
+});
+
+test('zero-mutation recovery accepts missing optional fresh timestamps but rejects changed deletion or observed incarnation metadata', async t => {
+  for (const change of [data => { delete data.updateTime; delete data.createTime; },
+    data => data.deleteTime = '2026-12-03T10:00:00Z', data => data.createTime = '2026-12-03T10:00:00Z',
+    data => data.updateTime = '2026-12-03T10:00:00Z', data => data.state = 'ACTIVE', data => data.projectId = 'foreign'])
+    await t.test(String(change), async t => {
+      const inventory = deletedInventory(), fresh = { ...inventory.response.data }; change(fresh);
+      const f = await setup(t, r => r.target.includes('cloudresourcemanager') ? { status: 200, data: fresh } :
+        { status: 200, data: { billingEnabled: false } }, { inventory });
+      const accepted = fresh.state === 'DELETE_REQUESTED' && fresh.projectId === p && fresh.deleteTime === inventory.response.data.deleteTime &&
+        [undefined, inventory.response.data.createTime].includes(fresh.createTime) && [undefined, inventory.response.data.updateTime].includes(fresh.updateTime);
+      if (accepted) assert.equal((await runCapacityK6LiveTeardown(f.cap, f.prepaid, noMutationOptions(f))).complete, true);
+      else { await assert.rejects(runCapacityK6LiveTeardown(f.cap, f.prepaid, noMutationOptions(f)), /no-mutation-project-changed/);
+        assert.equal(f.prepaid.summary().status, 'stopped'); assert.equal(f.mock.summary().requests, 1); }
+    });
+});
+
+test('zero-mutation cleanup rejects a changed original inventory, any journaled mutation, and any unjournaled funded work before a fresh wire', async t => {
+  for (const fault of ['inventory', 'mutation', 'identity', 'bootstrap-gap']) await t.test(fault, async t => {
+    const inventory = deletedInventory(), f = await setup(t, emptyResourcesHandler(), { inventory, bootstrap: fault !== 'inventory' });
+    if (fault === 'inventory') { const changed = structuredClone(inventory); changed.response.data.deleteTime = '2026-12-03T10:00:00Z';
+      write(resolve(f.directory, 'inventory.json'), changed); }
+    else {
+      if (fault === 'mutation') await f.port.request({ id: 'old/restore', api: 'project', method: 'POST', path: '/v3/projects/' + n + ':undelete', body: {} });
+      else { const ticket = f.prepaid.take({ phase: fault === 'identity' ? 'identity' : 'bootstrap', endpoint: fault === 'identity' ? 'auth.sign' : 'operator.install', account: null });
+        f.prepaid.settle(ticket, 'uncertain'); }
+    }
+    const cap = f.cap.stage === 'cleanup' ? f.cap : createCapacityK6LiveCleanupAuthorization(f.definition, f.prepaid);
+    if (f.cap !== cap) f.port.setPhase('cleanup', cap);
+    const before = f.mock.summary().requests;
+    await assert.rejects(runCapacityK6LiveTeardown(cap, f.prepaid, noMutationOptions(f, cap)), /no-mutation-original-inventory|no-mutation-history-required/);
+    assert.equal(f.mock.summary().requests, before); assert.equal(f.prepaid.summary().status, 'stopped');
+  });
+});
+
+test('zero-mutation cleanup never disables billing or finishes its financial cleanup while billing is enabled or unproven', async t => {
+  for (const data of [{ billingEnabled: true, billingAccountName: account }, {}, { billingEnabled: false, billingAccountName: account }])
+    await t.test(JSON.stringify(data), async t => {
+      const inventory = deletedInventory(), f = await setup(t, r => ({ status: 200, data:
+        r.target.includes('cloudresourcemanager') ? { ...inventory.response.data } : data }), { inventory });
+      await assert.rejects(runCapacityK6LiveTeardown(f.cap, f.prepaid, noMutationOptions(f)), /no-mutation-billing-enabled/);
+      assert.equal(f.mock.summary().requests, 2); assert(f.port.history().every(row => row.method === 'GET'));
+      assert.equal(f.prepaid.summary().status, 'stopped');
+      assert.equal(read(f.escrowFile).terminal, false);
+    });
+});
+
+test('zero-mutation cleanup restarts an unknown GET with a fresh observation and retains its charged uncertainty', async t => {
+  const inventory = deletedInventory(); let disconnect = true;
+  const f = await setup(t, r => {
+    if (r.target.includes('cloudresourcemanager')) {
+      if (disconnect) { disconnect = false; return { disconnect: true }; }
+      return { status: 200, data: { ...inventory.response.data } };
+    }
+    return { status: 200, data: { billingEnabled: false, billingAccountName: '' } };
+  }, { inventory });
+  await assert.rejects(runCapacityK6LiveTeardown(f.cap, f.prepaid, noMutationOptions(f)));
+  const originalFinance = f.prepaid.summary();
+  assert.equal(originalFinance.issuedCleanupTickets, 1); assert.equal(originalFinance.unresolvedCleanupTickets, 1);
+  await f.port.close(); f.prepaid.close();
+  const current = f.owner(true), result = await runCapacityK6LiveTeardown(current.cap, current.prepaid, {
+    ...noMutationOptions(f, current.cap), management: current.port });
+  assert.equal(result.complete, true); assert.equal(result.cleanupProofs.uncertain, 0);
+  assert.equal(result.finance.unresolvedCleanupTickets, 1); assert.equal(result.finance.issuedCleanupTickets, 3);
+  assert.equal(result.finance.chargedCostMicros, originalFinance.chargedCostMicros);
+  assert.equal(result.finance.fundedAt, originalFinance.fundedAt);
+  assert.equal(current.port.history()[0].state, 'uncertain');
+  assert.equal(read(resolve(f.directory, 'teardown-transport.json')).requests[0].state, 'resolved');
+  assert(f.mock.summary().requests === 3 && current.port.history().every(row => row.method === 'GET'));
+});
 
 test('partial bootstrap proves actual database/Auth absence and reuses the original resource teardown before shutdown', async t => {
   const f = await setup(t, emptyResourcesHandler()), result = await runCapacityK6LiveTeardown(f.cap, f.prepaid, {

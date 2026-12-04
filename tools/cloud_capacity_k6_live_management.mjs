@@ -39,6 +39,25 @@ export function capacityK6LiveManagementTarget(binding, request, resources, oper
   return capacityManagementRequest(binding, api, method, path, body, { resources, operations });
 }
 
+// Restoring or observing the original deleted project cannot use that same
+// project as an active quota consumer. The common policy port still validates
+// every target/body; only these exact control-plane calls omit its quota hint.
+// No replacement quota project is selected, and the original options stay intact.
+export function capacityK6LiveManagementQuotaOptions(target, options, operations = []) {
+  const method = options.method ?? 'GET', resourceManager = 'https://cloudresourcemanager.googleapis.com',
+    billing = `https://cloudbilling.googleapis.com/v1/projects/${p}/billingInfo`;
+  const knownProjectOperation = method === 'GET' && target.startsWith(resourceManager + '/v3/') &&
+    !new URL(target).search && !new URL(target).hash &&
+    operations.includes('project:' + target.slice((resourceManager + '/v3/').length));
+  const quotaIndependent = target === `${resourceManager}/v3/projects/${n}` && method === 'GET' ||
+    target === `${resourceManager}/v3/projects/${n}:undelete` && method === 'POST' && hash(options.body) === hash({}) ||
+    knownProjectOperation || target === billing && (method === 'GET' || method === 'PUT' &&
+      hash(options.body) === hash({ billingAccountName: '' }));
+  if (!quotaIndependent) return options;
+  return { ...options, headers: Object.fromEntries(Object.entries(options.headers ?? {}).filter(([key]) =>
+    key.toLowerCase() !== 'x-goog-user-project')) };
+}
+
 export function createCapacityK6LiveManagement(capability, prepaid, proof, file, {
   billingAccountHash, operatorEmail, accessToken = capacityOperatorAccessToken, mock = null, recoverDeadOwner = false,
 } = {}) {
@@ -81,7 +100,8 @@ export function createCapacityK6LiveManagement(capability, prepaid, proof, file,
   const guardedNetwork = async (target, options) => {
     const ctx = context.getStore(); check(ctx && ctx.ticket && !ctx.sent, 'capacity-live-management-context');
     authorize(); prepaid.claimTicket(ctx.ticket, ctx.route); ctx.sent = true;
-    const response = await network(target, { ...options, signal: AbortSignal.timeout(15000) });
+    const wireOptions = capacityK6LiveManagementQuotaOptions(target, options, state.operations);
+    const response = await network(target, { ...wireOptions, signal: AbortSignal.timeout(15000) });
     ctx.received = true; return response;
   };
   // The legacy port supplies only its proven resource/IAM/CAS/cohort policy.

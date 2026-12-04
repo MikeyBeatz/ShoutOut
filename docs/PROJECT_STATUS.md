@@ -1,21 +1,25 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## První živé měření kapacity – schválený balík rozpracovaný
+## První živé měření kapacity – zastaveno před změnou projektu
 
 [Rozsah, ochrany a skutečný stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#schválený-živý-balík--implementace-a-kontroly).
 Větev feature/capacity-k6-live100 v build/reviews/capacity-seed-diagnostics.
 Vlastník schválil první skutečný běh 100 relací pouze v původním
 shoutout-capacity-20261201 /256947301604, v rámci původních 1 000 Kč.
-Dokončují se živý SDK/management adaptér, serverové sloty jednoho běhu,
-instalace, dohled a úklid se stejnou původní finanční a časovou obálkou.
-SDK/most i časovaný místní průchod619 prošly, stejně jako úplné CI47306856099.
-První plánovací příkaz narazil před GCP/financováním na čtení prostých katalogů
-přes stavový checksum; oprava i kontrola skutečných vstupů prošly.
-Opravený operátor čeká na vlastní nové úplné CI.
-Čtecí inventura potvrdila DELETE_REQUESTED původního projektu; žádná nová
-živá mutace, Auth identita ani cloudová zátěž zatím neproběhla.
-Po přesném úplném CI následuje čerstvá inventura a bezpečné provedení;
-při nedostatku původního času/rezervací se zátěž nespustí. Bez DEV/produkce/main.
+Živý SDK/management adaptér, serverové sloty, instalace, dohled a úklid jsou
+připravené. Zdroj e38e97563d70a3312710981c1b7c6330e434037b má
+[úspěšné úplné CI47314217015](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47314217015),
+včetně webu a nezávislé kontroly 3 artefaktů/4 reportů/20 zdrojových hashů.
+Po čerstvé inventuře byl financován přesný run capacity-live100-1796381494479.
+Hlavní management adaptér přidal k prvnímu GET kvótovou hlavičku s již
+smazaným projektem; Google vrátil USER_PROJECT_DENIED403. Stejně skončil
+první úklidový GET. Žádné restore, billing změny, nasazení, Auth ani data
+neproběhly; k6 se nespustilo. Rezervace259,785743 Kč zůstává započtená,
+nejde o skutečnou fakturu. STOP se neruší a zátěž se automaticky neopakuje.
+Dokončuje se úzká oprava hlavičky a pouze čtecí uzavření tohoto běhu,
+se samostatným důkazem opravného executoru a původního financovaného zdroje.
+Další zátěž vyžaduje nový konkrétní časový/finanční plán, nikoli restart.
+Bez DEV/produkce/main. [Skutečný průběh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-first-attempt).
 Předchozí místní protokolový zdroj 5e9048a má úspěšné úplné CI
 [47232186582](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582)
 a vlastní [časovanou akceptaci](benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md).

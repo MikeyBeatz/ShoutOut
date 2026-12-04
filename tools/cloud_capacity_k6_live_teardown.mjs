@@ -106,6 +106,45 @@ async function teardownCapacityK6LiveEmptyBootstrap(manifest, installation, _own
     ownershipDigest: hash({ digest: manifest.digest, project: project.data, databaseList: databases.data, auth }) };
 }
 
+// A run that never restored its already-deleted project owns no new resources.
+// This proves that narrow fact, not current database/Auth absence through APIs
+// that are unavailable while the project remains DELETE_REQUESTED.
+async function teardownCapacityK6LiveNoMutationBootstrap(cap, prepaid, management, escrow, scope, directory, inventory, wait) {
+  const original = inventory.response?.data;
+  check(hash(inventory) === prepaid.definition.evidence.inventoryDigest && inventory.response?.status === 200 &&
+    original?.projectId === cap.projectId && original.name === 'projects/' + cap.projectNumber &&
+    original.state === 'DELETE_REQUESTED' && typeof original.deleteTime === 'string' && Number.isFinite(Date.parse(original.deleteTime)) &&
+    ['createTime', 'updateTime'].every(key => original[key] === undefined || typeof original[key] === 'string' && Number.isFinite(Date.parse(original[key]))),
+  'capacity-live-no-mutation-original-inventory');
+  const history = management.history(), finance = prepaid.summary(), resources = management.resources();
+  check(finance.issuedWorkTicketsKnown === true && finance.issuedWorkTickets === history.filter(row => row.phase !== 'cleanup').length &&
+    finance.issuedCleanupTickets === history.filter(row => row.phase === 'cleanup').length &&
+    Object.entries(finance.phaseCounts).every(([phase, value]) => ['bootstrap', 'cleanup'].includes(phase) || value.issued === 0) &&
+    finance.phaseCounts.bootstrap.issued === history.filter(row => row.phase === 'bootstrap').length &&
+    history.every(row => ['bootstrap', 'cleanup'].includes(row.phase) && row.method === 'GET' &&
+      (row.api === 'project' && row.path === '/v3/projects/' + cap.projectNumber ||
+       row.api === 'billing' && row.path === '/v1/projects/' + cap.projectId + '/billingInfo')) &&
+    ['buckets', 'builds', 'sources'].every(key => Array.isArray(resources[key]) && resources[key].length === 0),
+  'capacity-live-no-mutation-history-required');
+  const session = createCapacityTeardownSession(scope, management, escrow, resolve(directory, 'teardown-transport.json'), { wait });
+  const project = await session.request('no-mutation-project', 'project', 'GET', '/v3/projects/' + cap.projectNumber), fresh = project.data;
+  check(project.status === 200 && fresh?.projectId === original.projectId && fresh.name === original.name &&
+    fresh.state === 'DELETE_REQUESTED' && fresh.deleteTime === original.deleteTime &&
+    ['createTime', 'updateTime'].every(key => fresh[key] === undefined || fresh[key] === original[key]),
+  'capacity-live-no-mutation-project-changed');
+  const billing = await session.request('no-mutation-billing', 'billing', 'GET', '/v1/projects/' + cap.projectId + '/billingInfo');
+  check(billing.status === 200 && billing.data?.billingEnabled === false && !billing.data.billingAccountName,
+    'capacity-live-no-mutation-billing-enabled');
+  const result = { complete: true, manifestDigest: scope.digest, noMutationBootstrap: true,
+    ownedRunCreatedZero: true, currentDatabaseAbsenceVerified: false, currentAuthAbsenceVerified: false,
+    physicalProjectDeletionComplete: false, projectState: 'DELETE_REQUESTED', billingDisabledVerified: true,
+    delayedChargesPossible: true, originalInventoryDigest: hash(inventory), originalHistoryDigest: hash(history),
+    observedProjectDigest: hash(fresh), observedBillingDigest: hash(billing.data),
+    source: cap.source, runId: cap.runId, definitionDigest: cap.definitionDigest };
+  write(resolve(directory, 'teardown-no-mutation-bootstrap.json'), result);
+  return result;
+}
+
 export async function runCapacityK6LiveTeardown(cap, prepaid, { directory, installation, ownership, management,
   billingAccountName, sourceMd5 = null, cohort = null, serverEnvelopeDigest,
 } = {}, { wait = ms => new Promise(ok => setTimeout(ok, ms)), recoverDeadOwner = false } = {}) {
@@ -128,7 +167,10 @@ export async function runCapacityK6LiveTeardown(cap, prepaid, { directory, insta
     'capacity-live-teardown-owned-cohort');
   const escrow = createCapacityK6LiveCleanupEscrow(cap, prepaid, management, undefined, { recoverDeadOwner });
   try {
-    const result = await teardownCapacityProject(scope, { directory, installation, ownership, port: management, escrow,
+    const inventoryFile = resolve(directory, 'inventory.json'), inventory = !installation.private?.database && existsSync(inventoryFile) ? read(inventoryFile) : null;
+    const result = inventory?.response?.data?.state === 'DELETE_REQUESTED'
+      ? await teardownCapacityK6LiveNoMutationBootstrap(cap, prepaid, management, escrow, scope, directory, inventory, wait)
+      : await teardownCapacityProject(scope, { directory, installation, ownership, port: management, escrow,
       billingAccountName, sourceMd5, cohort }, {
       createSession: (...args) => createCapacityTeardownSession(...args, { wait }),
       ...(!installation.private?.database ? { teardownData: teardownCapacityK6LiveEmptyBootstrap } : {}),

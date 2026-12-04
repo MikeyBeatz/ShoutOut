@@ -84,6 +84,31 @@ export function capacityK6LiveBinaryPath(value, signal) {
   const path = resolve(value);
   check(existsSync(path) && bytesHash(path) === capacityK6Binary.sha256, 'capacity-live100-k6-pinned-binary'); return path;
 }
+// Funding/payload history remains immutable when a later, independently checked
+// executor repairs cleanup. This grants no new work, deadline or reservation.
+export function capacityK6LiveExecutionProof(definition, fundingProof, executorProof, { cleanupOnly = false, compatible = false } = {}) {
+  capacityManagementBinding(fundingProof); capacityManagementBinding(executorProof);
+  check(fundingProof.commit === definition.source && definition.evidence?.ci?.headSha === definition.source &&
+    hash({ ...fundingProof.ci, mode: 'full', url: definition.evidence.ci.url }) === definition.evidence.ciEvidenceDigest,
+  'capacity-live100-original-release-proof');
+  const changed = executorProof.commit !== definition.source;
+  check(!changed || cleanupOnly && compatible === true, 'capacity-live100-exact-approved-source');
+  return { policyProof: fundingProof, execution: { source: executorProof.commit, fundingSource: definition.source,
+    definitionDigest: definition.digest, cleanupOnly, changedCleanupExecutor: changed,
+    ci: { headSha: executorProof.ci.headSha, status: executorProof.ci.status, conclusion: executorProof.ci.conclusion },
+    fundingCIUrl: definition.evidence.ci.url, noNewWorkAuthorized: cleanupOnly } };
+}
+function compatibleCleanupExecutor(original, current) {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', original, current], { cwd: root, windowsHide: true });
+    const changed = execFileSync('git', ['diff', '--name-only', original, current], { cwd: root, encoding: 'utf8', windowsHide: true })
+      .trim().split(/\r?\n/).filter(Boolean);
+    // Narrow repair surface: finance/authority/scope, policy, SDK, app/server
+    // payload and workflow cannot ride this cleanup compatibility exception.
+    return changed.every(path => path.startsWith('docs/') ||
+      /^tools\/cloud_capacity_k6_live_(?:run|management|teardown)(?:\.test)?\.mjs$/.test(path));
+  } catch { return false; }
+}
 /** Close failures are evidence, never permission to bypass owned cleanup. */
 export async function capacityK6LiveCloseComponents(components) {
   const failures = [];
@@ -175,12 +200,15 @@ export async function runCapacityK6Live({ directory, original, ciRun, approvedDi
   // lookup or provider socket. Cleanup never depends on having a k6 executable.
   if (!cleanupOnly) k6Path = capacityK6LiveBinaryPath(k6Path, signal);
   const file = name => resolve(directory, name + '.json'), definition = read(file('definition')),
-    settings = read(file('operator-settings')), proof = inspectTransitionRelease({ '--ci-run': ciRun });
-  capacityManagementBinding(proof);
-  check(proof.commit === definition.source && definition.digest === approvedDigest && settings.projectId === p && settings.projectNumber === n,
+    settings = read(file('operator-settings')), executorProof = inspectTransitionRelease({ '--ci-run': ciRun });
+  const fundingProof = read(file('release'));
+  const { policyProof: proof, execution } = capacityK6LiveExecutionProof(definition, fundingProof, executorProof, {
+    cleanupOnly, compatible: cleanupOnly && compatibleCleanupExecutor(definition.source, executorProof.commit) });
+  check(definition.digest === approvedDigest && settings.projectId === p && settings.projectNumber === n,
     'capacity-live100-exact-approved-source');
   check(cleanupOnly || !existsSync(file('outcome')) && !existsSync(file('management')) &&
     Date.now() - read(file('inventory')).checkedAt < 15 * 60000, 'capacity-live100-no-load-resume');
+  if (cleanupOnly) write(file('cleanup-execution'), { ...execution, executorCIUrl: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/' + ciRun });
   let prepaid, management, setup, registry, supervisor, bridge, upstream, measured = null, readiness = null, failure = null,
     evaluation = null, serverAdmission = null, measurementComplete = false,
     cleanup = null, bridgeReport = null, identityReport = null, storage = null;
@@ -289,7 +317,7 @@ export async function runCapacityK6Live({ directory, original, ciRun, approvedDi
   }
   const funding = prepaid?.summary(); prepaid?.close();
   const report = { kind: 'capacity-live100-outcome', source: definition.source, definitionDigest: definition.digest,
-    runId: definition.runId, target: definition.target, checkedAt: Date.now(), failure,
+    runId: definition.runId, target: definition.target, checkedAt: Date.now(), execution, failure,
     measuredAccepted: measurementComplete && measured?.native === true && measured?.accepted === true &&
       evaluation?.accepted === true && serverAdmission?.verified === true, evaluation, serverAdmission, cleanup, bridge: bridgeReport,
     identity: identityReport, supervision: supervisor?.summary(), funding, readiness, storage,

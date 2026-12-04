@@ -4,15 +4,49 @@ import { mkdtempSync, mkdirSync, rmSync, rmdirSync, symlinkSync, writeFileSync, 
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { capacityK6LiveOriginalPath, capacityK6LivePrivateConfig, parseCapacityK6LiveCommand,
-  capacityK6LiveBinaryPath, capacityK6LiveCloseComponents, runCapacityK6Live, loadCapacityK6LiveCatalogs } from './cloud_capacity_k6_live_run.mjs';
+  capacityK6LiveBinaryPath, capacityK6LiveCloseComponents, capacityK6LiveExecutionProof,
+  runCapacityK6Live, loadCapacityK6LiveCatalogs } from './cloud_capacity_k6_live_run.mjs';
 import { verifyCapacityK6LiveViewerProof } from './cloud_capacity_k6_live_run.mjs';
 import { capacityRestValue } from './cloud_capacity_installation.mjs';
 import { testCapacityCatalogs } from './cloud_capacity_test_helpers.mjs';
 import { capacityPriceProof } from './cloud_capacity_pricing.mjs';
 import { capacityBuildPriceProof } from './cloud_capacity_build_cost.mjs';
-import { readCapacityCheckpoint, writeCapacityCheckpoint } from './cloud_capacity_runner.mjs';
+import { readCapacityCheckpoint, writeCapacityCheckpoint, runnerDigest as hash } from './cloud_capacity_runner.mjs';
+import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), build = resolve(root, 'build');
+function release(source) {
+  return { commit: source, dirty: '', ci: { headSha: source, status: 'completed', conclusion: 'success',
+    workflowName: 'Flutter checks', jobs: [{ conclusion: 'success', steps: capacityRequiredChecks.map(name => ({ name, conclusion: 'success' })) }] } };
+}
+test('later cleanup executor retains original funding/source/CI and can never resume workload', () => {
+  const original = release('a'.repeat(40)), later = release('b'.repeat(40)), url = 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123';
+  const definition = { source: original.commit, digest: 'c'.repeat(64), evidence: { ci: { headSha: original.commit, url },
+    ciEvidenceDigest: hash({ ...original.ci, mode: 'full', url }) } };
+  const before = JSON.stringify({ definition, original, later });
+  const same = capacityK6LiveExecutionProof(definition, original, original);
+  assert.equal(same.execution.changedCleanupExecutor, false); assert.equal(same.policyProof, original);
+  for (const options of [{}, { compatible: true }, { cleanupOnly: true }, { cleanupOnly: false, compatible: true }])
+    assert.throws(() => capacityK6LiveExecutionProof(definition, original, later, options), /exact-approved-source/);
+  const cleanup = capacityK6LiveExecutionProof(definition, original, later, { cleanupOnly: true, compatible: true });
+  assert.equal(cleanup.execution.source, later.commit); assert.equal(cleanup.execution.fundingSource, original.commit);
+  assert.equal(cleanup.execution.changedCleanupExecutor, true); assert.equal(cleanup.execution.noNewWorkAuthorized, true);
+  assert.equal(cleanup.policyProof, original); assert.equal(cleanup.execution.fundingCIUrl, url);
+  assert.equal(JSON.stringify({ definition, original, later }), before);
+});
+test('cleanup executor still requires both exact successful CI proofs and original normalized CI evidence digest', () => {
+  const original = release('a'.repeat(40)), later = release('b'.repeat(40)), url = 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123';
+  const definition = { source: original.commit, digest: 'c'.repeat(64), evidence: { ci: { headSha: original.commit, url },
+    ciEvidenceDigest: hash({ ...original.ci, mode: 'full', url }) } }, options = { cleanupOnly: true, compatible: true };
+  for (const mutate of [proof => { proof.dirty = 'M source'; }, proof => { proof.ci.headSha = 'c'.repeat(40); },
+    proof => { proof.ci.conclusion = 'failure'; }, proof => { proof.ci.jobs = []; }]) {
+    const changed = structuredClone(later); mutate(changed);
+    assert.throws(() => capacityK6LiveExecutionProof(definition, original, changed, options), /exact-full-ci-required/);
+  }
+  const altered = structuredClone(original); altered.ci.extra = 'not the original bound proof';
+  assert.throws(() => capacityK6LiveExecutionProof(definition, altered, later, options), /original-release-proof/);
+  assert.throws(() => capacityK6LiveExecutionProof({ ...definition, source: later.commit }, original, later, options), /original-release-proof/);
+});
 function fixture(t) {
   mkdirSync(build, { recursive: true }); const workspace = mkdtempSync(resolve(build, 'live-original-path-'));
   const child = relative(build, workspace); assert(child && child !== '..' && !child.startsWith('..' + sep));

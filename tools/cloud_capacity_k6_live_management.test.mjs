@@ -10,7 +10,8 @@ import { capacityRequiredChecks } from './cloud_capacity_management.mjs';
 import { createCapacityK6LiveDefinition, initializeCapacityK6LivePrepaid, createCapacityK6LiveBootstrapAuthorization,
   createCapacityK6LiveCleanupAuthorization } from './cloud_capacity_k6_live_authorization.mjs';
 import { createCapacityK6LiveOwnedMock } from './cloud_capacity_k6_live_transport.mjs';
-import { createCapacityK6LiveManagement, validateCapacityK6LiveManagement } from './cloud_capacity_k6_live_management.mjs';
+import { createCapacityK6LiveManagement, validateCapacityK6LiveManagement,
+  capacityK6LiveManagementQuotaOptions } from './cloud_capacity_k6_live_management.mjs';
 
 const p = 'shoutout-capacity-20261201', n = '256947301604', account = 'billingAccounts/ABCDEF-123456-ABCDEF';
 async function setup(t, handler, accessToken = async () => 'private-operator-token') {
@@ -28,6 +29,71 @@ async function setup(t, handler, accessToken = async () => 'private-operator-tok
   t.after(async () => { await port.close(); await mock.close(); prepaid.close(); await f.dispose(); });
   return { f, prepaid, definition, cap, mock, file, port, proof };
 }
+
+test('deleted-project quota exception copies headers without changing options or choosing another quota consumer', () => {
+  const rm = 'https://cloudresourcemanager.googleapis.com', billing = `https://cloudbilling.googleapis.com/v1/projects/${p}/billingInfo`,
+    operation = 'operations/restore-original', operations = Object.freeze(['project:' + operation]);
+  const cases = [
+    [rm + `/v3/projects/${n}`, 'GET', undefined],
+    [rm + `/v3/projects/${n}:undelete`, 'POST', Object.freeze({})],
+    [rm + '/v3/' + operation, 'GET', undefined],
+    [billing, 'GET', undefined],
+    [billing, 'PUT', Object.freeze({ billingAccountName: '' })],
+  ];
+  for (const [target, method, body] of cases) {
+    const headers = Object.freeze({ Authorization: 'Bearer private-test-token', 'x-goog-user-project': p,
+      'X-Goog-User-Project': p, 'content-type': 'application/json' }),
+      options = Object.freeze({ method, body, headers }), before = structuredClone(options),
+      changed = capacityK6LiveManagementQuotaOptions(target, options, operations);
+    assert.deepEqual(options, before); assert.notEqual(changed, options); assert.notEqual(changed.headers, headers);
+    assert.deepEqual(changed.headers, { Authorization: 'Bearer private-test-token', 'content-type': 'application/json' });
+  }
+  const unchanged = Object.freeze({ method: 'GET', headers: Object.freeze({ 'x-goog-user-project': p }) });
+  for (const target of [rm + '/v3/projects/123', rm + '/v3/operations/unobserved', rm + '/v3/' + operation + '?extra=true',
+    `https://firestore.googleapis.com/v1/projects/${p}/databases`,
+    `https://cloudbilling.googleapis.com/v1/projects/foreign/billingInfo`])
+    assert.equal(capacityK6LiveManagementQuotaOptions(target, unchanged, operations), unchanged);
+  assert.equal(capacityK6LiveManagementQuotaOptions(rm + `/v3/projects/${n}`,
+    { ...unchanged, method: 'DELETE' }, operations).headers, unchanged.headers);
+});
+
+test('actual funded restore and cleanup metadata sockets omit target-project quota headers, including observed restore operations', async t => {
+  const seen = []; let s;
+  s = await setup(t, value => {
+    const counts = s.prepaid.summary().phaseCounts, phase = seen.length < 3 ? 'bootstrap' : 'cleanup',
+      issued = seen.filter(row => row.phase === phase).length + 1;
+    assert.equal(counts[phase].issued, issued);
+    assert.equal(s.prepaid.summary().unresolvedWorkTickets, phase === 'bootstrap' ? 1 : 0);
+    assert.equal(s.prepaid.summary().unresolvedCleanupTickets, phase === 'cleanup' ? 1 : 0);
+    assert.equal(value.headers.Authorization, 'Bearer private-operator-token');
+    assert.equal(Object.keys(value.headers).some(key => key.toLowerCase() === 'x-goog-user-project'), false);
+    seen.push({ phase, target: value.target });
+    return { status: 200, data: value.target.endsWith(':undelete') ? { name: 'operations/restore-original', done: false } : { done: true } };
+  });
+  assert.equal((await s.port.request({ id: 'quota/project', api: 'project', path: `/v3/projects/${n}` })).status, 200);
+  assert.equal((await s.port.request({ id: 'quota/restore', api: 'project', method: 'POST', path: `/v3/projects/${n}:undelete`, body: {} })).status, 200);
+  assert.equal((await s.port.request({ id: 'quota/restore-operation', api: 'project', path: '/v3/operations/restore-original' })).status, 200);
+  const cleanup = createCapacityK6LiveCleanupAuthorization(s.definition, s.prepaid); s.port.setPhase('cleanup', cleanup);
+  assert.equal((await s.port.request({ id: 'quota/cleanup-project', api: 'project', path: `/v3/projects/${n}` })).status, 200);
+  assert.equal((await s.port.request({ id: 'quota/cleanup-billing', api: 'billing', path: `/v1/projects/${p}/billingInfo` })).status, 200);
+  assert.equal((await s.port.request({ id: 'quota/cleanup-disable', api: 'billing', method: 'PUT', path: `/v1/projects/${p}/billingInfo`,
+    body: { billingAccountName: '' } })).status, 200);
+  assert.equal(seen.length, 6); assert.equal(s.prepaid.summary().phaseCounts.bootstrap.issued, 3);
+  assert.equal(s.prepaid.summary().phaseCounts.cleanup.issued, 3); assert.equal(s.mock.summary().requests, 6);
+});
+
+test('quota exception leaves Firestore and IAM headers unchanged and never admits foreign or unobserved project calls', async t => {
+  const seen = [];
+  const s = await setup(t, value => { seen.push(value); assert.equal(value.headers['x-goog-user-project'], p);
+    return { status: 200, data: value.target.endsWith(':getIamPolicy') ? { etag: 'etag', bindings: [] } : {} }; });
+  assert.equal((await s.port.request({ id: 'quota/firestore', api: 'firestore', path: `/v1/projects/${p}/databases` })).status, 200);
+  assert.equal((await s.port.request({ id: 'quota/iam', api: 'project', method: 'POST', path: `/v1/projects/${p}:getIamPolicy`, body: {} })).status, 200);
+  const issued = s.prepaid.summary().phaseCounts.bootstrap.issued;
+  for (const request of [{ id: 'quota/foreign', api: 'project', path: '/v3/projects/123' },
+    { id: 'quota/unknown-operation', api: 'project', path: '/v3/operations/unobserved' }])
+    await assert.rejects(s.port.request(request), /approved|refused/);
+  assert.equal(seen.length, 2); assert.equal(s.prepaid.summary().phaseCounts.bootstrap.issued, issued);
+});
 
 test('bootstrap verification pages enforce the funded fifty-read ceiling; Explain uses inspection allocation', async t => {
   let sent = 0;
