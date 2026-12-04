@@ -6,6 +6,8 @@ import { Buffer } from 'node:buffer';
 import { performance } from 'node:perf_hooks';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { capacityConfiguration, capacityProjectId, capacityEndpoints } from './capacity_profile.js';
+import { capacityLive100RequestHeader, prepareCapacityLive100Admission, reserveCapacityLive100Slot,
+  checkCapacityLive100Deadline } from './capacity_run_admission.js';
 
 // Read APIs may atomically reserve their existing per-account rate credit.
 const rpcScope = new AsyncLocalStorage(), instrumented = new WeakSet();
@@ -140,6 +142,13 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
           charge(1); const control = await tx.get(raw.doc('capacityControl/current')); metrics.observedReadUnits++;
           if (control.get('v') !== 1 || control.get('mode') !== 'active' || control.get('source') !== controlAdmission.source ||
             !control.updateTime?.isEqual(controlAdmission.snapshot?.updateTime)) throw new HttpsError('failed-precondition', 'Capacity experiment paused.');
+          if (controlAdmission.live) {
+            const live = controlAdmission.live;
+            checkCapacityLive100Deadline(live.run, live.clock);
+            charge(1); const run = await tx.get(raw.doc(live.path)); metrics.observedReadUnits++;
+            if (!run.exists || !run.updateTime?.isEqual(live.snapshot.updateTime))
+              throw new HttpsError('failed-precondition', 'Capacity run changed.');
+          }
         }
         const field = { createShout: 'published', createComment: 'comments', createContentReport: 'reports' }[endpoint];
         let ledger, additions = 0;
@@ -185,6 +194,7 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
   } });
   const wire = (method, request) => {
     const cleanup = method === 'rollback';
+    if (!cleanup && controlAdmission?.live) checkCapacityLive100Deadline(controlAdmission.live.run, controlAdmission.live.clock);
     const remaining = Math.floor((cleanup ? cleanupDeadline : deadline) - monotonic());
     if (remaining <= 0) { const error = Error('capacity-wire-deadline'); error.code = 9; throw error; }
     if (cleanup) {
@@ -233,7 +243,7 @@ export function createCapacityWorkGuard(raw, endpoint, { allowEmulator = false, 
 }
 
 export async function guardCapacityRequest(endpoint, request, run, {
-  database = getFirestore(), configuration = capacityConfiguration, env = process.env,
+  database = getFirestore(), configuration = capacityConfiguration, env = process.env, clock = () => Date.now(),
 } = {}) {
   if (!configuration.enabled) return run(database);
   if (database.projectId !== capacityProjectId || !/^[a-f0-9]{40}$/.test(env.SHOUTOUT_CAPACITY_SOURCE ?? '') ||
@@ -244,6 +254,7 @@ export async function guardCapacityRequest(endpoint, request, run, {
       request.auth.token?.email_verified !== true || request.auth.token.email !== request.auth.uid + '@example.invalid' ||
       request.data?.expectedUserId !== request.auth.uid ||
       !request.auth.uid.startsWith(env.SHOUTOUT_CAPACITY_UID_PREFIX)) throw new HttpsError('permission-denied', 'Capacity binding required.');
+  const header = capacityLive100RequestHeader(request);
   const controlAdmission = { source: env.SHOUTOUT_CAPACITY_SOURCE, snapshot: null };
   const work = createCapacityWorkGuard(database, endpoint, { datasetLimits: true, controlAdmission });
   installCapacityRpcMeter(database);
@@ -252,6 +263,8 @@ export async function guardCapacityRequest(endpoint, request, run, {
       const control = await work.db.doc('capacityControl/current').get();
       if (control.get('v') !== 1 || control.get('mode') !== 'active' || control.get('source') !== controlAdmission.source) throw new HttpsError('failed-precondition', 'Capacity experiment paused.');
       controlAdmission.snapshot = control;
+      controlAdmission.live = await prepareCapacityLive100Admission(work.db, control, header, endpoint, request, env, clock);
+      if (controlAdmission.live) await reserveCapacityLive100Slot(work.db, controlAdmission.live);
       if (endpoint === 'syncReadBatch') {
         const items = request.data?.items;
         if (!Array.isArray(items) || items.length > 32) throw new HttpsError('invalid-argument', 'Capacity read batch required.');

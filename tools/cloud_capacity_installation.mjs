@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { capacityProjectId } from '../functions/capacity_profile.js';
 import { capacityProjectNumber } from './cloud_capacity_live.mjs';
 import { addCapacityIamBinding } from './cloud_capacity_management.mjs';
+import { capacityCurrentIndexProfile } from './cloud_capacity_indexes.mjs';
 import { digestCapacity, verifyCapacityDigest, requireCapacity as check } from './cloud_capacity_core.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 
@@ -12,6 +13,21 @@ const enabledServices = ['firestore.googleapis.com', 'cloudfunctions.googleapis.
   'identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'firebaseappcheck.googleapis.com', 'firebase.googleapis.com',
   'logging.googleapis.com', 'monitoring.googleapis.com', 'cloudbilling.googleapis.com'];
 const secrets = ['SHOUTOUT_FEED_CURSOR_KEY', 'SHOUTOUT_ARCHIVE_IDENTITY_KEY'];
+function verifyInstalledField(override, field) {
+  const name = `projects/${p}/databases/(default)/collectionGroups/${override.collectionGroup}/fields/${override.fieldPath}`;
+  const config = field?.indexConfig;
+  check(field?.name === name && config && !config.reverting && !config.usesAncestorConfig &&
+    (!field.ttlConfig || field.ttlConfig.state === 'DISABLED'), 'capacity-installation-field-readback-required');
+  const shape = index => ({ queryScope: index.queryScope, fields: index.fields?.map(row => ({ fieldPath: row.fieldPath,
+    ...(row.order ? { order: row.order } : { arrayConfig: row.arrayConfig }) })) });
+  const wanted = override.indexes.map(index => hash(shape({ queryScope: index.queryScope, fields: [{ fieldPath: override.fieldPath,
+    ...(index.order ? { order: index.order } : { arrayConfig: index.arrayConfig }) }] }))).sort();
+  check(Array.isArray(config.indexes ?? []), 'capacity-installation-field-readback-required');
+  const found = (config.indexes ?? []).map(index => {
+    check(index.state === 'READY', 'capacity-installation-field-not-ready'); return hash(shape(index));
+  }).sort();
+  check(hash(wanted) === hash(found), 'capacity-installation-field-schema-changed');
+}
 export function planCapacityCloudInstallation(binding) {
   verifyCapacityDigest(binding); check(binding.projectId === p && binding.projectNumber === n, 'capacity-installation-binding-required');
   const catalog = JSON.parse(readFileSync(new URL('../firestore.indexes.json', import.meta.url), 'utf8'));
@@ -85,11 +101,23 @@ export function capacityNewsInitialDocuments(marker, token = randomUUID()) {
 // Completed phases are durable; deployment has a separate fresh inventory gate.
 // A partially completed phase requires inventory reconciliation, never replay.
 export async function executeCapacityCloudInstallation(plan, binding, port, { save, load = () => null,
-  operatorEmail, wait = ms => new Promise(ok => setTimeout(ok, ms)), onPhase = () => {} } = {}) {
+  operatorEmail, wait = ms => new Promise(ok => setTimeout(ok, ms)), onPhase = () => {}, afterPhase = async () => {},
+  indexProfile } = {}) {
   verifyCapacityDigest(plan);
-  check(plan.digest === planCapacityCloudInstallation(binding).digest && typeof save === 'function', 'capacity-installation-plan-changed');
-  const state = load() ?? { source: plan.source, planDigest: plan.digest, preparedAt: Date.now(), phase: 'preflight', pending: null, completed: {}, private: {}, requests: 0, steps: [] };
+  check(plan.digest === planCapacityCloudInstallation(binding).digest && typeof save === 'function' &&
+    typeof wait === 'function' && typeof onPhase === 'function' && typeof afterPhase === 'function', 'capacity-installation-plan-changed');
+  let selectedProfile = null;
+  if (indexProfile !== undefined) {
+    verifyCapacityDigest(indexProfile);
+    check(indexProfile.digest === capacityCurrentIndexProfile(plan).digest, 'capacity-installation-index-profile-changed');
+    selectedProfile = structuredClone(indexProfile);
+  }
+  const indexes = selectedProfile?.indexes ?? plan.indexes;
+  const state = load() ?? { source: plan.source, planDigest: plan.digest,
+    ...(selectedProfile ? { indexProfileDigest: selectedProfile.digest } : {}),
+    preparedAt: Date.now(), phase: 'preflight', pending: null, completed: {}, private: {}, requests: 0, steps: [] };
   check(state.source === plan.source && state.planDigest === plan.digest, 'capacity-installation-resume-mismatch');
+  check((state.indexProfileDigest ?? null) === (selectedProfile?.digest ?? null), 'capacity-installation-index-profile-resume-mismatch');
   check(state.pending === null || state.steps?.length && state.steps.every(step => step.response), 'capacity-installation-inventory-reconciliation-required');
   let stepIndex = 0, phaseResuming = false;
   const request = async (label, api, method, path, body) => {
@@ -104,7 +132,7 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     step.response = response; save(state);
     return response.data;
   };
-  const poll = async (api, operation) => {
+  const poll = async (api, operation, delayMs = 1500, initialRead = false) => {
     if (!operation?.name || !/(?:^|\/)operations\//.test(operation.name)) return operation;
     let value = operation;
     const path = (api === 'firebase' ? '/v1beta1/' : '/v1/') + operation.name;
@@ -115,7 +143,10 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
       state.steps[stepIndex].request.method === 'GET' && state.steps[stepIndex].request.path === path) {
       value = await request('poll', api, 'GET', path);
     }
-    for (let i = 0; !value.done && i < 80; i++) { await wait(1500); value = await request('poll', api, 'GET', path); }
+    for (let i = 0; !value.done && i < 80; i++) {
+      if (i !== 0 || !initialRead) await wait(delayMs);
+      value = await request('poll', api, 'GET', path);
+    }
     check(value.done && !value.error, 'capacity-installation-operation-unfinished'); return value.response;
   };
   const phase = async (label, run) => {
@@ -124,6 +155,7 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
     phaseResuming = state.pending === label;
     stepIndex = 0; state.steps ??= []; state.phase = label; state.pending = label; save(state); onPhase(label);
     await run(); state.completed[label] = true; state.pending = null; state.steps = []; save(state);
+    await afterPhase(label);
   };
   await phase('project', async () => {
     const project = await request('project', 'project', 'GET', '/v3/projects/' + n);
@@ -132,7 +164,8 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
   await phase('services', async () => poll('services', await request('services', 'services', 'POST', '/v1/projects/' + n + '/services:batchEnable', { serviceIds: plan.serviceIds })));
   await phase('empty-database', async () => {
     const current = await request('database-list', 'firestore', 'GET', '/v1/projects/' + p + '/databases');
-    check(!current.databases?.length, 'capacity-installation-database-not-empty');
+    check(!current.databases?.length && (!selectedProfile || Array.isArray(current.databases ?? []) &&
+      !(current.unreachable ?? []).length && !current.nextPageToken), 'capacity-installation-database-not-empty');
     await poll('firestore', await request('database-create', 'firestore', 'POST', `/v1/projects/${p}/databases?databaseId=(default)`, plan.database));
     const actual = await request('database-get', 'firestore', 'GET', `/v1/projects/${p}/databases/(default)`);
     state.private.database = capacityDatabaseIdentity(actual, state.preparedAt); save(state);
@@ -192,17 +225,32 @@ export async function executeCapacityCloudInstallation(plan, binding, port, { sa
   });
   await phase('indexes', async () => {
     const operations = [];
-    for (const [i, index] of plan.indexes.indexes.entries()) {
+    for (const [i, index] of indexes.indexes.entries()) {
       const { collectionGroup, ...body } = index;
       operations.push(await request('index-' + i, 'firestore', 'POST', `/v1/projects/${p}/databases/(default)/collectionGroups/${collectionGroup}/indexes`, body));
     }
-    for (const [i, override] of plan.indexes.fieldOverrides.entries()) {
+    for (const [i, override] of indexes.fieldOverrides.entries()) {
       const { collectionGroup, fieldPath, indexes } = override;
       const name = `projects/${p}/databases/(default)/collectionGroups/${collectionGroup}/fields/${fieldPath}`;
       operations.push(await request('field-' + i, 'firestore', 'PATCH', '/v1/' + name + '?updateMask=indexConfig',
         { name, indexConfig: { indexes: indexes.map(index => ({ queryScope: index.queryScope, fields: [{ fieldPath, ...(index.order ? { order: index.order } : { arrayConfig: index.arrayConfig }) }] })) } }));
     }
-    for (const operation of operations) await poll('firestore', operation);
+    if (selectedProfile) {
+      // All75 mutations were submitted before waiting. Composite operations
+      // keep their actual LRO completion proof. For the52 field overrides,
+      // direct READY/schema/noTTL resource evidence replaces a redundant LRO
+      // GET and can be reused by the final protected installation audit.
+      for (const [i, operation] of operations.slice(0, indexes.indexes.length).entries())
+        await poll('firestore', operation, 15000, i > 0);
+      const fields = [];
+      for (const [i, override] of indexes.fieldOverrides.entries()) {
+        const name = `projects/${p}/databases/(default)/collectionGroups/${override.collectionGroup}/fields/${override.fieldPath}`;
+        const field = await request('field-readback-' + i, 'firestore', 'GET', '/v1/' + name);
+        verifyInstalledField(override, field); fields.push(field);
+      }
+      state.private.indexFieldEvidence = { profileDigest: selectedProfile.digest, checkedAt: Date.now(), fieldsDigest: hash(fields), fields };
+      save(state);
+    } else for (const operation of operations) await poll('firestore', operation);
   });
   await phase('controls', async () => {
     await request('controls', 'firestore', 'POST', `/v1/projects/${p}/databases/(default)/documents:commit`, { writes: capacityInitialDocuments(plan.source) });

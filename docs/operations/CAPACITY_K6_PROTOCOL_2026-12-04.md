@@ -114,6 +114,46 @@ Po místní akceptaci předložit jeden společný omezený živý balík:
    nabídnuté a uskutečněné zátěže, oddělené latence mostu/upstreamu a
    závěrečný nákladový přehled. Teprve podle výsledků navrhnout škálování.
 
-Tento návrh **není schválením ani implementací živého adaptéru či běhu**.
+Původní návrh sám nepovoloval živý běh. Vlastník jej následně výslovně schválil v odpovědi call_f459414217984b0d98c84aea5306a827; aktuální příprava je níže.
 Nezbytnou novou asistenci nebo rozhodnutí předložit konkrétně po ověření
 místního balíku. Ruční test aplikace pro tuto etapu není potřeba.
+
+
+## Schválený živý balík – implementace a kontroly
+
+Větev feature/capacity-k6-live100 navazuje na místní protokolový zdroj
+5e9048a a jeho úplné CI. Aktivní souhlas pokrývá celý přesný návrh výše,
+včetně obnovení původního projektu a následného vymezeného úklidu.
+Implementace nesmí převzít lokální mock oprávnění jako živou autorizaci.
+
+- Samostatná živá capability vyžaduje původní finanční doklady, celý nový
+  jednorázový ACK předplacení, přesný úspěšný úplný CI zdroj, čerstvou inventuru,
+  cenu a neměnné runId. Restart dovolí jen úklid, nikdy další zátěž/refundaci.
+- Node drží Auth/App Check pouze v RAM. K6 stále vidí jen vlastněný loopback
+  most, žádný token ani sdílený klíč. Seed odvozuje skutečné ID z účtu a
+  serverového času; metadata vlastnictví jsou trvale zapsána před callable.
+- Server přijímá přesně jeden preflight na účet, dvě publikace a jednotlivé
+  měřené sloty. Neměnný run dokument je svázaný s kontrolou, zdrojem, projektem,
+  App, kohortou a původním fundedAt/deadline. Rozpracovaná operace respektuje
+  dnešní omezenou rollback cestu; nejasný pokus se nevrací do zásoby.
+- Management sdílí původní ověřenou URL/IAM/CAS politiku, ale každý skutečný
+  socket navíc vyžaduje jednorázový živý finanční lístek. Úklid nemůže obnovit
+  projekt, připojit fakturaci ani vytvářet data. Upload a zámky se ukončují
+  i při nejistém zápisu journalu. Monitoring má samostatných 101 rezervací.
+- Stránkovaná instalační kontrola všech metadat používá původní bootstrap
+  pool 400 požadavků po nejvýše 50 čteních, nikoli nepostačující samotných
+  40 seededReadiness slotů. Explain zůstává v původním poolu 250 čtení.
+  Původních 5 000+1 883 slotů, celková obálka i ceny se nezvyšují.
+- Před zahájením zátěže se ověřuje celý zbytek okna: seed, 720s scénář,
+  bounded dokončení a 240s dostupnost metrik. Instalace ani restart fundedAt
+  neposouvají. Při nedostatku času/slotů následuje úklid a neúspěšný výsledek.
+
+První čtyři čtecí management pokusy nic neměnily; ověřený projekt je
+DELETE_REQUESTED s původním číslem 256947301604 a časem žádosti
+2026-12-02T19:29:34.807930Z. Tři počáteční požadavky s kvótovým projektem
+odmítl zrušený consumer; správný GET bez této hlavičky potvrdil lifecycle.
+Před finančním claimem a živou mutací musí být inventura obnovena po úplném CI.
+
+Zatím jde o rozpracované zdroje a cílené místní testy. Nové úplné CI, obnovení,
+instalace, skutečný čtecí výsledek i jeho úklid ještě nejsou doložené.
+DEV, produkce a původní finanční důkazy se nemění. Ruční test aplikace není potřeba.

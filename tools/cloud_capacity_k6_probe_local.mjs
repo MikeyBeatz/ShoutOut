@@ -21,7 +21,8 @@ const safe = error => /^[a-z0-9-]{1,120}$/.test(error?.message ?? '') ? error.me
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 export function capacityK6ProbeSourceInputs() {
   return [...capacityK6SourceInputs(), ...['contract.mjs', 'fixture.mjs', 'identity.mjs', 'profile.mjs', 'bridge.mjs', 'local.mjs']
-    .map(name => 'tools/cloud_capacity_k6_probe_' + name), 'tools/cloud_capacity_k6_probe.js', 'tools/package-lock.json']
+    .map(name => 'tools/cloud_capacity_k6_probe_' + name), 'tools/cloud_capacity_sdk_identity_core.mjs',
+    'tools/cloud_capacity_k6_probe.js', 'tools/package-lock.json']
     .map(value => typeof value === 'string' ? { path: value, sha256: byteHash(new URL('../' + value, import.meta.url)) } : value);
 }
 function outputPath(value) {

@@ -1,8 +1,10 @@
 // Only the freshly created isolated database and its single synthetic cohort.
 // Metadata queries deliberately exclude bodies, contacts, proofs and credentials.
 import { capacityProjectId as p } from '../functions/capacity_profile.js';
+import { capacityLive100SlotCount } from '../functions/capacity_run_admission.js';
 import { capacityDatabaseIdentity, capacityDatabaseConfigurationDigest, capacityRestValue, capacityInitialDocuments } from './cloud_capacity_installation.mjs';
 import { validateCapacityManifest, requireCapacity as check } from './cloud_capacity_core.mjs';
+import { isCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint, readCapacityCheckpoint } from './cloud_capacity_runner.mjs';
 import { existsSync } from 'node:fs';
 
@@ -15,6 +17,10 @@ const children = { users: ['legal', 'notifications', 'readState', 'readBuckets']
 const fields = ['authorId', 'userId', 'reporterId', 'subjectUserIds', 'sourcePath', 'threadId', 'shoutId', 'capacityManifest', 'capacitySource',
   'syntheticFixture', 'source', 'mode', 'v', 'revision', 'published', 'comments', 'reports'];
 export const capacityCleanupMetadataFields = Object.freeze([...fields]);
+const liveFields = ['kind', 'protocol', 'project', 'appId', 'runId', 'manifestDigest', 'uidPrefix', 'uids', 'openedAt', 'deadlineAt',
+  'digest', 'runDigest', 'uid', 'preflight', 'measuredSlots', 'seedSlots'];
+export const capacityCleanupMetadataFieldsFor = manifest => isCapacityK6LiveScope(manifest) ? [...new Set([...fields, ...liveFields])] : [...fields];
+const allowedRoots = manifest => isCapacityK6LiveScope(manifest) ? new Set([...roots, 'capacityRuns']) : roots;
 export function decodeCapacityRestValue(value) {
   if ('stringValue' in value) return value.stringValue;
   if ('booleanValue' in value) return value.booleanValue;
@@ -37,10 +43,25 @@ const compareReferences = (a, b) => {
 export function verifyCapacityCleanupDocument(manifest, ownership, doc, databaseCreatedAt) {
   check(doc?.name?.startsWith(root + '/'), 'capacity-cleanup-foreign-database');
   const path = doc.name.slice(root.length + 1), parts = path.split('/'), users = new Set(ownership.users), owned = new Set(ownership.paths);
-  check(roots.has(parts[0]) && parts.length % 2 === 0 && (parts.length === 2 || parts.length === 4 &&
-    children[parts[0]]?.includes(parts[2])), 'capacity-cleanup-foreign-schema');
+  const live = isCapacityK6LiveScope(manifest);
+  check(allowedRoots(manifest).has(parts[0]) && parts.length % 2 === 0 && (parts.length === 2 || parts.length === 4 &&
+    (children[parts[0]]?.includes(parts[2]) || live && parts[0] === 'capacityRuns' && parts[2] === 'viewers')),
+  'capacity-cleanup-foreign-schema');
   if (doc.createTime !== undefined) check(Date.parse(doc.createTime) >= Date.parse(databaseCreatedAt), 'capacity-cleanup-preexisting-document');
   const d = dataOf(doc);
+  if (parts[0] === 'capacityRuns') {
+    check(live && manifest.expectedRun && parts[1] === manifest.runId, 'capacity-cleanup-live-run-binding');
+    if (parts.length === 2) check(hash(d) === hash(manifest.expectedRun), 'capacity-cleanup-live-run-proof');
+    else {
+      const account = manifest.uids.indexOf(parts[3]), max = account < 0 ? 0 : capacityLive100SlotCount(account);
+      const slots = (value, limit) => Array.isArray(value) && Object.keys(value).length === value.length && value.length <= limit &&
+        Array.from({ length: value.length }, (_, index) => Number.isSafeInteger(value[index]) && value[index] >= 0 && value[index] < limit &&
+          (index === 0 || value[index - 1] < value[index])).every(Boolean);
+      check(account >= 0 && Object.keys(d).sort().join() === 'measuredSlots,preflight,runDigest,seedSlots,uid,v' &&
+        d.v === 1 && d.uid === parts[3] && d.runDigest === manifest.serverEnvelopeDigest && typeof d.preflight === 'boolean' &&
+        slots(d.measuredSlots, max) && slots(d.seedSlots, 2), 'capacity-cleanup-live-viewer-binding');
+    }
+  }
   for (const key of ['authorId', 'userId', 'reporterId']) if (d[key] !== undefined) check(users.has(d[key]), 'capacity-cleanup-foreign-owner');
   if (d.subjectUserIds !== undefined) check(Array.isArray(d.subjectUserIds) && d.subjectUserIds.length > 0 && d.subjectUserIds.every(uid => users.has(uid)), 'capacity-cleanup-foreign-subject');
   if (d.sourcePath !== undefined) check(owned.has(d.sourcePath), 'capacity-cleanup-unowned-source');
@@ -64,18 +85,20 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
   validateCapacityManifest(manifest);
   check(ownership.digest === manifest.digest && ownership.users?.length === 100 && ownership.paths?.length <= 213 &&
     originalDatabase?.name === database && ['paused', 'active'].includes(controlMode), 'capacity-cleanup-binding-required');
+  if (isCapacityK6LiveScope(manifest)) check(new Set(ownership.users).size === 100 &&
+    ownership.users.every(uid => manifest.uids.includes(uid)), 'capacity-cleanup-live-cohort-binding');
   const ok = reply => { check(reply.status === 200, 'capacity-cleanup-inventory-failed'); return reply.data; };
   const databaseMetadata = ok(await request('database', 'GET', '/v1/' + database)), db = capacityDatabaseIdentity(databaseMetadata);
   check(db.uid === originalDatabase.uid && db.createTime === originalDatabase.createTime, 'capacity-cleanup-database-recreated');
   const collections = ok(await request('collections', 'POST', '/v1/' + root + ':listCollectionIds', { pageSize: 50 }));
-  check(!collections.nextPageToken && (collections.collectionIds ?? []).every(name => roots.has(name)), 'capacity-cleanup-foreign-root');
+  check(!collections.nextPageToken && (collections.collectionIds ?? []).every(name => allowedRoots(manifest).has(name)), 'capacity-cleanup-foreign-root');
   const records = new Map(), query = async () => {
     let after;
     for (let page = 0; page < 450; page++) {
       // CollectionSelector.collectionId is intentionally omitted: select every
       // descendant collection, including undeclared/orphan/deeper collections.
       // A whitelist of group names alone cannot prove a whole database is owned.
-      const structuredQuery = { select: { fields: ['__name__', ...fields].map(fieldPath => ({ fieldPath })) }, from: [{ allDescendants: true }],
+      const structuredQuery = { select: { fields: ['__name__', ...capacityCleanupMetadataFieldsFor(manifest)].map(fieldPath => ({ fieldPath })) }, from: [{ allDescendants: true }],
         orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit: 50,
         ...(after ? { startAt: { values: [{ referenceValue: after }], before: false } } : {}) };
       const response = ok(await request('query-all-metadata', 'POST', '/v1/' + root + ':runQuery', { structuredQuery }));
@@ -94,6 +117,11 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
   await query();
   const control = records.get('capacityControl/current');
   check(control?.data.source === manifest.source && control.data.mode === controlMode, 'capacity-cleanup-writers-not-paused');
+  if (isCapacityK6LiveScope(manifest) && (controlMode === 'active' || control.data.protocol !== undefined)) {
+    check(manifest.expectedRun && records.has('capacityRuns/' + manifest.runId) && control.data.protocol === 'live100-v1' &&
+      control.data.runId === manifest.runId && control.data.manifestDigest === manifest.digest &&
+      control.data.runDigest === manifest.serverEnvelopeDigest, 'capacity-cleanup-live-control-binding');
+  }
   const all = [...records.values()], count = pattern => all.filter(row => pattern.test(row.path)).length;
   const publications = count(/^shouts\/[^/]+$/), comments = count(/^shouts\/[^/]+\/comments\/[^/]+$/), reports = count(/^reports\/[^/]+$/);
   check(publications <= 202 && comments <= 10 && reports <= 1, 'capacity-cleanup-dataset-overflow');
@@ -110,15 +138,17 @@ export async function inventoryCapacityCleanupData(manifest, ownership, original
 // its initial controls. Never adopt arbitrary content merely because no cohort
 // checkpoint exists. The global query also sees unexpected/orphan descendants.
 export async function inventoryCapacityBootstrapData(manifest, originalDatabase, request) {
+  validateCapacityManifest(manifest);
   const allowed = new Set(capacityInitialDocuments(manifest.source).map(write => write.update.name));
   allowed.add(root + '/feedNewsControl/current');
   allowed.add(root + '/feedIndexGenerations/feed-v3/publicationHeads/_control');
+  if (isCapacityK6LiveScope(manifest) && manifest.expectedRun) allowed.add(root + '/capacityRuns/' + manifest.runId);
   const actual = await request('bootstrap-database', 'GET', '/v1/' + database);
   check(actual.status === 200, 'capacity-bootstrap-database-observation-required');
   const db = capacityDatabaseIdentity(actual.data);
   check(db.uid === originalDatabase.uid && db.createTime === originalDatabase.createTime, 'capacity-bootstrap-database-recreated');
   const reply = await request('bootstrap-all-metadata', 'POST', '/v1/' + root + ':runQuery', { structuredQuery: {
-    select: { fields: ['__name__', ...fields].map(fieldPath => ({ fieldPath })) }, from: [{ allDescendants: true }],
+    select: { fields: ['__name__', ...capacityCleanupMetadataFieldsFor(manifest)].map(fieldPath => ({ fieldPath })) }, from: [{ allDescendants: true }],
     orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit: 50 } });
   check(reply.status === 200 && Array.isArray(reply.data), 'capacity-bootstrap-complete-inventory-required');
   const docs = reply.data.filter(row => row.document).map(row => row.document);
@@ -128,6 +158,8 @@ export async function inventoryCapacityBootstrapData(manifest, originalDatabase,
     const data = dataOf(doc);
     check(!doc.createTime || Date.parse(doc.createTime) >= Date.parse(originalDatabase.createTime), 'capacity-bootstrap-preexisting-data');
     check(data.source === undefined || data.source === manifest.source, 'capacity-bootstrap-foreign-source');
+    if (isCapacityK6LiveScope(manifest) && doc.name === root + '/capacityRuns/' + manifest.runId)
+      check(hash(data) === hash(manifest.expectedRun), 'capacity-bootstrap-live-run-proof');
     if (doc.name === root + '/capacityControl/current') check(data.mode === 'paused', 'capacity-bootstrap-writers-not-paused');
     if (doc.name === root + '/capacityWorkload/current') check(data.published === 0 && data.comments === 0 && data.reports === 0,
       'capacity-bootstrap-cohort-already-started');

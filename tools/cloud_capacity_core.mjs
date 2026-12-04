@@ -7,6 +7,7 @@ import { costEnvelope } from './cloud_capacity_plan.mjs';
 import { createCapacityAdmissionFence, validateCapacityAdmission } from './cloud_capacity_admission.mjs';
 import { openCapacityAppendStore, readCapacityAppendCheckpoint, freezeCapacityAppendRows,
   isCapacityAppendImmutableRow } from './cloud_capacity_append_store.mjs';
+import { isCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
 
 export const systemEndpoints = Object.freeze(['auth.sign', 'auth.signin', 'auth.lookup', 'auth.refresh', 'appcheck.exchange',
   'operator.install', 'operator.inspect', 'operator.cleanup']);
@@ -73,6 +74,9 @@ export function createCapacityManifest({ source, sessions = 100, projectNumber =
       authAccounts: sessions, initialShouts: sessions * 2, scheduler: false, geographyProvider: false }, blockers });
 }
 export function validateCapacityManifest(manifest, source = manifest?.source) {
+  if (isCapacityK6LiveScope(manifest)) {
+    requireCapacity(manifest.source === source, 'capacity-manifest-schema-or-source-mismatch'); return manifest;
+  }
   verifyCapacityDigest(manifest);
   const rebuilt = createCapacityManifest({ ...manifest, source, bounds: manifest.bounds });
   requireCapacity(manifest.digest === rebuilt.digest, 'capacity-manifest-schema-or-source-mismatch');
@@ -80,6 +84,8 @@ export function validateCapacityManifest(manifest, source = manifest?.source) {
 }
 export function capacityViewerId(manifest, index) {
   requireCapacity(Number.isInteger(index) && index >= 0 && index < manifest.sessions, 'capacity-viewer-outside-manifest');
+  if (isCapacityK6LiveScope(manifest)) return manifest.uids[index];
+  requireCapacity(manifest.v !== 3, 'capacity-live-scope-genuine-required');
   return `cap_${manifest.digest.slice(0, 12)}_${index}`;
 }
 

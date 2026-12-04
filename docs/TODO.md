@@ -33,17 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Místní protokolový balík k6 je dokončený včetně úplného CI.**
-[Rozsah a další živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md) ·
-[výsledky a nezávislé důkazy](benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md).
-Zdroj 5e9048a /[úplné CI 47232186582 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582), 742/742 nástrojových testů.
-Původních 100 relací /4 448+100 prošlo bez chyb, 23 runtime hashů/finance/úklid
-nezávisle ověřené; dva CI artefakty/tři reporty a 21 raw Git hashů sedí.
-Tokeny jen v Node RAM, bez retry/pagination, živých dat/Auth nebo providerů.
-Následuje první omezený živý čtecí běh 100 relací po konkrétním schválení jeho
-adaptéru, technické obálky a obnovy/úklidu izolovaného cíle. Staré cloudové
-limity nový profil nepřijímají. Kapacita 5 000 relací a provozní brány zůstávají
-otevřené; váhy a stavy stupnic se nemění. Ruční test teď není potřeba.
+**První skutečné měření 100 relací je schválené; dokončuje se společný balík.**
+[Rozsah, ochrany a stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#schválený-živý-balík--implementace-a-kontroly).
+Živý SDK/management adaptér, serverové sloty a návazný úklid pro původní
+shoutout-capacity-20261201. Limit 1 000 Kč, původní doklady/STOP i 30min okno
+zůstávají. Inventura zatím jen potvrdila čekající smazání projektu;
+nové úplné CI, nasazení ani skutečný čtecí výsledek nejsou doložené.
+Předchozí místní balík má úplné CI 47232186582 a vlastní časovanou akceptaci.
+Váhy/stavy stupnic se nemění; 5 000 relací a celá provozní brána zůstávají otevřené.
+Ruční test aplikace teď není potřeba.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).

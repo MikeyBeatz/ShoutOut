@@ -1,27 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Cloudová kapacita – místní protokolový balík dokončený
+## První živé měření kapacity – schválený balík rozpracovaný
 
-[Rozsah a další živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md) ·
-[naměřené výsledky a nezávislé důkazy](benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md).
-Větev feature/capacity-k6-protocol-bridge v build/reviews/capacity-seed-diagnostics.
-Zdroj 5e9048a6fc3044f5890521246997cca21f24cedd má [úspěšné úplné CI 47232186582](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582).
-742/742 nástrojových testů v CI; obě větve i webový build prošly. Dva vybrané
-artefakty/tři reporty ověřené včetně 21 raw Git hashů.
-Skutečný Firebase klientský SDK a Node most pouze proti vlastněnému 127.0.0.1
-mocku, tokeny zůstávají v Node RAM. Původní generátor/finance beze změny:
-100 relací, 4 448+100 prvních stránek bez retry/pagination. Celý průchod
-847,976 s včetně přípravy prošel bez chyb; odesílací maximum 47 ms.
-Nezávisle ověřené všechny sloty, 23 runtime hashů, finance, 5 049 mock HTTP,
-5 052 vyřízených pracovních lístků a úklid. Proxy/upstream režie je oddělená;
-nejde o výkon Firebase. SDK/fault/STOP/restart kontroly i revize hotové.
-Bez živých dat/Auth, provider volání, inventury, obnovení projektu či nasazení;
-1 000 Kč zachováno. Původní generátor b6bf4bd má vlastní
-[akceptaci](benchmarks/CAPACITY_K6_ACCEPTANCE_2026-12-03.md).
-Další krok je konkrétně schválit a připravit první živý čtecí běh 100 relací
-v samostatném kapacitním cíli, včetně nové celkové serverové obálky; staré
-limity scénář nepřijímají. Živý adaptér ani běh nejsou tímto balíkem zapnuté.
-Cloudová kapacita a sedm zbývajících částí MVP-22 zůstávají otevřené. Ruční test teď není potřeba.
+[Rozsah, ochrany a skutečný stav](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#schválený-živý-balík--implementace-a-kontroly).
+Větev feature/capacity-k6-live100 v build/reviews/capacity-seed-diagnostics.
+Vlastník schválil první skutečný běh 100 relací pouze v původním
+shoutout-capacity-20261201 /256947301604, v rámci původních 1 000 Kč.
+Dokončují se živý SDK/management adaptér, serverové sloty jednoho běhu,
+instalace, dohled a úklid se stejnou původní finanční a časovou obálkou.
+Cílené místní kontroly probíhají; společná revize a nové úplné CI ještě nejsou uzavřené.
+Čtecí inventura potvrdila DELETE_REQUESTED původního projektu; žádná nová
+živá mutace, Auth identita ani cloudová zátěž zatím neproběhla.
+Po přesném úplném CI následuje čerstvá inventura a bezpečné provedení;
+při nedostatku původního času/rezervací se zátěž nespustí. Bez DEV/produkce/main.
+Předchozí místní protokolový zdroj 5e9048a má úspěšné úplné CI
+[47232186582](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47232186582)
+a vlastní [časovanou akceptaci](benchmarks/CAPACITY_K6_PROTOCOL_2026-12-04.md).
+Kapacita 5 000 relací a zbývající brány MVP-22 zůstávají otevřené.
+Ruční test aplikace nyní není potřeba.
 
 ## Start feedu a přenosový pilot – živě ověřeno a uzavřeno
 

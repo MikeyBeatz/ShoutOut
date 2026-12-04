@@ -28,7 +28,7 @@ export function liveCapacityBounds() {
 export function createCapacityLiveAuthorization(manifest, { pricingDigest, inventoryDigest, boundsEvidenceDigest } = {}) {
   validateCapacityManifest(manifest);
   const ci = manifest.ci;
-  check(!manifest.mock && manifest.projectId === capacityProjectId && manifest.projectNumber === capacityProjectNumber &&
+  check(manifest.v === 1 && !manifest.mock && manifest.projectId === capacityProjectId && manifest.projectNumber === capacityProjectNumber &&
     manifest.sessions === 100 && manifest.appId?.startsWith('1:' + capacityProjectNumber + ':web:') &&
     ci?.headSha === manifest.source && ci.status === 'completed' && ci.conclusion === 'success' && ci.mode === 'full' &&
     /^https:\/\/github\.com\/MikeyBeatz\/ShoutOut\/actions\/runs\/\d+$/.test(ci.url ?? '') &&
