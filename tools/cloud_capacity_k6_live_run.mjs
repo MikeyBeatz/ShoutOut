@@ -14,7 +14,7 @@ import { createCapacityCampaignDefinition } from './cloud_capacity_campaign.mjs'
 import { createCapacityK6LiveDefinition, initializeCapacityK6LivePrepaid, openCapacityK6LivePrepaid,
   createCapacityK6LiveBootstrapAuthorization, createCapacityK6LiveCleanupAuthorization } from './cloud_capacity_k6_live_authorization.mjs';
 import { createCapacityK6LiveManagement } from './cloud_capacity_k6_live_management.mjs';
-import { setupCapacityK6Live, capacityK6LiveTimeGate } from './cloud_capacity_k6_live_setup.mjs';
+import { setupCapacityK6Live, capacityK6LiveTimeGate, createCapacityK6LiveInspectionPort } from './cloud_capacity_k6_live_setup.mjs';
 import { createCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
 import { createCapacityK6LiveSupervisor } from './cloud_capacity_k6_live_supervision.mjs';
 import { createCapacityK6LiveUpstream } from './cloud_capacity_k6_live_transport.mjs';
@@ -209,7 +209,8 @@ export async function runCapacityK6Live({ directory, original, ciRun, approvedDi
           id: 'seed/' + prepared.index, endpoint: 'createShout', viewer: prepared.uid, data: prepared.data }),
         onConfirmed: prepared => check(prepared.result.shoutId === prepared.expectedShoutId, 'capacity-live100-seed-id') });
         phase('seeded-installation-audit'); management.setPhase('bootstrap', cap);
-        readiness = await inspectCapacityReadiness(scope, artifact, installation, profile, management,
+        readiness = await inspectCapacityReadiness(scope, artifact, installation, profile,
+          createCapacityK6LiveInspectionPort(cap, prepaid, management),
           { ownership: registry.snapshot(), expectedPublications: 200, includeIndexes: false });
         management.setPhase('seededReadiness', cap);
         const queryExplain = [];

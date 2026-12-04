@@ -13,6 +13,7 @@ import { capacityBuildPriceProof, createCapacityBuildBudget } from './cloud_capa
 import { createCapacityK6LiveAuthorization, validateCapacityK6LiveAuthorization } from './cloud_capacity_k6_live_authorization.mjs';
 import { validateCapacityK6LiveManagement } from './cloud_capacity_k6_live_management.mjs';
 import { createCapacityK6LiveScope } from './cloud_capacity_k6_live_scope.mjs';
+import { capacityCleanupMetadataFieldsFor } from './cloud_capacity_cleanup_data.mjs';
 import { runnerDigest as hash, writeCapacityCheckpoint as write, readCapacityCheckpoint as read } from './cloud_capacity_runner.mjs';
 import { digestCapacity } from './cloud_capacity_core.mjs';
 
@@ -22,6 +23,65 @@ const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const key = row => hash({ collectionGroup: row.collectionGroup, queryScope: row.queryScope,
   fields: row.fields.filter(field => field.fieldPath !== '__name__') });
 const fieldKey = row => row.collectionGroup + '/' + row.fieldPath;
+
+/** Read-only installation audit spends the already funded preparation pool
+ * first, then remaining bootstrap slots. The actual management owner alone
+ * allocates/claims/settles each socket; this projection adds no reservation. */
+export function createCapacityK6LiveInspectionPort(cap, prepaid, management) {
+  validateCapacityK6LiveAuthorization(cap, prepaid, { stage: 'workload' });
+  validateCapacityK6LiveManagement(management, cap, prepaid);
+  const fields = new Set(['__name__', ...capacityCleanupMetadataFieldsFor(createCapacityK6LiveScope(cap, prepaid))]),
+    documents = db + '/documents';
+  const exact = (value, names) => value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).sort().join() === [...names].sort().join();
+  const getPaths = new Map([
+    ['project', new Set(['/v3/projects/' + n])],
+    ['firestore', new Set(['/v1/projects/' + p + '/databases', '/v1/' + db])],
+    ['functions', new Set([`/v2/projects/${p}/locations/-/functions?pageSize=50`])],
+  ]);
+  function readOnly(request) {
+    check(request && Object.keys(request).every(key => ['id', 'api', 'method', 'path', 'body'].includes(key)),
+      'capacity-live100-inspection-request-shape');
+    const method = request.method ?? 'GET';
+    if (method === 'GET') {
+      check(request.body === undefined && getPaths.get(request.api)?.has(request.path), 'capacity-live100-inspection-known-get'); return;
+    }
+    check(method === 'POST' && request.api === 'firestore', 'capacity-live100-inspection-read-only');
+    if (request.path === '/v1/' + documents + ':listCollectionIds') {
+      check(exact(request.body, ['pageSize']) && Number.isSafeInteger(request.body.pageSize) && request.body.pageSize >= 1 &&
+        request.body.pageSize <= 50, 'capacity-live100-inspection-collection-page'); return;
+    }
+    const q = request.body?.structuredQuery;
+    check(request.path === '/v1/' + documents + ':runQuery' && exact(request.body, ['structuredQuery']) &&
+      (exact(q, ['select', 'from', 'orderBy', 'limit']) || exact(q, ['select', 'from', 'orderBy', 'limit', 'startAt'])) &&
+      Number.isSafeInteger(q.limit) && q.limit >= 1 && q.limit <= 50 && exact(q.select, ['fields']) &&
+      Array.isArray(q.select.fields) && q.select.fields.length > 0 && q.select.fields.length <= fields.size &&
+      q.select.fields.every(field => exact(field, ['fieldPath']) && fields.has(field.fieldPath)) &&
+      Array.isArray(q.from) && q.from.length === 1 && exact(q.from[0], ['allDescendants']) && q.from[0].allDescendants === true &&
+      Array.isArray(q.orderBy) && q.orderBy.length === 1 && exact(q.orderBy[0], ['field', 'direction']) &&
+      exact(q.orderBy[0].field, ['fieldPath']) && q.orderBy[0].field.fieldPath === '__name__' && q.orderBy[0].direction === 'ASCENDING',
+    'capacity-live100-inspection-bounded-metadata-query');
+    if (q.startAt !== undefined) check(exact(q.startAt, ['values', 'before']) && q.startAt.before === false &&
+      Array.isArray(q.startAt.values) && q.startAt.values.length === 1 && exact(q.startAt.values[0], ['referenceValue']) &&
+      typeof q.startAt.values[0].referenceValue === 'string' && q.startAt.values[0].referenceValue.startsWith(documents + '/') &&
+      !q.startAt.values[0].referenceValue.split('/').includes('..'), 'capacity-live100-inspection-cursor');
+  }
+  let busy = false;
+  return Object.freeze({
+    async request(request) {
+      check(!busy, 'capacity-live100-inspection-serial');
+      const inspected = structuredClone(request); readOnly(inspected);
+      validateCapacityK6LiveAuthorization(cap, prepaid, { stage: 'workload' });
+      validateCapacityK6LiveManagement(management, cap, prepaid);
+      const issued = prepaid.summary().phaseCounts.preparation.issued;
+      check(Number.isSafeInteger(issued) && issued >= 0 && issued <= 40, 'capacity-live100-inspection-original-pool');
+      busy = true;
+      try { management.setPhase(issued < 40 ? 'preparation' : 'bootstrap', cap); return await management.request(inspected); }
+      finally { busy = false; }
+    },
+    summary: () => management.summary(), resources: () => management.resources(),
+  });
+}
 
 export function capacityK6LiveTimeGate(prepaid, requiredMs, now = Date.now()) {
   const summary = prepaid.summary();

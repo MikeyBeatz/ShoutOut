@@ -140,9 +140,11 @@ Implementace nesmí převzít lokální mock oprávnění jako živou autorizaci
   socket navíc vyžaduje jednorázový živý finanční lístek. Úklid nemůže obnovit
   projekt, připojit fakturaci ani vytvářet data. Upload a zámky se ukončují
   i při nejistém zápisu journalu. Monitoring má samostatných 101 rezervací.
-- Stránkovaná instalační kontrola všech metadat používá původní bootstrap
-  pool 400 požadavků po nejvýše 50 čteních, nikoli nepostačující samotných
-  40 seededReadiness slotů. Explain zůstává v původním poolu 250 čtení.
+- Stránkovaná instalační kontrola všech metadat nejprve využije zbývající
+  již předplacené preparation/inspect sloty (z původních 40), potom bootstrap
+  pool 400 požadavků. Každá stránka má nejvýše 50 čtení; dvojí placení ani
+  převod feedových slotů se nepovoluje. Explain zůstává v seededReadiness
+  poolu 40 požadavků po nejvýše 250 čteních.
   Původních 5 000+1 883 slotů, celková obálka i ceny se nezvyšují.
 - Před zahájením zátěže se ověřuje celý zbytek okna: seed, 720s scénář,
   bounded dokončení a 240s dostupnost metrik. Instalace ani restart fundedAt
@@ -157,3 +159,33 @@ Před finančním claimem a živou mutací musí být inventura obnovena po úpl
 Zatím jde o rozpracované zdroje a cílené místní testy. Nové úplné CI, obnovení,
 instalace, skutečný čtecí výsledek i jeho úklid ještě nejsou doložené.
 DEV, produkce a původní finanční důkazy se nemění. Ruční test aplikace není potřeba.
+
+
+### Nezávislá místní akceptace a využití původních rezerv
+
+Zdroj a2d1504a51d5d1a063b33cbe9de188cf4d02c61b dokončil celý nový místní
+průchod za 842,713 s. 4 448 přesných slotů, 100 preflightů a 200 publikací,
+SDK301 a 5 049 skutečných mock HTTP požadavků; bez chyb a vynechání.
+Čas seed mezery120,006 s, native k6720,978 s. Maximum odchylky spuštění27 ms;
+proxy p9518,161435 ms /p9928,690368 ms. Jde výhradně o owned loopback,
+nikoli latenci Firebase. Financování 259,785743 Kč je modelová rezervace,
+nikoli faktura. Úklid0/0, disposal a soukromí prošly.
+
+Nezávisle ověřeno 38 runtime hashů vůči přesnému commitu; osm CRLF rozdílů
+je oddělených od raw Git hashů. Report SHA256
+03121fdfd90e8c042043ca7b153eb7aac98f6364df0f5267ddc1c2c9b80ad6ee;
+surové metriky SHA256
+6ff577a13bbbdc084c8533d0d62dc9b37ef730f5f64578add981249a1a8df2d2.
+Soukromé soubory: build/live100-native-01/report.json, engine/metrics.jsonl
+(28 361 148 B,112 688 řádků) a verified.json. Provider volání0, skutečné Auth0.
+
+Čtecí simulace dnešního persistentního stromu při200 jednotlivých změnách
+ukázala448 uzlů +199 retiredRoots na generaci, celkem1 947 indexových dokumentů.
+Nejde o vykonání živého writeru ani horní mez. Historické skutečné nasazení
+původních8 Functions spotřebovalo87 management RPC /52 pollů. Společně
+s dalšími dokumenty tak může finální inventura překročit samotný bootstrap400;
+vedlejší preparation/inspect40 je přitom převážně nevyužitý.
+Úzké směrování read-only inspekce proto použije nejprve jeho zbytek a pak
+bootstrap. Celkové předplacení, každý pool, requests/reads/cena, STOP i30min
+zůstávají stejné. Nový zdroj musí před živým použitím projít vlastním úplným CI;
+starší CI a2d1504 jej nenahrazuje.
