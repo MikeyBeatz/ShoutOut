@@ -450,3 +450,20 @@ připojování billing, bez zátěže a bez tvrzení, že chybějící audit usp
 
 Jde o novou úzkou cleanup větev odlišnou od dnešního povinného úplného
 resource auditu; před zdrojovou implementací vyžaduje konkrétní souhlas.
+
+<a id="capacity-testing-deferred"></a>
+
+### Rozhodnutí vlastníka: kapacitní testování odložené
+
+Dne 4. prosince 2026 vlastník uvedl, že máme toto testování opustit a věnovat
+se vývoji. V kapacitní práci se proto nyní nepokračuje: žádný další běh,
+nový kredit, obnovování po STOP ani další zdrojové ladění generátoru.
+Dosavadní důkazy a neúspěšný výsledek se zachovají. Z tohoto rozhodnutí
+neplyne doložená kapacita 100/5 000 relací ani zrušení startovní brány.
+
+Návrh omezeného odstavení projektu byl vysvětlen, ale nebyl schválen.
+Jeho implementaci ani DELETE nyní nezahajovat. Závěrečný úklid zůstává
+samostatný otevřený provozní bod; poslední čtecí důkazy potvrzují vypnutý
+billing, prázdné DB/Auth a žádnou vytvořenou kohortu nebo Shouty.
+Vývoj aplikace může nezávisle pokračovat podle zbývajících MVP položek;
+nový konkrétní kódový rozsah se předkládá ke schválení obvyklým způsobem.

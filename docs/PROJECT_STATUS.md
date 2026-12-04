@@ -1,5 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Priorita: vývoj webového MVP, kapacitní testy odložené
+
+Vlastník 4. prosince 2026 rozhodl opustit současné kapacitní testování a
+věnovat se vývoji. Další zátěž, opravy generátoru, nové rezervace ani
+obnovování kapacitního běhu se nespouštějí. Výsledek dosavadního pokusu
+zůstává neúspěšný; kapacita 5 000 relací není doložená a předstartovní brána
+se tím automaticky neruší. [Rozhodnutí a hranice](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).
+
+Odstavení samotného testovacího projektu zůstává samostatný nedořešený
+úklid, nikoli podmínka pokračování vývoje. Poslední kontrola potvrdila
+vypnutou fakturaci a absenci DB/Auth; nový omezený postup nebyl schválen.
+Konkrétní další kandidát k implementaci je již plánovaný serverový limit
+Business promo podle [BL-026](BACKLOG.md#bl-026); nový rozsah čeká na schválení.
+
 ## Kapacitní pokus 100 relací: zastavený při připojení billing
 
 [Skutečný výsledek a důkazy](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-continuation-attempt).

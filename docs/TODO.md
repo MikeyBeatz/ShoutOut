@@ -33,6 +33,14 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+**Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
+[Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).
+Nepokračovat v generátoru ani nových cloudových bězích. Jako další konkrétní
+vývojový úsek navržen serverový limit dvou aktivních Business promo Shoutů
+napříč pobočkami podle [BL-026](BACKLOG.md#bl-026); implementace čeká na schválení
+konkrétního rozsahu. Běžné cílené kontroly změn zůstávají součástí vývoje.
+Samostatný nedokončený úklid kapacitního projektu neblokuje práci na aplikaci.
+
 **Kapacitní pokus se 100 relacemi skončil před zátěží na odmítnutém billing.**
 [Skutečný výsledek](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-continuation-attempt).
 cf4897a /[úplné CI 47335880173 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47335880173).
