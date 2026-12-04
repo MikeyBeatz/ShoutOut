@@ -16,13 +16,25 @@ s lokálním release; všech pět vybraných callables odmítá nepřihlášené
 Právní verze, ostatní webové volby, překlady i hra/hudba zachované.
 Lokálně Business/Rules35/35 a přechod/balíčky11/11; úplné CI prošlo.
 
-Klientský pilot ještě neproběhl a žádné nové fixture/Auth nevznikly. Zbývá
-přihlášený TestBusiness a nejvýše tři schválené 24h promo Shouty, včetně
-odmítnutí při plné kapacitě, opakování po smazání a běžného úklidu.
-Automatická kontrola zastavila ovládání Chrome kvůli neověřitelné URL;
-ruční součinnost je potřebná až nyní. Původní aktivní propagace se zachovává.
-Stupnice 66,56 % MVP se nezvyšuje za nedokončenou živou akceptaci.
-Produkce/main, role, retence a odložený kapacitní projekt se neměnily.
+Pilot TestBusiness má tři nové testy: A běžný bez propagace, B a C kombinované.
+B je vlastně smazaný, historie7 dní a archiv zachované; místo se uvolnilo.
+C po uvolnění prošel a má ověřený archiv/potvrzení. Uživatel potvrdil obě
+promo volby od prvního odmítnutého pokusu, beze změny formuláře při opakování.
+Původní propagace je zachovaná; aktivní promo tvoří původní Shout a C, 2/2.
+Žádné nové Auth, celý rozpočet tří testů je využitý. A a C zatím zůstávají.
+
+Při správném serverovém odmítnutí C UI zobrazilo obecnou chybu: webový text
+business-promo-active-limit [429] nebyl rozpoznaný přísnou shodou bez suffixu.
+Vlastník schválil úzkou opravu a pouze DEV web. Opravena přesná podpora obou
+tvarů při resource-exhausted; jiné kvóty/chyby zpracování nemění. Regrese
+nejprve reprodukovala selhání, po opravě prošlo17 cílených testů, všech deset
+jazyků, zachování stejného požadavku, analýza i formát. Následuje společné
+úplné CI přesného zdroje, pak jen DEV web; zatím není nasazená tato oprava.
+[Podrobnosti a hranice](plans/BUSINESS_PROMO_LIMIT.md#web-429-fix).
+Zbývá akceptace opravené hlášky při plné kapacitě a běžný úklid A/C.
+Chrome automatizaci zastavila kontrola neověřitelné URL; bez dalších pokusů
+o UI ovládání. MVP-18 ani živá akceptace nejsou uzavřené; váhy beze změny.
+Produkce/main, backend, Rules, role, prostředky, retence a oba joby zachované.
 
 ## Priorita: vývoj webového MVP, kapacitní testy odložené
 

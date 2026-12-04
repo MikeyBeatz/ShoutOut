@@ -6,10 +6,10 @@ import 'package:shoutout/publication_attempt.dart';
 import 'package:shoutout/timed_operation_gateway.dart';
 
 void main() {
-  FirebaseFunctionsException refusal() => FirebaseFunctionsException(
-    code: 'resource-exhausted',
-    message: 'business-promo-active-limit',
-  );
+  FirebaseFunctionsException refusal([
+    String message = 'business-promo-active-limit [429]',
+  ]) =>
+      FirebaseFunctionsException(code: 'resource-exhausted', message: message);
 
   test(
     'the exact promo refusal is understandable in all ten app languages',
@@ -35,6 +35,14 @@ void main() {
         businessPromoLimitText(error, 'unknown'),
         businessPromoLimitText(error, 'cs'),
       );
+      for (final locale in AppLocalizations.supportedLocales) {
+        final bare = businessPromoLimitText(
+          refusal('business-promo-active-limit'),
+          locale.languageCode,
+        );
+        expect(businessPromoLimitText(error, locale.languageCode), bare);
+        expect(bare, isNot(contains('[429]')));
+      }
     },
   );
 
@@ -47,6 +55,17 @@ void main() {
           message: 'rate-shout-daily-limit',
         ),
         FirebaseFunctionsException(code: 'resource-exhausted', message: ''),
+        for (final message in [
+          'rate-shout-daily-limit [429]',
+          'business-promo-active-limit [500]',
+          'business-promo-active-limit [403]',
+          'prefix business-promo-active-limit [429]',
+          'business-promo-active-limit [429] suffix',
+        ])
+          FirebaseFunctionsException(
+            code: 'resource-exhausted',
+            message: message,
+          ),
         FirebaseFunctionsException(
           code: 'permission-denied',
           message: 'business-promo-active-limit',

@@ -6,7 +6,10 @@ import 'additional_translations.dart';
 String? businessPromoLimitText(Object? error, String languageCode) {
   if (error is! FirebaseFunctionsException ||
       error.code != 'resource-exhausted' ||
-      error.message != 'business-promo-active-limit') {
+      !{
+        'business-promo-active-limit',
+        'business-promo-active-limit [429]',
+      }.contains(error.message)) {
     return null;
   }
   const message =

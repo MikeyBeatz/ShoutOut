@@ -9,7 +9,10 @@ prostředky/IAM/secrets a dalších29 Functions, Rules a oba joby zachované.
 Tři cílené indexy READY, oba skutečné promo dotazy úspěšné; promo fáze active.
 [Podrobnosti včetně jediné platformní HTTP odchylky a otevřeného pilotu](../plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
 Právní verze2026-11-27, ostatní webové přepínače a hra/hudba zachované.
-Živá klientská akceptace Business promo ještě neproběhla; žádné nové fixture/Auth.
+Pilot: A běžný, B smazaný a C kombinovaný po opakování ověřené. Obsazení2/2
+včetně původní propagace. Úzká webová oprava rozpoznání chyby [429] je
+připravená místně a čeká úplné CI; aktuální web ji ještě neobsahuje.
+Živá akceptace a úklid A/C otevřené; žádné nové Auth.
 Návratový artefakt: stejný zdroj, promo fáze rollback; ostatní fáze zachované.
 
 ## Historický DEV checkpoint – oprava startu feedu

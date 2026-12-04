@@ -38,9 +38,13 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 7fbea3b / úplné CI47383021430 success; tři indexy READY, sedm
 existujících Functions a DEV Hosting 6d4aa3e4ad4e6e5c ověřené. Prostředky,
 ostatní Functions, Rules, oba joby, právní verze i hra zachované.
-Zbývá ruční pilot pod TestBusiness, nejvýše tři nové 24h promo Shouty a úklid.
-Fixture zatím nevznikly; původní obsah se zachovává. MVP-18 i živá akceptace
-zůstávají otevřené, metriky a váhy se nemění.
+Pilot: A běžný, B/C kombinované; B smazaný, po uvolnění C publikovaný.
+Archiv, potvrzení a původní propagace ověřené; tři nové testy z tří využité.
+Zjištěna obecná hláška místo očekávaného limitu: přesný webový text má [429].
+[Schválená úzká oprava](plans/BUSINESS_PROMO_LIMIT.md#web-429-fix) je místně
+ověřená17 testy a analyzátorem, čeká společné úplné CI a pouze DEV web.
+Pak akceptace hlášky a úklid A/C; MVP-18 a živá akceptace zůstávají otevřené.
+Žádné nové Auth ani změna vah, backendu, Rules, retence či prostředků.
 
 **Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
 [Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).

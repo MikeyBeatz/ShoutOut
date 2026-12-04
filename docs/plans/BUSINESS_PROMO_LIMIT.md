@@ -221,9 +221,52 @@ s release. Lokální .last_build_id zůstává v build manifestu a podle původn
 Hosting ignore se veřejně nevydává. Všech5 callables odmítá nepřihlášený POST.
 Web zachovává právní verzi2026-11-27, archiv, moderaci, logo, překlady a hru.
 
-Klientský pilot zatím nezačal; nové Shouty, Auth účty ani jiná fixture
-nevznikly. Automatická kontrola ukončila Chrome ovládání, protože nedokázala
+Klientský pilot nyní probíhá. A uživatel publikoval omylem bez propagace;
+je ověřený jako běžný 24h Shout s archivem a potvrzením. Promo místo
+nespotřeboval, původní propagace zůstala zachovaná a jedno místo je volné.
+A se započítává do celkového stropu tří nových testů. B je ověřený
+s oběma promo funkcemi, archivem a potvrzením; evidence míst při prvním obsazení obsahovala právě původní propagaci a B, A se nepočítal.
+C byl odmítnutý bez změny zdrojů, evidence i denního čítače. B následně
+vlastně odstraněný, historie/archiv zachované a místo uvolněné. C poté prošel,
+archiv a potvrzení ověřené. Uživatel potvrdil obě promo volby od prvního
+pokusu beze změny před opakováním; živý C je tedy kombinovaný. Nyní2/2
+(původní a C). Celkem tři nové testy; A/C čekají na běžný úklid.
+Nové Auth účty nevznikly. Automatická kontrola ukončila Chrome ovládání, protože nedokázala
 ověřit aktuální browser URL. Další krok je ruční přihlášení TestBusiness,
 čerstvá kontrola obsazení a schválený pilot nejvýše tří24h Shoutů s úklidem.
 Původní aktivní promo se nemaže. Žádné nové role, retence, prostředky,
 plánovače, Rules, produkce/main nebo kapacitní testy. Celé MVP-18 není uzavřené.
+
+## Nález při odmítnutí C
+
+C byl serverově odmítnut: žádný nový Shout, evidence a denní čítač beze změny.
+Klient ale ukázal obecnou chybu. Technický log nese resource-exhausted /
+business-promo-active-limit [429]; přesné rozpoznávání zatím očekává tvar bez
+HTTP suffixu. Klientská oprava byla následně schválená; backend a limity se nemění.
+Původní formulář C už byl úspěšně odeslaný po vlastním smazání B.
+
+<a id="web-429-fix"></a>
+
+## Úzká klientská oprava skutečného webového tvaru chyby
+
+Vlastník schválil opravu odpovědí na call_1e580308ddfd4f8396f3bbc0b275429f:
+rozpoznat při resource-exhausted pouze business-promo-active-limit a skutečně
+pozorovaný business-promo-active-limit [429]. Ostatní HTTP kódy, prefixy,
+suffixy, nesouvisející kvóty a chyby se nesmějí změnit v promo hlášku.
+Překlady se sdílejí, text [429] se uživateli nepředává. Nemění se formulář,
+identita ani zmrazený požadavek; žádná automatická obnova nebo opakování.
+Změna je pouze lib/l10n/operation_text.dart a odpovídající regrese.
+
+Skutečný log TestBusiness měl resource-exhausted s business-promo-active-limit
+[429]. Lokální FlutterFire převod zachovává tuto message; FirebaseException
+toString k ní doplňuje jméno pluginu/kód a stack, nikoli HTTP suffix.
+Regrese s tímto skutečným textem nejprve selhala na všech deseti překladech
+a zprávě při opakování. Po opravě17 cílených testů PASS (3 promo +14 souvisejících
+lokalizace/gateway/publication), analýza bez chyb a formát ověřený.
+
+Následuje revize, společný commit/push a úplné CI přesného zdroje, potom pouze
+DEV Hosting shoutout-dev-46c81. Backend, Rules, IAM, indexy, retence a oba joby
+zůstávají; žádné nové Auth nebo další Shouty nad existující A/B/C. Dokončení
+živé klientské akceptace této hlášky zatím není doložené. Před případným
+negativním ověřením znovu zjistit dvě aktivní promo místa; nepřipustit čtvrtý
+testovací Shout. Do té doby A/C ponechat, B už je smazaný.
