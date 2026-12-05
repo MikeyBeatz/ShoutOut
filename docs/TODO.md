@@ -38,9 +38,11 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 Pevně48 hodin bez výběru času; Business karta se dvěma volbami3–7 dní / společná
 propagace. Bez ručního nároku je zašedlá. Implementace, kandidátní Rules,
 audit/purge a regrese dokončené; d4d4611 / [úplné CI 47523158622](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622) success.
-Vše vypnuté, bez nasazení a živých změn; současný DEV zatím beze změny.
-Další krok: schválit [konkrétní DEV přechod](plans/BUSINESS_PREMIUM_48H.md#dev-proposal),
-provést jej po přesných kontrolách a společný ruční test nechat na konec. Placené předplatné
+Vlastník navázal konkrétním DEV přechodem. [Příprava a čtecí inventura](plans/BUSINESS_PREMIUM_48H.md#dev-preparation)
+jsou rozpracované: jedna nová Function, dvě aktualizace, osm řádků Rules a web.
+Aktivační konfigurace je zatím pouze místní; DEV ani živá data se nezměnily.
+Další krok: cílené kontroly, revize, úplné CI přesného aktivačního zdroje,
+potom DEV přechod a společný ruční pilot tří Shoutů na konec. Placené předplatné
 a platby nadále po MVP. Váhy a již hotové body se nemění.
 
 **Business promo BL-026: DEV, klientský pilot i úklid dokončené.**

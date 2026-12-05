@@ -166,3 +166,44 @@ Tento oddíl sám není souhlas s nasazením ani živými zápisy. Navazuje až 
 
 Živý rozsah bude před provedením předložen uživateli jako jeden společný balík.
 Produkce/main, jiné účty, služby, retence a odložené kapacitní testy jsou mimo něj.
+
+<a id="dev-preparation"></a>
+
+## DEV přechod – příprava zahájená 5. prosince 2026
+
+Vlastník po dokončení místního balíku navázal pokynem „pokračujeme“ na výše
+uvedený konkrétní návrh DEV přechodu a společného pilotu. Rozsah zachováváme: jedna
+nová Function, dvě aktualizace, pouze osm nových řádků čtecích Rules, DEV web,
+nejvýše tři popsané Shouty a ruční aktivace/deaktivace pod TestAdmin.
+
+Čtecí inventura potvrdila Standard Firestore v europe-west3, 36 Functions,
+dva původní plánovače a Hosting ebde8d2d04ad0e27. TestBusiness je aktivní,
+premium dokument chybí a jedna platná původní propagace zůstává zachovaná.
+Inventura zahrnula jen metadata 13 existujících Shoutů, žádný obsah se neměnil.
+Kandidátní Rules po stejném sestavení právní/archivní/logo varianty přesně
+odpovídají živým Rules po odečtení osmi nových řádků. Původní SHA-256
+2005d41bf9bc1b9a53f03ddbaa075432e0c31b49fc7b96c09f9f7b27c2ec3ab5, kandidát
+2b625bff4aa67d52ae35c42f596e9766b4334823a2ed05464bd202c2fdf2c042.
+Živá webová konfigurace se od nové liší pouze serverBusinessPremium.
+
+Připravený operátor materializuje kompatibilní/aktivní/návratové balíčky ze
+stejného přesného zdroje, chrání úplné CI a kontroluje skutečné balíčky,
+prostředky, IAM, secrets, ostatní fáze, Rules, oba joby i doběhnutí starých revizí.
+Nová Function používá dnešní runtime účet, veřejný callable transport s Auth/App
+Check a žádný secret; existujícím Functions se vazby na secrets nemění.
+Runner bez dosavadního promo přepínače jej nedostane omylem. Nová Function
+smí dostat pouze své vlastní platformní FUNCTION_TARGET a EVENTARC source.
+
+Explicitní archivní DEV build v připravovaném zdroji nastavuje
+serverBusinessPremium=true přes samostatný verzovaný webový profil. Základní
+config/dev.json zůstává neaktivním kontraktem, stejně jako u loga a fronty.
+To zatím neznamená nasazení: kandidátní web, server a Rules čekají na cílené
+kontroly, revizi a nové úplné CI přesného aktivačního commitu. Teprve poté
+proběhne skutečný DEV přechod a společný ruční pilot. Žádné živé zápisy,
+publikace ani nároky dosud v tomto úseku nevznikly.
+
+Cílené místní výsledky DEV přípravy:47/47 Node testů nástrojů/konfigurace
+a47/47 Business emulátorových testů, bez přeskočení; včetně sestavených
+archivních/právních/logo Rules. Serverový lint bez nálezů. Následuje finální
+revize diffu a nové úplné CI přesného aktivačního zdroje, nikoli nasazení
+na základě předchozího místního nebo dokumentačního CI.

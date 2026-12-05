@@ -1,0 +1,136 @@
+// Selective DEV preparation/evidence. No implicit deployment or data writes.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { canonical } from '../functions/feed_block_index.js';
+import { prepareFunctionArtifact } from './function_artifact.mjs';
+import { assertTransitionRelease } from './feed_generation_transition.mjs';
+import { verifyRevisionDrain } from './feed_revision_drain.mjs';
+import { collectPromoCloud, promoEnvironment, promoHash } from './business_promo_dev.mjs';
+import { archiveReleaseConfiguration } from './archive_dev_release.mjs';
+import { businessLogoCandidate } from './rules/business_logo_candidate.mjs';
+export const premiumProject = 'shoutout-dev-46c81';
+export const premiumFunctions = Object.freeze(['createShout', 'cleanupOperationReceipts', 'setBusinessPremium']);
+const phases = ['compatibility', 'active', 'rollback'];
+const hash = value => createHash('sha256').update(value).digest('hex');
+export function premiumRulesCandidate(config, source) {
+  const after = businessLogoCandidate(archiveReleaseConfiguration(config, source, 'active').rules).replaceAll('\r\n', '\n');
+  const start = after.indexOf('      // Private manual entitlement:'), end = after.indexOf('      allow get: if verifiedIdentity() &&', start);
+  if (start < 0 || end <= start || after.indexOf('      // Private manual entitlement:', start + 1) !== -1) throw Error('premium-rules-source-drift');
+  const block = after.slice(start, end);
+  if (block.split('\n').length !== 9 || !block.includes("allow list, create, update, delete: if false;")) throw Error('premium-rules-block-drift');
+  return { before: after.slice(0, start) + after.slice(end), after, beforeSha256: hash(after.slice(0, start) + after.slice(end)), sha256: hash(after) };
+}
+export function premiumEnvironment(env, phase) {
+  if (!phases.includes(phase) || env?.SHOUTOUT_BUSINESS_PROMO_PHASE !== undefined && env.SHOUTOUT_BUSINESS_PROMO_PHASE !== 'active') throw Error('premium-existing-promo-required');
+  // Reuse the existing phase validation and preserve every other SHOUTOUT option.
+  return promoEnvironment(env, 'active').split('\n').filter(line => line && !line.startsWith('SHOUTOUT_BUSINESS_PREMIUM_PHASE=') &&
+    (env.SHOUTOUT_BUSINESS_PROMO_PHASE !== undefined || !line.startsWith('SHOUTOUT_BUSINESS_PROMO_PHASE=')))
+    .concat(`SHOUTOUT_BUSINESS_PREMIUM_PHASE=${phase}`, '').join('\n');
+}
+export async function collectPremiumCloud(call) {
+  const { digest: ignored, ...snapshot } = await collectPromoCloud(call);
+  for (const f of snapshot.functions.filter(f => premiumFunctions.includes(f.name))) {
+    const iam = await call('GET', `https://run.googleapis.com/v2/${f.service}:getIamPolicy`);
+    f.iamSha256 = promoHash({ version: iam.version ?? 1, bindings: (iam.bindings ?? []).map(b => ({ role: b.role,
+      members: [...b.members ?? []].sort(), condition: b.condition ?? null })).sort((a,b) => canonical(a).localeCompare(canonical(b))) });
+  }
+  return { ...snapshot, digest: promoHash(snapshot) };
+}
+export function assertPremiumRelease(project, proof) {
+  if (project !== premiumProject) throw Error('premium-dev-only');
+  assertTransitionRelease(project, proof);
+  if (!proof.ci.jobs.some(j => j.conclusion === 'success' && j.steps.some(s => s.name === 'Test prepared Business review' && s.conclusion === 'success')))
+    throw Error('premium-business-ci-required');
+}
+export function preparePremiumArtifacts(root, snapshot, phase) {
+  if (snapshot.projectId !== premiumProject || !phases.includes(phase) || ['createShout', 'cleanupOperationReceipts'].some(name => snapshot.functions.filter(f => f.name === name).length !== 1) ||
+      snapshot.functions.find(f => f.name === 'createShout').env.SHOUTOUT_BUSINESS_PROMO_PHASE !== 'active')
+    throw Error('premium-complete-dev-snapshot-required');
+  const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true }).trim();
+  const target = resolve(root, `build/business-premium-release-${phase}`); mkdirSync(target, { recursive: true });
+  const groups = {};
+  for (const name of premiumFunctions) {
+    const old = snapshot.functions.find(f => f.name === name) ?? snapshot.functions.find(f => f.name === 'createShout');
+    const artifact = prepareFunctionArtifact(root, `functions-premium-${phase}-${name.toLowerCase()}`, 'content.js'), envName = `.env.${premiumProject}`;
+    writeFileSync(resolve(artifact.target, envName), premiumEnvironment(old.env, phase));
+    const deployConfig = resolve(target, `${name}.firebase.json`);
+    writeFileSync(deployConfig, JSON.stringify({ functions: { source: artifact.target, codebase: 'default' } }, null, 2) + '\n');
+    groups[name] = { source: artifact.target, deployConfig, names: [name], hashes: Object.fromEntries([...artifact.files, 'package.json', 'package-lock.json', envName]
+      .map(file => [file, hash(readFileSync(resolve(artifact.target, file)))])) };
+  }
+  const rules = premiumRulesCandidate(JSON.parse(readFileSync(resolve(root, 'config/dev.json'), 'utf8')), readFileSync(resolve(root, 'firestore.rules'), 'utf8'));
+  const rulesPath = resolve(target, 'firestore.rules'); writeFileSync(rulesPath, rules.after);
+  const rulesConfig = resolve(target, 'rules.firebase.json'); writeFileSync(rulesConfig, JSON.stringify({ firestore: { rules: rulesPath } }, null, 2));
+  const manifest = { kind: 'business-premium-dev', projectId: premiumProject, phase, sourceCommit: git(['rev-parse', 'HEAD']),
+    dirty: git(['status', '--porcelain', '--untracked-files=all']) !== '', snapshotDigest: snapshot.digest, functions: groups,
+    rulesPath, rulesConfig, rulesBeforeSha256: rules.beforeSha256, rulesSha256: rules.sha256 };
+  writeFileSync(resolve(target, 'manifest.json'), JSON.stringify(manifest, null, 2)); return manifest;
+}
+export function assertPremiumArtifact(root, manifest, before, proof) {
+  assertPremiumRelease(premiumProject, proof);
+  if (manifest.dirty || manifest.sourceCommit !== proof.commit || canonical(manifest) !== canonical(preparePremiumArtifacts(root, before, manifest.phase))) throw Error('premium-artifact-drift');
+}
+export function comparePremiumCloud(before, after, phase, expectedRules = before.rules) {
+  if (before.projectId !== premiumProject || after.projectId !== premiumProject || !phases.includes(phase) ||
+      canonical(after.rules) !== canonical(expectedRules) || before.rules['firebase.storage/' + premiumProject + '.firebasestorage.app'] !== after.rules['firebase.storage/' + premiumProject + '.firebasestorage.app'] ||
+      canonical(before.jobs) !== canonical(after.jobs) || before.hosting !== after.hosting ||
+      after.functions.length !== before.functions.length + (before.functions.some(f => f.name === 'setBusinessPremium') ? 0 : 1)) throw Error('premium-environment-drift');
+  if (premiumFunctions.some(name => after.functions.filter(f => f.name === name).length !== 1)) throw Error('premium-selected-function-missing');
+  for (const f of after.functions) {
+    const original = before.functions.find(v => v.name === f.name);
+    if (!premiumFunctions.includes(f.name)) { if (canonical(original) !== canonical(f)) throw Error('premium-unrelated-function-drift'); continue; }
+    const old = original ?? before.functions.find(v => v.name === 'createShout');
+    if (!old || f.state !== 'ACTIVE' || f.runtime !== 'nodejs22' || f.min !== 0 || f.max !== 1 || f.concurrency !== 1 ||
+        !['256Mi','256MiB','256M'].includes(f.memory) || f.timeout !== (f.name === 'cleanupOperationReceipts' ? 60 : 15) || f.env.SHOUTOUT_BUSINESS_PREMIUM_PHASE !== phase) throw Error('premium-profile-drift');
+    for (const key of ['runtime','memory','min','max','concurrency','timeout','cpu','ingress','serviceAccount','iamSha256'])
+      if (canonical(f[key]) !== canonical(old[key])) throw Error('premium-resources-drift');
+    if (canonical(f.secrets) !== canonical(original ? old.secrets : [])) throw Error('premium-secrets-drift');
+    if (original && f.service !== old.service) throw Error('premium-service-drift');
+    const without = env => Object.fromEntries(Object.entries(env).filter(([k]) => k !== 'SHOUTOUT_BUSINESS_PREMIUM_PHASE'));
+    const expectedEnv = { ...old.env };
+    if (!original) {
+      if (expectedEnv.FUNCTION_TARGET !== undefined) expectedEnv.FUNCTION_TARGET = f.name;
+      if (expectedEnv.EVENTARC_CLOUD_EVENT_SOURCE !== undefined) {
+        const oldSource = expectedEnv.EVENTARC_CLOUD_EVENT_SOURCE;
+        if (typeof oldSource !== 'string' || !oldSource.endsWith('/functions/createShout')) throw Error('premium-platform-source-invalid');
+        expectedEnv.EVENTARC_CLOUD_EVENT_SOURCE = oldSource.slice(0, -'createShout'.length) + f.name;
+      }
+    }
+    if (canonical(without(f.env)) !== canonical(without(expectedEnv))) throw Error('premium-other-environment-drift');
+  }
+  return true;
+}
+export async function provePremiumCloud(call, before, manifest, expectedRules = before.rules) {
+  const after = await collectPremiumCloud(call); comparePremiumCloud(before, after, manifest.phase, expectedRules);
+  const services = [], revisions = {}, cache = new Map(), verified = [];
+  for (const name of premiumFunctions) {
+    const f = after.functions.find(f => f.name === name), group = manifest.functions[name], s = f.source;
+    if (!s?.bucket?.startsWith('gcf-v2-sources-') || !s.generation) throw Error('premium-source-required');
+    const sourceKey = canonical(s); let hashes = cache.get(sourceKey);
+    if (!hashes) {
+      const bytes = await call('GET', `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(s.bucket)}/o/${encodeURIComponent(s.object)}?alt=media&generation=${s.generation}`);
+      hashes = JSON.parse(execFileSync('python', ['-c', "import sys,io,zipfile,json,hashlib;z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()));print(json.dumps({n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if not n.endswith('/')}))"], { input: bytes, encoding: 'utf8', windowsHide: true, maxBuffer: 2 * 1024 * 1024 }));
+      cache.set(sourceKey, hashes);
+    }
+    for (const [file, digest] of Object.entries(group.hashes)) {
+      const matches = Object.keys(hashes).filter(k => k === file || k.endsWith('/' + file));
+      if (matches.length !== 1 || hashes[matches[0]] !== digest) throw Error('premium-source-mismatch');
+    }
+    if (Object.keys(hashes).filter(k => k.endsWith('.js')).length !== Object.keys(group.hashes).filter(k => k.endsWith('.js')).length) throw Error('premium-extra-modules');
+    verified.push(name);
+    if (!before.functions.some(old => old.name === name)) continue;
+    services.push(await call('GET', `https://run.googleapis.com/v2/${f.service}`));
+    const rows = []; let token;
+    for (let page = 0; ; page++) {
+      if (page >= 10) throw Error('premium-revision-budget');
+      const value = await call('GET', `https://run.googleapis.com/v2/${f.service}/revisions?pageSize=100${token ? '&pageToken=' + encodeURIComponent(token) : ''}`);
+      rows.push(...value.revisions ?? []); token = value.nextPageToken; if (!token) break;
+    }
+    revisions[f.service.split('/').at(-1)] = rows;
+  }
+  const names = premiumFunctions.filter(name => before.functions.some(f => f.name === name));
+  const drain = verifyRevisionDrain(premiumProject, before.functions, after.functions, services, revisions, names);
+  return { projectId: premiumProject, sourceCommit: manifest.sourceCommit, phase: manifest.phase, after, verified, drain, sourceVerified: true, writes: 0 };
+}

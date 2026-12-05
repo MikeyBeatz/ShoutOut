@@ -19,8 +19,11 @@ joby, všechny úplné kroky i vazba měřicích artefaktů na přesný zdroj.
 Podrobné místní výsledky a [návrh dalšího DEV úseku](plans/BUSINESS_PREMIUM_48H.md#dev-proposal)
 jsou připravené. Nejde o nové cloudové kapacitní měření.
 
-Vše výchozí vypnuté: žádné nasazení nebo živé zápisy, Auth, platby, ceny,
-změna retence, Scheduleru či prostředků. Současný DEV nadále používá web7590b3c,
+Navazující [DEV příprava](plans/BUSINESS_PREMIUM_48H.md#dev-preparation) je zahájená
+po pokynu vlastníka pokračovat konkrétním návrhem. Aktivační zdroj připravuje
+serverBusinessPremium=true a selektivní balíčky; zatím není nasazený. Žádné živé
+zápisy, Auth, platby, ceny ani změna retence, Scheduleru či prostředků.
+Současný DEV nadále používá web7590b3c,
 backend7fbea3b a dosavadní publikační pravidla, doložené níže. Ruční test
 nové varianty až při dalším schváleném DEV přechodu. Celé MVP-18 zůstává
 otevřené, váhy beze změny. Kapacitní testy zůstávají odložené.

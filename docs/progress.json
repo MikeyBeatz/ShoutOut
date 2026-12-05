@@ -491,7 +491,10 @@
         "functions/business_premium.integration.test.js",
         "test/business_premium_test.dart",
         "https://github.com/MikeyBeatz/ShoutOut/commit/d4d4611efc2e0f06037f046973c97c1098042001",
-        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622"
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#dev-preparation",
+        "tools/business_premium_dev.mjs",
+        "tools/business_premium_dev.test.mjs"
       ]
     },
     {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete"]},
@@ -516,7 +519,10 @@
         "functions/business_premium.integration.test.js",
         "test/business_premium_test.dart",
         "https://github.com/MikeyBeatz/ShoutOut/commit/d4d4611efc2e0f06037f046973c97c1098042001",
-        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622"
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#dev-preparation",
+        "tools/business_premium_dev.mjs",
+        "tools/business_premium_dev.test.mjs"
       ]
     },
     {
@@ -540,7 +546,10 @@
         "functions/business_premium.integration.test.js",
         "test/business_premium_test.dart",
         "https://github.com/MikeyBeatz/ShoutOut/commit/d4d4611efc2e0f06037f046973c97c1098042001",
-        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622"
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#dev-preparation",
+        "tools/business_premium_dev.mjs",
+        "tools/business_premium_dev.test.mjs"
       ],
       "requires": [
         "business-promo-limit-code"
