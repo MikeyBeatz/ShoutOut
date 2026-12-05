@@ -4,7 +4,7 @@
 
 Pouze shoutout-dev-46c81 běží na připravené nové variantě. Runtime Functions
 598b87fd279ecff71aa37f8be2752a2036dc8f0c má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
-Web b9e9f8dc61cc9b7d8b108af1457ca758238fc9cb má úspěšné [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884).
+Web bbe4b37ac70f717ab4a4dd879df628cee3ea8ae6 má úspěšné [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951).
 Nové běžné i základní Business Shouty mají pevně48 hodin. Business s ručním
 nárokem může zvolit celkem3–7 dní a společné zvýraznění/carousel. Administrátor
 a owner nárok spravují odděleně od role; již publikovaný obsah doběhne.
@@ -14,7 +14,7 @@ setBusinessPremium a aktualizace createShout/cleanupOperationReceipts, celkem37
 ACTIVE Functions. Skutečné balíčky i ukončení starých/kompatibilních revizí
 ověřené;34 ostatních Functions se nezměnilo. Zachované prostředky a oba
 minutové plánovače. Přidáno jen8 řádků Firestore Rules, Storage Rules beze změny.
-Hosting 90cb9b1d4975a2b1:68 veřejných hashů +5 druhé DEV domény a401 Auth ochrany ověřené.
+Hosting 8a7ec9e894e88766:68 veřejných hashů +5 druhé DEV domény a401 Auth ochrany ověřené.
 
 TestBusiness má pro schválený pilot ručně aktivované prémium (revize 1),
 server ověřil audit od TestAdmin; žádný nárok se automaticky nezapnul.
@@ -26,10 +26,10 @@ potvrdil neaktivní kartu a publikaci přesně na 48 hodin, archiv i potvrzení.
 přesně 72 hodin, obě promo funkce, archiv i okamžitý horní náhled.
 Původních 13 Shoutů má nezměněná kontrolovaná metadata. Zbývají ruční vypnutí,
 zachování již vydaných voleb C a vlastní úklid všech tří Shoutů.
-[Schválená rozbalovací propagační karta](plans/BUSINESS_PREMIUM_48H.md#collapsible-card-local-result)
-je místně připravená: 40 cílených testů a analýza prošly, volby se sbalením
-neztrácejí a bez nároku se karta neotevře. Zbývají úplné CI a pouze DEV web;
-dosavadní nasazený web b9e9f8d se v tomto bodě ještě nemění.
+[Rozbalovací propagační karta je nasazená v DEV](plans/BUSINESS_PREMIUM_48H.md#collapsible-card-dev-result).
+Výchozí stav je zavřený; sbalení zachová volby, bez nároku se neotevře.
+40 cílených testů, analýza a [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) prošly.
+Zbývá společná klientská kontrola, ruční vypnutí a vlastní úklid A/B/C.
 Oprava okamžitého zobrazení vlastní publikace je schválená a
 [nasazená a automaticky ověřená](plans/BUSINESS_PREMIUM_48H.md#post-publication-dev-result):
 70 cílených testů, analýza a [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) prošly.
@@ -324,15 +324,15 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 | Vrstva | Ověřený DEV stav5.12.2026 |
 |---|---|
-| Projekt / Hosting | shoutout-dev-46c81 / 90cb9b1d4975a2b1 /68+5 veřejných hashů |
-| Web | b9e9f8dc61cc9b7d8b108af1457ca758238fc9cb / úplné CI 47555551884 success; obnova po publikaci |
+| Projekt / Hosting | shoutout-dev-46c81 / 8a7ec9e894e88766 /68+5 veřejných hashů |
+| Web | bbe4b37ac70f717ab4a4dd879df628cee3ea8ae6 / úplné CI 47569614951 success; obnova po publikaci |
 | Vybrané Functions | 598b87fd279ecff71aa37f8be2752a2036dc8f0c / úplné CI47533217341 success; beze změny |
 | Business publikační fáze | active; createShout, setBusinessPremium, cleanupOperationReceipts mají skutečné hashové a revizní důkazy |
 | Functions |37 ACTIVE,34 ostatních beze změny; zdroje, prostředky a ostatní fáze zachované |
 | Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
 | Firestore / Storage Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 / 012b8e9c-e015-4a63-afac-fe092766a520; jen8 nových řádků Firestore |
 | Plánovače | Obě původní minutové úlohy: plán/časová zóna/stav/cíl zachované |
-| Prémium / pilot | TestBusiness neaktivní revize0; pilot B potvrzený, A/C a úklid otevřené |
+| Prémium / pilot | TestBusiness aktivní revize1; A/B/C potvrzené, vypnutí a úklid otevřené |
 | Retence / původní obsah | Lhůty beze změny;13 původních Shoutů s nezměněnými kontrolovanými metadaty |
 | Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 

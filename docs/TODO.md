@@ -36,7 +36,7 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 **48hodinová publikace a ruční Business prémium jsou aktivní v DEV; pilot čeká.**
 [Přechod a skutečné ověření](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
 Runtime Functions598b87f / [úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
-Web b9e9f8d / [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) success, Hosting 90cb9b1d4975a2b1.
+Web bbe4b37 / [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) success, Hosting 8a7ec9e894e88766.
 Nová setBusinessPremium +2 aktualizace, pouze8 řádků Rules;37 ACTIVE Functions,
 staré/kompatibilní revize ukončené,68+5 veřejných hashů a Auth ochrany ověřené.
 TestBusiness prémium ručně aktivní (revize 1), audit TestAdmin ověřený.
@@ -45,8 +45,8 @@ Původní data zachovaná. Schválená obnova feedu a dočasné „Právě publi
 mají [70 cílených testů a čistou analýzu](plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result).
 Oprava je nasazená pouze v DEV; klientský test A potvrdil okamžité zobrazení nahoře.
 Prémiový C potvrdil přesně 72 hodin, obě promo funkce, archiv i horní náhled.
-Schválená rozbalovací karta je místně připravená: 40 cílených testů a čistá
-analýza. Zbývají úplné CI, DEV web a kontrola vzhledu bez dalšího publikování.
+Rozbalovací karta je nasazená v DEV po 40 cílených testech, čisté analýze a úplném CI.
+Zbývá kontrola vzhledu bez publikování, ruční vypnutí a vlastní úklid A/B/C.
 Další krok: ruční vypnutí, zachování publikovaných voleb C a vlastní úklid A/B/C,
 bez nových účtů či plateb. Samostatné úplné CI čtecího ověřovače2c897c5 také úspěšně prošlo.
 Celé MVP-18 zůstává otevřené; váhy a již hotové body se nemění.

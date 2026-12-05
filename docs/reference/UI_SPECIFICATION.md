@@ -148,6 +148,10 @@ celé3–7 dní nebo společná propagace ve feedu i carouselu, obojí jen při 
 aktivním nároku. Bez nároku je karta viditelná a neaktivní. Ostatní pole,
 pobočky a limity se nemění. Nápověda rozlišuje aktivní nový a dosavadní režim.
 
+Propagační karta je při otevření formuláře sbalená a rozbalí se šipkou.
+Sbalení zachová vybranou délku i propagaci. Bez aktivního nároku, při načítání
+či chybě zůstává zašedlá a nelze ji otevřít.
+
 Následující původní popis zachovává historický režim a slouží pouze
 pro kompatibilní návrat nové varianty.
 

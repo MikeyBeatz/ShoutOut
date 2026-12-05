@@ -502,7 +502,9 @@
         "docs/plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result",
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884",
         "docs/plans/BUSINESS_PREMIUM_48H.md#post-publication-dev-result",
-        "docs/plans/BUSINESS_PREMIUM_48H.md#collapsible-card-local-result"
+        "docs/plans/BUSINESS_PREMIUM_48H.md#collapsible-card-local-result",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#collapsible-card-dev-result"
       ]
     },
     {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete"]},

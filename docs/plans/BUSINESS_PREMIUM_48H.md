@@ -432,3 +432,34 @@ uzamčená/načítaná/chybná karta, deset jazyků a oba motivy. Analýza bez n
 formát v pořádku. Zbývají společný push/úplné CI a pouze DEV web; zatím není
 nasazená. Původní pilot pokračuje bez dalších fixture, kontrola vzhledu využije
 jen otevření a zavření formuláře bez publikování; deaktivace a úklid A/B/C zbývají.
+
+<a id="collapsible-card-dev-result"></a>
+
+### Rozbalovací karta – automatické DEV ověření
+
+Web bbe4b37ac70f717ab4a4dd879df628cee3ea8ae6 / [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) success,
+Hosting 8a7ec9e894e88766. Testy ověřily výchozí zavření, rozbalení šipkou, zachování
+7 dnů/propagace po sbalení, zachování stavu během odesílání a uzamčení při
+ztrátě nároku. Zahrnuté jsou všechny jazyky, oba motivy, šířka320 se zvětšeným
+písmem a původní regrese publikace. Oba CI joby, všechny úplné kroky a vazby
+čtyř reportů ve třech artefaktech jsou nezávisle ověřené.
+Celkem prošlo 780 Flutter testů. Převzatý úspěšný job prvního pokusu měl
+v kopii logu názvy kroků UNKNOWN STEP; ověřený původní log téhož commitu,
+shodné časy provedení, dokončené kroky a hashe obou logů dokládají jeho původ.
+
+První pokus zachoval neúspěšný stav: všech963 Node testů nástrojů prošlo, ale
+krok trval126342ms a překročil původní120s limit. Stejná sada na předchozím
+zdroji trvala84136ms. Zopakoval se pouze neúspěšný job stejného commitu;
+původní timeout, jeho protokol a doklady zůstaly zachované. Workflow ani jeho
+časové limity se kvůli této UI úpravě neměnily.
+
+Release z čistého commitu má shodnou konfiguraci; proti předchozímu webu
+se změnil pouze main.dart.js, dalších68 místních souborů zůstalo shodných.
+68 veřejných hashů web.app +5 firebaseapp.com, Auth ochrany a všech37 Functions,
+Rules i oba joby jsou ověřené. Runtime Functions zůstává598b87f. Úprava
+nevytvořila další obsah, účet nebo prémiový audit. Předchozí Hosting
+90cb9b1d4975a2b1 je připravený pro návrat pouze webu se zachováním opravy publikace.
+
+Ruční kontrola nové karty, deaktivace, zachování publikovaných voleb C a vlastní
+úklid A/B/C jsou stále otevřené. Žádný čtvrtý Shout se kvůli této kontrole
+nevytváří. Celý MVP-18 a společná produkční/startovní brána zůstávají otevřené.
