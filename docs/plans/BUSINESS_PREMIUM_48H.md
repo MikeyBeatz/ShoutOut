@@ -207,3 +207,35 @@ a47/47 Business emulátorových testů, bez přeskočení; včetně sestavených
 archivních/právních/logo Rules. Serverový lint bez nálezů. Následuje finální
 revize diffu a nové úplné CI přesného aktivačního zdroje, nikoli nasazení
 na základě předchozího místního nebo dokumentačního CI.
+
+<a id="dev-verifier-followup"></a>
+
+## Kompatibilní nasazení a oprava ověřovače
+
+Runtime zdroj598b87f má úspěšné úplné CI47533217341. Tři selektivní Functions
+se kompatibilně nasadily s úspěšnými návratovými kódy CLI. Nová Function
+existuje; web a Rules jsou zatím původní a přísné nové publikování není zapnuté.
+
+Čtecí porovnání se správně zastavilo na dvou předpokladech nástroje, nikoli
+na chybě aplikace. Platforma u createShout výslovně doplnila
+FUNCTION_SIGNATURE_TYPE=http; Functions Framework má stejný výchozí typ
+při chybějící hodnotě ([primární dokumentace](https://github.com/GoogleCloudPlatform/functions-framework-nodejs#configure-the-functions-framework)).
+Identifikátor EVENTARC_CLOUD_EVENT_SOURCE má u skutečných hostů podobu
+projects/shoutout-dev-46c81/locations/europe-west3/services/jméno, zatímco
+nástroj předpokládal functions/jméno. Skutečné původní i nové snímky zůstávají
+zachované, bez změny jejich hodnot nebo přepsání živého prostředí.
+
+Ověřovač nově podporuje skutečnou podobu services se stejným přesným projektem,
+regionem a cílem; cizí identifikátory odmítá. U dvou HTTP callables porovnává
+výslovné http a chybějící výchozí hodnotu jako stejný typ; jiné typy odmítá.
+Před takovým závěrem navíc ověří oba skutečné entrypointy, nepřítomnost event
+triggeru, přesnou revizi a HTTP401 pro nepřihlášený požadavek. Ostatní proměnné,
+prostředky, IAM, secrets, hashe balíčků, Rules, oba joby a revize kontroluje dál.
+Sedm cílených regresí ověřovače prošlo včetně skutečného services formátu,
+HTTP defaultu, zachování původních snímků a odmítnutí jiných změn.
+
+Jde výhradně o čtecí nástroj. Aplikační runtime, jeho přepínače, Rules ani
+webový build se tím nemění. Vydávaný zdroj598b87f zůstává v čisté samostatné
+pracovní kopii s jeho úspěšným úplným CI. Oprava ověřovače má vlastní commit
+a následné CI; žádný nový aplikační kód se kvůli ní nenasazuje. Pokračování
+DEV přechodu dál vyžaduje doložení skutečných balíčků a doběhnutí revizí.

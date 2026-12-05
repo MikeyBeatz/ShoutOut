@@ -40,10 +40,17 @@ propagace. Bez ručního nároku je zašedlá. Implementace, kandidátní Rules,
 audit/purge a regrese dokončené; d4d4611 / [úplné CI 47523158622](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622) success.
 Vlastník navázal konkrétním DEV přechodem. [Příprava a čtecí inventura](plans/BUSINESS_PREMIUM_48H.md#dev-preparation)
 jsou rozpracované: jedna nová Function, dvě aktualizace, osm řádků Rules a web.
-Aktivační konfigurace je zatím pouze místní; DEV ani živá data se nezměnily.
+Tři kompatibilní Functions už jsou nasazené; web/Rules jsou původní, pilotní
+obsah ani nárok nevznikly. Aplikační runtime má úspěšné přesné úplné CI.
 Další krok: cílené kontroly, revize, úplné CI přesného aktivačního zdroje,
 potom DEV přechod a společný ruční pilot tří Shoutů na konec. Placené předplatné
 a platby nadále po MVP. Váhy a již hotové body se nemění.
+
+Kompatibilní nasazení tří Functions ze zdroje598b87f /
+[úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341) proběhlo.
+Web a Rules zatím původní, žádné testovací Shouty ani nárok nevznikly.
+[Oprava dvou předpokladů čtecího ověřovače](plans/BUSINESS_PREMIUM_48H.md#dev-verifier-followup)
+je místně ověřená; následuje dokončení skutečného ověření a DEV přechodu.
 
 **Business promo BL-026: DEV, klientský pilot i úklid dokončené.**
 [Akceptace a serverové důkazy 5. prosince](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete). Web7590b3c /

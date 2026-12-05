@@ -21,12 +21,20 @@ jsou připravené. Nejde o nové cloudové kapacitní měření.
 
 Navazující [DEV příprava](plans/BUSINESS_PREMIUM_48H.md#dev-preparation) je zahájená
 po pokynu vlastníka pokračovat konkrétním návrhem. Aktivační zdroj připravuje
-serverBusinessPremium=true a selektivní balíčky; zatím není nasazený. Žádné živé
-zápisy, Auth, platby, ceny ani změna retence, Scheduleru či prostředků.
+serverBusinessPremium=true a selektivní balíčky. Tři kompatibilní Functions už
+jsou nasazené; web a Rules jsou zatím původní. Žádné pilotní publikace, nároky,
+Auth, platby, ceny ani změna retence, Scheduleru či prostředků.
 Současný DEV nadále používá web7590b3c,
-backend7fbea3b a dosavadní publikační pravidla, doložené níže. Ruční test
+dosavadní publikační pravidla; tři vybrané Functions mají kompatibilní598b87f,
+ostatní runtime zůstává nezměněný. Ruční test
 nové varianty až při dalším schváleném DEV přechodu. Celé MVP-18 zůstává
 otevřené, váhy beze změny. Kapacitní testy zůstávají odložené.
+
+Kompatibilní nasazení tří Functions ze zdroje598b87f /
+[úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341) proběhlo.
+Web a Rules zatím původní, žádné testovací Shouty ani nárok nevznikly.
+[Oprava dvou předpokladů čtecího ověřovače](plans/BUSINESS_PREMIUM_48H.md#dev-verifier-followup)
+je místně ověřená; následuje dokončení skutečného ověření a DEV přechodu.
 
 ## Business promo BL-026: DEV pilot i úklid dokončené
 

@@ -34,6 +34,19 @@ test('cloud comparison allows only the selected functions and explicit Firestore
  const storage={...rules,['firebase.storage/'+premiumProject+'.firebasestorage.app']:'changed'};
  assert.throws(()=>comparePremiumCloud(before,{...after,rules:storage},'active',storage),/environment-drift/);
 });
+test('real services namespace and explicit HTTP default preserve raw platform snapshots',()=>{
+ const before=cloud();before.functions[0].env.EVENTARC_CLOUD_EVENT_SOURCE=`projects/${premiumProject}/locations/europe-west3/services/createShout`;
+ const after=deployed(before,'compatibility');after.functions[0].env.FUNCTION_SIGNATURE_TYPE='http';
+ const original=structuredClone(after);assert.equal(comparePremiumCloud(before,after,'compatibility'),true);assert.deepEqual(after,original);
+ after.functions.at(-1).env.FUNCTION_SIGNATURE_TYPE='http';assert.equal(comparePremiumCloud(before,after,'compatibility'),true);
+});
+test('HTTP default handling refuses event signatures, foreign platform sources and changed user configuration',()=>{
+ const before=cloud(),after=deployed(before,'active');
+ for(const name of ['createShout','setBusinessPremium']){const bad=structuredClone(after);bad.functions.find(f=>f.name===name).env.FUNCTION_SIGNATURE_TYPE='cloudevent';assert.throws(()=>comparePremiumCloud(before,bad,'active'),/non-http/);}
+ const foreign=cloud();foreign.functions[0].env.EVENTARC_CLOUD_EVENT_SOURCE='projects/foreign/locations/europe-west3/services/createShout';
+ assert.throws(()=>comparePremiumCloud(foreign,deployed(foreign,'active'),'active'),/platform-source-invalid/);
+ const bad=structuredClone(after);bad.functions[0].env.SHOUTOUT_ARCHIVE_RELEASE_PHASE='off';assert.throws(()=>comparePremiumCloud(before,bad,'active'),/other-environment-drift/);
+});
 test('compatibility, active and rollback artifacts contain the real three-function dependency closure',()=>{
  const root=resolve(import.meta.dirname,'..');
  for(const phase of ['compatibility','active','rollback']){

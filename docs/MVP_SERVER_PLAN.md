@@ -38,7 +38,10 @@ a Flutter regrese124/124 prošly. DEV, existující Shouty, role, rate limity, r
 a prostředky se nemění. Vlastník navázal
 [konkrétním DEV pilotem](plans/BUSINESS_PREMIUM_48H.md#dev-proposal);
 [příprava a čtecí inventura](plans/BUSINESS_PREMIUM_48H.md#dev-preparation) jsou rozpracované.
-Aktivační zdroj a selektivní balíčky čekají na nové úplné CI, živé nasazení zatím neproběhlo.
+Aktivační zdroj598b87f má úspěšné úplné CI47533217341 a tři kompatibilní Functions
+jsou nasazené. [Čtecí ověřovač](plans/BUSINESS_PREMIUM_48H.md#dev-verifier-followup)
+se upřesňuje podle skutečných platformních údajů; web a Rules jsou původní,
+pilotní obsah ani prémiový nárok dosud nevznikly.
 Historické úseky níže zůstávají důkazem původních pravidel, nikoli aktivací nové
 varianty. Celé MVP-18 a společná akceptace dál otevřené; platby po MVP.
 

@@ -88,13 +88,22 @@ export function comparePremiumCloud(before, after, phase, expectedRules = before
       if (canonical(f[key]) !== canonical(old[key])) throw Error('premium-resources-drift');
     if (canonical(f.secrets) !== canonical(original ? old.secrets : [])) throw Error('premium-secrets-drift');
     if (original && f.service !== old.service) throw Error('premium-service-drift');
-    const without = env => Object.fromEntries(Object.entries(env).filter(([k]) => k !== 'SHOUTOUT_BUSINESS_PREMIUM_PHASE'));
+    const without = env => {
+      const values = Object.fromEntries(Object.entries(env).filter(([k]) => k !== 'SHOUTOUT_BUSINESS_PREMIUM_PHASE'));
+      // Functions Framework documents HTTP as the default. The live prover
+      // separately verifies both callable entrypoints, triggers and HTTP guards.
+      if (['createShout', 'setBusinessPremium'].includes(f.name)) {
+        if (![undefined, 'http'].includes(values.FUNCTION_SIGNATURE_TYPE)) throw Error('premium-non-http-callable');
+        delete values.FUNCTION_SIGNATURE_TYPE;
+      }
+      return values;
+    };
     const expectedEnv = { ...old.env };
     if (!original) {
       if (expectedEnv.FUNCTION_TARGET !== undefined) expectedEnv.FUNCTION_TARGET = f.name;
       if (expectedEnv.EVENTARC_CLOUD_EVENT_SOURCE !== undefined) {
         const oldSource = expectedEnv.EVENTARC_CLOUD_EVENT_SOURCE;
-        if (typeof oldSource !== 'string' || !oldSource.endsWith('/functions/createShout')) throw Error('premium-platform-source-invalid');
+        if (typeof oldSource !== 'string' || !/^(?:\/\/cloudfunctions\.googleapis\.com\/)?projects\/shoutout-dev-46c81\/locations\/europe-west3\/(?:functions|services)\/createShout$/.test(oldSource)) throw Error('premium-platform-source-invalid');
         expectedEnv.EVENTARC_CLOUD_EVENT_SOURCE = oldSource.slice(0, -'createShout'.length) + f.name;
       }
     }
@@ -102,8 +111,22 @@ export function comparePremiumCloud(before, after, phase, expectedRules = before
   }
   return true;
 }
-export async function provePremiumCloud(call, before, manifest, expectedRules = before.rules) {
-  const after = await collectPremiumCloud(call); comparePremiumCloud(before, after, manifest.phase, expectedRules);
+export async function provePremiumCloud(call, before, manifest, expectedRules = before.rules, { readHttp = fetch } = {}) {
+  const after = await collectPremiumCloud(call), httpGuards = [];
+  for (const name of ['createShout', 'setBusinessPremium']) {
+    const expectedName = `projects/${premiumProject}/locations/europe-west3/functions/${name}`;
+    const endpoint = await call('GET', `https://cloudfunctions.googleapis.com/v2/${expectedName}`);
+    if (endpoint.name !== expectedName || endpoint.state !== 'ACTIVE' || endpoint.eventTrigger || endpoint.buildConfig?.entryPoint !== name ||
+        endpoint.serviceConfig?.revision !== after.functions.find(f => f.name === name)?.revision ||
+        ![undefined, 'http'].includes(endpoint.serviceConfig?.environmentVariables?.FUNCTION_SIGNATURE_TYPE)) throw Error('premium-callable-http-required');
+    const response = await readHttp(`https://europe-west3-${premiumProject}.cloudfunctions.net/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: {} }), signal: AbortSignal.timeout(30000) }), body = await response.json();
+    if (response.status !== 401 || body.error?.status !== 'UNAUTHENTICATED') throw Error('premium-callable-http-guard-required');
+    httpGuards.push({ name, revision: endpoint.serviceConfig.revision, actualSignature: endpoint.serviceConfig.environmentVariables?.FUNCTION_SIGNATURE_TYPE ?? null,
+      effectiveSignature: 'http', entryPointVerified: true, eventTriggerAbsent: true, unauthenticatedHttpStatus: 401,
+      officialSource: 'https://github.com/GoogleCloudPlatform/functions-framework-nodejs#configure-the-functions-framework' });
+  }
+  comparePremiumCloud(before, after, manifest.phase, expectedRules);
   const services = [], revisions = {}, cache = new Map(), verified = [];
   for (const name of premiumFunctions) {
     const f = after.functions.find(f => f.name === name), group = manifest.functions[name], s = f.source;
@@ -132,5 +155,5 @@ export async function provePremiumCloud(call, before, manifest, expectedRules = 
   }
   const names = premiumFunctions.filter(name => before.functions.some(f => f.name === name));
   const drain = verifyRevisionDrain(premiumProject, before.functions, after.functions, services, revisions, names);
-  return { projectId: premiumProject, sourceCommit: manifest.sourceCommit, phase: manifest.phase, after, verified, drain, sourceVerified: true, writes: 0 };
+  return { projectId: premiumProject, sourceCommit: manifest.sourceCommit, phase: manifest.phase, after, verified, drain, httpGuards, sourceVerified: true, writes: 0 };
 }
