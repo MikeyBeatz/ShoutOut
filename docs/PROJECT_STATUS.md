@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business promo BL-026: DEV nasazený, závěr pilotu otevřený
+## Business promo BL-026: DEV pilot i úklid dokončené
 
 Backend 7fbea3bb7e7119573c2b24aefc08cfc204332ebc má [úspěšné úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).
 Tři selektivní indexy READY, skutečné dotazy a zdrojové hashe sedmi Functions
@@ -17,16 +17,19 @@ analýza/formát a celé CI prošly. [Výsledek a důkazy](plans/BUSINESS_PROMO_
 callables odmítá nepřihlášený POST. Všech36 Functions, Rules a oba joby po
 webovém vydání beze změny. Konfigurace, právní verze a hra/hudba zachované.
 
-Pilot TestBusiness využil všechny tři nové testy: A běžný, B/C kombinované.
-B vlastně smazaný, historie7 dní a archiv zachované; místo se uvolnilo a C
-po opakování prošel. Uživatel potvrdil obě promo volby od prvního odmítnutí,
-beze změny formuláře. Archiv a potvrzení všech tří ověřené. Původní propagace
-zachovaná; původní +C obsazují2/2 místa. A/C zatím zůstávají pro závěr pilotu.
-Zbývá živá akceptace opravené hlášky při čerstvě ověřených2/2 a běžný úklid A/C.
-Žádné nové Auth nebo další Shouty. Chrome automatizaci zastavila kontrola
-neověřitelné URL; poslední UI průchod vyžaduje ruční součinnost.
-MVP-18 ani živá akceptace nejsou uzavřené; váhy beze změny. Produkce/main,
-backend, Rules, role, prostředky, retence a oba joby zachované.
+[DEV pilot a úklid dokončené 5. prosince 2026](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
+TestBusiness potvrdil správnou hlášku limitu. Po zavření formuláře a novém
+otevření byl prázdný, což uživatel přijal; stav polí bezprostředně po odmítnutí
+v tomto posledním průchodu samostatně nepopsal. Zachování požadavku doložené
+regresí a dřívějším úspěšným opakováním C po uvolnění místa.
+Všechny tři testy A/B/C jsou deleted, žádný čtvrtý nevznikl. Ověřená vlastní
+historie7 dní, následný archiv60 dní a původní7denní create/delete potvrzení.
+Osm původních Shoutů včetně updateTime beze změny; při kontrole zůstalo jediné
+aktivní promo místo obsazené původní propagací. Žádné cloudové zápisy při
+závěrečném ověření, žádné nové Auth nebo změny prostředí. Web/backend/Rules
+i oba joby zachované. Další ruční test tohoto promo pilotu není otevřený.
+Celé MVP-18 a společná Business/startovní akceptace zůstávají otevřené;
+váhy beze změny. Produkce/main nebyly měněné.
 
 ## Priorita: vývoj webového MVP, kapacitní testy odložené
 

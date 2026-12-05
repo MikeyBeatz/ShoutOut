@@ -40,7 +40,10 @@ Výchozí volba zůstává vypnutá. Žádné nasazení, živá migrace, Auth ú
 nové služby. Vlastník nyní schválil [samostatný DEV přechod a pilot](plans/BUSINESS_PROMO_LIMIT.md#dev-transition),
 DEV nasazení a automatické provozní ověření jsou [dokončené](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results); klientský pilot potvrdil obsazení, odmítnutí a opakování po uvolnění.
 [Oprava skutečné hlášky429 je nasazená a automaticky ověřená](plans/BUSINESS_PROMO_LIMIT.md#web-429-result);
-zbývá její živá akceptace a běžný úklid A/C. Celé MVP-18 zůstává otevřené.
+[Živá akceptace a úklid jsou dokončené](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
+A/B/C deleted, historie/archiv/potvrzení i původní obsah zachované, žádný čtvrtý
+Shout. Další ruční promo test není otevřený; celé MVP-18 a společná Business
+regrese zůstávají otevřené.
 
 <a id="archive-identity-local-integration"></a>
 ## Společná místní integrace archivu a kontaktního indexu

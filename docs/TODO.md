@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 4. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 5. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,16 +33,16 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**Business promo BL-026: DEV a automatické ověření dokončené, závěr pilotu otevřený.**
-[Backend7fbea3b /úplné CI47383021430 a tři READY indexy](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
-[Opravený web7590b3c /úplné CI47436464802 success](plans/BUSINESS_PROMO_LIMIT.md#web-429-result),
-Hosting ebde8d2d04ad0e27:68+5 veřejných hashů ověřených. Backend/Rules/joby,
-konfigurace, právní verze a hra zachované. Cílené testy17/17 a celé CI prošly.
-Pilot: A běžný, B/C kombinované; B smazaný, C po uvolnění úspěšně publikovaný.
-Obě volby C od prvního pokusu potvrdil uživatel. Archiv/potvrzení i původní
-propagace zachované; všechny tři nové testy využité. Zbývá jen akceptace
-opravené hlášky při plných2/2 a vlastní smazání A/C. Žádné nové Auth ani další
-Shouty. MVP-18 a živá akceptace otevřené; váhy a retenční/provozní meze beze změny.
+**Business promo BL-026: DEV, klientský pilot i úklid dokončené.**
+[Akceptace a serverové důkazy 5. prosince](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete). Web7590b3c /
+úplné CI47436464802 success, Hosting ebde8d2d04ad0e27; backend7fbea3b /
+úplné CI47383021430. Správná hláška, kombinace obou promo voleb jako jedno
+místo a opakování C po uvolnění ověřené. Všechny tři A/B/C deleted,
+žádný čtvrtý Shout. Historie, archiv a potvrzení operací zachované.
+Původních osm Shoutů a veškeré provozní nastavení beze změny; žádné nové Auth.
+Další ruční test tohoto pilotu není otevřený. Následuje společná Business
+regrese a kontrola zbývajících kritérií MVP-18; celý milník zůstává otevřený.
+Váhy se nemění, dokončené implementační/ověřovací podúseky dostaly nové důkazy.
 
 **Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
 [Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).

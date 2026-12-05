@@ -298,3 +298,42 @@ nové hlášky v klientu. Před negativním UI pokusem znovu ověřit plná2/2;
 nevytvářet čtvrtý Shout. Potom zavřít odmítnutý formulář a vlastně odstranit
 pouze A/C; B již odstraněný. Původní propagaci, archiv a potvrzení zachovat.
 Živá akceptace, úklid a celé MVP-18 zůstávají otevřené, váhy beze změny.
+
+<a id="dev-pilot-complete"></a>
+
+## DEV pilot a úklid dokončené – 5. prosince 2026
+
+Tato závěrečná kontrola uzavírá výše chronologicky otevřené pilotní kroky.
+Web7590b3c/úplné CI47436464802 a backend7fbea3b/úplné CI47383021430 zůstávají
+nasazené, Hosting ebde8d2d04ad0e27. Dokumentační checkpoint f3fa454 má lehké
+[CI47441832298 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47441832298), které nenahrazuje aplikační CI.
+
+Uživatel potvrdil správnou konkrétní hlášku limitu při plných dvou místech.
+Po zavření formuláře, smazání testů a novém otevření „Přidat Shout“ byl formulář
+prázdný; uživatel výslovně přijal toto chování. Tím není samostatně doložené
+zachování polí bezprostředně po posledním odmítnutí. To zůstává ověřené místní
+regresí; dřívější C navíc skutečně uspěl při opakování nezměněných obou promo
+voleb po vlastním smazání B. Nové otevření formuláře není opakováním požadavku.
+
+Závěrečné čtení DEV 2026-12-05T10:43:48.310Z potvrdilo:
+
+- všechny tři schválené testy A/B/C mají status deleted;
+- každému běží7 dní vlastní historie od dřívějšího odstranění a dalších60 dní
+  archivu; původní neměnný obsah a správné archivní vazby jsou zachované;
+- tři createShout i tři deleteShout potvrzení zůstala s původní7denní lhůtou;
+- po začátku pilotu vznikly přesně tři Shouty účtu, žádný čtvrtý;
+- soukromá evidence i skutečné omezené promo dotazy obsahují jen původní
+  aktivní propagaci, A/B/C místo nedrží;
+- všech osm původních Shoutů má shodná vybraná metadata i updateTime;
+- všech36 Functions, Rules, oba plánovače a Hosting souhlasí s posledním
+  ověřeným nasazením. Žádné prostředky, role, retence, Auth ani meze kvót se neměnily.
+
+Čtecí závěr neprovedl žádný cloudový zápis. Důkaz je
+build/business-promo-pilot-complete.json, navázaný na původní manifest
+build/business-promo-pilot-7fbea3b.json a původní inventury/deployment proof.
+Historické odmítnutí s obecnou chybou a oprava429 mají oddělené zachované důkazy.
+Obsah nebyl fyzicky vymazán z archivu ani historie; dokončí jej běžná retence.
+Další ruční promo test nezůstává. Tímto uzavíráme tento DEV podúsek, nikoli celé
+MVP-18, společnou Business regresi nebo produkční/startovní bránu. Váhy a již
+uzavřené implementační/ověřovací stavy se nemění; pouze doplňujeme důkazy.
+Kapacitní testy nadále odložené, main a produkce nezměněné.

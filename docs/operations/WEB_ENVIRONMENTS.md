@@ -11,8 +11,10 @@ Sedm promo Functions má ověřené hashe a RETIRED staré revize, tři indexy R
 po webovém vydání všech36 Functions, Rules, IAM/secrets/prostředky a oba joby
 zachované. Promo fáze active. [Původní přechod a jediná platformní HTTP odchylka](../plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
 Konfigurace, právní verze2026-11-27, překlady i hra/hudba zachované.
-Pilot A běžný/B smazaný/C kombinovaný po opakování ověřený; původní +C2/2.
-Zbývá akceptace opravené hlášky a úklid A/C, bez dalších Shoutů/Auth.
+[Pilot a úklid dokončené5.12.2026](../plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
+Správná hláška uživatelem potvrzená, A/B/C deleted, historie/archiv/potvrzení
+zachované, žádný čtvrtý Shout. Osm původních Shoutů beze změny; při závěrečné
+kontrole pouze původní aktivní propagace. Žádné další Auth nebo změny prostředí.
 Předchozí Hosting6d4aa3e4ad4e6e5c (web7fbea3b) je zachovaný pro návrat webu;
 má známou obecnou hlášku při429. Serverový návratový artefakt zůstává7fbea3b
 s promo fází rollback a zachováním všech ostatních fází.
