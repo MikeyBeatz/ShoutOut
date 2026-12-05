@@ -55,6 +55,10 @@
       "sourceCommit": "0c81043eecf7139a839b07c93d48f1693c51ff16",
       "bytes": 27816,
       "sha256": "325dca48edc63ed3a8ef03217bfa26f22e9f6813cfe68eb2d1c997cd74f2d8b6"
+    },
+    {
+      "path": "docs/archive/LOCAL_DOCUMENTS_2026-12-05.txt",
+      "sha256": "f395c69ffde80a3a285021b48b002da381c8942e62111cfbe7e9b042ab057e83"
     }
   ]
 }

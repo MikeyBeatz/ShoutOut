@@ -10,3 +10,4 @@ Produktové/distribuční plány mají vlastní rozsah a schvalovací brány. Mo
 - [Karma, achievementy a kosmetické odměny](GAMIFICATION_MODEL.md)
 - [ShoutOut – plán mobilního testování a distribuce](MOBILE_DISTRIBUTION_PLAN.md)
 - [Soukromé odpovědi v Mé shouty → Komentáře – po MVP](PRIVATE_REPLY_HISTORY.md)
+- [Fotografie Shoutů přes Cloudflare R2/CDN – po MVP, návrh před implementací](SHOUT_PHOTOS_R2.md)

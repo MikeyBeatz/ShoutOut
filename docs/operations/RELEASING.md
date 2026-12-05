@@ -65,8 +65,19 @@ předkládají vlastníkovi. Úspěšné CI není důkaz absolutní bezchybnosti
 Vlastník 17. listopadu 2026 schválil seskupování souvisejících drobných změn
 do větších, samostatně ověřitelných funkčních úseků:
 
+**Zpřesnění schválené 27. listopadu 2026:** pracovat po větších ucelených
+balících s jasným výsledkem a pevnou hranicí MVP. Před společným pushem
+dokončit závěrečnou revizi, aby se omezily zbytečné opakované běhy úplného CI.
+Tato změna postupu nemění nastavení modelu, konfiguraci CI ani prostředky.
+
+- Rozsah balíku předem spojí implementaci, testy, dokumentaci a případné již
+  schválené DEV ověření. Jeho rutinní technické kroky znovu neschvalovat;
+  nové produktové rozhodnutí nebo podstatné rozšíření vyžaduje další souhlas.
 - Během práce průběžně spouštět cílené lokální testy a kontroly podle změny.
   V autorizovaném rozsahu ukládat malé srozumitelné lokální commity.
+- Před společným pushem zkontrolovat konečný diff a relevantní chybové stavy,
+  přepínače, úklid i návrat. Nalezenou chybu opravit a ověřit před spuštěním
+  společného CI; nová chyba zjištěná později nadále vyžaduje odpovídající kontrolu.
 - Push více souvisejících commitů a úplné CI soustředit na dokončení uceleného
   úseku. CI reaguje na push/PR, nikoli na každou místní úpravu nebo commit;
   dokumentační změny používají lehký režim podle [TESTING](TESTING.md#dva-rezimy-ci).
@@ -75,6 +86,11 @@ do větších, samostatně ověřitelných funkčních úseků:
 - Bezpečnostní a datové přechody, migrace a změny oprávnění ponechat rozdělené
   tam, kde je to nutné pro ověření kompatibility či návratu. Nesouvisející
   úkoly nespojovat a kontroly neodkládat až na konec celého milníku.
+- Nezbytnost dalších vylepšení posuzovat vůči schválené funkčnosti, bezpečnosti
+  a startovní bráně. Ostatní evidovat po MVP; nepřidávat je automaticky do balíku.
+- Případné souběžné CI úlohy nejprve posoudit z hlediska izolace emulátorů,
+  času a spotřeby prostředků. Změnu workflow připravit a schválit jako konkrétní
+  samostatný úsek; tento procesní souhlas ji sám neaktivuje.
 
 Tento postup nemění rozsah schválené implementace ani oprávnění ke Git
 operacím, zásahům do dat, sloučení do main či produkčnímu vydání.

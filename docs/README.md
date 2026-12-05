@@ -128,3 +128,8 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 Ignorované docs/local/ obsahuje neveřejné pracovní podklady, účty a přesné
 lokální migrační plány. Nikdy z něj automaticky nepřenášet údaje do veřejné
 dokumentace nebo produkce; externí neversionované soubory kontrola neprochází.
+
+## Uložené místní podklady
+
+- [Sjednocení pracovních kopií a hranice historických podkladů](PROJECT_STATUS.md#local-git-reconciliation).
+- [Neměnný původní stav74 dokumentů a poznámek](archive/LOCAL_DOCUMENTS_2026-12-05.txt).

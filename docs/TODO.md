@@ -21,15 +21,15 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,35 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **71,90 %** — vážené dokončení podúseků
 
-Hotové úseky: **217/313**. Celé položky: **111/158**; rozpracované: 8.
+Hotové úseky: **217/314**. Celé položky: **111/159**; rozpracované: 8.
 <!-- progress:backlog:end -->
 
-Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyla
-jedna nová položka po MVP, celkem nyní 158. Nižší procento po rozšíření
-neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
-[evidenci](progress.json); výpočet zahrnuje i práci po MVP.
+Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyl
+soukromý přehled a 26. listopadu fotografie přes R2, obojí po MVP, celkem nyní159.
+Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podúseky mají
+pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
 

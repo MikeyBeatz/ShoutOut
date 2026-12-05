@@ -46,6 +46,20 @@ kapacitní testy jsou mimo tento úsek. Celé MVP-18 zůstává otevřené, váh
 prošlo. Jeho [samostatné úplné CI47539010323](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47539010323) úspěšně prošlo.
 Vydávaný aplikační zdroj598b87f se touto opravou nezměnil.
 
+<a id="local-git-reconciliation"></a>
+
+## Sjednocení místní dokumentace a Git historie
+
+Vlastník5.12.2026 schválil uložení a zveřejnění zbývající místní práce.
+Aktuální dokumentace vychází z dokončeného Business pilotu9dc9c7d; procesní
+pravidla a [zadání fotografií po MVP](plans/roadmap/SHOUT_PHOTOS_R2.md) jsou zachované.
+[Původní znění všech74 místních dokumentů a poznámek](archive/LOCAL_DOCUMENTS_2026-12-05.txt)
+je samostatný neměnný historický podklad, nikoli aktuální provozní pokyn.
+Starší poznámky o odložení feedového pilotu neotevírají již dokončené testy.
+Samostatné staré commity optimalizace Firestore se ukládají ve své větvi;
+nepřipojují se k nynějšímu runtime. Tato organizace nemění aplikaci, prostředí,
+retenci, main ani dokončení MVP; nedělá žádné nasazení nebo cloudový test.
+
 ## Business promo BL-026: DEV pilot i úklid dokončené
 
 Backend 7fbea3bb7e7119573c2b24aefc08cfc204332ebc má [úspěšné úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).

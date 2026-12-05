@@ -10,7 +10,9 @@ veřejné vydání [startovní brána](LAUNCH_READINESS.md).
 
 - Každý ze 24 MVP milníků má jednu stejnou váhu. Nezávisle má stejnou váhu
   každá backlogová položka, včetně historicky samostatných vnořených checkboxů.
-  Původní základ má 157 položek; od 23. listopadu je s novým bl-158 celkem 158.
+  Původní základ má 157 položek; 23. listopadu přibyl bl-158 a 26. listopadu
+  bl-159 (fotografie přes R2 po MVP), celkem159. Dosavadní váhy a hotové části
+  zůstávají zachované; nová položka je celá otevřená.
   Obě stupnice jsou oddělené pohledy, nesčítají se dohromady.
 - Váha rodiče je technicky 10 000 bodů. Jeho podúseky si ji rozdělí; součet
   musí zůstat přesně 10 000. Žádný nový podúsek nepřidává rodiči další váhu.
@@ -498,4 +500,5 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | private-history-check: Po MVP: soukromý přehled – oprávnění a klientské regrese | verification | ⬜ | — |
 | private-history-dev: Po MVP: soukromý přehled – ověřené nasazení | deployment | ⬜ | — |
 | private-history-accept: Po MVP: soukromý přehled – živá akceptace obou typů účtů | acceptance | ⬜ | — |
+| photos-r2-complete: Po MVP: fotografie Shoutů přes R2/CDN – celé zadání po schválení návrhu | remaining | ⬜ | [1](../docs/plans/roadmap/SHOUT_PHOTOS_R2.md) |
 <!-- progress:details:end -->

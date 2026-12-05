@@ -36,10 +36,18 @@
 - Změnu ověř přiměřeným testem, analyzátorem nebo sestavením a uveď, co bylo a
   nebylo ověřeno. Úspěch netvrď bez důkazu.
 - Související drobné změny spojuj do větších samostatně ověřitelných úseků.
+  Předem vymez výsledek, hranici MVP a společný rozsah implementace, testů,
+  dokumentace a případného již schváleného DEV ověření. Schválený balík dokonči
+  bez opakovaného schvalování jeho rutinních technických kroků; nová produktová
+  rozhodnutí a podstatná rozšíření nadále předlož uživateli.
   Průběžně dělej cílené lokální kontroly a v autorizovaném rozsahu malé lokální
-  commity; push a úplné CI seskup k dokončení uceleného úseku před nasazením.
+  commity. Před společným pushem dokonči revizi diffu a relevantních chybových
+  stavů, přepínačů, úklidu a návratu. Push a úplné CI seskup k dokončení uceleného
+  úseku před nasazením; nově nalezená chyba může vyžadovat další ověření.
   Bezpečnostní a datové přechody zachovávají samostatné potřebné kontroly;
-  ověření neodkládej až na konec celého milníku. Podrobnosti jsou v
+  ověření neodkládej až na konec celého milníku. Vylepšení, která neblokují
+  schválenou funkčnost, bezpečnost nebo startovní bránu, eviduj po MVP;
+  nerozšiřuj jimi automaticky právě prováděný balík. Podrobnosti jsou v
   [pravidlech kontrolních bodů](docs/operations/RELEASING.md#development-checkpoints).
 - Po každém dokončeném úseku aktualizuj stav a důkazy v `docs/progress.json`
   podle [metodiky stupnic](docs/PROGRESS.md). Spusť

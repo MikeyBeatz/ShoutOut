@@ -204,9 +204,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,35 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **71,90 %** — vážené dokončení podúseků
 
-Hotové úseky: **217/313**. Celé položky: **111/158**; rozpracované: 8.
+Hotové úseky: **217/314**. Celé položky: **111/159**; rozpracované: 8.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.
@@ -768,3 +768,15 @@ projektu aplikace; distribuční a nákladové podrobnosti zůstávají v
     Nejde o zveřejnění zpráv ani nynější datovou migraci.
   - Uspořádání přehledu a zahrnutí přijatých odpovědí potvrdit před implementací.
     [Postup a akceptace](plans/roadmap/PRIVATE_REPLY_HISTORY.md).
+
+- [ ] <a id="bl-159"></a> **Po MVP — Přidat volitelnou fotografii Shoutu přes Cloudflare R2 a CDN.**
+  - Nejvýše jedna fotografie; Firebase zůstává hlavní backend. WebP, delší strana
+    nejvýše 1280 px, cílově přibližně 300 kB, bez originálu a EXIF/GPS metadat.
+  - Zabezpečené nahrávání a serverová validace, lazy loading/cache, bezpečné
+    mazání včetně CDN, osiřelé soubory, účtový úklid, moderace a kontrola nákladů.
+  - Zachovat textové Shouty, geografické řazení, běžné i Business účty
+    a kompatibilitu Flutter Web/Android/iOS; umožnit změnu poskytovatele.
+  - Nejdřív analyzovat současný kód/Storage a předložit architekturu, potřebné
+    změny a konfiguraci, rizika, náklady a etapy. Implementaci zahájit až
+    po schválení návrhu; návaznost na neveřejný archiv zůstává k projednání.
+    [Úplné zadání a postup](plans/roadmap/SHOUT_PHOTOS_R2.md).
