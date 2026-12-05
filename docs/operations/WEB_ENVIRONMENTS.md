@@ -1,23 +1,25 @@
 # Vývojový a produkční web
 
-## Současný DEV web – Business promo
+## Současný DEV web – Business promo a ruční prémium
 
-Web 7590b3c757f1401e038dab6ec05eb4f1700e14d5 /[úplné CI47436464802 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47436464802),
-Hosting ebde8d2d04ad0e27. [Oprava skutečného webového odmítnutí429](../plans/BUSINESS_PROMO_LIMIT.md#web-429-result).
-Ověřeno68 veřejných hashů +5 druhé domény a odmítnutí5 nepřihlášených callables.
-Backend zůstává7fbea3bb7e7119573c2b24aefc08cfc204332ebc /
-[úplné CI47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).
-Sedm promo Functions má ověřené hashe a RETIRED staré revize, tři indexy READY;
-po webovém vydání všech36 Functions, Rules, IAM/secrets/prostředky a oba joby
-zachované. Promo fáze active. [Původní přechod a jediná platformní HTTP odchylka](../plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
-Konfigurace, právní verze2026-11-27, překlady i hra/hudba zachované.
-[Pilot a úklid dokončené5.12.2026](../plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
-Správná hláška uživatelem potvrzená, A/B/C deleted, historie/archiv/potvrzení
-zachované, žádný čtvrtý Shout. Osm původních Shoutů beze změny; při závěrečné
-kontrole pouze původní aktivní propagace. Žádné další Auth nebo změny prostředí.
-Předchozí Hosting6d4aa3e4ad4e6e5c (web7fbea3b) je zachovaný pro návrat webu;
-má známou obecnou hlášku při429. Serverový návratový artefakt zůstává7fbea3b
-s promo fází rollback a zachováním všech ostatních fází.
+Runtime/web 598b87fd279ecff71aa37f8be2752a2036dc8f0c /[úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341),
+Hosting a3f8c082af30083a. [Skutečné důkazy přechodu](../plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
+Nové publikace pevně48h, ruční Business nárok, prodloužení celkem3–7 dní a
+společná propagace. Nová setBusinessPremium +createShout/cleanupOperationReceipts
+mají ověřené balíčky, aktivní fázi a ukončené staré/kompatibilní revize.
+37 ACTIVE Functions;34 ostatních nezměněných. Min0/max1, concurrency1,256MiB,
+15s callables/60s cleanup a oba dosavadní minutové plánovače zachované.
+Firestore 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11, přesně8 nových řádků; Storage 012b8e9c-e015-4a63-afac-fe092766a520 zachované.
+68 veřejných souborů +5 druhé domény hashově ověřených,401 Auth ochrany funkční.
+.last_build_id se podle původního Hosting ignore seznamu nepublikuje.
+Právní verze2026-11-27, archiv, logo, překlady i hra/hudba zachované.
+
+Žádné automatické odemčení. Klientský pilot3 Shoutů ještě čeká, žádná nová
+pilotní data nebo Auth účty nevznikly. Produkce/main a kapacitní projekt se neměnily.
+Kompatibilní návrat používá balíčky stejného runtime598b87f s fází rollback;
+zachová V2 klienty, nároky, archivní čtení i retenci. Dosavadní web7590b3c /
+Hosting ebde8d2d04ad0e27 je návratový starší web až po kompatibilním serveru.
+Nikdy kvůli návratu neotevírat přímé prémiové zápisy ani nevracet staré Rules.
 
 ## Historický DEV checkpoint – oprava startu feedu
 

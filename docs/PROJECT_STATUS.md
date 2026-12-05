@@ -1,40 +1,30 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Pevných48 hodin a ruční Business prémium: místní příprava
+## Pevných48 hodin a ruční Business prémium: DEV aktivní, pilot čeká
 
-Vlastník5.12.2026 schválil [společný místní balík](plans/BUSINESS_PREMIUM_48H.md).
-Nová varianta má pevně48 hodin pro běžný i základní Business Shout. Business
-s ručně odemčeným prémiem může zvolit celé3–7 dní nebo jedinou společnou
-propagaci ve feedu a carouselu. Administrátor/owner nárok zapíná/vypíná
-odděleně od role; již publikovaný obsah doběhne. Limit2 míst a rate limity
-se nemění, samotné prodloužení místo nespotřebuje.
+Pouze shoutout-dev-46c81 běží na připravené nové variantě. Runtime/web
+598b87fd279ecff71aa37f8be2752a2036dc8f0c má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
+Nové běžné i základní Business Shouty mají pevně48 hodin. Business s ručním
+nárokem může zvolit celkem3–7 dní a společné zvýraznění/carousel. Administrátor
+a owner nárok spravují odděleně od role; již publikovaný obsah doběhne.
 
-Implementace a místní testy jsou připravené. Nárok je v soukromém Business
-podstromu s vazbou na vytvoření rodiče, revizí, auditem a7denním potvrzením.
-Publikační transakce jej čte jen při prémiovém použití. Připravené jsou
-kandidátní Rules, účtový purge,10 jazyků/oba motivy, nápověda a verzovaný
-přechod i návrat pro otevřeného klienta. Revize a cílené kontroly dokončené;
-zdroj d4d4611 má úspěšné [úplné CI 47523158622](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622). Ověřené jsou oba povinné
-joby, všechny úplné kroky i vazba měřicích artefaktů na přesný zdroj.
-Podrobné místní výsledky a [návrh dalšího DEV úseku](plans/BUSINESS_PREMIUM_48H.md#dev-proposal)
-jsou připravené. Nejde o nové cloudové kapacitní měření.
+[DEV přechod a důkazy](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results): jedna nová
+setBusinessPremium a aktualizace createShout/cleanupOperationReceipts, celkem37
+ACTIVE Functions. Skutečné balíčky i ukončení starých/kompatibilních revizí
+ověřené;34 ostatních Functions se nezměnilo. Zachované prostředky a oba
+minutové plánovače. Přidáno jen8 řádků Firestore Rules, Storage Rules beze změny.
+Hosting a3f8c082af30083a:68 veřejných hashů +5 druhé DEV domény a401 Auth ochrany ověřené.
 
-Navazující [DEV příprava](plans/BUSINESS_PREMIUM_48H.md#dev-preparation) je zahájená
-po pokynu vlastníka pokračovat konkrétním návrhem. Aktivační zdroj připravuje
-serverBusinessPremium=true a selektivní balíčky. Tři kompatibilní Functions už
-jsou nasazené; web a Rules jsou zatím původní. Žádné pilotní publikace, nároky,
-Auth, platby, ceny ani změna retence, Scheduleru či prostředků.
-Současný DEV nadále používá web7590b3c,
-dosavadní publikační pravidla; tři vybrané Functions mají kompatibilní598b87f,
-ostatní runtime zůstává nezměněný. Ruční test
-nové varianty až při dalším schváleném DEV přechodu. Celé MVP-18 zůstává
-otevřené, váhy beze změny. Kapacitní testy zůstávají odložené.
+TestBusiness je stále bez aktivního prémia, žádný nárok se automaticky nezapnul.
+Při závěrečné čtecí kontrole16:24 UTC nevznikl žádný pilotní Shout a původním13
+se nezměnila ověřovaná neměnná metadata. Následuje společný klientský pilot
+nejvýše3 Shoutů pod stávajícími účty, ruční zapnutí/vypnutí a vlastní úklid.
+Placené předplatné, ceny, nové Auth účty, retence, produkce/main i odložené
+kapacitní testy jsou mimo tento úsek. Celé MVP-18 zůstává otevřené, váhy beze změny.
 
-Kompatibilní nasazení tří Functions ze zdroje598b87f /
-[úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341) proběhlo.
-Web a Rules zatím původní, žádné testovací Shouty ani nárok nevznikly.
-[Oprava dvou předpokladů čtecího ověřovače](plans/BUSINESS_PREMIUM_48H.md#dev-verifier-followup)
-je místně ověřená; následuje dokončení skutečného ověření a DEV přechodu.
+Čtecí ověřovač2c897c5 opravil dvě platformní reprezentace;7 cílených regresí
+prošlo. Jeho [samostatné úplné CI47539010323](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47539010323) úspěšně prošlo.
+Vydávaný aplikační zdroj598b87f se touto opravou nezměnil.
 
 ## Business promo BL-026: DEV pilot i úklid dokončené
 
@@ -315,22 +305,20 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 ## Poslední ověřené nasazení
 
-| Vrstva | Ověřený DEV stav 30.11.2026 |
+| Vrstva | Ověřený DEV stav5.12.2026 |
 |---|---|
-| Projekt / Hosting | shoutout-dev-46c81 / 7b42e65db4d27566 / 68 veřejných souborů hashově shodných |
-| Web | 1480ca00eb10828badd2e4931940ba1041a4afd3 / úplné CI46413679853 success; deset jazyků a oprava soukromých odpovědí |
-| Čtení feedu | getfeedpage-00012-sef, zdroj13c4212 / CI46375422018 success; beze změny |
-| Aktivní geografie | cleanupOperationReceipts + enrichShoutGeography ze zdroje28aa66a / úplné CI46306433947 success |
-| Functions | 36 ACTIVE; všechny zdroje/prostředky/IAM/konfigurace shodné s výchozím snímkem tohoto rolloutu |
-| Control / backfill | active4 / complete; stránky queued/audited1/1, 0 způsobilých zdrojů |
-| Secret / indexy | GEOAPIFY_SERVER_KEY v1 pouze ve dvou Functions / 9 field změn READY, TTL nezměněné |
-| Firestore / Storage Rules | 23c4a470-654a-4530-8b0a-25656a64fb50 / 012b8e9c-e015-4a63-afac-fe092766a520; jen tři jazykové seznamy rozšířené |
-| Plánovače | Obě původní ENABLED minutové úlohy beze změny |
-| Logo / archiv / feed / hra | Dosavadní funkce, konfigurace a retence zachované; logo pilot již uzavřený |
-| Otevřené | Geografický pilot dokončený; společná regrese, kapacita a startovní brána zůstávají |
-| Jiné prostředí | Main/produkce/tagy se neměnily |
+| Projekt / Hosting | shoutout-dev-46c81 / a3f8c082af30083a /68+5 veřejných hashů |
+| Web a vybrané Functions | 598b87fd279ecff71aa37f8be2752a2036dc8f0c / úplné CI47533217341 success |
+| Business publikační fáze | active; createShout, setBusinessPremium, cleanupOperationReceipts mají skutečné hashové a revizní důkazy |
+| Functions |37 ACTIVE,34 ostatních beze změny; zdroje, prostředky a ostatní fáze zachované |
+| Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
+| Firestore / Storage Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 / 012b8e9c-e015-4a63-afac-fe092766a520; jen8 nových řádků Firestore |
+| Plánovače | Obě původní minutové úlohy: plán/časová zóna/stav/cíl zachované |
+| Prémium / pilot | TestBusiness neaktivní revize0;0 nových pilotních Shoutů, čeká společný klientský test |
+| Retence / původní obsah | Lhůty beze změny;13 původních Shoutů s nezměněnými kontrolovanými metadaty |
+| Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 
-[Přesné důkazy a hranice](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
+[Podrobné důkazy a hranice](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
 Historické protokoly nepopisují současné revize Functions.
 
 <a id="serverova-brana"></a>
@@ -341,7 +329,7 @@ Historické protokoly nepopisují současné revize Functions.
 |---|---|---|
 | Feed | B1–B4 mají [uzavřenou DEV akceptaci](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete); čtecí ochrana starých pending autorů F-06 nasazená. | Společná produkční regrese a kapacita; nejasné staré indexové stavy zůstávají bezpečně odmítnuté. |
 | Obsahová brána | DEV serverová tvorba, reakce, uložení, hlášení a mazání včetně idempotence; klientský writer event oznámení F-02 uzavřený. | Souřadnice poboček F-05 a zbylá autorita; celý mvp-16 není uzavřený. |
-| Moderace / Business | Serverová rozhodnutí, sankce/revokace a Business stav mají audit/piloty; F-01 čtení při banu opravené. F-04 nasazené v DEV s globálními metadaty a filtry. | F-04 klientský pilot 50→52 a úklid; bezpečná loga F-03 a provozní kritéria; Storage má popsanou hranici dvou autorizačních dokumentů. |
+| Moderace / Business | Dřívější moderační/Business a logo piloty uzavřené; nová48h publikace a ruční prémium aktivní v DEV. | Klientský pilot48h/prémia a zbývající společná Business kritéria; celý MVP-18 zůstává otevřený. |
 | Archiv / životnost | Platnost → 7 dní vlastní historie → 60 dní archivu, dohledání admin/ownerem, podklad hlášení po smazání a omezený purge v DEV přijaty. | Produkční aktivace a společná regrese; původní termíny a otevřený povinný úklid respektovat. |
 | Mazání účtu | Příprava/finalizace, Auth, archivace, původní purge a smazání bez přijetí nových podmínek ověřené v DEV. | Produkční brána a dohled nad potřebou ručního řešení; neplést naplánovaný purge s již provedeným. |
 | Geografie | MVP-13 DEV dokončený: API, cache A/B, fallback, archivní moderace a úklid ověřené. | Produkční provozní/startovní brána a společná regrese. |

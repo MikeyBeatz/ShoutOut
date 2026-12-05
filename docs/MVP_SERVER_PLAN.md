@@ -28,22 +28,16 @@ serverový PNG/slot/úklid, vypnutý klient a kandidátní Rules, bez nasazení.
 F-05 vlastník upřesnil na svobodný výběr adresy nebo oblasti/města firmou;
 další dokazování adresy či přítomnosti se nevyžaduje a stávající pobočky se nemění.
 
-## Pevná48h publikace a ruční Business prémium – místní úsek
+## Pevná48h publikace a ruční Business prémium – DEV aktivní
 
-[Schválený implementační balík5.12.2026](plans/BUSINESS_PREMIUM_48H.md) mění pravidla nových publikací
-a ručně spravuje nárok, nikoli platební předplatné. Server/klient, audit,
-kandidátní Rules a kompatibilní přechod/návrat jsou připravené za vypnutou
-volbou. d4d4611 má úspěšné [úplné CI 47523158622](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622); cílená Business sada46/46
-a Flutter regrese124/124 prošly. DEV, existující Shouty, role, rate limity, retence
-a prostředky se nemění. Vlastník navázal
-[konkrétním DEV pilotem](plans/BUSINESS_PREMIUM_48H.md#dev-proposal);
-[příprava a čtecí inventura](plans/BUSINESS_PREMIUM_48H.md#dev-preparation) jsou rozpracované.
-Aktivační zdroj598b87f má úspěšné úplné CI47533217341 a tři kompatibilní Functions
-jsou nasazené. [Čtecí ověřovač](plans/BUSINESS_PREMIUM_48H.md#dev-verifier-followup)
-se upřesňuje podle skutečných platformních údajů; web a Rules jsou původní,
-pilotní obsah ani prémiový nárok dosud nevznikly.
-Historické úseky níže zůstávají důkazem původních pravidel, nikoli aktivací nové
-varianty. Celé MVP-18 a společná akceptace dál otevřené; platby po MVP.
+[Schválená pravidla a přechod](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results)
+jsou aktivní pouze v DEV. Runtime/web598b87f má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
+Nová setBusinessPremium +createShout/cleanupOperationReceipts,8 řádků Rules a
+web mají ověřené skutečné balíčky, ukončené revize, prostředky a68+5 veřejných hashů.
+Bez automatického odemčení, nových účtů, plateb nebo změny obecných retenčních lhůt.
+Zbývá společný klientský pilot3 Shoutů, zapnutí/vypnutí přes TestAdmin a vlastní
+úklid. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
+Celé MVP-18, společná regrese a první produkční brána zůstávají otevřené.
 
 ## Business promo: místní limit a ověření dokončené
 

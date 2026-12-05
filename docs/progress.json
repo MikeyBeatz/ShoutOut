@@ -494,7 +494,11 @@
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622",
         "docs/plans/BUSINESS_PREMIUM_48H.md#dev-preparation",
         "tools/business_premium_dev.mjs",
-        "tools/business_premium_dev.test.mjs"
+        "tools/business_premium_dev.test.mjs",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341",
+        "https://github.com/MikeyBeatz/ShoutOut/commit/598b87fd279ecff71aa37f8be2752a2036dc8f0c",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47539010323"
       ]
     },
     {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete"]},
@@ -522,7 +526,11 @@
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622",
         "docs/plans/BUSINESS_PREMIUM_48H.md#dev-preparation",
         "tools/business_premium_dev.mjs",
-        "tools/business_premium_dev.test.mjs"
+        "tools/business_premium_dev.test.mjs",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341",
+        "https://github.com/MikeyBeatz/ShoutOut/commit/598b87fd279ecff71aa37f8be2752a2036dc8f0c",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47539010323"
       ]
     },
     {
@@ -549,7 +557,11 @@
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622",
         "docs/plans/BUSINESS_PREMIUM_48H.md#dev-preparation",
         "tools/business_premium_dev.mjs",
-        "tools/business_premium_dev.test.mjs"
+        "tools/business_premium_dev.test.mjs",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341",
+        "https://github.com/MikeyBeatz/ShoutOut/commit/598b87fd279ecff71aa37f8be2752a2036dc8f0c",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47539010323"
       ],
       "requires": [
         "business-promo-limit-code"

@@ -19,10 +19,10 @@ odemknout celé3–7 dní a společnou propagaci (zvýraznění i carousel). Bez
 zůstává karta viditelná a neaktivní. Schválení Business účtu prémium nezapíná.
 Ruční nárok platí do vypnutí; existující publikace se zpětně nezkracují.
 
-Tato změna je zatím místní příprava za vypnutými volbami, bez živých nároků,
-plateb nebo nasazení. Dosud nasazená DEV varianta nabízí aktivnímu Business
-starší bezplatné funkce; její limit2 promo Shoutů je již serverově vynucený
-a [DEV pilot uzavřený](../BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
+Tato změna je [aktivní v DEV](../BUSINESS_PREMIUM_48H.md#dev-rollout-results),
+bez automatického odemčení nebo plateb. Společný klientský pilot nových48h
+pravidel a ručního nároku ještě čeká. Dosavadní limit2 promo Shoutů zůstává
+serverově vynucený a jeho [předchozí pilot je uzavřený](../BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
 Začátek účtování, tarif/cenu ani platební období nelze odvodit z ručního nároku.
 
 ## Business funkce pro novou variantu MVP

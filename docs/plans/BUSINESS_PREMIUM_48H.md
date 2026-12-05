@@ -239,3 +239,50 @@ webový build se tím nemění. Vydávaný zdroj598b87f zůstává v čisté sam
 pracovní kopii s jeho úspěšným úplným CI. Oprava ověřovače má vlastní commit
 a následné CI; žádný nový aplikační kód se kvůli ní nenasazuje. Pokračování
 DEV přechodu dál vyžaduje doložení skutečných balíčků a doběhnutí revizí.
+
+<a id="dev-rollout-results"></a>
+
+## Aktivní DEV přechod – 5. prosince 2026
+
+Runtime/web598b87fd279ecff71aa37f8be2752a2036dc8f0c / [úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341)
+jsou aktivní pouze v shoutout-dev-46c81. Kompatibilní server se ověřil před
+Rules/webem; nový V2 web fungoval před vynucením aktivního kontraktu. Následně
+se ověřily všechny tři aktivní balíčky a ukončení všech předchozích revizí.
+
+- cleanupOperationReceipts: cleanupoperationreceipts-00017-muh; 60s, min0/max1, concurrency1, 256Mi.
+- createShout: createshout-00013-bat; 15s, min0/max1, concurrency1, 256Mi.
+- setBusinessPremium: setbusinesspremium-00002-sov; 15s, min0/max1, concurrency1, 256Mi.
+
+Celkem37 ACTIVE Functions;34 původních se nezměnilo. Oba dosavadní minutové
+joby mají zachovaný plán, časovou zónu, stav a cíl. Prostředky, runtime účet,
+secret vazby a ostatní SHOUTOUT fáze zůstávají, nový callable nemá secret.
+
+Firestore ruleset 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11, SHA-256 2b625bff4aa67d52ae35c42f596e9766b4334823a2ed05464bd202c2fdf2c042;
+proti původním živým Rules přidává přesně8 řádků. Storage ruleset 012b8e9c-e015-4a63-afac-fe092766a520
+se nezměnil. Žádné nové indexy, TTL, Scheduler, role, Auth účty nebo změny retence.
+Hosting a3f8c082af30083a:68 veřejných hashů +5 z druhé DEV domény ověřeno;
+.last_build_id je záměrně v původním ignorovaném seznamu a nepublikuje se.
+createShout/setBusinessPremium mají ověřené entrypointy bez event triggeru
+a HTTP401 pro nepřihlášené požadavky.
+
+Kontrola používá opravený čtecí ověřovač2c897c5 se7 cílenými regresními testy;
+[samostatné úplné CI47539010323](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47539010323) úspěšně prošlo.
+Původní a skutečné cloudové snímky zůstávají zachované bez přepisování hodnot.
+Čistá vydávací kopie má Git zdroj598b87f a přesné původní bajty balíčku;
+po převodu checkoutu CRLF/LF se obnovily původní bajty business_premium.js.
+Nešlo o změnu kódu ani dodatečnou změnu živého prostředí.
+
+Při kontrole2026-12-05T16:24:33.929Z je TestBusiness stále bez nároku (revize0),
+žádný testovací Shout ani setPremium audit ještě nevznikl a původním13 Shoutům
+se nezměnila kontrolovaná neměnná metadata. Pilot je nadále otevřený: nejvýše
+3 nové Shouty, ruční grant/revokace přes TestAdmin a vlastní úklid, bez resetu kvót.
+Historie, archiv a7denní potvrzení zůstanou původním lhůtám.
+
+Návratové kompatibilní/rollback artefakty runtime598b87f jsou připravené.
+Před návratem starého webu7590b3c / Hosting ebde8d2d04ad0e27 nejprve zapnout
+kompatibilní serverovou rollback fázi. Zachovat V2 požadavky otevřených klientů,
+existující nároky, vydaná potvrzení i nové archivní čtení a retenci. Návrat
+nevyžaduje obnovení přímých zápisů, úpravu obsahu nebo vrácení Storage Rules.
+
+Celý MVP-18 se tím neuzavírá; placené předplatné zůstává po MVP a kapacitní
+testy jsou odložené. Další krok je domluvený společný klientský pilot.
