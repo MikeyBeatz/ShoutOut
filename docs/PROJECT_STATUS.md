@@ -1,5 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Business regrese a mobilní přístupnost – 6. prosince
+
+[Souhrnná revize](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md):
+47 serverových/Rules, 26 logo/Storage a 45 klientských testů prošlo.
+Opětovná kontrola rozložení má 1 520 kombinací bez selhání a klávesnice 60.
+Business piloty loga a prémia zůstávají uzavřené; společné produktové podmínky
+(duplicita, spor, změna identifikačních údajů) a celé MVP-18 zůstávají otevřené.
+
+Mobilní oprava je místně připravená: filtry a reakce mají alespoň 48px cíle,
+akce se zalamují bez zmenšování, reakce mají přeložené sémantické popisky
+a stavy. Zdrojově ověřené slabé barvy jsou opravené. Nová sada ověřila
+240 kombinací telefonních šířek, velkého písma, jazyků a obou motivů;
+související reakce/soukromé odpovědi prošly 22 cílenými testy.
+Před DEV webem zbývá přesné úplné CI a ověření vydání. Dosavadní nasazený
+web je stále bbe4b37 uvedený níže; Functions/Rules/data se nemění.
+Ruční telefonní a skutečná čtečková kontrola zůstává na konec; MVP-19
+ani produkci tato místní sada neuzavírá. Váhy a počítání zůstávají stejné.
+
 ## Pevných48 hodin a ruční Business prémium: DEV pilot i úklid dokončené
 
 Pouze shoutout-dev-46c81 běží na připravené nové variantě. Runtime Functions

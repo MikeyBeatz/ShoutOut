@@ -37,7 +37,7 @@ class PrivateReplyCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final reply = IconButton(
       tooltip: replyTooltip,
-      visualDensity: VisualDensity.compact,
+      visualDensity: VisualDensity.standard,
       onPressed: interactionsOpen ? onReply : null,
       icon: const Icon(Icons.lock_outline, size: 20),
     );
@@ -97,7 +97,7 @@ class PrivateReplyCard extends StatelessWidget {
                       if (isRecipient)
                         IconButton(
                           tooltip: reportTooltip,
-                          visualDensity: VisualDensity.compact,
+                          visualDensity: VisualDensity.standard,
                           onPressed: onReport,
                           icon: const Icon(Icons.flag_outlined, size: 20),
                         ),

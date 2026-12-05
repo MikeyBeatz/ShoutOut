@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 5. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 6. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -32,6 +32,16 @@ Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podús
 pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+**Business regrese prošla, mobilní přístupnost má místně ověřenou opravu.**
+[Výsledky, skutečné mezery a zbývající brány](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md).
+47 serverových/Rules +26 logo/Storage +45 klientských testů; rozložení 1 520
+kombinací a klávesnice 60 bez selhání. Mobilní ovládání: 48px cíle,
+popisky/stavy pro čtečku, zalamování místo zmenšování a doložený kontrast.
+240 kombinací 320/390 px, písmo 1×/2×, deset jazyků a oba motivy prošlo.
+Další krok: konečná kontrola a úplné CI, potom pouze DEV web; ruční telefonní
+kontrola společně na konec. Business produktové podmínky a produkční brány
+zůstávají otevřené, stejně jako celá MVP-18/MVP-19. Počítání ani váhy se nemění.
 
 **48hodinová publikace a ruční Business prémium: DEV pilot i úklid dokončené.**
 [Přechod a skutečné ověření](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).

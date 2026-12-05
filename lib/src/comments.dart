@@ -129,118 +129,115 @@ class _CommentTileState extends State<CommentTile> {
                 const SizedBox(height: 8),
                 _commentText(context, data),
                 const SizedBox(height: 4),
-                Row(
+                OverflowBar(
+                  spacing: 4,
+                  overflowSpacing: 4,
+                  alignment: MainAxisAlignment.spaceBetween,
+                  overflowAlignment: OverflowBarAlignment.end,
                   children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ReactionButton(
-                            icon: Icons.thumb_up_outlined,
-                            value: likes,
-                            selected: ownType == 'like',
-                            onPressed: widget.interactionsOpen
-                                ? () => _toggleReaction('like')
-                                : null,
-                          ),
-                          const SizedBox(width: 4),
-                          ReactionButton(
-                            icon: Icons.thumb_down_outlined,
-                            value: dislikes,
-                            selected: ownType == 'dislike',
-                            onPressed: widget.interactionsOpen
-                                ? () => _toggleReaction('dislike')
-                                : null,
-                          ),
-                        ],
-                      ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ReactionButton(
+                          icon: Icons.thumb_up_outlined,
+                          label: tr(context, 'Líbí se mi'),
+                          value: likes,
+                          selected: ownType == 'like',
+                          onPressed: widget.interactionsOpen
+                              ? () => _toggleReaction('like')
+                              : null,
+                        ),
+                        const SizedBox(width: 4),
+                        ReactionButton(
+                          icon: Icons.thumb_down_outlined,
+                          label: tr(context, 'Nelíbí se mi'),
+                          value: dislikes,
+                          selected: ownType == 'dislike',
+                          onPressed: widget.interactionsOpen
+                              ? () => _toggleReaction('dislike')
+                              : null,
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          PublicIdentityBuilder(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        PublicIdentityBuilder(
+                          userId: data['authorId'] as String,
+                          fallbackNickname: data['authorNickname'] as String,
+                          fallbackAvatarStyle: AvatarStyle.fallback,
+                          builder: (context, identity) => IconButton(
+                            tooltip: tr(context, 'Odpovědět'),
+                            visualDensity: VisualDensity.standard,
+                            onPressed: !widget.interactionsOpen
+                                ? null
+                                : () => widget.onReply(
+                                    widget.comment.id,
+                                    identity.nickname,
+                                  ),
+                            icon: const Icon(Icons.reply_outlined, size: 20),
+                          ),
+                        ),
+                        if (!ownComment)
+                          AvailableAccountAction(
                             userId: data['authorId'] as String,
-                            fallbackNickname: data['authorNickname'] as String,
-                            fallbackAvatarStyle: AvatarStyle.fallback,
-                            builder: (context, identity) => IconButton(
-                              tooltip: tr(context, 'Odpovědět'),
-                              visualDensity: VisualDensity.compact,
+                            child: IconButton(
+                              tooltip: tr(context, 'Soukromě'),
+                              visualDensity: VisualDensity.standard,
                               onPressed: !widget.interactionsOpen
                                   ? null
-                                  : () => widget.onReply(
+                                  : () => widget.onPrivateReply(
+                                      data['authorId'] as String,
+                                      data['authorNickname'] as String,
                                       widget.comment.id,
-                                      identity.nickname,
                                     ),
-                              icon: const Icon(Icons.reply_outlined, size: 20),
+                              icon: const Icon(Icons.lock_outline, size: 20),
                             ),
                           ),
-                          if (!ownComment)
-                            AvailableAccountAction(
-                              userId: data['authorId'] as String,
-                              child: IconButton(
-                                tooltip: tr(context, 'Soukromě'),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: !widget.interactionsOpen
-                                    ? null
-                                    : () => widget.onPrivateReply(
-                                        data['authorId'] as String,
-                                        data['authorNickname'] as String,
-                                        widget.comment.id,
-                                      ),
-                                icon: const Icon(Icons.lock_outline, size: 20),
-                              ),
+                        if (!ownComment)
+                          IconButton(
+                            tooltip: tr(context, 'Nahlásit'),
+                            visualDensity: VisualDensity.standard,
+                            onPressed: widget.onReport,
+                            icon: const Icon(Icons.flag_outlined, size: 20),
+                          ),
+                        if (!ownComment)
+                          StreamBuilder<AccountRole>(
+                            stream: _watchAccountRole(
+                              FirebaseAuth.instance.currentUser!.uid,
                             ),
-                          if (!ownComment)
-                            IconButton(
-                              tooltip: tr(context, 'Nahlásit'),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: widget.onReport,
-                              icon: const Icon(Icons.flag_outlined, size: 20),
-                            ),
-                          if (!ownComment)
-                            StreamBuilder<AccountRole>(
-                              stream: _watchAccountRole(
-                                FirebaseAuth.instance.currentUser!.uid,
-                              ),
-                              builder: (context, snapshot) {
-                                final role = snapshot.data ?? AccountRole.user;
-                                if (!role.isAtLeast(AccountRole.moderator)) {
-                                  return const SizedBox.shrink();
-                                }
-                                return IconButton(
-                                  tooltip: tr(context, 'Moderovat'),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () => _showDirectModerationDialog(
-                                    context,
-                                    role: role,
-                                    userId: data['authorId'] as String,
-                                    sourceContentType: 'comment',
-                                    sourceContentId: widget.comment.id,
-                                    contentSnapshot: {
-                                      ...data,
-                                      'shoutId': widget
-                                          .comment
-                                          .reference
-                                          .parent
-                                          .parent!
-                                          .id,
-                                    },
-                                  ),
-                                  icon: const Icon(
-                                    Icons.security_outlined,
-                                    size: 20,
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
-                      ),
+                            builder: (context, snapshot) {
+                              final role = snapshot.data ?? AccountRole.user;
+                              if (!role.isAtLeast(AccountRole.moderator)) {
+                                return const SizedBox.shrink();
+                              }
+                              return IconButton(
+                                tooltip: tr(context, 'Moderovat'),
+                                visualDensity: VisualDensity.standard,
+                                onPressed: () => _showDirectModerationDialog(
+                                  context,
+                                  role: role,
+                                  userId: data['authorId'] as String,
+                                  sourceContentType: 'comment',
+                                  sourceContentId: widget.comment.id,
+                                  contentSnapshot: {
+                                    ...data,
+                                    'shoutId': widget
+                                        .comment
+                                        .reference
+                                        .parent
+                                        .parent!
+                                        .id,
+                                  },
+                                ),
+                                icon: const Icon(
+                                  Icons.security_outlined,
+                                  size: 20,
+                                ),
+                              );
+                            },
+                          ),
+                      ],
                     ),
                   ],
                 ),

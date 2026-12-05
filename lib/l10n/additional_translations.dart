@@ -2,6 +2,14 @@ import 'supplemental_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  "Líbí se mi": ["Mi piace", "J’aime", "Mi ŝatas"],
+  "Nelíbí se mi": ["Non mi piace", "Je n’aime pas", "Mi malŝatas"],
+  "Odesílání…": ["Invio…", "Envoi…", "Sendado…"],
+  "Čeká na potvrzení": [
+    "In attesa di conferma",
+    "En attente de confirmation",
+    "Atendante konfirmon",
+  ],
   'Firma může současně propagovat nejvýše 2 Shouty napříč všemi pobočkami. Počkejte, až některý skončí, nebo ho odstraňte.': [
     'La tua attività può promuovere al massimo 2 Shout contemporaneamente in tutte le sedi. Attendi che uno scada oppure eliminalo.',
     'Votre entreprise peut promouvoir au maximum 2 Shouts à la fois, tous établissements confondus. Attendez que l’un expire ou supprimez-en un.',

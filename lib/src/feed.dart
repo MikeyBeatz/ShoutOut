@@ -95,7 +95,6 @@ class _CompactFilterDropdown<T> extends StatelessWidget {
     required this.hint,
     required this.prefixIcon,
     required this.style,
-    required this.hintStyle,
     required this.menuWidth,
     this.selectedItemBuilder,
   });
@@ -106,43 +105,53 @@ class _CompactFilterDropdown<T> extends StatelessWidget {
   final String hint;
   final IconData prefixIcon;
   final TextStyle style;
-  final TextStyle hintStyle;
   final double menuWidth;
   final DropdownButtonBuilder? selectedItemBuilder;
 
   @override
   Widget build(BuildContext context) {
-    return InputDecorator(
-      isEmpty: false,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: hintStyle,
-        prefixIcon: Icon(prefixIcon, color: _shoutPrimary, size: 18),
-        prefixIconConstraints: const BoxConstraints(minWidth: 26),
-        border: OutlineInputBorder(
+    final selected =
+        selectedItemBuilder?.call(context) ??
+        items.map((item) => item.child).toList();
+    return Semantics(
+      label: hint,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
         ),
-        filled: true,
-        fillColor: Theme.of(context).colorScheme.surface,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          items: items,
-          selectedItemBuilder: selectedItemBuilder,
-          onChanged: onChanged,
-          isExpanded: true,
-          isDense: true,
-          itemHeight: 48,
-          menuWidth: menuWidth,
-          borderRadius: BorderRadius.circular(14),
-          dropdownColor: Theme.of(context).colorScheme.surface,
-          iconSize: 20,
-          alignment: AlignmentDirectional.center,
-          style: style,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              items: items,
+              selectedItemBuilder: (_) => [
+                for (final item in selected)
+                  Row(
+                    children: [
+                      Icon(
+                        prefixIcon,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 3),
+                      Expanded(child: item),
+                    ],
+                  ),
+              ],
+              onChanged: onChanged,
+              isExpanded: true,
+              isDense: false,
+              itemHeight: 48,
+              menuWidth: menuWidth,
+              borderRadius: BorderRadius.circular(14),
+              dropdownColor: Theme.of(context).colorScheme.surface,
+              iconSize: 20,
+              alignment: AlignmentDirectional.center,
+              style: style,
+            ),
+          ),
         ),
       ),
     );
@@ -315,10 +324,6 @@ class _FeedPageState extends State<FeedPage> {
       fontWeight: FontWeight.w600,
       color: colors.onSurface,
     );
-    final filterLabelStyle = TextStyle(
-      fontSize: 10,
-      color: colors.onSurfaceVariant,
-    );
     final filteredShouts = widget.spatial != null
         ? widget.shouts
         : orderedFeedShouts(
@@ -461,7 +466,6 @@ class _FeedPageState extends State<FeedPage> {
                                     hint: tr(context, 'Vzdálenost'),
                                     prefixIcon: Icons.location_on_outlined,
                                     style: filterValueStyle,
-                                    hintStyle: filterLabelStyle,
                                     items: [
                                       ...feedRadiusOptions.map(
                                         (value) => DropdownMenuItem(
@@ -510,7 +514,6 @@ class _FeedPageState extends State<FeedPage> {
                                     hint: tr(context, 'Řazení'),
                                     prefixIcon: Icons.schedule_outlined,
                                     style: filterValueStyle,
-                                    hintStyle: filterLabelStyle,
                                     selectedItemBuilder: (context) => FeedOrder
                                         .values
                                         .map(
@@ -560,7 +563,6 @@ class _FeedPageState extends State<FeedPage> {
                                     hint: tr(context, 'Kategorie'),
                                     prefixIcon: Icons.grid_view_rounded,
                                     style: filterValueStyle,
-                                    hintStyle: filterLabelStyle,
                                     items: [
                                       DropdownMenuItem<String?>(
                                         value: null,

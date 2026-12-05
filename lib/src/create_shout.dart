@@ -617,42 +617,67 @@ class ReactionButton extends StatelessWidget {
   const ReactionButton({
     super.key,
     required this.icon,
+    required this.label,
     required this.value,
     required this.onPressed,
     this.selected = false,
     this.pending = false,
     this.uncertain = false,
+    this.toggleable = true,
   });
   final IconData icon;
+  final String label;
   final int value;
   final VoidCallback? onPressed;
   final bool selected;
   final bool pending;
   final bool uncertain;
+  final bool toggleable;
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    enabled: onPressed != null,
+    selected: toggleable ? selected : null,
+    label: label,
+    value: pending
+        ? '$value, ${tr(context, uncertain ? 'Čeká na potvrzení' : 'Odesílání…')}'
+        : '$value',
     onTap: onPressed,
-    borderRadius: BorderRadius.circular(18),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          PendingActionIcon(
-            pending: pending,
-            uncertain: uncertain,
-            child: Icon(
-              icon,
-              size: 19,
-              color: onPressed == null && !pending
-                  ? Theme.of(context).disabledColor
-                  : selected
-                  ? Theme.of(context).colorScheme.primary
-                  : null,
-            ),
+    child: ExcludeSemantics(
+      child: Tooltip(
+        message: label,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            visualDensity: VisualDensity.standard,
+            foregroundColor: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurface,
           ),
-          const SizedBox(width: 5),
-          Text('$value'),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PendingActionIcon(
+                pending: pending,
+                uncertain: uncertain,
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: onPressed == null && !pending
+                      ? Theme.of(context).disabledColor
+                      : selected
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text('$value'),
+            ],
+          ),
+        ),
       ),
     ),
   );

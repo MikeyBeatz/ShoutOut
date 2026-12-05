@@ -162,7 +162,7 @@ class ProfileHeader extends StatelessWidget {
                           _profileCreatedLabel(context, createdAt),
                           softWrap: true,
                           style: const TextStyle(
-                            color: Colors.white70,
+                            color: Colors.white,
                             fontSize: 13,
                           ),
                         ),

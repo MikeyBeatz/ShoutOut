@@ -1,6 +1,38 @@
 // Supplements verified existing catalogs; stored keys and action codes stay unchanged.
 // Columns: English, German, Polish, Slovak, Ukrainian, Vietnamese.
 const supplementalTranslations = <String, List<String>>{
+  "Líbí se mi": [
+    "Like",
+    "Gefällt mir",
+    "Lubię to",
+    "Páči sa mi",
+    "Подобається",
+    "Thích",
+  ],
+  "Nelíbí se mi": [
+    "Dislike",
+    "Gefällt mir nicht",
+    "Nie lubię",
+    "Nepáči sa mi",
+    "Не подобається",
+    "Không thích",
+  ],
+  "Odesílání…": [
+    "Sending…",
+    "Wird gesendet…",
+    "Wysyłanie…",
+    "Odosielanie…",
+    "Надсилання…",
+    "Đang gửi…",
+  ],
+  "Čeká na potvrzení": [
+    "Awaiting confirmation",
+    "Bestätigung ausstehend",
+    "Oczekiwanie na potwierdzenie",
+    "Čaká na potvrdenie",
+    "Очікує підтвердження",
+    "Đang chờ xác nhận",
+  ],
   'Firma může současně propagovat nejvýše 2 Shouty napříč všemi pobočkami. Počkejte, až některý skončí, nebo ho odstraňte.': [
     'Your business can promote up to 2 Shouts at a time across all locations. Wait until one ends or delete one.',
     'Dein Unternehmen kann über alle Standorte hinweg höchstens 2 Shouts gleichzeitig bewerben. Warte, bis einer endet, oder lösche einen.',

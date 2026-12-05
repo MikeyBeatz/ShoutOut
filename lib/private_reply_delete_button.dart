@@ -40,7 +40,7 @@ class _PrivateReplyDeleteButtonState extends State<PrivateReplyDeleteButton> {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: widget.tooltip,
-    visualDensity: VisualDensity.compact,
+    visualDensity: VisualDensity.standard,
     onPressed: _busy ? null : _delete,
     icon: _busy
         ? const SizedBox(

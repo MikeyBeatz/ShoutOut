@@ -373,64 +373,54 @@ class ShoutCard extends StatelessWidget {
                     .toList(),
               ),
               const SizedBox(height: 8),
-              Row(
+              // Wrap instead of scaling: touch targets retain their size on phones.
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ReactionButton(
-                              icon: Icons.thumb_up_outlined,
-                              value:
-                                  reaction?.likes ??
-                                  liveReaction?.likes ??
-                                  shout.likes,
-                              selected: isLiked,
-                              pending: reactionPending,
-                              uncertain:
-                                  feedback?.uncertain(
-                                    shout.id,
-                                    InteractionKind.reaction,
-                                  ) ??
-                                  false,
-                              onPressed: open && !reactionBusy
-                                  ? () => unawaited(onReaction(true))
-                                  : null,
-                            ),
-                            const SizedBox(width: 4),
-                            ReactionButton(
-                              icon: Icons.thumb_down_outlined,
-                              value:
-                                  reaction?.dislikes ??
-                                  liveReaction?.dislikes ??
-                                  shout.dislikes,
-                              selected: isDisliked,
-                              pending: reactionPending,
-                              uncertain:
-                                  feedback?.uncertain(
-                                    shout.id,
-                                    InteractionKind.reaction,
-                                  ) ??
-                                  false,
-                              onPressed: open && !reactionBusy
-                                  ? () => unawaited(onReaction(false))
-                                  : null,
-                            ),
-                            const SizedBox(width: 8),
-                            ReactionButton(
-                              icon: Icons.chat_bubble_outline,
-                              value: shout.comments,
-                              onPressed: () => unawaited(openComments()),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  ReactionButton(
+                    icon: Icons.thumb_up_outlined,
+                    label: tr(context, 'Líbí se mi'),
+                    value:
+                        reaction?.likes ?? liveReaction?.likes ?? shout.likes,
+                    selected: isLiked,
+                    pending: reactionPending,
+                    uncertain:
+                        feedback?.uncertain(
+                          shout.id,
+                          InteractionKind.reaction,
+                        ) ??
+                        false,
+                    onPressed: open && !reactionBusy
+                        ? () => unawaited(onReaction(true))
+                        : null,
+                  ),
+                  ReactionButton(
+                    icon: Icons.thumb_down_outlined,
+                    label: tr(context, 'Nelíbí se mi'),
+                    value:
+                        reaction?.dislikes ??
+                        liveReaction?.dislikes ??
+                        shout.dislikes,
+                    selected: isDisliked,
+                    pending: reactionPending,
+                    uncertain:
+                        feedback?.uncertain(
+                          shout.id,
+                          InteractionKind.reaction,
+                        ) ??
+                        false,
+                    onPressed: open && !reactionBusy
+                        ? () => unawaited(onReaction(false))
+                        : null,
+                  ),
+                  ReactionButton(
+                    icon: Icons.chat_bubble_outline,
+                    label: tr(context, 'Komentáře'),
+                    toggleable: false,
+                    value: shout.comments,
+                    onPressed: () => unawaited(openComments()),
                   ),
                   if (onPrivateReply != null)
                     AvailableAccountAction(
@@ -439,7 +429,7 @@ class ShoutCard extends StatelessWidget {
                         onPressed: open ? onPrivateReply : null,
                         tooltip: tr(context, 'Soukromě odpovědět'),
                         icon: const Icon(Icons.lock_outline, size: 18),
-                        visualDensity: VisualDensity.compact,
+                        visualDensity: VisualDensity.standard,
                       ),
                     ),
                   if (showSaveCount)

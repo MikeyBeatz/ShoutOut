@@ -147,7 +147,7 @@ const _shoutSurface = Color(0xFFFFFFFF);
 const _shoutBorder = Color(0xFFE3EEEE);
 const _shoutText = Color(0xFF1F2933);
 
-const _shoutSecondaryText = Color(0xFF697A84);
+const _shoutSecondaryText = Color(0xFF60717B);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -325,7 +325,7 @@ class ShoutOutApp extends StatelessWidget {
                 (states) => TextStyle(
                   color: states.contains(WidgetState.selected)
                       ? _shoutPrimary
-                      : const Color(0xFF697A84),
+                      : _shoutSecondaryText,
                   fontSize: 11,
                   fontWeight: states.contains(WidgetState.selected)
                       ? FontWeight.w700

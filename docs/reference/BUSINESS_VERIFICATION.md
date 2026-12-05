@@ -33,7 +33,7 @@ Sídlo je samostatný fakturační údaj. Současný výběr měst funguje a zů
 `geocodingStatus: verified` zde neprokazuje skutečné působení firmy.
 [Bezpečné ukládání současných log F-03](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-rollout-results)
 je nasazené a serverově ověřené pouze DEV. [Webová oprava editoru](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#web-editor-fix-results)
-má úplné CI/Chrome důkaz; společný klientský pilot zatím zůstává otevřený.
+má úplné CI/Chrome důkaz; [společný klientský pilot i úklid jsou dokončené](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
 
 ## Zásady kontroly
 
@@ -94,7 +94,8 @@ rozlišit, kdo konkrétní změnu provedl.
   změna kontaktního e-mailu vyžaduje potvrzení nového kontaktu a při sporu
   ruční rozhodnutí administrátora; samotný e-mail není právním důkazem.
 - Vydávání se za známou značku nebo veřejnou instituci musí mít zvýšenou ruční
-  kontrolu. Uživatelé mohou podvodný profil nahlásit; postup vyhodnocení,
+  kontrolu. Samostatné hlášení podvodného Business profilu je produktový návrh,
+  nikoli současné obsahové hlášení Shoutu/komentáře/soukromé odpovědi. Postup vyhodnocení,
   pozastavení, odebrání Business role a odvolání se musí před vydáním dopracovat
   a auditovat.
 - Oficiální název firmy, veřejný název a názvy poboček zůstávají oddělené.
@@ -103,8 +104,13 @@ rozlišit, kdo konkrétní změnu provedl.
 
 ## Oddělení od monetizace
 
-Ruční aktivace Business účtu a současné bezplatné funkce jsou součástí
-webového MVP. Nárok na zvýraznění, propagační okénko a delší platnost musí být
-oddělený od budoucí ceny. Předplatné, platby, fakturace a statistiky propagace
-navazují později podle `../plans/roadmap/BUSINESS_MONETIZATION.md`; Business tokeny se
-nezavádějí.
+Ruční aktivace Business účtu je oddělená od [ručního prémiového nároku](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
+Základní Business i běžný účet nově publikují na pevných 48 hodin. Nárok
+spravovaný adminem/ownerem odemyká celkem 3–7 dní a společnou propagaci
+(zvýraznění i carousel); schválení firmy jej samo nezapne. Vypnutí nároku
+nemění dříve publikované volby. Tento tok má dokončený DEV pilot.
+Platby, ceny, fakturace a statistiky propagace navazují později podle
+[plánu monetizace](../plans/roadmap/BUSINESS_MONETIZATION.md); Business tokeny se nezavádějí.
+
+[Souhrnná Business regrese a otevřená kritéria z 6. prosince](../operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md)
+oddělují hotové dílčí piloty od zbývající produktové a produkční akceptace.
