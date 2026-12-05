@@ -463,3 +463,21 @@ nevytvořila další obsah, účet nebo prémiový audit. Předchozí Hosting
 Ruční kontrola nové karty, deaktivace, zachování publikovaných voleb C a vlastní
 úklid A/B/C jsou stále otevřené. Žádný čtvrtý Shout se kvůli této kontrole
 nevytváří. Celý MVP-18 a společná produkční/startovní brána zůstávají otevřené.
+
+<a id="pilot-revocation-confirmed"></a>
+
+### Rozbalovací karta a vypnutí – živá akceptace
+
+Vlastník potvrdil celý blok: rozbalení a zachování voleb bez další publikace,
+ruční vypnutí přes TestAdmin a uzamčení formuláře TestBusiness se zachováním C.
+Čtecí kontrola 2026-12-05T22:25:17.180Z v shoutout-dev-46c81 ověřila
+neaktivní nárok revize2. Audit 641b66e32baae13982a14d0f6f2bb5c2cb4ec87d0996b67a39a36c1e42b8e7b3
+zachycuje it_admin, true → false; předchozí aktivační audit zůstává zachovaný.
+
+C je nadále active, přesně72 hodin, highlighted/spotlight/extended true,
+publicUntil1796763129232; archiv a původní createShout potvrzení zůstaly.
+A/B mají původních48 hodin bez propagace. Původních13 Shoutů má nezměněná
+kontrolovaná autorská/expirační/promo metadata. Kontrola neměla žádné cloudové
+zápisy; nový Shout ani účet nevznikl. Zbývá vlastní smazání přesně A/B/C
+přes běžného klienta a ověření historie, archivu a potvrzení operací.
+Celé MVP-18 zůstává otevřené; váhy a dokončení širších kritérií se nemění.

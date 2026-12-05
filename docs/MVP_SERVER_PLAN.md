@@ -36,8 +36,8 @@ Web bbe4b37 má [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/
 Nová setBusinessPremium +createShout/cleanupOperationReceipts,8 řádků Rules a
 web mají ověřené skutečné balíčky, ukončené revize, prostředky a68+5 veřejných hashů.
 Bez automatického odemčení, nových účtů, plateb nebo změny obecných retenčních lhůt.
-Rozbalovací karta má úspěšné automatické ověření a je v DEV. Zbývá společná UI
-kontrola, ruční vypnutí přes TestAdmin a vlastní úklid všech tří Shoutů. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
+Rozbalovací karta i ruční vypnutí přes TestAdmin jsou klientsky a serverově
+ověřené; C zachoval původní platnost i propagaci. Zbývá vlastní úklid tří Shoutů. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
 Celé MVP-18, společná regrese a první produkční brána zůstávají otevřené.
 
 ## Business promo: místní limit a ověření dokončené

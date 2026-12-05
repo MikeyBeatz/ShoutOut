@@ -39,15 +39,15 @@ Runtime Functions598b87f / [úplné CI47533217341 success](https://github.com/Mi
 Web bbe4b37 / [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) success, Hosting 8a7ec9e894e88766.
 Nová setBusinessPremium +2 aktualizace, pouze8 řádků Rules;37 ACTIVE Functions,
 staré/kompatibilní revize ukončené,68+5 veřejných hashů a Auth ochrany ověřené.
-TestBusiness prémium ručně aktivní (revize 1), audit TestAdmin ověřený.
+TestBusiness prémium po ručním vypnutí neaktivní (revize 2), oba audity TestAdmin ověřené.
 A/B potvrdily 48 hodin a archiv, B před aktivací neaktivní kartu.
 Původní data zachovaná. Schválená obnova feedu a dočasné „Právě publikováno“
 mají [70 cílených testů a čistou analýzu](plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result).
 Oprava je nasazená pouze v DEV; klientský test A potvrdil okamžité zobrazení nahoře.
 Prémiový C potvrdil přesně 72 hodin, obě promo funkce, archiv i horní náhled.
 Rozbalovací karta je nasazená v DEV po 40 cílených testech, čisté analýze a úplném CI.
-Zbývá kontrola vzhledu bez publikování, ruční vypnutí a vlastní úklid A/B/C.
-Další krok: ruční vypnutí, zachování publikovaných voleb C a vlastní úklid A/B/C,
+Klientská kontrola karty, její uzamčení a zachování publikovaných voleb C prošly.
+Další krok: pouze vlastní úklid A/B/C a jeho serverové ověření,
 bez nových účtů či plateb. Samostatné úplné CI čtecího ověřovače2c897c5 také úspěšně prošlo.
 Celé MVP-18 zůstává otevřené; váhy a již hotové body se nemění.
 
