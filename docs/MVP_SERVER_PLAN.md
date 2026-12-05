@@ -28,6 +28,16 @@ serverový PNG/slot/úklid, vypnutý klient a kandidátní Rules, bez nasazení.
 F-05 vlastník upřesnil na svobodný výběr adresy nebo oblasti/města firmou;
 další dokazování adresy či přítomnosti se nevyžaduje a stávající pobočky se nemění.
 
+## Pevná48h publikace a ruční Business prémium – místní úsek
+
+[Schválený implementační balík5.12.2026](plans/BUSINESS_PREMIUM_48H.md) mění pravidla nových publikací
+a ručně spravuje nárok, nikoli platební předplatné. Server/klient, audit,
+kandidátní Rules a kompatibilní přechod/návrat se připravují místně za vypnutou
+volbou. DEV, existující Shouty, role, rate limity, retence a prostředky se nemění.
+Po místních kontrolách následuje společné úplné CI a konkrétní návrh DEV pilotu.
+Historické úseky níže zůstávají důkazem původních pravidel, nikoli aktivací nové
+varianty. Celé MVP-18 a společná akceptace dál otevřené; platby po MVP.
+
 ## Business promo: místní limit a ověření dokončené
 
 [Pravidlo BL-026, implementace a důkazy](plans/BUSINESS_PROMO_LIMIT.md#local-results).

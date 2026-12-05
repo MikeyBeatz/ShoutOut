@@ -21,6 +21,7 @@ import 'avatar_style.dart';
 import 'business_application_state.dart';
 import 'business_access_scope.dart';
 import 'business_review_client.dart';
+import 'business_premium_client.dart';
 import 'business_registration.dart';
 import 'email_verification.dart';
 import 'interactive_tutorial.dart';
@@ -42,6 +43,7 @@ class AuthGate extends StatelessWidget {
       () => FirebaseAuth.instance.userChanges().map((user) {
         if (useServerBusinessReview) {
           businessReviewClient.retainViewer(user?.uid);
+          businessPremiumClient.retainViewer(user?.uid);
         }
         liveStreams.retainViewer(FirebaseAuth.instance.app.name, user?.uid);
         final app = FirebaseAuth.instance.app;

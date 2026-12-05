@@ -1,5 +1,6 @@
 import 'l10n/help_additional.dart';
 import 'package:flutter/widgets.dart';
+import 'business_premium_text.dart';
 
 class HelpTopic {
   const HelpTopic(this.title, this.body);
@@ -8,20 +9,35 @@ class HelpTopic {
   final String body;
 }
 
-List<HelpTopic> helpTopics(BuildContext context) =>
-    switch (Localizations.localeOf(context).languageCode) {
-      'it' || 'fr' || 'eo' =>
-        additionalHelp[Localizations.localeOf(context).languageCode]!
-            .map((v) => HelpTopic(v.$1, v.$2))
-            .toList(growable: false),
-      'en' => _en,
-      'de' => _de,
-      'pl' => _pl,
-      'sk' => _sk,
-      'uk' => _uk,
-      'vi' => _vi,
-      _ => _cs,
-    };
+List<HelpTopic> helpTopics(
+  BuildContext context, {
+  bool businessPremium = false,
+}) {
+  final language = Localizations.localeOf(context).languageCode;
+  final topics = switch (language) {
+    'it' || 'fr' || 'eo' =>
+      additionalHelp[Localizations.localeOf(context).languageCode]!
+          .map((v) => HelpTopic(v.$1, v.$2))
+          .toList(growable: false),
+    'en' => _en,
+    'de' => _de,
+    'pl' => _pl,
+    'sk' => _sk,
+    'uk' => _uk,
+    'vi' => _vi,
+    _ => _cs,
+  };
+  if (!businessPremium) return topics;
+  // The eight ordered topics have the same semantic positions in all locales.
+  return [
+    for (var index = 0; index < topics.length; index++)
+      HelpTopic(topics[index].title, switch (index) {
+        2 => premiumText('helpCreate', language),
+        7 => premiumText('helpBusiness', language),
+        _ => topics[index].body,
+      }),
+  ];
+}
 
 const _cs = <HelpTopic>[
   HelpTopic(

@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { requireCallableIdentity, requireEligibleActor } from './callable_security.js';
-import { businessPromoLimitConfiguration, isBusinessPromoWriter } from './business_promo_limit.js';
+import { businessPromoLimitConfiguration, isBusinessPromoWriter, isBusinessPromo } from './business_promo_limit.js';
+import { businessPremiumConfiguration, businessPremiumPath, premiumState, validatePremiumPublication } from './business_premium.js';
 
 const categories = new Set([
   'Událost', 'Dotaz', 'Nabídka', 'Pomoc', 'Ztráty a nálezy',
@@ -36,6 +37,7 @@ export function validateCreateShout(input) {
     'idempotencyKey', 'title', 'text', 'categories', 'durationMinutes',
     'location', 'businessLocationId', 'businessHighlighted',
     'businessSpotlight', 'businessExtendedDuration', 'expectedUserId',
+    'publicationPolicyVersion',
   ]);
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       Object.keys(input).some((key) => !allowed.has(key))) {
@@ -56,6 +58,7 @@ export function validateCreateShout(input) {
   }
   if (!Number.isInteger(input.durationMinutes) || input.durationMinutes < 15 ||
       input.durationMinutes > 10080) fail('invalid-argument', 'Invalid duration.');
+  if (input.publicationPolicyVersion !== undefined && input.publicationPolicyVersion !== 2) fail('invalid-argument', 'Invalid publication policy version.');
   if (input.businessLocationId !== undefined && !identifier(input.businessLocationId)) {
     fail('invalid-argument', 'Invalid branch identifier.');
   }
@@ -94,11 +97,15 @@ export function nextShoutRate(data, isBusiness, now, eventId) {
 }
 
 export async function createShoutOperation(request, db, clock = () => new Date(), { indexWriter = null,
-  businessPromoEnabled = businessPromoLimitConfiguration.enabled } = {}) {
+  businessPromoEnabled = businessPromoLimitConfiguration.enabled,
+  businessPremiumEnabled = businessPremiumConfiguration.enabled,
+  businessPremiumCompatibilityEnabled = businessPremiumConfiguration.acceptV2 } = {}) {
+  if (typeof businessPremiumEnabled !== 'boolean' || typeof businessPremiumCompatibilityEnabled !== 'boolean') throw Error('invalid-business-premium-configuration');
   if (typeof businessPromoEnabled !== 'boolean' || businessPromoEnabled && !isBusinessPromoWriter(indexWriter))
     fail('failed-precondition', 'business-promo-writer-required');
   const { uid } = requireCallableIdentity(request);
   const input = validateCreateShout(request.data);
+  const premiumPolicy = businessPremiumEnabled || businessPremiumCompatibilityEnabled && input.publicationPolicyVersion === 2;
   if (input.expectedUserId !== undefined && input.expectedUserId !== uid) {
     fail('unauthenticated', 'The signed-in account changed.');
   }
@@ -119,18 +126,21 @@ export async function createShoutOperation(request, db, clock = () => new Date()
       }
       return { shoutId: key };
     }
+    if (input.publicationPolicyVersion === 2 && !premiumPolicy) fail('invalid-argument', 'shout-duration-policy-changed');
     const [role, rate] = await transaction.getAll(db.doc(`accountRoles/${uid}`), rateRef);
     const isBusiness = role.data()?.role === 'business' && role.data()?.level === 2;
     let location;
     let nickname = actor.profile.nickname;
     const businessFields = {};
+    const needsPremium = premiumPolicy && (isBusinessPromo(input) || input.businessExtendedDuration === true);
     if (isBusiness) {
       if (!input.businessLocationId || input.location !== undefined) {
         fail('invalid-argument', 'Business Shouts require a branch, not device coordinates.');
       }
-      const [business, branch] = await transaction.getAll(
+      const [business, branch, premium] = await transaction.getAll(
         db.doc(`businessProfiles/${uid}`),
         db.doc(`businessProfiles/${uid}/locations/${input.businessLocationId}`),
+        ...(needsPremium ? [db.doc(businessPremiumPath(uid))] : []),
       );
       const data = branch.data();
       if (business.data()?.status !== 'active' || data?.active !== true ||
@@ -145,12 +155,16 @@ export async function createShoutOperation(request, db, clock = () => new Date()
       for (const field of ['businessHighlighted', 'businessSpotlight', 'businessExtendedDuration']) {
         if (input[field]) businessFields[field] = true;
       }
-      if (input.durationMinutes > 1440 && input.businessExtendedDuration !== true ||
+      if (premiumPolicy) {
+        validatePremiumPublication(input, { isBusiness, active: needsPremium && premiumState(premium.data(), uid, business.createTime).active });
+        if (isBusinessPromo(input) && !businessPromoEnabled) fail('failed-precondition', 'business-promo-writer-required');
+      } else if (input.durationMinutes > 1440 && input.businessExtendedDuration !== true ||
           input.businessExtendedDuration === true && input.durationMinutes <= 1440) {
         fail('invalid-argument', 'Invalid extended Business duration.');
       }
     } else {
-      if (!coordinates(input.location) || input.durationMinutes > 1440 ||
+      if (premiumPolicy) validatePremiumPublication(input, { isBusiness: false });
+      if (!coordinates(input.location) || input.durationMinutes > (premiumPolicy ? 2880 : 1440) ||
           ['businessLocationId', 'businessHighlighted', 'businessSpotlight',
             'businessExtendedDuration'].some((field) => input[field] !== undefined)) {
         fail('invalid-argument', 'Invalid personal Shout settings.');

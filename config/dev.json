@@ -21,6 +21,7 @@
   "serverContentSanctions": true,
   "serverModerationQueue": false,
   "serverBusinessReview": true,
+  "serverBusinessPremium": false,
   "serverShoutReactions": true,
   "serverCommentReactions": true,
   "serverShoutSaves": true,

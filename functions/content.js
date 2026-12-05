@@ -29,6 +29,7 @@ import { removeReportedPublicContentOperation } from './remove_reported_public_c
 import { sanctionContentOperation, revokeSanctionOperation, managedModerationAuthorityEnabled } from './moderation_sanctions.js';
 import { moderationEvidenceRetentionEnabled } from './moderation_retention.js';
 import { reviewBusinessApplicationOperation, businessReviewEnabled } from './business_review.js';
+import { setBusinessPremiumOperation, businessPremiumConfiguration } from './business_premium.js';
 import { getArchivedCommentReportTargetOperation } from './archived_comment_report.js';
 import { deleteShoutOperation } from './delete_shout.js';
 import { prepareAccountDeletionOperation } from './prepare_account_deletion.js';
@@ -198,6 +199,14 @@ export const reviewBusinessApplication = onCall({
 }, request => {
   if (!businessReviewEnabled) throw new HttpsError('failed-precondition', 'Business review is not enabled.');
   return reviewBusinessApplicationOperation(request, getFirestore(), getAuth());
+});
+
+export const setBusinessPremium = onCall({
+  ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
+  memory: '256MiB', timeoutSeconds: 15,
+}, request => {
+  if (!businessPremiumConfiguration.acceptV2) throw new HttpsError('failed-precondition', 'Business premium is not enabled.');
+  return setBusinessPremiumOperation(request, getFirestore());
 });
 
 export const revokeSanction = onCall({

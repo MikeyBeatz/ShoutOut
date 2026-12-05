@@ -178,8 +178,9 @@ nenahrazují produkční, bezpečnostní a distribuční bránu MVP.
 - [x] <a id="bl-026"></a> **Omezit Business promo na nejvýše dva současně aktivní Shouty na firmu.** **MVP**
   - Zvýraznění a okénko téhož Shoutu dohromady spotřebují jedno místo; samotná
     delší platnost bez propagace se nepočítá. Limit platí napříč pobočkami.
-  - [Místní implementace a ověření](plans/BUSINESS_PROMO_LIMIT.md); přepínač false,
-    DEV nasazení a živá akceptace patří do samostatného navazujícího kroku.
+  - [DEV limit a pilot dokončené](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
+    [Ruční prémium a nová48h pravidla](plans/BUSINESS_PREMIUM_48H.md) zachovávají limit2.
+    Nový nárok je zatím místní a vypnutý.
 - [ ] <a id="bl-027"></a> **Navrhnout Founder balíček pro nové podniky.** **Po MVP**
   - Founder entitlement vést odděleně od veřejné role a flairu; oprávněný účet
     může mít zvláštní zvýhodnění vůči budoucímu předplatnému, jehož podobu je
@@ -188,6 +189,7 @@ nenahrazují produkční, bezpečnostní a distribuční bránu MVP.
     proti duplicitním firmám a zneužití. Business tokeny se nezavádějí;
     případné kosmetické coiny jsou oddělené produktové rozhodnutí.
 - [x] <a id="bl-028"></a> **Zvýrazněné Business Shouty a propagační okénko jsou implementované.**
+  - Nová [místní varianta prémia](plans/BUSINESS_PREMIUM_48H.md) spojuje obě volby; živé zapojení zatím neproběhlo.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#nové-podněty-z-uživatelského-testování).
 
 - [x] <a id="bl-029"></a> **Naplánovat pořízení evropské ochranné známky ShoutOut.**

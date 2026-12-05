@@ -1,5 +1,27 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Pevných48 hodin a ruční Business prémium: místní příprava
+
+Vlastník5.12.2026 schválil [společný místní balík](plans/BUSINESS_PREMIUM_48H.md).
+Nová varianta má pevně48 hodin pro běžný i základní Business Shout. Business
+s ručně odemčeným prémiem může zvolit celé3–7 dní nebo jedinou společnou
+propagaci ve feedu a carouselu. Administrátor/owner nárok zapíná/vypíná
+odděleně od role; již publikovaný obsah doběhne. Limit2 míst a rate limity
+se nemění, samotné prodloužení místo nespotřebuje.
+
+Implementace a místní testy jsou připravené. Nárok je v soukromém Business
+podstromu s vazbou na vytvoření rodiče, revizí, auditem a7denním potvrzením.
+Publikační transakce jej čte jen při prémiovém použití. Připravené jsou
+kandidátní Rules, účtový purge,10 jazyků/oba motivy, nápověda a verzovaný
+přechod i návrat pro otevřeného klienta. Před push dokončujeme finální revizi
+a kontroly; úplné CI přesného zdroje zatím není doložené.
+
+Vše výchozí vypnuté: žádné nasazení nebo živé zápisy, Auth, platby, ceny,
+změna retence, Scheduleru či prostředků. Současný DEV nadále používá web7590b3c,
+backend7fbea3b a dosavadní publikační pravidla, doložené níže. Ruční test
+nové varianty až při dalším schváleném DEV přechodu. Celé MVP-18 zůstává
+otevřené, váhy beze změny. Kapacitní testy zůstávají odložené.
+
 ## Business promo BL-026: DEV pilot i úklid dokončené
 
 Backend 7fbea3bb7e7119573c2b24aefc08cfc204332ebc má [úspěšné úplné CI 47383021430](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47383021430).

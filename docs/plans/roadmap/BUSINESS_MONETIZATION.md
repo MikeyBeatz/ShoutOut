@@ -12,27 +12,29 @@ součástí produktu. Budoucí monetizace Business účtů bude založená na
 **předplatném**. Podoba plánu se teprve dopracuje; tento dokument neurčuje
 počet tarifů, ceny, fakturační období ani placené nároky.
 
-Webové MVP funguje bez plateb. Aktivní Business účet může používat současné
-bezplatné propagační funkce. Produkční oprávnění a limity těchto funkcí se
-musí dokončit před veřejným vydáním, ale předplatné a platební rozhraní až v
-navazujícím vývoji. Nynější klient ani Firestore Rules předplatné neevidují a
-nevynucují. Technické úkoly a hranice vydání jsou v `../../TODO.md`.
+Placené předplatné a platební rozhraní zůstávají po MVP. Vlastník5.12.2026
+schválil [nová pravidla publikace a ruční prémiový nárok](../BUSINESS_PREMIUM_48H.md):
+běžný i základní Business Shout má pevně48 hodin; administrátor/owner může
+odemknout celé3–7 dní a společnou propagaci (zvýraznění i carousel). Bez nároku
+zůstává karta viditelná a neaktivní. Schválení Business účtu prémium nezapíná.
+Ruční nárok platí do vypnutí; existující publikace se zpětně nezkracují.
 
-## Bezplatné Business funkce ve webovém MVP
+Tato změna je zatím místní příprava za vypnutými volbami, bez živých nároků,
+plateb nebo nasazení. Dosud nasazená DEV varianta nabízí aktivnímu Business
+starší bezplatné funkce; její limit2 promo Shoutů je již serverově vynucený
+a [DEV pilot uzavřený](../BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
+Začátek účtování, tarif/cenu ani platební období nelze odvodit z ručního nároku.
 
-- Pouze důvěryhodně aktivovaný Business účet smí použít delší platnost Shoutu
-  až 7 dní, zvýraznění a propagační okénko. Tyto funkce jsou do zavedení
-  monetizace zdarma.
-- Nárok na funkci, jeho použití, serverové limity a případná budoucí cena
-  zůstávají oddělené. Business role sama nemá později automaticky znamenat
-  nárok na všechny placené funkce; konkrétní oprávnění předplatného určí
-  navazující návrh.
-- Klient si nesmí sám přiznat Business roli ani obejít serverový limit.
-  Pozdější zavedení předplatného nesmí zpětně účtovat použití z bezplatné fáze
-  ani vyžadovat zásadní přestavbu Business profilů a publikování Shoutů.
-- Firma může mít nejvýše dva současně aktivní promo Shouty napříč pobočkami.
-  Limit je ještě třeba serverově vynutit; zbývá určit, zda kombinace
-  zvýraznění a okénka spotřebuje jeden slot.
+## Business funkce pro novou variantu MVP
+
+- Základní publikování je dostupné i Business účtu bez prémia: pevně48 hodin.
+- Ruční prémium odemkne dvě nezávislé volby: celkovou platnost3–7 dní a
+  propagaci se současným zvýrazněním i carouselem.
+- Prémium je serverový nárok oddělený od veřejné role. Klient jej nemůže udělit.
+- Nejvýše2 aktivní propagované Shouty na firmu napříč pobočkami; spojené
+  zvýraznění/carousel jednoho Shoutu je jedno místo. Prodloužení samo místo nebere.
+- Nynější ruční odemčení není potvrzení platby. Budoucí zavedení předplatného
+  nesmí zpětně účtovat použití ani vyžadovat přestavbu Business identity.
 
 ## Otevřený návrh předplatného po MVP
 
@@ -49,17 +51,17 @@ přidělení, odebrání a vztah k předplatnému jsou otevřené. Kosmetická n
 zůstává samostatným návrhem; nesmí dávat moderátorská oprávnění ani
 bezpečnostní výhodu.
 
-Zda bude předplatné zahrnovat delší platnost, zvýraznění, okénko nebo větší
-dosah, není rozhodnuto. Dřívější návrh dokupování vzdálenostních pásem za
+Funkční rozsah ručního prémia (3–7 dní a společná propagace) je schválený.
+Budoucí tarifní balení a případný větší dosah nejsou rozhodnuté. Dřívější návrh dokupování vzdálenostních pásem za
 tokeny neplatí; o případném rozšíření dosahu je třeba rozhodnout znovu v
 rámci předplatného. Současný místní dosah Business Shoutu se nemění.
 
 ## Současné propagační funkce a pozdější statistiky
 
-- Po zaškrtnutí **Na více než 24 hodin** pokračuje výběr po celých dnech až do
-  7 dní. Jen Business účet může tuto platnost použít.
-- Zvýraznění a propagační okénko jsou samostatné volby a lze je kombinovat.
-  Bez nich vznikne standardní Business Shout.
+- Nová varianta nahrazuje výběr hodin/minut pevnou základní platností48 hodin.
+  **Publikovat déle než 48 hodin** nabídne pouze celé3–7 dní a vyžaduje prémium.
+- **Propagovat Shout** současně zapne zvýraznění i carousel a vyžaduje prémium.
+  Bez této volby vznikne standardní karta. Staré publikované volby se nemění.
 - Okénko je připnuté nahoře ve feedu, po 6 sekundách se cyklicky střídá a
   uživatel může položkami listovat. Obsahuje avatar, titulek a vzdálenost od
   pobočky; otevře celý Shout. Bez aktivního okénka do 20 km se prostor

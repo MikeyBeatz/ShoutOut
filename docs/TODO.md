@@ -33,6 +33,15 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
+**Pevná48h platnost a ručně odemykané Business prémium – místní příprava.**
+[Schválená pravidla, soukromý nárok, server/klient a přechod](plans/BUSINESS_PREMIUM_48H.md).
+Pevně48 hodin bez výběru času; Business karta se dvěma volbami3–7 dní / společná
+propagace. Bez ručního nároku je zašedlá. Implementace, kandidátní Rules,
+audit/purge a regrese připravené, zbývá finální revize a společné úplné CI.
+Vše vypnuté, bez nasazení a živých změn; současný DEV zatím beze změny.
+Potom konkrétní návrh DEV přechodu a společný ruční test. Placené předplatné
+a platby nadále po MVP. Váhy a již hotové body se nemění.
+
 **Business promo BL-026: DEV, klientský pilot i úklid dokončené.**
 [Akceptace a serverové důkazy 5. prosince](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete). Web7590b3c /
 úplné CI47436464802 success, Hosting ebde8d2d04ad0e27; backend7fbea3b /

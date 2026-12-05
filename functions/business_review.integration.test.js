@@ -45,6 +45,7 @@ test('approval verifies Auth and atomically creates the original Business identi
     assert.equal((await f.role.get()).get('level'), 2); assert.equal((await f.profile.get()).get('status'), 'active');
     assert.equal((await f.branch.get()).get('geocodingStatus'), 'verified');
     assert.equal((await f.profile.get()).get('billingEmail'), f.contact);
+    assert.equal((await db.doc(`businessProfiles/${f.target}/entitlements/premium`).get()).exists, false);
     assert.equal((await db.doc(`users/${f.target}`).get()).exists, false);
     const audit = (await db.collection('businessActivationAudits').where('applicationId', '==', f.target).get()).docs[0];
     assert.equal(audit.get('administratorId'), f.actor); assert.equal(audit.get('before.status'), status); assert.equal(audit.get('after.status'), 'active');

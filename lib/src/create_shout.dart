@@ -21,11 +21,20 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
   bool _extendedBusinessDuration = false;
   bool _businessHighlighted = false;
   bool _businessSpotlight = false;
+  bool _premiumLoaded = false,
+      _premiumAvailable = false,
+      _premiumFailed = false;
+  int _premiumDays = 3;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  _premiumSubscription;
+  late final String? _viewerUid = FirebaseAuth.instance.currentUser?.uid;
   final _publicationAttempt = PublicationAttempt();
   late final FixedExtentScrollController _hoursController;
   late final FixedExtentScrollController _minutesController;
 
-  Duration get _duration => Duration(hours: _hours, minutes: _minutes);
+  Duration get _duration => useBusinessPremium
+      ? Duration(hours: _extendedBusinessDuration ? _premiumDays * 24 : 48)
+      : Duration(hours: _hours, minutes: _minutes);
   List<int> get _hourOptions =>
       businessDurationHourOptions(_extendedBusinessDuration);
 
@@ -39,6 +48,7 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
 
   @override
   void dispose() {
+    unawaited(_premiumSubscription?.cancel());
     _title.dispose();
     _text.dispose();
     _hoursController.dispose();
@@ -126,7 +136,26 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
                 .toList(),
           ),
           const SizedBox(height: 16),
-          if (_accountRole == AccountRole.business) ...[
+          if (_accountRole == AccountRole.business && useBusinessPremium)
+            BusinessPremiumControls(
+              available: _premiumAvailable,
+              loaded: _premiumLoaded,
+              failed: _premiumFailed,
+              busy: _publishing,
+              extended: _extendedBusinessDuration,
+              days: _premiumDays,
+              promoted: _businessHighlighted,
+              durationLabel: (days) =>
+                  localizedDurationLabel(context, Duration(days: days)),
+              onExtended: (value) =>
+                  setState(() => _extendedBusinessDuration = value),
+              onDays: (value) => setState(() => _premiumDays = value),
+              onPromoted: (value) => setState(() {
+                _businessHighlighted = value;
+                _businessSpotlight = value;
+              }),
+            ),
+          if (_accountRole == AccountRole.business && !useBusinessPremium) ...[
             Text(
               businessTr(context, 'Propagace'),
               style: Theme.of(context).textTheme.labelLarge,
@@ -186,44 +215,47 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
               Text(
-                localizedDurationLabel(context, _duration),
+                useBusinessPremium && !_extendedBusinessDuration
+                    ? premiumTr(context, 'hours48')
+                    : localizedDurationLabel(context, _duration),
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),
-          Container(
-            height: 140,
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outlineVariant,
+          if (!useBusinessPremium)
+            Container(
+              height: 140,
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                borderRadius: BorderRadius.circular(12),
               ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _DurationWheel(
-                    controller: _hoursController,
-                    values: _hourOptions,
-                    suffix: 'h',
-                    formatWholeDays: true,
-                    onChanged: (hours) => _setDuration(hours, _minutes),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _DurationWheel(
+                      controller: _hoursController,
+                      values: _hourOptions,
+                      suffix: 'h',
+                      formatWholeDays: true,
+                      onChanged: (hours) => _setDuration(hours, _minutes),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: _DurationWheel(
-                    controller: _minutesController,
-                    values: const [0, 15, 30, 45],
-                    suffix: 'min',
-                    twoDigits: true,
-                    onChanged: (minutes) => _setDuration(_hours, minutes),
+                  Expanded(
+                    child: _DurationWheel(
+                      controller: _minutesController,
+                      values: const [0, 15, 30, 45],
+                      suffix: 'min',
+                      twoDigits: true,
+                      onChanged: (minutes) => _setDuration(_hours, minutes),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 16),
           StreamBuilder<AccountRole>(
             stream: _watchAccountRole(FirebaseAuth.instance.currentUser!.uid),
@@ -314,6 +346,10 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
   );
 
   Future<void> _publish() async {
+    if (FirebaseAuth.instance.currentUser?.uid != _viewerUid) {
+      _showMessage(tr(context, 'Počkejte prosím na načtení účtu.'));
+      return;
+    }
     if (_accountRole == null) {
       _showMessage(tr(context, 'Počkejte prosím na načtení účtu.'));
       return;
@@ -389,7 +425,11 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       await _recordClientError(action: 'publish_shout', error: error);
       if (!mounted) return;
       _showMessage(
-        businessPromoLimitText(
+        businessPremiumFailureText(
+              error,
+              Localizations.localeOf(context).languageCode,
+            ) ??
+            businessPromoLimitText(
               error,
               Localizations.localeOf(context).languageCode,
             ) ??
@@ -406,10 +446,46 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
   }
 
   Future<void> _loadAccountRole() async {
-    final role = await _watchAccountRole(
-      FirebaseAuth.instance.currentUser!.uid,
-    ).first;
-    if (mounted) setState(() => _accountRole = role);
+    final uid = _viewerUid;
+    if (uid == null) return;
+    final role = await _watchAccountRole(uid).first;
+    if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+    setState(() => _accountRole = role);
+    if (useBusinessPremium && role == AccountRole.business) {
+      _premiumSubscription = FirebaseFirestore.instance
+          .doc(businessPremiumDocument(uid))
+          .snapshots()
+          .listen(
+            (snapshot) {
+              if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) {
+                return;
+              }
+              try {
+                final state = BusinessPremiumState.parse(snapshot.data(), uid);
+                setState(() {
+                  _premiumLoaded = true;
+                  _premiumFailed = false;
+                  _premiumAvailable = state.active;
+                });
+              } catch (_) {
+                setState(() {
+                  _premiumLoaded = true;
+                  _premiumFailed = true;
+                  _premiumAvailable = false;
+                });
+              }
+            },
+            onError: (Object _) {
+              if (mounted) {
+                setState(() {
+                  _premiumLoaded = true;
+                  _premiumFailed = true;
+                  _premiumAvailable = false;
+                });
+              }
+            },
+          );
+    }
   }
 
   void _setDuration(int hours, int minutes) {

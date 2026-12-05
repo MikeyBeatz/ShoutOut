@@ -32,14 +32,16 @@ class BusinessReviewRequest {
     required Map<String, dynamic> payload,
     required this.idempotencyKey,
     required this.generation,
+    this.targetField = 'applicationId',
   }) : payload = _freezeBusinessValue(payload) as Map<String, dynamic>;
   final String userId, applicationId, idempotencyKey;
   final int generation;
+  final String targetField;
   final Map<String, dynamic> payload;
   final timedAttempt = TimedOperationAttempt();
   Map<String, dynamic> toPayload() => {
     ...payload,
-    'applicationId': applicationId,
+    targetField: applicationId,
     'expectedUserId': userId,
     'idempotencyKey': idempotencyKey,
   };
@@ -50,10 +52,14 @@ class BusinessReviewGateway {
     required this.currentUserId,
     required this.send,
     String Function()? newKey,
+    this.targetField = 'applicationId',
+    this.validateDecision,
   }) : newKey = newKey ?? _key;
   final String? Function() currentUserId;
   final Future<void> Function(BusinessReviewRequest request) send;
   final String Function() newKey;
+  final String targetField;
+  final bool Function(Map<String, dynamic>)? validateDecision;
   final _pending = <(String, String), BusinessReviewRequest>{};
   final _running = <(String, String), Future<void>>{};
   String? _viewer;
@@ -95,7 +101,9 @@ class BusinessReviewGateway {
     final decision = payload['decision'],
         revision = payload['expectedRevision'],
         note = payload['note'] ?? '';
-    if (!businessReviewDecisions.contains(decision) ||
+    if ((validateDecision == null
+            ? !businessReviewDecisions.contains(decision)
+            : !validateDecision!(payload)) ||
         revision is! int ||
         revision < 0 ||
         note is! String ||
@@ -109,7 +117,10 @@ class BusinessReviewGateway {
       );
     }
     final frozen =
-        _freezeBusinessValue({...payload, 'note': note.trim()})
+        _freezeBusinessValue({
+              ...payload,
+              if (validateDecision == null) 'note': note.trim(),
+            })
             as Map<String, dynamic>;
     final key = (userId, applicationId), previous = _pending[key];
     if (previous != null &&
@@ -128,6 +139,7 @@ class BusinessReviewGateway {
         payload: frozen,
         idempotencyKey: newKey(),
         generation: _generation,
+        targetField: targetField,
       ),
     );
     late final Future<void> flight;

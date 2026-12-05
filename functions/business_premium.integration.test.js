@@ -1,0 +1,144 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore, GeoPoint, Timestamp } from 'firebase-admin/firestore';
+import { businessPremiumPath, setBusinessPremiumOperation as setPremium } from './business_premium.js';
+import { createShoutOperation as create } from './create_shout.js';
+import { createFeedRuntime } from './feed_runtime.js';
+import { isBusinessPromoWriter } from './business_promo_limit.js';
+import { legalAcceptanceId } from './callable_security.js';
+import { receiptMayBePurged } from './cleanup_operation_receipts.js';
+import { accountPurgeStages } from './account_purge_policy.js';
+import { operationTestKey } from './test_helpers.js';
+import { createContentLifecycleDatabase } from './content_lifecycle.js';
+const enabled=process.env.FIRESTORE_EMULATOR_HOST==='127.0.0.1:8080';
+const app=enabled?initializeApp({projectId:'shoutout-rules-test'},'business-premium'):null,db=app?getFirestore(app):null;
+after(async()=>{if(app){await db.terminate();await deleteApp(app);}});
+const code=expected=>e=>e.code===expected;
+async function fixture(t){
+  const admin=randomUUID(),uid=randomUUID(),personal=randomUUID(),now=new Date(),ids=[];
+  const user=async(id,level)=>{
+    await db.doc('users/'+id).set({nickname:'Fixture',avatarId:'fox',avatarBackgroundStart:'teal',avatarBackgroundEnd:'navy',avatarGradientDirection:'topLeftBottomRight'});
+    await db.doc(`users/${id}/legal/${legalAcceptanceId}`).set({});
+    await db.doc('accountRoles/'+id).set({level,role:level===2?'business':level===5?'administrator':'user'});
+  };
+  await user(admin,5);await user(uid,2);await user(personal,1);
+  await db.doc('businessProfiles/'+uid).set({status:'active'});
+  await db.doc(`businessProfiles/${uid}/locations/one`).set({active:true,deleted:false,geocodingStatus:'verified',location:new GeoPoint(50.53,14.13),displayName:'Fixture'});
+  const request=(data,id=admin)=>({auth:{uid:id,token:{email:'fixture@example.test',email_verified:true}},app:{appId:'fixture'},data});
+  let serial=0;
+  const decision=(active,revision,id=admin,key)=>request({expectedUserId:id,businessId:uid,active,expectedRevision:revision,idempotencyKey:operationTestKey(key??`decision-${serial++}`,now)},id);
+  const publication=(fields={},id=uid)=>request({expectedUserId:id,idempotencyKey:operationTestKey(`publish-${serial++}`,now),title:'Fixture',text:'Synthetic',categories:['Dotaz'],durationMinutes:2880,
+    ...(id===uid?{businessLocationId:'one'}:{location:{latitude:50.53,longitude:14.13}}),...fields},id);
+  const run=async(req,{database=db,...options}={})=>{const result=await create(req,database,()=>now,{businessPremiumEnabled:true,...options});ids.push(result.shoutId);return result;};
+  t.after(async()=>{
+    for(const id of ids)await db.recursiveDelete(db.doc('shouts/'+id));
+    for(const id of [admin,uid,personal]){
+      for(const c of ['serverOperations','businessActivationAudits'])for(const field of ['userId','authorId','applicationId'])for(const row of (await db.collection(c).where(field,'==',id).get()).docs)await row.ref.delete();
+      for(const c of ['users','publicProfiles','accountRoles','businessProfiles','accountDeletionRequests','rateLimits','bans'])await db.recursiveDelete(db.doc(c+'/'+id));
+    }
+  });
+  return{admin,uid,personal,now,request,decision,publication,run,track:id=>ids.push(id),clock:()=>now,entitlement:db.doc(businessPremiumPath(uid))};
+}
+test('admin/owner grant, CAS refusal, audit, lost response retry and historical grant after revocation',{skip:!enabled},async t=>{
+  const f=await fixture(t),first=f.decision(true,0);
+  assert.deepEqual(await setPremium(first,db,f.clock),{active:true,revision:1});
+  const time=(await f.entitlement.get()).updateTime;
+  await setPremium(first,db,f.clock);assert(time.isEqual((await f.entitlement.get()).updateTime));
+  await assert.rejects(setPremium(f.decision(false,0),db,f.clock),code('failed-precondition'));
+  await db.doc('accountRoles/'+f.admin).update({level:6});await setPremium(f.decision(false,1),db,f.clock);
+  await setPremium(first,db,f.clock);assert.equal((await f.entitlement.get()).get('active'),false);assert.equal((await f.entitlement.get()).get('revision'),2);
+  const audits=(await db.collection('businessActivationAudits').where('applicationId','==',f.uid).get()).docs;assert.equal(audits.length,2);
+  assert(audits.every(a=>a.get('administratorId')===f.admin&&a.get('action')==='setPremium'));
+  const receipts=(await db.collection('serverOperations').where('authorId','==',f.uid).get()).docs;
+  assert(receipts.every(r=>receiptMayBePurged(r.data(),Timestamp.fromMillis(f.now.getTime()+7*86400000))));
+  f.now.setTime(f.now.getTime()+7*86400000);
+  await assert.rejects(setPremium(first,db,f.clock),e=>e.code==='failed-precondition'&&e.message==='operation-expired');
+});
+test('Auth/App Check, staff role, deleted target and changed account are checked before grant or replay',{skip:!enabled},async t=>{
+  const f=await fixture(t),req=f.decision(true,0);
+  for(const patch of [{auth:null},{app:null}])await assert.rejects(setPremium({...req,...patch},db,f.clock),code('unauthenticated'));
+  await assert.rejects(setPremium(f.decision(true,0,f.uid),db,f.clock),code('permission-denied'));
+  await assert.rejects(setPremium({...req,data:{...req.data,expectedUserId:f.personal}},db,f.clock),code('unauthenticated'));
+  await setPremium(req,db,f.clock);await db.doc('accountRoles/'+f.admin).update({level:4});
+  await assert.rejects(setPremium(req,db,f.clock),code('permission-denied'));
+  await db.doc('accountRoles/'+f.admin).update({level:5});await db.doc('accountDeletionRequests/'+f.uid).set({userId:f.uid});
+  await assert.rejects(setPremium(req,db,f.clock),code('failed-precondition'));
+  assert.equal((await f.entitlement.get()).get('revision'),1);
+});
+test('fixed 48h works for personal and unpaid Business, invalid and unentitled options are atomic refusals',{skip:!enabled},async t=>{
+  const f=await fixture(t);
+  for(const id of [f.uid,f.personal]){const r=await f.run(f.publication({},id));const s=(await db.doc('shouts/'+r.shoutId).get()).data();assert.equal(s.expiresAt.toMillis()-s.createdAt.toMillis(),48*3600000);}
+  const before=await db.doc(`rateLimits/${f.uid}/actions/shout`).get();
+  for(const fields of [{durationMinutes:60},{durationMinutes:4320,businessExtendedDuration:true},{businessHighlighted:true,businessSpotlight:true}])await assert.rejects(f.run(f.publication(fields)),e=>['invalid-argument','permission-denied'].includes(e.code));
+  assert(before.updateTime.isEqual((await db.doc(`rateLimits/${f.uid}/actions/shout`).get()).updateTime));
+  await f.entitlement.set({schemaVersion:1,userId:f.uid,active:'invalid',revision:1,updatedAt:Timestamp.now()});
+  f.now.setTime(f.now.getTime()+1100);await f.run(f.publication());
+  await assert.rejects(f.run(f.publication({durationMinutes:4320,businessExtendedDuration:true})),code('failed-precondition'));
+});
+test('revocation blocks later extensions but keeps published duration and old successful receipt replay',{skip:!enabled},async t=>{
+  const f=await fixture(t);await setPremium(f.decision(true,0),db,f.clock);
+  const req=f.publication({durationMinutes:10080,businessExtendedDuration:true}),r=await f.run(req),source=db.doc('shouts/'+r.shoutId),before=await source.get();
+  await setPremium(f.decision(false,1),db,f.clock);await f.run(req);assert(before.updateTime.isEqual((await source.get()).updateTime));
+  await assert.rejects(f.run(f.publication({durationMinutes:4320,businessExtendedDuration:true})),code('permission-denied'));
+});
+test('revocation while publication is in progress is checked at its final entitlement read',{skip:!enabled},async t=>{
+  const f=await fixture(t);await setPremium(f.decision(true,0),db,f.clock);
+  let seen,release,once=false;const reached=new Promise(r=>seen=r),gate=new Promise(r=>release=r);
+  const wrapped=new Proxy(db,{get(target,key){if(key==='runTransaction')return fn=>db.runTransaction(tx=>fn(new Proxy(tx,{get(t,k){if(k==='getAll')return async(...refs)=>{if(!once&&refs.some(r=>r.path===businessPremiumPath(f.uid))){once=true;seen();await gate;}return t.getAll(...refs);};const v=t[k];return typeof v==='function'?v.bind(t):v;}})));const v=target[key];return typeof v==='function'?v.bind(target):v;}});
+  const flight=create(f.publication({durationMinutes:4320,businessExtendedDuration:true}),wrapped,f.clock,{businessPremiumEnabled:true});
+  const outcome=flight.then(()=>null,e=>e);
+  await reached;try {await setPremium(f.decision(false,1),db,f.clock);} finally {release();}assert.equal((await outcome).code,'permission-denied');
+});
+test('real promo writer keeps two-slot limit for bundled promotion; legacy off path and old posts remain usable',{skip:!enabled},async t=>{
+  const f=await fixture(t);await setPremium(f.decision(true,0),db,f.clock);
+  await db.doc('feedIndexControl/current').set({schemaVersion:1,revision:1,mode:'off',readGenerationId:null,writeGenerationIds:[]});
+  t.after(()=>db.doc('feedIndexControl/current').delete());
+  const rt=createFeedRuntime(db,{getUser:async()=>({})},{enabled:true,cardStateEnabled:false,newsRuntimeEnabled:false,contentLifecycleEnabled:false,contentCaptureEnabled:false,contentMaintenanceEnabled:false,enforceArchiveDisclosure:false,moderationQueueEnabled:false,businessPromoEnabled:true,clock:f.clock});
+  assert(isBusinessPromoWriter(rt.indexWriter));
+  const options={database:rt.database,indexWriter:rt.indexWriter,businessPromoEnabled:true};
+  for(let n=0;n<2;n++){const r=await f.run(f.publication({businessHighlighted:true,businessSpotlight:true}),options);assert(r.shoutId);f.now.setTime(f.now.getTime()+1100);}
+  await assert.rejects(f.run(f.publication({businessHighlighted:true,businessSpotlight:true}),options),code('resource-exhausted'));
+  f.now.setTime(f.now.getTime()+1100);const legacy=f.publication({durationMinutes:60});const r=await create(legacy,db,f.clock,{businessPremiumEnabled:false});
+  t.after(()=>db.recursiveDelete(db.doc('shouts/'+r.shoutId)));
+  assert.deepEqual(await create(legacy,db,f.clock,{businessPremiumEnabled:true}),r);
+});
+test('concurrent admin decisions have one winner and existing account purge owns entitlement and audit',{skip:!enabled},async t=>{
+  const f=await fixture(t),results=await Promise.allSettled([setPremium(f.decision(true,0),db,f.clock),setPremium(f.decision(false,0),db,f.clock)]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal((await f.entitlement.get()).get('revision'),1);
+  const stages=accountPurgeStages(f.uid);assert(stages.some(s=>s.collection==='businessActivationAudits'&&s.field==='applicationId'));
+  assert(stages.some(s=>s.direct===`businessProfiles/${f.uid}`));
+  await db.recursiveDelete(db.doc('businessProfiles/'+f.uid));assert.equal((await f.entitlement.get()).exists,false);
+  await assert.rejects(setPremium(f.decision(true,0),db,f.clock),code('failed-precondition'));
+});
+
+test('new V2 client works during compatibility/rollback; unsupported versions and an off server refuse it',{skip:!enabled},async t=>{
+  const f=await fixture(t),req=f.publication({publicationPolicyVersion:2});
+  await assert.rejects(create(req,db,f.clock,{businessPremiumEnabled:false,businessPremiumCompatibilityEnabled:false}),code('invalid-argument'));
+  const result=await create(req,db,f.clock,{businessPremiumEnabled:false,businessPremiumCompatibilityEnabled:true});f.track(result.shoutId);
+  assert.equal((await db.doc('shouts/'+result.shoutId).get()).get('expiresAt').toMillis()-f.now.getTime(),48*3600000);
+  assert.deepEqual(await create(req,db,f.clock,{businessPremiumEnabled:true}),result);
+  await assert.rejects(create({...req,data:{...req.data,publicationPolicyVersion:3}},db,f.clock,{businessPremiumEnabled:true}),code('invalid-argument'));
+});
+
+test('48h changes the content end only: archive remains expiry plus 7-day history plus 60-day archive',{skip:!enabled},async t=>{
+  const f=await fixture(t);await db.doc('contentLifecycleControl/current').set({schemaVersion:1,mode:'active',revision:1});
+  const lifecycle=createContentLifecycleDatabase(db,{enabled:true,clock:f.clock});
+  const result=await create(f.publication(),lifecycle,f.clock,{businessPremiumEnabled:true});f.track(result.shoutId);
+  const thread=await db.doc('contentLifecycleThreads/'+result.shoutId).get(),source=await db.doc('shouts/'+result.shoutId).get();
+  assert.equal(thread.get('publicUntil').toMillis(),f.now.getTime()+2*86400000);
+  assert.equal(thread.get('historyUntil').toMillis(),f.now.getTime()+9*86400000);
+  assert.equal(thread.get('retainUntil').toMillis(),f.now.getTime()+69*86400000);
+  assert((await db.doc('contentLifecycleArchive/'+source.get('contentArchiveKey')).get()).exists);
+  t.after(async()=>{for(const d of (await db.collection('contentLifecycleArchive').where('threadId','==',result.shoutId).get()).docs)await d.ref.delete();await thread.ref.delete();await db.doc('contentLifecycleControl/current').delete();});
+});
+
+test('a replaced Business profile cannot inherit a dangling old grant or replay its original decision',{skip:!enabled},async t=>{
+  const f=await fixture(t),req=f.decision(true,0);await setPremium(req,db,f.clock);
+  const original=await f.entitlement.get();await db.doc('businessProfiles/'+f.uid).delete();await db.doc('businessProfiles/'+f.uid).set({status:'active'});
+  await assert.rejects(setPremium(req,db,f.clock),code('failed-precondition'));
+  await assert.rejects(f.run(f.publication({durationMinutes:4320,businessExtendedDuration:true})),code('failed-precondition'));
+  assert(original.updateTime.isEqual((await f.entitlement.get()).updateTime));
+  await f.run(f.publication());
+});

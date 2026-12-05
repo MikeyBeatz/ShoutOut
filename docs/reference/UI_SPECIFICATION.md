@@ -141,6 +141,17 @@ zobrazuje odpovídající stav místo původního textu.
 
 ### Nový Shout
 
+Schválená nová varianta5.12.2026, zatím připravená a vypnutá:
+[pevná48h platnost a ruční Business prémium](../plans/BUSINESS_PREMIUM_48H.md).
+Základ je pevně48 hodin bez voliče času. Business má kartu Propagační funkce:
+celé3–7 dní nebo společná propagace ve feedu i carouselu, obojí jen při ručně
+aktivním nároku. Bez nároku je karta viditelná a neaktivní. Ostatní pole,
+pobočky a limity se nemění. Nápověda rozlišuje aktivní nový a dosavadní režim.
+
+Následující původní popis odpovídá dosud nasazenému režimu a zůstává pouze
+pro dobu před aktivací/kompatibilním návratem nové varianty.
+
+
 Modální dialog v pořadí obsahuje:
 
 1. Nadpis 60 znaků a Text 220 znaků, oba s kapitalizací věty;

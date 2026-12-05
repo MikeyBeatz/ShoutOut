@@ -153,6 +153,20 @@ class WebEnvironment {
       throw StateError('serverBusinessReview must be a boolean.');
     }
     serverBusinessReview = json['serverBusinessReview'] == true;
+    if (json.containsKey('serverBusinessPremium') &&
+        json['serverBusinessPremium'] is! bool) {
+      throw StateError('serverBusinessPremium must be a boolean.');
+    }
+    serverBusinessPremium = json['serverBusinessPremium'] == true;
+    if (serverBusinessPremium &&
+        (name != 'dev' ||
+            key == null ||
+            gateway != true ||
+            !serverBusinessReview)) {
+      throw StateError(
+        'Business premium requires DEV server publication, Business review and App Check.',
+      );
+    }
     if (serverBusinessReview && key == null) {
       throw StateError('Server Business review requires web App Check.');
     }
@@ -427,6 +441,7 @@ class WebEnvironment {
   late final bool serverPublicReportRemoval;
   late final bool serverContentSanctions;
   late final bool serverBusinessReview;
+  late final bool serverBusinessPremium;
   late final bool serverBusinessLogo;
   late final bool serverModerationQueue;
   late final bool serverShoutDeletion;

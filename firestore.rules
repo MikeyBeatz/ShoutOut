@@ -1009,6 +1009,14 @@ service cloud.firestore {
     }
 
     match /businessProfiles/{userId} {
+      // Private manual entitlement: schemaVersion/userId/active/revision/updatedAt/profileCreateTime.
+      // Only the audited callable writes it; no actor identity is copied here.
+      match /entitlements/{entitlementId} {
+        allow get: if entitlementId == 'premium' && verifiedIdentity() &&
+          exists(/databases/$(database)/documents/businessProfiles/$(userId)) &&
+          ((request.auth.uid == userId && eligibleUser() && isBusinessAccount()) || eligibleAdministrator());
+        allow list, create, update, delete: if false;
+      }
       allow get: if verifiedIdentity() &&
         (request.auth.uid == userId || eligibleModerator());
       allow update: if eligibleUser() &&

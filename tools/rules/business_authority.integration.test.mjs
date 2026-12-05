@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, collection, query, where, limit, getDoc, getDocs, setDoc, updateDoc, writeBatch, serverTimestamp, GeoPoint } from 'firebase/firestore';
+import { doc, collection, query, where, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, GeoPoint } from 'firebase/firestore';
 import { businessAuthorityCandidate, legacyModerationRules } from './business_authority_candidate.mjs';
 import { reviewBusinessApplicationOperation as review } from '../../functions/business_review.js';
 import { operationTestKey } from '../../functions/test_helpers.js';
@@ -44,6 +44,26 @@ function activation(f, uid) {
   b.set(doc(f, 'businessActivationAudits/activation'), { applicationId: 'applicant', administratorId: uid, action: 'activate', createdAt: now });
   return b;
 }
+
+test('private premium point reads allow only its Business owner/admin/owner; all client writes and lists stay closed', async () => {
+  const path='businessProfiles/business/entitlements/premium';
+  await env.withSecurityRulesDisabled(async c=>{
+    await setDoc(doc(c.firestore(),'businessProfiles/business'),{status:'active'});
+    await setDoc(doc(c.firestore(),path),{schemaVersion:1,userId:'business',active:true,revision:1,updatedAt:serverTimestamp()});
+  });
+  for(const uid of ['business','admin','owner']) await assertSucceeds(getDoc(doc(client(uid),path)));
+  for(const uid of [null,'member','mod','senior','applicant','legacy']) await assertFails(getDoc(doc(client(uid),path)));
+  for(const uid of [...Object.keys(roles),null]) {
+    const f=client(uid);
+    await assertFails(setDoc(doc(f,path),{schemaVersion:1,userId:uid,active:true,revision:1,updatedAt:serverTimestamp()}));
+    await assertFails(updateDoc(doc(f,path),{active:false}));
+    await assertFails(deleteDoc(doc(f,path)));
+    await assertFails(getDocs(collection(f,'businessProfiles/business/entitlements')));
+    await assertFails(getDoc(doc(f,'businessProfiles/business/entitlements/other')));
+  }
+  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'businessProfiles/business'),{status:'suspended'}));
+  await assertSucceeds(getDoc(doc(client('business'),path)));
+});
 test('historical activation remains a valid before case; active candidate is strict, idempotent and leaves source unchanged', async () => {
   await beforeEnv.clearFirestore(); await seed(beforeEnv); await assertSucceeds(activation(client('admin', beforeEnv), 'admin').commit());
   assert.equal(businessAuthorityCandidate(businessAuthorityCandidate(source)), businessAuthorityCandidate(source));

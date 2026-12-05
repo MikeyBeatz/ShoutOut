@@ -5,6 +5,15 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
+
+test('manual premium is an off-by-default strict DEV flag requiring managed publication and Business review',()=>{
+  const dev=loadConfig('dev');assert.equal(dev.serverBusinessPremium,false);
+  validateConfig({...dev,serverBusinessPremium:true},'dev');
+  for(const patch of [{serverBusinessPremium:'true'},{serverBusinessPremium:true,serverShoutCreation:false},
+    {serverBusinessPremium:true,serverBusinessReview:false},{serverBusinessPremium:true,appCheckSiteKey:null}]) {
+    assert.throws(()=>validateConfig({...dev,...patch},'dev'));
+  }
+});
 import { archiveWebConfig, assertDevelopmentProject, buildHostingConfig, devProject, prodProject, presentationSite, fingerprint, loadConfig, root, validateConfig, verifyBuild } from './web_environment.mjs';
 
 const actualDev = loadConfig('dev');

@@ -327,7 +327,7 @@ class HelpPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topics = helpTopics(context);
+    final topics = helpTopics(context, businessPremium: useBusinessPremium);
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'Nápověda'))),
       body: ListView(

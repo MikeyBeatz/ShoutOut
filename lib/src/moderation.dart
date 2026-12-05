@@ -225,6 +225,9 @@ class _BusinessApplicationDialogState
             const Divider(),
             row('Pobočka', data['initialLocationName']),
             row('Adresa pobočky', data['initialLocationAddress']),
+            if (useBusinessPremium &&
+                ['active', 'suspended'].contains(data['status']))
+              BusinessPremiumAdminPanel(businessId: widget.application.id),
           ],
         ),
       ),
