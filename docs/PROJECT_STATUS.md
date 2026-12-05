@@ -2,8 +2,9 @@
 
 ## Pevných48 hodin a ruční Business prémium: DEV aktivní, pilot čeká
 
-Pouze shoutout-dev-46c81 běží na připravené nové variantě. Runtime/web
+Pouze shoutout-dev-46c81 běží na připravené nové variantě. Runtime Functions
 598b87fd279ecff71aa37f8be2752a2036dc8f0c má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
+Web b9e9f8dc61cc9b7d8b108af1457ca758238fc9cb má úspěšné [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884).
 Nové běžné i základní Business Shouty mají pevně48 hodin. Business s ručním
 nárokem může zvolit celkem3–7 dní a společné zvýraznění/carousel. Administrátor
 a owner nárok spravují odděleně od role; již publikovaný obsah doběhne.
@@ -13,7 +14,7 @@ setBusinessPremium a aktualizace createShout/cleanupOperationReceipts, celkem37
 ACTIVE Functions. Skutečné balíčky i ukončení starých/kompatibilních revizí
 ověřené;34 ostatních Functions se nezměnilo. Zachované prostředky a oba
 minutové plánovače. Přidáno jen8 řádků Firestore Rules, Storage Rules beze změny.
-Hosting a3f8c082af30083a:68 veřejných hashů +5 druhé DEV domény a401 Auth ochrany ověřené.
+Hosting 90cb9b1d4975a2b1:68 veřejných hashů +5 druhé DEV domény a401 Auth ochrany ověřené.
 
 TestBusiness je stále bez aktivního prémia, žádný nárok se automaticky nezapnul.
 [Základní Business pilot B](plans/BUSINESS_PREMIUM_48H.md#pilot-basic-business-confirmed)
@@ -21,9 +22,11 @@ potvrdil neaktivní kartu a publikaci přesně na 48 hodin, archiv i potvrzení.
 Původních 13 Shoutů má nezměněná kontrolovaná metadata. Zbývají A/C, ruční
 zapnutí/vypnutí a vlastní úklid v původním limitu nejvýše tří Shoutů.
 Oprava okamžitého zobrazení vlastní publikace je schválená a
-[místně připravená](plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result):
-70 cílených testů a analýza prošly. Následuje úplné CI a pouze DEV web;
-stávající nasazení598b87f se v tomto bodě ještě nemění.
+[nasazená a automaticky ověřená](plans/BUSINESS_PREMIUM_48H.md#post-publication-dev-result):
+70 cílených testů, analýza a [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) prošly.
+DEV web b9e9f8d / Hosting 90cb9b1d4975a2b1 je ověřený 68+5 veřejnými hashi.
+Všech 37 Functions, Rules, oba joby a konfigurace zůstaly zachované.
+Živá kontrola nové návaznosti proběhne na zbývajících A/C.
 Placené předplatné, ceny, nové Auth účty, retence, produkce/main i odložené
 kapacitní testy jsou mimo tento úsek. Celé MVP-18 zůstává otevřené, váhy beze změny.
 
@@ -312,14 +315,15 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 | Vrstva | Ověřený DEV stav5.12.2026 |
 |---|---|
-| Projekt / Hosting | shoutout-dev-46c81 / a3f8c082af30083a /68+5 veřejných hashů |
-| Web a vybrané Functions | 598b87fd279ecff71aa37f8be2752a2036dc8f0c / úplné CI47533217341 success |
+| Projekt / Hosting | shoutout-dev-46c81 / 90cb9b1d4975a2b1 /68+5 veřejných hashů |
+| Web | b9e9f8dc61cc9b7d8b108af1457ca758238fc9cb / úplné CI 47555551884 success; obnova po publikaci |
+| Vybrané Functions | 598b87fd279ecff71aa37f8be2752a2036dc8f0c / úplné CI47533217341 success; beze změny |
 | Business publikační fáze | active; createShout, setBusinessPremium, cleanupOperationReceipts mají skutečné hashové a revizní důkazy |
 | Functions |37 ACTIVE,34 ostatních beze změny; zdroje, prostředky a ostatní fáze zachované |
 | Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
 | Firestore / Storage Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 / 012b8e9c-e015-4a63-afac-fe092766a520; jen8 nových řádků Firestore |
 | Plánovače | Obě původní minutové úlohy: plán/časová zóna/stav/cíl zachované |
-| Prémium / pilot | TestBusiness neaktivní revize0;0 nových pilotních Shoutů, čeká společný klientský test |
+| Prémium / pilot | TestBusiness neaktivní revize0; pilot B potvrzený, A/C a úklid otevřené |
 | Retence / původní obsah | Lhůty beze změny;13 původních Shoutů s nezměněnými kontrolovanými metadaty |
 | Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 

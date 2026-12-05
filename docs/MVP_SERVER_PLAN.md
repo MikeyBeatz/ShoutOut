@@ -31,12 +31,13 @@ další dokazování adresy či přítomnosti se nevyžaduje a stávající pobo
 ## Pevná48h publikace a ruční Business prémium – DEV aktivní
 
 [Schválená pravidla a přechod](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results)
-jsou aktivní pouze v DEV. Runtime/web598b87f má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
+jsou aktivní pouze v DEV. Runtime Functions598b87f má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
+Web b9e9f8d má [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) success a ověřenou obnovu po publikaci; pilot B je potvrzený, A/C zbývají.
 Nová setBusinessPremium +createShout/cleanupOperationReceipts,8 řádků Rules a
 web mají ověřené skutečné balíčky, ukončené revize, prostředky a68+5 veřejných hashů.
 Bez automatického odemčení, nových účtů, plateb nebo změny obecných retenčních lhůt.
-Zbývá společný klientský pilot3 Shoutů, zapnutí/vypnutí přes TestAdmin a vlastní
-úklid. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
+Zbývá dokončit A/C v původním limitu tří Shoutů, zapnutí/vypnutí přes TestAdmin
+a vlastní úklid. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
 Celé MVP-18, společná regrese a první produkční brána zůstávají otevřené.
 
 ## Business promo: místní limit a ověření dokončené

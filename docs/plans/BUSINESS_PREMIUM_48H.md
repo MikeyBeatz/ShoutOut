@@ -343,3 +343,27 @@ kotvy s horním náhledem; po oddělení publikační revize prošly v obou moti
 V tomto bodě jde pouze o místní přípravu. Zbývá společný push, úplné CI přesného
 zdroje, DEV web a kontrola na původních zbývajících A/C. Backend/Rules ani další
 živý obsah se kvůli této opravě nemění.
+
+<a id="post-publication-dev-result"></a>
+
+### Obnova po publikaci – automatické DEV ověření
+
+Web b9e9f8dc61cc9b7d8b108af1457ca758238fc9cb / [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) success, Hosting 90cb9b1d4975a2b1.
+Úplné CI nezávisle ověřené pro přesný zdroj, 778 úspěšných Flutter testů,
+oba joby a povinné kroky, nové
+regrese publikace, Business sadu 47/47 a čtyři reporty ve třech artefaktech
+včetně jejich zdrojových hashů. Release sestavený z čistého commitu; konfigurace
+je přesně shodná s předchozím webem. Ze 69 místních souborů se změnil pouze
+main.dart.js; ostatní bajty včetně hry/hudby a assetů zůstaly zachované.
+
+Veřejně ověřeno 68 souborů web.app a pět firebaseapp.com. Skrytý .last_build_id
+zůstává podle původního ignore seznamu pouze místní. Před nasazením a po něm
+bylo všech 37 Functions, jejich skutečné balíčky/revize/prostředky, Rules a oba
+Scheduler joby shodné s ověřeným aktivním runtime598b87f. createShout i
+setBusinessPremium odmítají nepřihlášený POST HTTP401/UNAUTHENTICATED.
+
+Tato etapa nevytvořila další Shout, nárok ani Auth účet. Pro živou klientskou
+akceptaci zůstávají původní A/C, potom vlastní úklid všech tří příspěvků.
+Ověření webových bajtů nenahrazuje tento ruční průchod. Předchozí Hosting
+a3f8c082af30083a zůstává pro návrat pouze webu; runtime/Rules se kvůli návratu
+této klientské opravy nepřepínají. Celý MVP-18 zůstává otevřený.

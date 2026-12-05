@@ -35,13 +35,14 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 **48hodinová publikace a ruční Business prémium jsou aktivní v DEV; pilot čeká.**
 [Přechod a skutečné ověření](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
-Runtime/web598b87f / [úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341), Hosting a3f8c082af30083a.
+Runtime Functions598b87f / [úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
+Web b9e9f8d / [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) success, Hosting 90cb9b1d4975a2b1.
 Nová setBusinessPremium +2 aktualizace, pouze8 řádků Rules;37 ACTIVE Functions,
 staré/kompatibilní revize ukončené,68+5 veřejných hashů a Auth ochrany ověřené.
 TestBusiness prémium neaktivní; pilot B potvrdil 48 hodin, archiv a neaktivní kartu.
 Původní data zachovaná. Schválená obnova feedu a dočasné „Právě publikováno“
 mají [70 cílených testů a čistou analýzu](plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result).
-Následuje společný push/úplné CI a pouze DEV web, zatím není nasazená.
+Oprava je nasazená pouze v DEV, automaticky ověřená; klientský test na A/C zbývá.
 Další krok: zbývající A/C v limitu nejvýše 3 Shoutů, zapnutí/vypnutí a vlastní úklid,
 bez nových účtů či plateb. Samostatné úplné CI čtecího ověřovače2c897c5 také úspěšně prošlo.
 Celé MVP-18 zůstává otevřené; váhy a již hotové body se nemění.

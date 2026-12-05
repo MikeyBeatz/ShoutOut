@@ -2,8 +2,9 @@
 
 ## Současný DEV web – Business promo a ruční prémium
 
-Runtime/web 598b87fd279ecff71aa37f8be2752a2036dc8f0c /[úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341),
-Hosting a3f8c082af30083a. [Skutečné důkazy přechodu](../plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
+Runtime Functions 598b87fd279ecff71aa37f8be2752a2036dc8f0c /[úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341),
+Web b9e9f8dc61cc9b7d8b108af1457ca758238fc9cb / [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) success, Hosting 90cb9b1d4975a2b1.
+[Oprava zobrazení po publikaci](../plans/BUSINESS_PREMIUM_48H.md#post-publication-dev-result) má 68+5 veřejných hashů a všechny runtime kontroly zachované. [Skutečné důkazy přechodu](../plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
 Nové publikace pevně48h, ruční Business nárok, prodloužení celkem3–7 dní a
 společná propagace. Nová setBusinessPremium +createShout/cleanupOperationReceipts
 mají ověřené balíčky, aktivní fázi a ukončené staré/kompatibilní revize.
@@ -14,8 +15,11 @@ Firestore 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11, přesně8 nových řádků; Stor
 .last_build_id se podle původního Hosting ignore seznamu nepublikuje.
 Právní verze2026-11-27, archiv, logo, překlady i hra/hudba zachované.
 
-Žádné automatické odemčení. Klientský pilot3 Shoutů ještě čeká, žádná nová
-pilotní data nebo Auth účty nevznikly. Produkce/main a kapacitní projekt se neměnily.
+Žádné automatické odemčení. Klientský pilot 3 Shoutů pokračuje; nové
+Auth účty nevznikly. Základní pilot B je potvrzený, zbývají A/C a vlastní úklid.
+Produkce/main a kapacitní projekt se neměnily. Pro návrat samotné opravy po
+publikaci stačí předchozí Hosting a3f8c082af30083a se stejným aktivním runtime.
+Následující postup se týká návratu celého nového prémiového kontraktu:
 Kompatibilní návrat používá balíčky stejného runtime598b87f s fází rollback;
 zachová V2 klienty, nároky, archivní čtení i retenci. Dosavadní web7590b3c /
 Hosting ebde8d2d04ad0e27 je návratový starší web až po kompatibilním serveru.

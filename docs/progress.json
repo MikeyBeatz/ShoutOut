@@ -499,7 +499,9 @@
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341",
         "https://github.com/MikeyBeatz/ShoutOut/commit/598b87fd279ecff71aa37f8be2752a2036dc8f0c",
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47539010323",
-        "docs/plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result"
+        "docs/plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884",
+        "docs/plans/BUSINESS_PREMIUM_48H.md#post-publication-dev-result"
       ]
     },
     {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete"]},
