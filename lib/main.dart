@@ -57,6 +57,8 @@ import 'l10n/operation_text.dart';
 import 'nickname_validation.dart';
 import 'registration_timing.dart';
 import 'publication_attempt.dart';
+import 'published_feed.dart';
+import 'published_feed_text.dart';
 import 'reaction_gateway.dart';
 import 'save_gateway.dart';
 import 'report_gateway.dart';

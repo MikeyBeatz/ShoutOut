@@ -66,6 +66,8 @@ class FeedPage extends StatefulWidget {
     this.spatial,
     this.promotionShouts,
     this.showNotifications = true,
+    this.publishedShout,
+    this.onPublishedUnavailable,
   });
 
   final List<Shout> shouts;
@@ -78,6 +80,8 @@ class FeedPage extends StatefulWidget {
   final SpatialFeedPresentation? spatial;
   final List<Shout>? promotionShouts;
   final bool showNotifications;
+  final Shout? publishedShout;
+  final ValueChanged<String>? onPublishedUnavailable;
 
   @override
   State<FeedPage> createState() => _FeedPageState();
@@ -146,14 +150,22 @@ class _CompactFilterDropdown<T> extends StatelessWidget {
 }
 
 class _FeedPageState extends State<FeedPage> {
+  final _localScroll = ScrollController();
+  @override
+  void dispose() {
+    _localScroll.dispose();
+    super.dispose();
+  }
+
   final _cardAnchors = <String, GlobalKey>{};
   int _anchorRevision = 0;
+  int _publicationLayoutRevision = 0;
 
   Widget _feedScroll(List<Widget> slivers, List<Shout> shouts) {
     final spatial = widget.spatial;
     if (spatial == null || !spatial.movementEnabled) {
       return CustomScrollView(
-        controller: spatial?.scrollController,
+        controller: spatial?.scrollController ?? _localScroll,
         clipBehavior: Clip.none,
         slivers: slivers,
       );
@@ -167,7 +179,7 @@ class _FeedPageState extends State<FeedPage> {
       items: shouts,
       idOf: (shout) => shout.id,
       revision: spatial.movementRevision,
-      refreshRevision: spatial.refreshRevision,
+      refreshRevision: spatial.refreshRevision + _publicationLayoutRevision,
       controller: spatial.scrollController,
       clipBehavior: Clip.none,
       leadingSlivers: index < 0 ? slivers : slivers.take(index).toList(),
@@ -206,6 +218,15 @@ class _FeedPageState extends State<FeedPage> {
   @override
   void didUpdateWidget(covariant FeedPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.publishedShout != null &&
+        oldWidget.publishedShout?.id != widget.publishedShout?.id) {
+      ++_publicationLayoutRevision;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final scroll = widget.spatial?.scrollController ?? _localScroll;
+        if (scroll.hasClients) scroll.jumpTo(0);
+      });
+    }
     final spatial = widget.spatial;
     if (spatial == null || spatial.refreshing || spatial.movementEnabled) {
       return;
@@ -311,11 +332,19 @@ class _FeedPageState extends State<FeedPage> {
             widget.filters.order,
             followedUserIds: widget.followedUserIds,
           );
+    final published = widget.publishedShout;
     final spotlightShouts = (widget.promotionShouts ?? widget.shouts)
-        .where((shout) => shout.isActiveSpotlightWithinRange)
+        .where(
+          (shout) =>
+              shout.id != published?.id && shout.isActiveSpotlightWithinRange,
+        )
         .toList();
     final visibleFeedShouts = filteredShouts
-        .where((shout) => !shout.businessSpotlight || shout.businessHighlighted)
+        .where(
+          (shout) =>
+              shout.id != published?.id &&
+              (!shout.businessSpotlight || shout.businessHighlighted),
+        )
         .toList();
     final shouts = visibleFeedShouts;
     final childIndices = {
@@ -617,6 +646,38 @@ class _FeedPageState extends State<FeedPage> {
             ),
           ),
 
+          if (published != null)
+            SliverToBoxAdapter(
+              key: const ValueKey('feed-published'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        publishedFeedLabel(context),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    widget.spatial?.card(published) ??
+                        _SpatialShoutCard(
+                          key: ValueKey('published-${published.id}'),
+                          shout: published,
+                          blocked: false,
+                          heightOf: () => null,
+                          recordHeight: (_) {},
+                          onUnavailable: () =>
+                              widget.onPublishedUnavailable?.call(published.id),
+                          onSave: () => widget.onSave(published),
+                          onReaction: (like) =>
+                              widget.onReaction(published, like: like),
+                        ),
+                  ],
+                ),
+              ),
+            ),
           if (spotlightShouts.isNotEmpty)
             SliverPersistentHeader(
               pinned: true,
@@ -662,6 +723,8 @@ class _FeedPageState extends State<FeedPage> {
           else if (shouts.isEmpty && widget.spatial?.hasMore == true)
             const SliverToBoxAdapter(child: SizedBox(height: 24))
           else if (shouts.isEmpty && widget.spatial?.message != null)
+            const SliverToBoxAdapter(child: SizedBox(height: 24))
+          else if (shouts.isEmpty && published != null)
             const SliverToBoxAdapter(child: SizedBox(height: 24))
           else if (shouts.isEmpty)
             SliverFillRemaining(

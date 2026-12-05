@@ -16,9 +16,14 @@ minutové plánovače. Přidáno jen8 řádků Firestore Rules, Storage Rules be
 Hosting a3f8c082af30083a:68 veřejných hashů +5 druhé DEV domény a401 Auth ochrany ověřené.
 
 TestBusiness je stále bez aktivního prémia, žádný nárok se automaticky nezapnul.
-Při závěrečné čtecí kontrole16:24 UTC nevznikl žádný pilotní Shout a původním13
-se nezměnila ověřovaná neměnná metadata. Následuje společný klientský pilot
-nejvýše3 Shoutů pod stávajícími účty, ruční zapnutí/vypnutí a vlastní úklid.
+[Základní Business pilot B](plans/BUSINESS_PREMIUM_48H.md#pilot-basic-business-confirmed)
+potvrdil neaktivní kartu a publikaci přesně na 48 hodin, archiv i potvrzení.
+Původních 13 Shoutů má nezměněná kontrolovaná metadata. Zbývají A/C, ruční
+zapnutí/vypnutí a vlastní úklid v původním limitu nejvýše tří Shoutů.
+Oprava okamžitého zobrazení vlastní publikace je schválená a
+[místně připravená](plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result):
+70 cílených testů a analýza prošly. Následuje úplné CI a pouze DEV web;
+stávající nasazení598b87f se v tomto bodě ještě nemění.
 Placené předplatné, ceny, nové Auth účty, retence, produkce/main i odložené
 kapacitní testy jsou mimo tento úsek. Celé MVP-18 zůstává otevřené, váhy beze změny.
 

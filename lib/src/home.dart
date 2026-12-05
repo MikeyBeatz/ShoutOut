@@ -46,6 +46,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   late final FeedPageGateway<Shout> _spatialGateway;
   late final FeedSessionController<Shout, SpatialFeedContext> _spatialSession;
   final _spatialScroll = ScrollController();
+  late final PublishedFeed<Shout> _publishedFeed;
+  final _publishedLocations = Expando<GeoPoint>();
   FeedNewsRuntime? _newsRuntime;
   FeedNewsBinding? _newsBinding;
   late final FeedMovementController _movement;
@@ -96,6 +98,60 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     _pageActivity = VisiblePageActivity()..addListener(_pageVisibilityChanged);
     _newsForeground = _pageActivity.value;
     _useSpatialFeed = kIsWeb && WebEnvironment.current.serverSpatialFeed;
+    _publishedFeed = PublishedFeed<Shout>(
+      currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+      active: () => mounted && _newsForeground && _tab == 0,
+      load: (uid, id) async {
+        // One authoritative point read, no scan of the author's history and no
+        // trusting the local draft's author, timestamps or public location.
+        final document = await FirebaseFirestore.instance
+            .doc('shouts/$id')
+            .get(const GetOptions(source: Source.server));
+        final data = document.data();
+        if (document.metadata.isFromCache ||
+            document.metadata.hasPendingWrites ||
+            data == null ||
+            data['authorId'] != uid ||
+            data['status'] != 'active' ||
+            data['contentPurged'] == true ||
+            data['publicUntil'] is Timestamp &&
+                !(data['publicUntil'] as Timestamp).toDate().isAfter(
+                  DateTime.now(),
+                )) {
+          return null;
+        }
+        final location = data['location'];
+        final position = _currentPosition;
+        final distance = location is GeoPoint && position != null
+            ? Geolocator.distanceBetween(
+                    position.latitude,
+                    position.longitude,
+                    location.latitude,
+                    location.longitude,
+                  ) /
+                  1000
+            : 0.0;
+        final shout = Shout.fromDocument(document, distanceKm: distance);
+        if (location is GeoPoint) _publishedLocations[shout] = location;
+        return shout;
+      },
+      refresh: () async {
+        if (_useSpatialFeed) await _loadSpatialFeed(_feedFilters);
+        if (mounted && (!_newsForeground || _tab != 0)) {
+          _publishedFeed.deferRefresh();
+        }
+      },
+      available: (shout, uid, id) =>
+          shout.id == id &&
+          shout.authorId == uid &&
+          shout.isActive &&
+          !_blockedUserIds.contains(shout.authorId) &&
+          !interactionFeedback.deleted.contains(id),
+      expiresAt: (shout) => shout.expiresAt,
+      onError: (stage, error) => debugPrint(
+        'Publication view failed: code=${liveDataFailureCode(error)} stage=$stage',
+      ),
+    )..addListener(_publishedFeedChanged);
     _movement = FeedMovementController(
       clock: () => DateTime.now().millisecondsSinceEpoch,
       move: _moveSpatialFeed,
@@ -653,6 +709,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
 
   @override
   void dispose() {
+    _publishedFeed.dispose();
     _movement.dispose();
     unawaited(_movementPositions?.cancel());
     _newsRuntime?.dispose();
@@ -704,6 +761,11 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   }
 
   Future<void> _refreshSpatialFeed([FeedFilters? requested]) async {
+    _publishedFeed.clear();
+    await _loadSpatialFeed(requested);
+  }
+
+  Future<void> _loadSpatialFeed([FeedFilters? requested]) async {
     // Hidden startup resumes from the visibility listener, without showing a
     // transport failure or starting a request that cannot commit.
     if (!mounted || !_newsForeground || _tab != 0) return;
@@ -885,7 +947,11 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     setState(() => _tab = index);
     _syncSpatialNews();
     _syncMovement();
-    if (_useSpatialFeed && index == 0 && _spatialSession.context == null) {
+    if (index == 0 && _publishedFeed.needsRefresh) {
+      unawaited(_publishedFeed.resume());
+    } else if (_useSpatialFeed &&
+        index == 0 &&
+        _spatialSession.context == null) {
       unawaited(_refreshSpatialFeed());
     } else if (_useSpatialFeed && index == 0) {
       _newsRuntime?.pulse(immediate: true);
@@ -905,6 +971,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       _spatialLoading = false;
       _spatialLoadingMore = false;
       _syncSpatialNews();
+    } else if (_publishedFeed.needsRefresh) {
+      unawaited(_publishedFeed.resume());
     } else if (_spatialSession.context == null) {
       unawaited(_refreshSpatialFeed());
     } else {
@@ -1110,6 +1178,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       key: ValueKey(shout.id),
       shout: shout,
       blocked: _blockedUserIds.contains(shout.authorId),
+      onUnavailable: () => _publishedFeed.remove(shout.id),
       onSave: () => _toggleSaved(shout),
       onReaction: (like) => _toggleReaction(shout, like: like),
       heightOf: () => _spatialHeights[shout.id],
@@ -1277,6 +1346,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
           ),
         );
     });
+    _showPublishedShout(user.uid, shout.id);
   }
 
   Future<void> _deleteShout(Shout shout) async {
@@ -1291,6 +1361,15 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     }
   }
 
+  void _publishedFeedChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _showPublishedShout(String uid, String id) {
+    if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+    unawaited(_publishedFeed.confirmed(uid, id));
+  }
+
   void _confirmedDeletions() {
     if (!mounted ||
         interactionFeedback.viewer != FirebaseAuth.instance.currentUser?.uid) {
@@ -1298,19 +1377,34 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     }
     for (final id in interactionFeedback.deleted) {
       _spatialSession.removeConfirmed(id);
+      _publishedFeed.remove(id);
     }
   }
 
   Future<void> _publishServerShout(Map<String, dynamic> payload) async {
+    final attempt = _pendingServerShoutAttempt!;
     try {
       await _serverContentOperations.call(
-        attempt: _pendingServerShoutAttempt!,
+        attempt: attempt,
         userId: payload['expectedUserId'] as String,
         operation: 'createShout',
         payload: payload,
       );
       _pendingServerShout = null;
       _pendingServerShoutAttempt = null;
+      // The write is complete. A failed view update must never enter the
+      // publication form's retry/error path or mint another operation.
+      try {
+        final uid = payload['expectedUserId'] as String;
+        _showPublishedShout(
+          uid,
+          publishedShoutId(uid, attempt.exportBinding()),
+        );
+      } catch (error) {
+        debugPrint(
+          'Publication view failed: code=${liveDataFailureCode(error)} stage=binding',
+        );
+      }
     } on FirebaseFunctionsException catch (error) {
       if (error.code == 'resource-exhausted' &&
           [
@@ -1568,6 +1662,24 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
 
   @override
   Widget build(BuildContext context) {
+    final published = _publishedFeed.item;
+    final point = published == null ? null : _publishedLocations[published];
+    if (published != null && point != null) {
+      final latitude =
+          _spatialSession.context?.latitude ?? _currentPosition?.latitude;
+      final longitude =
+          _spatialSession.context?.longitude ?? _currentPosition?.longitude;
+      if (latitude != null && longitude != null) {
+        published.distanceKm =
+            Geolocator.distanceBetween(
+              latitude,
+              longitude,
+              point.latitude,
+              point.longitude,
+            ) /
+            1000;
+      }
+    }
     final activeShouts = _shouts
         .where(
           (shout) =>
@@ -1588,6 +1700,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
             refreshing: _spatialLoading,
             onNotifications: _useSpatialFeed ? _openNotifications : null,
             child: FeedPage(
+              publishedShout: published,
+              onPublishedUnavailable: _publishedFeed.remove,
               shouts: _useSpatialFeed ? _spatialSession.items : activeShouts,
               promotionShouts: _useSpatialFeed ? activeShouts : null,
               spatial: _useSpatialFeed ? _spatialPresentation() : null,

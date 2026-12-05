@@ -38,8 +38,11 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 Runtime/web598b87f / [úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341), Hosting a3f8c082af30083a.
 Nová setBusinessPremium +2 aktualizace, pouze8 řádků Rules;37 ACTIVE Functions,
 staré/kompatibilní revize ukončené,68+5 veřejných hashů a Auth ochrany ověřené.
-TestBusiness prémium neaktivní,0 nových pilotních Shoutů; původní data zachovaná.
-Další krok: společný klientský pilot nejvýše3 Shoutů a vlastní úklid,
+TestBusiness prémium neaktivní; pilot B potvrdil 48 hodin, archiv a neaktivní kartu.
+Původní data zachovaná. Schválená obnova feedu a dočasné „Právě publikováno“
+mají [70 cílených testů a čistou analýzu](plans/BUSINESS_PREMIUM_48H.md#post-publication-local-result).
+Následuje společný push/úplné CI a pouze DEV web, zatím není nasazená.
+Další krok: zbývající A/C v limitu nejvýše 3 Shoutů, zapnutí/vypnutí a vlastní úklid,
 bez nových účtů či plateb. Samostatné úplné CI čtecího ověřovače2c897c5 také úspěšně prošlo.
 Celé MVP-18 zůstává otevřené; váhy a již hotové body se nemění.
 

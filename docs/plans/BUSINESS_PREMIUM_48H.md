@@ -286,3 +286,60 @@ nevyžaduje obnovení přímých zápisů, úpravu obsahu nebo vrácení Storage
 
 Celý MVP-18 se tím neuzavírá; placené předplatné zůstává po MVP a kapacitní
 testy jsou odložené. Další krok je domluvený společný klientský pilot.
+
+<a id="pilot-basic-business-confirmed"></a>
+
+## Klientský pilot – základní Business potvrzený
+
+Vlastník potvrdil neaktivní propagační kartu a úspěšnou publikaci
+„MVP premium B 598b87f“. Čtecí kontrola 2026-12-05T17:13:39.433Z v DEV
+ověřila ID e94c32735fbc7bfeb64ef4a340d4d0479c3f9741ecb571ddb39dba6096ab0193,
+platnost přesně 48 hodin, všechny tři promo příznaky false, archiv a potvrzení
+createShout. TestBusiness je nadále bez nároku, revize 0; původních 13 Shoutů
+má nezměněná kontrolovaná metadata. A/C ani prémiový audit zatím nevznikly.
+Zbývá běžný účet, ruční zapnutí/vypnutí, prémiová publikace a vlastní úklid.
+
+### Nález po publikaci – klientská oprava schválená
+
+Uživatel požaduje vlastní nový Shout ihned viditelný nahoře bez ruční obnovy.
+Kód nález potvrzuje: CreateShoutSheet po úspěšném onPublish zavře dialog;
+Home._publishServerShout vymaže dokončený požadavek, ale neobnoví prostorovou
+relaci feedu. Stávající dávka proto nový obsah nezahrnuje do ruční obnovy.
+
+Navržený samostatný klientský rozsah: po potvrzené publikaci obnovit feed,
+vrátit jej na začátek a vlastní nový Shout dočasně zobrazit v horní oddělené
+části „Právě publikováno“. Další ruční obnova obnoví běžné řazení podle filtrů;
+ostatní karty zachovají dosavadní pravidla. Náhled není obcházením serverové
+dostupnosti a nesmí zdvojit kartu. Selhání načtení nesmí znovu publikovat
+již úspěšný Shout. Ověřit změnu účtu, souběh, filtry, ztracenou odpověď,
+neúspěšné načtení, expiraci a odstranění. Implementace této nové návaznosti
+byla po samostatném souhlasu vlastníka zahájena. DEV ověření použije zbývající
+A/C z tohoto pilotu, bez dalších fixture.
+
+<a id="post-publication-local-result"></a>
+
+### Obnova po publikaci – místní výsledek
+
+Klient po potvrzení zápisu odvodí skutečné serverové ID z dokončené časové
+vazby (SHA-256 uid + nový řádek + timedKey, stejný kontrakt jako createShout).
+Načte jediný vlastní dokument se Source.server, odmítne nepotvrzenou cache,
+cizího autora, smazání/purge a konec veřejné platnosti. Nezobrazuje místní
+odhad autora/času ani neprochází celou vlastní historii. Nad výsledky feedu
+ukáže oddělené „Právě publikováno“ v deseti jazycích, bez druhé kopie v seznamu
+nebo carouselu. Ostatní filtry/řazení zůstávají. Další ruční obnova či změna
+filtru náhled zruší. Expirace, potvrzené smazání a změna účtu jej znepřístupní.
+Poloha náhledu používá původní veřejný bod a poslední potvrzené okolí.
+
+Obnova běží odděleně od dokončeného zápisu. Chyba načtení nevstupuje do
+formulářového opakování; při ztraceném ACK zůstává původní časový klíč.
+Skrytý feed odloží jedinou obnovu do návratu, bez polling/retry smyčky.
+Současný přenos, ruční obnova, nový příspěvek a změna účtu mají ochranu
+pozdních výsledků. Stávající dávky, serverové prostředky a Rules se nemění.
+
+Cílená sada: 70 Flutter testů prošlo, včetně nové návaznosti, feedu/pohybu,
+časových požadavků, cache, řazení a Business prémia. Analýza bez nálezů a formát
+prošly. Nové dvě widgetové regrese nejprve reprodukovaly konflikt pohybové
+kotvy s horním náhledem; po oddělení publikační revize prošly v obou motivech.
+V tomto bodě jde pouze o místní přípravu. Zbývá společný push, úplné CI přesného
+zdroje, DEV web a kontrola na původních zbývajících A/C. Backend/Rules ani další
+živý obsah se kvůli této opravě nemění.
