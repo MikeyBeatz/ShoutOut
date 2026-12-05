@@ -32,9 +32,11 @@ další dokazování adresy či přítomnosti se nevyžaduje a stávající pobo
 
 [Schválený implementační balík5.12.2026](plans/BUSINESS_PREMIUM_48H.md) mění pravidla nových publikací
 a ručně spravuje nárok, nikoli platební předplatné. Server/klient, audit,
-kandidátní Rules a kompatibilní přechod/návrat se připravují místně za vypnutou
-volbou. DEV, existující Shouty, role, rate limity, retence a prostředky se nemění.
-Po místních kontrolách následuje společné úplné CI a konkrétní návrh DEV pilotu.
+kandidátní Rules a kompatibilní přechod/návrat jsou připravené za vypnutou
+volbou. d4d4611 má úspěšné [úplné CI 47523158622](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622); cílená Business sada46/46
+a Flutter regrese124/124 prošly. DEV, existující Shouty, role, rate limity, retence
+a prostředky se nemění. Následuje schválení
+[konkrétního DEV pilotu](plans/BUSINESS_PREMIUM_48H.md#dev-proposal).
 Historické úseky níže zůstávají důkazem původních pravidel, nikoli aktivací nové
 varianty. Celé MVP-18 a společná akceptace dál otevřené; platby po MVP.
 

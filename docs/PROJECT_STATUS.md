@@ -13,8 +13,11 @@ Implementace a místní testy jsou připravené. Nárok je v soukromém Business
 podstromu s vazbou na vytvoření rodiče, revizí, auditem a7denním potvrzením.
 Publikační transakce jej čte jen při prémiovém použití. Připravené jsou
 kandidátní Rules, účtový purge,10 jazyků/oba motivy, nápověda a verzovaný
-přechod i návrat pro otevřeného klienta. Před push dokončujeme finální revizi
-a kontroly; úplné CI přesného zdroje zatím není doložené.
+přechod i návrat pro otevřeného klienta. Revize a cílené kontroly dokončené;
+zdroj d4d4611 má úspěšné [úplné CI 47523158622](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622). Ověřené jsou oba povinné
+joby, všechny úplné kroky i vazba měřicích artefaktů na přesný zdroj.
+Podrobné místní výsledky a [návrh dalšího DEV úseku](plans/BUSINESS_PREMIUM_48H.md#dev-proposal)
+jsou připravené. Nejde o nové cloudové kapacitní měření.
 
 Vše výchozí vypnuté: žádné nasazení nebo živé zápisy, Auth, platby, ceny,
 změna retence, Scheduleru či prostředků. Současný DEV nadále používá web7590b3c,

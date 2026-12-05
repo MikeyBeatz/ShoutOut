@@ -111,7 +111,7 @@ zvýraznění/okénko. Nový klient rozpozná chybu pravidel a doporučí znovu 
 formulář; původní dříve potvrzená operace se neztratí.
 
 Konkrétní DEV pořadí Functions/Rules/webu, ověření starých revizí a vymezený
-pilot teprve předložíme. V tomto místním balíku nevzniká živý nárok ani fixture.
+pilot jsou v [samostatném návrhu níže](#dev-proposal). V tomto místním balíku nevzniká živý nárok ani fixture.
 Původní nasazený web7590b3c/backend7fbea3b zůstávají nezměněné.
 
 <a id="local-results"></a>
@@ -125,12 +125,17 @@ pokračující účtový purge odstranil také nárok/audit/potvrzení v cílen�
 Flutter analýza bez nálezů a cílené regrese124/124; zahrnují oba motivy, deset
 jazyků, úzkou obrazovku a zvětšené písmo, klientské opakování a změnu účtu.
 Nápověda pro novou variantu má vlastní překlady a ověření ve všech jazycích.
-Formát a serverový lint prošly. Následuje společné úplné CI přesného zdroje.
+Formát a serverový lint prošly. Zdroj
+[d4d4611](https://github.com/MikeyBeatz/ShoutOut/commit/d4d4611efc2e0f06037f046973c97c1098042001)
+má úspěšné [úplné CI 47523158622](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47523158622); oba povinné joby a všechny úplné
+kroky prošly. Nezávislé ověření zkontrolovalo přesné SHA, nepřeskočenou
+Business sadu46/46, čtyři reporty ve třech artefaktech a jejich zdrojové hashe.
+Součástí běžného CI jsou i již existující místní syntetické kapacitní kontroly;
+žádná nová cloudová zátěž se tím nespustila.
 
 Nejde o živou akceptaci ani uzavření celého MVP-18. Váhy a již hotové body
-zachováváme; nové podklady připisujeme ke stávajícím úsekům. Po společném
-úplném CI bude následovat konkrétní návrh DEV přechodu a teprve pak společný
-ruční pilot. Placené předplatné a platební systém zůstávají po MVP.
+zachováváme; nové podklady připisujeme ke stávajícím úsekům. Dalším krokem
+je schválení konkrétního návrhu DEV přechodu a teprve pak společný ruční pilot. Placené předplatné a platební systém zůstávají po MVP.
 
 <a id="dev-proposal"></a>
 
