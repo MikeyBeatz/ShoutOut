@@ -37,7 +37,9 @@ Nová setBusinessPremium +createShout/cleanupOperationReceipts,8 řádků Rules 
 web mají ověřené skutečné balíčky, ukončené revize, prostředky a68+5 veřejných hashů.
 Bez automatického odemčení, nových účtů, plateb nebo změny obecných retenčních lhůt.
 Rozbalovací karta i ruční vypnutí přes TestAdmin jsou klientsky a serverově
-ověřené; C zachoval původní platnost i propagaci. Zbývá vlastní úklid tří Shoutů. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
+ověřené; C po vypnutí zachoval původní platnost i propagaci.
+[DEV pilot a úklid jsou dokončené](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete):
+A/B/C deleted, historie/archiv/potvrzení zachované, původní propagace aktivní. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
 Celé MVP-18, společná regrese a první produkční brána zůstávají otevřené.
 
 ## Business promo: místní limit a ověření dokončené

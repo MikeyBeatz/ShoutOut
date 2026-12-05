@@ -21,7 +21,8 @@ Ruční nárok platí do vypnutí; existující publikace se zpětně nezkracuj�
 
 Tato změna je [aktivní v DEV](../BUSINESS_PREMIUM_48H.md#dev-rollout-results),
 bez automatického odemčení nebo plateb. Společný klientský pilot nových48h
-pravidel a ručního nároku ještě čeká. Dosavadní limit2 promo Shoutů zůstává
+pravidel, ručního nároku a vlastní úklid jsou [dokončené](../BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
+TestBusiness po vypnutí nemá aktivní prémium. Dosavadní limit2 promo Shoutů zůstává
 serverově vynucený a jeho [předchozí pilot je uzavřený](../BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
 Začátek účtování, tarif/cenu ani platební období nelze odvodit z ručního nároku.
 

@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Pevných48 hodin a ruční Business prémium: DEV aktivní, pilot čeká
+## Pevných48 hodin a ruční Business prémium: DEV pilot i úklid dokončené
 
 Pouze shoutout-dev-46c81 běží na připravené nové variantě. Runtime Functions
 598b87fd279ecff71aa37f8be2752a2036dc8f0c má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
@@ -26,11 +26,13 @@ potvrdil neaktivní kartu a publikaci přesně na 48 hodin, archiv i potvrzení.
 přesně 72 hodin, obě promo funkce, archiv i okamžitý horní náhled.
 Původních 13 Shoutů má nezměněná kontrolovaná metadata.
 [Vypnutí i zachování voleb C jsou potvrzené](plans/BUSINESS_PREMIUM_48H.md#pilot-revocation-confirmed).
-Zbývá vlastní úklid všech tří testovacích Shoutů.
+[Vlastní úklid A/B/C je dokončený a serverově ověřený](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
+Všechny tři jsou deleted, historie/archiv i potvrzení zůstaly zachované.
+Jediná původní aktivní propagace „Promo carusel“ a její jedno místo zůstaly.
 [Rozbalovací propagační karta je nasazená v DEV](plans/BUSINESS_PREMIUM_48H.md#collapsible-card-dev-result).
 Výchozí stav je zavřený; sbalení zachová volby, bez nároku se neotevře.
 40 cílených testů, analýza a [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) prošly.
-Klientská kontrola karty i uzamčení po vypnutí prošla; zbývá vlastní úklid A/B/C.
+Klientská kontrola karty i uzamčení po vypnutí prošla; další ruční test tohoto úseku nezbývá.
 Oprava okamžitého zobrazení vlastní publikace je schválená a
 [nasazená a automaticky ověřená](plans/BUSINESS_PREMIUM_48H.md#post-publication-dev-result):
 70 cílených testů, analýza a [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) prošly.
@@ -333,7 +335,7 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 | Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
 | Firestore / Storage Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 / 012b8e9c-e015-4a63-afac-fe092766a520; jen8 nových řádků Firestore |
 | Plánovače | Obě původní minutové úlohy: plán/časová zóna/stav/cíl zachované |
-| Prémium / pilot | TestBusiness neaktivní revize2; A/B/C, UI i vypnutí potvrzené, úklid otevřený |
+| Prémium / pilot | TestBusiness neaktivní revize2; DEV pilot A/B/C, UI, vypnutí i úklid dokončené |
 | Retence / původní obsah | Lhůty beze změny;13 původních Shoutů s nezměněnými kontrolovanými metadaty |
 | Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 

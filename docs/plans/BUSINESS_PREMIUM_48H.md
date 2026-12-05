@@ -481,3 +481,40 @@ kontrolovaná autorská/expirační/promo metadata. Kontrola neměla žádné cl
 zápisy; nový Shout ani účet nevznikl. Zbývá vlastní smazání přesně A/B/C
 přes běžného klienta a ověření historie, archivu a potvrzení operací.
 Celé MVP-18 zůstává otevřené; váhy a dokončení širších kritérií se nemění.
+
+<a id="dev-pilot-complete"></a>
+
+### DEV pilot a vlastní úklid dokončené – 5. prosince 2026
+
+Vlastník potvrdil smazání přesně A/B/C a jejich přesun do Expirovaných pouze
+ke čtení; jediný původní aktivní „Promo carusel“ ponechal. Čtecí ověření
+2026-12-05T22:35:38.020Z v shoutout-dev-46c81 potvrdilo:
+
+- A/B/C status deleted, zachovaný obsahový thread i archiv; žádný čtvrtý Shout.
+- Každé vlastní smazání má právě jedno potvrzení deleteShout od skutečného
+  autora a konec přesně createdAt +7 dní. Původní createShout potvrzení mají
+  stejné termíny jako před úklidem.
+- publicUntil skončil vlastním odstraněním, historyUntil = publicUntil +7 dní
+  a retainUntil = historyUntil +60 dní. Původní publikační délky48/48/72 hodin
+  a původní volby se v metadatech nepřepisovaly.
+- Oba audity TestAdmin i jejich potvrzení setBusinessPremium zůstaly;
+  nárok je neaktivní revize2, bez resetu nebo opětovného udělení.
+- Původní propagace 8de3d02bd61fde4129b1bc5ffc65ee931b8ed95fc46946da257313f12f96887d
+  je active s nezměněným koncem1796560192979. Obě omezené inventurní query
+  a slotový dokument potvrdily jedinou aktivní propagaci/jedno obsazené místo.
+- Původních13 Shoutů má nezměněná kontrolovaná autorská/expirační/promo metadata.
+  Kontrola nezapsala nic do cloudu, nevytvořila účet ani obsah.
+
+| Test | Autor mazání | Potvrzení deleteShout |
+|---|---|---|
+| A | Ja0aoV18a7alFad5wLJlnPCSBVF3 | c2144a2b48a32f44226ea8981a27083e80e5d1fcb34283adcbf26f2cd5c8fcdc |
+| B | it_business | 4dd173867f5e3e86d3375c93d9d730de1751360cf75c4fb9e13b03dd827cc90c |
+| C | it_business | 868e584f1bfa2f88815e90392064a52945bde7fa20b95d97976addac79a7e43c |
+
+Pevných48 hodin, aktivace/deaktivace, prémiová72h publikace, společná propagace,
+rozbalovací karta a horní náhled vlastní publikace mají automatické ověření
+i klientskou DEV akceptaci. Pro tento dílčí pilot nezbývá další ruční test.
+Runtime Functions598b87f a webbbe4b37 se touto dokumentací znovu nenasazují.
+Další krok je souhrnná Business regrese a kontrola širších kritérií MVP-18;
+celý milník, produkční aktivace i startovní brána zůstávají otevřené.
+Stávající váhy ani dokončení širších podúseků se tímto dílčím výsledkem nemění.

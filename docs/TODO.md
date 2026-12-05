@@ -33,7 +33,7 @@ neznamená ztrátu dokončené práce. Podúseky mají pevné váhy a společnou
 
 ## Nejbližší práce
 
-**48hodinová publikace a ruční Business prémium jsou aktivní v DEV; pilot čeká.**
+**48hodinová publikace a ruční Business prémium: DEV pilot i úklid dokončené.**
 [Přechod a skutečné ověření](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
 Runtime Functions598b87f / [úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
 Web bbe4b37 / [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) success, Hosting 8a7ec9e894e88766.
@@ -47,8 +47,10 @@ Oprava je nasazená pouze v DEV; klientský test A potvrdil okamžité zobrazen�
 Prémiový C potvrdil přesně 72 hodin, obě promo funkce, archiv i horní náhled.
 Rozbalovací karta je nasazená v DEV po 40 cílených testech, čisté analýze a úplném CI.
 Klientská kontrola karty, její uzamčení a zachování publikovaných voleb C prošly.
-Další krok: pouze vlastní úklid A/B/C a jeho serverové ověření,
-bez nových účtů či plateb. Samostatné úplné CI čtecího ověřovače2c897c5 také úspěšně prošlo.
+[Úklid A/B/C je dokončený](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete): deleted,
+historie/archiv/potvrzení zachované; původní „Promo carusel“ aktivní, jedno promo místo.
+Další krok je souhrnná Business regrese a kontrola zbývajících kritérií MVP-18;
+žádný další ruční test tohoto dílčího pilotu není otevřený. Samostatné úplné CI čtecího ověřovače2c897c5 také úspěšně prošlo.
 Celé MVP-18 zůstává otevřené; váhy a již hotové body se nemění.
 
 **Business promo BL-026: DEV, klientský pilot i úklid dokončené.**

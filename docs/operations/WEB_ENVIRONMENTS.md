@@ -20,9 +20,10 @@ Nový formulář začíná sbalený, volby se sbalením zachovají; bez nároku 
 zamčená. Pro návrat pouze této UI úpravy je zachovaný Hosting 90cb9b1d4975a2b1
 se stejným aktivním runtime a s již opravenou obnovou feedu.
 
-Žádné automatické odemčení. Klientský pilot 3 Shoutů pokračuje; nové
-Auth účty nevznikly. Publikace A/B/C, rozbalovací karta a vypnutí jsou potvrzené.
-TestBusiness má neaktivní prémium revize2, C zůstal zachovaný; zbývá vlastní úklid.
+Žádné automatické odemčení. [DEV pilot tří Shoutů i úklid jsou dokončené](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
+Nové Auth účty nevznikly. Publikace A/B/C, rozbalovací karta a vypnutí jsou potvrzené.
+TestBusiness má neaktivní prémium revize2. Vlastní A/B/C jsou deleted; historie,
+archiv i potvrzení zachované. Původní „Promo carusel“ zůstal aktivní.
 Produkce/main a kapacitní projekt se neměnily. Pro návrat samotné opravy po
 publikaci stačí předchozí Hosting a3f8c082af30083a se stejným aktivním runtime.
 Následující postup se týká návratu celého nového prémiového kontraktu:
