@@ -16,17 +16,26 @@ ověřené;34 ostatních Functions se nezměnilo. Zachované prostředky a oba
 minutové plánovače. Přidáno jen8 řádků Firestore Rules, Storage Rules beze změny.
 Hosting 90cb9b1d4975a2b1:68 veřejných hashů +5 druhé DEV domény a401 Auth ochrany ověřené.
 
-TestBusiness je stále bez aktivního prémia, žádný nárok se automaticky nezapnul.
+TestBusiness má pro schválený pilot ručně aktivované prémium (revize 1),
+server ověřil audit od TestAdmin; žádný nárok se automaticky nezapnul.
 [Základní Business pilot B](plans/BUSINESS_PREMIUM_48H.md#pilot-basic-business-confirmed)
 potvrdil neaktivní kartu a publikaci přesně na 48 hodin, archiv i potvrzení.
-Původních 13 Shoutů má nezměněná kontrolovaná metadata. Zbývají A/C, ruční
-zapnutí/vypnutí a vlastní úklid v původním limitu nejvýše tří Shoutů.
+[Běžný účet A](plans/BUSINESS_PREMIUM_48H.md#pilot-personal-confirmed) potvrdil
+48 hodin a okamžitý horní náhled; server ověřil archiv i potvrzení.
+[Prémiový C](plans/BUSINESS_PREMIUM_48H.md#pilot-premium-confirmed) potvrdil
+přesně 72 hodin, obě promo funkce, archiv i okamžitý horní náhled.
+Původních 13 Shoutů má nezměněná kontrolovaná metadata. Zbývají ruční vypnutí,
+zachování již vydaných voleb C a vlastní úklid všech tří Shoutů.
+[Schválená rozbalovací propagační karta](plans/BUSINESS_PREMIUM_48H.md#collapsible-card-local-result)
+je místně připravená: 40 cílených testů a analýza prošly, volby se sbalením
+neztrácejí a bez nároku se karta neotevře. Zbývají úplné CI a pouze DEV web;
+dosavadní nasazený web b9e9f8d se v tomto bodě ještě nemění.
 Oprava okamžitého zobrazení vlastní publikace je schválená a
 [nasazená a automaticky ověřená](plans/BUSINESS_PREMIUM_48H.md#post-publication-dev-result):
 70 cílených testů, analýza a [úplné CI 47555551884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47555551884) prošly.
 DEV web b9e9f8d / Hosting 90cb9b1d4975a2b1 je ověřený 68+5 veřejnými hashi.
 Všech 37 Functions, Rules, oba joby a konfigurace zůstaly zachované.
-Živá kontrola nové návaznosti proběhne na zbývajících A/C.
+Živá kontrola nové návaznosti na A i prémiovém C prošla.
 Placené předplatné, ceny, nové Auth účty, retence, produkce/main i odložené
 kapacitní testy jsou mimo tento úsek. Celé MVP-18 zůstává otevřené, váhy beze změny.
 

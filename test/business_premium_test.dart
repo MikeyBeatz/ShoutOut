@@ -209,49 +209,64 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       for (final language in premiumLanguages) {
         for (final brightness in [Brightness.light, Brightness.dark]) {
-          await tester.pumpWidget(
-            MaterialApp(
-              locale: Locale(language),
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: appLocalizationDelegates,
-              theme: ThemeData(brightness: brightness),
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2)),
-                child: child!,
-              ),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  child: BusinessPremiumControls(
-                    available: true,
-                    loaded: true,
-                    failed: false,
-                    busy: false,
-                    extended: true,
-                    days: 3,
-                    promoted: true,
-                    onExtended: (_) {},
-                    onPromoted: (_) {},
-                    onDays: (_) {},
-                    durationLabel: (d) => '$d',
+          for (final available in [true, false]) {
+            await tester.pumpWidget(
+              MaterialApp(
+                locale: Locale(language),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: appLocalizationDelegates,
+                theme: ThemeData(brightness: brightness),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: const TextScaler.linear(2)),
+                  child: child!,
+                ),
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: BusinessPremiumControls(
+                      key: ValueKey('$language-$brightness-$available'),
+                      available: available,
+                      loaded: true,
+                      failed: false,
+                      busy: false,
+                      extended: true,
+                      days: 3,
+                      promoted: true,
+                      onExtended: (_) {},
+                      onPromoted: (_) {},
+                      onDays: (_) {},
+                      durationLabel: (d) => '$d',
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(find.text(premiumText('features', language)), findsOneWidget);
-          final context = tester.element(find.byType(BusinessPremiumControls));
-          final help = helpTopics(context, businessPremium: true);
-          expect(help.length, 8);
-          expect(help[2].body, premiumText('helpCreate', language));
-          expect(help[7].body, premiumText('helpBusiness', language));
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: '$language $brightness',
-          );
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find.text(premiumText('features', language)),
+              findsOneWidget,
+            );
+            expect(find.byType(CheckboxListTile), findsNothing);
+            await tester.tap(find.text(premiumText('features', language)));
+            await tester.pumpAndSettle();
+            expect(
+              find.byType(CheckboxListTile),
+              available ? findsNWidgets(2) : findsNothing,
+            );
+            final context = tester.element(
+              find.byType(BusinessPremiumControls),
+            );
+            final help = helpTopics(context, businessPremium: true);
+            expect(help.length, 8);
+            expect(help[2].body, premiumText('helpCreate', language));
+            expect(help[7].body, premiumText('helpBusiness', language));
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '$language $brightness available=$available',
+            );
+          }
         }
       }
     },
@@ -347,14 +362,18 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(
-            tester
-                .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
-                .every((w) => w.onChanged == null),
-            isTrue,
+            tester.widget<ExpansionTile>(find.byType(ExpansionTile)).enabled,
+            isFalse,
           );
+          await tester.tap(find.text(premiumText('features', 'cs')));
+          await tester.pumpAndSettle();
+          expect(find.byType(CheckboxListTile), findsNothing);
         }
         expect(actions, 0);
         await tester.pumpWidget(app(active: true, extended: true));
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxListTile), findsNothing);
+        await tester.tap(find.text(premiumText('features', 'cs')));
         await tester.pumpAndSettle();
         expect(find.byType(CheckboxListTile), findsNWidgets(2));
         expect(
@@ -367,6 +386,100 @@ void main() {
         );
         await tester.tap(find.text(premiumText('promote', 'cs')));
         expect(actions, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+    testWidgets(
+      'collapsed premium card preserves draft, busy state and revocation boundary ($theme)',
+      (tester) async {
+        var extended = false,
+            promoted = false,
+            available = true,
+            busy = false,
+            days = 3;
+        late StateSetter update;
+        Widget app() => MaterialApp(
+          locale: const Locale('cs'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationDelegates,
+          theme: ThemeData(brightness: theme),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, set) {
+                  update = set;
+                  return BusinessPremiumControls(
+                    available: available,
+                    loaded: true,
+                    failed: false,
+                    busy: busy,
+                    extended: extended,
+                    days: days,
+                    promoted: promoted,
+                    onExtended: (v) => set(() => extended = v),
+                    onPromoted: (v) => set(() => promoted = v),
+                    onDays: (v) => set(() => days = v),
+                    durationLabel: (d) => '$d dní',
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpWidget(app());
+        await tester.pumpAndSettle();
+        final heading = find.text(premiumText('features', 'cs'));
+        expect(find.byType(CheckboxListTile), findsNothing);
+        await tester.tap(heading);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(premiumText('extend', 'cs')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('3 dní'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('7 dní').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(premiumText('promote', 'cs')));
+        await tester.pumpAndSettle();
+        expect((extended, days, promoted), (true, 7, true));
+        await tester.tap(heading);
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxListTile), findsNothing);
+        expect((extended, days, promoted), (true, 7, true));
+        await tester.tap(heading);
+        await tester.pumpAndSettle();
+        expect(find.text('7 dní'), findsOneWidget);
+        expect(
+          tester
+              .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+              .every((w) => w.value == true),
+          isTrue,
+        );
+        update(() => busy = true);
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxListTile), findsNWidgets(2));
+        expect(
+          tester
+              .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+              .every((w) => w.onChanged == null),
+          isTrue,
+        );
+        update(() {
+          busy = false;
+          available = false;
+        });
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxListTile), findsNothing);
+        await tester.tap(heading);
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxListTile), findsNothing);
+        update(() => available = true);
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxListTile), findsNothing);
+        // Reopening a new form starts closed even with a restored draft.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(app());
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxListTile), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

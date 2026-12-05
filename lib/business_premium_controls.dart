@@ -24,26 +24,32 @@ class BusinessPremiumControls extends StatelessWidget {
   final String Function(int days) durationLabel;
   @override
   Widget build(BuildContext context) {
-    final enabled = available && loaded && !failed && !busy;
+    final entitled = available && loaded && !failed;
+    final enabled = entitled && !busy;
     return Card(
       color: enabled
           ? null
           : Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              premiumTr(context, 'features'),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: enabled
-                    ? null
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (!loaded || failed || !available)
-              Text(
+      child: ExpansionTile(
+        // A new form starts closed. Losing eligibility also closes immediately;
+        // busy/rebuilds keep the current expansion and caller-owned draft.
+        key: ValueKey(entitled),
+        enabled: enabled,
+        initiallyExpanded: false,
+        tilePadding: const EdgeInsets.all(12),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(
+          premiumTr(context, 'features'),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: enabled
+                ? null
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        subtitle: !loaded || failed || !available
+            ? Text(
                 premiumTr(
                   context,
                   failed
@@ -52,41 +58,39 @@ class BusinessPremiumControls extends StatelessWidget {
                       ? 'loading'
                       : 'locked',
                 ),
-              ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(premiumTr(context, 'extend')),
-              value: extended,
-              onChanged: enabled ? (v) => onExtended(v ?? false) : null,
-            ),
-            if (extended)
-              DropdownButtonFormField<int>(
-                initialValue: days,
-                isExpanded: true,
-                items: [
-                  for (final day in [3, 4, 5, 6, 7])
-                    DropdownMenuItem(
-                      value: day,
-                      child: Text(durationLabel(day)),
-                    ),
-                ],
-                onChanged: enabled
-                    ? (v) {
-                        if (v != null) {
-                          onDays(v);
-                        }
+              )
+            : null,
+        children: [
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(premiumTr(context, 'extend')),
+            value: extended,
+            onChanged: enabled ? (v) => onExtended(v ?? false) : null,
+          ),
+          if (extended)
+            DropdownButtonFormField<int>(
+              initialValue: days,
+              isExpanded: true,
+              items: [
+                for (final day in [3, 4, 5, 6, 7])
+                  DropdownMenuItem(value: day, child: Text(durationLabel(day))),
+              ],
+              onChanged: enabled
+                  ? (v) {
+                      if (v != null) {
+                        onDays(v);
                       }
-                    : null,
-              ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(premiumTr(context, 'promote')),
-              subtitle: Text(premiumTr(context, 'placement')),
-              value: promoted,
-              onChanged: enabled ? (v) => onPromoted(v ?? false) : null,
+                    }
+                  : null,
             ),
-          ],
-        ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(premiumTr(context, 'promote')),
+            subtitle: Text(premiumTr(context, 'placement')),
+            value: promoted,
+            onChanged: enabled ? (v) => onPromoted(v ?? false) : null,
+          ),
+        ],
       ),
     );
   }

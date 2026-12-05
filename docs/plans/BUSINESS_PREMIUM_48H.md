@@ -367,3 +367,68 @@ akceptaci zůstávají původní A/C, potom vlastní úklid všech tří přísp
 Ověření webových bajtů nenahrazuje tento ruční průchod. Předchozí Hosting
 a3f8c082af30083a zůstává pro návrat pouze webu; runtime/Rules se kvůli návratu
 této klientské opravy nepřepínají. Celý MVP-18 zůstává otevřený.
+
+<a id="pilot-personal-confirmed"></a>
+
+### Pilot A – běžný účet a obnova po publikaci potvrzené
+
+Vlastník potvrdil pevnou 48hodinovou platnost bez výběru času a okamžité
+zobrazení „MVP premium A 598b87f“ pod „Právě publikováno“ bez ruční obnovy.
+Čtecí kontrola 2026-12-05T20:26:27.727Z potvrdila autora Bright_Otter_182,
+ID 6abc92cb8f39dbd47e92bed2dfafd1ff9e41c716c09a0cfa0e91ae4e221d05c8,
+přesně 48 hodin, všechny promo příznaky false, archiv a potvrzení createShout.
+B je nadále aktivní na 48 hodin. Původních 13 Shoutů má nezměněná kontrolovaná
+metadata. TestBusiness je stále bez prémia (revize 0), bez prémiových auditů;
+C dosud nevznikl. Zbývají ruční aktivace, C, deaktivace a vlastní úklid A/B/C.
+
+### Pilot – ruční aktivace potvrzená
+
+Vlastník potvrdil „Prémium aktivní“. Čtecí kontrola 2026-12-05T20:31:20.950Z
+ověřila aktivní nárok it_business, revizi 1 a audit
+dacd6c402b11f652bde756f9ac491caeaa49a54d60d5082ec95aab4313abadb1 od it_admin:
+false → true. Role Business, stav žádosti/profile active a právní přijetí se
+nezměnily. Původní příspěvky mají nezměněná kontrolovaná metadata; A/B zůstávají
+48hodinové. Dvě omezené inventurní promo query v 20:32:00.905Z potvrdily jednu
+původní aktivní propagaci a jedno volné místo. C ještě nevznikl. Zbývá C,
+ověření ručního vypnutí se zachováním publikovaných voleb a vlastní úklid.
+
+<a id="pilot-premium-confirmed"></a>
+
+### Pilot C – prémiová publikace potvrzená
+
+Vlastník potvrdil aktivní propagační kartu i okamžité zobrazení nového C.
+Čtecí kontrola 2026-12-05T20:53:51.443Z ověřila
+9b6ef262c8f22a4e586deebe0079e524d3261036bc79954fbf799b7b5ca36b4f pod
+TestBusiness, přesně 72 hodin, highlighted/spotlight/extended true, archiv
+i createShout potvrzení. A/B nadále mají přesně 48 hodin. Nárok zůstává
+aktivní v revizi 1 a původních 13 Shoutů má nezměněná kontrolovaná metadata.
+Žádný další testovací Shout není povolený ani potřebný. Zbývají deaktivace,
+ověření zachování publikovaných voleb C a vlastní úklid A/B/C.
+
+<a id="collapsible-card-local-result"></a>
+
+### Rozbalovací propagační karta – schválená místní úprava
+
+Uživatel chce omezit místo zabrané ovládáním propagace. Navržené klientské UI
+má standardní rozbalovací hlavičku „Propagační funkce“ se šipkou; při novém
+otevření formuláře je zavřené, rozbalení zpřístupní dosavadní dvě volby.
+Sbalení zachová vybranou délku i propagaci. Neaktivní, načítaný nebo nedostupný
+nárok ponechá kartu zašedlou a neovladatelnou se stavovým textem. Při ztrátě
+nároku zůstává dosavadní reset prémiových voleb. Návrh zahrnuje testy rozbalení,
+zachování voleb, nedostupného nároku a všech jazyků/obou motivů, dokumentaci,
+společný push/CI a pouze DEV web. Bez změn backendu, Rules či nových fixture;
+vizuální ověření použije otevření formuláře bez dalšího publikování.
+Vlastník tento konkrétní rozsah schválil. Karta používá standardní ExpansionTile
+s výchozím zavřeným stavem a disabled hlavičkou bez nároku. Ztráta nároku
+rozbalenou kartu zavře; běžné překreslení či průběh odesílání nepřepíše stav
+rozbalení ani hodnoty vlastněné formulářem. Nový formulář opět začíná zavřený.
+Serverové kontroly, limity, délky, existující publikace a retence se nemění.
+
+Dvě nové regrese nejprve selhaly na původní trvale otevřené kartě. Po změně
+prošlo 40 cílených Flutter testů (12 Business včetně 40 variant úzkého zobrazení
+s velkým písmem a 28 regresí publikace). Ověřené je sbalení/rozbalení,
+zachování vybraných 7 dnů a propagace, čekání na odeslání, ztráta nároku,
+uzamčená/načítaná/chybná karta, deset jazyků a oba motivy. Analýza bez nálezů,
+formát v pořádku. Zbývají společný push/úplné CI a pouze DEV web; zatím není
+nasazená. Původní pilot pokračuje bez dalších fixture, kontrola vzhledu využije
+jen otevření a zavření formuláře bez publikování; deaktivace a úklid A/B/C zbývají.
