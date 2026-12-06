@@ -390,6 +390,22 @@ odeslat připravený B. Po odmítnutí zachovat původní formulář/žádost a 
 ji až po původním odstupu. Pokud se B rovnou publikuje, nevytvářet třetí test.
 Publikace, navazující kompatibilita, vypnutí Ústí a vlastní smazání zůstávají otevřené.
 
+<a id="branch-pilot-deferred"></a>
+
+## Ruční pokračování odložené vlastníkem
+
+Vlastník6.12.2026 požádal o odklad publikací a samostatné pokračování vývoje.
+Čtení ve22:43:57 UTC potvrdilo: Ústí active/revision1, Litoměřice bez nároku,
+globální prémium neaktivní/revision2 a žádný Shout s vymezeným nadpisem A/B.
+Žádný další test ani vypnutí grantu se samostatně neprovádí. Ústecký DEV grant
+zůstává připravený pro pokračování; není tím dokončený pilot ani jeho úklid.
+Před pokračováním znovu ověřit aktuální inkarnace, nároky, promo obsazenost
+a kvótu. Po expiraci7denního potvrzení nevyžadovat jeho původní přítomnost
+ani je znovu vytvářet; zachovaný audit a aktuální nárok mají vlastní životní cyklus.
+Původní manifest, nejvýše dvě publikace a všechna omezení zůstávají platná.
+Nezávisle může pokračovat [příprava identity Business](../reference/BUSINESS_VERIFICATION.md#identity-local-proposal),
+zatím pouze jako návrh, bez schválené nové implementace či nasazení.
+
 ## Platby a fakturace po MVP
 
 [Produktový plán předplatného](roadmap/BUSINESS_MONETIZATION.md) zaznamenává

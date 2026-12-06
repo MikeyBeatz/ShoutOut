@@ -33,6 +33,13 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Ruční pobočkový pilot je odložený vlastníkem.**
+[Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí
+má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě nevznikly.
+[Další nezávislý místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
+řeší pojistku duplicitní firmy. Kontrola kódu je hotová, nová implementace
+čeká na konkrétní souhlas. Ruční test tohoto místního balíku není potřeba.
+
 **Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
 [Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
 Zdroj 387f641 má úspěšné úplné CI47693644698 včetně 57 Business testů, místní
@@ -48,9 +55,9 @@ zůstávají na celou firmu. Zdroj e48e30e má [úspěšné úplné CI4767347890
 úzké Rules/web, čtyři ověřené serverové fáze,68+4 veřejné hashe, ostatních35
 Functions/Storage Rules/dva joby zachované. Bez změny původních nároků,
 nových Auth, pilotních Shoutů, resetů kvót či retencí.
-Další krok je společný živý pilot pod TestAdmin/TestBusiness: Ústí proti
+Po návratu vlastníka navázat společným živým pilotem pod TestAdmin/TestBusiness: Ústí proti
 Litoměřicím,48h/72h,2min odmítnutí/opakování, klientská kompatibilita a úklid.
-Dva nové Shouty vzniknou až při dostupném klientu; samotné UI není akceptované.
+Dva nové Shouty vzniknou až při dostupném klientu; zbývající část pilotu není akceptovaná.
 Stripe/karta, měsíční cena za vybrané pobočky a automatické faktury zůstávají
 po MVP. Nová pravidla duplicit/sporů/změn identity zatím schválená nejsou.
 

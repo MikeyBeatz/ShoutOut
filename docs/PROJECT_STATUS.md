@@ -2,6 +2,14 @@
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
+**Vlastník odložil další ruční test a požádal o nezávislé pokračování.**
+[Přesný stav odkladu](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred):
+Ústí zůstává active/revize1, Litoměřice bez nároku; žádný plánovaný A/B Shout
+neexistuje. Nevytvářet fixture, nepřepínat grant ani nerestartovat pilot bez
+dostupného klienta. [Kontrola identity a další místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
+jsou připravené; chybí souhlas s pojistkou země/registrační číslo. Nové zdroje
+se zatím neupravují. Pilot a tento nezávislý návrh se nezaměňují za hotové MVP.
+
 **Dialog po opravě potvrzený; Ústí má zapnuté prémium revize1.**
 [Živý stav a další krok](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):
 TestAdmin skutečně zapnul pouze Ústí, Litoměřice jsou dál bez nároku/revize0,

@@ -107,8 +107,10 @@ rozlišit, kdo konkrétní změnu provedl.
 Vlastník6.12.2026 upřesnil [místní přechod na nárok jednotlivých poboček](../plans/BUSINESS_BRANCH_PREMIUM.md)
 a společný limit50 publikací za24 hodin /odstup2 minuty. Základní Business
 včetně loga je zdarma. Stripe, měsíční účtování za vybrané pobočky a faktury
-ke každé měsíční platbě zůstávají po MVP. Přechod ještě není vydaný; následující
-účtový nárok popisuje dosavadní DEV, nikoli nově požadovaný cílový stav.
+ke každé měsíční platbě zůstávají po MVP. Pobočkový přechod už je vydaný pouze
+v DEV, zdroj e48e30e; oprava administrátorského čtení Rules je ze zdroje387f641.
+[Živý grant Ústí je potvrzený, další publikace jsou odložené](../plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred).
+Následující účtový nárok popisuje předchozí etapu, nikoli aktuální pobočkové oprávnění.
 
 Ruční aktivace Business účtu je oddělená od [ručního prémiového nároku](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
 Základní Business i běžný účet nově publikují na pevných 48 hodin. Nárok
@@ -120,3 +122,65 @@ Platby, ceny, fakturace a statistiky propagace navazují později podle
 
 [Souhrnná Business regrese a otevřená kritéria z 6. prosince](../operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md)
 oddělují hotové dílčí piloty od zbývající produktové a produkční akceptace.
+
+<a id="identity-current-audit"></a>
+
+## Návazná kontrola identity – potvrzené skutečnosti
+
+Po odložení pobočkového pilotu proběhla pouze kontrola aktuálního zdroje.
+Neproběhla živá inventura firemních identifikátorů ani nový testovací zápis.
+
+| Oblast | Co prokazuje aktuální kód |
+|---|---|
+| Schválení firmy | functions/business_review.js čte žádost, profil, roli, účtové ochrany a potvrzení konkrétního UID; nevytváří společnou vazbu země/číslo na schválený účet. |
+| Normalizace | Klient registrace odstraní bílé znaky a převede registrační číslo na velká písmena. Server validateBusinessFields pro číslo provede trim; pole countryCode převede na velká písmena. |
+| Změny identity | Běžný update businessProfiles nepovoluje officialName, registrationNumber, countryCode nebo status. Klient pro jejich opravu nemá samostatnou žádost. |
+| Vlastní editace | lib/src/business.dart a Rules povolují veřejný název, fakturační adresu/město/PSČ/e-mail a updatedAt. Pobočky mají samostatné existující validátory. |
+| Pozastavení | Existující serverový přechod zachová roli a dřívější obsah, ale zastaví nové firemní publikování. Sám nerozhoduje spor o vlastnictví firmy. |
+| Úklid | account_purge_policy.js uklízí vlastní Business podstromy a audity podle příjemce/aktéra. Dosud neexistuje společný firemní index, jehož vazbu by mohl uklízet. |
+
+Nejde o tvrzení, že v DEV existují duplicitní skutečné firmy: jejich hodnoty
+se touto kontrolou nečetly. Dokončené logo/prémium a otevřená pravidla identity
+jsou různé části MVP. Stav business-endtoend zůstává otevřený, bez změny vah.
+
+<a id="identity-local-proposal"></a>
+
+## Další samostatný místní blok – návrh ke schválení
+
+Navrhovaný výsledek: serverová pojistka proti schválení druhého účtu stejné
+firmy, připravená mimo aktivní provoz. Navazuje na již popsaný návrh jednoho
+Business přihlášení na firmu s více pobočkami; nejde zatím o schválené nové pravidlo.
+
+1. Jako konkrétní produktovou volbu navrhnout **jeden současný Business účet
+   na dvojici země + registrační číslo**. Pobočky zůstávají pod ním. Souběžné
+   schválení dvou stejných firem nemá vytvořit dvě oprávnění.
+2. Sjednotit serverovou normalizaci s dnešním klientem: bílé znaky/velká písmena,
+   zachovat počáteční nuly a neodstraňovat svévolně interpunkci. Neměnit původní
+   historické údaje a neprovádět kontroly přes ARES/VIES nebo jiného poskytovatele.
+3. Připravit soukromou serverovou vazbu firmy na účet a jeho inkarnaci. Kontrola
+   a přidělení proběhnou atomicky se schválením/reaktivací; čekající žádost sama
+   firmu neobsadí. Při kolizi admin dostane konkrétní výsledek a žádost zůstane
+   k ručnímu dořešení, bez částečné role/profilu/pobočky nebo úniku cizích dat žadateli.
+4. Pozastavený účet si vazbu ponechá, aby druhý účet neobešel pozastavení.
+   Vlastní smazání a konečný purge musí vazbu bezpečně odstranit v původním
+   životním cyklu, bez delší retence; starý běh ani opožděné potvrzení nesmějí
+   obsadit firmu nebo smazat vazbu novější inkarnace. Nepřidávat nové kvóty nebo role.
+5. Připravit kompatibilní vypnutý režim a místní audit starých profilů nad
+   syntetickými daty. Nejasný původ nebo kolizi zastavit, neodhadovat vlastníka.
+   Bez živého backfillu, přenosu nároků či automatického slučování účtů.
+6. Ověřit souběh schválení, reaktivace, odebrání role, výpadek/ztracenou odpověď,
+   opakování, restart a účtový úklid. Změnu provést v samostatné větvi,
+   s klientským rozpoznáním chyby za vypnutou volbou, kandidátními Rules,
+   měřením operací, dokumentací a společným commit/push s úplným CI.
+
+Zatím pouze paměť/emulátor, bez nasazení, skutečných identifikátorů firem,
+živých dat/Auth účtů, služeb, secrets, indexových či provozních změn a bez
+úpravy retenčních lhůt. Ruční test není potřeba. Pobočkový DEV pilot zůstává
+odložený a není závislostí místní implementace.
+
+Převod sporného profilu na jiný účet a žádosti o změnu oficiální identity
+se tím automaticky neimplementují. Před případnou živou aktivací bude potřeba
+schválit konkrétní pravidla těchto postupů; první registrace se nemá stát
+neodvolatelným důkazem vlastnictví. Tento místní blok neuzavře sám celé MVP-18.
+Do výslovného souhlasu neprovádět implementaci. Obecný pokyn pokračovat a
+odklad ručního pilotu novou soukromou firemní vazbu neschvalují.
