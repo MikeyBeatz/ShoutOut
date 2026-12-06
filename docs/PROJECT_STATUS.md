@@ -8,13 +8,16 @@ Opětovná kontrola rozložení má 1 520 kombinací bez selhání a klávesnice
 Business piloty loga a prémia zůstávají uzavřené; společné produktové podmínky
 (duplicita, spor, změna identifikačních údajů) a celé MVP-18 zůstávají otevřené.
 
-Mobilní oprava je místně připravená: filtry a reakce mají alespoň 48px cíle,
+Mobilní oprava je připravená a nasazená v DEV: filtry a reakce mají alespoň 48px cíle,
 akce se zalamují bez zmenšování, reakce mají přeložené sémantické popisky
 a stavy. Zdrojově ověřené slabé barvy jsou opravené. Nová sada ověřila
 240 kombinací telefonních šířek, velkého písma, jazyků a obou motivů;
 související reakce/soukromé odpovědi prošly 22 cílenými testy.
-Před DEV webem zbývá přesné úplné CI a ověření vydání. Dosavadní nasazený
-web je stále bbe4b37 uvedený níže; Functions/Rules/data se nemění.
+[Úplné CI 47584932119](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47584932119)
+pro přesný zdroj 99253cd87b34c05918cc823f41754fec24732908 prošlo, včetně 785 Flutter testů.
+[DEV vydání je nasazené a ověřené](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result):
+Hosting 1a3e409b1b1c0810, 68+4 veřejných hashů a pět nepřihlášených POST odmítnutých 401.
+Všech 37 Functions, oboje Rules a oba plánovače zachované; žádné obsahové zápisy.
 Ruční telefonní a skutečná čtečková kontrola zůstává na konec; MVP-19
 ani produkci tato místní sada neuzavírá. Váhy a počítání zůstávají stejné.
 
@@ -357,21 +360,22 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 ## Poslední ověřené nasazení
 
-| Vrstva | Ověřený DEV stav5.12.2026 |
+| Vrstva | Ověřený DEV stav6.12.2026 |
 |---|---|
-| Projekt / Hosting | shoutout-dev-46c81 / 8a7ec9e894e88766 /68+5 veřejných hashů |
-| Web | bbe4b37ac70f717ab4a4dd879df628cee3ea8ae6 / úplné CI 47569614951 success; obnova po publikaci |
+| Projekt / Hosting | shoutout-dev-46c81 / 1a3e409b1b1c0810 /68+4 veřejných hashů |
+| Web | 99253cd87b34c05918cc823f41754fec24732908 / úplné CI 47584932119 success; mobilní cíle a sémantika |
 | Vybrané Functions | 598b87fd279ecff71aa37f8be2752a2036dc8f0c / úplné CI47533217341 success; beze změny |
 | Business publikační fáze | active; createShout, setBusinessPremium, cleanupOperationReceipts mají skutečné hashové a revizní důkazy |
-| Functions |37 ACTIVE,34 ostatních beze změny; zdroje, prostředky a ostatní fáze zachované |
+| Functions |37 ACTIVE, při webovém vydání metadata všech37 beze změny |
 | Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
-| Firestore / Storage Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 / 012b8e9c-e015-4a63-afac-fe092766a520; jen8 nových řádků Firestore |
+| Firestore / Storage Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 / 012b8e9c-e015-4a63-afac-fe092766a520; v tomto vydání beze změny |
 | Plánovače | Obě původní minutové úlohy: plán/časová zóna/stav/cíl zachované |
 | Prémium / pilot | TestBusiness neaktivní revize2; DEV pilot A/B/C, UI, vypnutí i úklid dokončené |
-| Retence / původní obsah | Lhůty beze změny;13 původních Shoutů s nezměněnými kontrolovanými metadaty |
+| Retence / původní obsah | Lhůty beze změny; tento webový rollout neprovádí obsahové zápisy |
 | Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 
-[Podrobné důkazy a hranice](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
+[Podrobné důkazy webového vydání](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result)
+a [serverového přechodu](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
 Historické protokoly nepopisují současné revize Functions.
 
 <a id="serverova-brana"></a>

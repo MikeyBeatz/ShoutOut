@@ -115,3 +115,40 @@ filtrů, palec/uložení/komentář a soukromá odpověď; zkontrolovat zalomen�
 čitelnost a pohodlné klepání. Skutečný TalkBack/VoiceOver, celý průchod
 klávesnicí a nativní Android/iOS build tento lokální Flutter test nenahrazuje.
 Celé MVP-19 ani živou akceptaci tím předem neuzavíráme. Váhy a počítání se nemění.
+
+<a id="dev-result"></a>
+
+## Skutečné DEV vydání
+
+Dne 6. prosince 2026 prošlo [úplné CI 47584932119](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47584932119)
+pro přesný zdroj **99253cd87b34c05918cc823f41754fec24732908**. Oba joby
+verify/capacity-prepared skončily success; Flutter část má **785 úspěšných testů**.
+Prošly všechny ostatní povinné serverové/Rules/Storage/regresní a build kroky.
+Místní release build je ze stejného čistého commitu, s původní DEV konfigurací.
+
+Nasazený pouze Hosting projektu/site **shoutout-dev-46c81**, verze
+**1a3e409b1b1c0810**. Před nasazením a po něm porovnány čtecí cloudové inventury:
+metadata všech37 Functions, oboje Rules a oba původní plánovače jsou shodné.
+Žádné změny Functions, prostředků, rolí, konfigurace dat, retencí nebo obsahu.
+
+- 68 veřejných souborů na web.app souhlasí s release manifestem; zahrnují i hru/hudbu.
+- Další čtyři soubory ověřené na firebaseapp.com: index.html, main.dart.js,
+  app-config.json a assets/AssetManifest.bin.
+- `.last_build_id` je vynechaný podle dosavadního Hosting ignore seznamu.
+- Nepřihlášené POST na getFeedPage, createShout, setBusinessPremium,
+  syncReadBatch a reviewBusinessApplication byly odmítnuté HTTP401.
+- Firestore Rules: 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11.
+  Storage Rules: 012b8e9c-e015-4a63-afac-fe092766a520.
+- SHA-256 release manifestu:
+  `8877c583b7220df4393d907a087354a92e76617684d59516d63b5b7ebc82f861`.
+
+Místní diagnostika a protokoly jsou v ignorovaném build/business-readiness-audit/;
+opakovatelný test zůstává v test/mobile_accessibility_test.dart. Pro návrat
+samotné UI opravy je zachovaný předchozí Hosting **8a7ec9e894e88766** ze zdroje
+bbe4b37, kompatibilní se stejným aktivním serverem. Serverové fáze ani Rules
+se při tomto návratu nemění. Žádný nový návratový živý průchod nebo testovací
+obsah nebyl pro tuto drobnou UI opravu potřeba.
+
+Klientská kontrola na skutečném telefonu a TalkBack/VoiceOver zůstává odložená
+na společný závěrečný blok. Toto vydání nedokazuje nativní Android/iOS build
+nebo produkční přechod a neuzavírá otevřená pravidla Business.

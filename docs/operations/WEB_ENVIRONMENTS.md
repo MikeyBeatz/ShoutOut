@@ -1,6 +1,19 @@
 # Vývojový a produkční web
 
-## Současný DEV web – Business promo a ruční prémium
+## Současný DEV web – mobilní ovládání a přístupnost
+
+Web 99253cd87b34c05918cc823f41754fec24732908 /
+[úplné CI 47584932119 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47584932119),
+Hosting **1a3e409b1b1c0810**. [Výsledek a ověření](BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result).
+785 Flutter testů; větší dotykové cíle filtrů, reakcí a odpovědí,
+zalamování bez zmenšení, čtečkové popisky/stavy a doložený kontrast.
+68 veřejných hashů web.app +4 firebaseapp.com souhlasí. `.last_build_id` se nepublikuje.
+Všech37 Functions, jejich metadata, Firestore/Storage Rules a oba joby zachované;
+runtime nadále598b87f. Žádné obsahové zápisy, nové účty nebo fixture.
+Manuální telefonní kontrola je odložená; celé MVP-19 ani startovní brána nejsou uzavřené.
+Návrat pouze tohoto webu: bbe4b37 / Hosting8a7ec9e894e88766 se stejným runtime.
+
+## Historický checkpoint – Business promo a ruční prémium
 
 Runtime Functions 598b87fd279ecff71aa37f8be2752a2036dc8f0c /[úplné CI47533217341 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341),
 Web bbe4b37ac70f717ab4a4dd879df628cee3ea8ae6 / [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) success, Hosting 8a7ec9e894e88766.

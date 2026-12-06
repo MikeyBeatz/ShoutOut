@@ -33,14 +33,16 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Business regrese prošla, mobilní přístupnost má místně ověřenou opravu.**
+**Business regrese prošla, mobilní oprava je nasazená a automaticky ověřená v DEV.**
 [Výsledky, skutečné mezery a zbývající brány](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md).
 47 serverových/Rules +26 logo/Storage +45 klientských testů; rozložení 1 520
 kombinací a klávesnice 60 bez selhání. Mobilní ovládání: 48px cíle,
 popisky/stavy pro čtečku, zalamování místo zmenšování a doložený kontrast.
 240 kombinací 320/390 px, písmo 1×/2×, deset jazyků a oba motivy prošlo.
-Další krok: konečná kontrola a úplné CI, potom pouze DEV web; ruční telefonní
-kontrola společně na konec. Business produktové podmínky a produkční brány
+[Úplné CI 47584932119](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47584932119)
+prošlo (785 Flutter testů); [web 99253cd je nasazený a ověřený v DEV](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result).
+Hosting 1a3e409b1b1c0810, 68+4 souborů ověřených, server/Rules/joby zachované.
+Další krok: společná telefonní kontrola. Business produktové podmínky a produkční brány
 zůstávají otevřené, stejně jako celá MVP-18/MVP-19. Počítání ani váhy se nemění.
 
 **48hodinová publikace a ruční Business prémium: DEV pilot i úklid dokončené.**
