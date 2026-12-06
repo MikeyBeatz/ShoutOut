@@ -516,6 +516,8 @@
       "phase": "implementation",
       "complete": true,
       "evidence": [
+          "docs/plans/BUSINESS_BRANCH_PREMIUM.md#dev-preparation",
+          "tools/business_branch_premium_dev.mjs",
         "docs/plans/BUSINESS_BRANCH_PREMIUM.md#ci-inventory-results",
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47666773692",
         "docs/plans/BUSINESS_BRANCH_PREMIUM.md#local-results",
@@ -551,6 +553,8 @@
       "phase": "verification",
       "complete": true,
       "evidence": [
+          "docs/plans/BUSINESS_BRANCH_PREMIUM.md#dev-preparation",
+          "tools/business_premium_dev.test.mjs",
         "docs/plans/BUSINESS_BRANCH_PREMIUM.md#ci-inventory-results",
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47666773692",
         "docs/plans/BUSINESS_BRANCH_PREMIUM.md#local-results",

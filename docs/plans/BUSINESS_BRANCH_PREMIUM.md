@@ -170,13 +170,14 @@ znovu ověřit aktuální stav. Neběžel backfill, nasazení ani úklid původn
 
 <a id="dev-transition-proposal"></a>
 
-## Návrh jednoho společného DEV přechodu – čeká na schválení
+## Společný DEV přechod – schválený
 
 Následující návrh přesahuje dokončený místní balík a čtecí inventuru. Zahrnuje
 přípravu chráněného nasazovacího/pilotního postupu s manifestem, digestem,
 přesným čistým zdrojem a úspěšným úplným CI potřebných kompatibilních a
 aktivačních zdrojů. Nové zdrojové a lokální testovací kroky spojit před pushem;
-ruční kontrola až po automatickém ověření. Bez dalšího souhlasu tento návrh neprovádět.
+ruční kontrola až po automatickém ověření. Vlastník6.12.2026 výslovně schválil
+celý DEV přechod a pilot; rutinní kroky tohoto rozsahu znovu neschvalovat.
 
 1. Čerstvě ověřit projekt a původní metadata, nároky, inkarnace poboček,
    obsazenost propagací a dostupnou publikační kvótu. Pokud přibude aktivní
@@ -215,6 +216,46 @@ Auth/App Check ochrany, změněné dvě Functions a zachovaných35 ostatních,
 Storage Rules a oba joby. Čtecí inventura není důkaz nově vydaného kódu.
 Produkce, main, role, retenční lhůty, globální App Check a odložené kapacitní
 testování zůstávají mimo tento návrh. Další podmínky Business identity se tím nezavádějí.
+
+<a id="dev-preparation"></a>
+
+## Příprava chráněného přechodu
+
+tools/business_branch_premium_dev.mjs připravuje oddělené artefakty pouze
+createShout a setBusinessPremium pro compatibility/active/rollback. Manifest
+váže úplný zdroj, čistotu, digest čerstvého cloudového snímku, skutečný graf
+serverových modulů a jejich hashe, původní prostředí i úzké Rules.
+assertBranchPremiumArtifact vyžaduje konkrétní digest a úspěšné úplné CI
+přesného commitu. Sám nepovoluje implicitní nasazení ani zápisy do databáze.
+
+Rozšířený společný prover zachovává dosavadní účtovou variantu a v režimu
+branch odmítne přidání Function, změnu cleanupOperationReceipts, ostatních
+Functions, prostředků, IAM, secrets, plánovačů, Storage Rules či Hostingu.
+Původní účtový přepínač musí zůstat active; mění se pouze pobočková fáze.
+Prover čte skutečný vydaný zdrojový ZIP, HTTP vstupní bod a nepřihlášené401,
+Cloud Run revize a jejich doložené vyřazení. Před vydáním webu ověřit active
+backend a vydané Rules; běžný Hosting skript sám tuto vazbu nevynucuje.
+
+Aktivační webový profil zapíná pobočkovou volbu pouze při výslovném DEV
+archive buildu; syrové config/dev.json a ostatní prostředí zůstávají vypnuté.
+Rollback serveru dál vynucuje pobočkovou autoritu. Starší web slouží pouze
+kontrole běžného feedu/detailu, nikoli nových nároků.
+
+Čtecí preflight je omezený na50 profilů/poboček, kontroluje inkarnace,
+neaktivní původní nároky, oba pilotní rodiče a dostupnost účtu. Nevytváří
+účty, nevypisuje kontakty, nečte secrets a nic nezapisuje. Pilotní manifest
+vznikne až při dostupném klientu z nejvýše5 minut starého preflightu.
+Vymezuje dva nové Shouty: MVP branch A/B a krátký SHA zdroje, první v
+Litoměřicích48h bez propagace, druhý v Ústí72h s oběma promo příznaky.
+Ověření kontroluje přesná ID poboček, autora, počty, časy a odstup120s.
+Odmítnutí/opakování stejného požadavku, audit nároku, čítače a vlastní
+smazání se doloží samostatnými skutečnými potvrzeními; správné dva výsledné
+dokumenty samotné nejsou důkazem neúspěšného pokusu ani jeho identity.
+
+Nové regresní kontroly jsou součástí existujících CI sad nástrojů a webového
+prostředí. Místní společná sada má56 úspěšných testů (přechod účtu/pobočky,
+promo, revize a webový profil), serverový lint a kontrola dokumentace prošly.
+Skutečné nasazení a živá akceptace zde zatím nejsou tvrzené.
 
 ## Platby a fakturace po MVP
 

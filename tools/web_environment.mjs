@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { archiveDeploymentProfile, archiveDevDeploymentPhase } from '../functions/archive_deployment.js';
 import { moderationQueueDeploymentProfile } from '../functions/moderation_queue_deployment.js';
 import { businessLogoDeploymentProfile } from '../functions/business_logo_deployment.js';
-import { businessPremiumDevWebEnabled } from '../functions/business_premium_deployment.js';
+import { businessPremiumDevWebEnabled, businessBranchPremiumDevWebEnabled } from '../functions/business_premium_deployment.js';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const devProject = 'shoutout-dev-46c81';
@@ -23,7 +23,8 @@ export function archiveWebConfig(config, phase = archiveDevDeploymentPhase) {
     serverContentLifecycle: profile.reader, serverArchiveIdentity: profile.reader,
     serverModerationQueue: profile.reader && moderationQueueDeploymentProfile({ GCLOUD_PROJECT: devProject }).enabled,
     serverBusinessLogo: profile.reader && businessLogoDeploymentProfile({ GCLOUD_PROJECT: devProject }).clientEnabled,
-    serverBusinessPremium: profile.reader && businessPremiumDevWebEnabled };
+    serverBusinessPremium: profile.reader && businessPremiumDevWebEnabled,
+    serverBusinessBranchPremium: profile.reader && businessPremiumDevWebEnabled && businessBranchPremiumDevWebEnabled };
   validateConfig(result, 'dev'); return result;
 }
 

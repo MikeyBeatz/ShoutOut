@@ -12,6 +12,12 @@ import { archiveReleaseConfiguration } from './archive_dev_release.mjs';
 import { businessLogoCandidate } from './rules/business_logo_candidate.mjs';
 export const premiumProject = 'shoutout-dev-46c81';
 export const premiumFunctions = Object.freeze(['createShout', 'cleanupOperationReceipts', 'setBusinessPremium']);
+export const branchPremiumFunctions = Object.freeze(['createShout', 'setBusinessPremium']);
+function releaseScope(scope) {
+  if (!['account', 'branch'].includes(scope)) throw Error('premium-invalid-scope');
+  return scope === 'branch' ? { names: branchPremiumFunctions, field: 'SHOUTOUT_BUSINESS_BRANCH_PREMIUM_PHASE' } :
+    { names: premiumFunctions, field: 'SHOUTOUT_BUSINESS_PREMIUM_PHASE' };
+}
 const phases = ['compatibility', 'active', 'rollback'];
 const hash = value => createHash('sha256').update(value).digest('hex');
 export function premiumRulesCandidate(config, source) {
@@ -72,24 +78,26 @@ export function assertPremiumArtifact(root, manifest, before, proof) {
   assertPremiumRelease(premiumProject, proof);
   if (manifest.dirty || manifest.sourceCommit !== proof.commit || canonical(manifest) !== canonical(preparePremiumArtifacts(root, before, manifest.phase))) throw Error('premium-artifact-drift');
 }
-export function comparePremiumCloud(before, after, phase, expectedRules = before.rules) {
+export function comparePremiumCloud(before, after, phase, expectedRules = before.rules, scope = 'account') {
+  const { names, field } = releaseScope(scope);
   if (before.projectId !== premiumProject || after.projectId !== premiumProject || !phases.includes(phase) ||
       canonical(after.rules) !== canonical(expectedRules) || before.rules['firebase.storage/' + premiumProject + '.firebasestorage.app'] !== after.rules['firebase.storage/' + premiumProject + '.firebasestorage.app'] ||
       canonical(before.jobs) !== canonical(after.jobs) || before.hosting !== after.hosting ||
-      after.functions.length !== before.functions.length + (before.functions.some(f => f.name === 'setBusinessPremium') ? 0 : 1)) throw Error('premium-environment-drift');
-  if (premiumFunctions.some(name => after.functions.filter(f => f.name === name).length !== 1)) throw Error('premium-selected-function-missing');
+      after.functions.length !== before.functions.length + (scope === 'account' && !before.functions.some(f => f.name === 'setBusinessPremium') ? 1 : 0)) throw Error('premium-environment-drift');
+  if (names.some(name => after.functions.filter(f => f.name === name).length !== 1 || scope === 'branch' && before.functions.filter(f => f.name === name).length !== 1)) throw Error('premium-selected-function-missing');
   for (const f of after.functions) {
     const original = before.functions.find(v => v.name === f.name);
-    if (!premiumFunctions.includes(f.name)) { if (canonical(original) !== canonical(f)) throw Error('premium-unrelated-function-drift'); continue; }
+    if (!names.includes(f.name)) { if (canonical(original) !== canonical(f)) throw Error('premium-unrelated-function-drift'); continue; }
     const old = original ?? before.functions.find(v => v.name === 'createShout');
     if (!old || f.state !== 'ACTIVE' || f.runtime !== 'nodejs22' || f.min !== 0 || f.max !== 1 || f.concurrency !== 1 ||
-        !['256Mi','256MiB','256M'].includes(f.memory) || f.timeout !== (f.name === 'cleanupOperationReceipts' ? 60 : 15) || f.env.SHOUTOUT_BUSINESS_PREMIUM_PHASE !== phase) throw Error('premium-profile-drift');
+        !['256Mi','256MiB','256M'].includes(f.memory) || f.timeout !== (f.name === 'cleanupOperationReceipts' ? 60 : 15) || f.env[field] !== phase ||
+        scope === 'branch' && (old.env.SHOUTOUT_BUSINESS_PREMIUM_PHASE !== 'active' || f.env.SHOUTOUT_BUSINESS_PREMIUM_PHASE !== 'active')) throw Error('premium-profile-drift');
     for (const key of ['runtime','memory','min','max','concurrency','timeout','cpu','ingress','serviceAccount','iamSha256'])
       if (canonical(f[key]) !== canonical(old[key])) throw Error('premium-resources-drift');
     if (canonical(f.secrets) !== canonical(original ? old.secrets : [])) throw Error('premium-secrets-drift');
     if (original && f.service !== old.service) throw Error('premium-service-drift');
     const without = env => {
-      const values = Object.fromEntries(Object.entries(env).filter(([k]) => k !== 'SHOUTOUT_BUSINESS_PREMIUM_PHASE'));
+      const values = Object.fromEntries(Object.entries(env).filter(([k]) => k !== field));
       // Functions Framework documents HTTP as the default. The live prover
       // separately verifies both callable entrypoints, triggers and HTTP guards.
       if (['createShout', 'setBusinessPremium'].includes(f.name)) {
@@ -111,7 +119,9 @@ export function comparePremiumCloud(before, after, phase, expectedRules = before
   }
   return true;
 }
-export async function provePremiumCloud(call, before, manifest, expectedRules = before.rules, { readHttp = fetch } = {}) {
+export async function provePremiumCloud(call, before, manifest, expectedRules = before.rules, { readHttp = fetch, scope = 'account' } = {}) {
+  const { names: selected } = releaseScope(scope);
+  if (scope === 'branch' && (manifest.kind !== 'business-branch-premium-dev' || canonical(Object.keys(manifest.functions)) !== canonical(selected))) throw Error('premium-branch-manifest-required');
   const after = await collectPremiumCloud(call), httpGuards = [];
   for (const name of ['createShout', 'setBusinessPremium']) {
     const expectedName = `projects/${premiumProject}/locations/europe-west3/functions/${name}`;
@@ -126,9 +136,9 @@ export async function provePremiumCloud(call, before, manifest, expectedRules = 
       effectiveSignature: 'http', entryPointVerified: true, eventTriggerAbsent: true, unauthenticatedHttpStatus: 401,
       officialSource: 'https://github.com/GoogleCloudPlatform/functions-framework-nodejs#configure-the-functions-framework' });
   }
-  comparePremiumCloud(before, after, manifest.phase, expectedRules);
+  comparePremiumCloud(before, after, manifest.phase, expectedRules, scope);
   const services = [], revisions = {}, cache = new Map(), verified = [];
-  for (const name of premiumFunctions) {
+  for (const name of selected) {
     const f = after.functions.find(f => f.name === name), group = manifest.functions[name], s = f.source;
     if (!s?.bucket?.startsWith('gcf-v2-sources-') || !s.generation) throw Error('premium-source-required');
     const sourceKey = canonical(s); let hashes = cache.get(sourceKey);
@@ -153,7 +163,7 @@ export async function provePremiumCloud(call, before, manifest, expectedRules = 
     }
     revisions[f.service.split('/').at(-1)] = rows;
   }
-  const names = premiumFunctions.filter(name => before.functions.some(f => f.name === name));
+  const names = selected.filter(name => before.functions.some(f => f.name === name));
   const drain = verifyRevisionDrain(premiumProject, before.functions, after.functions, services, revisions, names);
   return { projectId: premiumProject, sourceCommit: manifest.sourceCommit, phase: manifest.phase, after, verified, drain, httpGuards, sourceVerified: true, writes: 0 };
 }

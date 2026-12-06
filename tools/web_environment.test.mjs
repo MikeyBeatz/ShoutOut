@@ -16,6 +16,10 @@ test('branch premium stays opt-in and cannot bypass its existing managed DEV dep
 test('manual premium is an off-by-default strict DEV flag requiring managed publication and Business review',()=>{
   const dev=loadConfig('dev');assert.equal(dev.serverBusinessPremium,false);
   assert.equal(archiveWebConfig(dev).serverBusinessPremium,true);
+  assert.equal(archiveWebConfig(dev).serverBusinessBranchPremium,true);
+  assert.equal(archiveWebConfig(dev,'capture').serverBusinessBranchPremium,false);
+  assert.equal(archiveWebConfig(dev,'rollback').serverBusinessBranchPremium,true);
+  assert.equal(dev.serverBusinessBranchPremium,undefined);
   assert.equal(archiveWebConfig(dev,'capture').serverBusinessPremium,false);
   assert.equal(archiveWebConfig(dev,'rollback').serverBusinessPremium,true);
   validateConfig({...dev,serverBusinessPremium:true},'dev');

@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Ruční prémium po pobočkách – úplné CI a čtecí inventura dokončené
+## Ruční prémium po pobočkách – schválený DEV přechod v přípravě
 
 [Nové rozhodnutí a kontrakt](plans/BUSINESS_BRANCH_PREMIUM.md): Business základ
 zdarma, nárok jednotlivých poboček, formulář Nadpis/Text/Kategorie/Pobočka/Prémium.
@@ -16,8 +16,11 @@ povinné sady i build prošly. [Důkazy a inventura](plans/BUSINESS_BRANCH_PREMI
 TestBusiness má dvě použitelné pobočky.45 čtecích API požadavků, žádné zápisy,
 Auth dotazy nebo čtení secrets. Rules odpovídají výchozímu zdroji.
 [Konkrétní DEV návrh](plans/BUSINESS_BRANCH_PREMIUM.md#dev-transition-proposal)
-čeká na souhlas: dvě existující Functions, úzké Rules/web a nejvýše dva Shouty
-na nynějších pobočkách. Žádné automatické mapování původního nároku.
+vlastník schválil: dvě existující Functions, úzké Rules/web a nejvýše dva Shouty
+na nynějších pobočkách. [Chráněná příprava](plans/BUSINESS_BRANCH_PREMIUM.md#dev-preparation)
+váže digest, čistý zdroj/úplné CI a skutečný vydaný ZIP; přísně zachovává
+ostatních35 Functions. Pilotní manifest až při dostupném klientu.
+Žádné automatické mapování původního nároku.
 Není nasazené, neproběhly živé zápisy ani migrace. Skutečné vydání níže dál4d8d733.
 Stripe/karta, měsíční cena za vybrané pobočky a faktura ke každé měsíční platbě
 jsou [po MVP](plans/roadmap/BUSINESS_MONETIZATION.md); cena a účetní detaily otevřené.
