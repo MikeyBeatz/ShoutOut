@@ -1,27 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Ruční prémium po pobočkách – schválený DEV přechod v přípravě
+## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
 [Nové rozhodnutí a kontrakt](plans/BUSINESS_BRANCH_PREMIUM.md): Business základ
 zdarma, nárok jednotlivých poboček, formulář Nadpis/Text/Kategorie/Pobočka/Prémium.
 Vlastník výslovně sjednotil všechny účty na50 Shoutů za24 hodin a odstup2 minuty.
-Limit dvou propagací zůstává společný pro celou firmu. Připravené jádro kontroluje
+Limit dvou propagací zůstává společný pro celou firmu. Server kontroluje
 obě inkarnace rodičů, revize, souběh a7denní potvrzení. Starý globální nárok se
-nekopíruje na pobočky. Kandidátní čtení Rules i klient/server jsou výchozí vypnuté.
-Zdroj2c079c1c538290b445c55c64e455f411bc71317a je commitnutý/pushnutý a má
-[úspěšné úplné CI47666773692](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47666773692):
-798 klientských,56 Business/Rules,156 retenčních a17 Storage testů; ostatní
-povinné sady i build prošly. [Důkazy a inventura](plans/BUSINESS_BRANCH_PREMIUM.md#ci-inventory-results):
-2 Business profily /3 pobočky,0 aktivních účtových nároků /0 pobočkových nároků,
-TestBusiness má dvě použitelné pobočky.45 čtecích API požadavků, žádné zápisy,
-Auth dotazy nebo čtení secrets. Rules odpovídají výchozímu zdroji.
-[Konkrétní DEV návrh](plans/BUSINESS_BRANCH_PREMIUM.md#dev-transition-proposal)
-vlastník schválil: dvě existující Functions, úzké Rules/web a nejvýše dva Shouty
-na nynějších pobočkách. [Chráněná příprava](plans/BUSINESS_BRANCH_PREMIUM.md#dev-preparation)
-váže digest, čistý zdroj/úplné CI a skutečný vydaný ZIP; přísně zachovává
-ostatních35 Functions. Pilotní manifest až při dostupném klientu.
-Žádné automatické mapování původního nároku.
-Není nasazené, neproběhly živé zápisy ani migrace. Skutečné vydání níže dál4d8d733.
+nekopíruje na pobočky. Syrová konfigurace zůstává vypnutá; výslovný DEV profil
+je aktivovaný. Zdroj **e48e30e443216e3cb1bcdbc9d21db12504298997** má
+[úspěšné úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).
+[Skutečný DEV přechod](plans/BUSINESS_BRANCH_PREMIUM.md#dev-result):
+Hosting0bac1e9d45633de6, Rules5ac7951b-233d-4837-bccb-d0c1ca59d750,
+createShout00017-sis a setBusinessPremium00006-maf. Ostatních35 Functions,
+Storage Rules a oba joby zachované; prostředky obou Functions nezměněné.
+Všechny čtyři serverové fáze včetně návratu mají ověřený skutečný zdrojový
+ZIP,401 ochrany a RETIRED předchozí revize;68+4 veřejné hashe webu souhlasí.
+První CI pokus zastavila kolize testovacího portu; místní14/14 i opakované
+celé CI stejného nezměněného commitu prošly. Podmínky testů se neměnily.
+Původní neaktivní globální nárok revize2 i rodiče zachované, žádné pobočkové
+nároky, nové Shouty ani Auth nevznikly. Žádné kvótové resety, migrace či indexy.
+Zbývá schválený živý pilot při dostupném klientu: TestAdmin, Ústí proti
+Litoměřicím, nejvýše dva Shouty48h/72h a2min odmítnutí/opakování, starší web
+a otevřený klient, vypnutí nároku a vlastní smazání. UI není živě akceptované.
 Stripe/karta, měsíční cena za vybrané pobočky a faktura ke každé měsíční platbě
 jsou [po MVP](plans/roadmap/BUSINESS_MONETIZATION.md); cena a účetní detaily otevřené.
 Předchozí návrh duplicity/sporů/změn identity není schválenou implementací.

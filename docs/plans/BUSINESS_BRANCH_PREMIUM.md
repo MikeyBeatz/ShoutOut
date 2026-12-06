@@ -255,7 +255,58 @@ dokumenty samotné nejsou důkazem neúspěšného pokusu ani jeho identity.
 Nové regresní kontroly jsou součástí existujících CI sad nástrojů a webového
 prostředí. Místní společná sada má56 úspěšných testů (přechod účtu/pobočky,
 promo, revize a webový profil), serverový lint a kontrola dokumentace prošly.
-Skutečné nasazení a živá akceptace zde zatím nejsou tvrzené.
+Tato příprava sama nedokládá skutečné nasazení ani živou akceptaci.
+
+<a id="dev-result"></a>
+
+## DEV přechod – nasazený a automaticky ověřený
+
+Zdroj **e48e30e443216e3cb1bcdbc9d21db12504298997** má úspěšné
+[úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).
+První pokus zastavila kolize pevného místního portu49328 v nezměněném B4
+Chrome testu (EADDRINUSE). Stejná sada prošla místně14/14 včetně skutečného
+Chrome; opakovaný hlavní CI job stejného nezměněného commitu prošel celý.
+Podmínky testů se neoslabovaly. Business/Rules56, retenční156 a Storage17
+testů prošlo; nové operátorové regrese i závěrečný webový build jsou zelené.
+
+Teprve potom se v shoutout-dev-46c81 znovu ověřila původní metadata a vznikly
+artefakty se skutečným prostředím a přesnými digesty. Proběhly compatibility,
+active, kompatibilní rollback a návrat active; v každé fázi byly prokázané
+skutečné zdrojové ZIPy obou Functions a401 obou nepřihlášených POST.
+Cloud Run v každém kroku potvrdil100% provozu na nové revizi a RETIRED
+infrastrukturu všech předchozích revizí. Není to závěr z uplynutého času.
+
+| Skutečný cíl /oblast | Konečný stav |
+|---|---|
+| Projekt a Hosting site |shoutout-dev-46c81 |
+| Web /Hosting verze |e48e30e /0bac1e9d45633de6 |
+| createShout |createshout-00017-sis, pobočková fáze active |
+| setBusinessPremium |setbusinesspremium-00006-maf, pobočková fáze active |
+| Prostředky obou |Node22, europe-west3, CPU1,256MiB, min0/max1, concurrency1,15s |
+| Firestore Rules |5ac7951b-233d-4837-bccb-d0c1ca59d750, přesný kandidát97c9aab9… |
+| Storage Rules |012b8e9c-e015-4a63-afac-fe092766a520, zachované |
+| Ostatní Functions /joby |35 Functions beze změny /2 původní joby beze změny |
+| Veřejné soubory |68 hashů web.app a4 firebaseapp.com souhlasí |
+
+Původní profilové a pobočkové inkarnace i nároky se porovnávaly s čerstvým
+výchozím snímkem po každé serverové fázi. Globální nárok TestBusiness zůstal
+neaktivní revize2, pobočkové nároky nevznikly. Žádné migrační či pilotní
+obsahové zápisy, Auth účty, kvótové resety, indexové/TTL změny, secrets/IAM
+nebo produkční zásahy nebyly provedené. Dva pilotní Shouty zatím neexistují.
+
+Místní důkazy v build/branch-premium: release-ci.json/log, release-baseline.json,
+release-preflight.json, manifesty tří fází, proof-compatibility/active/rollback/restored.json,
+preflight-before/after soubory a web-proof.json. Obsahují technická metadata;
+přihlašovací tokeny se do těchto manifestů neukládají. Lokální nasazovací
+logy nejsou určené ke sdílení a nejsou součástí důkazového kontraktu.
+
+**Zbývá společný živý pilot při dostupném klientu:** zapnutí pouze Ústí,
+oddělení od Litoměřic,48h a72h publikace,2min odmítnutí/opakování stejné
+žádosti, kontrola běžného feedu/detailu staršího webu a otevřeného klienta,
+vypnutí nároku a vlastní smazání přesně dvou nových Shoutů. Automatické
+ověření serverových návratových fází není živou akceptací těchto UI kroků.
+První ruční krok: TestAdmin na aktuálním DEV webu, zatím nic nevytvářet.
+MVP-18, celé MVP ani startovní brána se touto automatickou částí neuzavírají.
 
 ## Platby a fakturace po MVP
 

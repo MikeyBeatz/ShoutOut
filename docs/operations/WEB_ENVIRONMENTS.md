@@ -1,6 +1,23 @@
 # Vývojový a produkční web
 
-## Současný DEV web – maximální vzdálenost v nastavení účtu
+## Současný DEV web – ruční prémium po pobočkách
+
+Zdroj e48e30e443216e3cb1bcdbc9d21db12504298997 má
+[úspěšné úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).
+Hosting **0bac1e9d45633de6**, Rules **5ac7951b-233d-4837-bccb-d0c1ca59d750**.
+[Ověřený přechod a otevřený pilot](../plans/BUSINESS_BRANCH_PREMIUM.md#dev-result).
+Pouze createShout00017-sis a setBusinessPremium00006-maf nově active po pobočkách;
+Node22/CPU1/256MiB/min0/max1/concurrency1/15s zachované. Ostatních35 Functions,
+Storage Rules012b8e9c-e015-4a63-afac-fe092766a520 a oba joby beze změny.
+Skutečné ZIPy,401 ochrany a vyřazení starých revizí doložené pro compatibility,
+active, kompatibilní rollback a návrat active. Web má68+4 shodné veřejné hashe.
+Původní nároky se nemigrovaly, pobočkové granty ani pilotní Shouty zatím nevznikly.
+Živá klientská akceptace a nejvýše dva schválené Shouty zůstávají na společný pilot.
+Při návratu nesmí být obnovená globální autorita. Starší web4d8d733 je pouze
+pro běžný feed/detail; nepodporuje správu nároků nových poboček.
+Main/produkce, Stripe, indexy, retence a prostředky se neměnily.
+
+## Historický checkpoint – maximální vzdálenost v nastavení účtu
 
 Web4d8d733aa4fca4de8f8eb46203cc0b964288bca2 /
 [úplné CI47654143682 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47654143682),
