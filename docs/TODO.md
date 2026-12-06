@@ -33,13 +33,17 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Schválené ruční prémium po pobočkách je místně připravené, výchozí vypnuté.**
+**Ruční prémium po pobočkách má úspěšné úplné CI a čtecí DEV inventuru, zůstává vypnuté.**
 [Kontrakt, přechod a plán plateb](plans/BUSINESS_BRANCH_PREMIUM.md).
 Základní Business zdarma, společných50 Shoutů za24 hodin /odstup2 minuty,
 prémium jen vybrané pobočky a formulář ve schváleném pořadí. Dvě promo místa
-zůstávají na celou firmu. 797 klientských a27 konečných emulátorových testů
-prémia/Rules prošlo; konečné kontroly, společný push/CI a konkrétní DEV přechod
-jsou další krok. Staré nároky, živá data, prostředky a retence se neměnily.
+zůstávají na celou firmu. Zdroj2c079c1 je pushnutý, [úplné CI47666773692 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47666773692):
+798 klientských/56 Business/156 retenčních/17 Storage, ostatní kontroly a build.
+[Inventura a návrh přechodu](plans/BUSINESS_BRANCH_PREMIUM.md#ci-inventory-results):
+2 Business profily,3 pobočky, žádný aktivní starý ani nový nárok; TestBusiness
+má obě potřebné pobočky. Další krok je schválení konkrétního DEV přechodu
+a jeho dvou testovacích Shoutů. Staré nároky, živá data, prostředky a retence
+se při inventuře neměnily; neproběhlo nasazení ani nové Auth.
 Stripe/karta, měsíční cena za vybrané pobočky a automatické faktury zůstávají
 po MVP. Nová pravidla duplicit/sporů/změn identity zatím schválená nejsou.
 

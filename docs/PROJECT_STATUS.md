@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Ruční prémium po pobočkách – místní příprava
+## Ruční prémium po pobočkách – úplné CI a čtecí inventura dokončené
 
 [Nové rozhodnutí a kontrakt](plans/BUSINESS_BRANCH_PREMIUM.md): Business základ
 zdarma, nárok jednotlivých poboček, formulář Nadpis/Text/Kategorie/Pobočka/Prémium.
@@ -8,10 +8,16 @@ Vlastník výslovně sjednotil všechny účty na50 Shoutů za24 hodin a odstup2
 Limit dvou propagací zůstává společný pro celou firmu. Připravené jádro kontroluje
 obě inkarnace rodičů, revize, souběh a7denní potvrzení. Starý globální nárok se
 nekopíruje na pobočky. Kandidátní čtení Rules i klient/server jsou výchozí vypnuté.
-797 klientských testů a konečných27 emulátorových testů prémia/Rules prošlo;
-účtový purge25/25 odstranil i nové zanořené nároky. Analýza/lint,50 nástrojových
-testů a místní release build se zapnutou cestou prošly. [Důkazy a meze](plans/BUSINESS_BRANCH_PREMIUM.md#local-results).
-Zbývá společný commit/push/CI a konkrétní návrh DEV přechodu.
+Zdroj2c079c1c538290b445c55c64e455f411bc71317a je commitnutý/pushnutý a má
+[úspěšné úplné CI47666773692](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47666773692):
+798 klientských,56 Business/Rules,156 retenčních a17 Storage testů; ostatní
+povinné sady i build prošly. [Důkazy a inventura](plans/BUSINESS_BRANCH_PREMIUM.md#ci-inventory-results):
+2 Business profily /3 pobočky,0 aktivních účtových nároků /0 pobočkových nároků,
+TestBusiness má dvě použitelné pobočky.45 čtecích API požadavků, žádné zápisy,
+Auth dotazy nebo čtení secrets. Rules odpovídají výchozímu zdroji.
+[Konkrétní DEV návrh](plans/BUSINESS_BRANCH_PREMIUM.md#dev-transition-proposal)
+čeká na souhlas: dvě existující Functions, úzké Rules/web a nejvýše dva Shouty
+na nynějších pobočkách. Žádné automatické mapování původního nároku.
 Není nasazené, neproběhly živé zápisy ani migrace. Skutečné vydání níže dál4d8d733.
 Stripe/karta, měsíční cena za vybrané pobočky a faktura ke každé měsíční platbě
 jsou [po MVP](plans/roadmap/BUSINESS_MONETIZATION.md); cena a účetní detaily otevřené.

@@ -129,6 +129,93 @@ Po místním ověření připravit jeden konkrétní DEV přechod a společný k
 pilot na dvou pobočkách. Ruční test patří až na konec. Další pravidla Business
 identity ani placené funkce se do tohoto balíku automaticky nepřidávají.
 
+<a id="ci-inventory-results"></a>
+
+## Úplné CI a čtecí inventura – dokončené
+
+Zdroj **2c079c1c538290b445c55c64e455f411bc71317a** je commitnutý a pushnutý
+ve feature/business-branch-premium. [Úplné CI47666773692](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47666773692)
+skončilo success v obou jobech:798 klientských testů,56 Business/Rules,
+156 retenčních a17 Storage, ostatní povinné sady i webový build prošly.
+Závěrečná místní administrátorská regrese má29 úspěšných testů a čistou analýzu.
+
+Teprve po úspěchu přesného CI proběhla schválená inventura pouze GET požadavky
+do shoutout-dev-46c81. Metadata byla ověřená6.12.2026 v17:00 SEČ, doplnění
+starého promo formátu v17:02 SEČ. Celkem45 čtecích API požadavků,0 Firestore
+zápisů,0 Firebase Auth dotazů,0 čtení Secret Manageru. Nečetly se texty Shoutů,
+kontaktní e-maily ani telefony uživatelů nebo hodnoty secrets. Projekce nároků nezkoumala další
+nevybraná pole dokumentů a není potvrzením úplného schématu případné migrace.
+
+| Oblast | Zjištěný stav |
+|---|---|
+| Databáze |(default), FIRESTORE_NATIVE, STANDARD, europe-west3 |
+| Business metadata |2 profily,3 pobočky; žádný aktivní globální nárok, žádný pobočkový dokument nároku |
+| TestBusiness |Aktivní Business role/profil; dvě aktivní nesmazané pobočky s platným mapovým bodem: Ústí a Test Business Litoměřice |
+| Dosavadní globální nárok TestBusiness |Neaktivní, revize2; zůstává beze změny |
+| Další Business profil |Původní MVP Business 926a31d2, jedna pobočka; beze změny. Stav jeho Auth inventura neověřovala. |
+| Promo obsazenost |0 způsobilých aktuálních propagací; prověřené oba boolean příznaky i starý businessPromotion,16 metadata dokumentů Shoutů |
+| Žádosti |Dva načtené Business záznamy ve stavu active; ostatní typy žádostí nebyly tímto auditem ověřované ani měněné |
+| Hosting |360471ea8ae4e014, stále web4d8d733 |
+| Functions /joby |37 ACTIVE /2 původní plánovače |
+| Firestore /Storage Rules |606a325f-5245-414e-9172-d1bee8f6df79 /012b8e9c-e015-4a63-afac-fe092766a520 |
+| Vydaná cesta |createShout a setBusinessPremium: účtové premium active, pobočkové off |
+
+Vydané Rules přesně souhlasí s aktivním kandidátem rodičovského zdroje.
+SHA256 původních Rules4952d4afb2a6d38875ab1df44f267404a712acd7574dd884decaf7cfe6b792a5;
+navržený pobočkový kandidát97c9aab91f9256be607efece72cec1a110d9eedaa49ccc161833a6907a44877f.
+Lokální inventura build/branch-premium/inventory.json má
+SHA256 e891ea0147e129e39bb9d2f996710e7dcc08ef09ce78aabd1c9e489afd92b103.
+Tento doklad nezakládá oprávnění k zápisům a před živým přechodem se musí
+znovu ověřit aktuální stav. Neběžel backfill, nasazení ani úklid původního obsahu.
+
+<a id="dev-transition-proposal"></a>
+
+## Návrh jednoho společného DEV přechodu – čeká na schválení
+
+Následující návrh přesahuje dokončený místní balík a čtecí inventuru. Zahrnuje
+přípravu chráněného nasazovacího/pilotního postupu s manifestem, digestem,
+přesným čistým zdrojem a úspěšným úplným CI potřebných kompatibilních a
+aktivačních zdrojů. Nové zdrojové a lokální testovací kroky spojit před pushem;
+ruční kontrola až po automatickém ověření. Bez dalšího souhlasu tento návrh neprovádět.
+
+1. Čerstvě ověřit projekt a původní metadata, nároky, inkarnace poboček,
+   obsazenost propagací a dostupnou publikační kvótu. Pokud přibude aktivní
+   globální nebo pobočkový nárok, nestanovovat mapování automaticky a přechod
+   zastavit k upřesnění. Žádné původní nároky nekopírovat ani nemazat.
+2. Pouze v shoutout-dev-46c81 aktualizovat dvě stávající Functions:
+   createShout a setBusinessPremium. Zachovat Node22, europe-west3, CPU1,
+   RAM256MiB, min0/max1, concurrency1 a timeout15s, původní IAM a secrets.
+   Připravit compatibility/active/rollback za původními vypnutými přepínači;
+   doložit doběhnutí starých volání před ostrým přepnutím.
+3. Vydat úzký pobočkový kandidát Firestore Rules a DEV web s příslušnou volbou.
+   Jednotný limit50/24h a2 minuty uplatnit i na nové požadavky starých klientů,
+   zachovat jejich již úspěšná potvrzení a původní čítače bez resetu.
+   CleanupOperationReceipts ani účtové workery aktualizovat netřeba: stejná
+   action setBusinessPremium a stávající průchod podstromu už nové záznamy uklidí.
+   Žádné nové Functions, indexy, TTL nebo plánovače.
+4. Pilot pouze na existujícím TestBusiness a jeho dvou nynějších pobočkách:
+   v Ústí ručně zapnout nárok přes TestAdmin; Litoměřice ponechat bez nároku.
+   Založit nejvýše dva nové syntetické Shouty běžným klientem: Litoměřice48h
+   bez propagace a Ústí72h se společnou propagací. Mezi nimi jednou ověřit
+   odmítnutí kvůli2min odstupu a po jeho uplynutí opakovat původní žádost,
+   bez vzniku třetího Shoutu. Žádné další Auth účty ani pobočky.
+5. Ověřit volby a pořadí formuláře, oddělení nároků, skutečné přiřazení poboček,
+   časy, audit a standardní navýšení kvóty. Ověřit kompatibilní návrat,
+   ve kterém zůstává pobočková autorita zachovaná, a návrat aktivního webu.
+   Starý4d8d733 web je určený pro kontrolu běžného feedu/detailu, nikoli pro
+   správu nového pobočkového prémia. Kvůli návratu neobnovovat globální autoritu.
+6. Ústecký testovací nárok vypnout a zachovat jeho revizi/audit. Publikovaný
+   72h Shout má ponechat původní volby do vlastního smazání. Uživatel pak smaže
+   pouze oba nové Shouty; historii, archiv a technická potvrzení ponechat
+   původním lhůtám. Dosavadní globální nárok revize2, původní obsah,
+   jiné profily/žádosti i kvóty zachovat. Nevytvářet Stripe účet, klíče ani platby.
+
+Před každou živou etapou prokázat přesný cíl a artefakt, poté veřejné hashe,
+Auth/App Check ochrany, změněné dvě Functions a zachovaných35 ostatních,
+Storage Rules a oba joby. Čtecí inventura není důkaz nově vydaného kódu.
+Produkce, main, role, retenční lhůty, globální App Check a odložené kapacitní
+testování zůstávají mimo tento návrh. Další podmínky Business identity se tím nezavádějí.
+
 ## Platby a fakturace po MVP
 
 [Produktový plán předplatného](roadmap/BUSINESS_MONETIZATION.md) zaznamenává
