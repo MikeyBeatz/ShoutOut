@@ -37,7 +37,9 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 [Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
 Zdroj 387f641 má úspěšné úplné CI47693644698 včetně 57 Business testů, místní
 10/10 Rules a 56/56 nástrojů; vydaly se pouze Rules, ostatní prostředky zachované.
-Zbývá ověřit dialog pod TestAdmin a pokračovat původním pilotem.
+[Dialog i první grant jsou potvrzené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):
+Ústí active/revize1 od TestAdmin, Litoměřice bez nároku, audit/7denní potvrzení ověřené.
+Zbývají dvě publikace48h/72h,2min odstup, kompatibilita, vypnutí Ústí a vlastní úklid.
 [Kontrakt, přechod a plán plateb](plans/BUSINESS_BRANCH_PREMIUM.md).
 Základní Business zdarma, společných50 Shoutů za24 hodin /odstup2 minuty,
 prémium jen vybrané pobočky a formulář ve schváleném pořadí. Dvě promo místa

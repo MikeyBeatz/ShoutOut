@@ -2,7 +2,12 @@
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
-**Oprava čtení seznamu poboček je nasazená; klientská akceptace zbývá.**
+**Dialog po opravě potvrzený; Ústí má zapnuté prémium revize1.**
+[Živý stav a další krok](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):
+TestAdmin skutečně zapnul pouze Ústí, Litoměřice jsou dál bez nároku/revize0,
+globální nárok zůstává neaktivní/revize2. Audit i7denní potvrzení ověřené čtením.
+Další krok jsou dva schválené Shouty48h/72h a2min odmítnutí/opakování;
+pak kompatibilita, vypnutí Ústí a vlastní smazání. Grant zatím nevypínat.
 [Potvrzená příčina a vydání](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix):
 admin/owner smí číst pobočky jen při zapnuté bráně a existujícím rodiči;
 zápisy a ostatní role zachované. Místní10/10 Rules a56/56 nástrojových testů,
@@ -10,8 +15,7 @@ zápisy a ostatní role zachované. Místní10/10 Rules a56/56 nástrojových te
 zdroje387f6419e6a51dac755735aaadd3318c1779b91f včetně57 Business prošly.
 Pouze DEV Rules e8a08902-d07f-40e9-bc5d-7ddcb8f37b4f jsou vydané a obsahově
 ověřené; všech37 Functions/web/Storage Rules/dva joby zachované. Žádné nové
-fixture/Auth, resety nebo změny retence. Další krok je obnovení dialogu pod
-TestAdmin a pokračování původního pilotu před zapnutím Ústí.
+fixture/Auth, resety nebo změny retence. Čtení i první grant už jsou potvrzené výše.
 
 [Nové rozhodnutí a kontrakt](plans/BUSINESS_BRANCH_PREMIUM.md): Business základ
 zdarma, nárok jednotlivých poboček, formulář Nadpis/Text/Kategorie/Pobočka/Prémium.
@@ -29,11 +33,11 @@ Všechny čtyři serverové fáze včetně návratu mají ověřený skutečný 
 ZIP,401 ochrany a RETIRED předchozí revize;68+4 veřejné hashe webu souhlasí.
 První CI pokus zastavila kolize testovacího portu; místní14/14 i opakované
 celé CI stejného nezměněného commitu prošly. Podmínky testů se neměnily.
-Původní neaktivní globální nárok revize2 i rodiče zachované, žádné pobočkové
-nároky, nové Shouty ani Auth nevznikly. Žádné kvótové resety, migrace či indexy.
-Zbývá schválený živý pilot při dostupném klientu: TestAdmin, Ústí proti
-Litoměřicím, nejvýše dva Shouty48h/72h a2min odmítnutí/opakování, starší web
-a otevřený klient, vypnutí nároku a vlastní smazání. UI není živě akceptované.
+Při automatické etapě byly původní neaktivní globální nárok revize2 i rodiče
+zachované; pobočkové nároky, nové Shouty ani Auth tehdy nevznikly. Bez resetů,
+migrace či indexů. Aktuální pilotní grant Ústí je doložený výše. Zbývají
+nejvýše dva Shouty48h/72h a2min odmítnutí/opakování, starší web a otevřený
+klient, vypnutí nároku a vlastní smazání. Celý pilot není živě akceptovaný.
 Stripe/karta, měsíční cena za vybrané pobočky a faktura ke každé měsíční platbě
 jsou [po MVP](plans/roadmap/BUSINESS_MONETIZATION.md); cena a účetní detaily otevřené.
 Předchozí návrh duplicity/sporů/změn identity není schválenou implementací.

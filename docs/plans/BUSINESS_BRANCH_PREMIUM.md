@@ -358,9 +358,37 @@ Důkazy build/branch-premium/admin-read-ci.json/log, admin-read-manifest.json,
 admin-read-baseline.json, admin-read-check.json a admin-read-prove.json
 oddělují testovaný zdroj, artefakt a skutečné nasazení. Původní vydání Rules
 5ac7951b… z předchozí části je tím nahrazené, web a runtime zůstávají e48e30e.
-Klientská akceptace ještě neproběhla: pod TestAdmin obnovit stránku, znovu
-otevřít detail firmy a navázat původním pilotem nejvýše dvou Shoutů. Samotné
-nasazení neopravňuje uzavřít pilot ani celou startovní bránu.
+Při samotném vydání klientská akceptace ještě neproběhla; její navazující
+výsledek zaznamenává následující část. Samotné nasazení neopravňuje uzavřít
+pilot ani celou startovní bránu.
+
+<a id="branch-pilot-grant"></a>
+
+## Živý pilot – čtení a první grant potvrzené
+
+Vlastník potvrdil funkční dialog po opravě. Čtecí ověření 6.12.2026 ve22:24 UTC
+prokázalo skutečné zapnutí Ústí od **it_admin /TestAdmin, level5** ve22:21:22.914 UTC.
+Ústí je active/revision1; Test Business Litoměřice zůstává bez dokumentu nároku,
+activefalse/revision0. Původní globální nárok TestBusiness je dál neaktivní/revize2
+a jeho obsahový digest souhlasí s výchozím snímkem. Obě inkarnace rodičů
+odpovídají serverovému grantu. Vlastní aktivní grant nyní existuje pouze v Ústí;
+starší výroky této přípravy o nulových pobočkových nárocích jsou historické.
+
+Audit i serverOperations mají stejné ID
+534cb62ede7cb5e6d638b57856ec3c57c7d80cdfc5774bfbb33689844fbf8f73,
+akci setBranchPremium v auditu /setBusinessPremium v potvrzení, správnou
+pobočku, příjemce a revizi. Potvrzení keyVersion1 expiruje13.12.2026
+ve22:21:22.914 UTC, přesně7 dní po vytvoření. Kontrola pouze četla;
+žádný grant, audit, potvrzení ani kvóta se jejím během nepřepisovaly.
+Lokální důkaz: build/branch-premium/pilot-grant-check.json.
+
+Původní manifest8a09cfb1… zůstává beze změny. Pokračovat nejvýše dvěma
+klientskými Shouty: **MVP branch A e48e30e** v Litoměřicích48h bez propagace
+a **MVP branch B e48e30e** v Ústí72h s propagací. Pro spolehlivý2min test
+nejprve připravit B bez odeslání v první kartě, v druhé publikovat A a hned
+odeslat připravený B. Po odmítnutí zachovat původní formulář/žádost a opakovat
+ji až po původním odstupu. Pokud se B rovnou publikuje, nevytvářet třetí test.
+Publikace, navazující kompatibilita, vypnutí Ústí a vlastní smazání zůstávají otevřené.
 
 ## Platby a fakturace po MVP
 

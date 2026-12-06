@@ -8,7 +8,8 @@ Hosting **0bac1e9d45633de6**, aktuální Rules **e8a08902-d07f-40e9-bc5d-7ddcb8f
 [Oprava čtení poboček](../plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix)
 je ze zdroje 387f6419e6a51dac755735aaadd3318c1779b91f s úspěšným úplným CI47693644698;
 vydaly se pouze Rules. Všech37 Functions, Hosting, Storage Rules a oba joby
-zůstaly při opravě zachované; klientské ověření dialogu je otevřené.
+zůstaly při opravě zachované. [Dialog i zapnutí pouze Ústí jsou už potvrzené](../plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant);
+publikace a závěr pilotu zůstávají otevřené.
 [Ověřený přechod a otevřený pilot](../plans/BUSINESS_BRANCH_PREMIUM.md#dev-result).
 Pouze createShout00017-sis a setBusinessPremium00006-maf nově active po pobočkách;
 Node22/CPU1/256MiB/min0/max1/concurrency1/15s zachované. Ostatních35 Functions,
