@@ -34,6 +34,9 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 ## Nejbližší práce
 
 **Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
+[Pilot našel chybějící administrátorské čtení seznamu poboček](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
+Schválená úzká oprava má10/10 místních Rules testů; po úplném CI pouze DEV
+Rules a pokračování původního pilotu. Nároky ani testovací Shouty zatím nevznikly.
 [Kontrakt, přechod a plán plateb](plans/BUSINESS_BRANCH_PREMIUM.md).
 Základní Business zdarma, společných50 Shoutů za24 hodin /odstup2 minuty,
 prémium jen vybrané pobočky a formulář ve schváleném pořadí. Dvě promo místa

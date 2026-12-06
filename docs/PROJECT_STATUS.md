@@ -2,6 +2,14 @@
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
+**Pilot našel blokující čtení seznamu poboček u obou firem.**
+[Potvrzená příčina a schválená oprava](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix):
+dosavadní Rules povolují adminovi nárok, ale seznam poboček pouze majiteli.
+Kandidát doplňuje čtení pro admin/ownera pouze při pobočkové bráně a existujícím
+rodiči; zápisy a ostatní role zachované. Místní10/10 testů včetně skutečných
+odběrů a návazného čtení prošlo. Zbývá přesné úplné CI a pouze DEV Rules;
+žádný nový web/server ani data. Pilot je zastavený před zapnutím nároku.
+
 [Nové rozhodnutí a kontrakt](plans/BUSINESS_BRANCH_PREMIUM.md): Business základ
 zdarma, nárok jednotlivých poboček, formulář Nadpis/Text/Kategorie/Pobočka/Prémium.
 Vlastník výslovně sjednotil všechny účty na50 Shoutů za24 hodin a odstup2 minuty.

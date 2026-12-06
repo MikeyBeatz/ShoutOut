@@ -1102,9 +1102,12 @@ service cloud.firestore {
             request.resource.data.updatedAt == request.time;
         }
 
-        allow get, list: if eligibleUser() &&
-          request.auth.uid == userId &&
-          isBusinessAccount();
+        // Branch administration reads the same collection as its Business owner.
+        // The extra staff read is opt-in; all write validators below stay intact.
+        allow get, list: if
+          (eligibleUser() && request.auth.uid == userId && isBusinessAccount()) ||
+          (branchPremiumEnabled() && eligibleAdministrator() &&
+            exists(/databases/$(database)/documents/businessProfiles/$(userId)));
         allow create: if
           (
             !managedBusinessAuthority() && eligibleAdministrator() &&

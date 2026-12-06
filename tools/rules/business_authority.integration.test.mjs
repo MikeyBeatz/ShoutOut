@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, collection, query, where, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, GeoPoint } from 'firebase/firestore';
+import { doc, collection, collectionGroup, query, where, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, GeoPoint, onSnapshot } from 'firebase/firestore';
 import { businessAuthorityCandidate, legacyModerationRules } from './business_authority_candidate.mjs';
 import { reviewBusinessApplicationOperation as review } from '../../functions/business_review.js';
 import { operationTestKey } from '../../functions/test_helpers.js';
@@ -91,6 +91,80 @@ test('branch premium candidate permits only exact owner/admin point reads and re
     await assertFails(getDoc(doc(client('business'),path))); // Gate stays off in ordinary source.
     await candidate.withSecurityRulesDisabled(c=>deleteDoc(doc(c.firestore(),'businessProfiles/business/locations/initial')));
     await assertFails(getDoc(doc(client('business',candidate),path)));
+  }finally{await candidate.cleanup();}
+});
+
+test('active branch administration enumerates both companies and reads absent/present premiums without opening writes or other roles', async()=>{
+  const config=JSON.parse(readFileSync(new URL('../../config/dev.json',import.meta.url),'utf8'));
+  const candidate=await initializeTestEnvironment({projectId:'shoutout-rules-test-branch-admin',firestore:{host:'127.0.0.1',port:8080,rules:branchPremiumRulesCandidate(config,source)}});
+  const branchData=()=>({displayName:'Synthetic branch',address:'Synthetic 12',active:true,deleted:false,geocodingStatus:'verified',createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  async function seedBranches(e,activeLegal){
+    await seed(e);await e.withSecurityRulesDisabled(async context=>{
+      const f=context.firestore();
+      if(activeLegal)for(const uid of Object.keys(roles))await setDoc(doc(f,`users/${uid}/legal/acceptance_2026_11_27`),{});
+      await setDoc(doc(f,'users/otherBusiness'),{nickname:'Other synthetic Business'});
+      await setDoc(doc(f,`users/otherBusiness/legal/acceptance_${activeLegal?'2026_11_27':'2026_07_25'}`),{});
+      await setDoc(doc(f,'accountRoles/otherBusiness'),{role:'business',level:2});
+      for(const uid of ['business','otherBusiness']){
+        await setDoc(doc(f,`businessProfiles/${uid}`),{status:'active'});
+        await setDoc(doc(f,`businessProfiles/${uid}/locations/initial`),branchData());
+      }
+      await setDoc(doc(f,'businessProfiles/business/locations/usti'),branchData());
+      await setDoc(doc(f,'businessProfiles/business/locations/initial/entitlements/premium'),{schemaVersion:1,userId:'business',businessLocationId:'initial',active:true,revision:1,
+        updatedAt:serverTimestamp(),profileCreateTime:serverTimestamp(),locationCreateTime:serverTimestamp()});
+      await setDoc(doc(f,'businessProfiles/missingParent/locations/orphan'),branchData());
+    });
+  }
+  // Match the real unfiltered locations.snapshots() stream, not just point reads.
+  const serverSnapshot=reference=>new Promise((resolve,reject)=>{
+    let unsubscribe;const timer=setTimeout(()=>{unsubscribe?.();reject(Error('branch-listener-timeout'));},10000);
+    unsubscribe=onSnapshot(reference,{includeMetadataChanges:true},snapshot=>{
+      if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+      clearTimeout(timer);unsubscribe();resolve(snapshot);
+    },error=>{clearTimeout(timer);unsubscribe?.();reject(error);});
+  });
+  try{
+    await candidate.clearFirestore();await seedBranches(candidate,true);await seedBranches(env,false);
+    for(const uid of ['business','otherBusiness']){
+      const f=client(uid,candidate);assert.ok((await getDocs(collection(f,`businessProfiles/${uid}/locations`))).size>0);
+      await assertFails(getDocs(collection(f,`businessProfiles/${uid==='business'?'otherBusiness':'business'}/locations`)));
+    }
+    for(const uid of ['admin','owner']){
+      const f=client(uid,candidate);
+      for(const company of ['business','otherBusiness']){
+        const branches=await serverSnapshot(collection(f,`businessProfiles/${company}/locations`));
+        assert.equal(branches.size,company==='business'?2:1);
+        for(const branch of branches.docs){
+          await assertSucceeds(getDoc(branch.ref));
+          const premium=await serverSnapshot(doc(f,`${branch.ref.path}/entitlements/premium`));
+          assert.equal(premium.exists(),company==='business'&&branch.id==='initial');
+        }
+        await assertFails(setDoc(doc(f,`businessProfiles/${company}/locations/new`),branchData()));
+        await assertFails(updateDoc(doc(f,`businessProfiles/${company}/locations/initial`),{displayName:'Forbidden edit',updatedAt:serverTimestamp()}));
+        await assertFails(deleteDoc(doc(f,`businessProfiles/${company}/locations/initial`)));
+        await assertFails(getDocs(collection(client(uid),`businessProfiles/${company}/locations`))); // Gate off.
+      }
+      await assertFails(getDocs(collection(f,'businessProfiles/missingParent/locations')));
+      await assertFails(getDoc(doc(f,'businessProfiles/missingParent/locations/orphan')));
+      await assertFails(getDocs(collectionGroup(f,'locations')));
+    }
+    for(const uid of [null,'member','applicant','mod','senior','legacy']){
+      const f=client(uid,candidate);
+      await assertFails(getDocs(collection(f,'businessProfiles/business/locations')));
+      await assertFails(getDoc(doc(f,'businessProfiles/business/locations/initial')));
+    }
+    await assertFails(getDocs(collection(candidate.authenticatedContext('admin',{...token,email_verified:false}).firestore(),'businessProfiles/business/locations')));
+    await candidate.withSecurityRulesDisabled(c=>deleteDoc(doc(c.firestore(),'users/admin/legal/acceptance_2026_11_27')));
+    await assertFails(getDocs(collection(client('admin',candidate),'businessProfiles/business/locations')));
+    await candidate.withSecurityRulesDisabled(async c=>{
+      await setDoc(doc(c.firestore(),'users/admin/legal/acceptance_2026_11_27'),{});
+      await setDoc(doc(c.firestore(),'accountRoles/admin'),{role:'mod',level:3});
+    });
+    await assertFails(getDocs(collection(client('admin',candidate),'businessProfiles/business/locations')));
+    await candidate.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'accountDeletionRequests/owner'),{status:'pending'}));
+    await assertFails(getDocs(collection(client('owner',candidate),'businessProfiles/business/locations')));
+    // The existing Business owner can still edit its own branch through its validator.
+    await assertSucceeds(updateDoc(doc(client('business',candidate),'businessProfiles/business/locations/initial'),{displayName:'Allowed own edit',updatedAt:serverTimestamp()}));
   }finally{await candidate.cleanup();}
 });
 

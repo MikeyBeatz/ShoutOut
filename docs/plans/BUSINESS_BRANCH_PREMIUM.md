@@ -308,6 +308,44 @@ ověření serverových návratových fází není živou akceptací těchto UI 
 První ruční krok: TestAdmin na aktuálním DEV webu, zatím nic nevytvářet.
 MVP-18, celé MVP ani startovní brána se touto automatickou částí neuzavírají.
 
+<a id="admin-branch-read-fix"></a>
+
+## Nález pilotu – čtení seznamu poboček administrací
+
+Vlastník při otevření TestBusiness i původní MVP Business nahlásil „Stav
+prémia se nepodařilo načíst“. Reprodukce proti přesnému vydanému kandidátu
+97c9aab9… potvrdila: owner/admin může číst jednotlivý dokument nároku, ale
+nemůže načíst rodičovskou kolekci locations. Nový panel začíná právě tímto
+neomezeným odběrem seznamu. Dosavadní regrese testovala pouze jednotlivé
+nároky a tuto návaznost nepokryla. Nejde o chybějící grant nebo vadná data.
+Skutečné DEV Rules5ac7951b… přesně odpovídají reprodukovanému kandidátu.
+Diagnóza nezměnila zdroje, nároky ani živý obsah.
+
+Vlastník výslovně schválil úzkou opravu a DEV ověření. Pouze při zapnuté
+branchPremiumEnabled smí stávající eligibleAdministrator (level5/6) číst
+get/list existujících údajů poboček pod existujícím businessProfiles rodičem.
+Jde o celý dokument včetně dosavadní adresy a geografických údajů, nikoli
+o novou projekci nebo veřejná data. Dosavadní přístup Business majitele a
+všechny create/update/delete validátory zůstávají beze změny. Syrový zdroj
+ponechává bránu vypnutou; nasazuje se pouze výslovný aktivní DEV kandidát.
+
+Místní sada Business Rules prošla10/10 testy. Nová regrese opakuje skutečný
+locations.snapshots() dotaz a navazující dokumentové odběry v obou firmách,
+s existujícím i chybějícím nárokem. Ověřuje admin/ownera, vlastníka firmy a
+cizí Business, vypnutou bránu, běžného uživatele/moderátora/seniora/anonymního,
+neověřenou identitu, nepřijetí právní verze, odebranou roli, účtové mazání,
+chybějícího rodiče, globální collectionGroup i přímé validní zápisy poboček.
+Odmítnuté cizí zápisy a zachovaná vlastní editace byly ověřené, nejde o pouhý
+test odmítnutí neplatného schématu. Tato úzká regrese nenahrazuje celou
+bezpečnostní/startovní bránu projektu.
+
+Po revizi diffu následuje společný commit/push a úplné CI přesného zdroje;
+teprve po úspěchu pouze DEV Firestore Rules. Zachovat všech37 Functions,
+Hosting0bac1e9d45633de6, Storage Rules, oba joby, indexy, retence a nároky.
+Nenasazovat nový web/server, nepřidávat fixture/Auth ani nenulovat kvóty.
+Pak obnovit dialog a navázat původním pilotem nejvýše dvou Shoutů.
+Tato oprava zatím není nasazená; klientský pilot zůstává zastavený před grantem.
+
 ## Platby a fakturace po MVP
 
 [Produktový plán předplatného](roadmap/BUSINESS_MONETIZATION.md) zaznamenává
