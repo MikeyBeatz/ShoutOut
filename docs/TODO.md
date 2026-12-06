@@ -33,13 +33,16 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Schválené nastavení maximální vzdálenosti je místně připravené.**
-[Kontrakt, testy a DEV postup](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md).
+**Nastavení maximální vzdálenosti je nasazené a automaticky ověřené v DEV.**
+[Kontrakt, testy a skutečné vydání](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).
 Na feedu zůstanou jen řazení/kategorie; výchozí50 km a menší zvolený strop se
 ukládají k účtu. Prázdný feed strop nezvyšuje, propagace respektují také20km mez.
-24 Rules a19 souběžných klientských regresí prošlo. Zbývá konečné úplné CI,
-DEV Rules/web a společná telefonní kontrola. Žádné nové Functions/indexy,
-fixture, účty nebo retenční změny; stávající váhy a počítání zůstávají.
+24 Rules a19 souběžných klientských regresí prošlo. Zdroj4d8d733 má úspěšné
+[úplné CI47654143682](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47654143682)
+včetně792 Flutter testů; Hosting360471ea8ae4e014 a úzké Rules ověřené,
+68+4 veřejných hashů a401 ochrany. Zbývá společná telefonní kontrola.
+Žádné nové Functions/indexy, fixture, účty nebo retenční změny;
+stávající váhy a počítání zůstávají.
 
 **Business regrese prošla, mobilní oprava je nasazená a automaticky ověřená v DEV.**
 [Výsledky, skutečné mezery a zbývající brány](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md).

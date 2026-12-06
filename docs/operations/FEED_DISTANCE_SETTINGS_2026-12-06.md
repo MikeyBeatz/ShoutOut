@@ -79,7 +79,7 @@ Lokálně prošlo:
 Při místním vývoji testy zachytily zastaralá očekávání ovladače dosahu,
 poškozené kódování nových překladů a duplicitu již existujícího textu.
 Před pushem opravené; neúspěšné lokální protokoly se nevydávají za úspěšné.
-Skutečné konečné CI a vydání se doplní až po ověření přesného commitu.
+Konečný přesný zdroj i skutečné vydání jsou ověřené níže.
 
 ## DEV přechod a návrat
 
@@ -100,3 +100,44 @@ prázdný feed bez rozšíření, restart, stejný účet v druhém prohlížeč
 účet a návrat testovacího účtu na50 km. Světlý/tmavý vzhled a pohodlné klepání
 se zkontrolují na telefonu. Nové Shouty, účty nebo konzolové skripty nejsou potřeba.
 Celé MVP-19 ani startovní brána se tím předem neuzavírají; váhy beze změny.
+
+<a id="dev-result"></a>
+
+## Skutečné DEV vydání – 6. prosince2026
+
+Zdroj **4d8d733aa4fca4de8f8eb46203cc0b964288bca2**, čistá větev
+feature/feed-distance-settings, [úplné CI47654143682 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47654143682).
+Obě CI úlohy prošly, včetně792 Flutter testů, analýzy, serverových a Rules
+regresí, lokálního měření adaptérů a webového sestavení. Nejde o nový cloudový
+zátěžový test. Vydaný release artefakt byl sestavený z přesného čistého zdroje;
+před nasazením ověřený manifest i nezměněné soubory.
+
+Nejprve se čtením prokázala přesná shoda původních aktivních Rules s rodičovským
+kandidátem. Následně byl vydán pouze kandidát s15 přidanými řádky validace
+nastavení a ověřen jeho skutečný obsah. Teprve poté vydán web:
+
+| Vrstva/důkaz | Skutečný výsledek |
+|---|---|
+| Projekt / site | shoutout-dev-46c81 /shoutout-dev-46c81 |
+| Hosting | 360471ea8ae4e014 |
+| Předchozí Hosting | 1a3e409b1b1c0810 /web99253cd |
+| Firestore Rules | 606a325f-5245-414e-9172-d1bee8f6df79 |
+| Původní Firestore Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 |
+| Kandidát Rules SHA256 | 4952d4afb2a6d38875ab1df44f267404a712acd7574dd884decaf7cfe6b792a5 |
+| Release manifest SHA256 | f2d99062cda17095c003d09b4fd71ce31cde60be40f778e611f50f6443b10b07 |
+| Storage Rules | 012b8e9c-e015-4a63-afac-fe092766a520, zachované |
+| Functions |37 ACTIVE, přesná metadata všech37 beze změny; runtime598b87f |
+| Plánovače |Oba původní joby beze změny |
+| Veřejné soubory |68 hashů web.app +4 firebaseapp.com shodné s manifestem |
+| Auth ochrana |getFeedPage/createShout/setBusinessPremium/syncReadBatch/reviewBusinessApplication: nepřihlášené POST401 |
+
+.last_build_id se podle původního Hosting ignore seznamu nepublikuje.
+Lokální protokoly jsou v ignorovaném build/feed-distance-settings, zejména
+ci-success.json, source-proof.json, rules-plan.json, rules-verified-snapshot.json
+a release-verified.json. Neobsahují uživatelský obsah ani přihlašovací tokeny.
+Nasazení neměnilo Functions, indexy, Storage Rules, Scheduler, Auth účty,
+obsahová data ani samo neukládalo žádnému účtu preferenci. Původní konfigurace,
+retence, právní verze, logo, překlady i hra/hudba zůstaly zachované.
+
+Zbývá společná ruční akceptace na telefonu a ověření nastavení mezi zařízeními.
+Předem se neoznačuje za hotovou; MVP-19, startovní brána a váhy zůstávají stejné.

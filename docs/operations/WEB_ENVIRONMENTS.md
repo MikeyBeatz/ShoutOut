@@ -1,6 +1,24 @@
 # Vývojový a produkční web
 
-## Současný DEV web – mobilní ovládání a přístupnost
+## Současný DEV web – maximální vzdálenost v nastavení účtu
+
+Web4d8d733aa4fca4de8f8eb46203cc0b964288bca2 /
+[úplné CI47654143682 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47654143682),
+Hosting **360471ea8ae4e014**. [Výsledek a ověření](FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).
+792 Flutter testů, čistá analýza,24 cílených Rules testů a19 souběžných regresí.
+Feed nemá ovladač dosahu; Profil → Systém ukládá soukromou preferenci1/3/5/10/20/50 km.
+Výchozí50 km, prázdný feed strop nezvyšuje, propagace nejvýše min(limit,20 km).
+Firestore Rules **606a325f-5245-414e-9172-d1bee8f6df79**, přesně15 nových řádků;
+Storage Rules **012b8e9c-e015-4a63-afac-fe092766a520** zachované.
+68 veřejných hashů web.app +4 firebaseapp.com souhlasí; pět nepřihlášených
+POST odmítnutých401. Všech37 Functions a oba joby nezměněné, runtime598b87f.
+Žádné nové indexy, fixture, Auth účty, obsahové nebo automatické preferenční zápisy.
+Ruční telefonní kontrola zůstává otevřená společně s předchozí přístupností.
+Předchozí Hosting1a3e409b1b1c0810 /web99253cd je datově kompatibilní, ale
+uložený osobní strop nepoužívá. Při návratu zachovat nové Rules i preference;
+návrat sám nedokládá zachování nové funkce. Main/produkce beze změny.
+
+## Historický checkpoint – mobilní ovládání a přístupnost
 
 Web 99253cd87b34c05918cc823f41754fec24732908 /
 [úplné CI 47584932119 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47584932119),

@@ -1,16 +1,22 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Vzdálenost v nastavení účtu – místní příprava
+## Vzdálenost v nastavení účtu – nasazené a automaticky ověřené v DEV
 
 [Schválený úsek](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md) přesouvá dosah
 z feedu do Profil → Systém. Výchozí50 km, menší strop zůstane i při prázdném
 feedu; propagace nejvýše min(osobní limit,20 km). Soukromá preference se ukládá
 k účtu, první feed čeká na potvrzený profil. Změna zahodí staré relace/důkazy,
 ale zachová čtení, cache, kartu a filtry. Náhled vlastní publikace se nemění.
-Místní Rules24 testů a souběžná klientská sada19 prošly; připravený kód není
-důkaz nasazení. Následuje konečná kontrola/úplné CI a pouze DEV Rules +web,
-bez Functions, nových indexů, fixture/účtů nebo retencí. Telefonní kontrola
-zůstává společně na konec. Dosavadní skutečný web99253cd je uvedený níže.
+Místní Rules24 testů a souběžná klientská sada19 prošly. Přesný zdroj
+4d8d733aa4fca4de8f8eb46203cc0b964288bca2 má úspěšné
+[úplné CI47654143682](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47654143682),
+včetně792 Flutter testů. [DEV vydání je nasazené a ověřené](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result):
+Hosting360471ea8ae4e014, Rules606a325f-5245-414e-9172-d1bee8f6df79,
+68+4 veřejných hashů a pět nepřihlášených POST odmítnutých401.
+Všech37 Functions, Storage Rules a oba joby zachované; bez nových indexů,
+fixture/účtů, obsahových či automatických preferenčních zápisů nebo retencí.
+Telefonní kontrola zůstává společně na konec; MVP-19 ani startovní brána
+nejsou uzavřené. Váhy a počítání se nemění.
 
 ## Business regrese a mobilní přístupnost – 6. prosince
 
@@ -374,19 +380,19 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 | Vrstva | Ověřený DEV stav6.12.2026 |
 |---|---|
-| Projekt / Hosting | shoutout-dev-46c81 / 1a3e409b1b1c0810 /68+4 veřejných hashů |
-| Web | 99253cd87b34c05918cc823f41754fec24732908 / úplné CI 47584932119 success; mobilní cíle a sémantika |
+| Projekt / Hosting | shoutout-dev-46c81 / 360471ea8ae4e014 /68+4 veřejných hashů |
+| Web | 4d8d733aa4fca4de8f8eb46203cc0b964288bca2 / úplné CI47654143682 success; maximální vzdálenost v nastavení účtu |
 | Vybrané Functions | 598b87fd279ecff71aa37f8be2752a2036dc8f0c / úplné CI47533217341 success; beze změny |
 | Business publikační fáze | active; createShout, setBusinessPremium, cleanupOperationReceipts mají skutečné hashové a revizní důkazy |
 | Functions |37 ACTIVE, při webovém vydání metadata všech37 beze změny |
 | Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
-| Firestore / Storage Rules | 13e6f3e0-00bc-45f7-bbcf-39dfeecb0d11 / 012b8e9c-e015-4a63-afac-fe092766a520; v tomto vydání beze změny |
+| Firestore / Storage Rules | 606a325f-5245-414e-9172-d1bee8f6df79 / 012b8e9c-e015-4a63-afac-fe092766a520; pouze15 řádků validace soukromé preference, Storage zachované |
 | Plánovače | Obě původní minutové úlohy: plán/časová zóna/stav/cíl zachované |
 | Prémium / pilot | TestBusiness neaktivní revize2; DEV pilot A/B/C, UI, vypnutí i úklid dokončené |
 | Retence / původní obsah | Lhůty beze změny; tento webový rollout neprovádí obsahové zápisy |
 | Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 
-[Podrobné důkazy webového vydání](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result)
+[Podrobné důkazy webového vydání a Rules](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result)
 a [serverového přechodu](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
 Historické protokoly nepopisují současné revize Functions.
 
