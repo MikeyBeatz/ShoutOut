@@ -40,7 +40,9 @@ ukládají k účtu. Prázdný feed strop nezvyšuje, propagace respektují tak�
 24 Rules a19 souběžných klientských regresí prošlo. Zdroj4d8d733 má úspěšné
 [úplné CI47654143682](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47654143682)
 včetně792 Flutter testů; Hosting360471ea8ae4e014 a úzké Rules ověřené,
-68+4 veřejných hashů a401 ochrany. Zbývá společná telefonní kontrola.
+68+4 veřejných hashů a401 ochrany. Vlastník potvrdil telefon bez závady;
+[rozsah potvrzení](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted)
+nenahrazuje samostatný test druhého zařízení nebo skutečné čtečky.
 Žádné nové Functions/indexy, fixture, účty nebo retenční změny;
 stávající váhy a počítání zůstávají.
 
@@ -53,7 +55,9 @@ popisky/stavy pro čtečku, zalamování místo zmenšování a doložený kontr
 [Úplné CI 47584932119](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47584932119)
 prošlo (785 Flutter testů); [web 99253cd je nasazený a ověřený v DEV](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result).
 Hosting 1a3e409b1b1c0810, 68+4 souborů ověřených, server/Rules/joby zachované.
-Další krok: společná telefonní kontrola. Business produktové podmínky a produkční brány
+Telefonní prohlídku vlastník potvrdil; skutečná čtečka a společná závěrečná regrese
+zůstávají otevřené. Další krok je návrh Business pravidel pro duplicitu,
+spor a změnu identifikačních údajů. Business produktové podmínky a produkční brány
 zůstávají otevřené, stejně jako celá MVP-18/MVP-19. Počítání ani váhy se nemění.
 
 **48hodinová publikace a ruční Business prémium: DEV pilot i úklid dokončené.**

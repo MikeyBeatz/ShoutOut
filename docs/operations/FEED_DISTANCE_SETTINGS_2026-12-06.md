@@ -139,5 +139,19 @@ Nasazení neměnilo Functions, indexy, Storage Rules, Scheduler, Auth účty,
 obsahová data ani samo neukládalo žádnému účtu preferenci. Původní konfigurace,
 retence, právní verze, logo, překlady i hra/hudba zůstaly zachované.
 
-Zbývá společná ruční akceptace na telefonu a ověření nastavení mezi zařízeními.
-Předem se neoznačuje za hotovou; MVP-19, startovní brána a váhy zůstávají stejné.
+Při vydání zůstala otevřená společná telefonní akceptace a ověření mezi zařízeními.
+Následující potvrzení rozlišuje skutečně oznámený výsledek od zbývajících kontrol.
+
+<a id="phone-accepted"></a>
+
+## Potvrzení telefonu vlastníkem
+
+Dne 6. prosince2026 vlastník uvedl: „telefon jsem zkontroloval a je v pořádku
+můžeme na bod 2“. Tím je potvrzená uživatelská prohlídka na telefonu bez oznámené
+závady a pokračování k návrhu zbývajících Business pravidel.
+
+Odpověď neuvádí typ telefonu/prohlížeče ani jednotlivé scénáře. Nevydáváme ji
+za zvlášť doložené čtení preference na druhém zařízení, všechny jazykové/motivové
+kombinace nebo test skutečného TalkBack/VoiceOver. Pro tuto prohlídku nevznikly
+nové fixture, obsahové zápisy ani nasazení. Celé MVP-19, společná závěrečná
+regrese, startovní brána a váhy zůstávají stejné.

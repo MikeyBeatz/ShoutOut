@@ -149,6 +149,8 @@ bbe4b37, kompatibilní se stejným aktivním serverem. Serverové fáze ani Rule
 se při tomto návratu nemění. Žádný nový návratový živý průchod nebo testovací
 obsah nebyl pro tuto drobnou UI opravu potřeba.
 
-Klientská kontrola na skutečném telefonu a TalkBack/VoiceOver zůstává odložená
-na společný závěrečný blok. Toto vydání nedokazuje nativní Android/iOS build
-nebo produkční přechod a neuzavírá otevřená pravidla Business.
+Při vydání byly telefon i TalkBack/VoiceOver odložené. Vlastník následně
+[potvrdil prohlídku telefonu bez závady](FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted);
+jednotlivé scénáře a skutečnou čtečku jeho odpověď samostatně nedokládá.
+Toto vydání nedokazuje nativní Android/iOS build nebo produkční přechod
+a neuzavírá otevřená pravidla Business.

@@ -13,7 +13,8 @@ Storage Rules **012b8e9c-e015-4a63-afac-fe092766a520** zachované.
 68 veřejných hashů web.app +4 firebaseapp.com souhlasí; pět nepřihlášených
 POST odmítnutých401. Všech37 Functions a oba joby nezměněné, runtime598b87f.
 Žádné nové indexy, fixture, Auth účty, obsahové nebo automatické preferenční zápisy.
-Ruční telefonní kontrola zůstává otevřená společně s předchozí přístupností.
+Vlastník potvrdil kontrolu telefonu bez závady; [rozsah akceptace](FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted).
+Samostatný druhý přístroj a skutečná čtečka tím nejsou doložené.
 Předchozí Hosting1a3e409b1b1c0810 /web99253cd je datově kompatibilní, ale
 uložený osobní strop nepoužívá. Při návratu zachovat nové Rules i preference;
 návrat sám nedokládá zachování nové funkce. Main/produkce beze změny.

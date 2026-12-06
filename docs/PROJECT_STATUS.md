@@ -15,8 +15,11 @@ Hosting360471ea8ae4e014, Rules606a325f-5245-414e-9172-d1bee8f6df79,
 68+4 veřejných hashů a pět nepřihlášených POST odmítnutých401.
 Všech37 Functions, Storage Rules a oba joby zachované; bez nových indexů,
 fixture/účtů, obsahových či automatických preferenčních zápisů nebo retencí.
-Telefonní kontrola zůstává společně na konec; MVP-19 ani startovní brána
-nejsou uzavřené. Váhy a počítání se nemění.
+[Vlastník potvrdil kontrolu telefonu bez závady](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted).
+Samostatný test druhého zařízení ani skutečné čtečky tím nejsou doložené;
+celé MVP-19 a startovní brána zůstávají otevřené. Následuje společný návrh
+zbývajících Business pravidel: duplicita, spor a změny identity firmy.
+Váhy a počítání se nemění.
 
 ## Business regrese a mobilní přístupnost – 6. prosince
 
@@ -36,8 +39,9 @@ pro přesný zdroj 99253cd87b34c05918cc823f41754fec24732908 prošlo, včetně 78
 [DEV vydání je nasazené a ověřené](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result):
 Hosting 1a3e409b1b1c0810, 68+4 veřejných hashů a pět nepřihlášených POST odmítnutých 401.
 Všech 37 Functions, oboje Rules a oba plánovače zachované; žádné obsahové zápisy.
-Ruční telefonní a skutečná čtečková kontrola zůstává na konec; MVP-19
-ani produkci tato místní sada neuzavírá. Váhy a počítání zůstávají stejné.
+Telefonní prohlídku vlastník následně potvrdil bez závady; skutečná čtečka
+a společná závěrečná regrese zůstávají otevřené. Celé MVP-19 ani produkci
+tato místní sada neuzavírá. Váhy a počítání zůstávají stejné.
 
 ## Pevných48 hodin a ruční Business prémium: DEV pilot i úklid dokončené
 
