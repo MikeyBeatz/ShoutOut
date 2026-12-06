@@ -406,6 +406,13 @@ service cloud.firestore {
         nicknameLower.matches('^[\\p{L}0-9]+([-_][\\p{L}0-9]+)*$');
     }
 
+    // Private optional feed preference. Missing legacy values mean 50 km.
+    function validFeedDistance(data) {
+      return !('feedMaximumDistanceKm' in data) ||
+        (data.feedMaximumDistanceKm is int &&
+         data.feedMaximumDistanceKm in [1, 3, 5, 10, 20, 50]);
+    }
+
     function validProfile() {
       return request.resource.data.keys().hasOnly([
           'nickname',
@@ -416,6 +423,7 @@ service cloud.firestore {
           'emailVerified',
           'language',
           'themeMode',
+          'feedMaximumDistanceKm',
           'showOnboardingHelp',
           'onboardingStep',
           'avatarId',
@@ -450,6 +458,7 @@ service cloud.firestore {
           request.auth.token.email_verified &&
         request.resource.data.language in ['cs', 'en', 'de', 'pl', 'sk', 'uk', 'vi', 'it', 'fr', 'eo'] &&
         request.resource.data.themeMode in ['system', 'light', 'dark'] &&
+        validFeedDistance(request.resource.data) &&
         request.resource.data.showOnboardingHelp == true &&
         request.resource.data.onboardingStep == 0 &&
         validAvatarStyle(request.resource.data);
@@ -1325,6 +1334,12 @@ service cloud.firestore {
              request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['themeMode']) &&
              request.resource.data.themeMode in ['system', 'light', 'dark']
+           ) ||
+           (
+             request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['feedMaximumDistanceKm']) &&
+             request.resource.data.keys().hasAll(['feedMaximumDistanceKm']) &&
+             validFeedDistance(request.resource.data)
            ) ||
            (
              request.resource.data.diff(resource.data).affectedKeys()

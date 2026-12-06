@@ -32,6 +32,7 @@ for(const language of languages) test(`active DEV gates permit ${language} accep
   batch.set(doc(store,'users/owner'),{nickname:'NewUser',nicknameLower:'newuser',createdAt:serverTimestamp(),nicknameChangedAt:serverTimestamp(),nicknameChangeCount:0,emailVerified:true,language,themeMode:'system',showOnboardingHelp:true,onboardingStep:0,...avatar});
   batch.set(doc(store,'publicProfiles/owner'),{nickname:'NewUser',...avatar});
   await assertSucceeds(batch.commit());
+  await assertSucceeds(updateDoc(doc(store,'users/owner'),{feedMaximumDistanceKm:5}));
   await assertSucceeds(updateDoc(doc(store,'users/owner'),{language:language==='cs'?'eo':'cs'}));
   await assertSucceeds(updateDoc(doc(store,'users/owner'),{language}));
   assert.equal((await getDoc(doc(store,'users/owner'))).data().language,language);
@@ -66,4 +67,47 @@ test('new languages do not manufacture consent or relax age and acceptedAt check
     await assertFails(setDoc(doc(db(),'users/owner/legal',legal),{...acceptance('eo'),...patch}));
   }
   await assertFails(setDoc(doc(db('intruder'),'users/owner/legal',legal),acceptance('fr')));
+});
+
+test('feed distance is private, owner-only, integer enum, and cannot smuggle profile changes',async()=> {
+  const profile=await owner();
+  for(const km of [1,3,5,10,20,50]) {
+    await assertSucceeds(updateDoc(profile,{feedMaximumDistanceKm:km}));
+    assert.equal((await getDoc(profile)).data().feedMaximumDistanceKm,km);
+  }
+  for(const value of [0,-1,2,51,100000,1.5,'5',null,true,[],{},'x'.repeat(10000),deleteField()])
+    await assertFails(updateDoc(profile,{feedMaximumDistanceKm:value}));
+  for(const patch of [{role:'owner'},{email:'foreign@example.test'},{createdAt:Timestamp.now()},
+    {businessLogoPath:'foreign/path'},{accountStatus:'deleted'},{extraData:'pollution'},{language:'eo'}])
+    await assertFails(updateDoc(profile,{feedMaximumDistanceKm:3,...patch}));
+  await seed([['users/other',{language:'cs'}],[`users/other/legal/${legal}`,{}]]);
+  await assertFails(updateDoc(doc(db('other'),'users/owner'),{feedMaximumDistanceKm:3}));
+  await assertFails(getDoc(doc(db('other'),'users/owner')));
+  await assertFails(updateDoc(doc(env.unauthenticatedContext().firestore(),'users/owner'),{feedMaximumDistanceKm:3}));
+  await assertFails(updateDoc(doc(db('owner',false),'users/owner'),{feedMaximumDistanceKm:3}));
+  await assertFails(setDoc(doc(db(),'publicProfiles/owner'),{nickname:'Owner',avatarId:'fox',
+    avatarBackgroundStart:'teal',avatarBackgroundEnd:'navy',avatarGradientDirection:'diagonal',feedMaximumDistanceKm:3}));
+});
+
+test('feed distance preserves ban, deletion, and legal acceptance fences',async()=> {
+  const profile=await owner();
+  await seed([['bans/owner',{expiresAt:null}]]);
+  await assertFails(updateDoc(profile,{feedMaximumDistanceKm:3}));
+  await env.clearFirestore();await owner();
+  await seed([['accountDeletionRequests/owner',{userId:'owner',status:'pending'}]]);
+  await assertFails(updateDoc(doc(db(),'users/owner'),{feedMaximumDistanceKm:3}));
+  await env.clearFirestore();await seed([['users/owner',{language:'cs'}]]);
+  await assertFails(updateDoc(doc(db(),'users/owner'),{feedMaximumDistanceKm:3}));
+});
+
+test('optional feed distance is validated on profile creation as well as update',async()=> {
+  await assertSucceeds(setDoc(doc(db(),'users/owner/legal',legal),acceptance('cs')));
+  for(const km of ['5',null,2,51,1.5,true,3]) {
+    const store=db(),b=writeBatch(store), avatar={avatarId:'fox',avatarBackgroundStart:'teal',avatarBackgroundEnd:'navy',avatarGradientDirection:'diagonal'};
+    b.set(doc(store,'nicknames/newuser'),{uid:'owner',nickname:'NewUser',nicknameLower:'newuser',createdAt:serverTimestamp()});
+    b.set(doc(store,'users/owner'),{nickname:'NewUser',nicknameLower:'newuser',createdAt:serverTimestamp(),nicknameChangedAt:serverTimestamp(),
+      nicknameChangeCount:0,emailVerified:true,language:'cs',themeMode:'system',showOnboardingHelp:true,onboardingStep:0,...avatar,feedMaximumDistanceKm:km});
+    b.set(doc(store,'publicProfiles/owner'),{nickname:'NewUser',...avatar});
+    if(km===3)await assertSucceeds(b.commit());else await assertFails(b.commit());
+  }
 });

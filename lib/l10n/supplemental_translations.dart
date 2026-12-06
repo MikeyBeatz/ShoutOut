@@ -1,6 +1,30 @@
 // Supplements verified existing catalogs; stored keys and action codes stay unchanged.
 // Columns: English, German, Polish, Slovak, Ukrainian, Vietnamese.
 const supplementalTranslations = <String, List<String>>{
+  "Maximální vzdálenost příspěvků": [
+    "Maximum distance of posts",
+    "Maximale Entfernung der Beiträge",
+    "Maksymalna odległość wpisów",
+    "Maximálna vzdialenosť príspevkov",
+    "Максимальна відстань дописів",
+    "Khoảng cách tối đa của bài đăng",
+  ],
+  "Nastavení se nepodařilo uložit. Zkus to znovu.": [
+    "Could not save settings. Try again.",
+    "Einstellungen konnten nicht gespeichert werden. Versuche es erneut.",
+    "Nie udało się zapisać ustawień. Spróbuj ponownie.",
+    "Nastavenie sa nepodarilo uložiť. Skús to znova.",
+    "Не вдалося зберегти налаштування. Спробуйте ще раз.",
+    "Không lưu được cài đặt. Vui lòng thử lại.",
+  ],
+  "Nastavení se nepodařilo načíst. Zkus to znovu.": [
+    "Could not load settings. Try again.",
+    "Einstellungen konnten nicht geladen werden. Versuche es erneut.",
+    "Nie udało się wczytać ustawień. Spróbuj ponownie.",
+    "Nastavenie sa nepodarilo načítať. Skús to znova.",
+    "Не вдалося завантажити налаштування. Спробуйте ще раз.",
+    "Không tải được cài đặt. Vui lòng thử lại.",
+  ],
   "Líbí se mi": [
     "Like",
     "Gefällt mir",

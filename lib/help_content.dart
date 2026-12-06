@@ -1,6 +1,7 @@
 import 'l10n/help_additional.dart';
 import 'package:flutter/widgets.dart';
 import 'business_premium_text.dart';
+import 'feed_distance_help.dart';
 
 class HelpTopic {
   const HelpTopic(this.title, this.body);
@@ -27,13 +28,13 @@ List<HelpTopic> helpTopics(
     'vi' => _vi,
     _ => _cs,
   };
-  if (!businessPremium) return topics;
   // The eight ordered topics have the same semantic positions in all locales.
   return [
     for (var index = 0; index < topics.length; index++)
       HelpTopic(topics[index].title, switch (index) {
-        2 => premiumText('helpCreate', language),
-        7 => premiumText('helpBusiness', language),
+        1 => feedDistanceHelp(language),
+        2 when businessPremium => premiumText('helpCreate', language),
+        7 when businessPremium => premiumText('helpBusiness', language),
         _ => topics[index].body,
       }),
   ];

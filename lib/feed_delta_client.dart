@@ -30,6 +30,18 @@ class FeedDeltaClient {
   final void Function(String, Map<String, dynamic>, String)? onBaseline;
   final Map<String, dynamic>? Function(String, String)? currentState;
   int _epoch = 0;
+  int _selectionEpoch = 0;
+
+  /// A confirmed radius change retires in-flight selections, not account bodies
+  /// or independent detail/promotion requests.
+  void retireSelection() {
+    _selectionEpoch++;
+    _newsBaselines.clear();
+    _movementProofs.clear();
+    _movementPages.clear();
+    _committedMovementBaseline = null;
+  }
+
   String? _viewer;
   int _capabilityRevision = -1;
   String? _capabilityStamp;
@@ -124,11 +136,13 @@ class FeedDeltaClient {
       throw StateError('No delta viewer');
     }
     final epoch = _epoch, scope = FeedBodyScope(project, uid);
+    final selectionEpoch = _selectionEpoch;
     void guard() {
       if (currentUserId() != uid ||
           _viewer != uid ||
           _erased.contains(uid) ||
-          epoch != _epoch) {
+          epoch != _epoch ||
+          selectionEpoch != _selectionEpoch) {
         throw StateError('Stale delta viewer');
       }
     }

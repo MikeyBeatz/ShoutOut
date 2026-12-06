@@ -33,6 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Schválené nastavení maximální vzdálenosti je místně připravené.**
+[Kontrakt, testy a DEV postup](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md).
+Na feedu zůstanou jen řazení/kategorie; výchozí50 km a menší zvolený strop se
+ukládají k účtu. Prázdný feed strop nezvyšuje, propagace respektují také20km mez.
+24 Rules a19 souběžných klientských regresí prošlo. Zbývá konečné úplné CI,
+DEV Rules/web a společná telefonní kontrola. Žádné nové Functions/indexy,
+fixture, účty nebo retenční změny; stávající váhy a počítání zůstávají.
+
 **Business regrese prošla, mobilní oprava je nasazená a automaticky ověřená v DEV.**
 [Výsledky, skutečné mezery a zbývající brány](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md).
 47 serverových/Rules +26 logo/Storage +45 klientských testů; rozložení 1 520

@@ -95,9 +95,21 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   @override
   void initState() {
     super.initState();
+    _feedFilters.radius = FeedDistanceScope.read(context).toDouble();
+    _tab = FeedDistanceScope.tab(context);
+    final choice = FeedDistanceScope.choice(context);
+    if (choice != null) {
+      _feedFilters.order = FeedOrder.values.firstWhere(
+        (v) => v.name == choice.order,
+        orElse: () => FeedOrder.nearest,
+      );
+      _feedFilters.selectedCategory = choice.category;
+    }
+    _spatialLoading = !FeedDistanceScope.isReady(context);
     _pageActivity = VisiblePageActivity()..addListener(_pageVisibilityChanged);
     _newsForeground = _pageActivity.value;
     _useSpatialFeed = kIsWeb && WebEnvironment.current.serverSpatialFeed;
+    if (_useSpatialFeed) feedDeltaRuntime?.client.retireSelection();
     _publishedFeed = PublishedFeed<Shout>(
       currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
       active: () => mounted && _newsForeground && _tab == 0,
@@ -264,7 +276,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
           },
         );
       }
-      _initializeFeed();
+      if (FeedDistanceScope.isReady(context)) _initializeFeed();
     }
     _expiryTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) {
@@ -444,11 +456,18 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         .where(
           (doc) =>
               doc.data()['businessSpotlight'] == true &&
+              doc.data()['geohash'] is String &&
+              promotionCellMayIntersect(
+                doc.data()['geohash'] as String,
+                position.latitude,
+                position.longitude,
+                _feedFilters.radius,
+              ) &&
               !_blockedUserIds.contains(doc.data()['authorId']),
         )
         .toList();
     final signature =
-        '${position.latitude}:${position.longitude}:$_promoGeneration:${candidates.map((doc) => '${doc.id}:${doc.data()['bodyVersion']}:${doc.data()['selectionVersion']}').join(',')}';
+        '${position.latitude}:${position.longitude}:${_feedFilters.radius}:$_promoGeneration:${candidates.map((doc) => '${doc.id}:${doc.data()['bodyVersion']}:${doc.data()['selectionVersion']}').join(',')}';
     void counts() {
       final byId = {for (final doc in candidates) doc.id: doc.data()};
       _shouts.removeWhere((shout) => !byId.containsKey(shout.id));
@@ -766,6 +785,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   }
 
   Future<void> _loadSpatialFeed([FeedFilters? requested]) async {
+    if (!FeedDistanceScope.isReady(context)) return;
     // Hidden startup resumes from the visibility listener, without showing a
     // transport failure or starting a request that cannot commit.
     if (!mounted || !_newsForeground || _tab != 0) return;
@@ -827,6 +847,13 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       setState(() {
         _feedRefreshRevision++;
         _feedFilters = nextFilters;
+        FeedDistanceScope.rememberChoice(
+          this.context,
+          FeedDistanceViewChoice(
+            nextFilters.order.name,
+            nextFilters.selectedCategory,
+          ),
+        );
         _spatialHeights.clear();
         _spatialMessage =
             result != null && result != _LocationRefreshResult.available
@@ -945,6 +972,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       }
     }
     setState(() => _tab = index);
+    FeedDistanceScope.rememberTab(context, index);
     _syncSpatialNews();
     _syncMovement();
     if (index == 0 && _publishedFeed.needsRefresh) {

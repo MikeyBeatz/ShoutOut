@@ -13,7 +13,7 @@ class FeedFilters {
     ..selectedCategory = selectedCategory;
 }
 
-const feedRadiusOptions = [1, 3, 5, 10, 20, 50];
+const feedRadiusOptions = feedDistanceOptions;
 
 /// Apply at a new feed snapshot, not when personal read state changes mid-scroll.
 List<Shout> orderedFeedShouts(
@@ -291,6 +291,13 @@ class _FeedPageState extends State<FeedPage> {
     final spatial = widget.spatial;
     if (spatial == null) {
       setState(() => change(widget.filters));
+      FeedDistanceScope.rememberChoice(
+        context,
+        FeedDistanceViewChoice(
+          widget.filters.order.name,
+          widget.filters.selectedCategory,
+        ),
+      );
       return;
     }
     final next = widget.filters.copy();
@@ -341,7 +348,10 @@ class _FeedPageState extends State<FeedPage> {
     final spotlightShouts = (widget.promotionShouts ?? widget.shouts)
         .where(
           (shout) =>
-              shout.id != published?.id && shout.isActiveSpotlightWithinRange,
+              shout.id != published?.id &&
+              shout.isActiveSpotlightWithinRange &&
+              shout.distanceKm <=
+                  promotionMaximumDistance(widget.filters.radius),
         )
         .toList();
     final visibleFeedShouts = filteredShouts
@@ -458,54 +468,6 @@ class _FeedPageState extends State<FeedPage> {
                             const SizedBox(height: 10),
                             Row(
                               children: [
-                                Expanded(
-                                  flex: 4,
-                                  child: _CompactFilterDropdown<double>(
-                                    value: widget.filters.radius,
-                                    menuWidth: 200,
-                                    hint: tr(context, 'Vzdálenost'),
-                                    prefixIcon: Icons.location_on_outlined,
-                                    style: filterValueStyle,
-                                    items: [
-                                      ...feedRadiusOptions.map(
-                                        (value) => DropdownMenuItem(
-                                          value: value.toDouble(),
-                                          child: Center(
-                                            child: Text(
-                                              trArgs(context, '{value0} km', {
-                                                'value0': value,
-                                              }),
-                                              style: filterValueStyle,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                    selectedItemBuilder: (context) => [
-                                      for (final radius in feedRadiusOptions)
-                                        Center(
-                                          child: Text(
-                                            trArgs(context, '{value0} km', {
-                                              'value0': radius,
-                                            }),
-                                            style: filterValueStyle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                    ],
-                                    onChanged: (value) {
-                                      if (value != null) {
-                                        _changeFilters((filters) {
-                                          filters.radius = value;
-                                        });
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
                                 Expanded(
                                   flex: 4,
                                   child: _CompactFilterDropdown<FeedOrder>(
@@ -741,19 +703,6 @@ class _FeedPageState extends State<FeedPage> {
                       'V tomto okolí zatím nejsou žádné shouty.',
                     ),
                   ),
-                  if (widget.spatial != null && widget.filters.radius < 50) ...[
-                    Text(tr(context, 'Hledat ve větším okolí?')),
-                    const SizedBox(height: 12),
-                    FilledButton.tonal(
-                      key: const ValueKey('feed-expand-radius'),
-                      onPressed: widget.spatial!.refreshing
-                          ? null
-                          : () => _changeFilters((filters) {
-                              filters.radius = 50;
-                            }),
-                      child: Text(tr(context, 'Hledat až do 50 km')),
-                    ),
-                  ],
                 ],
               ),
             )

@@ -2,6 +2,21 @@ import 'supplemental_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  "Maximální vzdálenost příspěvků": [
+    "Distanza massima dei post",
+    "Distance maximale des publications",
+    "Maksimuma distanco de afiŝoj",
+  ],
+  "Nastavení se nepodařilo uložit. Zkus to znovu.": [
+    "Impossibile salvare le impostazioni. Riprova.",
+    "Impossible d’enregistrer les paramètres. Réessayez.",
+    "Ne eblis konservi la agordojn. Provu denove.",
+  ],
+  "Nastavení se nepodařilo načíst. Zkus to znovu.": [
+    "Impossibile caricare le impostazioni. Riprova.",
+    "Impossible de charger les paramètres. Réessayez.",
+    "Ne eblis ŝargi la agordojn. Provu denove.",
+  ],
   "Líbí se mi": ["Mi piace", "J’aime", "Mi ŝatas"],
   "Nelíbí se mi": ["Non mi piace", "Je n’aime pas", "Mi malŝatas"],
   "Odesílání…": ["Invio…", "Envoi…", "Sendado…"],

@@ -371,6 +371,7 @@ class SystemSettingsPage extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        FeedDistanceSetting(userId: userId),
         Card(
           child: ListTile(
             leading: const Icon(Icons.language_outlined),

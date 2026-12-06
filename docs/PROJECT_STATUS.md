@@ -1,5 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Vzdálenost v nastavení účtu – místní příprava
+
+[Schválený úsek](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md) přesouvá dosah
+z feedu do Profil → Systém. Výchozí50 km, menší strop zůstane i při prázdném
+feedu; propagace nejvýše min(osobní limit,20 km). Soukromá preference se ukládá
+k účtu, první feed čeká na potvrzený profil. Změna zahodí staré relace/důkazy,
+ale zachová čtení, cache, kartu a filtry. Náhled vlastní publikace se nemění.
+Místní Rules24 testů a souběžná klientská sada19 prošly; připravený kód není
+důkaz nasazení. Následuje konečná kontrola/úplné CI a pouze DEV Rules +web,
+bez Functions, nových indexů, fixture/účtů nebo retencí. Telefonní kontrola
+zůstává společně na konec. Dosavadní skutečný web99253cd je uvedený níže.
+
 ## Business regrese a mobilní přístupnost – 6. prosince
 
 [Souhrnná revize](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md):

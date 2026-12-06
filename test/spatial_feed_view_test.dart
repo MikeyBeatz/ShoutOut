@@ -131,7 +131,7 @@ void main() {
       scroll.jumpTo(0);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('50 km'), findsWidgets);
+      expect(find.byType(DropdownButton<FeedOrder>), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -590,14 +590,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byWidgetPredicate((widget) => widget is DropdownButton<double>),
-      );
+      tester
+          .widget<DropdownButton<FeedOrder>>(
+            find.byType(DropdownButton<FeedOrder>),
+          )
+          .onChanged!(FeedOrder.popular);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('10 km').last);
-      await tester.pumpAndSettle();
-      expect(requested?.radius, 10);
-      expect(filters.radius, 50);
+      expect(requested?.order, FeedOrder.popular);
+      expect(requested?.radius, 50);
+      expect(filters.order, FeedOrder.nearest);
       expect(tester.takeException(), isNull);
     },
   );

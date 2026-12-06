@@ -152,7 +152,7 @@ void main() {
   });
 
   testWidgets(
-    'manual empty radius expands only on consent, preserving other filters',
+    'empty feed preserves a smaller account cap without an expansion shortcut',
     (tester) async {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
@@ -198,15 +198,9 @@ void main() {
       final expand = find.byKey(const ValueKey('feed-expand-radius'));
       await tester.pumpWidget(view());
       await tester.pumpAndSettle();
-      expect(expand, findsOneWidget);
+      expect(expand, findsNothing);
       expect(requested, isNull);
-      await tester.ensureVisible(expand);
-      await tester.tap(expand);
-      expect(requested?.radius, 50);
-      expect(requested?.searchRadius, 50);
-      expect(requested?.selectedCategory, 'Dotaz');
-      expect(requested?.order, FeedOrder.popular);
-      expect(filters.radius, 5); // Commit only after successful load.
+      expect(filters.radius, 5);
       for (final child in [
         view(more: true),
         view(message: 'Feed se nepodařilo načíst. Zkus to znovu.'),
@@ -276,15 +270,17 @@ void main() {
         find.byKey(const ValueKey('feed-automatic-coverage')),
         findsNothing,
       );
-      await tester.tap(find.byType(DropdownButton<double>));
-      await tester.pumpAndSettle();
+      expect(find.byType(DropdownButton<double>), findsNothing);
       expect(find.text('Auto'), findsNothing);
-      expect(find.text('Auto (max. 50 km)'), findsNothing);
-      await tester.tap(find.text('3 km').last);
+      tester
+          .widget<DropdownButton<FeedOrder>>(
+            find.byType(DropdownButton<FeedOrder>),
+          )
+          .onChanged!(FeedOrder.popular);
       await tester.pumpAndSettle();
-      expect(requested?.radius, 3);
-      expect(requested?.searchRadius, 3);
-      expect(filters.radius, 50);
+      expect(requested?.radius, 50);
+      expect(requested?.order, FeedOrder.popular);
+      expect(filters.order, FeedOrder.nearest);
       expect(tester.takeException(), isNull);
     },
   );

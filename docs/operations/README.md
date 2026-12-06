@@ -6,6 +6,7 @@ Provedení postupu vyžaduje oprávnění podle RELEASING. Datované staré roll
 
 - [Souhrnná revize dosavadní práce k MVP – 27.11.2026](MVP_COMPLETED_WORK_REVIEW_2026-11-27.md)
 - [Business regrese a mobilní přístupnost – 6.12.2026](BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md)
+- [Maximální vzdálenost v nastavení účtu – 6.12.2026](FEED_DISTANCE_SETTINGS_2026-12-06.md)
 - [Soukromé odpovědi – motiv, ovládání a ověření](PRIVATE_REPLY_UI_2026-11-30.md)
 - [Oprava blokace feedu odloženým přečtením](FEED_DEFERRED_READ_2026-11-30.md)
 - [Otevřený start feedu – viditelnost, fokus a návrh opravy](FEED_STARTUP_VISIBILITY_2026-11-30.md)

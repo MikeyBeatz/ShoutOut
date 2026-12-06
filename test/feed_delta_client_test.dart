@@ -82,6 +82,48 @@ Map<String, dynamic> reply({
 
 void main() {
   test(
+    'distance change retires old selections without erasing bodies or independent presentation',
+    () async {
+      final old = Completer<Object?>(), presentation = Completer<Object?>();
+      final requests = <Map<String, Object?>>[];
+      var selections = 0, contexts = 0;
+      final client = FeedDeltaClient(
+        project: 'project',
+        currentUserId: () => 'viewer',
+        cache: FeedBodyCache(clock: () => 1000),
+        onContext: (_) => contexts++,
+        send: (p) async {
+          requests.add(p);
+          if (p['mode'] == 'presentation') return presentation.future;
+          selections++;
+          return selections == 2 ? old.future : reply(body: selections == 1);
+        },
+      );
+      await client.load({});
+      final delayed = client.load({
+        'context': {'radiusKm': 50},
+      });
+      final independent = client.presentation(
+        [
+          {'id': 'one', 'geohash': 'u'},
+        ],
+        {'latitude': 50, 'longitude': 14},
+      );
+      client.retireSelection();
+      final failed = expectLater(delayed, throwsStateError);
+      final current = await client.load({
+        'context': {'radiusKm': 1},
+      });
+      expect(requests.last['cold'], isFalse);
+      expect((current['items'] as List).single['id'], 'one');
+      old.complete(reply(id: 'outside'));
+      await failed;
+      expect(contexts, 2);
+      presentation.complete(reply());
+      expect(await independent, hasLength(1));
+    },
+  );
+  test(
     'open delta client adopts explicit rollback, rejects late old replies and refreshes source',
     () async {
       final cache = FeedBodyCache(clock: () => 1000);

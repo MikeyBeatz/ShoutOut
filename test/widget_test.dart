@@ -47,7 +47,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('ShoutOut'), findsOneWidget);
-    expect(find.byType(DropdownButton<double>), findsOneWidget);
+    expect(find.byType(DropdownButton<double>), findsNothing);
   });
 
   testWidgets('minute wheel never formats minute values as days', (
@@ -157,16 +157,19 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.byType(DropdownButton<double>));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text('20 km').last);
-    await tester.pump(const Duration(milliseconds: 500));
-
+    tester
+        .widget<DropdownButton<FeedOrder>>(
+          find.byType(DropdownButton<FeedOrder>),
+        )
+        .onChanged!(FeedOrder.popular);
+    await tester.pump();
     expect(
       tester
-          .widget<DropdownButton<double>>(find.byType(DropdownButton<double>))
+          .widget<DropdownButton<FeedOrder>>(
+            find.byType(DropdownButton<FeedOrder>),
+          )
           .value,
-      20,
+      FeedOrder.popular,
     );
 
     await tester.tap(find.byIcon(Icons.bookmark_outline));
@@ -176,9 +179,11 @@ void main() {
 
     expect(
       tester
-          .widget<DropdownButton<double>>(find.byType(DropdownButton<double>))
+          .widget<DropdownButton<FeedOrder>>(
+            find.byType(DropdownButton<FeedOrder>),
+          )
           .value,
-      20,
+      FeedOrder.popular,
     );
   });
 

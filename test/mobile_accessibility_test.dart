@@ -201,10 +201,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final filter = find.byType(DropdownButton<double>);
+      final filter = find.byType(DropdownButton<FeedOrder>);
       expect(
         tester.getSemantics(filter).getSemanticsData().label,
-        contains('Vzdálenost'),
+        contains('Řazení'),
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();

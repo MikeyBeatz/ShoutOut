@@ -1,4 +1,5 @@
 import 'feed_delta_runtime.dart';
+import 'feed_distance.dart';
 import 'live_data.dart';
 import 'interaction_feedback.dart';
 import 'account_deletion.dart';
@@ -686,7 +687,7 @@ class ProfileGate extends StatelessWidget {
         stream: FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
-            .liveSnapshots(),
+            .liveSnapshots(includeMetadataChanges: true),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const _GateLoadError();
@@ -735,7 +736,16 @@ class ProfileGate extends StatelessWidget {
                         snapshot.data!.data()?['onboardingStep'] as int? ?? 0,
                     child: ArchiveIdentityObservation(
                       key: ValueKey(user.uid),
-                      child: child,
+                      child: FeedDistanceBoundary(
+                        userId: user.uid,
+                        maximumKm: feedMaximumDistance(
+                          snapshot.data!.data()?[feedDistanceField],
+                        ),
+                        confirmed:
+                            !snapshot.data!.metadata.isFromCache &&
+                            !snapshot.data!.metadata.hasPendingWrites,
+                        child: child,
+                      ),
                     ),
                   ),
                 ),
