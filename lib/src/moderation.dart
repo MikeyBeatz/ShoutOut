@@ -227,7 +227,13 @@ class _BusinessApplicationDialogState
             row('Adresa pobočky', data['initialLocationAddress']),
             if (useBusinessPremium &&
                 ['active', 'suspended'].contains(data['status']))
-              BusinessPremiumAdminPanel(businessId: widget.application.id),
+              if (useBusinessBranchPremium)
+                BusinessBranchPremiumAdminPanel(
+                  key: ValueKey(widget.application.id),
+                  businessId: widget.application.id,
+                )
+              else
+                BusinessPremiumAdminPanel(businessId: widget.application.id),
           ],
         ),
       ),

@@ -239,12 +239,17 @@ test('whole Business/profile trees purge, foreign roots survive, and a foreign n
   const audit = await f.add(`businessActivationAudits/${randomUUID()}`, { applicationId: f.uid, administratorId: 'foreign-admin', action: 'setPremium' });
   const receipt = await f.add(`serverOperations/${randomUUID()}`, { userId: 'foreign-admin', authorId: f.uid, action: 'setBusinessPremium' });
   await business.collection('locations').doc('initial').collection('metadata').doc('fixture').set({ retained: true });
+  const branchPremium=business.collection('locations').doc('initial').collection('entitlements').doc('premium');
+  await branchPremium.set({schemaVersion:1,userId:f.uid,businessLocationId:'initial',active:true});
+  const orphanPremium=business.collection('locations').doc('missing-parent').collection('entitlements').doc('premium');
+  await orphanPremium.set({schemaVersion:1,userId:f.uid,businessLocationId:'missing-parent',active:false});
   await f.add(`businessApplications/${f.uid}`, { contactEmail: 'fixture@example.test' });
   const control = await f.add(`businessProfiles/${randomUUID()}`, { officialName: 'Preserve foreign' }), before = await control.get();
   await f.reservation.update({ uid: 'foreign' });
   await f.finish(); assert.equal((await business.get()).exists, false);
   assert.equal((await business.collection('locations').doc('initial').collection('metadata').doc('fixture').get()).exists, false);
   assert.equal((await premium.get()).exists, false); assert.equal((await audit.get()).exists, false); assert.equal((await receipt.get()).exists, false);
+  assert.equal((await branchPremium.get()).exists,false);assert.equal((await orphanPremium.get()).exists,false);
   assert.equal((await f.reservation.get()).get('uid'), 'foreign'); assert.ok((await control.get()).updateTime.isEqual(before.updateTime));
 });
 

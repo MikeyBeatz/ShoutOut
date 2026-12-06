@@ -6,6 +6,13 @@ import { spawnSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 
+test('branch premium stays opt-in and cannot bypass its existing managed DEV dependencies',()=>{
+  const dev=loadConfig('dev');assert.notEqual(dev.serverBusinessBranchPremium,true);
+  validateConfig({...dev,serverBusinessPremium:true,serverBusinessBranchPremium:true},'dev');
+  for(const patch of [{serverBusinessBranchPremium:'true'},{serverBusinessBranchPremium:true,serverBusinessPremium:false},
+    {serverBusinessBranchPremium:true,serverBusinessPremium:true,serverShoutCreation:false}])assert.throws(()=>validateConfig({...dev,...patch},'dev'));
+});
+
 test('manual premium is an off-by-default strict DEV flag requiring managed publication and Business review',()=>{
   const dev=loadConfig('dev');assert.equal(dev.serverBusinessPremium,false);
   assert.equal(archiveWebConfig(dev).serverBusinessPremium,true);

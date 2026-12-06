@@ -116,6 +116,12 @@ export function validateConfig(config, environment) {
   if (Object.hasOwn(config, 'serverBusinessPremium') && typeof config.serverBusinessPremium !== 'boolean') {
     throw new Error('serverBusinessPremium must be a boolean.');
   }
+  if (Object.hasOwn(config, 'serverBusinessBranchPremium') && typeof config.serverBusinessBranchPremium !== 'boolean') {
+    throw new Error('serverBusinessBranchPremium must be a boolean.');
+  }
+  if (config.serverBusinessBranchPremium === true && config.serverBusinessPremium !== true) {
+    throw new Error('Branch premium requires managed Business premium.');
+  }
   if (config.serverBusinessPremium === true && (config.environment !== 'dev' || !config.appCheckSiteKey ||
       config.serverShoutCreation !== true || config.serverBusinessReview !== true)) {
     throw new Error('Business premium requires DEV managed publication, Business review and App Check.');

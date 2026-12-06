@@ -33,6 +33,16 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Schválené ruční prémium po pobočkách je místně připravené, výchozí vypnuté.**
+[Kontrakt, přechod a plán plateb](plans/BUSINESS_BRANCH_PREMIUM.md).
+Základní Business zdarma, společných50 Shoutů za24 hodin /odstup2 minuty,
+prémium jen vybrané pobočky a formulář ve schváleném pořadí. Dvě promo místa
+zůstávají na celou firmu. 797 klientských a27 konečných emulátorových testů
+prémia/Rules prošlo; konečné kontroly, společný push/CI a konkrétní DEV přechod
+jsou další krok. Staré nároky, živá data, prostředky a retence se neměnily.
+Stripe/karta, měsíční cena za vybrané pobočky a automatické faktury zůstávají
+po MVP. Nová pravidla duplicit/sporů/změn identity zatím schválená nejsou.
+
 **Nastavení maximální vzdálenosti je nasazené a automaticky ověřené v DEV.**
 [Kontrakt, testy a skutečné vydání](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).
 Na feedu zůstanou jen řazení/kategorie; výchozí50 km a menší zvolený strop se

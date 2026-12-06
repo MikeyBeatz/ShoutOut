@@ -9,14 +9,18 @@ class BusinessPremiumAdminPanel extends StatefulWidget {
   const BusinessPremiumAdminPanel({
     super.key,
     required this.businessId,
+    this.locationId,
     this.states,
     this.client,
     this.currentUserId,
+    this.onPendingChanged,
   });
   final String businessId;
+  final String? locationId;
   final Stream<BusinessPremiumState>? states;
   final BusinessReviewGateway? client;
   final String? Function()? currentUserId;
+  final VoidCallback? onPendingChanged;
   @override
   State<BusinessPremiumAdminPanel> createState() =>
       _BusinessPremiumAdminPanelState();
@@ -26,13 +30,30 @@ class _BusinessPremiumAdminPanelState extends State<BusinessPremiumAdminPanel> {
   late final _stream =
       widget.states ??
       FirebaseFirestore.instance
-          .doc(businessPremiumDocument(widget.businessId))
-          .snapshots()
+          .doc(
+            businessPremiumDocument(
+              widget.businessId,
+              locationId: widget.locationId,
+            ),
+          )
+          .snapshots(includeMetadataChanges: true)
+          .where(
+            (s) =>
+                widget.locationId == null ||
+                !s.metadata.isFromCache && !s.metadata.hasPendingWrites,
+          )
           .map(
-            (snapshot) =>
-                BusinessPremiumState.parse(snapshot.data(), widget.businessId),
+            (snapshot) => BusinessPremiumState.parse(
+              snapshot.data(),
+              widget.businessId,
+              locationId: widget.locationId,
+            ),
           );
-  late final _client = widget.client ?? businessPremiumClient;
+  late final _client =
+      widget.client ??
+      (widget.locationId == null
+          ? businessPremiumClient
+          : businessBranchPremiumClient);
   bool _busy = false;
   String? _error;
   @override
@@ -46,6 +67,10 @@ class _BusinessPremiumAdminPanelState extends State<BusinessPremiumAdminPanel> {
       final pending = uid == null
           ? null
           : _client.pending(uid, widget.businessId);
+      final otherBranchPending =
+          pending != null &&
+          widget.locationId != null &&
+          pending.payload['businessLocationId'] != widget.locationId;
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -69,9 +94,14 @@ class _BusinessPremiumAdminPanelState extends State<BusinessPremiumAdminPanel> {
                   premiumTr(context, 'failed'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
+              if (otherBranchPending)
+                Text(premiumTr(context, 'otherBranchPending')),
               FilledButton.icon(
                 onPressed:
-                    _busy || uid == null || (state == null && pending == null)
+                    _busy ||
+                        otherBranchPending ||
+                        uid == null ||
+                        (state == null && pending == null)
                     ? null
                     : () async {
                         setState(() {
@@ -80,21 +110,28 @@ class _BusinessPremiumAdminPanelState extends State<BusinessPremiumAdminPanel> {
                         });
                         try {
                           if (pending != null) {
-                            await _client.retry(pending);
+                            final flight = _client.retry(pending);
+                            widget.onPendingChanged?.call();
+                            await flight;
                           } else {
-                            await _client.execute(
+                            final flight = _client.execute(
                               userId: uid,
                               applicationId: widget.businessId,
                               payload: {
+                                if (widget.locationId != null)
+                                  'businessLocationId': widget.locationId,
                                 'active': !state!.active,
                                 'expectedRevision': state.revision,
                               },
                             );
+                            widget.onPendingChanged?.call();
+                            await flight;
                           }
                         } catch (_) {
                           if (mounted) setState(() => _error = 'failed');
                         } finally {
                           if (mounted) setState(() => _busy = false);
+                          widget.onPendingChanged?.call();
                         }
                       },
                 icon: _busy
@@ -120,4 +157,56 @@ class _BusinessPremiumAdminPanelState extends State<BusinessPremiumAdminPanel> {
       );
     },
   );
+}
+
+class BusinessBranchPremiumAdminPanel extends StatefulWidget {
+  const BusinessBranchPremiumAdminPanel({super.key, required this.businessId});
+  final String businessId;
+  @override
+  State<BusinessBranchPremiumAdminPanel> createState() =>
+      _BusinessBranchPremiumAdminPanelState();
+}
+
+class _BusinessBranchPremiumAdminPanelState
+    extends State<BusinessBranchPremiumAdminPanel> {
+  late final _stream = FirebaseFirestore.instance
+      .collection('businessProfiles')
+      .doc(widget.businessId)
+      .collection('locations')
+      .snapshots();
+  @override
+  Widget build(BuildContext context) =>
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: _stream,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Text(premiumTr(context, 'statusUnavailable'));
+          }
+          if (!snapshot.hasData) return Text(premiumTr(context, 'loading'));
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final branch in snapshot.data!.docs)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      branch.data()['displayName'] is String
+                          ? branch.data()['displayName'] as String
+                          : branch.id,
+                    ),
+                    BusinessPremiumAdminPanel(
+                      key: ValueKey((widget.businessId, branch.id)),
+                      businessId: widget.businessId,
+                      locationId: branch.id,
+                      onPendingChanged: () {
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ],
+                ),
+            ],
+          );
+        },
+      );
 }

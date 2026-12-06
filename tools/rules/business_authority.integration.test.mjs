@@ -8,6 +8,7 @@ import { businessAuthorityCandidate, legacyModerationRules } from './business_au
 import { reviewBusinessApplicationOperation as review } from '../../functions/business_review.js';
 import { operationTestKey } from '../../functions/test_helpers.js';
 import { premiumRulesCandidate } from '../business_premium_dev.mjs';
+import { branchPremiumRulesCandidate } from './business_branch_premium_candidate.mjs';
 const source = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
 const sdk = createRequire(new URL('../../functions/package.json', import.meta.url));
 const { initializeApp, deleteApp } = sdk('firebase-admin/app'), { getFirestore } = sdk('firebase-admin/firestore');
@@ -64,6 +65,33 @@ test('private premium point reads allow only its Business owner/admin/owner; all
   }
   await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'businessProfiles/business'),{status:'suspended'}));
   await assertSucceeds(getDoc(doc(client('business'),path)));
+});
+
+test('branch premium candidate permits only exact owner/admin point reads and refuses every direct write or list', async()=>{
+  const config=JSON.parse(readFileSync(new URL('../../config/dev.json',import.meta.url),'utf8'));
+  const candidate=await initializeTestEnvironment({projectId:'shoutout-rules-test-branch-premium',firestore:{host:'127.0.0.1',port:8080,rules:branchPremiumRulesCandidate(config,source)}});
+  const path='businessProfiles/business/locations/initial/entitlements/premium';
+  try{
+    await candidate.clearFirestore();await seed(candidate);
+    await candidate.withSecurityRulesDisabled(async c=>{
+      const f=c.firestore();for(const uid of Object.keys(roles))await setDoc(doc(f,`users/${uid}/legal/acceptance_2026_11_27`),{});
+      await setDoc(doc(f,'businessProfiles/business'),{status:'active'});
+      await setDoc(doc(f,'businessProfiles/business/locations/initial'),{active:true,deleted:false});
+      await setDoc(doc(f,path),{schemaVersion:1,userId:'business',businessLocationId:'initial',active:true});
+    });
+    for(const uid of ['business','admin','owner'])await assertSucceeds(getDoc(doc(client(uid,candidate),path)));
+    for(const uid of [null,'member','applicant','mod','senior','legacy'])await assertFails(getDoc(doc(client(uid,candidate),path)));
+    for(const uid of [...Object.keys(roles),null]){
+      const f=client(uid,candidate);
+      await assertFails(setDoc(doc(f,path),{active:true}));await assertFails(updateDoc(doc(f,path),{active:false}));await assertFails(deleteDoc(doc(f,path)));
+      await assertFails(getDocs(collection(f,'businessProfiles/business/locations/initial/entitlements')));
+      await assertFails(getDoc(doc(f,'businessProfiles/business/locations/initial/entitlements/other')));
+      const batch=writeBatch(f);batch.set(doc(f,path),{active:true});batch.set(doc(f,'businessProfiles/business/locations/two'),{active:true});await assertFails(batch.commit());
+    }
+    await assertFails(getDoc(doc(client('business'),path))); // Gate stays off in ordinary source.
+    await candidate.withSecurityRulesDisabled(c=>deleteDoc(doc(c.firestore(),'businessProfiles/business/locations/initial')));
+    await assertFails(getDoc(doc(client('business',candidate),path)));
+  }finally{await candidate.cleanup();}
 });
 
 test('deployed archive/legal/logo Rules candidate keeps premium authorization and direct-write fences', async () => {

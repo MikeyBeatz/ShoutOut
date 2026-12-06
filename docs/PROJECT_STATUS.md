@@ -1,5 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Ruční prémium po pobočkách – místní příprava
+
+[Nové rozhodnutí a kontrakt](plans/BUSINESS_BRANCH_PREMIUM.md): Business základ
+zdarma, nárok jednotlivých poboček, formulář Nadpis/Text/Kategorie/Pobočka/Prémium.
+Vlastník výslovně sjednotil všechny účty na50 Shoutů za24 hodin a odstup2 minuty.
+Limit dvou propagací zůstává společný pro celou firmu. Připravené jádro kontroluje
+obě inkarnace rodičů, revize, souběh a7denní potvrzení. Starý globální nárok se
+nekopíruje na pobočky. Kandidátní čtení Rules i klient/server jsou výchozí vypnuté.
+797 klientských testů a konečných27 emulátorových testů prémia/Rules prošlo;
+účtový purge25/25 odstranil i nové zanořené nároky. Analýza/lint,50 nástrojových
+testů a místní release build se zapnutou cestou prošly. [Důkazy a meze](plans/BUSINESS_BRANCH_PREMIUM.md#local-results).
+Zbývá společný commit/push/CI a konkrétní návrh DEV přechodu.
+Není nasazené, neproběhly živé zápisy ani migrace. Skutečné vydání níže dál4d8d733.
+Stripe/karta, měsíční cena za vybrané pobočky a faktura ke každé měsíční platbě
+jsou [po MVP](plans/roadmap/BUSINESS_MONETIZATION.md); cena a účetní detaily otevřené.
+Předchozí návrh duplicity/sporů/změn identity není schválenou implementací.
+MVP-18, váhy a aktuální produkční hranice se tím neuzavírají.
+
 ## Vzdálenost v nastavení účtu – nasazené a automaticky ověřené v DEV
 
 [Schválený úsek](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md) přesouvá dosah

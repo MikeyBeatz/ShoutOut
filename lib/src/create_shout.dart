@@ -27,6 +27,7 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
   int _premiumDays = 3;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
   _premiumSubscription;
+  BranchPremiumSelection? _branchPremiumSelection;
   late final String? _viewerUid = FirebaseAuth.instance.currentUser?.uid;
   final _publicationAttempt = PublicationAttempt();
   late final FixedExtentScrollController _hoursController;
@@ -49,6 +50,7 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
   @override
   void dispose() {
     unawaited(_premiumSubscription?.cancel());
+    _branchPremiumSelection?.dispose();
     _title.dispose();
     _text.dispose();
     _hoursController.dispose();
@@ -136,8 +138,92 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
                 .toList(),
           ),
           const SizedBox(height: 16),
+          StreamBuilder<AccountRole>(
+            stream: _watchAccountRole(FirebaseAuth.instance.currentUser!.uid),
+            builder: (context, roleSnapshot) {
+              if (roleSnapshot.data != AccountRole.business) {
+                return const SizedBox.shrink();
+              }
+              final uid = FirebaseAuth.instance.currentUser!.uid;
+              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .collection('businessProfiles')
+                    .doc(uid)
+                    .collection('locations')
+                    .where('active', isEqualTo: true)
+                    .liveSnapshots(),
+                builder: (context, locationSnapshot) {
+                  final locations =
+                      locationSnapshot.data?.docs
+                          .where(
+                            (document) =>
+                                document.data()['deleted'] != true &&
+                                document.data()['geocodingStatus'] ==
+                                    'verified',
+                          )
+                          .toList() ??
+                      const [];
+                  if (locations.length == 1 && _businessLocationId == null) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted && _businessLocationId == null) {
+                        _selectBusinessLocation(locations.first.id);
+                      }
+                    });
+                  }
+                  if (useBusinessBranchPremium &&
+                      locationSnapshot.hasData &&
+                      !locationSnapshot.hasError &&
+                      _businessLocationId != null &&
+                      !locations.any((d) => d.id == _businessLocationId)) {
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _selectBusinessLocation(null),
+                    );
+                  }
+                  return DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    isDense: false,
+                    itemHeight: null,
+                    initialValue:
+                        locations.any(
+                          (document) => document.id == _businessLocationId,
+                        )
+                        ? _businessLocationId
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'Vybrat pobočku'),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: locations
+                        .map(
+                          (document) => DropdownMenuItem(
+                            value: document.id,
+                            child: Text(
+                              document.data()['displayName'] as String,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: locations.isEmpty || _publishing
+                        ? null
+                        : _selectBusinessLocation,
+                    hint: Text(
+                      locations.isEmpty
+                          ? tr(context, 'Nejdříve přidejte aktivní pobočku')
+                          : tr(context, 'Zvolte pobočku'),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
           if (_accountRole == AccountRole.business && useBusinessPremium)
             BusinessPremiumControls(
+              key: useBusinessBranchPremium
+                  ? ValueKey(_businessLocationId)
+                  : null,
+              branchScoped: useBusinessBranchPremium,
+              locationSelected:
+                  !useBusinessBranchPremium || _businessLocationId != null,
               available: _premiumAvailable,
               loaded: _premiumLoaded,
               failed: _premiumFailed,
@@ -257,78 +343,6 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
               ),
             ),
           const SizedBox(height: 16),
-          StreamBuilder<AccountRole>(
-            stream: _watchAccountRole(FirebaseAuth.instance.currentUser!.uid),
-            builder: (context, roleSnapshot) {
-              if (roleSnapshot.data != AccountRole.business) {
-                return const SizedBox.shrink();
-              }
-              final uid = FirebaseAuth.instance.currentUser!.uid;
-              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
-                    .collection('businessProfiles')
-                    .doc(uid)
-                    .collection('locations')
-                    .where('active', isEqualTo: true)
-                    .liveSnapshots(),
-                builder: (context, locationSnapshot) {
-                  final locations =
-                      locationSnapshot.data?.docs
-                          .where(
-                            (document) =>
-                                document.data()['deleted'] != true &&
-                                document.data()['geocodingStatus'] ==
-                                    'verified',
-                          )
-                          .toList() ??
-                      const [];
-                  if (locations.length == 1 && _businessLocationId == null) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && _businessLocationId == null) {
-                        setState(
-                          () => _businessLocationId = locations.first.id,
-                        );
-                      }
-                    });
-                  }
-                  return DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    isDense: false,
-                    itemHeight: null,
-                    initialValue:
-                        locations.any(
-                          (document) => document.id == _businessLocationId,
-                        )
-                        ? _businessLocationId
-                        : null,
-                    decoration: InputDecoration(
-                      labelText: tr(context, 'Vybrat pobočku'),
-                      border: OutlineInputBorder(),
-                    ),
-                    items: locations
-                        .map(
-                          (document) => DropdownMenuItem(
-                            value: document.id,
-                            child: Text(
-                              document.data()['displayName'] as String,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: locations.isEmpty
-                        ? null
-                        : (value) =>
-                              setState(() => _businessLocationId = value),
-                    hint: Text(
-                      locations.isEmpty
-                          ? tr(context, 'Nejdříve přidejte aktivní pobočku')
-                          : tr(context, 'Zvolte pobočku'),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _publishing ? null : _publish,
@@ -405,11 +419,11 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       if (!mounted) return;
       final message = switch (error.message) {
         'rate-shout-cooldown' =>
-          _accountRole == AccountRole.business
+          _accountRole == AccountRole.business && !useBusinessBranchPremium
               ? 'Před dalším Shoutem počkejte jednu sekundu.'
               : 'Mezi dvěma Shouty je potřeba počkat alespoň 2 minuty.',
         'rate-shout-daily-limit' =>
-          _accountRole == AccountRole.business
+          _accountRole == AccountRole.business && !useBusinessBranchPremium
               ? 'Byl dosažen denní limit Business účtu.'
               : 'Byl dosažen denní limit 50 Shoutů.',
         'business-location-unavailable' =>
@@ -452,6 +466,39 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
     if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
     setState(() => _accountRole = role);
     if (useBusinessPremium && role == AccountRole.business) {
+      if (useBusinessBranchPremium) {
+        _branchPremiumSelection =
+            BranchPremiumSelection(
+              userId: uid,
+              currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+              watch: (locationId) => FirebaseFirestore.instance
+                  .doc(businessPremiumDocument(uid, locationId: locationId))
+                  .snapshots(includeMetadataChanges: true)
+                  .where(
+                    (s) =>
+                        !s.metadata.isFromCache && !s.metadata.hasPendingWrites,
+                  )
+                  .map(
+                    (s) => BusinessPremiumState.parse(
+                      s.data(),
+                      uid,
+                      locationId: locationId,
+                    ),
+                  ),
+            )..addListener(() {
+              if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) {
+                return;
+              }
+              final selection = _branchPremiumSelection!;
+              setState(() {
+                _premiumLoaded = selection.loaded;
+                _premiumFailed = selection.failed;
+                _premiumAvailable = selection.available;
+              });
+            });
+        _branchPremiumSelection!.select(_businessLocationId);
+        return;
+      }
       _premiumSubscription = FirebaseFirestore.instance
           .doc(businessPremiumDocument(uid))
           .snapshots()
@@ -486,6 +533,25 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
             },
           );
     }
+  }
+
+  void _selectBusinessLocation(String? value) {
+    if (!mounted ||
+        _publishing ||
+        FirebaseAuth.instance.currentUser?.uid != _viewerUid ||
+        value == _businessLocationId) {
+      return;
+    }
+    setState(() {
+      _businessLocationId = value;
+      if (useBusinessBranchPremium) {
+        _extendedBusinessDuration = false;
+        _businessHighlighted = false;
+        _businessSpotlight = false;
+        _premiumDays = 3;
+      }
+    });
+    if (useBusinessBranchPremium) _branchPremiumSelection?.select(value);
   }
 
   void _setDuration(int hours, int minutes) {

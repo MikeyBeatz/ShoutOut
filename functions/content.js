@@ -30,6 +30,7 @@ import { sanctionContentOperation, revokeSanctionOperation, managedModerationAut
 import { moderationEvidenceRetentionEnabled } from './moderation_retention.js';
 import { reviewBusinessApplicationOperation, businessReviewEnabled } from './business_review.js';
 import { setBusinessPremiumOperation, businessPremiumConfiguration } from './business_premium.js';
+import { branchPremiumConfiguration, setBranchPremiumOperation } from './business_branch_premium.js';
 import { getArchivedCommentReportTargetOperation } from './archived_comment_report.js';
 import { deleteShoutOperation } from './delete_shout.js';
 import { prepareAccountDeletionOperation } from './prepare_account_deletion.js';
@@ -205,6 +206,11 @@ export const setBusinessPremium = onCall({
   ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
   memory: '256MiB', timeoutSeconds: 15,
 }, request => {
+  if (request.data?.businessLocationId !== undefined) {
+    if (!branchPremiumConfiguration.acceptV3) throw new HttpsError('failed-precondition', 'Business branch premium is not enabled.');
+    return setBranchPremiumOperation(request, getFirestore());
+  }
+  if (branchPremiumConfiguration.enabled) throw new HttpsError('failed-precondition', 'business-premium-branch-required');
   if (!businessPremiumConfiguration.acceptV2) throw new HttpsError('failed-precondition', 'Business premium is not enabled.');
   return setBusinessPremiumOperation(request, getFirestore());
 });

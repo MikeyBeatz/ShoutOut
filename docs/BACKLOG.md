@@ -511,14 +511,20 @@ zůstat použitelné a bezpečné; placené kroky se přidají podle
 - [ ] <a id="bl-093"></a> **Po MVP** — Schválit model předplatného: rozsah plánů, cenu, období,
   placená oprávnění, změnu a ukončení plánu, Founder zvýhodnění a případný
   větší dosah. Žádné Business tokeny ani jejich balíčky neplánovat.
+  - Upřesněno6.12.2026: základní Business zdarma, měsíční předplatné za každou
+    vybranou pobočku; při koupi se vybírá počet i konkrétní pobočky.
+    [Ruční nárok po pobočkách už pro MVP](plans/BUSINESS_BRANCH_PREMIUM.md)
+    je připravovaný odděleně od plateb. Cena/měna a změny v období zůstávají otevřené.
 - [ ] <a id="bl-094"></a> **Po MVP** — Zavést serverově řízený stav předplatného, auditovaná
   oprávnění a idempotentní změny stavu; klient si nesmí nárok přiznat sám.
 - [ ] <a id="bl-095"></a> **Po MVP** — Navrhnout a zapojit důvěryhodný platební tok předplatného;
-  dosavadní volbu Stripe, kartu, Apple Pay a Google Pay ověřit pro zvolený model
-  a platformy. Řešit serverové potvrzení, duplicity, selhání a chargebacky;
+  zvolený Stripe a kartu ověřit pro model po pobočkách a platformy; Apple Pay
+  a Google Pay zůstávají k posouzení. Řešit serverové potvrzení, duplicity, selhání a chargebacky;
   případný SetupIntent posoudit zvlášť.
 - [ ] <a id="bl-096"></a> **Po MVP** — Dokončit DPH/VAT, měny, doklady a fakturaci na firmu,
   účetní retenci a bezpečné refundace bez zpětné změny vystavených dokladů.
+  - Ke každé měsíční platbě automaticky vystavit fakturu a zachovat vazbu
+    zaplaceného období na konkrétní předplacené pobočky.
 - [ ] <a id="bl-097"></a> **Po MVP** — Navrhnout a dokončit správu předplatného a firemních dokladů
   v Business rozhraní; placený nárok navázat na stávající bezplatný tok
   propagace bez tokenové sekce.

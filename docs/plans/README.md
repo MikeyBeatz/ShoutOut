@@ -7,6 +7,7 @@
 - [Geografie MVP-13](GEOGRAPHY_MVP_READINESS.md) – ověřená připravenost, archivní blokace, náklady a společný místní návrh.
 - [Úplná moderační fronta F-04](MODERATION_QUEUE_COMPLETENESS.md) – globální přehled, filtry a omezené obnovitelné zpracování.
 - [Business logo F-03](BUSINESS_LOGO_RUNTIME_READINESS.md) – trvalé opakování, kvóta a vypnutá provozní příprava.
+- [Bezplatný Business a ruční prémium po pobočkách](BUSINESS_BRANCH_PREMIUM.md) – nový místní kontrakt, společné publikační limity a budoucí měsíční předplatné.
 - [Navazující směry](roadmap/README.md) – produktové, distribuční a další plánované oblasti.
 
 Serverové podmínky zůstávají v [MVP_SERVER_PLAN](../MVP_SERVER_PLAN.md);

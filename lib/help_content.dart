@@ -13,6 +13,7 @@ class HelpTopic {
 List<HelpTopic> helpTopics(
   BuildContext context, {
   bool businessPremium = false,
+  bool businessBranchPremium = false,
 }) {
   final language = Localizations.localeOf(context).languageCode;
   final topics = switch (language) {
@@ -33,6 +34,14 @@ List<HelpTopic> helpTopics(
     for (var index = 0; index < topics.length; index++)
       HelpTopic(topics[index].title, switch (index) {
         1 => feedDistanceHelp(language),
+        2 when businessBranchPremium => premiumText(
+          'branchHelpCreate',
+          language,
+        ),
+        7 when businessBranchPremium => premiumText(
+          'branchHelpBusiness',
+          language,
+        ),
         2 when businessPremium => premiumText('helpCreate', language),
         7 when businessPremium => premiumText('helpBusiness', language),
         _ => topics[index].body,

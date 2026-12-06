@@ -104,6 +104,12 @@ rozlišit, kdo konkrétní změnu provedl.
 
 ## Oddělení od monetizace
 
+Vlastník6.12.2026 upřesnil [místní přechod na nárok jednotlivých poboček](../plans/BUSINESS_BRANCH_PREMIUM.md)
+a společný limit50 publikací za24 hodin /odstup2 minuty. Základní Business
+včetně loga je zdarma. Stripe, měsíční účtování za vybrané pobočky a faktury
+ke každé měsíční platbě zůstávají po MVP. Přechod ještě není vydaný; následující
+účtový nárok popisuje dosavadní DEV, nikoli nově požadovaný cílový stav.
+
 Ruční aktivace Business účtu je oddělená od [ručního prémiového nároku](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
 Základní Business i běžný účet nově publikují na pevných 48 hodin. Nárok
 spravovaný adminem/ownerem odemyká celkem 3–7 dní a společnou propagaci

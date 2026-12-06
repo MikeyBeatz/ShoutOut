@@ -158,6 +158,14 @@ class WebEnvironment {
       throw StateError('serverBusinessPremium must be a boolean.');
     }
     serverBusinessPremium = json['serverBusinessPremium'] == true;
+    if (json.containsKey('serverBusinessBranchPremium') &&
+        json['serverBusinessBranchPremium'] is! bool) {
+      throw StateError('serverBusinessBranchPremium must be a boolean.');
+    }
+    serverBusinessBranchPremium = json['serverBusinessBranchPremium'] == true;
+    if (serverBusinessBranchPremium && !serverBusinessPremium) {
+      throw StateError('Branch premium requires managed Business premium.');
+    }
     if (serverBusinessPremium &&
         (name != 'dev' ||
             key == null ||
@@ -442,6 +450,7 @@ class WebEnvironment {
   late final bool serverContentSanctions;
   late final bool serverBusinessReview;
   late final bool serverBusinessPremium;
+  late final bool serverBusinessBranchPremium;
   late final bool serverBusinessLogo;
   late final bool serverModerationQueue;
   late final bool serverShoutDeletion;

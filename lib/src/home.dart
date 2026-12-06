@@ -1247,7 +1247,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       final payload = <String, dynamic>{
         'idempotencyKey': shout.id,
         'expectedUserId': user.uid,
-        if (useBusinessPremium) 'publicationPolicyVersion': 2,
+        if (useBusinessPremium)
+          'publicationPolicyVersion': useBusinessBranchPremium ? 3 : 2,
         'title': shout.title,
         'text': shout.text,
         'categories': shout.categories,

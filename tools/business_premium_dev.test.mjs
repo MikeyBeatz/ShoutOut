@@ -63,6 +63,8 @@ test('Rules materialization preserves current legal/lifecycle/logo gates and add
  const root=resolve(import.meta.dirname,'..');
  const result=premiumRulesCandidate(JSON.parse(readFileSync(resolve(root,'config/dev.json'),'utf8')),readFileSync(resolve(root,'firestore.rules'),'utf8'));
  assert.match(result.after,/return true; \/\/ business-logo-gate/);assert.match(result.after,/return true; \/\/ content-lifecycle-gate/);
- assert.match(result.after,/acceptance_2026_11_27/);assert.equal(result.before.includes('/entitlements/'),false);
+ assert.match(result.after,/acceptance_2026_11_27/);assert.equal(result.before.includes('match /entitlements/{entitlementId}'),false);
+ assert.match(result.before,/function branchPremiumEnabled\(\) \{ return false; \}/);
+ assert.match(result.after,/function branchPremiumEnabled\(\) \{ return false; \}/);
  assert.equal(result.after.split('\n').length-result.before.split('\n').length,8);
 });

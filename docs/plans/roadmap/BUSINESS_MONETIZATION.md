@@ -9,8 +9,24 @@ v `../../reference/BUSINESS_VERIFICATION.md`.
 Dne 20. října 2026 byl dřívější model nákupu a čerpání Business tokenů
 zrušen. Business tokeny, jejich balíčky, zůstatky ani účetní kniha nebudou
 součástí produktu. Budoucí monetizace Business účtů bude založená na
-**předplatném**. Podoba plánu se teprve dopracuje; tento dokument neurčuje
-počet tarifů, ceny, fakturační období ani placené nároky.
+**předplatném**. Vlastník6.12.2026 upřesnil měsíční předplatné za konkrétní
+pobočky a platbu kartou přes Stripe. Konkrétní cena, měna a další tarifní
+podmínky zatím stanovené nejsou.
+
+### Upřesnění vlastníka – 6. prosince2026
+
+- Základní Business účet zůstane zdarma, s běžným48h publikováním a vlastním
+  logem. Placené je až odemčení prémiových funkcí konkrétní pobočky.
+- Při nákupu se vybírá počet i přesná sada poboček. Ústí a Litoměřice lze
+  předplatit obě, nebo jen jednu; nárok jedné neodemkne druhou.
+- Účtování je měsíční, cena za každou vybranou pobočku. Ke každé měsíční
+  platbě se má automaticky vystavit faktura. Jde o požadavek na budoucí
+  implementaci, nikoli důkaz současné fakturace.
+- Stripe a platby zůstávají po MVP. Už pro MVP je schválená
+  [místní příprava ručního nároku po pobočkách](../BUSINESS_BRANCH_PREMIUM.md).
+  Současný DEV stále používá dosavadní účtový nárok, dokud neproběhne přechod.
+- Vlastník zároveň sjednotil publikování na50 Shoutů za24 hodin a odstup2 minuty;
+  limit dvou propagací zůstává společný pro celou firmu, bez násobení pobočkami.
 
 Placené předplatné a platební rozhraní zůstávají po MVP. Vlastník5.12.2026
 schválil [nová pravidla publikace a ruční prémiový nárok](../BUSINESS_PREMIUM_48H.md):
@@ -40,7 +56,7 @@ Začátek účtování, tarif/cenu ani platební období nelze odvodit z ruční
 ## Otevřený návrh předplatného po MVP
 
 Před implementací je třeba schválit zejména počet a rozsah plánů, cenu, měnu,
-fakturační období, zkušební nebo zvýhodněnou fázi, změnu plánu, zrušení,
+zkušební nebo zvýhodněnou fázi, změnu sady poboček během měsíce, zrušení,
 obnovení, neúspěšnou platbu a chování po skončení nároku. Teprve potom lze
 navrhnout serverově spravovaný stav předplatného, oprávnění funkcí, audit a
 odpovídající testy. Klient ani změna veřejné Business role nesmí nárok
@@ -73,14 +89,16 @@ rámci předplatného. Současný místní dosah Business Shoutu se nemění.
 
 ## Platby a fakturace po MVP
 
-Dosavadní návrh počítá se Stripe jako platebním poskytovatelem. Konkrétní tok
-předplatného, dostupné platební metody včetně karty, Apple Pay a Google Pay a
+Vlastník zvolil Stripe a platbu kartou. Konkrétní tok
+předplatného, případné další metody Apple Pay a Google Pay a
 zapojení budoucích mobilních klientů je nutné před implementací znovu
 navrhnout a ověřit. ShoutOut nemá ukládat celé číslo karty ani CVC; stav
 platby a nároku smí potvrdit jen důvěryhodná serverová událost, nikoli návrat
 z platebního dialogu. Události musí být idempotentní a auditované.
 
-Fakturace je na firmu, ne na jednotlivé pobočky. Pro doklady se použijí
+Předplatné a cena se vztahují k vybraným pobočkám; odběratelem dokladu je
+firma. Pobočky musí být dohledatelné v položkách nebo příslušné evidenci platby.
+Pro doklady se použijí
 fakturační údaje Business profilu; jejich pozdější změna nesmí přepsat již
 vystavené doklady. Před spuštěním plateb je nutné rozhodnout o DPH/VAT,
 měnách, číslování a retenci dokladů, refundacích a chargebacku.

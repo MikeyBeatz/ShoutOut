@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { businessPremiumPath, setBusinessPremiumOperation as setPremium } from './business_premium.js';
+import { branchPremiumPath, setBranchPremiumOperation as setBranch } from './business_branch_premium.js';
 import { createShoutOperation as create } from './create_shout.js';
 import { createFeedRuntime } from './feed_runtime.js';
 import { isBusinessPromoWriter } from './business_promo_limit.js';
@@ -119,7 +120,7 @@ test('new V2 client works during compatibility/rollback; unsupported versions an
   const result=await create(req,db,f.clock,{businessPremiumEnabled:false,businessPremiumCompatibilityEnabled:true});f.track(result.shoutId);
   assert.equal((await db.doc('shouts/'+result.shoutId).get()).get('expiresAt').toMillis()-f.now.getTime(),48*3600000);
   assert.deepEqual(await create(req,db,f.clock,{businessPremiumEnabled:true}),result);
-  await assert.rejects(create({...req,data:{...req.data,publicationPolicyVersion:3}},db,f.clock,{businessPremiumEnabled:true}),code('invalid-argument'));
+  await assert.rejects(create({...req,data:{...req.data,publicationPolicyVersion:4}},db,f.clock,{businessPremiumEnabled:true}),code('invalid-argument'));
 });
 
 test('48h changes the content end only: archive remains expiry plus 7-day history plus 60-day archive',{skip:!enabled},async t=>{
@@ -141,4 +142,101 @@ test('a replaced Business profile cannot inherit a dangling old grant or replay 
   await assert.rejects(f.run(f.publication({durationMinutes:4320,businessExtendedDuration:true})),code('failed-precondition'));
   assert(original.updateTime.isEqual((await f.entitlement.get()).updateTime));
   await f.run(f.publication());
+});
+
+const branchRequest = (f, locationId, active, expectedRevision, key) => ({...f.decision(active,expectedRevision,f.admin,key),
+  data:{...f.decision(active,expectedRevision,f.admin,key).data,businessLocationId:locationId}});
+const branchOptions = {businessBranchPremiumEnabled:true};
+test('branch grants do not leak across branches; global grants and old clients cannot bypass the selected branch',{skip:!enabled},async t=>{
+  const f=await fixture(t);await db.doc(`businessProfiles/${f.uid}/locations/two`).set({active:true,deleted:false,geocodingStatus:'verified',location:new GeoPoint(50.54,14.14),displayName:'Two'});
+  await setPremium(f.decision(true,0),db,f.clock); // Legacy grant deliberately remains present.
+  await setBranch(branchRequest(f,'one',true,0,'branch-one'),db,f.clock);
+  const free=await f.run(f.publication({businessLocationId:'two',publicationPolicyVersion:3}),branchOptions);
+  assert.equal((await db.doc('shouts/'+free.shoutId).get()).get('businessLocationId'),'two');
+  for(const version of [undefined,2,3])await assert.rejects(f.run(f.publication({businessLocationId:'two',publicationPolicyVersion:version,durationMinutes:4320,businessExtendedDuration:true}),branchOptions),code('permission-denied'));
+  f.now.setTime(f.now.getTime()+120000);
+  const paid=await f.run(f.publication({businessLocationId:'one',publicationPolicyVersion:3,durationMinutes:4320,businessExtendedDuration:true}),branchOptions);
+  assert.equal((await db.doc('shouts/'+paid.shoutId).get()).get('expiresAt').toMillis()-f.now.getTime(),3*86400000);
+  assert.equal((await db.doc(branchPremiumPath(f.uid,'two')).get()).exists,false);
+});
+
+test('branch CAS, replay after revoke, role checks and deletion fence preserve audit and seven-day receipt',{skip:!enabled},async t=>{
+  const f=await fixture(t),req=branchRequest(f,'one',true,0,'branch-on');
+  await assert.rejects(setBranch({...req,auth:{...req.auth,uid:f.uid},data:{...req.data,expectedUserId:f.uid}},db,f.clock),code('permission-denied'));
+  await assert.rejects(setBranch({...req,app:undefined},db,f.clock),code('unauthenticated'));
+  await setBranch(req,db,f.clock);const ref=db.doc(branchPremiumPath(f.uid,'one')),before=await ref.get();
+  await setBranch(req,db,f.clock);assert(before.updateTime.isEqual((await ref.get()).updateTime));
+  await assert.rejects(setBranch(branchRequest(f,'one',false,0,'branch-stale'),db,f.clock),code('failed-precondition'));
+  await setBranch(branchRequest(f,'one',false,1,'branch-off'),db,f.clock);await setBranch(req,db,f.clock);
+  assert.equal((await ref.get()).get('active'),false);
+  const audits=(await db.collection('businessActivationAudits').where('applicationId','==',f.uid).get()).docs;
+  assert.equal(audits.length,2);assert(audits.every(r=>r.get('businessLocationId')==='one'&&r.get('action')==='setBranchPremium'));
+  for(const r of (await db.collection('serverOperations').where('authorId','==',f.uid).get()).docs)assert.equal(r.get('expiresAt').toMillis()-r.get('createdAt').toMillis(),7*86400000);
+  await db.doc('accountDeletionRequests/'+f.uid).set({status:'pending'});
+  await assert.rejects(setBranch(branchRequest(f,'one',true,2,'after-delete'),db,f.clock),code('failed-precondition'));
+  await assert.rejects(f.run(f.publication(),branchOptions),code('failed-precondition'));
+});
+
+test('two admins racing a branch have one winner; replacing its document cannot inherit the old entitlement',{skip:!enabled},async t=>{
+  const f=await fixture(t),results=await Promise.allSettled([setBranch(branchRequest(f,'one',true,0,'race-a'),db,f.clock),setBranch(branchRequest(f,'one',false,0,'race-b'),db,f.clock)]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const branch=db.doc(`businessProfiles/${f.uid}/locations/one`),body=(await branch.get()).data();
+  await branch.delete();await branch.set(body);
+  await assert.rejects(setBranch(branchRequest(f,'one',true,1,'replace'),db,f.clock),code('failed-precondition'));
+  await assert.rejects(f.run(f.publication({businessExtendedDuration:true,durationMinutes:4320}),branchOptions),code('failed-precondition'));
+  await f.run(f.publication(),branchOptions); // Free publishing does not need any entitlement.
+});
+
+test('branch policy applies the same two-minute and fifty-per-day budget to personal and all Business branches',{skip:!enabled},async t=>{
+  const f=await fixture(t);
+  for(const uid of [f.uid,f.personal]){
+    const ref=db.doc(`rateLimits/${uid}/actions/shout`);
+    await ref.set({lastAt:Timestamp.fromMillis(f.now.getTime()-1000),windowStartedAt:Timestamp.fromDate(f.now),count:1});
+    await assert.rejects(f.run(f.publication({},uid),branchOptions),e=>e.code==='resource-exhausted'&&e.message==='rate-shout-cooldown');
+    await ref.update({lastAt:Timestamp.fromMillis(f.now.getTime()-120000),count:49});
+    await f.run(f.publication({},uid),branchOptions);assert.equal((await ref.get()).get('count'),50);
+    f.now.setTime(f.now.getTime()+120000);
+    await assert.rejects(f.run(f.publication({},uid),branchOptions),e=>e.code==='resource-exhausted'&&e.message==='rate-shout-daily-limit');
+  }
+});
+
+test('V3 is rejected off, accepted in compatibility, and its receipt survives a return to the compatible server',{skip:!enabled},async t=>{
+  const f=await fixture(t),req=f.publication({publicationPolicyVersion:3});
+  await assert.rejects(f.run(req),code('invalid-argument'));
+  const r=await f.run(req,{businessBranchPremiumCompatibilityEnabled:true});
+  assert.deepEqual(await f.run(req,{businessBranchPremiumCompatibilityEnabled:false}),r);
+});
+
+test('revoking a branch during publication prevents new use, preserves old content and never restores an expired grant',{skip:!enabled},async t=>{
+  const f=await fixture(t);const grant=branchRequest(f,'one',true,0,'race-grant');await setBranch(grant,db,f.clock);
+  const original=f.publication({durationMinutes:4320,businessExtendedDuration:true}),published=await f.run(original,branchOptions);
+  const source=db.doc('shouts/'+published.shoutId),before=await source.get();f.now.setTime(f.now.getTime()+120000);
+  let seen,release,once=false;const reached=new Promise(r=>seen=r),gate=new Promise(r=>release=r);
+  const wrapped=new Proxy(db,{get(target,key){if(key==='runTransaction')return fn=>db.runTransaction(tx=>fn(new Proxy(tx,{get(t,k){if(k==='getAll')return async(...refs)=>{if(!once&&refs.some(r=>r.path===branchPremiumPath(f.uid,'one'))){once=true;seen();await gate;}return t.getAll(...refs);};const v=t[k];return typeof v==='function'?v.bind(t):v;}})));const v=target[key];return typeof v==='function'?v.bind(target):v;}});
+  const outcome=create(f.publication({durationMinutes:4320,businessExtendedDuration:true}),wrapped,f.clock,{businessPremiumEnabled:true,...branchOptions}).then(()=>null,e=>e);
+  await reached;try{await setBranch(branchRequest(f,'one',false,1,'race-revoke'),db,f.clock);}finally{release();}
+  assert.equal((await outcome).code,'permission-denied');assert.deepEqual(await f.run(original,branchOptions),published);
+  assert(before.updateTime.isEqual((await source.get()).updateTime));
+  f.now.setTime(f.now.getTime()+7*86400000);
+  await assert.rejects(setBranch(grant,db,f.clock),e=>e.code==='failed-precondition'&&e.message==='operation-expired');
+  assert.equal((await db.doc(branchPremiumPath(f.uid,'one')).get()).get('active'),false);
+});
+
+test('a failed branch audit write rolls back the entitlement and receipt together',{skip:!enabled},async t=>{
+  const f=await fixture(t),req=branchRequest(f,'one',true,0,'audit-failure');
+  const wrapped=new Proxy(db,{get(target,key){if(key==='runTransaction')return fn=>db.runTransaction(tx=>fn(new Proxy(tx,{get(t,k){if(k==='create')return (ref,...args)=>{if(ref.path.startsWith('businessActivationAudits/'))throw Error('fixture-audit-failure');return t.create(ref,...args);};const v=t[k];return typeof v==='function'?v.bind(t):v;}})));const v=target[key];return typeof v==='function'?v.bind(target):v;}});
+  await assert.rejects(setBranch(req,wrapped,f.clock),/fixture-audit-failure/);
+  assert.equal((await db.doc(branchPremiumPath(f.uid,'one')).get()).exists,false);
+  assert.equal((await db.collection('serverOperations').where('authorId','==',f.uid).get()).size,0);
+  assert.equal((await db.collection('businessActivationAudits').where('applicationId','==',f.uid).get()).size,0);
+});
+
+test('two paid branches still share exactly two company promotion slots through the real writer',{skip:!enabled},async t=>{
+  const f=await fixture(t);await db.doc(`businessProfiles/${f.uid}/locations/two`).set({active:true,deleted:false,geocodingStatus:'verified',location:new GeoPoint(50.54,14.14),displayName:'Two'});
+  for(const location of ['one','two'])await setBranch(branchRequest(f,location,true,0,'promo-'+location),db,f.clock);
+  await db.doc('feedIndexControl/current').set({schemaVersion:1,revision:1,mode:'off',readGenerationId:null,writeGenerationIds:[]});t.after(()=>db.doc('feedIndexControl/current').delete());
+  const rt=createFeedRuntime(db,{getUser:async()=>({})},{enabled:true,cardStateEnabled:false,newsRuntimeEnabled:false,contentLifecycleEnabled:false,contentCaptureEnabled:false,contentMaintenanceEnabled:false,enforceArchiveDisclosure:false,moderationQueueEnabled:false,businessPromoEnabled:true,clock:f.clock});
+  const options={database:rt.database,indexWriter:rt.indexWriter,businessPromoEnabled:true,...branchOptions};
+  for(const location of ['one','two']){await f.run(f.publication({businessLocationId:location,businessHighlighted:true,businessSpotlight:true}),options);f.now.setTime(f.now.getTime()+120000);}
+  await assert.rejects(f.run(f.publication({businessHighlighted:true,businessSpotlight:true}),options),e=>e.code==='resource-exhausted'&&e.message==='business-promo-active-limit');
 });

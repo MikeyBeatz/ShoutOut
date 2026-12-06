@@ -1018,6 +1018,15 @@ service cloud.firestore {
     }
 
     match /businessProfiles/{userId} {
+      // Prepared private branch entitlement. Activation requires a reviewed candidate.
+      function branchPremiumEnabled() { return false; }
+      match /locations/{locationId}/entitlements/{entitlementId} {
+        allow get: if branchPremiumEnabled() && entitlementId == 'premium' && verifiedIdentity() &&
+          exists(/databases/$(database)/documents/businessProfiles/$(userId)) &&
+          exists(/databases/$(database)/documents/businessProfiles/$(userId)/locations/$(locationId)) &&
+          ((request.auth.uid == userId && eligibleUser() && isBusinessAccount()) || eligibleAdministrator());
+        allow list, create, update, delete: if false;
+      }
       // Private manual entitlement: schemaVersion/userId/active/revision/updatedAt/profileCreateTime.
       // Only the audited callable writes it; no actor identity is copied here.
       match /entitlements/{entitlementId} {

@@ -16,15 +16,19 @@ class BusinessPremiumControls extends StatelessWidget {
     required this.onDays,
     required this.onPromoted,
     required this.durationLabel,
+    this.locationSelected = true,
+    this.branchScoped = false,
   });
   final bool available, loaded, failed, busy, extended, promoted;
+  final bool locationSelected;
+  final bool branchScoped;
   final int days;
   final ValueChanged<bool> onExtended, onPromoted;
   final ValueChanged<int> onDays;
   final String Function(int days) durationLabel;
   @override
   Widget build(BuildContext context) {
-    final entitled = available && loaded && !failed;
+    final entitled = locationSelected && available && loaded && !failed;
     final enabled = entitled && !busy;
     return Card(
       color: enabled
@@ -41,21 +45,25 @@ class BusinessPremiumControls extends StatelessWidget {
         shape: const Border(),
         collapsedShape: const Border(),
         title: Text(
-          premiumTr(context, 'features'),
+          premiumTr(context, branchScoped ? 'branchFeatures' : 'features'),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: enabled
                 ? null
                 : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        subtitle: !loaded || failed || !available
+        subtitle: !locationSelected || !loaded || failed || !available
             ? Text(
                 premiumTr(
                   context,
-                  failed
+                  !locationSelected
+                      ? 'selectBranch'
+                      : failed
                       ? 'unavailable'
                       : !loaded
                       ? 'loading'
+                      : branchScoped
+                      ? 'branchLocked'
                       : 'locked',
                 ),
               )

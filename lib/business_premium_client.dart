@@ -9,6 +9,8 @@ import 'business_premium_text.dart';
 
 bool get useBusinessPremium =>
     kIsWeb && WebEnvironment.current.serverBusinessPremium;
+bool get useBusinessBranchPremium =>
+    kIsWeb && WebEnvironment.current.serverBusinessBranchPremium;
 String? businessPremiumFailureText(Object error, String language) {
   if (error is! FirebaseFunctionsException) {
     return null;
@@ -32,14 +34,20 @@ String? businessPremiumFailureText(Object error, String language) {
   return null;
 }
 
-String businessPremiumDocument(String uid) =>
-    'businessProfiles/$uid/entitlements/premium';
+String businessPremiumDocument(String uid, {String? locationId}) =>
+    locationId == null
+    ? 'businessProfiles/$uid/entitlements/premium'
+    : 'businessProfiles/$uid/locations/$locationId/entitlements/premium';
 
 class BusinessPremiumState {
   const BusinessPremiumState(this.active, this.revision);
   final bool active;
   final int revision;
-  factory BusinessPremiumState.parse(Map<String, dynamic>? data, String uid) {
+  factory BusinessPremiumState.parse(
+    Map<String, dynamic>? data,
+    String uid, {
+    String? locationId,
+  }) {
     if (data == null) return const BusinessPremiumState(false, 0);
     if (data['schemaVersion'] != 1 ||
         data['userId'] != uid ||
@@ -49,6 +57,9 @@ class BusinessPremiumState {
         (data['revision'] as int) > 9007199254740991 ||
         data['updatedAt'] is! Timestamp ||
         data['profileCreateTime'] is! Timestamp ||
+        locationId != null &&
+            (data['businessLocationId'] != locationId ||
+                data['locationCreateTime'] is! Timestamp) ||
         data.keys.any(
           (k) => ![
             'schemaVersion',
@@ -57,6 +68,8 @@ class BusinessPremiumState {
             'revision',
             'updatedAt',
             'profileCreateTime',
+            if (locationId != null) 'businessLocationId',
+            if (locationId != null) 'locationCreateTime',
           ].contains(k),
         )) {
       throw StateError('Invalid premium state');
@@ -101,6 +114,26 @@ final businessPremiumClient = BusinessReviewGateway(
   validateDecision: (p) =>
       p['active'] is bool &&
       p.keys.every((k) => ['active', 'expectedRevision'].contains(k)),
+  send: (request) => _timed.call(
+    attempt: request.timedAttempt,
+    userId: request.userId,
+    operation: 'setBusinessPremium',
+    payload: request.toPayload(),
+  ),
+);
+
+final businessBranchPremiumClient = BusinessReviewGateway(
+  currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+  targetField: 'businessId',
+  validateDecision: (p) =>
+      p['active'] is bool &&
+      p['businessLocationId'] is String &&
+      RegExp(
+        r'^[A-Za-z0-9_-]{1,128}$',
+      ).hasMatch(p['businessLocationId'] as String) &&
+      p.keys.every(
+        (k) => ['active', 'expectedRevision', 'businessLocationId'].contains(k),
+      ),
   send: (request) => _timed.call(
     attempt: request.timedAttempt,
     userId: request.userId,

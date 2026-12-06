@@ -45,6 +45,7 @@ class AuthGate extends StatelessWidget {
         if (useServerBusinessReview) {
           businessReviewClient.retainViewer(user?.uid);
           businessPremiumClient.retainViewer(user?.uid);
+          businessBranchPremiumClient.retainViewer(user?.uid);
         }
         liveStreams.retainViewer(FirebaseAuth.instance.app.name, user?.uid);
         final app = FirebaseAuth.instance.app;

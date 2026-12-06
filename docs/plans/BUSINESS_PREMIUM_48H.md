@@ -1,5 +1,10 @@
 # Pevných 48 hodin a ručně spravované Business prémium
 
+Navazující rozhodnutí6.12.2026: [nárok po pobočkách a jednotné limity](BUSINESS_BRANCH_PREMIUM.md)
+je místně připravovaný nástupce tohoto účtového kontraktu. Následující DEV
+důkazy a původní cesta entitlements/premium zůstávají skutečným vydaným stavem;
+nový pobočkový přechod ani Stripe tímto záznamem aktivované nejsou.
+
 ## Schválený rozsah – 5. prosince 2026
 
 Vlastník schválil celý místní balík odpovědí na
