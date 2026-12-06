@@ -339,12 +339,28 @@ Odmítnuté cizí zápisy a zachovaná vlastní editace byly ověřené, nejde o
 test odmítnutí neplatného schématu. Tato úzká regrese nenahrazuje celou
 bezpečnostní/startovní bránu projektu.
 
-Po revizi diffu následuje společný commit/push a úplné CI přesného zdroje;
-teprve po úspěchu pouze DEV Firestore Rules. Zachovat všech37 Functions,
-Hosting0bac1e9d45633de6, Storage Rules, oba joby, indexy, retence a nároky.
-Nenasazovat nový web/server, nepřidávat fixture/Auth ani nenulovat kvóty.
-Pak obnovit dialog a navázat původním pilotem nejvýše dvou Shoutů.
-Tato oprava zatím není nasazená; klientský pilot zůstává zastavený před grantem.
+Zdroj **387f6419e6a51dac755735aaadd3318c1779b91f** je commitnutý/pushnutý
+a má [úspěšné úplné CI47693644698](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47693644698),
+včetně57 Business testů. Související místní nástroje mají56/56. Teprve potom
+proběhlo vydání pouze Firestore Rules do shoutout-dev-46c81.
+
+Skutečné Rules **e8a08902-d07f-40e9-bc5d-7ddcb8f37b4f** mají SHA256
+422f716ac2ffedd3820e529c8bd3734b0a8873be8698f6a379a08662675bb8f6.
+Porovnání obsahu povolilo pouze schválenou náhradu původního čtení poboček;
+zbytek kandidátu je přesně shodný. Manifest má digest
+4c848122b3b37af3bf96b9196c19944f11424ec221ed6162f568f0fdce9001b8.
+Kompilace i skutečně vydaný obsah prošly. Zachování všech37 Functions,
+Hosting0bac1e9d45633de6, původních Storage Rules a obou jobů je potvrzené
+porovnáním celých provozních snímků. Nový web/server se nevydával, žádné
+fixture/Auth, kvótové resety, indexy nebo retenční změny nebyly provedené.
+
+Důkazy build/branch-premium/admin-read-ci.json/log, admin-read-manifest.json,
+admin-read-baseline.json, admin-read-check.json a admin-read-prove.json
+oddělují testovaný zdroj, artefakt a skutečné nasazení. Původní vydání Rules
+5ac7951b… z předchozí části je tím nahrazené, web a runtime zůstávají e48e30e.
+Klientská akceptace ještě neproběhla: pod TestAdmin obnovit stránku, znovu
+otevřít detail firmy a navázat původním pilotem nejvýše dvou Shoutů. Samotné
+nasazení neopravňuje uzavřít pilot ani celou startovní bránu.
 
 ## Platby a fakturace po MVP
 

@@ -34,9 +34,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 ## Nejbližší práce
 
 **Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
-[Pilot našel chybějící administrátorské čtení seznamu poboček](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
-Schválená úzká oprava má10/10 místních Rules testů; po úplném CI pouze DEV
-Rules a pokračování původního pilotu. Nároky ani testovací Shouty zatím nevznikly.
+[Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
+Zdroj 387f641 má úspěšné úplné CI47693644698 včetně 57 Business testů, místní
+10/10 Rules a 56/56 nástrojů; vydaly se pouze Rules, ostatní prostředky zachované.
+Zbývá ověřit dialog pod TestAdmin a pokračovat původním pilotem.
 [Kontrakt, přechod a plán plateb](plans/BUSINESS_BRANCH_PREMIUM.md).
 Základní Business zdarma, společných50 Shoutů za24 hodin /odstup2 minuty,
 prémium jen vybrané pobočky a formulář ve schváleném pořadí. Dvě promo místa

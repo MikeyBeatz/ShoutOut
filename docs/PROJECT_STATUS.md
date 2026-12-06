@@ -2,13 +2,16 @@
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
-**Pilot našel blokující čtení seznamu poboček u obou firem.**
-[Potvrzená příčina a schválená oprava](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix):
-dosavadní Rules povolují adminovi nárok, ale seznam poboček pouze majiteli.
-Kandidát doplňuje čtení pro admin/ownera pouze při pobočkové bráně a existujícím
-rodiči; zápisy a ostatní role zachované. Místní10/10 testů včetně skutečných
-odběrů a návazného čtení prošlo. Zbývá přesné úplné CI a pouze DEV Rules;
-žádný nový web/server ani data. Pilot je zastavený před zapnutím nároku.
+**Oprava čtení seznamu poboček je nasazená; klientská akceptace zbývá.**
+[Potvrzená příčina a vydání](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix):
+admin/owner smí číst pobočky jen při zapnuté bráně a existujícím rodiči;
+zápisy a ostatní role zachované. Místní10/10 Rules a56/56 nástrojových testů,
+[úplné CI47693644698](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47693644698)
+zdroje387f6419e6a51dac755735aaadd3318c1779b91f včetně57 Business prošly.
+Pouze DEV Rules e8a08902-d07f-40e9-bc5d-7ddcb8f37b4f jsou vydané a obsahově
+ověřené; všech37 Functions/web/Storage Rules/dva joby zachované. Žádné nové
+fixture/Auth, resety nebo změny retence. Další krok je obnovení dialogu pod
+TestAdmin a pokračování původního pilotu před zapnutím Ústí.
 
 [Nové rozhodnutí a kontrakt](plans/BUSINESS_BRANCH_PREMIUM.md): Business základ
 zdarma, nárok jednotlivých poboček, formulář Nadpis/Text/Kategorie/Pobočka/Prémium.
@@ -19,7 +22,7 @@ nekopíruje na pobočky. Syrová konfigurace zůstává vypnutá; výslovný DEV
 je aktivovaný. Zdroj **e48e30e443216e3cb1bcdbc9d21db12504298997** má
 [úspěšné úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).
 [Skutečný DEV přechod](plans/BUSINESS_BRANCH_PREMIUM.md#dev-result):
-Hosting0bac1e9d45633de6, Rules5ac7951b-233d-4837-bccb-d0c1ca59d750,
+Hosting0bac1e9d45633de6, aktuální Rules po opravě e8a08902-d07f-40e9-bc5d-7ddcb8f37b4f,
 createShout00017-sis a setBusinessPremium00006-maf. Ostatních35 Functions,
 Storage Rules a oba joby zachované; prostředky obou Functions nezměněné.
 Všechny čtyři serverové fáze včetně návratu mají ověřený skutečný zdrojový

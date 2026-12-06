@@ -4,7 +4,11 @@
 
 Zdroj e48e30e443216e3cb1bcdbc9d21db12504298997 má
 [úspěšné úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).
-Hosting **0bac1e9d45633de6**, Rules **5ac7951b-233d-4837-bccb-d0c1ca59d750**.
+Hosting **0bac1e9d45633de6**, aktuální Rules **e8a08902-d07f-40e9-bc5d-7ddcb8f37b4f**.
+[Oprava čtení poboček](../plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix)
+je ze zdroje 387f6419e6a51dac755735aaadd3318c1779b91f s úspěšným úplným CI47693644698;
+vydaly se pouze Rules. Všech37 Functions, Hosting, Storage Rules a oba joby
+zůstaly při opravě zachované; klientské ověření dialogu je otevřené.
 [Ověřený přechod a otevřený pilot](../plans/BUSINESS_BRANCH_PREMIUM.md#dev-result).
 Pouze createShout00017-sis a setBusinessPremium00006-maf nově active po pobočkách;
 Node22/CPU1/256MiB/min0/max1/concurrency1/15s zachované. Ostatních35 Functions,
