@@ -67,6 +67,12 @@ jen podle UID, které by mohlo zasáhnout jinou inkarnaci.
 - Vypnutá review cesta zachovává dosavadní kontrakt. Sama nezaručuje
   jedinečnost proti historickým profilům; ani novou cestu nelze živě zapnout
   před inventurou/převodem starých profilů a uzavřením starých writerů.
+- Kontrola návazností7.12.2026 zahrnula také privilegovaný CLI vstup
+  tools/activate_business_application.mjs a jeho tools/business_activation.mjs.
+  Dnešní klientská Rules brána sama nezastavuje tento Admin SDK writer.
+  Před budoucí aktivací je nutné jej zapojit do stejné spravované cesty nebo
+  pro novou fázi výslovně uzavřít. V tomto místním balíku nebyl spuštěn ani změněn;
+  samotná existence klientských Rules se nevydává za jeho automatickou ochranu.
 - `auditBusinessIdentities` je čistý místní pomocník pro syntetické stránky
   nejvýše50 zdrojů. Stav přenáší hashované skupiny mezi stránkami, takže
   kolize na jejich hranici nezmizí. Výsledek bez explicitního dokončení
@@ -117,3 +123,41 @@ identifikátory, živá inventura, provider volání ani Auth zápisy neproběhl
 Další návrh má určit ruční řešení sporů a oprav oficiální identity,
 teprve potom konkrétní inventuru/migraci a bezpečnou aktivaci/kompatibilní
 návrat. Žádný z těchto živých kroků nynější souhlas nepokrývá.
+
+<a id="identity-followup-proposal"></a>
+
+## Navazující společný balík – čeká na konkrétní souhlas
+
+Vlastník požádal o pokračování až ke společným ručním testům. Následující
+rozsah byl předložen ke schválení; obecné pokračování nenahrazuje rozhodnutí
+o nové pravomoci opravovat oficiální identitu. Do odpovědi se tato implementace
+ani živá inventura neprovádí.
+
+1. Připravit opravu oficiálního názvu, země a registračního čísla **téhož**
+   Business účtu pouze adminem/ownerem s povinným důvodem. Atomicky ověřit
+   původ, revizi i dostupnost nové identity a vyměnit vazbu; kolize nezmění nic.
+   Vlastník si tuto pravomoc běžným profile update nezíská.
+2. Zachovat původní žádost a historii obsahu, veřejný název, firemní údaje,
+   pobočky a prémium. Návrat či reaktivace nesmějí opravu přepsat starými údaji
+   původní žádosti. Audit a potvrzení použijí dosavadní účtové vazby a lhůty,
+   nikoli nový nezávislý archiv s jinou retencí.
+3. Pro kolize použít současné zamítnutí/pozastavení a ruční dořešení.
+   Nepřevádět účty, obsah, role ani předplatné automaticky podle prvního
+   žadatele či shodného čísla. Tento návrh nezavádí právní ověření vlastnictví.
+4. Připravit obnovitelné **místní** převzetí pouze doložených starých profilů,
+   plán, kontrolu inkarnací a současných hodnot, audit, opakování a návrat.
+   Neznámý původ/kolize se zastaví. Zahrnout také starý privilegovaný CLI writer;
+   samotné klientské Rules jeho zápis neomezují.
+5. Klienta a související wrappery připravit za vypnutými volbami, včetně
+   překladů a přístupnosti. Ověřit souběh opravy, schválení, reaktivace, odebrání
+   role a účtového úklidu; ztracenou odpověď, restart i stejné původní požadavky.
+   Zahrnout dokumentaci, evidenci, commit/push a společné úplné CI.
+6. Až po schválení a úspěchu přesného zdroje provést pouze čtecí inventuru
+   DEV shoutout-dev-46c81 a předložit konkrétní živý přechod. Žádné nasazení,
+   živé zápisy, nové Auth účty, registry, secrets, nové role/kvóty/retence nebo
+   změna prostředků nejsou tímto navrhovaným místním balíkem povolené.
+
+Ruční pobočkový pilot zůstává odložený a nebyl restartován. Automatické regrese
+se provedou během implementace; společné ruční průchody přijdou až po příslušné
+přípravě a schválení živého přechodu. Dokud nejsou vyřešené tyto rozsahy,
+nelze tvrdit, že na celém Business milníku zbývají pouze ruční testy.

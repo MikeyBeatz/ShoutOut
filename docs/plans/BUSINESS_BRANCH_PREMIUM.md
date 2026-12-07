@@ -403,8 +403,10 @@ Před pokračováním znovu ověřit aktuální inkarnace, nároky, promo obsaze
 a kvótu. Po expiraci7denního potvrzení nevyžadovat jeho původní přítomnost
 ani je znovu vytvářet; zachovaný audit a aktuální nárok mají vlastní životní cyklus.
 Původní manifest, nejvýše dvě publikace a všechna omezení zůstávají platná.
-Nezávisle může pokračovat [příprava identity Business](../reference/BUSINESS_VERIFICATION.md#identity-local-proposal),
-zatím pouze jako návrh, bez schválené nové implementace či nasazení.
+Nezávislá [místní pojistka identity Business](BUSINESS_IDENTITY_CLAIMS.md)
+byla schválená7.12.2026 a zdrojf60f9d6 má úspěšné úplné CI47858789095.
+Zůstává vypnutá a bez nasazení. Spory, opravy oficiální identity a konkrétní
+živý přechod potřebují navazující návrh; odložený pobočkový pilot tím není uzavřený.
 
 ## Platby a fakturace po MVP
 

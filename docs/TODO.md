@@ -65,7 +65,8 @@ Po návratu vlastníka navázat společným živým pilotem pod TestAdmin/TestBu
 Litoměřicím,48h/72h,2min odmítnutí/opakování, klientská kompatibilita a úklid.
 Dva nové Shouty vzniknou až při dostupném klientu; zbývající část pilotu není akceptovaná.
 Stripe/karta, měsíční cena za vybrané pobočky a automatické faktury zůstávají
-po MVP. Nová pravidla duplicit/sporů/změn identity zatím schválená nejsou.
+po MVP. Místní pojistka duplicity je schválená a ověřená podle úvodu;
+živé zapnutí, řešení sporů a opravy oficiální identity zůstávají otevřené.
 
 **Nastavení maximální vzdálenosti je nasazené a automaticky ověřené v DEV.**
 [Kontrakt, testy a skutečné vydání](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).
@@ -90,8 +91,9 @@ popisky/stavy pro čtečku, zalamování místo zmenšování a doložený kontr
 prošlo (785 Flutter testů); [web 99253cd je nasazený a ověřený v DEV](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result).
 Hosting 1a3e409b1b1c0810, 68+4 souborů ověřených, server/Rules/joby zachované.
 Telefonní prohlídku vlastník potvrdil; skutečná čtečka a společná závěrečná regrese
-zůstávají otevřené. Další krok je návrh Business pravidel pro duplicitu,
-spor a změnu identifikačních údajů. Business produktové podmínky a produkční brány
+zůstávají otevřené. Místní pojistka duplicity má vlastní dokončený balík
+uvedený v úvodu; další krok je návrh sporů, oprav identity a podmínek jejího
+živého přechodu. Business produktové podmínky a produkční brány
 zůstávají otevřené, stejně jako celá MVP-18/MVP-19. Počítání ani váhy se nemění.
 
 **48hodinová publikace a ruční Business prémium: DEV pilot i úklid dokončené.**
