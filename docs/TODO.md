@@ -37,7 +37,9 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 [Rozsah a výsledky](plans/BUSINESS_IDENTITY_CORRECTIONS.md): původní žádost a
 obsah zachované, atomická oprava pouze admin/owner, místní resumable převzetí,
 vypnuté cesty a bezpečný návrat.49 emulátorových/54 klientských/52 jednotkových
-a nástrojových testů prošlo; následuje společné CI a poté schválená čtecí inventura DEV. Žádné
+a nástrojových testů prošlo. První společné CI odhalilo chybějící úklid syntetického
+Shoutu v testu; opravená celá Business sada prošla81/81 testů. Následuje nové úplné CI a teprve
+poté schválená čtecí inventura DEV. Žádné
 nasazení, živá migrace ani nové Auth nejsou povolené tímto místním balíkem.
 Podle inventury vznikne konkrétní návrh živého přechodu. Ruční testy až na konec.
 

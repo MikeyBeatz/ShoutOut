@@ -179,7 +179,8 @@ async function corrected(t, f, input) {
 test('identity correction swaps the exact claim and preserves original application, public name, role, branches, premium and content', { skip: !enabled }, async t => {
   const f = await fixture(t); await f.run(f.request('approve'));
   const premium = f.profile.collection('entitlements').doc('premium'); await premium.set({ active: true, revision: 3 });
-  const shout = db.doc(`shouts/${randomUUID()}`); await shout.set({ authorId: f.target, title: 'Preserved original', businessName: 'Original public name' });
+  const shout = db.doc(`shouts/${randomUUID()}`); t.after(() => db.recursiveDelete(shout));
+  await shout.set({ authorId: f.target, title: 'Preserved original', businessName: 'Original public name' });
   const comment = shout.collection('comments').doc('original'); await comment.set({ authorId: f.actor, text: 'Preserve original comment' });
   const before = await Promise.all([f.application.get(), db.doc(`accountRoles/${f.target}`).get(), f.profile.collection('locations').doc('initial').get(), premium.get(), shout.get(), comment.get()]);
   const old = await f.profile.get(), input = await correctionInput(f), change = await corrected(t, f, input), current = await f.profile.get();

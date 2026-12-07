@@ -455,7 +455,7 @@
         "docs/plans/BUSINESS_IDENTITY_CORRECTIONS.md", "functions/business_identity_correction.js",
         "functions/business_identity_adoption.js", "functions/business_identity_runtime.js",
         "lib/business_identity_admin.dart", "test/business_identity_correction_test.dart",
-        "tools/business_identity_inventory.test.mjs",
+        "tools/business_identity_inventory.test.mjs", "functions/moderation_business_pilot.integration.test.js",
         "https://github.com/MikeyBeatz/ShoutOut/actions/runs/47858789095",
         "functions/business_identity.js", "functions/business_identity.integration.test.js", "test/business_identity_test.dart",
         "docs/reference/BUSINESS_VERIFICATION.md#identity-current-audit",

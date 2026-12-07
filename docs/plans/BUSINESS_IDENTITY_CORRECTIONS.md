@@ -116,5 +116,13 @@ chybějící účet, výpadek, změnu role/inkarnace a mazání. Při vývoji by
 opakovaný klíč ve fixture a její ponechaný dialog; posouvání dlouhého německého
 nadpisu prošlo po úpravě layoutu. Auth se čte po autorizaci před zámky cíle;
 skutečný souběh s mazáním je ověřen oběma dovolenými pořadími commitu.
-Společné úplné CI přesného zdroje následuje. Živá inventura
-do úspěchu přesného CI nebyla spuštěna. Pobočkový pilot zůstává odložený.
+První úplné [CI47893350205](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47893350205)
+zdroje8507aee selhalo ve společné Business sadě: nový test zachování obsahu
+neuklízel svůj syntetický Shout. Následující původní pilot proto správně odmítl
+neočekávaný počet zdrojů; další jeho pokusy narazily na již vytvořený control.
+Nejde o důkaz úspěšného CI ani o zásah do živých dat. Úklid Shoutu včetně
+komentáře je nyní registrovaný před jeho vytvořením. Celá stejná Business sada
+prošla81/81 testů za173 sekund; původní pilot znovu ověřil přesný počet zdrojů.
+Následuje nové úplné CI přesného opraveného zdroje. Workflow,
+timeouty ani produkční kód se kvůli tomu nemění. Živá inventura do úspěchu
+přesného CI nebyla spuštěna. Pobočkový pilot zůstává odložený.
