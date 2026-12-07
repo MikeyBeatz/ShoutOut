@@ -40,7 +40,9 @@ má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě n
 řeší pojistku duplicitní firmy a je výslovně schválený7.12.2026.
 [Místní implementace a důkazy](plans/BUSINESS_IDENTITY_CLAIMS.md) jsou za vypnutou
 volbou; místní62 emulátorových,42 klientských,3 jednotkové a38 konfiguračních
-testů prošly, analýza/lint čisté. Následuje společné úplné CI, bez živé inventury či nasazení.
+testů prošly, analýza/lint čisté. Zdrojf60f9d6 má
+[úspěšné úplné CI47858789095](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47858789095),
+commit/push hotové, bez živé inventury či nasazení.
 Ruční test tohoto místního balíku není potřeba. Následuje návrh sporů/změn
 identity a teprve samostatně schválený živý přechod.
 

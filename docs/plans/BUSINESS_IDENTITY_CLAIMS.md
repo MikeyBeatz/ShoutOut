@@ -107,7 +107,12 @@ po opravě fixture prošel celý uvedený společný průchod. Analýza odhalila
 chybějící závorky v testu, po doplnění je čistá. Nejde o zamaskované výpadky
 ani o změnu produktových pravidel.
 
-Společné úplné CI přesného commitu následuje. Žádné nasazení, skutečné
+Zdroj **f60f9d6794691255432afb6b10e35fdfe215c248** má úspěšné
+[úplné CI47858789095](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47858789095).
+Obě úlohy verify/capacity-prepared skončily success; prošly klient,
+prohlížeč, serverové/Rules a Business sady, původní retence, Storage i build webu.
+Závěrečný stav byl ověřen proti přesnému SHA, bez opakování neúspěšného CI.
+Žádné nasazení, skutečné
 identifikátory, živá inventura, provider volání ani Auth zápisy neproběhly.
 Další návrh má určit ruční řešení sporů a oprav oficiální identity,
 teprve potom konkrétní inventuru/migraci a bezpečnou aktivaci/kompatibilní

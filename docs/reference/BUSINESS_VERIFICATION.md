@@ -125,10 +125,12 @@ oddělují hotové dílčí piloty od zbývající produktové a produkční akc
 
 <a id="identity-current-audit"></a>
 
-## Návazná kontrola identity – potvrzené skutečnosti
+## Výchozí kontrola identity před místním balíkem
 
-Po odložení pobočkového pilotu proběhla pouze kontrola aktuálního zdroje.
+Tabulka zachycuje výchozí zdroj53794af před schválením nového balíku.
 Neproběhla živá inventura firemních identifikátorů ani nový testovací zápis.
+[Současná místní opt-in implementace a úspěšné úplné CI](../plans/BUSINESS_IDENTITY_CLAIMS.md)
+jsou ze zdrojef60f9d6; běžná cesta i živé prostředí zůstávají bez aktivace.
 
 | Oblast | Co prokazuje aktuální kód |
 |---|---|

@@ -10,8 +10,11 @@ dostupného klienta. [Kontrola identity a další místní návrh](reference/BUS
 jsou schválené7.12.2026. [Místní implementace](plans/BUSINESS_IDENTITY_CLAIMS.md)
 obsahuje atomickou vazbu, inkarnace, kompatibilní purge a klientskou chybu;
 vše zůstává vypnuté. Místní62 emulátorových/3 jednotkové/38 konfiguračních/42
-klientských testů prošly, analýza/formát/lint čisté. Společné úplné CI následuje;
-žádné nasazení ani živá inventura nejsou součástí. Pilot a tento balík se
+klientských testů prošly, analýza/formát/lint čisté. Zdroj
+**f60f9d6794691255432afb6b10e35fdfe215c248** má
+[úspěšné úplné CI47858789095](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47858789095)
+včetně Business, původní retence a buildu webu. Commit/push jsou dokončené;
+žádné nasazení ani živá inventura neproběhly. Pilot a tento balík se
 nezaměňují za hotové MVP. Další návrh: spory/opravy identity a podmínky migrace.
 
 **Dialog po opravě potvrzený; Ústí má zapnuté prémium revize1.**
