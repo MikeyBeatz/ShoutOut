@@ -28,6 +28,12 @@ export function archiveWebConfig(config, phase = archiveDevDeploymentPhase) {
   validateConfig(result, 'dev'); return result;
 }
 
+export function businessIdentityWebConfig(config, phase = 'off') {
+  if (!['off', 'paused', 'active', 'rollback'].includes(phase)) throw new Error('invalid-business-identity-web-phase');
+  const result = { ...config, serverBusinessIdentityClaims: ['active', 'rollback'].includes(phase), serverBusinessIdentityCorrections: phase === 'active' };
+  validateConfig(result, 'dev'); return result;
+}
+
 export function validateConfig(config, environment) {
   const archiveDisclosure = config.archiveDisclosureEnabled === undefined ? false : config.archiveDisclosureEnabled,
     policyVersion = config.legalVersion === undefined ? '2026-07-25' : config.legalVersion;
@@ -132,6 +138,12 @@ export function validateConfig(config, environment) {
   }
   if (Object.hasOwn(config, 'serverBusinessIdentityClaims') && typeof config.serverBusinessIdentityClaims !== 'boolean') {
     throw new Error('serverBusinessIdentityClaims must be a boolean.');
+  }
+  if (Object.hasOwn(config, 'serverBusinessIdentityCorrections') && typeof config.serverBusinessIdentityCorrections !== 'boolean') {
+    throw new Error('serverBusinessIdentityCorrections must be a boolean.');
+  }
+  if (config.serverBusinessIdentityCorrections === true && config.serverBusinessIdentityClaims !== true) {
+    throw new Error('Business identity corrections require managed identity claims.');
   }
   if (config.serverBusinessIdentityClaims === true && (environment !== 'dev' || config.serverBusinessReview !== true || !config.appCheckSiteKey)) {
     throw new Error('Business identity claims require DEV Business review and App Check.');

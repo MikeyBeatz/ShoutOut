@@ -1181,6 +1181,9 @@ service cloud.firestore {
     match /businessIdentityClaims/{claimId} {
       allow read, write: if false;
     }
+    match /businessIdentityControl/{controlId} {
+      allow read, write: if false;
+    }
 
     match /businessActivationAudits/{auditId} {
       allow get, list: if eligibleAdministrator();

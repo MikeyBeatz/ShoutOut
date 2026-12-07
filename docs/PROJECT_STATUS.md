@@ -1,5 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Opravy Business identity a místní převzetí – připravené, bez nasazení
+
+Vlastník7.12.2026 schválil [společný balík](plans/BUSINESS_IDENTITY_CORRECTIONS.md):
+admin/owner opravuje oficiální údaje téhož účtu, původní žádost/obsah/pobočky/
+premium zůstávají. Připravené atomické swapy, ochrana inkarnací a auditů,
+obnovitelné převzetí doložených profilů pouze v emulátoru, vypnutý klient/wrapper,
+fázové brány s digestem a kompatibilní návrat včetně replay potvrzené opravy.
+49 emulátorových/54 klientských/52 jednotkových a nástrojových testů prošlo;
+analýza/formát/ESLint čisté, následuje společné úplné CI. Čtecí inventura DEV se spustí
+teprve po úspěchu přesného zdroje; živé zápisy, nasazení a nové Auth nejsou
+součástí tohoto souhlasu. Odložený pobočkový pilot nebyl restartován.
+
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
 **Vlastník odložil další ruční test a požádal o nezávislé pokračování.**
@@ -20,9 +32,9 @@ nezaměňují za hotové MVP. Další návrh: spory/opravy identity a podmínky 
 [Navazující společný rozsah](plans/BUSINESS_IDENTITY_CLAIMS.md#identity-followup-proposal)
 byl předložen vlastníkovi: adminská oprava identity téhož účtu, zachování
 původní žádosti, místní převzetí doložených profilů a až potom čtecí DEV inventura.
-Čeká na konkrétní souhlas; nová implementace ani inventura se do odpovědi
-neprovádí. Kontrola návazností potvrdila, že starý privilegovaný CLI writer
-musí být zahrnutý do přechodu. Opravené rozpory starých stavových odstavců
+Je schválený a místně připravený podle nového úvodu; čtecí inventura čeká na CI.
+Starý privilegovaný CLI writer je v novém zdroji uzavřen při existujícím controlu.
+Opravené rozpory starých stavových odstavců
 nemění funkčnost, počítání ani skutečné nasazení.
 
 **Dialog po opravě potvrzený; Ústí má zapnuté prémium revize1.**

@@ -244,6 +244,23 @@ test('company identity claims stay private and cannot be forged, overwritten, en
     await assertFails(setDoc(ref, { userId: uid })); await assertFails(updateDoc(ref, { userId: uid })); await assertFails(deleteDoc(ref));
     await assertFails(setDoc(doc(f, 'businessIdentityClaims/' + 'b'.repeat(64)), { userId: uid }));
   }
+  const control = 'businessIdentityControl/current';
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), control), { schemaVersion: 1, mode: 'building' }));
+  for (const uid of [null, ...Object.keys(roles), 'applicant', 'legacy']) {
+    const f = client(uid), ref = doc(f, control);
+    await assertFails(getDoc(ref)); await assertFails(getDocs(collection(f, 'businessIdentityControl')));
+    await assertFails(setDoc(ref, { mode: 'active' })); await assertFails(deleteDoc(ref));
+  }
+});
+test('ordinary Business edits stay usable but identity, revision and incarnation cannot be changed directly by owner or staff', async () => {
+  const path = 'businessProfiles/business';
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), path), { displayName: 'Synthetic business', registryAddress: 'Synthetic address',
+    billingCity: 'City', billingPostalCode: '40001', billingEmail: 'synthetic@example.test', officialName: 'Original company', countryCode: 'CZ', registrationNumber: '12345678', status: 'active' }));
+  await assertSucceeds(updateDoc(doc(client('business'), path), { displayName: 'Updated public name', updatedAt: serverTimestamp() }));
+  for (const uid of ['business', 'admin', 'owner', 'mod']) for (const patch of [{ officialName: 'New company' }, { registrationNumber: '87654321' },
+    { countryCode: 'SK' }, { identityRevision: 7 }, { identityOperationId: 'a'.repeat(64) }, { identityBinding: {} }, { identityProfileCreateTime: serverTimestamp() }]) {
+    await assertFails(updateDoc(doc(client(uid), path), { ...patch, updatedAt: serverTimestamp() }));
+  }
 });
 test('own registration email transition and cancellation stay usable while manual admin confirmation is closed', async () => {
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'businessApplications/applicant'), { ...application(), status: 'pending_email' }));

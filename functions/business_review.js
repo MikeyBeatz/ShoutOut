@@ -1,11 +1,12 @@
 // Shared Business state machine. Identity claims remain opt-in local preparation.
 import { createHash } from 'node:crypto';
-import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { requireCallableIdentity, requireEligibleActor } from './callable_security.js';
 import { receiptRetentionFields } from './operation_retention.js';
 import { encodeGeohash } from './geohash.js';
 import { businessAuthCreatedAt, businessIdentityEnabled, normalizeBusinessIdentity, prepareBusinessIdentity } from './business_identity.js';
+import { assertBusinessIdentityControl } from './business_identity_runtime.js';
 
 const fail = (code, message) => { throw new HttpsError(code, message); };
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -52,7 +53,7 @@ export function validateBusinessReview(input) {
 }
 const resultStatus = decision => ({ approve: 'active', reactivate: 'active', reject: 'rejected', suspend: 'suspended', resubmit: 'checking' })[decision];
 
-export async function reviewBusinessApplicationOperation(request, db, auth, clock = () => new Date(), { identityClaimsEnabled = businessIdentityEnabled } = {}) {
+export async function reviewBusinessApplicationOperation(request, db, auth, clock = () => new Date(), { identityClaimsEnabled = businessIdentityEnabled, controlDigest = null, legacyControlFence = false } = {}) {
   if (typeof identityClaimsEnabled !== 'boolean') throw Error('invalid-business-identity-option');
   const actor = requireCallableIdentity(request), input = validateBusinessReview(request.data);
   if (actor.uid !== input.expectedUserId) fail('unauthenticated', 'The signed-in account changed.');
@@ -83,6 +84,8 @@ export async function reviewBusinessApplicationOperation(request, db, auth, cloc
     // Never probe another Auth account before checking the caller's authority.
     // This is read-only and memoized across Firestore transaction retries.
     if (needsAuth) await readAuth();
+    if (identityClaimsEnabled) await assertBusinessIdentityControl(tx, db, controlDigest);
+    else if (legacyControlFence && (await tx.get(db.doc('businessIdentityControl/current'))).exists) fail('unavailable', 'business-identity-transition-unavailable');
     const [application, profile, role, legacy, deletion, marker, ban, receipt, audit, initial] = await tx.getAll(applicationRef, profileRef, roleRef,
       db.doc(`moderators/${target}`), db.doc(`accountDeletionRequests/${target}`), db.doc(`publicProfiles/${target}`), db.doc(`bans/${target}`), receiptRef, auditRef, initialRef);
     if (deletion.exists || marker.get('accountStatus') === 'deleted' || role.get('accountStatus') === 'deleted') fail('failed-precondition', 'Business account deletion is pending or confirmed.');
@@ -125,7 +128,7 @@ export async function reviewBusinessApplicationOperation(request, db, auth, cloc
       tx.create(profileRef, { displayName: v.submittedCompanyName, officialName: v.submittedCompanyName, registrationNumber: v.registrationNumber,
         vatId: '', countryCode: v.countryCode, registryAddress: v.submittedAddress, billingCity: v.submittedCity, billingPostalCode: v.submittedPostalCode,
         billingEmail: authUser.email.trim(), status: 'active', activationMethod: 'manual_admin', emailVerifiedAt: now, createdAt: now, updatedAt: now,
-        ...(identityPlan ? { identityBinding: identityPlan.binding } : {}) });
+        ...(identityPlan ? { identityBinding: identityPlan.binding, identityProfileCreateTime: FieldValue.serverTimestamp() } : {}) });
       tx.create(initialRef, { displayName: v.initialLocationName, address: v.initialLocationAddress, active: true, deleted: false, geocodingStatus: 'verified',
         location: v.initialLocation, geohash: v.initialLocationGeohash, providerPlaceId: v.initialLocationProviderPlaceId, countryCode: v.initialLocationCountryCode, createdAt: now, updatedAt: now });
       appPatch = { ...appPatch, activationMethod: 'manual_admin', activatedBy: actor.uid, activatedAt: now, emailVerifiedAt: now };

@@ -76,6 +76,8 @@ import 'business_premium_client.dart';
 import 'business_branch_premium_selection.dart';
 import 'business_premium_controls.dart';
 import 'business_premium_admin.dart';
+import 'business_identity_admin.dart';
+import 'business_identity_text.dart';
 import 'business_premium_text.dart';
 import 'business_logo_gateway.dart';
 import 'business_logo_platform.dart';

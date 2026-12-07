@@ -126,12 +126,12 @@ návrat. Žádný z těchto živých kroků nynější souhlas nepokrývá.
 
 <a id="identity-followup-proposal"></a>
 
-## Navazující společný balík – čeká na konkrétní souhlas
+## Navazující společný balík – schválený7.12.2026
 
 Vlastník požádal o pokračování až ke společným ručním testům. Následující
-rozsah byl předložen ke schválení; obecné pokračování nenahrazuje rozhodnutí
-o nové pravomoci opravovat oficiální identitu. Do odpovědi se tato implementace
-ani živá inventura neprovádí.
+rozsah byl konkrétně schválený7.12.2026. [Implementace a ověření](BUSINESS_IDENTITY_CORRECTIONS.md)
+oddělují místní opravy/převzetí od budoucího živého přechodu. Čtecí inventura
+DEV je schválená až po úspěšném úplném CI přesného zdroje, bez živých zápisů.
 
 1. Připravit opravu oficiálního názvu, země a registračního čísla **téhož**
    Business účtu pouze adminem/ownerem s povinným důvodem. Atomicky ověřit

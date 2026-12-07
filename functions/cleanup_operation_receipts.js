@@ -4,6 +4,9 @@ import { legacyOperationKeysAccepted, operationRetryWindowMillis } from './opera
 const actions = new Set(['setBusinessPremium', 'updateBusinessLogo', 'cleanupLegacyArchiveFixtures', 'createShout', 'createComment', 'createPrivateReply', 'toggleShoutReaction',
   'toggleCommentReaction', 'toggleShoutSave', 'createContentReport', 'deleteComment', 'deletePrivateReply', 'deleteShout', 'prepareAccountDeletion', 'removeReportedPrivateReply', 'decideContentReports', 'decideModerationCase', 'removeReportedPublicContent', 'sanctionContent', 'revokeSanction', 'resolveUnavailableContentReports', 'reviewBusinessApplication']);
 
+actions.add('correctBusinessIdentity');
+actions.add('adoptBusinessIdentity');
+
 export function receiptMayBePurged(data, now) {
   if (!data || !actions.has(data.action) || typeof data.userId !== 'string' || !data.userId ||
       !(data.createdAt instanceof Timestamp) || !(now instanceof Timestamp) ||

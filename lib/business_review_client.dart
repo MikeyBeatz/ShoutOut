@@ -7,6 +7,10 @@ import 'web_environment.dart';
 
 bool get useServerBusinessReview =>
     kIsWeb && WebEnvironment.current.serverBusinessReview;
+bool get useBusinessIdentityCorrections =>
+    kIsWeb && WebEnvironment.current.serverBusinessIdentityCorrections;
+bool get useBusinessIdentityClaims =>
+    kIsWeb && WebEnvironment.current.serverBusinessIdentityClaims;
 final _businessTimedGateway = TimedOperationGateway(
   currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
   issuedAt: (uid) async {
@@ -41,6 +45,39 @@ final businessReviewClient = BusinessReviewGateway(
     attempt: request.timedAttempt,
     userId: request.userId,
     operation: 'reviewBusinessApplication',
+    payload: request.toPayload(),
+  ),
+);
+
+bool validBusinessIdentityCorrectionPayload(Map<String, dynamic> p) =>
+    p.keys.every(
+      (k) => [
+        'officialName',
+        'countryCode',
+        'registrationNumber',
+        'note',
+        'expectedRevision',
+        'expectedOrigin',
+      ].contains(k),
+    ) &&
+    [
+      'officialName',
+      'countryCode',
+      'registrationNumber',
+      'note',
+    ].every((k) => p[k] is String && (p[k] as String).trim().isNotEmpty) &&
+    p['expectedOrigin'] is List &&
+    (p['expectedOrigin'] as List).length == 6 &&
+    (p['expectedOrigin'] as List).every((v) => v is int);
+
+final businessIdentityCorrectionClient = BusinessReviewGateway(
+  currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+  targetField: 'businessId',
+  validateDecision: validBusinessIdentityCorrectionPayload,
+  send: (request) => _businessTimedGateway.call(
+    attempt: request.timedAttempt,
+    userId: request.userId,
+    operation: 'correctBusinessIdentity',
     payload: request.toPayload(),
   ),
 );

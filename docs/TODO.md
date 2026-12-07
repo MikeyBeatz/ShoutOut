@@ -33,6 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Navazující opravy identity a místní převzetí jsou schválené a připravené.**
+[Rozsah a výsledky](plans/BUSINESS_IDENTITY_CORRECTIONS.md): původní žádost a
+obsah zachované, atomická oprava pouze admin/owner, místní resumable převzetí,
+vypnuté cesty a bezpečný návrat.49 emulátorových/54 klientských/52 jednotkových
+a nástrojových testů prošlo; následuje společné CI a poté schválená čtecí inventura DEV. Žádné
+nasazení, živá migrace ani nové Auth nejsou povolené tímto místním balíkem.
+Podle inventury vznikne konkrétní návrh živého přechodu. Ruční testy až na konec.
+
 **Ruční pobočkový pilot je odložený vlastníkem.**
 [Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí
 má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě nevznikly.
@@ -43,8 +51,8 @@ volbou; místní62 emulátorových,42 klientských,3 jednotkové a38 konfigurač
 testů prošly, analýza/lint čisté. Zdrojf60f9d6 má
 [úspěšné úplné CI47858789095](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47858789095),
 commit/push hotové, bez živé inventury či nasazení.
-Ruční test tohoto místního balíku není potřeba. Následuje návrh sporů/změn
-identity a teprve samostatně schválený živý přechod.
+Ruční test tohoto místního balíku není potřeba. Navazující opravy identity
+jsou už schválené podle nového úvodu; živý přechod zůstává samostatný.
 
 **Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
 [Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).

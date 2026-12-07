@@ -5,6 +5,10 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { reviewBusinessApplicationOperation as review } from './business_review.js';
 import { businessIdentityKey, prepareBusinessIdentityPurge } from './business_identity.js';
+import { businessAuthCreatedAt } from './business_identity.js';
+import { correctBusinessIdentityOperation as correct } from './business_identity_correction.js';
+import { businessIdentityAdoptionRow, buildBusinessIdentityAdoptionPlan, adoptBusinessIdentities } from './business_identity_adoption.js';
+import { activateBusinessAccount } from '../tools/business_activation.mjs';
 import { operationTestKey } from './test_helpers.js';
 import { accountPurgeJobRef, initialAccountPurgeJob, accountRetentionMillis } from './account_purge_guard.js';
 import { runAccountPurgeJob } from './account_purge_job.js';
@@ -158,4 +162,174 @@ test('approval racing account deletion cannot allocate after the deletion fence'
   f.auth.getUser = async () => { await requestRef.set({ userId: f.target, status: 'pending' }); return f.authUser; };
   await assert.rejects(f.run(f.request('approve')), e => e.code === 'failed-precondition');
   assert.equal((await f.claim.get()).exists, false); assert.equal((await f.profile.get()).exists, false);
+});
+
+async function correctionInput(f, overrides = {}) {
+  const [profile, application] = await Promise.all([f.profile.get(), f.application.get()]), authTime = businessAuthCreatedAt(f.authUser);
+  return { ...f.request('approve'), data: { expectedUserId: f.actor, businessId: f.target, expectedRevision: profile.get('identityRevision') ?? 0,
+    expectedOrigin: [profile.createTime.seconds, profile.createTime.nanoseconds, application.createTime.seconds, application.createTime.nanoseconds, authTime.seconds, authTime.nanoseconds],
+    officialName: 'Corrected synthetic company', countryCode: 'SK', registrationNumber: randomUUID(), note: 'Synthetic documented correction',
+    idempotencyKey: operationTestKey(randomUUID(), new Date()), ...overrides } };
+}
+async function corrected(t, f, input) {
+  const next = db.doc(`businessIdentityClaims/${businessIdentityKey(db.projectId, input.data.countryCode, input.data.registrationNumber)}`);
+  t.after(() => next.delete());
+  return { value: await correct(input, db, f.auth, f.clock, { enabled: true }), next };
+}
+test('identity correction swaps the exact claim and preserves original application, public name, role, branches, premium and content', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve'));
+  const premium = f.profile.collection('entitlements').doc('premium'); await premium.set({ active: true, revision: 3 });
+  const shout = db.doc(`shouts/${randomUUID()}`); await shout.set({ authorId: f.target, title: 'Preserved original', businessName: 'Original public name' });
+  const comment = shout.collection('comments').doc('original'); await comment.set({ authorId: f.actor, text: 'Preserve original comment' });
+  const before = await Promise.all([f.application.get(), db.doc(`accountRoles/${f.target}`).get(), f.profile.collection('locations').doc('initial').get(), premium.get(), shout.get(), comment.get()]);
+  const old = await f.profile.get(), input = await correctionInput(f), change = await corrected(t, f, input), current = await f.profile.get();
+  assert.deepEqual(change.value, { revision: 1 }); assert.equal((await f.claim.get()).exists, false); assert.equal((await change.next.get()).get('userId'), f.target);
+  assert.equal(current.get('officialName'), input.data.officialName); assert.equal(current.get('displayName'), old.get('displayName')); assert(current.createTime.isEqual(old.createTime));
+  for (const snapshot of before) assert(snapshot.updateTime.isEqual((await snapshot.ref.get()).updateTime));
+  const time = current.updateTime; await correct(input, db, f.auth, f.clock, { enabled: true }); assert(time.isEqual((await f.profile.get()).updateTime));
+  assert.deepEqual(await correct(input, db, f.auth, f.clock, { enabled: false, acceptReplay: true }), { revision: 1 });
+  await assert.rejects(correct(await correctionInput(f), db, f.auth, f.clock, { enabled: false, acceptReplay: true }), e => e.code === 'unavailable');
+  assert(time.isEqual((await f.profile.get()).updateTime));
+  await f.run(f.request('suspend', 1)); await f.run(f.request('reactivate', 2));
+  assert.equal((await f.profile.get()).get('registrationNumber'), input.data.registrationNumber.toUpperCase());
+  await f.run(f.request('suspend', 3, 'legacy-suspend'), db, {}); await f.run(f.request('reactivate', 4, 'legacy-reactivate'), db, {});
+  assert.equal((await f.profile.get()).get('officialName'), input.data.officialName);
+  const audit = (await db.doc(`businessActivationAudits/${current.get('identityOperationId')}`).get()).data();
+  assert.equal(JSON.stringify(audit).includes(input.data.registrationNumber), false); assert.equal(audit.reason, input.data.note);
+});
+test('collision, unchanged input and stale revision cause no partial correction', { skip: !enabled }, async t => {
+  const f = await fixture(t), other = await fixture(t); await f.run(f.request('approve')); await other.run(other.request('approve'));
+  const before = await f.profile.get(), foreign = await other.profile.get();
+  for (const override of [{ countryCode: 'CZ', registrationNumber: foreign.get('registrationNumber') },
+    { countryCode: 'CZ', registrationNumber: before.get('registrationNumber'), officialName: before.get('officialName') }, { expectedRevision: 7 }]) {
+    await assert.rejects(correct(await correctionInput(f, override), db, f.auth, f.clock, { enabled: true }), e => e.code === 'failed-precondition');
+    assert(before.updateTime.isEqual((await f.profile.get()).updateTime)); assert.equal((await f.claim.get()).exists, true);
+  }
+});
+test('two competing corrections keep one revision and leave no losing or obsolete claim', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve')); const a = await correctionInput(f), b = await correctionInput(f);
+  const refs = [a, b].map(v => db.doc(`businessIdentityClaims/${businessIdentityKey(db.projectId, v.data.countryCode, v.data.registrationNumber)}`));
+  t.after(async () => { for (const ref of refs) await ref.delete(); });
+  const results = await Promise.allSettled([correct(a, db, f.auth, f.clock, { enabled: true }), correct(b, db, f.auth, f.clock, { enabled: true })]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1); assert.equal((await f.profile.get()).get('identityRevision'), 1);
+  assert.equal((await Promise.all(refs.map(r => r.get()))).filter(r => r.exists).length, 1); assert.equal((await f.claim.get()).exists, false);
+});
+test('correction requires current role, exact account incarnation and a live target throughout transaction retries', { skip: !enabled }, async t => {
+  for (const scenario of ['role', 'incarnation', 'deletion', 'missing-auth', 'auth-outage']) {
+    const f = await fixture(t); await f.run(f.request('approve')); const before = await f.profile.get(), input = await correctionInput(f);
+    if (scenario === 'role') await db.doc(`accountRoles/${f.actor}`).update({ level: 4 });
+    if (scenario === 'incarnation') input.data.expectedOrigin[1]++;
+    if (scenario === 'deletion') f.auth.getUser = async () => { await db.doc(`accountDeletionRequests/${f.target}`).set({ userId: f.target }); return f.authUser; };
+    if (scenario === 'missing-auth') f.auth.getUser = async () => { throw Object.assign(Error('missing'), { code: 'auth/user-not-found' }); };
+    if (scenario === 'auth-outage') f.auth.getUser = async () => { throw Error('temporary Auth outage'); };
+    await assert.rejects(correct(input, db, f.auth, f.clock, { enabled: true })); assert(before.updateTime.isEqual((await f.profile.get()).updateTime));
+    assert.equal((await f.claim.get()).exists, true);
+  }
+});
+test('a tampered correction audit prevents reactivation instead of restoring the original identity', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve')); await corrected(t, f, await correctionInput(f));
+  await f.run(f.request('suspend', 1)); const profile = await f.profile.get();
+  await db.doc(`businessActivationAudits/${profile.get('identityOperationId')}`).update({ 'after.identityHash': 'f'.repeat(64) });
+  await assert.rejects(f.run(f.request('reactivate', 2)), e => e.message === 'business-identity-origin-unproven');
+  assert.equal((await f.profile.get()).get('status'), 'suspended');
+});
+async function legacyRow(f) {
+  const [profile, application, role, audits] = await Promise.all([f.profile.get(), f.application.get(), db.doc(`accountRoles/${f.target}`).get(),
+    db.collection('businessActivationAudits').where('applicationId', '==', f.target).get()]);
+  const matches = audits.docs.filter(a => a.get('action') === 'approve' && a.createTime.isEqual(profile.createTime));
+  assert.equal(matches.length, 1);
+  return businessIdentityAdoptionRow(db, { profile, application, role, approval: matches[0], authUser: f.authUser });
+}
+test('bounded local adoption resumes after lost response without rewriting application/entitlements and blocks the old SDK writer', { skip: !enabled }, async t => {
+  const a = await fixture(t), b = await fixture(t), pending = await fixture(t);
+  await a.run(a.request('approve'), db, {}); await b.run(b.request('approve'), db, {});
+  t.after(() => db.doc('businessIdentityControl/current').delete());
+  const baseline = await Promise.all([a.application.get(), b.application.get(), a.profile.collection('locations').doc('initial').get()]);
+  const plan = JSON.parse(JSON.stringify(buildBusinessIdentityAdoptionPlan(db.projectId, [await legacyRow(a), await legacyRow(b)])));
+  const request = { ...a.request('approve'), data: { expectedUserId: a.actor, idempotencyKey: operationTestKey('local-adoption', new Date()) } };
+  const auth = { getUser: async uid => uid === a.target ? a.authUser : b.authUser };
+  await assert.rejects(adoptBusinessIdentities(request, db, auth, plan, { enabled: true, clock: a.clock, afterRow: async () => { throw Error('lost-response'); } }), /lost-response/);
+  await assert.rejects(activateBusinessAccount(db, pending.authUser, () => Timestamp.now()), /managed-business-identity-review-required/);
+  assert.equal((await pending.profile.get()).exists, false);
+  assert.deepEqual(await adoptBusinessIdentities(request, db, auth, plan, { enabled: true, clock: a.clock }), { adopted: 1, replayed: 1 });
+  assert.deepEqual(await adoptBusinessIdentities(request, db, auth, plan, { enabled: true, clock: a.clock }), { adopted: 0, replayed: 2 });
+  for (const snapshot of baseline) assert(snapshot.updateTime.isEqual((await snapshot.ref.get()).updateTime));
+  assert.equal((await db.doc('businessIdentityControl/current').get()).get('mode'), 'building');
+  for (const f of [a, b]) { const p = await f.profile.get(); assert(p.get('identityProfileCreateTime').isEqual(p.createTime)); assert.equal((await f.claim.get()).get('userId'), f.target); }
+  await corrected(t, a, await correctionInput(a));
+  await assert.rejects(adoptBusinessIdentities(request, db, auth, plan, { enabled: true, clock: a.clock }), /replay-changed/);
+});
+test('adoption stops on changed source or digest and disabled mode performs no setup writes', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve'), db, {}); t.after(() => db.doc('businessIdentityControl/current').delete());
+  const plan = buildBusinessIdentityAdoptionPlan(db.projectId, [await legacyRow(f)]), request = { ...f.request('approve'), data: { expectedUserId: f.actor, idempotencyKey: operationTestKey('adoption-change', new Date()) } };
+  await assert.rejects(adoptBusinessIdentities(request, db, f.auth, plan), /local-only/);
+  assert.equal((await db.doc('businessIdentityControl/current').get()).exists, false);
+  await assert.rejects(adoptBusinessIdentities(request, db, f.auth, { ...plan, digest: 'f'.repeat(64) }, { enabled: true }), /plan-changed/);
+  assert.equal((await db.doc('businessIdentityControl/current').get()).exists, false);
+  await f.profile.update({ billingCity: 'Changed after plan' });
+  await assert.rejects(adoptBusinessIdentities(request, db, f.auth, plan, { enabled: true, clock: f.clock }), /target-changed/);
+  assert.equal((await f.claim.get()).exists, false); assert.equal((await f.profile.get()).get('identityBinding'), undefined);
+});
+test('name-only correction preserves claim storage, audit failure rolls back a swap, and receipt expiry never releases the company', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve')); const original = await f.claim.get(), p = await f.profile.get();
+  await corrected(t, f, await correctionInput(f, { countryCode: p.get('countryCode'), registrationNumber: p.get('registrationNumber') }));
+  assert(original.updateTime.isEqual((await f.claim.get()).updateTime));
+  const input = await correctionInput(f), next = db.doc(`businessIdentityClaims/${businessIdentityKey(db.projectId, input.data.countryCode, input.data.registrationNumber)}`);
+  t.after(() => next.delete()); const current = await f.profile.get();
+  const broken = new Proxy(db, { get(real, key) {
+    if (key === 'runTransaction') return op => real.runTransaction(tx => op(new Proxy(tx, { get(inner, method) {
+      if (method === 'create') return (ref, ...args) => { if (ref.path.startsWith('businessActivationAudits/')) throw Error('injected-correction-audit'); return inner.create(ref, ...args); };
+      return typeof inner[method] === 'function' ? inner[method].bind(inner) : inner[method];
+    } })));
+    return typeof real[key] === 'function' ? real[key].bind(real) : real[key];
+  } });
+  await assert.rejects(correct(input, broken, f.auth, f.clock, { enabled: true }), /injected-correction-audit/);
+  assert(current.updateTime.isEqual((await f.profile.get()).updateTime)); assert.equal((await next.get()).exists, false); assert.equal((await f.claim.get()).exists, true);
+  await correct(input, db, f.auth, f.clock, { enabled: true });
+  const updated = await f.profile.get(), receipt = await db.doc(`serverOperations/${updated.get('identityOperationId')}`).get();
+  const expiry = receipt.get('expiresAt');
+  await assert.rejects(correct(input, db, f.auth, () => expiry.toDate(), { enabled: true }), e => e.message === 'operation-expired');
+  assert.equal((await next.get()).exists, true);
+});
+test('ordinary final purge releases corrected identity even after correction audits have already drained', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve')); const change = await corrected(t, f, await correctionInput(f));
+  const key = 'correct_' + f.target.replaceAll('-', '').slice(0, 10), request = db.doc(`accountDeletionRequests/${f.target}`);
+  await db.doc(`users/${f.target}`).set({ nickname: key, nicknameLower: key }); await db.doc(`nicknames/${key}`).set({ uid: f.target });
+  await request.set({ userId: f.target, status: 'pending' });
+  const identity = { projectId: db.projectId, userId: f.target, requestCreateTime: (await request.get()).createTime }, job = accountPurgeJobRef(db, identity);
+  await job.set(initialAccountPurgeJob(identity, Timestamp.now())); t.after(async () => { await job.delete(); await db.doc(`nicknames/${key}`).delete(); });
+  let millis = identity.requestCreateTime.toMillis() + accountRetentionMillis, result;
+  for (let n = 0; n < 30; n++) {
+    result = await runAccountPurgeJob(identity, db, { getUser: async () => { throw Object.assign(Error('missing'), { code: 'auth/user-not-found' }); } },
+      { pageSize: 50, leaseMillis: 120000, retryDelayMillis: 1, clock: () => new Date(millis), businessIdentityEnabled: true, storageStep: async () => ({ complete: true }) });
+    if (result.state === 'purged') break; assert.equal(result.state, 'purging'); millis++;
+  }
+  assert.equal(result.state, 'purged'); assert.equal((await change.next.get()).exists, false); assert.equal((await f.profile.get()).exists, false);
+});
+test('runtime control requires an audited exact plan and fenced off mode cannot bypass an installed migration', { skip: !enabled }, async t => {
+  const f = await fixture(t), control = db.doc('businessIdentityControl/current'), digest = 'a'.repeat(64);
+  t.after(() => control.delete()); await control.set({ schemaVersion: 1, mode: 'building', planDigest: digest });
+  await assert.rejects(f.run(f.request('approve'), db, { identityClaimsEnabled: false, legacyControlFence: true }), e => e.code === 'unavailable');
+  await assert.rejects(f.run(f.request('approve'), db, { identityClaimsEnabled: true, controlDigest: digest }), e => e.code === 'unavailable');
+  assert.equal((await f.profile.get()).exists, false);
+  await control.update({ mode: 'active', coverageAudited: true });
+  await assert.rejects(f.run(f.request('approve'), db, { identityClaimsEnabled: true, controlDigest: 'b'.repeat(64) }), e => e.code === 'unavailable');
+  await f.run(f.request('approve'), db, { identityClaimsEnabled: true, controlDigest: digest });
+  const input = await correctionInput(f), outcome = await corrected(t, f, input);
+  await control.update({ mode: 'rollback' });
+  assert.deepEqual(await correct(input, db, f.auth, f.clock, { enabled: false, acceptReplay: true, controlDigest: digest }), { revision: 1 });
+  assert.equal((await outcome.next.get()).exists, true);
+});
+test('correction racing deletion either commits before its fence or leaves the original identity untouched', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve')); const input = await correctionInput(f), before = await f.profile.get();
+  const next = db.doc(`businessIdentityClaims/${businessIdentityKey(db.projectId, input.data.countryCode, input.data.registrationNumber)}`); t.after(() => next.delete());
+  const request = db.doc(`accountDeletionRequests/${f.target}`);
+  const [change, deletion] = await Promise.allSettled([correct(input, db, f.auth, f.clock, { enabled: true }), request.set({ userId: f.target, status: 'pending' })]);
+  assert.equal(deletion.status, 'fulfilled'); const current = await f.profile.get(), fence = (await request.get()).createTime;
+  if (change.status === 'fulfilled') {
+    assert(current.updateTime.seconds < fence.seconds || current.updateTime.seconds === fence.seconds && current.updateTime.nanoseconds <= fence.nanoseconds);
+    assert.equal((await next.get()).get('userId'), f.target);
+  } else {
+    assert(before.updateTime.isEqual(current.updateTime)); assert.equal((await next.get()).exists, false); assert.equal((await f.claim.get()).exists, true);
+  }
 });

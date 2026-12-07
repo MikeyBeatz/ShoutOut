@@ -132,7 +132,7 @@ Neproběhla živá inventura firemních identifikátorů ani nový testovací z�
 [Současná místní opt-in implementace a úspěšné úplné CI](../plans/BUSINESS_IDENTITY_CLAIMS.md)
 jsou ze zdrojef60f9d6; běžná cesta i živé prostředí zůstávají bez aktivace.
 
-| Oblast | Co prokazuje aktuální kód |
+| Oblast | Co prokazoval výchozí zdroj |
 |---|---|
 | Schválení firmy | functions/business_review.js čte žádost, profil, roli, účtové ochrany a potvrzení konkrétního UID; nevytváří společnou vazbu země/číslo na schválený účet. |
 | Normalizace | Klient registrace odstraní bílé znaky a převede registrační číslo na velká písmena. Server validateBusinessFields pro číslo provede trim; pole countryCode převede na velká písmena. |
@@ -188,3 +188,9 @@ schválit konkrétní pravidla těchto postupů; první registrace se nemá stá
 neodvolatelným důkazem vlastnictví. Tento místní blok neuzavře sám celé MVP-18.
 Místní implementace/testy/commit/push/CI jsou výslovně schválené. Živý přechod,
 inventuru a změny dat tento souhlas nepokrývá; odložený pilot nemění.
+
+Navazující [opravy oficiální identity a místní převzetí](../plans/BUSINESS_IDENTITY_CORRECTIONS.md)
+byly zvlášť schválené7.12.2026, včetně čtecí DEV inventury až po úspěšném CI.
+Nejde o živé zapnutí: aktuální DEV stále používá dosavadní pravidla uvedená
+v PROJECT_STATUS. Původní žádost zůstává zachovaná, administrátorská oprava
+nemění běžná oprávnění vlastníka a neprovádí automatické převody účtů.

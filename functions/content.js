@@ -29,6 +29,8 @@ import { removeReportedPublicContentOperation } from './remove_reported_public_c
 import { sanctionContentOperation, revokeSanctionOperation, managedModerationAuthorityEnabled } from './moderation_sanctions.js';
 import { moderationEvidenceRetentionEnabled } from './moderation_retention.js';
 import { reviewBusinessApplicationOperation, businessReviewEnabled } from './business_review.js';
+import { correctBusinessIdentityOperation } from './business_identity_correction.js';
+import { businessIdentityConfiguration } from './business_identity_runtime.js';
 import { setBusinessPremiumOperation, businessPremiumConfiguration } from './business_premium.js';
 import { branchPremiumConfiguration, setBranchPremiumOperation } from './business_branch_premium.js';
 import { getArchivedCommentReportTargetOperation } from './archived_comment_report.js';
@@ -199,8 +201,17 @@ export const reviewBusinessApplication = onCall({
   memory: '256MiB', timeoutSeconds: 15,
 }, request => {
   if (!businessReviewEnabled) throw new HttpsError('failed-precondition', 'Business review is not enabled.');
-  return reviewBusinessApplicationOperation(request, getFirestore(), getAuth());
+  if (businessIdentityConfiguration.paused) throw new HttpsError('unavailable', 'Business review is temporarily paused.');
+  return reviewBusinessApplicationOperation(request, getFirestore(), getAuth(), undefined, {
+    identityClaimsEnabled: businessIdentityConfiguration.enabled, controlDigest: businessIdentityConfiguration.controlDigest, legacyControlFence: true });
 });
+
+export const correctBusinessIdentity = onCall({
+  ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
+  memory: '256MiB', timeoutSeconds: 15,
+}, request => correctBusinessIdentityOperation(request, getFirestore(), getAuth(), undefined, {
+  enabled: businessIdentityConfiguration.correctionsEnabled, acceptReplay: businessIdentityConfiguration.acceptCorrectionReplay,
+  controlDigest: businessIdentityConfiguration.controlDigest }));
 
 export const setBusinessPremium = onCall({
   ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,

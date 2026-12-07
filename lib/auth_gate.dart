@@ -44,6 +44,7 @@ class AuthGate extends StatelessWidget {
       () => FirebaseAuth.instance.userChanges().map((user) {
         if (useServerBusinessReview) {
           businessReviewClient.retainViewer(user?.uid);
+          businessIdentityCorrectionClient.retainViewer(user?.uid);
           businessPremiumClient.retainViewer(user?.uid);
           businessBranchPremiumClient.retainViewer(user?.uid);
         }

@@ -104,6 +104,8 @@ export async function activateBusinessAccount(db, authUser, serverTimestamp) {
       application, role, profile, location,
     );
     if (!currentApplication.exists) throw new Error('Business application disappeared.');
+    const [identityControl] = await transaction.getAll(db.doc('businessIdentityControl/current'));
+    if (identityControl.exists) throw new Error('managed-business-identity-review-required');
     const writes = buildBusinessActivationWrites({ uid, authUser, application: currentApplication.data() });
     if (currentRole.exists && (currentRole.data().role !== 'business' || currentRole.data().level !== 2)) {
       throw new Error('Account already has a different privileged role.');

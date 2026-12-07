@@ -201,6 +201,13 @@ class _BusinessApplicationDialogState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (useBusinessIdentityClaims)
+              Text(
+                businessIdentityText(
+                  'original',
+                  Localizations.localeOf(context).languageCode,
+                ),
+              ),
             row('Firma', data['submittedCompanyName']),
             row('Země', data['countryCode']),
             row('Registrační číslo', data['registrationNumber']),
@@ -225,6 +232,13 @@ class _BusinessApplicationDialogState
             const Divider(),
             row('Pobočka', data['initialLocationName']),
             row('Adresa pobočky', data['initialLocationAddress']),
+            if (useBusinessIdentityClaims &&
+                ['active', 'suspended'].contains(data['status']))
+              BusinessIdentityAdminPanel(
+                key: ValueKey('identity-${widget.application.id}'),
+                businessId: widget.application.id,
+                allowCorrections: useBusinessIdentityCorrections,
+              ),
             if (useBusinessPremium &&
                 ['active', 'suspended'].contains(data['status']))
               if (useBusinessBranchPremium)

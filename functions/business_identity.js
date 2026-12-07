@@ -25,23 +25,35 @@ export function businessAuthCreatedAt(user) {
   if (typeof value !== 'string' || !Number.isSafeInteger(Date.parse(value))) fail('business-identity-origin-unproven');
   return Timestamp.fromMillis(Date.parse(value));
 }
-function validBinding(v) {
+export function validBusinessIdentityBinding(v) {
   return v?.schemaVersion === 1 && /^[a-f0-9]{64}$/.test(v.key ?? '') &&
     v.applicationCreateTime instanceof Timestamp && v.authCreatedAt instanceof Timestamp &&
     !after(v.authCreatedAt, v.applicationCreateTime) &&
     Object.keys(v).sort().join(',') === 'applicationCreateTime,authCreatedAt,key,schemaVersion';
 }
-function matchesClaim(claim, binding, userId) {
+const validBinding = validBusinessIdentityBinding;
+export function businessIdentityClaimMatches(claim, binding, userId) {
   return validBinding(binding) && claim?.schemaVersion === 1 && claim.userId === userId &&
     same(claim.applicationCreateTime, binding.applicationCreateTime) && same(claim.authCreatedAt, binding.authCreatedAt) &&
     claim.createdAt instanceof Timestamp && !after(binding.applicationCreateTime, claim.createdAt) &&
     Object.keys(claim).sort().join(',') === 'applicationCreateTime,authCreatedAt,createdAt,schemaVersion,userId';
 }
+const matchesClaim = businessIdentityClaimMatches;
+export function businessIdentityStateHash(projectId, value) {
+  if (typeof value?.officialName !== 'string' || [...value.officialName.trim()].length < 2 || [...value.officialName.trim()].length > 160) fail('business-identity-invalid');
+  return createHash('sha256').update(JSON.stringify([businessIdentityKey(projectId, value.countryCode, value.registrationNumber), value.officialName.trim()])).digest('hex');
+}
+export function businessIdentityRevision(profile) {
+  const revision = profile.get('identityRevision') ?? 0;
+  if (!Number.isSafeInteger(revision) || revision < 0 || revision >= Number.MAX_SAFE_INTEGER) fail('business-identity-origin-unproven');
+  return revision;
+}
 export async function prepareBusinessIdentity(tx, db, { application, profile, authUser, now, decision }) {
   if (!['approve', 'reactivate', 'suspend'].includes(decision)) return null;
   const userId = application.id, body = application.data();
   if (!uid(userId) || body?.userId !== userId || !(application.createTime instanceof Timestamp)) fail('business-identity-origin-unproven');
-  const canonical = normalizeBusinessIdentity(body.countryCode, body.registrationNumber);
+  const canonical = normalizeBusinessIdentity(...(decision === 'approve'
+    ? [body.countryCode, body.registrationNumber] : [profile.get('countryCode'), profile.get('registrationNumber')]));
   const key = businessIdentityKey(db.projectId, canonical.countryCode, canonical.registrationNumber);
   let binding = profile.get('identityBinding');
   if (decision === 'approve') {
@@ -51,6 +63,17 @@ export async function prepareBusinessIdentity(tx, db, { application, profile, au
         after(application.createTime, profile.createTime) ||
         businessIdentityKey(db.projectId, profile.get('countryCode'), profile.get('registrationNumber')) !== key) fail('business-identity-origin-unproven');
     if (decision === 'reactivate' && !same(binding.authCreatedAt, businessAuthCreatedAt(authUser))) fail('business-identity-origin-unproven');
+    const revision = businessIdentityRevision(profile);
+    if (revision === 0) {
+      if (businessIdentityKey(db.projectId, body.countryCode, body.registrationNumber) !== key || profile.get('officialName') !== body.submittedCompanyName?.trim()) fail('business-identity-origin-unproven');
+    } else {
+      const operation = profile.get('identityOperationId');
+      if (!/^[a-f0-9]{64}$/.test(operation ?? '')) fail('business-identity-origin-unproven');
+      const audit = await tx.get(db.doc(`businessActivationAudits/${operation}`));
+      if (audit.get('action') !== 'correctBusinessIdentity' || audit.get('operationId') !== operation || audit.get('applicationId') !== userId ||
+          !same(audit.get('profileCreateTime'), profile.createTime) || !same(audit.get('applicationCreateTime'), application.createTime) ||
+          audit.get('revision') !== revision || audit.get('after.identityHash') !== businessIdentityStateHash(db.projectId, profile.data())) fail('business-identity-origin-unproven');
+    }
   }
   if (!validBinding(binding) || after(binding.applicationCreateTime, now)) fail('business-identity-origin-unproven');
   const ref = db.doc(`businessIdentityClaims/${key}`), claim = await tx.get(ref);
@@ -58,7 +81,7 @@ export async function prepareBusinessIdentity(tx, db, { application, profile, au
     if (decision === 'approve' && uid(claim.get('userId')) && claim.get('userId') !== userId) fail('business-identity-in-use');
     if (!matchesClaim(claim.data(), binding, userId) || decision === 'approve') fail('business-identity-origin-unproven');
   } else if (decision !== 'approve') fail('business-identity-origin-unproven');
-  return { binding, canonical, apply() {
+  return { binding, canonical, claim, claimRef: ref, apply() {
     if (!claim.exists) tx.create(ref, { schemaVersion: 1, userId, applicationCreateTime: binding.applicationCreateTime,
       authCreatedAt: binding.authCreatedAt, createdAt: now });
   } };
