@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 6. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 7. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -37,8 +37,12 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 [Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí
 má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě nevznikly.
 [Další nezávislý místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
-řeší pojistku duplicitní firmy. Kontrola kódu je hotová, nová implementace
-čeká na konkrétní souhlas. Ruční test tohoto místního balíku není potřeba.
+řeší pojistku duplicitní firmy a je výslovně schválený7.12.2026.
+[Místní implementace a důkazy](plans/BUSINESS_IDENTITY_CLAIMS.md) jsou za vypnutou
+volbou; místní62 emulátorových,42 klientských,3 jednotkové a38 konfiguračních
+testů prošly, analýza/lint čisté. Následuje společné úplné CI, bez živé inventury či nasazení.
+Ruční test tohoto místního balíku není potřeba. Následuje návrh sporů/změn
+identity a teprve samostatně schválený živý přechod.
 
 **Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
 [Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).

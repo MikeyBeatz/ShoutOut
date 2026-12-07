@@ -145,11 +145,13 @@ jsou různé části MVP. Stav business-endtoend zůstává otevřený, bez změ
 
 <a id="identity-local-proposal"></a>
 
-## Další samostatný místní blok – návrh ke schválení
+## Samostatný místní blok – schválený7.12.2026
 
 Navrhovaný výsledek: serverová pojistka proti schválení druhého účtu stejné
 firmy, připravená mimo aktivní provoz. Navazuje na již popsaný návrh jednoho
-Business přihlášení na firmu s více pobočkami; nejde zatím o schválené nové pravidlo.
+Business přihlášení na firmu s více pobočkami. Vlastník schválil místní pojistku
+a testy7.12.2026; [implementace a důkazy](../plans/BUSINESS_IDENTITY_CLAIMS.md)
+zůstávají oddělené od budoucí živé aktivace.
 
 1. Jako konkrétní produktovou volbu navrhnout **jeden současný Business účet
    na dvojici země + registrační číslo**. Pobočky zůstávají pod ním. Souběžné
@@ -182,5 +184,5 @@ Převod sporného profilu na jiný účet a žádosti o změnu oficiální ident
 se tím automaticky neimplementují. Před případnou živou aktivací bude potřeba
 schválit konkrétní pravidla těchto postupů; první registrace se nemá stát
 neodvolatelným důkazem vlastnictví. Tento místní blok neuzavře sám celé MVP-18.
-Do výslovného souhlasu neprovádět implementaci. Obecný pokyn pokračovat a
-odklad ručního pilotu novou soukromou firemní vazbu neschvalují.
+Místní implementace/testy/commit/push/CI jsou výslovně schválené. Živý přechod,
+inventuru a změny dat tento souhlas nepokrývá; odložený pilot nemění.

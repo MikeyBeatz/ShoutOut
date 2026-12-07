@@ -338,6 +338,8 @@ class _BusinessApplicationDialogState
       barrierDismissible: false,
       builder: (_) => BusinessReviewDialog(
         applicationId: id,
+        identityClaimsEnabled:
+            WebEnvironment.current.serverBusinessIdentityClaims,
         companyName: data['submittedCompanyName'] as String?,
         decisions: choices,
         initialDecision: pending?.payload['decision'] as String?,

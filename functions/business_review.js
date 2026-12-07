@@ -1,10 +1,11 @@
-// Prepared Business state machine. No callable export or live activation.
+// Shared Business state machine. Identity claims remain opt-in local preparation.
 import { createHash } from 'node:crypto';
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { requireCallableIdentity, requireEligibleActor } from './callable_security.js';
 import { receiptRetentionFields } from './operation_retention.js';
 import { encodeGeohash } from './geohash.js';
+import { businessAuthCreatedAt, businessIdentityEnabled, normalizeBusinessIdentity, prepareBusinessIdentity } from './business_identity.js';
 
 const fail = (code, message) => { throw new HttpsError(code, message); };
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -51,7 +52,8 @@ export function validateBusinessReview(input) {
 }
 const resultStatus = decision => ({ approve: 'active', reactivate: 'active', reject: 'rejected', suspend: 'suspended', resubmit: 'checking' })[decision];
 
-export async function reviewBusinessApplicationOperation(request, db, auth, clock = () => new Date()) {
+export async function reviewBusinessApplicationOperation(request, db, auth, clock = () => new Date(), { identityClaimsEnabled = businessIdentityEnabled } = {}) {
+  if (typeof identityClaimsEnabled !== 'boolean') throw Error('invalid-business-identity-option');
   const actor = requireCallableIdentity(request), input = validateBusinessReview(request.data);
   if (actor.uid !== input.expectedUserId) fail('unauthenticated', 'The signed-in account changed.');
   const own = input.decision === 'resubmit', target = input.applicationId;
@@ -94,6 +96,9 @@ export async function reviewBusinessApplicationOperation(request, db, auth, cloc
           saved.result?.status !== resultStatus(input.decision) || saved.result?.revision !== input.expectedRevision + 1 ||
           !audit.exists || audit.get('applicationId') !== target || audit.get('operationId') !== receipt.id || audit.get('action') !== input.decision ||
           audit.get('administratorId') !== (own ? null : actor.uid) || audit.get('revision') !== input.expectedRevision + 1) fail('failed-precondition', 'Invalid stored Business decision result.');
+      if (saved.targetApplicationCreateTime !== undefined &&
+          (!(saved.targetApplicationCreateTime instanceof Timestamp) || !application.exists || !saved.targetApplicationCreateTime.isEqual(application.createTime) ||
+           saved.targetAuthCreatedAt !== undefined && (!needsAuth || !businessAuthCreatedAt(authUser).isEqual(saved.targetAuthCreatedAt)))) fail('failed-precondition', 'business-identity-origin-unproven');
       return { status: saved.result.status, revision: saved.result.revision };
     }
     const body = application.data(), revision = body?.revision ?? 0;
@@ -106,16 +111,21 @@ export async function reviewBusinessApplicationOperation(request, db, auth, cloc
     if (['approve', 'reject', 'resubmit'].includes(input.decision) && (profile.exists || initial.exists || role.get('level') === 2)) fail('failed-precondition', 'Business activation already exists.');
     if (['suspend', 'reactivate'].includes(input.decision) && (!profile.exists || role.get('role') !== 'business' || role.get('level') !== 2 || profile.get('status') !== status)) fail('failed-precondition', 'The active Business identity is inconsistent.');
     if (needsAuth && input.decision !== 'resubmit' && email(authUser.email) !== email(body.contactEmail)) fail('failed-precondition', 'The Business contact email changed.');
+    const identityPlan = identityClaimsEnabled ? await prepareBusinessIdentity(tx, db, { application, profile, authUser, now, decision: input.decision }) : null;
     // Keep the actor only in administratorId, already covered by account purge.
     // State snapshots deliberately exclude copied historical actor references.
     let appPatch = { status: resultStatus(input.decision), revision: revision + 1, reviewedAt: now, reviewReason: input.note };
     if (own) appPatch = { ...input.application, contactEmail: authUser.email.trim(), status: 'checking', revision: revision + 1, resubmittedAt: now, emailVerifiedAt: now };
+    if (own && identityClaimsEnabled) Object.assign(appPatch, normalizeBusinessIdentity(input.application.countryCode, input.application.registrationNumber));
     if (input.decision === 'approve') {
       const v = validateBusinessFields(body, { stored: true });
+      if (identityPlan) Object.assign(v, identityPlan.canonical);
+      identityPlan?.apply();
       tx.set(roleRef, { role: 'business', level: 2, assignedBy: actor.uid, moderationScope: { global: false, countries: [], subdivisions: [] }, createdAt: now });
       tx.create(profileRef, { displayName: v.submittedCompanyName, officialName: v.submittedCompanyName, registrationNumber: v.registrationNumber,
         vatId: '', countryCode: v.countryCode, registryAddress: v.submittedAddress, billingCity: v.submittedCity, billingPostalCode: v.submittedPostalCode,
-        billingEmail: authUser.email.trim(), status: 'active', activationMethod: 'manual_admin', emailVerifiedAt: now, createdAt: now, updatedAt: now });
+        billingEmail: authUser.email.trim(), status: 'active', activationMethod: 'manual_admin', emailVerifiedAt: now, createdAt: now, updatedAt: now,
+        ...(identityPlan ? { identityBinding: identityPlan.binding } : {}) });
       tx.create(initialRef, { displayName: v.initialLocationName, address: v.initialLocationAddress, active: true, deleted: false, geocodingStatus: 'verified',
         location: v.initialLocation, geohash: v.initialLocationGeohash, providerPlaceId: v.initialLocationProviderPlaceId, countryCode: v.initialLocationCountryCode, createdAt: now, updatedAt: now });
       appPatch = { ...appPatch, activationMethod: 'manual_admin', activatedBy: actor.uid, activatedAt: now, emailVerifiedAt: now };
@@ -125,7 +135,9 @@ export async function reviewBusinessApplicationOperation(request, db, auth, cloc
     tx.create(auditRef, { applicationId: target, administratorId: own ? null : actor.uid, action: input.decision, operationId: receipt.id,
       revision: revision + 1, reason: input.note, before: { status, revision }, after: { status: appPatch.status, revision: revision + 1 }, createdAt: now });
     const result = { status: appPatch.status, revision: revision + 1 };
-    tx.create(receiptRef, { ...retention, action, userId: actor.uid, authorId: target, applicationId: target, decision: input.decision, fingerprint, result, createdAt: now });
+    tx.create(receiptRef, { ...retention, action, userId: actor.uid, authorId: target, applicationId: target, decision: input.decision, fingerprint, result, createdAt: now,
+      ...(identityClaimsEnabled ? { targetApplicationCreateTime: application.createTime,
+        ...(needsAuth ? { targetAuthCreatedAt: businessAuthCreatedAt(authUser) } : {}) } : {}) });
     return result;
   });
 }

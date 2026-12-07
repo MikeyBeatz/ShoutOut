@@ -6,6 +6,16 @@ import { spawnSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 
+test('company identity UI is off by default and requires strict DEV review/App Check', () => {
+  const dev = loadConfig('dev'); assert.notEqual(dev.serverBusinessIdentityClaims, true);
+  validateConfig({ ...dev, serverBusinessIdentityClaims: true }, 'dev');
+  for (const patch of [{ serverBusinessIdentityClaims: null }, { serverBusinessIdentityClaims: 'true' },
+    { serverBusinessIdentityClaims: true, serverBusinessReview: false }, { serverBusinessIdentityClaims: true, appCheckSiteKey: null }]) {
+    assert.throws(() => validateConfig({ ...dev, ...patch }, 'dev'));
+  }
+  assert.throws(() => validateConfig({ ...loadConfig('prod'), serverBusinessIdentityClaims: true }, 'prod'));
+});
+
 test('branch premium stays opt-in and cannot bypass its existing managed DEV dependencies',()=>{
   const dev=loadConfig('dev');assert.notEqual(dev.serverBusinessBranchPremium,true);
   validateConfig({...dev,serverBusinessPremium:true,serverBusinessBranchPremium:true},'dev');

@@ -7,8 +7,12 @@
 Ústí zůstává active/revize1, Litoměřice bez nároku; žádný plánovaný A/B Shout
 neexistuje. Nevytvářet fixture, nepřepínat grant ani nerestartovat pilot bez
 dostupného klienta. [Kontrola identity a další místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
-jsou připravené; chybí souhlas s pojistkou země/registrační číslo. Nové zdroje
-se zatím neupravují. Pilot a tento nezávislý návrh se nezaměňují za hotové MVP.
+jsou schválené7.12.2026. [Místní implementace](plans/BUSINESS_IDENTITY_CLAIMS.md)
+obsahuje atomickou vazbu, inkarnace, kompatibilní purge a klientskou chybu;
+vše zůstává vypnuté. Místní62 emulátorových/3 jednotkové/38 konfiguračních/42
+klientských testů prošly, analýza/formát/lint čisté. Společné úplné CI následuje;
+žádné nasazení ani živá inventura nejsou součástí. Pilot a tento balík se
+nezaměňují za hotové MVP. Další návrh: spory/opravy identity a podmínky migrace.
 
 **Dialog po opravě potvrzený; Ústí má zapnuté prémium revize1.**
 [Živý stav a další krok](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):
@@ -48,7 +52,7 @@ nejvýše dva Shouty48h/72h a2min odmítnutí/opakování, starší web a otevř
 klient, vypnutí nároku a vlastní smazání. Celý pilot není živě akceptovaný.
 Stripe/karta, měsíční cena za vybrané pobočky a faktura ke každé měsíční platbě
 jsou [po MVP](plans/roadmap/BUSINESS_MONETIZATION.md); cena a účetní detaily otevřené.
-Předchozí návrh duplicity/sporů/změn identity není schválenou implementací.
+Místní pojistka duplicity je schválená; spory a změny identity čekají na návrh.
 MVP-18, váhy a aktuální produkční hranice se tím neuzavírají.
 
 ## Vzdálenost v nastavení účtu – nasazené a automaticky ověřené v DEV

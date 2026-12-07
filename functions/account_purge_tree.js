@@ -6,7 +6,7 @@ export function purgeTreeFrame(path) {
   return { path, collections: null, collectionIndex: 0, pageToken: null, exhausted: false };
 }
 
-export async function stepAccountPurgeTree(db, { pager, guard, jobRef, validateSelection, beforeCommit = null }) {
+export async function stepAccountPurgeTree(db, { pager, guard, jobRef, validateSelection, beforeCommit = null, prepareRootDelete = null }) {
   const initial = await db.runTransaction(guard), { job } = initial;
   const selected = job.selected, frame = job.stack.at(-1);
   if (!selected || !frame || typeof frame.path !== 'string' ||
@@ -47,9 +47,12 @@ export async function stepAccountPurgeTree(db, { pager, guard, jobRef, validateS
     if (leaf?.exists && (!source.exists || !samePurgeTime(leaf.updateTime, source.updateTime))) {
       throw new AccountPurgeConflict('purge-leaf-changed');
     }
+    const rootPlan = leaf?.exists && ref.path === selected.path ? await prepareRootDelete?.(transaction, leaf) : null;
+    const deleted = (leaf?.exists ? 1 : 0) + (rootPlan?.deleted ?? 0);
+    rootPlan?.apply();
     if (leaf?.exists) transaction.delete(ref, { lastUpdateTime: leaf.updateTime });
     transaction.update(jobRef, { stack: nextStack, selected: nextStack.length ? selected : null,
-      deletedCount: current.job.deletedCount + (leaf?.exists ? 1 : 0), version: job.version + 1, updatedAt: current.now });
-    return { deleted: leaf?.exists ? 1 : 0, work: 1 };
+      deletedCount: current.job.deletedCount + deleted, version: job.version + 1, updatedAt: current.now });
+    return { deleted, work: 1 };
   });
 }

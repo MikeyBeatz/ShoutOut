@@ -1,5 +1,6 @@
 import 'l10n/text.dart';
 import 'package:flutter/material.dart';
+import 'business_identity_text.dart';
 
 String businessDecisionLabel(String action) => switch (action) {
   'approve' => 'Schválit a aktivovat',
@@ -20,11 +21,13 @@ class BusinessReviewDialog extends StatefulWidget {
     this.initialReason = '',
     this.initialDecision,
     this.companyName,
+    this.identityClaimsEnabled = false,
   });
   final String applicationId, initialReason;
   final List<String> decisions;
   final String? initialDecision;
   final String? companyName;
+  final bool identityClaimsEnabled;
   final Future<void> Function(String decision, String reason) submit;
   final bool Function() isCurrent, hasPending;
   @override
@@ -62,14 +65,20 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
     try {
       await widget.submit(_decision, _reason.text.trim());
       if (mounted) Navigator.pop(context, widget.isCurrent());
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _busy = false;
           _pending = widget.hasPending();
-          _error = _pending
-              ? 'Výsledek zatím není potvrzený. Zopakuj původní požadavek.'
-              : 'Rozhodnutí se nepodařilo uložit. Obnov stav žádosti a zkus to znovu.';
+          _error =
+              businessIdentityFailureText(
+                error,
+                Localizations.localeOf(context).languageCode,
+                enabled: widget.identityClaimsEnabled,
+              ) ??
+              (_pending
+                  ? 'Výsledek zatím není potvrzený. Zopakuj původní požadavek.'
+                  : 'Rozhodnutí se nepodařilo uložit. Obnov stav žádosti a zkus to znovu.');
         });
       }
     }

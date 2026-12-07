@@ -1176,6 +1176,12 @@ service cloud.firestore {
       }
     }
 
+    // Private uniqueness claims: no direct client access, including admin/owner.
+    // Only the opted-in server transaction may allocate or release a claim.
+    match /businessIdentityClaims/{claimId} {
+      allow read, write: if false;
+    }
+
     match /businessActivationAudits/{auditId} {
       allow get, list: if eligibleAdministrator();
       allow create: if !managedBusinessAuthority() && eligibleAdministrator() &&

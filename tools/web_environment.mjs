@@ -130,6 +130,12 @@ export function validateConfig(config, environment) {
   if (Object.hasOwn(config, 'serverBusinessReview') && typeof config.serverBusinessReview !== 'boolean') {
     throw new Error('serverBusinessReview must be a boolean.');
   }
+  if (Object.hasOwn(config, 'serverBusinessIdentityClaims') && typeof config.serverBusinessIdentityClaims !== 'boolean') {
+    throw new Error('serverBusinessIdentityClaims must be a boolean.');
+  }
+  if (config.serverBusinessIdentityClaims === true && (environment !== 'dev' || config.serverBusinessReview !== true || !config.appCheckSiteKey)) {
+    throw new Error('Business identity claims require DEV Business review and App Check.');
+  }
   if (Object.hasOwn(config, 'serverBusinessLogo') && typeof config.serverBusinessLogo !== 'boolean') {
     throw new Error('serverBusinessLogo must be a boolean.');
   }

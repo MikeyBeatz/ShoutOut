@@ -235,6 +235,16 @@ test('promo slot bookkeeping stays server-only for the owner, staff and anonymou
   for (const uid of ['business', 'owner'])
     await assertFails(getDocs(collection(client(uid), 'businessProfiles/business/serverState')));
 });
+test('company identity claims stay private and cannot be forged, overwritten, enumerated or deleted by any client role', async () => {
+  const path = 'businessIdentityClaims/' + 'a'.repeat(64);
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), path), { schemaVersion: 1, userId: 'business', applicationCreateTime: serverTimestamp() }));
+  for (const uid of [null, ...Object.keys(roles), 'applicant', 'legacy']) {
+    const f = client(uid), ref = doc(f, path);
+    await assertFails(getDoc(ref)); await assertFails(getDocs(collection(f, 'businessIdentityClaims')));
+    await assertFails(setDoc(ref, { userId: uid })); await assertFails(updateDoc(ref, { userId: uid })); await assertFails(deleteDoc(ref));
+    await assertFails(setDoc(doc(f, 'businessIdentityClaims/' + 'b'.repeat(64)), { userId: uid }));
+  }
+});
 test('own registration email transition and cancellation stay usable while manual admin confirmation is closed', async () => {
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'businessApplications/applicant'), { ...application(), status: 'pending_email' }));
   await assertFails(updateDoc(doc(client('admin'), 'businessApplications/applicant'), { status: 'checking', emailVerificationMethod: 'manual_admin', emailVerifiedBy: 'admin', emailVerifiedAt: serverTimestamp() }));

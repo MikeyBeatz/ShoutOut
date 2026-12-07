@@ -13,6 +13,7 @@ import { purgedShoutContext, isPurgedShoutContext } from './shout_context.js';
 import { prepareSanctionCopyScrub } from './moderation_retention.js';
 import { lifecycleEnabled, validateLifecycleArchive } from './content_lifecycle.js';
 import { moderationQueueBinding } from './moderation_queue.js';
+import { prepareBusinessIdentityPurge } from './business_identity.js';
 export { purgedShoutContext } from './shout_context.js';
 
 const marker = { schemaVersion: 1, accountStatus: 'deleted' };
@@ -24,8 +25,9 @@ export async function runAccountPurgeJob(identity, db, auth, {
   pager = null, bucket = null, beforeCommit = null, storageStep = stepAccountPurgeStorage, indexWriter = null,
   indexErasureCoordinator = null, moderationCopiesEnabled = false, archiveIdentityEnabled = false, contentLifecycleEnabled = archiveIdentityEnabled || lifecycleEnabled(db),
   moderationQueueEnabled = db[moderationQueueBinding]?.enabled === true,
+  businessIdentityEnabled = false,
 } = {}) {
-  if (typeof moderationCopiesEnabled !== 'boolean' || typeof moderationQueueEnabled !== 'boolean' || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 50 ||
+  if (typeof businessIdentityEnabled !== 'boolean' || typeof moderationCopiesEnabled !== 'boolean' || typeof moderationQueueEnabled !== 'boolean' || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 50 ||
       ![leaseMillis, retryDelayMillis].every(n => Number.isSafeInteger(n) && n > 0) || typeof clock !== 'function' ||
       indexErasureCoordinator !== null && (typeof indexErasureCoordinator.step !== 'function' || typeof indexErasureCoordinator.prepareFinish !== 'function')) {
     throw new Error('invalid-account-purge-options');
@@ -257,6 +259,8 @@ export async function runAccountPurgeJob(identity, db, auth, {
         }
       }
       await stepAccountPurgeTree(db, { pager: documentPager, guard, jobRef, beforeCommit,
+        prepareRootDelete: (tx, root) => root.ref.path === `businessProfiles/${identity.userId}`
+          ? prepareBusinessIdentityPurge(tx, db, root, { identity, enabled: businessIdentityEnabled }) : null,
         validateSelection: snapshot => validatePurgeSelection(snapshot, stage, identity.userId) });
       // Fixed UID roots are traversed once even when their own document is absent.
       if (stage.direct && !(await jobRef.get()).get('selected')) {
