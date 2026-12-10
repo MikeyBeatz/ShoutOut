@@ -453,6 +453,8 @@
       "complete": false,
       "evidence": ["docs/plans/BUSINESS_IDENTITY_CLAIMS.md",
         "docs/plans/BUSINESS_IDENTITY_CORRECTIONS.md", "functions/business_identity_correction.js",
+        "docs/plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result",
+        "https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742",
         "functions/business_identity_adoption.js", "functions/business_identity_runtime.js",
         "lib/business_identity_admin.dart", "test/business_identity_correction_test.dart",
         "tools/business_identity_inventory.test.mjs", "functions/moderation_business_pilot.integration.test.js",

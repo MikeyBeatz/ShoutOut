@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 7. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 10. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,28 +33,22 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Navazující opravy identity a místní převzetí jsou schválené a připravené.**
-[Rozsah a výsledky](plans/BUSINESS_IDENTITY_CORRECTIONS.md): původní žádost a
-obsah zachované, atomická oprava pouze admin/owner, místní resumable převzetí,
-vypnuté cesty a bezpečný návrat.49 emulátorových/54 klientských/52 jednotkových
-a nástrojových testů prošlo. První společné CI odhalilo chybějící úklid syntetického
-Shoutu v testu; opravená celá Business sada prošla81/81 testů. Následuje nové úplné CI a teprve
-poté schválená čtecí inventura DEV. Žádné
-nasazení, živá migrace ani nové Auth nejsou povolené tímto místním balíkem.
-Podle inventury vznikne konkrétní návrh živého přechodu. Ruční testy až na konec.
+**Místní Business identita, úplné CI a čtecí inventura jsou dokončené.**
+[Výsledek a přesný zdroj7356d11](plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
+mají [úspěšné úplné CI48651806742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742).
+Inventura potvrdila potřebu dořešit kolizi původních testovacích identit a
+legacy původ. Nic se nepřevzalo ani nenasadilo; přesné podklady jsou jen místně.
+[Další konkrétní balík ke schválení](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
+nové auditované převzetí, oddělení syntetické identity, chráněný operátor
+a řízené DEV zapojení. Bez nových Auth nebo obsahu; ruční průchody až na konec.
+Současný souhlas je pouze místní/čtecí, nový živý rozsah dosud není schválený.
 
 **Ruční pobočkový pilot je odložený vlastníkem.**
 [Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí
 má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě nevznikly.
-[Další nezávislý místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
-řeší pojistku duplicitní firmy a je výslovně schválený7.12.2026.
-[Místní implementace a důkazy](plans/BUSINESS_IDENTITY_CLAIMS.md) jsou za vypnutou
-volbou; místní62 emulátorových,42 klientských,3 jednotkové a38 konfiguračních
-testů prošly, analýza/lint čisté. Zdrojf60f9d6 má
-[úspěšné úplné CI47858789095](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47858789095),
-commit/push hotové, bez živé inventury či nasazení.
-Ruční test tohoto místního balíku není potřeba. Navazující opravy identity
-jsou už schválené podle nového úvodu; živý přechod zůstává samostatný.
+Poslední grant byl ověřen6.12.2026; před pilotem se znovu načte čerstvý stav.
+Nová čtecí inventura identity žádný nárok nepřepnula. Její samostatný další
+postup je v úvodu; tento odložený pilot není hotovou živou akceptací.
 
 **Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
 [Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).

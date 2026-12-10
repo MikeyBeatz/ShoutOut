@@ -1,18 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Opravy Business identity a místní převzetí – připravené, bez nasazení
+## Business identita – úplné CI a čtecí inventura dokončené, bez nasazení
 
-Vlastník7.12.2026 schválil [společný balík](plans/BUSINESS_IDENTITY_CORRECTIONS.md):
-admin/owner opravuje oficiální údaje téhož účtu, původní žádost/obsah/pobočky/
-premium zůstávají. Připravené atomické swapy, ochrana inkarnací a auditů,
-obnovitelné převzetí doložených profilů pouze v emulátoru, vypnutý klient/wrapper,
-fázové brány s digestem a kompatibilní návrat včetně replay potvrzené opravy.
-49 emulátorových/54 klientských/52 jednotkových a nástrojových testů prošlo;
-analýza/formát/ESLint čisté. První úplné CI47893350205 odhalilo chybějící
-úklid syntetického Shoutu v novém testu; opravená celá Business sada prošla81/81
-testů za173 sekund. Následuje nové přesné CI. Čtecí inventura DEV se spustí
-teprve po úspěchu přesného zdroje; živé zápisy, nasazení a nové Auth nejsou
-součástí tohoto souhlasu. Odložený pobočkový pilot nebyl restartován.
+Zdroj **7356d1179ccd6f2df2b898402640c8e0cefb7f94** má
+[úspěšné úplné CI48651806742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742).
+Opravy identity, místní převzetí, klient a návrat jsou připravené za vypnutými
+volbami; prošly i společné Business/Rules sady, původní retence a build webu.
+[Čtecí inventura a další návrh](plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
+potvrdily potřebu dořešit kolizi původních testovacích identit a legacy původ.
+Firebase/Auth zápisy při inventuře:0/0. Podrobné identifikátory, časy a auditní
+podklady zůstávají pouze v místním ignorovaném plánu; veřejný přehled uvádí souhrn.
+
+[Navazující balík ke schválení](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal)
+zahrnuje nové auditované převzetí, oddělení syntetické identity a řízené DEV
+zapojení. Současný místní/čtecí balík je dokončený. Živé změny a nasazení
+neproběhly, pobočkový pilot zůstává odložený. První neúspěšný CI pokus a
+oprava testovacího úklidu jsou doložené v plánu.
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
@@ -20,24 +23,10 @@ součástí tohoto souhlasu. Odložený pobočkový pilot nebyl restartován.
 [Přesný stav odkladu](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred):
 Ústí zůstává active/revize1, Litoměřice bez nároku; žádný plánovaný A/B Shout
 neexistuje. Nevytvářet fixture, nepřepínat grant ani nerestartovat pilot bez
-dostupného klienta. [Kontrola identity a další místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
-jsou schválené7.12.2026. [Místní implementace](plans/BUSINESS_IDENTITY_CLAIMS.md)
-obsahuje atomickou vazbu, inkarnace, kompatibilní purge a klientskou chybu;
-vše zůstává vypnuté. Místní62 emulátorových/3 jednotkové/38 konfiguračních/42
-klientských testů prošly, analýza/formát/lint čisté. Zdroj
-**f60f9d6794691255432afb6b10e35fdfe215c248** má
-[úspěšné úplné CI47858789095](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47858789095)
-včetně Business, původní retence a buildu webu. Commit/push jsou dokončené;
-žádné nasazení ani živá inventura neproběhly. Pilot a tento balík se
-nezaměňují za hotové MVP. Další návrh: spory/opravy identity a podmínky migrace.
-
-[Navazující společný rozsah](plans/BUSINESS_IDENTITY_CLAIMS.md#identity-followup-proposal)
-byl předložen vlastníkovi: adminská oprava identity téhož účtu, zachování
-původní žádosti, místní převzetí doložených profilů a až potom čtecí DEV inventura.
-Je schválený a místně připravený podle nového úvodu; čtecí inventura čeká na CI.
-Starý privilegovaný CLI writer je v novém zdroji uzavřen při existujícím controlu.
-Opravené rozpory starých stavových odstavců
-nemění funkčnost, počítání ani skutečné nasazení.
+dostupného klienta. Poslední potvrzený grant je z6.12.2026; při návratu k pilotu
+znovu ověřit čerstvý stav. Nová inventura identity nepřepínala nároky ani nezaložila A/B.
+Místní pojistka a navazující opravy identity mají vlastní aktuální stav v úvodu;
+ani jeden přípravný balík sám neuzavírá celý Business milník.
 
 **Dialog po opravě potvrzený; Ústí má zapnuté prémium revize1.**
 [Živý stav a další krok](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):

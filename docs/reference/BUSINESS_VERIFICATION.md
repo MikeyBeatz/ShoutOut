@@ -194,3 +194,11 @@ byly zvlášť schválené7.12.2026, včetně čtecí DEV inventury až po úsp�
 Nejde o živé zapnutí: aktuální DEV stále používá dosavadní pravidla uvedená
 v PROJECT_STATUS. Původní žádost zůstává zachovaná, administrátorská oprava
 nemění běžná oprávnění vlastníka a neprovádí automatické převody účtů.
+
+[Úplné CI a čtecí inventura](../plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
+jsou dokončené: zdroj7356d11 / CI48651806742 success. Běžné převzetí starých
+testovacích dat potřebuje dořešit kolizi identity a legacy původ; podrobná
+inventurní metadata zůstávají jen v místním ignorovaném plánu.
+[Konkrétní navazující návrh](../plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal)
+řeší nové doložené převzetí a oddělení syntetické identity. Automatická výjimka
+pro skutečné spory, zpětný audit ani živá aktivace nevznikly.

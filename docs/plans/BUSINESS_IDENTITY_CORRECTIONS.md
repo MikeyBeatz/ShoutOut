@@ -126,3 +126,86 @@ prošla81/81 testů za173 sekund; původní pilot znovu ověřil přesný počet
 Následuje nové úplné CI přesného opraveného zdroje. Workflow,
 timeouty ani produkční kód se kvůli tomu nemění. Živá inventura do úspěchu
 přesného CI nebyla spuštěna. Pobočkový pilot zůstává odložený.
+
+<a id="ci-inventory-result"></a>
+
+## Úplné CI a čtecí inventura – 10. prosince 2026
+
+Přesný čistý zdroj **7356d1179ccd6f2df2b898402640c8e0cefb7f94** má
+[úspěšné úplné CI48651806742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742):
+obě úlohy verify/capacity-prepared skončily success. Prošly Business sady,
+ostatní klientské/serverové/Rules regrese, původní retence, Storage i build webu.
+Zdroj se při obnovení běhu nezměnil. Starý běh47899807211 od7. prosince
+nevytvořil žádné úlohy; GitHub při pokusu o jeho ukončení vracel409.
+Příčina tohoto stavu nebyla prokázána a čekání není úspěšným testem.
+
+Po úspěšném CI proběhla schválená pouze čtecí inventura a doplnění podkladů.
+Firebase/Auth zápisy: **0/0**. Převzetí původních testovacích dat potřebuje
+výslovné dořešení kolize identity a legacy původu. Nic se nepřevzalo,
+nesmazalo ani nenasadilo. Přesné živé identifikátory, časy, hashe a auditní
+podklady zůstávají pouze v ignorovaném místním adresáři
+`build/business-identity-corrections/`; tento veřejný dokument uvádí souhrn.
+Pozorování při běžících writerech není uzamčeným migračním plánem.
+
+<a id="dev-transition-proposal"></a>
+
+## Konkrétní navazující balík – návrh ke schválení
+
+Výsledek: řízeně vyřešit vymezené staré DEV testovací identity a zapnout
+připravenou pojistku/opravování. Současný souhlas končí místní implementací,
+úplným CI a čtecí inventurou; následující implementace/provozní zápisy se teprve
+předkládají. Produkce/main a pravidla pro skutečné spory o firmy se nemění.
+
+1. Připravit přesné, nově auditované převzetí **původního integračního profilu**.
+   Zachovat jeho
+   oficiální údaje, původní žádost, všechny SDK časy a metodu resetu. Doplnit
+   doklad nynějšího převzetí svázaný s plánem a přesnými inkarnacemi Auth,
+   profilu i žádosti. Doklad výslovně řeší známé opačné pořadí vzniku dvou
+   seedovaných dokumentů; běžné schválení dál vyžaduje dosavadní pořadí.
+   Následné čtení, opravy, replay a konečný purge musí tento doložený původ
+   bezpečně podporovat i po vyprázdnění starých auditů. Žádné zpětné časy
+   nebo domyšlený starý schvalovatel.
+2. U **původního pilotního profilu** změnit pouze současné oficiální testovací
+   registrační číslo na **jedinečné syntetické číslo z místního plánu** a atomicky
+   přidělit nekolidující vazbu
+   s auditem převzetí/opravy. Původní žádost a její číslo, země, název,
+   schvalovací audit a createTime profilu zůstanou zachované. Oba účty,
+   veřejné názvy, pobočky/prémium, obsah, archiv a původní pending žádost se
+   ponechají. Nejde o převod firmy mezi účty ani obecné řešení reálné kolize.
+3. Připravit chráněný živý operátor s plánem/digestem, přesným projektem,
+   čistým zdrojem/úplným CI a ověřeným stávajícím provozním oprávněním.
+   Audit zaznamená skutečný provozní typ, nynější čas a technického aktéra.
+   Před každým zápisem znovu ověřit zdroje, Auth, role, kontakty, oba klíče
+   a absenci mazání; změna/kolize znamená STOP. Nejvýše 50 zdrojů / 450 zápisů,
+   restart a ztracená odpověď bez duplicity. Control zůstane building až do
+   nezávislého auditu úplného pokrytí; historie/kvóty se neresetují.
+4. Ověřit souběh, změnu role/Auth/inkarnace, dva adminy, odmítnutou kolizi,
+   nové převzetí se skutečnými časy, rollback, replay, účtový purge a všechny
+   dosavadní Business/Rules/klientské kontrakty. Připravit aktivační i návratové
+   konfigurace, dokumentaci, evidenci, společný commit/push a úplné CI přesných
+   nasazovaných zdrojů. Poté zopakovat živou čtecí inventuru v řízené pauze.
+5. Pouze **shoutout-dev-46c81**: nová correctBusinessIdentity, aktualizace
+   reviewBusinessApplication, cleanupOperationReceipts,
+   accountDeletionRequestCreatedDev a resumeAccountDeletionJobsDev;
+   potřebné soukromé Firestore Rules a DEV web. Node22/europe-west3,
+   min0/max1, concurrency1,256MiB; callables15s, údržba/workery60s.
+   Žádné nové indexy, TTL, plánovače, IAM role nebo secrets. Stávající env,
+   Secret vazby a všechny nesouvisející Functions se zachovají. Před převodem
+   doložit doběhnutí starých serverových writerů. Operátorové postupy nad
+   privilegovaným SDK nadále vyžadují dodržení provozní brány.
+6. Kompatibilní návrat ponechá vazby, nově doložený legacy původ, čtení,
+   možnost potvrdit starý požadavek a původní purge; vypne nové opravy.
+   Nevracet server, který tyto vazby neumí respektovat. Nové zdroje zůstanou
+   výchozí vypnuté do schválené aktivace.
+7. Společný ruční pilot až na konec pod stávajícím adminem: u existujícího pilotního
+   profilu odmítnutí kolidující identity, pak změna pouze jeho oficiálního
+   názvu na kontrolní název podle místního plánu a návrat k původnímu názvu.
+   Přesný původní název načte čerstvý plán; veřejný název zůstane stejný.
+   Ověřit serverové audity a pause/rollback/návrat se stejnými profily.
+   **Bez nových Auth účtů, Shoutů, komentářů, hlášení či poboček.** Původní
+   retenční lhůty a sedmidenní potvrzení se zachovají. Odložený prémiový pilot
+   má samostatný již schválený rozsah a zatím se nerestartuje.
+
+Při neprokazatelném původu či jiném živém stavu se návrh přepočítá z nových
+podkladů před zápisem; tento text není schválením libovolné opravy dalších
+legacy profilů. Samotné aktuálně úspěšné CI neschvaluje novou živou migraci.
