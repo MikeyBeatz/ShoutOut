@@ -33,14 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Pobočkový pilot narazil na upřesnění pravidel publikování.**
-A v Litoměřicích48h bez propagace i B v Ústí72h s propagací jsou potvrzené.
-Vlastník požaduje2min odstup po jednotlivých pobočkách; rozsah50/24h se upřesňuje.
-Oprava je schválená; místní odstup/hlášky jsou v samostatném commitu73d4b04,
-60+1 emulátorových/7 serverových/811 klientských testů a analýza/lint prošly.
-Upřesnit denní rozsah, dokončit jej a spojit push/úplné CI před DEV vydáním,
-bez dalších fixture, nulování kvót nebo změn nesouvisející Business identity.
-
+**Publikační limity poboček – celý balík pushnutý, úplné CI běží.**
+[Pravidla, důkazy a DEV postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
+vlastník potvrdil50/24h a2 minuty samostatně pro pobočku, source99d3325.
+[CI49004359824](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49004359824) probíhá; po úspěchu přesného zdroje
+1 index READY, pouze createShout kompatibilně → active a DEV web. Ostatní
+prostředky a všechny původní lhůty zachovat. A/B jsou oba potvrzené;
+žádné další fixture/Auth nebo reset kvót. Budoucí větev Business identity musí
+před vydáním převzít tyto změny i opravu polohy a projít společným přesným CI.
 
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md):806 testů/analýza a úplné CI48979722063 prošly,

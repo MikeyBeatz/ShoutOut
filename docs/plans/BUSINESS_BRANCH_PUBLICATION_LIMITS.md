@@ -1,0 +1,116 @@
+# Publikační limity poboček – 12. prosince 2026
+
+## Schválený balík
+
+Vlastník upřesnil a schválil nezávislé publikační limity Business poboček:
+**50 Shoutů za24 hodin a odstup2 minuty pro každou pobočku**. Prémium na tom
+nic nemění. Běžný účet zůstává50/24h a2 minuty pro celý účet. Dvě současná
+promo místa zůstávají společná pro firmu; role, nároky, ceny a retence se nemění.
+Balík zahrnuje serverové vynucení, konkrétní klientské chyby v10 jazycích,
+bezpečný přechod/opakování/úklid, dokumentaci, commit/push a úplné CI přesného
+zdroje; potom pouze potřebné DEV vydání do `shoutout-dev-46c81`.
+
+Původní pilot má oba Shouty: A v Litoměřicích48h bez propagace a B v Ústí72h
+s oběma promo funkcemi. Vznikly za původního společného odstupu. B původně
+ukázal obecnou chybu a následně byl publikovaný. Čtení potvrdilo správné
+pobočky/platnosti/promo a právě dvě publikace ve společném čítači. Není to
+živá akceptace budoucích nezávislých limitů. Další fixture, nové Auth ani
+samostatné nulování kvót tento balík nepovoluje.
+
+## Server a uložení
+
+`functions/business_branch_publication_limits.js` zavádí výchozí vypnutou DEV
+volbu `SHOUTOUT_BUSINESS_BRANCH_PUBLICATION_LIMITS_PHASE` s fázemi off,
+compatibility, active a rollback. Nové soukromé čítače jsou v existujícím stromu
+`rateLimits/{uid}/actions/shout_branch_{hash}`. Hash i validovaná metadata
+vážou účet, pobočku a přesné inkarnace Business profilu a pobočky. Nejsou
+klientsky zapisovatelné ani mazatelné; nepřidáváme čtecí oprávnění nebo Rules.
+
+Kompatibilní fáze zachová původní společné limity, ale začne vedle nich
+atomicky připravovat pobočkový čítač. První převzetí a aktivace načtou jen
+časová metadata Shoutů daného autora/pobočky v původním24h okně, nejvýše51
+záznamů jako kontrolu překročení. Stav odstranění se nefiltruje; smazání
+nesmí uvolnit publikaci. Původní denní okno ani doložené počty se nevynulují.
+Při přechodu přes obnovu starého okna se zachovají i mezilehlé publikace
+staršího writeru. Neprokazatelný nebo poškozený původ skončí bez zápisů.
+
+Po aktivaci má každá pobočka vlastní24h okno se stejným principem jako
+původní kvóta, nikoliv nové časové pravidlo. Sdílený dokument zůstává
+souhrnnou evidencí a transakční pojistkou souběhu, ale neomezuje jiné pobočky.
+Soukromý pobočkový čítač je rozhodující pro50/24h; poslední čas se porovná
+s posledním metadatovým Shoutem pro ochranu odstupu a převzetí starého obsahu.
+Už aktivovaný pobočkový záznam zůstává závazný i při vypnuté nové volbě;
+nelze jej obejít přepsáním starého klientsky dostupného souhrnu.
+
+Úspěšné opakování původního požadavku se vrátí podle7denního potvrzení před
+kvótami a nic znovu nezapočítá. Čítač, souhrn, Shout, archiv/index i potvrzení
+se zapisují atomicky. Indexovému writeru se pro novou cestu předají tři další
+zápisy (souhrn/pobočka/potvrzení), společná mez450 se zachová. Účtový purge
+už rekurzivně prochází existující rateLimits strom, včetně chybějícího rodiče;
+nepřidáváme job, fázi účtového běhu ani retenční lhůtu.
+
+## Dotaz a náklady
+
+Je potřeba jeden složený index Shoutů: `authorId ASC`,
+`businessLocationId ASC`, `createdAt DESC`. Definice je v centrální konfiguraci
+s jednotkovou kontrolou shody skutečného dotazu. Žádné field výjimky ani TTL
+změna. Emulátor dostupnost složeného indexu nedokazuje; živá aktivace vyžaduje READY.
+
+Nová běžná cesta přidává čtení malého soukromého čítače, nejvýše jednoho
+metadatového Shoutu a jeden zápis čítače, plus případná transakční opakování.
+Studené převzetí/capture navíc čte nejvýše51 časových metadat, ne celé texty.
+Samostatná hromadná migrace nebo živé seedování čítačů není potřeba.
+
+## Klient a chybové stavy
+
+Klient přesně rozpozná známé `resource-exhausted` důvody i doložený webový
+obal `[429]`; libovolný prefix nebo jiný HTTP kód se za kvótu nevydává.
+Zprávy říkají konkrétně odstup této pobočky, nebo jejích50 Shoutů za24 hodin,
+v10 jazycích. Rozpracovaný formulář a původní neměnný požadavek při odmítnutí
+zůstanou zachované. Klasifikace je společná pro formulář, Home a záložní cestu.
+Také nápověda popisuje oddělené pobočkové limity; nevytváří druhé promo místo
+za samotnou delší platnost ani nemění společný limit propagací.
+
+## Místní ověření
+
+- 65/65 celé Business emulátorové sady včetně nových denních limitů, souběhu,
+  opakování, starého/odstraněného obsahu, samostatných24h oken a skutečného
+  archivního databázového adaptéru. Samostatný test účtového purge nových
+  čítačů pod chybějícím rodičem také prošel.
+- Dvě dodatečné cílené regrese capture přešly, včetně obnovy starého okna
+  s mezilehlou publikací legacy writeru. Celé CI tuto novou regresi teprve provede.
+- 301 testů celé serverové sady bez emulátoru prošlo;1057 integračních bylo
+  v tomto samostatném příkazu očekávaně přeskočeno (nenahrazuje emulátorové sady).
+  Včetně8/8 cílených serverových jednotkových testů: konfigurace, původní limity,
+  vazby inkarnací a validace, přesný dotaz a index. 16/16 společných testů
+  nasazovacích nástrojů včetně závěrečného opakování.
+- 812/812 celé klientské sady; cílených15 pro zprávy všech10 jazyků,
+  odmítnutí cizích chyb a zachování původní žádosti. Analýza/lint čisté;
+  po posledním doplnění nápovědy prošlo dalších30 cílených kontrol.
+- Úplné CI a skutečné nasazení tohoto celku zatím neproběhly.
+
+## Přesný DEV postup a návrat
+
+Po společném pushi a úspěšném úplném CI přesného čistého zdroje:
+
+1. Čtecí inventura DEV a zachování aktuálních37 Functions, obojích Rules,
+   dvou jobů a původních dat. Chráněný plán/digest dovolí vytvořit jen výše
+   uvedený jeden chybějící index. Nejdřív počkat na READY.
+2. Aktualizovat pouze createShout v kompatibilní fázi. Zachovat Node22,
+   europe-west3, CPU1,256MiB,min0/max1,concurrency1,15s, IAM a secret vazby.
+   Ověřit skutečný ZIP proti artefaktu,401 ochrany,100% nové revize a RETIRED
+   infrastrukturu všech původních revizí. Bez toho aktivaci neprovést.
+3. Aktualizovat stejnou Function do active; znovu ověřit zdroj/prostředky
+   a doběhnutí revizí. Přečíst plán převzetí stávajících A/B bez zápisů a bez
+   vydávání čtecí simulace za skutečnou klientskou publikaci.
+4. Vydat pouze odpovídající DEV web, ověřit veřejné hashe a zachování dalších
+   serverových prostředků. Úklid původního pilotu dál vede běžný společný writer.
+
+Větev `fix/business-branch-publication-limits` vychází z vydaného klienta
+včetně opravy polohy6ee2bb2, neobsahuje nevydanou Business identitu. Dosavadní
+DEV zůstává Hosting9ab6bfb7c8c29caf, nová volba nebyla živě zapnutá.
+Návrat webu je datově kompatibilní. Serverový návrat smí použít tuto novou
+implementaci ve fázi rollback, která ponechá nezávislé čítače. Starý server
+se společnou kvótou nelze po aktivaci vydávat za zachování nového kontraktu.
+Nástroj odmítá regresi active/rollback zpět do compatibility. Další živé
+fixture, Auth, Rules, TTL, Scheduler, produkce nebo main nejsou součástí balíku.

@@ -37,22 +37,22 @@ zapojení. Současný místní/čtecí balík je dokončený. Živé změny a na
 neproběhly, pobočkový pilot zůstává odložený. První neúspěšný CI pokus a
 oprava testovacího úklidu jsou doložené v plánu.
 
-## Pobočkový pilot – oba Shouty vytvořené, místní oprava čeká na denní volbu
+## Publikační limity poboček – připraveno a pushnuto, úplné CI běží
 
-Vlastník potvrdil publikování obou testů a schválil opravu. Čtení ověřilo A
-v Litoměřicích48h bez propagace a B v Ústí72h s oběma promo funkcemi; společný
-čítač má dvě publikace. Ověření nic nezapisovalo. Původní obecná chyba B byla
-zaznamenaná, nové oddělené chování poboček ještě není živě akceptované.
-Místní commit73d4b04a3615d7b150b24ac7d3b63107faabecfc v samostatné větvi
-`fix/business-branch-publication-limits` obsahuje odstup po pobočkách, konkrétní
-hlášky v10 jazycích, jeden připravený index a vypnutou DEV volbu. Prošlo60 testů
-celé Business emulátorové sady,1 dodatečný test skutečného archivního adaptéru,
-7 serverových jednotkových a811 klientských testů; analýza/lint čisté.
-Denní50/24h zatím zůstává společný; vlastník má upřesnit po pobočkách/společně.
-Pak dokončit denní část a jeden společný push/úplné CI/DEV. Tento lokální commit
-zatím není pushnutý ani nasazený; nevydaná Business identita se do něj nezahrnula.
-Žádné další fixture, nové Auth ani nulování kvót. Dosavadní A/B nuly níže jsou
-historické kontrolní body; před novým vydáním znovu ověřit čerstvý stav.
+Vlastník upřesnil a schválil **50/24h i2min odstup samostatně pro každou pobočku**.
+[Celý balík a přesný DEV postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md)
+je v oddělené větvi `fix/business-branch-publication-limits`, zdroj **99d3325e6695b9f9ab4a3f88e1cc22357f96b0e9**,
+[úplné CI49004359824](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49004359824) probíhá; úspěch zatím nepotvrzený.
+Místních812 klientských,301 serverových bez emulátoru,65 celé Business
+emulátorové sady,1 purge a2 dodatečné capture regrese prošly; také16 nástrojových,
+analýza/lint a30 kontrol nápovědy. Integrace bez emulátoru se nevydávají za provedené.
+DEV inventura pouze četla:37 Functions/dva joby zachované, chybí právě1 index.
+Zatím žádné nasazení nebo aktivace tohoto balíku. Po přesném úplném CI: index READY,
+pouze createShout compatibility → ověřené doběhnutí → active, potom DEV web.
+A48h a B72h jsou oba potvrzené; žádné nové fixture/Auth nebo nulování kvót.
+Nevydaná Business identita se do tohoto zdroje nezahrnula. Tato kořenová větev
+zatím neobsahuje nový zdroj kvót; před jejím budoucím vydáním Functions i webu
+je nutné převzít aktuální schválené opravy a ověřit společný přesný zdroj.
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
