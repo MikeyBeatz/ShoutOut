@@ -33,14 +33,16 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Publikační limity poboček – celý balík pushnutý, úplné CI běží.**
-[Pravidla, důkazy a DEV postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
-vlastník potvrdil50/24h a2 minuty samostatně pro pobočku, sourcecca3c53.
-[CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) probíhá; po úspěchu přesného zdroje
-1 index READY, pouze createShout kompatibilně → active a DEV web. Ostatní
-prostředky a všechny původní lhůty zachovat. A/B jsou oba potvrzené;
-žádné další fixture/Auth nebo reset kvót. Budoucí větev Business identity musí
-před vydáním převzít tyto změny i opravu polohy a projít společným přesným CI.
+**Publikační limity poboček jsou nasazené a automaticky ověřené v DEV.**
+[Zdroj a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
+cca3c53 / [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success;
+každá pobočka50/24h a2 minuty, promo místa společná pro firmu.
+Index READY, pouze createShout a web; ostatní prostředky i lhůty zachované.
+Zbývá společná klientská akceptace a původní závěr A/B pilotu: vypnout prémium
+Ústí a vlastní smazání obou testů do historie. Další testovací publikace zatím
+nejsou povolené, původní2 fixture už vznikly. Bez nulování kvót. Budoucí větev
+Business identity musí zahrnout tyto opravy i polohu a projít společným CI.
+
 
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md):806 testů/analýza a úplné CI48979722063 prošly,
@@ -61,35 +63,6 @@ legacy původ. Nic se nepřevzalo ani nenasadilo; přesné podklady jsou jen mí
 nové auditované převzetí, oddělení syntetické identity, chráněný operátor
 a řízené DEV zapojení. Bez nových Auth nebo obsahu; ruční průchody až na konec.
 Současný souhlas je pouze místní/čtecí, nový živý rozsah dosud není schválený.
-
-**Ruční pobočkový pilot je odložený vlastníkem.**
-[Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí
-má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě nevznikly.
-Poslední grant byl ověřen6.12.2026; před pilotem se znovu načte čerstvý stav.
-Nová čtecí inventura identity žádný nárok nepřepnula. Její samostatný další
-postup je v úvodu; tento odložený pilot není hotovou živou akceptací.
-
-**Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
-[Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
-Zdroj 387f641 má úspěšné úplné CI47693644698 včetně 57 Business testů, místní
-10/10 Rules a 56/56 nástrojů; vydaly se pouze Rules, ostatní prostředky zachované.
-[Dialog i první grant jsou potvrzené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):
-Ústí active/revize1 od TestAdmin, Litoměřice bez nároku, audit/7denní potvrzení ověřené.
-Zbývají dvě publikace48h/72h,2min odstup, kompatibilita, vypnutí Ústí a vlastní úklid.
-[Kontrakt, přechod a plán plateb](plans/BUSINESS_BRANCH_PREMIUM.md).
-Základní Business zdarma, společných50 Shoutů za24 hodin /odstup2 minuty,
-prémium jen vybrané pobočky a formulář ve schváleném pořadí. Dvě promo místa
-zůstávají na celou firmu. Zdroj e48e30e má [úspěšné úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).
-[Nasazení a důkazy](plans/BUSINESS_BRANCH_PREMIUM.md#dev-result): dvě Functions,
-úzké Rules/web, čtyři ověřené serverové fáze,68+4 veřejné hashe, ostatních35
-Functions/Storage Rules/dva joby zachované. Bez změny původních nároků,
-nových Auth, pilotních Shoutů, resetů kvót či retencí.
-Po návratu vlastníka navázat společným živým pilotem pod TestAdmin/TestBusiness: Ústí proti
-Litoměřicím,48h/72h,2min odmítnutí/opakování, klientská kompatibilita a úklid.
-Dva nové Shouty vzniknou až při dostupném klientu; zbývající část pilotu není akceptovaná.
-Stripe/karta, měsíční cena za vybrané pobočky a automatické faktury zůstávají
-po MVP. Místní pojistka duplicity je schválená a ověřená podle úvodu;
-živé zapnutí, řešení sporů a opravy oficiální identity zůstávají otevřené.
 
 **Nastavení maximální vzdálenosti je nasazené a automaticky ověřené v DEV.**
 [Kontrakt, testy a skutečné vydání](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).

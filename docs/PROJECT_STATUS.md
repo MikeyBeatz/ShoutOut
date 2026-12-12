@@ -1,5 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Publikační limity poboček – nasazené a automaticky ověřené v DEV
+
+Každá Business pobočka má vlastních **50 Shoutů za24 hodin a odstup2 minuty**,
+bez závislosti na ostatních pobočkách. Běžný účet zůstává50/24h a2 minuty;
+dvě promo místa jsou společná pro firmu. Nové konkrétní chyby jsou v10 jazycích.
+[Zdroj a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
+**cca3c5367ed6293b4dc83faf402c039061e3ccf6**, [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success v obou úlohách.
+Jeden index READY; createShout: compatibility createshout-00018-moc → active createshout-00019-yoz
+a Hosting **7c4fee13720cc646**, 68+4 veřejných hashů. Skutečné ZIPy,401 ochrany
+a RETIRED staré revize ověřené. Ostatních36 Functions, oboje Rules, oba joby
+a prostředky zachované.812 klientských testů a všechny serverové/emulátorové
+sady prošly; také973 místních testů nástrojů.
+A48h a B72h jsou potvrzené; čtecí náhled převzetí ověřený bez zápisů.
+Další fixture/Auth, přepnutí grantů ani reset kvót nevznikly. Živý klientský
+průchod nové kvóty a závěr pilotu zůstávají otevřené; původní2 fixture jsou použité.
+Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
+budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
+
 ## První povolení polohy – DEV oprava a potvrzení vlastníka
 
 [Oprava a vydání](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md), zdroj **6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad**,
@@ -37,24 +55,11 @@ zapojení. Současný místní/čtecí balík je dokončený. Živé změny a na
 neproběhly, pobočkový pilot zůstává odložený. První neúspěšný CI pokus a
 oprava testovacího úklidu jsou doložené v plánu.
 
-## Publikační limity poboček – připraveno a pushnuto, úplné CI běží
-
-Vlastník upřesnil a schválil **50/24h i2min odstup samostatně pro každou pobočku**.
-[Celý balík a přesný DEV postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md)
-je v oddělené větvi `fix/business-branch-publication-limits`, zdroj **cca3c5367ed6293b4dc83faf402c039061e3ccf6**,
-[úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) probíhá; úspěch zatím nepotvrzený.
-Místních812 klientských,301 serverových bez emulátoru,65 celé Business
-emulátorové sady,1 purge a2 dodatečné capture regrese prošly; také16 nástrojových,
-analýza/lint a30 kontrol nápovědy. Integrace bez emulátoru se nevydávají za provedené.
-DEV inventura pouze četla:37 Functions/dva joby zachované, chybí právě1 index.
-Zatím žádné nasazení nebo aktivace tohoto balíku. Po přesném úplném CI: index READY,
-pouze createShout compatibility → ověřené doběhnutí → active, potom DEV web.
-A48h a B72h jsou oba potvrzené; žádné nové fixture/Auth nebo nulování kvót.
-Nevydaná Business identita se do tohoto zdroje nezahrnula. Tato kořenová větev
-zatím neobsahuje nový zdroj kvót; před jejím budoucím vydáním Functions i webu
-je nutné převzít aktuální schválené opravy a ověřit společný přesný zdroj.
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
+
+Níže jsou původní kontrolní body. Aktuální A/B již existují; stav a zbývající
+kroky uvádí úvod tohoto přehledu. Starší odklad není současný stav.
 
 **Vlastník odložil další ruční test a požádal o nezávislé pokračování.**
 [Přesný stav odkladu](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred):

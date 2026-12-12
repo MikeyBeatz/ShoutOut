@@ -1,5 +1,23 @@
 # Vývojový a produkční web
 
+## Publikační limity poboček – nasazené a automaticky ověřené v DEV
+
+Každá Business pobočka má vlastních **50 Shoutů za24 hodin a odstup2 minuty**,
+bez závislosti na ostatních pobočkách. Běžný účet zůstává50/24h a2 minuty;
+dvě promo místa jsou společná pro firmu. Nové konkrétní chyby jsou v10 jazycích.
+[Zdroj a důkazy](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
+**cca3c5367ed6293b4dc83faf402c039061e3ccf6**, [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success v obou úlohách.
+Jeden index READY; createShout: compatibility createshout-00018-moc → active createshout-00019-yoz
+a Hosting **7c4fee13720cc646**, 68+4 veřejných hashů. Skutečné ZIPy,401 ochrany
+a RETIRED staré revize ověřené. Ostatních36 Functions, oboje Rules, oba joby
+a prostředky zachované.812 klientských testů a všechny serverové/emulátorové
+sady prošly; také973 místních testů nástrojů.
+A48h a B72h jsou potvrzené; čtecí náhled převzetí ověřený bez zápisů.
+Další fixture/Auth, přepnutí grantů ani reset kvót nevznikly. Živý klientský
+průchod nové kvóty a závěr pilotu zůstávají otevřené; původní2 fixture jsou použité.
+Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
+budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
+
 ## První povolení polohy – oprava nasazená v DEV, ruční kontrola zbývá
 
 [Oprava a vydání](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md), zdroj **6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad**,
