@@ -22,6 +22,11 @@ Vlastník potvrdil zamčenou kartu/48h pro obě pobočky a oba Shouty v Expirova
 Server ověřil deleted, zachovaný archiv,7+60 dní, potvrzení vytvoření/smazání
 s7denní lhůtou, uvolněné promo a původní čítač bez resetu. Živý průchod nové
 nezávislé kvóty zůstává otevřený; původní2 fixture jsou použité a uklizené.
+[Navazující C/D/E jsou výslovně schválené](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#follow-up-functional-pilot-proposal):
+nejvýše3 běžné48h Shouty, stejný TestBusiness a pobočky, bez propagace nebo
+nových účtů. Čtecí preflight potvrdil nezměněný DEV, obě pobočky bez prémia,
+žádné C/D/E a započtené původní A/B po jednom. Plán je připravený, publikace
+ještě neproběhly. Po očekávaném odmítnutí E zachovat původní formulář pro retry.
 Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
 budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
 

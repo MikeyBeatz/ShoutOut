@@ -177,10 +177,10 @@ Celá Business akceptace a její pevné váhy zůstávají otevřené.
 
 <a id="follow-up-functional-pilot-proposal"></a>
 
-## Návrh krátkého klientského průchodu nových limitů – ke schválení
+## Schválený krátký klientský průchod nových limitů
 
 Původní rozsah dvou publikovaných A/B je vyčerpaný a úklid dokončený.
-Pro živé ověření nového kontraktu navrhujeme nejvýše tři nové běžné48h
+Vlastník12.12.2026 odpovědí „schvaluji“ povolil nejvýše tři nové běžné48h
 syntetické Shouty pod stávajícím TestBusiness, bez propagace a prémia:
 
 - C: „MVP branch C cca3c53“, Litoměřice.
@@ -196,5 +196,15 @@ při neočekávaném průběhu zastavit. Server ověří účty/pobočky, časy,
 počty, archiv a potvrzení. Potom vlastním smazáním přesunout C/D/E do historie
 a ověřit úklid; nepřepisovat kvóty, retence, granty ani technická potvrzení.
 Bez nových Auth/poboček, seeding skriptů, Functions/Rules/config změn nebo
-nasazení. Použije se vydaný web cca3c53. Není schválené vytvoření dalších ID.
-Tento návrh sám nepovoluje publikaci; předchozí souhlas pokrýval pouze A/B.
+nasazení. Použije se vydaný web cca3c53. Nad C/D/E není schválené vytvoření
+dalších ID. Toto výslovné rozšíření navazuje na původní vyčerpaný A/B rozsah.
+
+Předběžná čtecí kontrola po schválení porovnala skutečný DEV s ověřeným
+nasazením cca3c53: Hosting7c4fee13720cc646, všechny Functions, Rules a joby
+zůstaly shodné. Obě pobočky jsou dostupné bez prémia. C/D/E nejsou vytvořené;
+oba původní smazané A/B se započítávají po jednom, další počty jsou2/2.
+Souhrnný čítač je2. Místní plán `build/branch-premium/quota-pilot-plan.json`
+má digest31d6d46c…874a7f, přesný projekt/zdroj, obě inkarnace a strop3.
+Ověření mělo0 cloudových zápisů/0 Auth volání. Pro spolehlivé dodržení2 minut
+připravit C/D/E ve třech kartách stejného klientského účtu před prvním odesláním;
+potom postupně C a D úspěšně publikovat a E ihned zkusit, zachovat jeho formulář.

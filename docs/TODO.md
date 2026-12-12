@@ -42,7 +42,8 @@ Index READY, pouze createShout a web; ostatní prostředky i lhůty zachované.
 TestAdmin, revize2, audit/7 dní. [A/B pilot i úklid jsou dokončené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete):
 zamčený formulář obou poboček/48h potvrzený, deleted/historie/archiv/potvrzení
 ověřené a promo uvolněné bez resetu kvóty. Zbývá klientský průchod nových
-nezávislých limitů; další fixture zatím nejsou povolené. Budoucí větev
+nezávislých limitů; [C/D/E jsou nyní schválené a předběžně ověřené](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#follow-up-functional-pilot-proposal),
+nejvýše3 nové běžné48h Shouty, zatím nevytvořené. Budoucí větev
 Business identity musí zahrnout tyto opravy i polohu a projít společným CI.
 
 
