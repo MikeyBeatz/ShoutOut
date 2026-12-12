@@ -12,13 +12,14 @@ a Hosting **7c4fee13720cc646**, 68+4 veřejných hashů. Skutečné ZIPy,401 och
 a RETIRED staré revize ověřené. Ostatních36 Functions, oboje Rules, oba joby
 a prostředky zachované.812 klientských testů a všechny serverové/emulátorové
 sady prošly; také973 místních testů nástrojů.
-A48h a B72h jsou potvrzené; čtecí náhled převzetí ověřený bez zápisů.
-Další fixture/Auth, přepnutí grantů ani reset kvót nevznikly. Živý klientský
-průchod nové kvóty a závěr pilotu zůstávají otevřené; původní2 fixture jsou použité.
-Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
-budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
+A48h/B72h i funkční C/D/E jsou již přijaté a vlastním smazáním v historii;
+[závěr a serverové důkazy](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete).
+Obě pobočky jsou bez prémia, čítače po mazání zachované; další ruční test
+tohoto pilotu nezbývá. Nevydaná Business identita se do DEV nezahrnula.
+Její nová místní integrační větev převzala opravy polohy i kvót; před jakýmkoli
+vydáním musí doložit vlastní společný přesný zdroj a úplné CI.
 
-## První povolení polohy – oprava nasazená v DEV, ruční kontrola zbývá
+## První povolení polohy – oprava nasazená v DEV a potvrzená vlastníkem
 
 [Oprava a vydání](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md), zdroj **6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad**,
 [úplné CI48979722063](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48979722063) success v obou úlohách.
@@ -27,14 +28,14 @@ DEV Hosting **9ab6bfb7c8c29caf**: 68+4 veřejných hashů souhlasí;
 všech37 Functions, Firestore/Storage Rules a oba joby proti čtecí kontrole zachované.
 Web používá první získanou polohu a rozlišuje odmítnutí/timeout/nedostupnost.
 Nebyly vytvořeny fixture/Auth ani změněny termíny, nároky či prostředky serveru.
-Zbývá jeden skutečný start s polohovým oprávněním „Zeptat se“ v původním
-problémovém prohlížeči, povolit polohu a ověřit první feed bez plovoucí obnovy.
-Samostatný pobočkový pilot dále čeká, plánované A/B ještě nevznikly.
+Vlastník12.12. potvrdil opravu po kontrole prvního startu. Celá samostatná
+mobilní/desktopová akceptace polohy zůstává otevřená; nejde o další požadavek
+na opakování již přijatého pobočkového pilotu.
 
 **Rozdělení větví:** vydání je z `fix/feed-location-startup`; neobsahuje
-neaktivovanou Business identitu. Tato pracovní větev identity zatím zdrojovou
-opravu polohy nepřebrala. Před jejím budoucím webovým vydáním je nutné opravu
-zahrnout a ověřit společný přesný zdroj; samotné její starší CI tuto opravu nedokládá.
+neaktivovanou Business identitu. Nová místní integrační větev identity opravu
+polohy již převzala; stav společného ověření je v
+[aktuálním přehledu](../PROJECT_STATUS.md). Samotné její starší CI opravu nedokládá.
 
 
 ## Historický checkpoint – ruční prémium po pobočkách

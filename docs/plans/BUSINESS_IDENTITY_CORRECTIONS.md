@@ -147,6 +147,42 @@ podklady zůstávají pouze v ignorovaném místním adresáři
 `build/business-identity-corrections/`; tento veřejný dokument uvádí souhrn.
 Pozorování při běžících writerech není uzamčeným migračním plánem.
 
+<a id="integration-readiness"></a>
+
+## Společná místní integrace – 12. prosince 2026
+
+Vlastník po uzavření pobočkového pilotu požádal o pokračování Business identity
+v co největším samostatném úseku. Místní větev `feature/business-identity-dev-readiness`
+proto přebírá již schválenou a vydanou opravu prvního povolení polohy ze zdroje
+6ee2bb2 a publikační limity po pobočkách ze zdroje cca3c53. Obsahuje také
+aktuální CI bez dvou zrušených kapacitních měření. Tento balík nezapíná identitu,
+nepřepisuje DEV profily a nepřipravuje nepovolenou výjimku z dokládání původu.
+
+Nová společná emulátorová regrese používá skutečné operace schválení firmy,
+přidělení pobočkového prémia, publikování a opravy identity. Ověřuje zachování
+inkarnace profilu, pobočky, nároku, čítače i původního Shoutu. Po opravě dál
+platí dvouminutový odstup téže pobočky, druhá může publikovat nezávisle
+a původní prémiová pobočka po odstupu stále smí použít delší platnost.
+Samostatné cílené spuštění prošlo. Společná sada má91/91 Business/Rules,
+26/26 účtových purge a822/822 Flutter testů. Prošlo977/977 nástrojových
+a4/4 pobočkových jednotkových testů; analýza, formát307 Dart souborů,
+ESLint, diff a dokumentační kontrola jsou čisté. Váhy a procenta se nemění.
+
+Dodatečný místní headless Chrome běh čekal při načítání. Diagnostika pouze
+jeho testovací stránky potvrdila404 pro `/canvaskit/chromium/canvaskit.js`
+a chybu načtení WebAssembly; soubory v místním SDK existují. Handler SDK
+v tomto Windows prostředí porovnává cestu s doslovným `canvaskit/`. Běh byl
+zastaven, nepočítá se jako úspěšný a SDK se neměnilo. Prohlížečový důkaz musí
+dodat stejný test v úplném linuxovém CI přesného společného zdroje.
+
+Předmětem tohoto pokračování je dokončení místní integrace a čtecí inventura
+po úspěšném CI. Níže uvedená nová legacy výjimka, změna syntetického čísla,
+živý operátor a migrace vyžadují konkrétní schválení. Stávající DEV běží dál
+na cca3c53; starý prémiový a pobočkový pilot je již uzavřený, neopakuje se.
+Případný budoucí identitní pilot ponechá aktuální 48hodinová pravidla,
+prémium i kvóty poboček, archiv a opravu polohy beze změny. Ruční kontrola
+identity bude společná až na konci jejího případného schváleného DEV přechodu.
+
 <a id="dev-transition-proposal"></a>
 
 ## Konkrétní navazující balík – návrh ke schválení
@@ -203,8 +239,8 @@ předkládají. Produkce/main a pravidla pro skutečné spory o firmy se neměn�
    Přesný původní název načte čerstvý plán; veřejný název zůstane stejný.
    Ověřit serverové audity a pause/rollback/návrat se stejnými profily.
    **Bez nových Auth účtů, Shoutů, komentářů, hlášení či poboček.** Původní
-   retenční lhůty a sedmidenní potvrzení se zachovají. Odložený prémiový pilot
-   má samostatný již schválený rozsah a zatím se nerestartuje.
+   retenční lhůty a sedmidenní potvrzení se zachovají. Prémiový a pobočkový
+   pilot má nyní dokončenou akceptaci i úklid; jeho fixture se neobnovují.
 
 Při neprokazatelném původu či jiném živém stavu se návrh přepočítá z nových
 podkladů před zápisem; tento text není schválením libovolné opravy dalších

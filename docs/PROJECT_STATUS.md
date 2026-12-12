@@ -1,5 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Business identita – společná místní integrace, bez živých změn
+
+[Integrační balík](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integration-readiness)
+spojuje připravenou identitu s již vydanou opravou polohy a limity po pobočkách.
+Převzaté produkční cesty odpovídají vydanému cca3c53; nové identitní volby
+zůstávají vypnuté. Nová emulátorová regrese potvrdila zachování pobočkového
+prémia, kvót, inkarnací a publikovaného obsahu při opravě firemní identity.
+Prošlo91 Business/Rules,26 purge,822 Flutter a977 nástrojových testů,
+4 pobočkové jednotkové testy, analýza/formát/lint a dokumentace. Místní Chrome
+čekal kvůli404 CanvasKit z Windows testovacího SDK; zastaven bez úprav SDK,
+nepočítá se jako úspěšný. Přesné úplné CI je dalším kontrolním bodem; až po
+úspěchu následuje pouze čtecí inventura DEV. Nové legacy převzetí, změna syntetického
+čísla a živá migrace zůstávají konkrétním návrhem ke schválení. DEV web,
+Functions, Rules a data se při této integraci nemění; ruční test teď není potřeba.
+
 ## Pobočkové prémium a publikační limity – DEV akceptace i úklid dokončené
 
 Každá Business pobočka má vlastních50 Shoutů za24 hodin a odstup2 minuty;
@@ -21,8 +36,8 @@ V tomto úseku už nezbývá ruční test ani úklid. Celý Business milník/ide
 a produkční brána zůstávají otevřené. Další plánovaný balík je
 [připravený návrh DEV identity](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal),
 který před novými zdrojovými/živými změnami vyžaduje konkrétní souhlas.
-Nevydaná identita musí nejdřív převzít aktuální schválené opravy polohy i kvót
-a nové CI bez zrušených kapacitních měření a projít společným přesným ověřením.
+Nevydaná identita již místně převzala schválené opravy polohy i kvót
+a nové CI bez zrušených kapacitních měření; stav společného ověření je v úvodu.
 
 ## První povolení polohy – DEV oprava a potvrzení vlastníka
 
@@ -39,9 +54,9 @@ akceptace polohy se neuzavírá. Navazující pobočkový pilot už vytvořil A 
 aktuální nález a další postup shrnuje následující část.
 
 **Rozdělení větví:** vydání je z `fix/feed-location-startup`; neobsahuje
-neaktivovanou Business identitu. Tato pracovní větev identity zatím zdrojovou
-opravu polohy nepřebrala. Před jejím budoucím webovým vydáním je nutné opravu
-zahrnout a ověřit společný přesný zdroj; samotné její starší CI tuto opravu nedokládá.
+neaktivovanou Business identitu. Nová místní integrační větev identity již
+zdrojovou opravu polohy převzala. Společný přesný zdroj musí projít vlastním
+ověřením; samotné starší identitní CI tuto opravu nedokládá.
 
 
 ## Business identita – úplné CI a čtecí inventura dokončené, bez nasazení

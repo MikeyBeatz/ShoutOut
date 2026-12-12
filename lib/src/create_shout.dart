@@ -418,6 +418,11 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       await _recordClientError(action: 'publish_shout', error: error);
       if (!mounted) return;
       final message = switch (error.message) {
+        'rate-shout-branch-cooldown' => premiumTr(context, 'branchCooldown'),
+        'rate-shout-branch-daily-limit' => premiumTr(
+          context,
+          'branchDailyLimit',
+        ),
         'rate-shout-cooldown' =>
           _accountRole == AccountRole.business && !useBusinessBranchPremium
               ? 'Před dalším Shoutem počkejte jednu sekundu.'
@@ -439,7 +444,14 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       await _recordClientError(action: 'publish_shout', error: error);
       if (!mounted) return;
       _showMessage(
-        businessPremiumFailureText(
+        publicationRateLimitText(
+              error,
+              Localizations.localeOf(context).languageCode,
+              legacyBusiness:
+                  _accountRole == AccountRole.business &&
+                  !useBusinessBranchPremium,
+            ) ??
+            businessPremiumFailureText(
               error,
               Localizations.localeOf(context).languageCode,
             ) ??

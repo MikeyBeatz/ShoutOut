@@ -33,6 +33,15 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Dokončit společnou místní integraci Business identity.**
+[Rozsah a regrese](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integration-readiness):
+vydaná oprava polohy i kvóty poboček jsou převzaté; regrese zachování nároků,
+čítačů a obsahu při opravě identity prošla. Dokončit společné sady, přesné
+úplné CI a pouze čtecí inventuru DEV. Nová legacy výjimka, změna syntetického
+čísla a živý operátor/migrace zůstávají konkrétním návrhem ke schválení.
+Ruční identitní kontrola až na konec případného DEV přechodu; uzavřené
+pobočkové testy se neopakují. Kapacitní měření zůstávají zrušená.
+
 **Místní Business identita, úplné CI a čtecí inventura jsou dokončené.**
 [Výsledek a přesný zdroj7356d11](plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
 mají [úspěšné úplné CI48651806742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742).
@@ -50,16 +59,16 @@ Současný souhlas je pouze místní/čtecí, nový živý rozsah dosud není sc
 48h/72h a nároky poboček, odebrání, nezávislý odstup, konkrétní odmítnutí E
 a opakování přijaté; všech5 vlastním smazáním v historii, archiv a potvrzení
 ověřené. Čítače2/3 a souhrn5 zachované. V tomto úseku další ruční test není.
-Další práce je připravený návrh Business identity níže; nejdřív konkrétní
-schválení nového balíku a převzetí již vydaných oprav/nového CI.
+Další práce je Business identita; místní integrace vydaných oprav je v úvodu,
+nové živé převzetí vyžaduje samostatný konkrétní souhlas.
 
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md):806 testů/analýza a úplné CI48979722063 prošly,
 Hosting9ab6bfb7c8c29caf, 68+4 hashů a zachování serverového stavu doložené.
 Vlastník12.12. potvrdil pokračování po kontrole opravy. Pobočkový pilot již
 vytvořil A a narazil na upřesnění limitů; aktuální priorita je v úvodu.
-Před budoucím vydáním Business identity zahrnout opravu ze samostatné větve
-`fix/feed-location-startup`; nynější identitní větev ji ve zdrojích ještě nemá.
+Před budoucím vydáním Business identity doložit společné přesné ověření opravy
+z `fix/feed-location-startup`; nová integrační větev ji již ve zdrojích má.
 Živý přechod identity nadále vyžaduje vlastní schválení.
 
 

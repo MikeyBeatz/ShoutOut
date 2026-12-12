@@ -12,6 +12,10 @@ import { activateBusinessAccount } from '../tools/business_activation.mjs';
 import { operationTestKey } from './test_helpers.js';
 import { accountPurgeJobRef, initialAccountPurgeJob, accountRetentionMillis } from './account_purge_guard.js';
 import { runAccountPurgeJob } from './account_purge_job.js';
+import { createShoutOperation } from './create_shout.js';
+import { setBranchPremiumOperation } from './business_branch_premium.js';
+import { branchPublicationRatePath, branchPublicationScope } from './business_branch_publication_limits.js';
+import { legalAcceptanceId } from './callable_security.js';
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const app = enabled ? initializeApp({ projectId: 'shoutout-rules-test' }, 'business-identity-local') : null, db = app ? getFirestore(app) : null;
 after(async () => { if (db) { await db.terminate(); await deleteApp(app); } });
@@ -198,6 +202,49 @@ test('identity correction swaps the exact claim and preserves original applicati
   const audit = (await db.doc(`businessActivationAudits/${current.get('identityOperationId')}`).get()).data();
   assert.equal(JSON.stringify(audit).includes(input.data.registrationNumber), false); assert.equal(audit.reason, input.data.note);
 });
+test('identity correction preserves branch premium and quota incarnations while other branches remain independent', { skip: !enabled }, async t => {
+  const f = await fixture(t); await f.run(f.request('approve'));
+  const branch = f.profile.collection('locations').doc('initial'), second = f.profile.collection('locations').doc('second');
+  const firstProfile = await f.profile.get(), firstBranch = await branch.get();
+  await second.set({ ...firstBranch.data(), displayName: 'Second branch' });
+  await db.doc(`users/${f.target}`).set({ nickname: 'Synthetic author', avatarId: 'fox', avatarBackgroundStart: 'teal',
+    avatarBackgroundEnd: 'navy', avatarGradientDirection: 'topLeftBottomRight' });
+  await db.doc(`users/${f.target}/legal/${legalAcceptanceId}`).set({});
+  const premium = branch.collection('entitlements').doc('premium');
+  await setBranchPremiumOperation({ auth: { uid: f.actor, token: { email: f.authUser.email, email_verified: true } }, app: { appId: 'synthetic' }, data: {
+    expectedUserId: f.actor, businessId: f.target, businessLocationId: branch.id, active: true, expectedRevision: 0,
+    idempotencyKey: operationTestKey('integration-grant', f.clock()) } }, db, f.clock);
+  const ids = []; let now = f.clock();
+  t.after(async () => {
+    for (const id of ids) await db.recursiveDelete(db.doc(`shouts/${id}`));
+    for (const field of ['userId', 'authorId']) for (const row of (await db.collection('serverOperations').where(field, '==', f.target).get()).docs) await row.ref.delete();
+    await db.recursiveDelete(db.doc(`rateLimits/${f.target}`));
+  });
+  const publish = async (locationId, extended = false) => {
+    const result = await createShoutOperation({ auth: { uid: f.target, token: { email: f.authUser.email, email_verified: true } }, app: { appId: 'synthetic' }, data: {
+      expectedUserId: f.target, idempotencyKey: operationTestKey(randomUUID(), now), title: 'Preserved branch publication', text: 'Synthetic integration',
+      categories: ['Dotaz'], publicationPolicyVersion: 3, businessLocationId: locationId,
+      durationMinutes: extended ? 4320 : 2880, ...(extended ? { businessExtendedDuration: true } : {}) } }, db, () => now, {
+      businessPremiumEnabled: true, businessBranchPremiumEnabled: true, businessBranchPublicationEnabled: true,
+      businessBranchPublicationCaptureEnabled: true });
+    ids.push(result.shoutId); return db.doc(`shouts/${result.shoutId}`).get();
+  };
+  const originalShout = await publish(branch.id);
+  const rate = db.doc(branchPublicationRatePath(branchPublicationScope(f.target, branch.id, firstProfile.createTime, firstBranch.createTime)));
+  const unchanged = await Promise.all([rate.get(), premium.get(), branch.get(), originalShout.ref.get()]);
+  const input = await correctionInput(f); await corrected(t, f, input);
+  assert((await f.profile.get()).createTime.isEqual(firstProfile.createTime));
+  for (const snapshot of unchanged) assert(snapshot.updateTime.isEqual((await snapshot.ref.get()).updateTime));
+  now = f.clock();
+  await assert.rejects(publish(branch.id, true), e => e.code === 'resource-exhausted' && e.message === 'rate-shout-branch-cooldown');
+  await publish(second.id); assert.equal((await rate.get()).get('count'), 1);
+  now = new Date(now.getTime() + 120000);
+  const extended = await publish(branch.id, true); assert.equal(extended.get('expiresAt').toMillis() - extended.get('createdAt').toMillis(), 3 * 86400000);
+  assert.equal((await rate.get()).get('count'), 2); assert.equal((await db.doc(`rateLimits/${f.target}/actions/shout`).get()).get('count'), 3);
+  assert.equal((await premium.get()).get('active'), true);
+  assert.deepEqual((await originalShout.ref.get()).data(), originalShout.data());
+});
+
 test('collision, unchanged input and stale revision cause no partial correction', { skip: !enabled }, async t => {
   const f = await fixture(t), other = await fixture(t); await f.run(f.request('approve')); await other.run(other.request('approve'));
   const before = await f.profile.get(), foreign = await other.profile.get();

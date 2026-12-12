@@ -14,7 +14,8 @@ export const premiumProject = 'shoutout-dev-46c81';
 export const premiumFunctions = Object.freeze(['createShout', 'cleanupOperationReceipts', 'setBusinessPremium']);
 export const branchPremiumFunctions = Object.freeze(['createShout', 'setBusinessPremium']);
 function releaseScope(scope) {
-  if (!['account', 'branch'].includes(scope)) throw Error('premium-invalid-scope');
+  if (!['account', 'branch', 'publication'].includes(scope)) throw Error('premium-invalid-scope');
+  if (scope === 'publication') return { names: ['createShout'], field: 'SHOUTOUT_BUSINESS_BRANCH_PUBLICATION_LIMITS_PHASE' };
   return scope === 'branch' ? { names: branchPremiumFunctions, field: 'SHOUTOUT_BUSINESS_BRANCH_PREMIUM_PHASE' } :
     { names: premiumFunctions, field: 'SHOUTOUT_BUSINESS_PREMIUM_PHASE' };
 }
@@ -84,7 +85,7 @@ export function comparePremiumCloud(before, after, phase, expectedRules = before
       canonical(after.rules) !== canonical(expectedRules) || before.rules['firebase.storage/' + premiumProject + '.firebasestorage.app'] !== after.rules['firebase.storage/' + premiumProject + '.firebasestorage.app'] ||
       canonical(before.jobs) !== canonical(after.jobs) || before.hosting !== after.hosting ||
       after.functions.length !== before.functions.length + (scope === 'account' && !before.functions.some(f => f.name === 'setBusinessPremium') ? 1 : 0)) throw Error('premium-environment-drift');
-  if (names.some(name => after.functions.filter(f => f.name === name).length !== 1 || scope === 'branch' && before.functions.filter(f => f.name === name).length !== 1)) throw Error('premium-selected-function-missing');
+  if (names.some(name => after.functions.filter(f => f.name === name).length !== 1 || scope !== 'account' && before.functions.filter(f => f.name === name).length !== 1)) throw Error('premium-selected-function-missing');
   for (const f of after.functions) {
     const original = before.functions.find(v => v.name === f.name);
     if (!names.includes(f.name)) { if (canonical(original) !== canonical(f)) throw Error('premium-unrelated-function-drift'); continue; }
@@ -92,6 +93,8 @@ export function comparePremiumCloud(before, after, phase, expectedRules = before
     if (!old || f.state !== 'ACTIVE' || f.runtime !== 'nodejs22' || f.min !== 0 || f.max !== 1 || f.concurrency !== 1 ||
         !['256Mi','256MiB','256M'].includes(f.memory) || f.timeout !== (f.name === 'cleanupOperationReceipts' ? 60 : 15) || f.env[field] !== phase ||
         scope === 'branch' && (old.env.SHOUTOUT_BUSINESS_PREMIUM_PHASE !== 'active' || f.env.SHOUTOUT_BUSINESS_PREMIUM_PHASE !== 'active')) throw Error('premium-profile-drift');
+    if (scope === 'publication' && (old.env.SHOUTOUT_BUSINESS_BRANCH_PREMIUM_PHASE !== 'active' ||
+        f.env.SHOUTOUT_BUSINESS_BRANCH_PREMIUM_PHASE !== 'active')) throw Error('premium-branch-authority-drift');
     for (const key of ['runtime','memory','min','max','concurrency','timeout','cpu','ingress','serviceAccount','iamSha256'])
       if (canonical(f[key]) !== canonical(old[key])) throw Error('premium-resources-drift');
     if (canonical(f.secrets) !== canonical(original ? old.secrets : [])) throw Error('premium-secrets-drift');
@@ -122,8 +125,9 @@ export function comparePremiumCloud(before, after, phase, expectedRules = before
 export async function provePremiumCloud(call, before, manifest, expectedRules = before.rules, { readHttp = fetch, scope = 'account' } = {}) {
   const { names: selected } = releaseScope(scope);
   if (scope === 'branch' && (manifest.kind !== 'business-branch-premium-dev' || canonical(Object.keys(manifest.functions)) !== canonical(selected))) throw Error('premium-branch-manifest-required');
+  if (scope === 'publication' && (manifest.kind !== 'business-branch-publication-dev' || canonical(Object.keys(manifest.functions)) !== canonical(selected))) throw Error('premium-publication-manifest-required');
   const after = await collectPremiumCloud(call), httpGuards = [];
-  for (const name of ['createShout', 'setBusinessPremium']) {
+  for (const name of scope === 'publication' ? ['createShout'] : ['createShout', 'setBusinessPremium']) {
     const expectedName = `projects/${premiumProject}/locations/europe-west3/functions/${name}`;
     const endpoint = await call('GET', `https://cloudfunctions.googleapis.com/v2/${expectedName}`);
     if (endpoint.name !== expectedName || endpoint.state !== 'ACTIVE' || endpoint.eventTrigger || endpoint.buildConfig?.entryPoint !== name ||

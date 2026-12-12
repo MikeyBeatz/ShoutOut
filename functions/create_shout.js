@@ -8,6 +8,7 @@ import { requireCallableIdentity, requireEligibleActor } from './callable_securi
 import { businessPromoLimitConfiguration, isBusinessPromoWriter, isBusinessPromo } from './business_promo_limit.js';
 import { businessPremiumConfiguration, businessPremiumPath, premiumState, validatePremiumPublication } from './business_premium.js';
 import { branchPremiumConfiguration, branchPremiumPath, branchPremiumState } from './business_branch_premium.js';
+import { branchPublicationConfiguration, branchPublicationScope, inspectBranchPublicationRate, readBranchPublicationRate } from './business_branch_publication_limits.js';
 
 const categories = new Set([
   'Událost', 'Dotaz', 'Nabídka', 'Pomoc', 'Ztráty a nálezy',
@@ -79,20 +80,23 @@ export function validateCreateShout(input) {
       : input[key]]));
 }
 
-export function nextShoutRate(data, isBusiness, now, eventId) {
+export function nextShoutRate(data, isBusiness, now, eventId, { branchLastAt, dailyMaximum = isBusiness ? 500 : 50, branchDaily = false } = {}) {
   const nowMs = now.toMillis();
   if (data) {
     if (!(data.lastAt instanceof Timestamp) || !(data.windowStartedAt instanceof Timestamp) ||
         !Number.isInteger(data.count) || data.count < 1) {
       fail('failed-precondition', 'Invalid stored rate limit.');
     }
-    if (nowMs < data.lastAt.toMillis() + (isBusiness ? 1000 : 120000)) {
-      fail('resource-exhausted', 'rate-shout-cooldown');
-    }
   }
+  const lastAt = branchLastAt === undefined ? data?.lastAt : branchLastAt;
+  if (lastAt != null && !(lastAt instanceof Timestamp)) fail('failed-precondition', 'Invalid branch publication timestamp.');
   const reset = !data || nowMs >= data.windowStartedAt.toMillis() + day;
   const count = reset ? 1 : data.count + 1;
-  if (count > (isBusiness ? 500 : 50)) fail('resource-exhausted', 'rate-shout-daily-limit');
+  if (!Number.isSafeInteger(dailyMaximum) || dailyMaximum < 1) throw Error('invalid-publication-daily-maximum');
+  if (branchDaily && count > dailyMaximum) fail('resource-exhausted', 'rate-shout-branch-daily-limit');
+  if (lastAt != null && nowMs < lastAt.toMillis() + (isBusiness ? 1000 : 120000))
+    fail('resource-exhausted', branchLastAt === undefined ? 'rate-shout-cooldown' : 'rate-shout-branch-cooldown');
+  if (count > dailyMaximum) fail('resource-exhausted', branchDaily ? 'rate-shout-branch-daily-limit' : 'rate-shout-daily-limit');
   return { lastAt: now, lastEventId: eventId,
     windowStartedAt: reset ? now : data.windowStartedAt, count };
 }
@@ -102,7 +106,10 @@ export async function createShoutOperation(request, db, clock = () => new Date()
   businessPremiumEnabled = businessPremiumConfiguration.enabled,
   businessPremiumCompatibilityEnabled = businessPremiumConfiguration.acceptV2,
   businessBranchPremiumEnabled = branchPremiumConfiguration.enabled,
-  businessBranchPremiumCompatibilityEnabled = branchPremiumConfiguration.acceptV3 } = {}) {
+  businessBranchPremiumCompatibilityEnabled = branchPremiumConfiguration.acceptV3,
+  businessBranchPublicationEnabled = branchPublicationConfiguration.enabled,
+  businessBranchPublicationCaptureEnabled = branchPublicationConfiguration.capture } = {}) {
+  if (typeof businessBranchPublicationEnabled !== 'boolean' || typeof businessBranchPublicationCaptureEnabled !== 'boolean') throw Error('invalid-branch-publication-configuration');
   if (typeof businessBranchPremiumEnabled !== 'boolean' || typeof businessBranchPremiumCompatibilityEnabled !== 'boolean') throw Error('invalid-branch-premium-configuration');
   if (typeof businessPremiumEnabled !== 'boolean' || typeof businessPremiumCompatibilityEnabled !== 'boolean') throw Error('invalid-business-premium-configuration');
   if (typeof businessPromoEnabled !== 'boolean' || businessPromoEnabled && !isBusinessPromoWriter(indexWriter))
@@ -136,6 +143,7 @@ export async function createShoutOperation(request, db, clock = () => new Date()
     const [role, rate] = await transaction.getAll(db.doc(`accountRoles/${uid}`), rateRef);
     const isBusiness = role.data()?.role === 'business' && role.data()?.level === 2;
     let location;
+    let branchScope;
     let nickname = actor.profile.nickname;
     const businessFields = {};
     const needsPremium = premiumPolicy && (isBusinessPromo(input) || input.businessExtendedDuration === true);
@@ -155,6 +163,7 @@ export async function createShoutOperation(request, db, clock = () => new Date()
         fail('failed-precondition', 'business-location-unavailable');
       }
       location = data.location;
+      branchScope = { profileCreateTime: business.createTime, locationCreateTime: branch.createTime };
       nickname = data.displayName;
       businessFields.businessLocationId = input.businessLocationId;
       businessFields.businessAuthorFormat = 'branch';
@@ -189,7 +198,22 @@ export async function createShoutOperation(request, db, clock = () => new Date()
       if (actor.profile[field] === undefined) fail('failed-precondition', 'The avatar profile is incomplete.');
       avatar[field] = actor.profile[field];
     }
-    const rateData = nextShoutRate(rate.data(), isBusiness && !branchPolicy, now, key);
+    const aggregate = rate.data();
+    let inspected = null;
+    if (isBusiness && branchPolicy) {
+      branchScope = branchPublicationScope(uid, input.businessLocationId, branchScope.profileCreateTime, branchScope.locationCreateTime);
+      inspected = await inspectBranchPublicationRate(transaction, db, branchScope);
+    }
+    const scoped = inspected && (businessBranchPublicationEnabled || businessBranchPublicationCaptureEnabled || inspected.stored?.mode === 'active');
+    let branchRate = null, branchRateData = null, rateData;
+    if (scoped) {
+      // Validate the legacy ledger before using its window for bounded adoption.
+      const aggregateNext = nextShoutRate(aggregate, false, now, key, { branchLastAt: null, dailyMaximum: Number.MAX_SAFE_INTEGER });
+      branchRate = await readBranchPublicationRate(transaction, db, branchScope, aggregate, now, businessBranchPublicationEnabled, inspected);
+      rateData = branchRate.active ? aggregateNext : nextShoutRate(aggregate, false, now, key);
+      branchRateData = { ...branchRate.metadata, ...nextShoutRate(branchRate.previous, false, now, key,
+        { branchLastAt: branchRate.lastAt, branchDaily: true }) };
+    } else rateData = nextShoutRate(aggregate, isBusiness && !branchPolicy, now, key);
     const shoutData = {
       ...businessFields, ...avatar, authorId: uid, authorNickname: nickname,
       title: input.title, text: input.text, categories: input.categories,
@@ -197,10 +221,11 @@ export async function createShoutOperation(request, db, clock = () => new Date()
       createdAt: now, expiresAt: Timestamp.fromMillis(now.toMillis() + input.durationMinutes * 60000),
       status: 'active', likesCount: 0, dislikesCount: 0, commentsCount: 0, savesCount: 0,
     };
-    const indexPlan = await indexWriter?.prepare(transaction, key, null, shoutData, { operationId: receiptRef.id, publication: true });
+    const indexPlan = await indexWriter?.prepare(transaction, key, null, shoutData, { operationId: receiptRef.id, publication: true, ...(branchRate ? { additionalWrites: 3 } : {}) });
     transaction.create(shoutRef, shoutData);
     indexPlan?.apply();
     transaction.set(rateRef, rateData);
+    if (branchRate) transaction.set(branchRate.reference, branchRateData);
     transaction.create(receiptRef, { ...retention, userId: uid, action: 'createShout', fingerprint,
       shoutId: key, createdAt: now });
     return { shoutId: key };
