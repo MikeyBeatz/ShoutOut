@@ -33,19 +33,19 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Priorita: oprava prvního povolení polohy.**
-[Schválená implementace a zbývající ověření](operations/FEED_LOCATION_STARTUP_2026-12-12.md):
-806 klientských testů/analýza prošly; dokončit přesné úplné CI včetně Chrome,
-DEV Hosting a jednu skutečnou kontrolu svolení bez ruční obnovy.
-Samostatný pobočkový pilot a celá akceptace polohy se tím neuzavírají.
-
+**První povolení polohy: DEV oprava vydaná, zbývá skutečný start.**
+[Ověření a nasazení](operations/FEED_LOCATION_STARTUP_2026-12-12.md):
+806 testů, analýza a úplné CI48979722063 prošly včetně Chrome.
+Hosting9ab6bfb7c8c29caf, 68+4 hashů a zachování všech serverových prostředků doložené.
+Jedna ruční kontrola povolení bez obnovy zbývá; pak navázat pobočkovým pilotem.
+Celá mobilní/desktopová akceptace a Business milník zůstávají otevřené.
 
 **Ruční pobočkový pilot je odložený vlastníkem.**
 [Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí
 má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě nevznikly.
-[Další nezávislý místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
-řeší pojistku duplicitní firmy. Kontrola kódu je hotová, nová implementace
-čeká na konkrétní souhlas. Ruční test tohoto místního balíku není potřeba.
+[Samostatná místní Business identita](https://github.com/MikeyBeatz/ShoutOut/blob/7356d1179ccd6f2df2b898402640c8e0cefb7f94/docs/plans/BUSINESS_IDENTITY_CORRECTIONS.md)
+je připravená a ověřená v jiné větvi; tento web ji nezahrnuje. Její živý přechod
+stále čeká na konkrétní schválení. Pobočkový pilot se tím neuzavírá.
 
 **Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
 [Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
@@ -66,7 +66,7 @@ Po návratu vlastníka navázat společným živým pilotem pod TestAdmin/TestBu
 Litoměřicím,48h/72h,2min odmítnutí/opakování, klientská kompatibilita a úklid.
 Dva nové Shouty vzniknou až při dostupném klientu; zbývající část pilotu není akceptovaná.
 Stripe/karta, měsíční cena za vybrané pobočky a automatické faktury zůstávají
-po MVP. Nová pravidla duplicit/sporů/změn identity zatím schválená nejsou.
+po MVP. Samostatná identita je místně připravená; její živé zapojení není schválené.
 
 **Nastavení maximální vzdálenosti je nasazené a automaticky ověřené v DEV.**
 [Kontrakt, testy a skutečné vydání](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).

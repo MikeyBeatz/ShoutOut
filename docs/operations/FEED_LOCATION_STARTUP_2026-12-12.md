@@ -45,7 +45,9 @@ změna účtu, zánik vrstvy a nativní oprávnění/timeout. Analýza bez nále
 Rozšířený explicitní Chrome test obsahuje dvě regrese fokusu/viditelnosti
 a změny účtu; místní Chrome zatím nepostoupil přes načítání testu, výsledek
 není vykazován jako úspěch; lokální běh byl ukončen. Úplná klientská sada
-prošla: **806 testů**, včetně všech osmi nových. Přesné CI zbývá.
+prošla: **806 testů**, včetně všech osmi nových. [Úplné CI48979722063](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48979722063)
+přesného zdroje `6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad` prošlo v obou úlohách,
+včetně všech prohlížečových regresí.
 Žádný z těchto testů nevolá živý Firebase ani skutečnou GPS.
 
 ## Vydání a návrat
@@ -54,7 +56,9 @@ Samostatná větev `fix/feed-location-startup` vychází z vydaného klienta,
 bez neaktivované práce Business identity v jiné větvi. Před nasazením musí
 projít úplné CI přesného commitu. Sestavení musí zachovat dosavadní aktivní
 DEV konfiguraci včetně pobočkového prémia, archivu, feedu, hry a jazyků.
-Nasazení dosud neproběhlo. Dosavadní web je `e48e30e443216e3cb1bcdbc9d21db12504298997`,
+Pouze DEV Hosting byl vydán: **9ab6bfb7c8c29caf**. Ověřeno
+68+4 veřejných hashů; všech37 Functions, Firestore/Storage Rules a oba joby
+jsou zachované. Bez živých obsahových/Auth zápisů. Předchozí web pro návrat je `e48e30e443216e3cb1bcdbc9d21db12504298997`,
 Hosting `0bac1e9d45633de6`; jde i o kompatibilní návrat bez datové migrace.
 
 ## Zbývající ruční kontrola

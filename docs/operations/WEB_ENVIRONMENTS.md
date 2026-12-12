@@ -1,6 +1,20 @@
 # Vývojový a produkční web
 
-## Současný DEV web – ruční prémium po pobočkách
+## První povolení polohy – oprava nasazená v DEV, ruční kontrola zbývá
+
+[Zdroj a vysvětlení opravy](FEED_LOCATION_STARTUP_2026-12-12.md),
+commit **6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad**, [úplné CI48979722063](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48979722063) success.
+Celá místní klientská sada806 testů/analýza i prohlížečové regrese v CI prošly.
+DEV Hosting **9ab6bfb7c8c29caf**: 68+4 veřejných hashů souhlasí;
+všech37 Functions, oboje Rules a dva joby jsou proti čtecí kontrole zachované.
+Web přijme první získanou polohu a rozlišuje odmítnutí/timeout/nedostupnost.
+Nebyly vytvořeny fixture/Auth ani změněny termíny, nároky či serverové prostředky.
+Zbývá jeden skutečný start s oprávněním „Zeptat se“ v původním problémovém
+prohlížeči, povolit polohu a ověřit první feed bez plovoucí obnovy.
+Samostatný pobočkový pilot dále čeká, jeho A/B zatím nevznikly.
+
+
+## Historický checkpoint – ruční prémium po pobočkách
 
 Zdroj e48e30e443216e3cb1bcdbc9d21db12504298997 má
 [úspěšné úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).

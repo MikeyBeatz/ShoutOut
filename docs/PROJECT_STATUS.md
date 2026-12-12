@@ -1,17 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## První povolení polohy – schválená klientská oprava
+## První povolení polohy – oprava nasazená v DEV, ruční kontrola zbývá
 
-[Diagnóza, rozsah a ověření](operations/FEED_LOCATION_STARTUP_2026-12-12.md).
-Web nově využije první získanou polohu a neprovádí druhé získání přes
-samostatné žádání o oprávnění. Rozlišuje odmítnutí, timeout a nedostupnost;
-pohyb, čtení a čerstvá přesná poloha publikace zůstávají zachované.
-Celá klientská sada 806 testů a analýza prošly; přesné úplné CI zbývá.
-Místní Chrome nepřešel přes načítání, prohlížečové regrese musí ověřit CI.
-DEV web zatím nevydaný; závěrečný test skutečného svolení zbývá.
-Samostatná větev opravy nezahrnuje neaktivovanou Business identitu.
-Pobočkový pilot níže zůstává odložený, nové fixture nevznikly.
-
+[Zdroj a vysvětlení opravy](operations/FEED_LOCATION_STARTUP_2026-12-12.md),
+commit **6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad**, [úplné CI48979722063](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48979722063) success.
+Celá místní klientská sada806 testů/analýza i prohlížečové regrese v CI prošly.
+DEV Hosting **9ab6bfb7c8c29caf**: 68+4 veřejných hashů souhlasí;
+všech37 Functions, oboje Rules a dva joby jsou proti čtecí kontrole zachované.
+Web přijme první získanou polohu a rozlišuje odmítnutí/timeout/nedostupnost.
+Nebyly vytvořeny fixture/Auth ani změněny termíny, nároky či serverové prostředky.
+Zbývá jeden skutečný start s oprávněním „Zeptat se“ v původním problémovém
+prohlížeči, povolit polohu a ověřit první feed bez plovoucí obnovy.
+Samostatný pobočkový pilot dále čeká, jeho A/B zatím nevznikly.
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
@@ -19,9 +19,10 @@ Pobočkový pilot níže zůstává odložený, nové fixture nevznikly.
 [Přesný stav odkladu](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred):
 Ústí zůstává active/revize1, Litoměřice bez nároku; žádný plánovaný A/B Shout
 neexistuje. Nevytvářet fixture, nepřepínat grant ani nerestartovat pilot bez
-dostupného klienta. [Kontrola identity a další místní návrh](reference/BUSINESS_VERIFICATION.md#identity-local-proposal)
-jsou připravené; chybí souhlas s pojistkou země/registrační číslo. Nové zdroje
-se zatím neupravují. Pilot a tento nezávislý návrh se nezaměňují za hotové MVP.
+dostupného klienta. [Samostatná místní Business identita](https://github.com/MikeyBeatz/ShoutOut/blob/7356d1179ccd6f2df2b898402640c8e0cefb7f94/docs/plans/BUSINESS_IDENTITY_CORRECTIONS.md)
+je již připravená a ověřená v jiné větvi; do tohoto webového vydání nepatří.
+Její živý přechod stále čeká na vlastní schválení. Pobočkový pilot zůstává
+otevřený a před pokračováním vyžaduje čerstvou kontrolu nároků.
 
 **Dialog po opravě potvrzený; Ústí má zapnuté prémium revize1.**
 [Živý stav a další krok](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):
@@ -61,7 +62,7 @@ nejvýše dva Shouty48h/72h a2min odmítnutí/opakování, starší web a otevř
 klient, vypnutí nároku a vlastní smazání. Celý pilot není živě akceptovaný.
 Stripe/karta, měsíční cena za vybrané pobočky a faktura ke každé měsíční platbě
 jsou [po MVP](plans/roadmap/BUSINESS_MONETIZATION.md); cena a účetní detaily otevřené.
-Předchozí návrh duplicity/sporů/změn identity není schválenou implementací.
+Příprava identity v jiné větvi není aktivovaná v tomto vydání.
 MVP-18, váhy a aktuální produkční hranice se tím neuzavírají.
 
 ## Vzdálenost v nastavení účtu – nasazené a automaticky ověřené v DEV
