@@ -19,6 +19,18 @@ const application = () => ({ userId: 'applicant', countryCode: 'CZ', registratio
   submittedAddress: 'Test 12', submittedCity: 'City', submittedPostalCode: '12345', initialLocationName: 'Branch', initialLocationAddress: 'Test 12',
   initialLocationCity: 'City', initialLocationPostalCode: '12345', initialLocationCountryCode: 'CZ', initialLocation: new GeoPoint(50.53, 14.13),
   initialLocationGeohash: 'u2fhxxx', initialLocationProviderPlaceId: 'fixture', contactEmail: token.email, status: 'checking', submittedAt: new Date() });
+test('branch publication ledgers cannot be forged, reset or deleted by their owner or staff', async () => {
+  const path='rateLimits/business/actions/shout_branch_fixture';
+  const fake={lastAt:serverTimestamp(),lastEventId:'event',windowStartedAt:serverTimestamp(),count:1};
+  for(const uid of ['business','admin','owner'])await assertFails(setDoc(doc(client(uid),path),fake));
+  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),path),{schemaVersion:1,mode:'active',count:50}));
+  await assertSucceeds(getDoc(doc(client('business'),path)));
+  for(const uid of ['business','admin','owner']){
+    await assertFails(updateDoc(doc(client(uid),path),{count:1}));
+    await assertFails(deleteDoc(doc(client(uid),path)));
+  }
+  await assertFails(getDoc(doc(client('member'),path)));
+});
 async function seed(e) {
   await e.withSecurityRulesDisabled(async c => {
     for (const [uid, level] of Object.entries({ ...roles, applicant: 1, legacy: 3 })) {

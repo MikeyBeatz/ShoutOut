@@ -9,6 +9,7 @@ void main() {
   for (final reason in [
     'rate-shout-cooldown',
     'rate-shout-branch-cooldown',
+    'rate-shout-branch-daily-limit',
     'rate-shout-daily-limit',
   ]) {
     test(

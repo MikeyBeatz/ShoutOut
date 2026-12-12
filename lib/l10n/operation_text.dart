@@ -7,6 +7,7 @@ String? publicationRateFailureCode(Object? error) {
   const reasons = {
     'rate-shout-cooldown',
     'rate-shout-branch-cooldown',
+    'rate-shout-branch-daily-limit',
     'rate-shout-daily-limit',
   };
   if (error is StateError) {
@@ -32,6 +33,9 @@ String? publicationRateLimitText(
   final reason = publicationRateFailureCode(error);
   if (reason == 'rate-shout-branch-cooldown') {
     return premiumText('branchCooldown', languageCode);
+  }
+  if (reason == 'rate-shout-branch-daily-limit') {
+    return premiumText('branchDailyLimit', languageCode);
   }
   final message = switch (reason) {
     'rate-shout-cooldown' =>

@@ -13,6 +13,7 @@ import { receiptMayBePurged } from './cleanup_operation_receipts.js';
 import { accountPurgeStages } from './account_purge_policy.js';
 import { operationTestKey } from './test_helpers.js';
 import { createContentLifecycleDatabase } from './content_lifecycle.js';
+import { branchPublicationRatePath, branchPublicationScope } from './business_branch_publication_limits.js';
 const enabled=process.env.FIRESTORE_EMULATOR_HOST==='127.0.0.1:8080';
 const app=enabled?initializeApp({projectId:'shoutout-rules-test'},'business-premium'):null,db=app?getFirestore(app):null;
 after(async()=>{if(app){await db.terminate();await deleteApp(app);}});
@@ -147,9 +148,13 @@ test('a replaced Business profile cannot inherit a dangling old grant or replay 
 const branchRequest = (f, locationId, active, expectedRevision, key) => ({...f.decision(active,expectedRevision,f.admin,key),
   data:{...f.decision(active,expectedRevision,f.admin,key).data,businessLocationId:locationId}});
 const branchOptions = {businessBranchPremiumEnabled:true};
-const spacingOptions = {...branchOptions,businessBranchCooldownEnabled:true};
+const spacingOptions = {...branchOptions,businessBranchPublicationEnabled:true};
 async function secondSpacingBranch(f) {
   await db.doc(`businessProfiles/${f.uid}/locations/two`).set({active:true,deleted:false,geocodingStatus:'verified',location:new GeoPoint(50.54,14.14),displayName:'Two'});
+}
+async function branchRateReference(f,id='one') {
+  const [profile,branch]=await db.getAll(db.doc('businessProfiles/'+f.uid),db.doc(`businessProfiles/${f.uid}/locations/${id}`));
+  return db.doc(branchPublicationRatePath(branchPublicationScope(f.uid,id,profile.createTime,branch.createTime)));
 }
 test('different branches publish concurrently; same-branch retries are charged once and its spacing survives lost replies',{skip:!enabled},async t=>{
   const f=await fixture(t);await secondSpacingBranch(f);
@@ -183,8 +188,65 @@ test('pre-activation and removed publications remain in branch spacing without m
   assert.equal((await rate.get()).get('count'),2);
   await rate.update({count:50});
   f.now.setTime(f.now.getTime()+120000);
-  await assert.rejects(f.run(f.publication(),spacingOptions),e=>e.message==='rate-shout-daily-limit');
-  assert.equal((await rate.get()).get('count'),50);
+  await f.run(f.publication(),spacingOptions);
+  assert.equal((await rate.get()).get('count'),51);
+  assert.equal((await (await branchRateReference(f)).get()).get('count'),2);
+});
+test('one branch reaching 50 cannot block another; stored activation survives disabled flags and same-branch races',{skip:!enabled},async t=>{
+  const f=await fixture(t);await secondSpacingBranch(f);
+  await f.run(f.publication(),spacingOptions);
+  const one=await branchRateReference(f);await one.update({count:49});
+  f.now.setTime(f.now.getTime()+120000);
+  const races=await Promise.allSettled([f.run(f.publication(),spacingOptions),f.run(f.publication(),spacingOptions)]);
+  assert.equal(races.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal((await one.get()).get('count'),50);
+  // The loser can hit spacing first, but the next ready request must hit daily.
+  f.now.setTime(f.now.getTime()+120000);
+  const off={...branchOptions,businessBranchPublicationEnabled:false,businessBranchPublicationCaptureEnabled:false};
+  await assert.rejects(f.run(f.publication(),off),e=>e.message==='rate-shout-branch-daily-limit');
+  await f.run(f.publication({businessLocationId:'two'}),spacingOptions);
+  assert.equal((await (await branchRateReference(f,'two')).get()).get('count'),1);
+  assert.equal((await one.get()).get('count'),50);
+});
+test('capture reconciles an intervening legacy writer before activation without resetting its window or counting a replay twice',{skip:!enabled},async t=>{
+  const f=await fixture(t),capture={...branchOptions,businessBranchPublicationCaptureEnabled:true};
+  await f.run(f.publication(),capture);
+  const ref=await branchRateReference(f),before=await ref.get();
+  assert.equal(before.get('mode'),'capture');
+  f.now.setTime(f.now.getTime()+120000);
+  await f.run(f.publication(),branchOptions); // Original writer has no scoped ledger.
+  assert.equal((await ref.get()).get('count'),1);
+  f.now.setTime(f.now.getTime()+120000);
+  const request=f.publication(),result=await f.run(request,spacingOptions);
+  const active=await ref.get();assert.equal(active.get('count'),3);assert.equal(active.get('mode'),'active');
+  assert(active.get('windowStartedAt').isEqual(before.get('windowStartedAt')));
+  assert.equal((await f.run(request,spacingOptions)).shoutId,result.shoutId);
+  assert((await ref.get()).updateTime.isEqual(active.updateTime));
+});
+test('each active branch resets its own 24h window even when the aggregate window resets earlier',{skip:!enabled},async t=>{
+  const f=await fixture(t);await secondSpacingBranch(f);
+  for(const businessLocationId of ['one','two'])await f.run(f.publication({businessLocationId}),spacingOptions);
+  const origin=f.now.getTime();
+  f.now.setTime(origin+86400000);await f.run(f.publication(),spacingOptions);
+  f.now.setTime(origin+90000000);await f.run(f.publication({businessLocationId:'two'}),spacingOptions);
+  const two=await branchRateReference(f,'two');await two.update({count:50});
+  const window=(await two.get()).get('windowStartedAt');
+  f.now.setTime(origin+172800000);await f.run(f.publication(),spacingOptions);
+  await assert.rejects(f.run(f.publication({businessLocationId:'two'}),spacingOptions),e=>e.message==='rate-shout-branch-daily-limit');
+  assert((await two.get()).get('windowStartedAt').isEqual(window));
+  f.now.setTime(origin+176400000);await f.run(f.publication({businessLocationId:'two'}),spacingOptions);
+  assert.equal((await two.get()).get('count'),1);
+});
+test('capture window rollover adopts recent legacy publications instead of resetting their count',{skip:!enabled},async t=>{
+  const f=await fixture(t),capture={...branchOptions,businessBranchPublicationCaptureEnabled:true};
+  await f.run(f.publication(),capture);
+  f.now.setTime(f.now.getTime()+86401000);
+  await f.run(f.publication(),branchOptions);
+  const legacyWindow=(await db.doc(`rateLimits/${f.uid}/actions/shout`).get()).get('windowStartedAt');
+  f.now.setTime(f.now.getTime()+120000);
+  await f.run(f.publication(),spacingOptions);
+  const rate=await (await branchRateReference(f)).get();
+  assert.equal(rate.get('count'),2);assert(rate.get('windowStartedAt').isEqual(legacyWindow));
 });
 test('branch spacing also works through the real content-lifecycle database adapter',{skip:!enabled},async t=>{
   const f=await fixture(t);await secondSpacingBranch(f);
@@ -293,7 +355,7 @@ test('two paid branches still share exactly two company promotion slots through 
   for(const location of ['one','two'])await setBranch(branchRequest(f,location,true,0,'promo-'+location),db,f.clock);
   await db.doc('feedIndexControl/current').set({schemaVersion:1,revision:1,mode:'off',readGenerationId:null,writeGenerationIds:[]});t.after(()=>db.doc('feedIndexControl/current').delete());
   const rt=createFeedRuntime(db,{getUser:async()=>({})},{enabled:true,cardStateEnabled:false,newsRuntimeEnabled:false,contentLifecycleEnabled:false,contentCaptureEnabled:false,contentMaintenanceEnabled:false,enforceArchiveDisclosure:false,moderationQueueEnabled:false,businessPromoEnabled:true,clock:f.clock});
-  const options={database:rt.database,indexWriter:rt.indexWriter,businessPromoEnabled:true,...branchOptions};
+  const options={database:rt.database,indexWriter:rt.indexWriter,businessPromoEnabled:true,...spacingOptions};
   for(const location of ['one','two']){await f.run(f.publication({businessLocationId:location,businessHighlighted:true,businessSpotlight:true}),options);f.now.setTime(f.now.getTime()+120000);}
   await assert.rejects(f.run(f.publication({businessHighlighted:true,businessSpotlight:true}),options),e=>e.code==='resource-exhausted'&&e.message==='business-promo-active-limit');
 });

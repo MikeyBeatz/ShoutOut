@@ -1,18 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Publikování po pobočkách – místní odstup/hlášky hotové, denní rozsah otevřený
+## Publikování po pobočkách – celý místní balík připravený, společné CI/DEV zbývá
 
 [Schválená oprava a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
-2min odstup samostatně pro pobočku, konkrétní zprávy v10 jazycích a původní
-neměnná žádost při odmítnutí. Výchozí volba vypnutá; denní50/24h zůstává
-společný, dokud vlastník neupřesní požadovaný rozsah. 60 Business emulátorových,
-7 cílených serverových a811 klientských testů prošlo; analýza/lint čisté.
-Index autor/pobočka/čas je připravený místně, živě nevytvořený. Společný push,
-úplné CI a DEV vydání čekají na denní volbu a dokončení balíku.
-Původní A48h a B72h jsou oba publikované a serverově potvrzené; nevytvářet
-žádné další fixture ani neoznačovat nový odstup za živě ověřený.
-Předchozí nulové A/B stavy níže jsou historické kontrolní body.
-
+každá Business pobočka má vlastních50/24h a2min odstup. Běžný účet zůstává
+50/24h a2 minuty. Soukromé čítače převezmou doložené staré publikace, nebudou
+resetované. Klient má konkrétní chyby a nápovědu v10 jazycích.
+Místních65 Business emulátorových a samostatný purge test, dodatečné2 capture,
+8 serverových,812 klientských a16 nástrojových testů prošlo; finální kontroly
+se dokončují. Nová cesta je vypnutá a nevydaná; po společném přesném úplném CI
+následuje1 index bez TTL, pouze createShout ve dvou fázích a DEV web.
+A48h a B72h jsou oba potvrzené; žádné další fixture/Auth nebo nulování kvót.
+Nevydaná Business identita se do tohoto zdroje nezahrnuje. Předchozí A/B nuly
+níže jsou historické kontrolní body.
 
 ## První povolení polohy – DEV oprava a potvrzení vlastníka
 

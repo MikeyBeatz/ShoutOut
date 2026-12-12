@@ -419,6 +419,10 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       if (!mounted) return;
       final message = switch (error.message) {
         'rate-shout-branch-cooldown' => premiumTr(context, 'branchCooldown'),
+        'rate-shout-branch-daily-limit' => premiumTr(
+          context,
+          'branchDailyLimit',
+        ),
         'rate-shout-cooldown' =>
           _accountRole == AccountRole.business && !useBusinessBranchPremium
               ? 'Před dalším Shoutem počkejte jednu sekundu.'

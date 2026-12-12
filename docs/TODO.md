@@ -33,13 +33,12 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Publikační limity poboček – schválený balík, zbývá denní volba.**
-[Odstup, hlášky a místní výsledky](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
-60 emulátorových/7 serverových/811 klientských testů a analýza/lint prošly.
-Upřesnit50/24h po pobočkách, nebo společně; pak dokončit denní část,
-společný push/úplné CI a DEV. Zatím nic neaktivovat. A/B jsou oba potvrzené,
+**Publikační limity poboček – celý místní balík, zbývá společné CI/DEV.**
+[Implementace a přesný postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
+vlastník potvrdil50/24h i2min odstup samostatně pro každou pobočku.
+Dokončit společné kontroly, push/úplné CI a schválené DEV vydání:1 index bez TTL,
+pouze createShout kompatibilně → active a web. A/B jsou oba potvrzené;
 bez dalších fixture, nulování kvót nebo změn nevydané Business identity.
-
 
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](operations/FEED_LOCATION_STARTUP_2026-12-12.md):
