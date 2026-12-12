@@ -1,37 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Publikační limity poboček – nasazené a automaticky ověřené v DEV
+## Pobočkové prémium a publikační limity – DEV akceptace i úklid dokončené
 
-Každá Business pobočka má vlastních **50 Shoutů za24 hodin a odstup2 minuty**,
-bez závislosti na ostatních pobočkách. Běžný účet zůstává50/24h a2 minuty;
-dvě promo místa jsou společná pro firmu. Nové konkrétní chyby jsou v10 jazycích.
-[Zdroj a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
-**cca3c5367ed6293b4dc83faf402c039061e3ccf6**, [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success v obou úlohách.
-Jeden index READY; createShout: compatibility createshout-00018-moc → active createshout-00019-yoz
-a Hosting **7c4fee13720cc646**, 68+4 veřejných hashů. Skutečné ZIPy,401 ochrany
-a RETIRED staré revize ověřené. Ostatních36 Functions, oboje Rules, oba joby
-a prostředky zachované.812 klientských testů a všechny serverové/emulátorové
-sady prošly; také973 místních testů nástrojů.
-A48h a B72h jsou potvrzené; čtecí náhled převzetí ověřený bez zápisů.
-Při automatickém rolloutu další fixture/Auth nebo reset kvót nevznikly.
-[Následné ruční vypnutí Ústí](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled)
-od TestAdmin je serverově ověřené: active=false/revize2, audit/7denní potvrzení
-a zachované A/B48h/72h včetně propagace B. Litoměřice bez nároku/revize0.
-[Prémiový A/B pilot včetně úklidu je dokončený](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).
-Vlastník potvrdil zamčenou kartu/48h pro obě pobočky a oba Shouty v Expirovaných.
-Server ověřil deleted, zachovaný archiv,7+60 dní, potvrzení vytvoření/smazání
-s7denní lhůtou, uvolněné promo a původní čítač bez resetu. Původní2 fixture
-jsou použité a uklizené.
-[Navazující C/D/E jsou výslovně schválené](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#follow-up-functional-pilot-proposal):
-nejvýše3 běžné48h Shouty, stejný TestBusiness a pobočky, bez propagace nebo
-nových účtů. [Klientský průchod publikací je ověřený](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-publication-result):
-C a D prošly v různých pobočkách jen3 274 ms po sobě, E správně odmítnutý
-bez zápisu/čerpání kvóty, poté právě jednou publikovaný z původního formuláře
-190 459 ms po D. Archivy a jednotlivá7denní potvrzení validní. Čítače2/3,
-souhrn5 včetně A/B; ověření mělo0 zápisů. Zbývá vlastní úklid přesně C/D/E
-do historie a serverová kontrola zachování archivu, potvrzení a kvót.
-Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
-budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
+Každá Business pobočka má vlastních50 Shoutů za24 hodin a odstup2 minuty;
+dvě promo místa zůstávají společná pro firmu. Zdroj **cca3c5367ed6293b4dc83faf402c039061e3ccf6** /
+[úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success,
+DEV Hosting **7c4fee13720cc646**, createShout **createshout-00019-yoz** active,
+jeden index READY. Skutečné ZIPy,401 ochrany, RETIRED staré revize a68+4
+veřejných hashů ověřené; ostatních36 Functions, oboje Rules a oba joby zachované.
+
+[Prémiový A/B pilot](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete) i
+[nový funkční průchod C/D/E](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete)
+jsou klientsky/serverově přijaté a uklizené. Různé pobočky publikovaly po3 274 ms,
+E správně odmítnutý s konkrétní hláškou, původní formulář zachovaný a po odstupu
+jediné úspěšné opakování. Všech5 testů je deleted a v historii; archivy,7+60 dní
+a potvrzení vytvoření/smazání se7denní lhůtou jsou ověřené. Čítače po mazání
+zůstaly Litoměřice2/Ústí3/souhrn5. Obě pobočky bez prémia, promo obsazení0.
+
+V tomto úseku už nezbývá ruční test ani úklid. Celý Business milník/identita
+a produkční brána zůstávají otevřené. Další plánovaný balík je
+[připravený návrh DEV identity](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal),
+který před novými zdrojovými/živými změnami vyžaduje konkrétní souhlas.
+Nevydaná identita musí nejdřív převzít aktuální schválené opravy polohy i kvót
+a nové CI bez zrušených kapacitních měření a projít společným přesným ověřením.
 
 ## První povolení polohy – DEV oprava a potvrzení vlastníka
 

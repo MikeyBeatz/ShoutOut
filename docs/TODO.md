@@ -33,20 +33,25 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Publikační limity poboček jsou nasazené a automaticky ověřené v DEV.**
-[Zdroj a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
-cca3c53 / [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success;
-každá pobočka50/24h a2 minuty, promo místa společná pro firmu.
-Index READY, pouze createShout a web; ostatní prostředky i lhůty zachované.
-[Vypnutí prémia Ústí je potvrzené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled):
-TestAdmin, revize2, audit/7 dní. [A/B pilot i úklid jsou dokončené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete):
-zamčený formulář obou poboček/48h potvrzený, deleted/historie/archiv/potvrzení
-ověřené a promo uvolněné bez resetu kvóty. [Průchod nových limitů C/D/E prošel](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-publication-result):
-různé pobočky po3 274 ms, správné odmítnutí E a jediné úspěšné opakování po
-odstupu,48h/archivy/potvrzení/čítače2/3 ověřené. Zbývá vlastní smazání přesně
-C/D/E a závěrečná kontrola jejich historie/archivu a zachování kvót. Budoucí větev
-Business identity musí zahrnout tyto opravy i polohu a projít společným CI.
+**Místní Business identita, úplné CI a čtecí inventura jsou dokončené.**
+[Výsledek a přesný zdroj7356d11](plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
+mají [úspěšné úplné CI48651806742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742).
+Inventura potvrdila potřebu dořešit kolizi původních testovacích identit a
+legacy původ. Nic se nepřevzalo ani nenasadilo; přesné podklady jsou jen místně.
+[Další konkrétní balík ke schválení](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
+nové auditované převzetí, oddělení syntetické identity, chráněný operátor
+a řízené DEV zapojení. Bez nových Auth nebo obsahu; ruční průchody až na konec.
+Současný souhlas je pouze místní/čtecí, nový živý rozsah dosud není schválený.
 
+
+**Pobočkové prémium a limity mají uzavřenou DEV akceptaci i úklid.**
+[A/B](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete) a
+[C/D/E](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete):
+48h/72h a nároky poboček, odebrání, nezávislý odstup, konkrétní odmítnutí E
+a opakování přijaté; všech5 vlastním smazáním v historii, archiv a potvrzení
+ověřené. Čítače2/3 a souhrn5 zachované. V tomto úseku další ruční test není.
+Další práce je připravený návrh Business identity níže; nejdřív konkrétní
+schválení nového balíku a převzetí již vydaných oprav/nového CI.
 
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md):806 testů/analýza a úplné CI48979722063 prošly,
@@ -58,15 +63,6 @@ Před budoucím vydáním Business identity zahrnout opravu ze samostatné větv
 Živý přechod identity nadále vyžaduje vlastní schválení.
 
 
-**Místní Business identita, úplné CI a čtecí inventura jsou dokončené.**
-[Výsledek a přesný zdroj7356d11](plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
-mají [úspěšné úplné CI48651806742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742).
-Inventura potvrdila potřebu dořešit kolizi původních testovacích identit a
-legacy původ. Nic se nepřevzalo ani nenasadilo; přesné podklady jsou jen místně.
-[Další konkrétní balík ke schválení](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
-nové auditované převzetí, oddělení syntetické identity, chráněný operátor
-a řízené DEV zapojení. Bez nových Auth nebo obsahu; ruční průchody až na konec.
-Současný souhlas je pouze místní/čtecí, nový živý rozsah dosud není schválený.
 
 **Nastavení maximální vzdálenosti je nasazené a automaticky ověřené v DEV.**
 [Kontrakt, testy a skutečné vydání](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).

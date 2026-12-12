@@ -211,7 +211,7 @@ potom postupně C a D úspěšně publikovat a E ihned zkusit, zachovat jeho for
 
 <a id="functional-pilot-publication-result"></a>
 
-## Klientský průchod C/D/E – publikace ověřené, úklid zbývá
+## Klientský průchod C/D/E – ověřené publikace
 
 Vlastník potvrdil konkrétní dvouminutové odmítnutí E a zachovaný vyplněný
 formulář; po povoleném odstupu jednou zopakoval publikaci a potvrdil úspěch.
@@ -230,5 +230,29 @@ formulář; po povoleném odstupu jednou zopakoval publikaci a potvrdil úspěch
 Ověření mělo0 cloudových zápisů/0 Auth volání. Místní důkazy:
 `build/branch-premium/quota-pilot-before-retry.json` a
 `build/branch-premium/quota-pilot-after-retry.json`.
-Zbývá pouze vlastní smazání přesně C/D/E do historie a serverová kontrola
-archivu, potvrzení a zachování čítačů. Další publikaci nebo reset neprovádět.
+Na publikace navázal níže doložený vlastní úklid. Další publikaci ani reset
+tento dokončený rozsah nepovoluje.
+
+<a id="functional-pilot-complete"></a>
+
+## DEV akceptace i úklid C/D/E dokončené – 12. prosince 2026
+
+Vlastník potvrdil vlastní smazání všech tří a jejich umístění v Expirovaných.
+Závěrečná čtecí transakce ve21:25 UTC ověřila přesná ID plánu a u každého:
+stav deleted, původní createdAt/expiresAt, validní archiv/header/hash a vlastní
+historii na7 dní s dalšími60 dny neveřejné retence. Každý Shout má právě jedno
+potvrzení vytvoření i jedno smazání s původní sedmidenní lhůtou.
+
+Soukromé pobočkové čítače i jejich lastAt zůstaly po mazání shodné s kontrolou
+po publikaci: Litoměřice2, Ústí3, souhrn5 včetně započítaných A/B. Smazáním
+se tedy žádná kvóta neuvolnila. Obě pobočky jsou bez prémia (Ústí revize2,
+Litoměřice revize0); aktivní propagace jsou0 a prázdný promo registr zůstává
+odstraněný. Ověření mělo0 cloudových zápisů/0 Auth volání. Místní důkaz:
+`build/branch-premium/quota-pilot-cleanup-check.json`.
+
+Tento konkrétní DEV úsek je uzavřený: nezávislost poboček, konkrétní odmítnutí,
+zachovaný formulář a úspěšné opakování, archiv/potvrzení i vlastní úklid.
+Denní hranici50 dokládají emulátorové regrese; nevytvářelo se50 živých Shoutů.
+Rollback artefakt zůstává připravený a místně ověřený, nebyl nově živě nasazený.
+Celá Business akceptace/identita, hlavní milník a produkční startovní brána
+zůstávají otevřené. Zrušená zátěžová kampaň se tím neobnovuje.
