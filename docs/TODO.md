@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 12. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 13. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,14 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Dokončit společnou místní integraci Business identity.**
-[Rozsah a regrese](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integration-readiness):
-vydaná oprava polohy i kvóty poboček jsou převzaté; regrese zachování nároků,
-čítačů a obsahu při opravě identity prošla. Dokončit společné sady, přesné
-úplné CI a pouze čtecí inventuru DEV. Nová legacy výjimka, změna syntetického
-čísla a živý operátor/migrace zůstávají konkrétním návrhem ke schválení.
-Ruční identitní kontrola až na konec případného DEV přechodu; uzavřené
-pobočkové testy se neopakují. Kapacitní měření zůstávají zrušená.
+**Společná místní integrace Business identity je dokončená.**
+[Přesný zdroj aec07ba, úplné CI49037144156 a čtecí inventura](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integrated-ci-inventory-result):
+oprava polohy i kvóty poboček převzaté a společně ověřené; 2 původní kolidující
+testovací profily zůstaly beze změny. Firebase/Auth zápisy 0/0, bez nasazení.
+Další práce je [konkrétní DEV balík ke schválení](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
+nová doložená legacy výjimka, změna jediného syntetického čísla, chráněný
+živý operátor a zapojení. Ruční identitní kontrola až na jeho konec; uzavřené
+pobočkové testy se neopakují. Kapacitní měření zůstávají zrušená, váhy beze změny.
 
 **Místní Business identita, úplné CI a čtecí inventura jsou dokončené.**
 [Výsledek a přesný zdroj7356d11](plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)

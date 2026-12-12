@@ -149,7 +149,7 @@ Pozorování při běžících writerech není uzamčeným migračním plánem.
 
 <a id="integration-readiness"></a>
 
-## Společná místní integrace – 12. prosince 2026
+## Společná místní integrace – 12.–13. prosince 2026
 
 Vlastník po uzavření pobočkového pilotu požádal o pokračování Business identity
 v co největším samostatném úseku. Místní větev `feature/business-identity-dev-readiness`
@@ -182,6 +182,43 @@ na cca3c53; starý prémiový a pobočkový pilot je již uzavřený, neopakuje 
 Případný budoucí identitní pilot ponechá aktuální 48hodinová pravidla,
 prémium i kvóty poboček, archiv a opravu polohy beze změny. Ruční kontrola
 identity bude společná až na konci jejího případného schváleného DEV přechodu.
+
+<a id="integrated-ci-inventory-result"></a>
+
+### Dokončené CI a čtecí inventura – 13. prosince 2026
+
+Společný zdroj **aec07ba3018caa2ab5f4be83c2981824241ccf53** má
+[úspěšné úplné CI49037144156](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49037144156).
+Jediná úloha verify prošla včetně všech zachovaných funkčních, bezpečnostních
+a retenčních sad, prohlížečových regresí a buildu webu. Zrušené samostatné
+kapacitní měření generátoru a adaptérů se nevrátilo. V logu je doložené i
+skutečné emulátorové spuštění nové společné regrese, 91/91 Business/Rules
+a 977/977 nástrojových testů. Startovací Chrome regrese prošla v Linux CI;
+místní Windows omezení tím nezaměňujeme za chybu aplikace ani za lokální úspěch.
+
+Po dokončeném CI proběhla za čistého stejného commitu čtecí inventura DEV,
+čas **2026-12-12T23:24:38.119Z** (13.12.00:24 SEČ). Potvrdila:
+
+- 2 Business profily, jednu společnou kolidující identitu, 0 claimů a žádný control;
+- 0 rolí či aktivních žádostí bez profilu a 0 nevysvětlených claimů;
+- oba Auth dostupné, ověřený e-mail, bez deaktivace a bez žádosti o smazání;
+- oba profily nadále blokované pro automatické převzetí; původní integrační
+  profil nemá odpovídající schvalovací audit, pilotní jej má;
+- sledovaná metadata obou profilů jsou shodná s inventurou zdroje7356d11;
+- **Firebase/Auth zápisy0/0**. Nic se nepřevzalo ani nenasadilo.
+
+Podklady jsou v ignorovaných souborech
+`build/business-identity-corrections/inventory-1797117878119-aec07ba.json`
+a `build/business-identity-readiness/local-evidence.json`; kontakty, oficiální
+čísla a přesné živé identifikátory se do veřejné dokumentace nekopírují.
+Pozorovaná shoda není uzamčený migrační plán. Před případným zápisem se podle
+níže uvedeného návrhu znovu ověří úplný stav v řízené pauze writerů.
+
+Místní integrační/čtecí balík je tím dokončený. Další implementace představuje
+novou doloženou legacy výjimku a živý operátor, nikoli rutinní opakování tohoto
+balíku. Vyžaduje konkrétní souhlas podle AGENTS.md; běžný rollout se v jeho
+rámci znovu neschvaluje. Předchozí pobočkové testy jsou uzavřené, celá Business
+akceptace a MVP brána zůstávají otevřené. Váhy a příznaky dokončení se nemění.
 
 <a id="dev-transition-proposal"></a>
 

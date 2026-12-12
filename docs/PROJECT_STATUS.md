@@ -1,19 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business identita – společná místní integrace, bez živých změn
+## Business identita – společná integrace, úplné CI a čtecí inventura dokončené
 
-[Integrační balík](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integration-readiness)
-spojuje připravenou identitu s již vydanou opravou polohy a limity po pobočkách.
-Převzaté produkční cesty odpovídají vydanému cca3c53; nové identitní volby
-zůstávají vypnuté. Nová emulátorová regrese potvrdila zachování pobočkového
-prémia, kvót, inkarnací a publikovaného obsahu při opravě firemní identity.
-Prošlo91 Business/Rules,26 purge,822 Flutter a977 nástrojových testů,
-4 pobočkové jednotkové testy, analýza/formát/lint a dokumentace. Místní Chrome
-čekal kvůli404 CanvasKit z Windows testovacího SDK; zastaven bez úprav SDK,
-nepočítá se jako úspěšný. Přesné úplné CI je dalším kontrolním bodem; až po
-úspěchu následuje pouze čtecí inventura DEV. Nové legacy převzetí, změna syntetického
-čísla a živá migrace zůstávají konkrétním návrhem ke schválení. DEV web,
-Functions, Rules a data se při této integraci nemění; ruční test teď není potřeba.
+[Výsledek a důkazy](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integrated-ci-inventory-result):
+zdroj **aec07ba3018caa2ab5f4be83c2981824241ccf53** má
+[úspěšné úplné CI49037144156](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49037144156).
+Obsahuje vydanou opravu polohy a kvóty poboček, zachovává aktuální CI a vypnutou
+identitu. Nová společná regrese potvrzuje zachování nároků, čítačů a obsahu.
+Místně 91 Business/Rules, 26 purge, 822 Flutter, 977 nástrojových a 4 jednotkové
+testy prošly; také analýza/formát/lint. Chrome prošel v CI, místní Windows
+CanvasKit404 je doložené omezení testovacího SDK.
+
+Čtecí inventura 13.12. potvrdila stejné 2 kolidující testovací profily, 0 claimů,
+žádný control a žádné osiřelé role/aktivní žádosti. Firebase/Auth zápisy 0/0.
+Místní balík je hotový; [další konkrétní návrh](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal)
+řeší nové doložené legacy převzetí, jedno syntetické číslo a živý operátor/DEV
+přechod. Tento nový rozsah ještě potřebuje souhlas. DEV zůstává na cca3c53;
+celá Business akceptace a MVP brána jsou otevřené. Ruční kontrola až na konec
+případného schváleného DEV přechodu, předchozí pobočkové testy se neopakují.
 
 ## Pobočkové prémium a publikační limity – DEV akceptace i úklid dokončené
 
