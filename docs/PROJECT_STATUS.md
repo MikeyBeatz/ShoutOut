@@ -1,5 +1,24 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## První povolení polohy – oprava nasazená v DEV, ruční kontrola zbývá
+
+[Oprava a vydání](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md), zdroj **6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad**,
+[úplné CI48979722063](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48979722063) success v obou úlohách.
+Místních806 klientských testů/analýza i prohlížečové regrese v CI prošly.
+DEV Hosting **9ab6bfb7c8c29caf**: 68+4 veřejných hashů souhlasí;
+všech37 Functions, Firestore/Storage Rules a oba joby proti čtecí kontrole zachované.
+Web používá první získanou polohu a rozlišuje odmítnutí/timeout/nedostupnost.
+Nebyly vytvořeny fixture/Auth ani změněny termíny, nároky či prostředky serveru.
+Zbývá jeden skutečný start s polohovým oprávněním „Zeptat se“ v původním
+problémovém prohlížeči, povolit polohu a ověřit první feed bez plovoucí obnovy.
+Samostatný pobočkový pilot dále čeká, plánované A/B ještě nevznikly.
+
+**Rozdělení větví:** vydání je z `fix/feed-location-startup`; neobsahuje
+neaktivovanou Business identitu. Tato pracovní větev identity zatím zdrojovou
+opravu polohy nepřebrala. Před jejím budoucím webovým vydáním je nutné opravu
+zahrnout a ověřit společný přesný zdroj; samotné její starší CI tuto opravu nedokládá.
+
+
 ## Business identita – úplné CI a čtecí inventura dokončené, bez nasazení
 
 Zdroj **7356d1179ccd6f2df2b898402640c8e0cefb7f94** má

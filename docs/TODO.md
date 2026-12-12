@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 10. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 12. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -32,6 +32,15 @@ Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podús
 pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+**První povolení polohy: DEV oprava vydaná, zbývá skutečný start.**
+[Ověření a nasazení](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md):806 testů/analýza a úplné CI48979722063 prošly,
+Hosting9ab6bfb7c8c29caf, 68+4 hashů a zachování serverového stavu doložené.
+Jedna ruční kontrola povolení bez obnovy zbývá; pak navázat pobočkovým pilotem.
+Před budoucím vydáním Business identity zahrnout opravu ze samostatné větve
+`fix/feed-location-startup`; nynější identitní větev ji ve zdrojích ještě nemá.
+Živý přechod identity nadále vyžaduje vlastní schválení.
+
 
 **Místní Business identita, úplné CI a čtecí inventura jsou dokončené.**
 [Výsledek a přesný zdroj7356d11](plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
