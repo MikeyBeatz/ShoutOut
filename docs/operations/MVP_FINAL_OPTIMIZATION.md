@@ -68,6 +68,11 @@ kroků měření/uploadu; všech 43 zbývajících kroků `verify`, spouštěče
 timeouty a oprávnění zůstaly totožné. Kontrola odkazů, metrik a archivních
 snímků prošla; MVP 66,56 % a backlog 71,90 % se nezměnily.
 
+Zdroj **54253ad0e06fd893883347d892e3b1bddb7a17a8** má
+[úspěšné úplné CI49013049612](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49013049612).
+Běžel pouze `verify`; všechny zachované funkční, bezpečnostní, retenční
+a klientské sady i webový build prošly. Obě zrušená kapacitní měření neběžela.
+
 Změna se vydává ve větvi `feature/mvp-final-optimization-plan`. Ostatní staré
 pracovní větve mohou mít původní workflow; před jejich dalším použitím převzít
 tuto schválenou úpravu CI. Aplikace, Functions, Rules, cloudová data a prostředky

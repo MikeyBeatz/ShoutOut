@@ -256,6 +256,9 @@ na dokončení funkcí a předchází finální regresi/startovní bráně. Nedo
 kapacitní podúseky mají tento nový rozsah, stejné váhy a zůstávají otevřené.
 CI změna je místně ověřená:22 testů a strukturální porovnání všech43 zachovaných
 kroků. [Důkazy a větev](operations/MVP_FINAL_OPTIMIZATION.md#ověření-této-změny).
+Zdroj54253ad má [úspěšné úplné CI49013049612](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49013049612);
+jediný job verify prošel včetně všech zachovaných sad a buildu, obě kapacitní
+měření neběžela. Žádné cloudové prostředky nebo aplikace se tímto úsekem neměnily.
 
 Samostatný úklid původního kapacitního projektu není obnovením kampaně.
 Poslední důkaz je historický: vypnutý billing a nedokončené odstavení; tato

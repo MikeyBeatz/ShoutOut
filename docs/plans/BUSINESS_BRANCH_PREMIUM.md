@@ -2,6 +2,13 @@
 
 ## Aktuální doplnění – 12. prosince 2026
 
+Čerstvá čtecí kontrola 12.12. ve20:27 UTC potvrdila aktivní TestBusiness:
+Ústí active/revize1, Litoměřice bez nároku/revize0; A je active48h bez propagace,
+B active72h s oběma promo příznaky. Kontrola neměla cloudové/Auth zápisy.
+Další již schválený klientský krok je vypnout pouze prémium Ústí přes TestAdmin,
+ověřit zachování existujícího B a neaktivní prémiovou kartu; teprve poté vlastní
+smazání A/B do historie. Novou publikaci bez dalšího vymezení fixture neprovádět.
+
 [Nezávislé publikační limity jsou vydané v DEV](BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
 každá pobočka má50/24h a2 minuty, promo místa jsou dál společná pro firmu.
 Prémium tento limit nemění. A48h v Litoměřicích i B72h s propagací v Ústí
