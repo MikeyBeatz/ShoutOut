@@ -13,6 +13,18 @@ const premiumLanguages = [
   'vi',
 ];
 const premiumMessages = <String, List<String>>{
+  'branchCooldown': [
+    'Mezi dvěma Shouty z této pobočky je potřeba počkat alespoň 2 minuty.',
+    'Zwischen zwei Shouts dieses Standorts müssen mindestens 2 Minuten liegen.',
+    'Wait at least 2 minutes between Shouts from this location.',
+    'Atendu almenaŭ 2 minutojn inter afiŝoj de ĉi tiu filio.',
+    'Attendez au moins 2 minutes entre deux Shouts de cet établissement.',
+    'Attendi almeno 2 minuti tra gli Shout di questa sede.',
+    'Między Shoutami z tej placówki trzeba odczekać co najmniej 2 minuty.',
+    'Medzi dvoma Shoutmi z tejto pobočky treba počkať aspoň 2 minúty.',
+    'Між Shout цієї філії потрібно зачекати щонайменше 2 хвилини.',
+    'Chờ ít nhất 2 phút giữa các Shout của chi nhánh này.',
+  ],
   'branchFeatures': [
     'Prémiové funkce',
     'Premium-Funktionen',

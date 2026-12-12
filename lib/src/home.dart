@@ -1422,13 +1422,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         );
       }
     } on FirebaseFunctionsException catch (error) {
-      if (error.code == 'resource-exhausted' &&
-          [
-            'rate-shout-cooldown',
-            'rate-shout-daily-limit',
-          ].contains(error.message)) {
-        throw StateError(error.message!);
-      }
+      final rateFailure = publicationRateFailureCode(error);
+      if (rateFailure != null) throw StateError(rateFailure);
       if (error.code == 'failed-precondition' &&
           error.message == 'business-location-unavailable') {
         throw StateError('business-location-unavailable');
@@ -1824,26 +1819,14 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                           ),
                         );
                       } else if (context.mounted &&
-                          error.message == 'rate-shout-cooldown') {
+                          publicationRateFailureCode(error) != null) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              tr(
-                                context,
-                                'Mezi dvěma Shouty je potřeba počkat alespoň 2 minuty.',
-                              ),
-                            ),
-                          ),
-                        );
-                      } else if (context.mounted &&
-                          error.message == 'rate-shout-daily-limit') {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              tr(
-                                context,
-                                'Byl dosažen denní limit 50 Shoutů pro tento účet.',
-                              ),
+                              publicationRateLimitText(
+                                error,
+                                Localizations.localeOf(context).languageCode,
+                              )!,
                             ),
                           ),
                         );

@@ -8,6 +8,7 @@ import { requireCallableIdentity, requireEligibleActor } from './callable_securi
 import { businessPromoLimitConfiguration, isBusinessPromoWriter, isBusinessPromo } from './business_promo_limit.js';
 import { businessPremiumConfiguration, businessPremiumPath, premiumState, validatePremiumPublication } from './business_premium.js';
 import { branchPremiumConfiguration, branchPremiumPath, branchPremiumState } from './business_branch_premium.js';
+import { branchCooldownConfiguration, latestBranchPublication } from './business_branch_cooldown.js';
 
 const categories = new Set([
   'Událost', 'Dotaz', 'Nabídka', 'Pomoc', 'Ztráty a nálezy',
@@ -79,17 +80,18 @@ export function validateCreateShout(input) {
       : input[key]]));
 }
 
-export function nextShoutRate(data, isBusiness, now, eventId) {
+export function nextShoutRate(data, isBusiness, now, eventId, { branchLastAt } = {}) {
   const nowMs = now.toMillis();
   if (data) {
     if (!(data.lastAt instanceof Timestamp) || !(data.windowStartedAt instanceof Timestamp) ||
         !Number.isInteger(data.count) || data.count < 1) {
       fail('failed-precondition', 'Invalid stored rate limit.');
     }
-    if (nowMs < data.lastAt.toMillis() + (isBusiness ? 1000 : 120000)) {
-      fail('resource-exhausted', 'rate-shout-cooldown');
-    }
   }
+  const lastAt = branchLastAt === undefined ? data?.lastAt : branchLastAt;
+  if (lastAt != null && !(lastAt instanceof Timestamp)) fail('failed-precondition', 'Invalid branch publication timestamp.');
+  if (lastAt != null && nowMs < lastAt.toMillis() + (isBusiness ? 1000 : 120000))
+    fail('resource-exhausted', branchLastAt === undefined ? 'rate-shout-cooldown' : 'rate-shout-branch-cooldown');
   const reset = !data || nowMs >= data.windowStartedAt.toMillis() + day;
   const count = reset ? 1 : data.count + 1;
   if (count > (isBusiness ? 500 : 50)) fail('resource-exhausted', 'rate-shout-daily-limit');
@@ -102,7 +104,9 @@ export async function createShoutOperation(request, db, clock = () => new Date()
   businessPremiumEnabled = businessPremiumConfiguration.enabled,
   businessPremiumCompatibilityEnabled = businessPremiumConfiguration.acceptV2,
   businessBranchPremiumEnabled = branchPremiumConfiguration.enabled,
-  businessBranchPremiumCompatibilityEnabled = branchPremiumConfiguration.acceptV3 } = {}) {
+  businessBranchPremiumCompatibilityEnabled = branchPremiumConfiguration.acceptV3,
+  businessBranchCooldownEnabled = branchCooldownConfiguration.enabled } = {}) {
+  if (typeof businessBranchCooldownEnabled !== 'boolean') throw Error('invalid-branch-cooldown-configuration');
   if (typeof businessBranchPremiumEnabled !== 'boolean' || typeof businessBranchPremiumCompatibilityEnabled !== 'boolean') throw Error('invalid-branch-premium-configuration');
   if (typeof businessPremiumEnabled !== 'boolean' || typeof businessPremiumCompatibilityEnabled !== 'boolean') throw Error('invalid-business-premium-configuration');
   if (typeof businessPromoEnabled !== 'boolean' || businessPromoEnabled && !isBusinessPromoWriter(indexWriter))
@@ -189,7 +193,12 @@ export async function createShoutOperation(request, db, clock = () => new Date()
       if (actor.profile[field] === undefined) fail('failed-precondition', 'The avatar profile is incomplete.');
       avatar[field] = actor.profile[field];
     }
-    const rateData = nextShoutRate(rate.data(), isBusiness && !branchPolicy, now, key);
+    // The existing shared rate document remains the transaction fence and daily
+    // counter. The latest branch publication also covers pre-activation writes,
+    // deletion and old writers; replay returned above never charges twice.
+    const branchLastAt = isBusiness && branchPolicy && businessBranchCooldownEnabled
+      ? await latestBranchPublication(transaction, db, uid, input.businessLocationId) : undefined;
+    const rateData = nextShoutRate(rate.data(), isBusiness && !branchPolicy, now, key, { branchLastAt });
     const shoutData = {
       ...businessFields, ...avatar, authorId: uid, authorNickname: nickname,
       title: input.title, text: input.text, categories: input.categories,

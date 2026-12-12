@@ -1,5 +1,53 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'additional_translations.dart';
+import '../business_premium_text.dart';
+
+/// Accept only the known callable reasons and its observed HTTP 429 wrapper.
+String? publicationRateFailureCode(Object? error) {
+  const reasons = {
+    'rate-shout-cooldown',
+    'rate-shout-branch-cooldown',
+    'rate-shout-daily-limit',
+  };
+  if (error is StateError) {
+    return reasons.contains(error.message) ? error.message.toString() : null;
+  }
+  if (error is! FirebaseFunctionsException ||
+      error.code != 'resource-exhausted') {
+    return null;
+  }
+  for (final reason in reasons) {
+    if (error.message == reason || error.message == '$reason [429]') {
+      return reason;
+    }
+  }
+  return null;
+}
+
+String? publicationRateLimitText(
+  Object? error,
+  String languageCode, {
+  bool legacyBusiness = false,
+}) {
+  final reason = publicationRateFailureCode(error);
+  if (reason == 'rate-shout-branch-cooldown') {
+    return premiumText('branchCooldown', languageCode);
+  }
+  final message = switch (reason) {
+    'rate-shout-cooldown' =>
+      legacyBusiness
+          ? 'Před dalším Shoutem počkejte jednu sekundu.'
+          : 'Mezi dvěma Shouty je potřeba počkat alespoň 2 minuty.',
+    'rate-shout-daily-limit' =>
+      legacyBusiness
+          ? 'Byl dosažen denní limit Business účtu.'
+          : 'Byl dosažen denní limit 50 Shoutů.',
+    _ => null,
+  };
+  return message == null
+      ? null
+      : additionalTranslation(languageCode, message) ?? message;
+}
 
 /// A definitive Business promotion refusal, distinct from other quota errors.
 /// Presenting it never replaces the caller's draft or immutable request.

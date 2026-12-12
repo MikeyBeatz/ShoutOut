@@ -113,6 +113,10 @@ String _serverWriteFailureText(
   Object? error, {
   String fallback = 'Akci se nepodařilo dokončit. Zkus to znovu.',
 }) =>
+    publicationRateLimitText(
+      error,
+      Localizations.localeOf(context).languageCode,
+    ) ??
     expiredOperationText(error, Localizations.localeOf(context).languageCode) ??
     tr(context, fallback);
 

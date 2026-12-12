@@ -147,6 +147,63 @@ test('a replaced Business profile cannot inherit a dangling old grant or replay 
 const branchRequest = (f, locationId, active, expectedRevision, key) => ({...f.decision(active,expectedRevision,f.admin,key),
   data:{...f.decision(active,expectedRevision,f.admin,key).data,businessLocationId:locationId}});
 const branchOptions = {businessBranchPremiumEnabled:true};
+const spacingOptions = {...branchOptions,businessBranchCooldownEnabled:true};
+async function secondSpacingBranch(f) {
+  await db.doc(`businessProfiles/${f.uid}/locations/two`).set({active:true,deleted:false,geocodingStatus:'verified',location:new GeoPoint(50.54,14.14),displayName:'Two'});
+}
+test('different branches publish concurrently; same-branch retries are charged once and its spacing survives lost replies',{skip:!enabled},async t=>{
+  const f=await fixture(t);await secondSpacingBranch(f);
+  const one=f.publication(),two=f.publication({businessLocationId:'two'});
+  const [a,b]=await Promise.all([f.run(one,spacingOptions),f.run(two,spacingOptions)]);
+  assert.notEqual(a.shoutId,b.shoutId);
+  assert.equal((await db.doc(`rateLimits/${f.uid}/actions/shout`).get()).get('count'),2);
+  assert.equal((await f.run(one,spacingOptions)).shoutId,a.shoutId);
+  const pending=f.publication();
+  await assert.rejects(f.run(pending,spacingOptions),e=>e.code==='resource-exhausted'&&e.message==='rate-shout-branch-cooldown');
+  f.now.setTime(f.now.getTime()+119999);
+  await assert.rejects(f.run(pending,spacingOptions),e=>e.message==='rate-shout-branch-cooldown');
+  f.now.setTime(f.now.getTime()+1);
+  await f.run(pending,spacingOptions);
+  assert.equal((await db.doc(`rateLimits/${f.uid}/actions/shout`).get()).get('count'),3);
+});
+test('same-branch concurrent distinct requests have one winner and personal spacing stays unchanged',{skip:!enabled},async t=>{
+  const f=await fixture(t),results=await Promise.allSettled([f.run(f.publication(),spacingOptions),f.run(f.publication(),spacingOptions)]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(results.find(r=>r.status==='rejected').reason.message,'rate-shout-branch-cooldown');
+  await f.run(f.publication({},f.personal),spacingOptions);
+  await assert.rejects(f.run(f.publication({},f.personal),spacingOptions),e=>e.message==='rate-shout-cooldown');
+});
+test('pre-activation and removed publications remain in branch spacing without migrating or resetting the shared ledger',{skip:!enabled},async t=>{
+  const f=await fixture(t);await secondSpacingBranch(f);
+  const old=await f.run(f.publication(),branchOptions);
+  await db.doc('shouts/'+old.shoutId).update({status:'deleted'});
+  await assert.rejects(f.run(f.publication(),spacingOptions),e=>e.message==='rate-shout-branch-cooldown');
+  await f.run(f.publication({businessLocationId:'two'}),spacingOptions);
+  const rate=db.doc(`rateLimits/${f.uid}/actions/shout`);
+  assert.equal((await rate.get()).get('count'),2);
+  await rate.update({count:50});
+  f.now.setTime(f.now.getTime()+120000);
+  await assert.rejects(f.run(f.publication(),spacingOptions),e=>e.message==='rate-shout-daily-limit');
+  assert.equal((await rate.get()).get('count'),50);
+});
+test('branch spacing also works through the real content-lifecycle database adapter',{skip:!enabled},async t=>{
+  const f=await fixture(t);await secondSpacingBranch(f);
+  await db.doc('contentLifecycleControl/current').set({schemaVersion:1,mode:'active',revision:1});
+  const database=createContentLifecycleDatabase(db,{enabled:true,clock:f.clock}), ids=[];
+  t.after(async()=>{
+    for(const id of ids){
+      for(const row of (await db.collection('contentLifecycleArchive').where('threadId','==',id).get()).docs)await row.ref.delete();
+      await db.doc('contentLifecycleThreads/'+id).delete();
+    }
+    await db.doc('contentLifecycleControl/current').delete();
+  });
+  for(const businessLocationId of ['one','two']){
+    const result=await f.run(f.publication({businessLocationId}),{...spacingOptions,database});ids.push(result.shoutId);
+    assert.equal((await db.doc('contentLifecycleThreads/'+result.shoutId).get()).exists,true);
+  }
+  await assert.rejects(f.run(f.publication(),{...spacingOptions,database}),e=>e.message==='rate-shout-branch-cooldown');
+  assert.equal((await db.doc(`rateLimits/${f.uid}/actions/shout`).get()).get('count'),2);
+});
 test('branch grants do not leak across branches; global grants and old clients cannot bypass the selected branch',{skip:!enabled},async t=>{
   const f=await fixture(t);await db.doc(`businessProfiles/${f.uid}/locations/two`).set({active:true,deleted:false,geocodingStatus:'verified',location:new GeoPoint(50.54,14.14),displayName:'Two'});
   await setPremium(f.decision(true,0),db,f.clock); // Legacy grant deliberately remains present.

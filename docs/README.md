@@ -75,6 +75,8 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 
 ## Business promo a ruční prémium
 
+[Publikační limity a odstup po pobočkách](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md).
+
 - [Pevných48 hodin, ruční nárok a společné promo – DEV pilot i úklid dokončené](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
 
 - [Dvě aktivní propagace na firmu: pravidlo, implementace, ověření a hranice aktivace](plans/BUSINESS_PROMO_LIMIT.md).

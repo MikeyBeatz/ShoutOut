@@ -1,5 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Publikování po pobočkách – místní odstup/hlášky hotové, denní rozsah otevřený
+
+[Schválená oprava a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
+2min odstup samostatně pro pobočku, konkrétní zprávy v10 jazycích a původní
+neměnná žádost při odmítnutí. Výchozí volba vypnutá; denní50/24h zůstává
+společný, dokud vlastník neupřesní požadovaný rozsah. 60 Business emulátorových,
+7 cílených serverových a811 klientských testů prošlo; analýza/lint čisté.
+Index autor/pobočka/čas je připravený místně, živě nevytvořený. Společný push,
+úplné CI a DEV vydání čekají na denní volbu a dokončení balíku.
+Původní A48h a B72h jsou oba publikované a serverově potvrzené; nevytvářet
+žádné další fixture ani neoznačovat nový odstup za živě ověřený.
+Předchozí nulové A/B stavy níže jsou historické kontrolní body.
+
+
 ## První povolení polohy – DEV oprava a potvrzení vlastníka
 
 [Zdroj a vysvětlení opravy](operations/FEED_LOCATION_STARTUP_2026-12-12.md),
