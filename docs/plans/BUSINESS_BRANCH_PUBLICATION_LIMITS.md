@@ -52,8 +52,9 @@ nepřidáváme job, fázi účtového běhu ani retenční lhůtu.
 ## Dotaz a náklady
 
 Je potřeba jeden složený index Shoutů: `authorId ASC`,
-`businessLocationId ASC`, `createdAt DESC`. Definice je v centrální konfiguraci
-s jednotkovou kontrolou shody skutečného dotazu. Žádné field výjimky ani TTL
+`businessLocationId ASC`, `createdAt DESC`. Definice je v [samostatném DEV plánu](BUSINESS_BRANCH_PUBLICATION_INDEX_PLAN.json)
+s jednotkovou kontrolou shody skutečného dotazu. Sdílený zmrazený katalog
+a původní vypnuté instalační profily se tím nerozšiřují. Žádné field výjimky ani TTL
 změna. Emulátor dostupnost složeného indexu nedokazuje; živá aktivace vyžaduje READY.
 
 Nová běžná cesta přidává čtení malého soukromého čítače, nejvýše jednoho
@@ -114,3 +115,20 @@ implementaci ve fázi rollback, která ponechá nezávislé čítače. Starý se
 se společnou kvótou nelze po aktivaci vydávat za zachování nového kontraktu.
 Nástroj odmítá regresi active/rollback zpět do compatibility. Další živé
 fixture, Auth, Rules, TTL, Scheduler, produkce nebo main nejsou součástí balíku.
+
+## První CI pokus – opravené oddělení indexového katalogu
+
+Zdroj99d3325 / CI49004359824 prošel analýzou, klientem a Chrome, ale nástroje
+selhaly se stejnou příčinou `capacity-installation-index-catalog-changed`.
+Nový DEV index byl omylem přidaný do sdíleného zmrazeného katalogu17/26,
+na který jsou navázané starší instalační plány. Oprava vrací sdílený katalog
+beze změny a vede nový index samostatně, stejně jako jiné řízené DEV doplňky.
+Test stále kontroluje shodu plánu se skutečným dotazem i zachování oddělení.
+Pojistky původních plánů, workflow, kvóty a cloudové prostředky se nemění;
+žádný kapacitní běh se neobnovuje. Po cíleném ověření následuje nové úplné CI
+přesného opraveného zdroje, nikoli nasazení z neúspěšného pokusu.
+
+Po oddělení katalogu prošlo41 cílených kontrol a celá stejná místní sada
+vývojových nástrojů:973 testů,0 selhání a0 přeskočených. Sdílený katalog je
+obsahově totožný s vydaným základem3c4be19; nový index má vlastní plán JSON.
+Tento výsledek nenahrazuje nové úplné CI přesného opravného commitu.

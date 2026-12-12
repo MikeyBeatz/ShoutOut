@@ -45,15 +45,17 @@ test('new spacing preserves the existing daily ledger and validates corrupt old 
   assert.throws(() => nextShoutRate(old, false, now, 'new'), e => e.message === 'rate-shout-cooldown');
 });
 
-test('the exact bounded metadata query has a matching committed index and no status filter', async () => {
+test('the exact bounded metadata query has a matching selective index and no status filter', async () => {
   const operations = [], chain = {};
   for (const method of ['where', 'orderBy', 'limit', 'select']) chain[method] = (...args) => { operations.push([method, ...args]); return chain; };
   const db = { collection: name => { assert.equal(name, 'shouts'); return chain; } };
   assert.equal(branchPublicationQuery(db, 'account', 'branch'), chain);
   assert.deepEqual(operations, [['where', 'authorId', '==', 'account'], ['where', 'businessLocationId', '==', 'branch'],
     ['orderBy', 'createdAt', 'desc'], ['limit', 1], ['select', 'createdAt']]);
-  const indexes = JSON.parse(readFileSync(new URL('./../firestore.indexes.json', import.meta.url))).indexes;
+  const indexes = JSON.parse(readFileSync(new URL('./../docs/plans/BUSINESS_BRANCH_PUBLICATION_INDEX_PLAN.json', import.meta.url))).indexes;
   assert.equal(indexes.filter(i => JSON.stringify(i) === JSON.stringify(branchPublicationIndex)).length, 1);
+  const shared = JSON.parse(readFileSync(new URL('./../firestore.indexes.json', import.meta.url)));
+  assert.equal(shared.indexes.some(i => JSON.stringify(i) === JSON.stringify(branchPublicationIndex)), false);
   const date = Timestamp.fromMillis(123);
   assert.equal(await latestBranchPublication({ get: async () => ({ empty: true }) }, db, 'account', 'branch'), null);
   assert.equal(await latestBranchPublication({ get: async () => ({ empty: false, docs: [{ get: () => date }] }) }, db, 'account', 'branch'), date);
