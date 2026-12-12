@@ -408,6 +408,21 @@ byla schválená7.12.2026 a zdrojf60f9d6 má úspěšné úplné CI47858789095.
 Zůstává vypnutá a bez nasazení. Spory, opravy oficiální identity a konkrétní
 živý přechod potřebují navazující návrh; odložený pobočkový pilot tím není uzavřený.
 
+## Pokračování pilotu 12. prosince
+
+Vlastník se vrátil k pilotu; nalezená startovní poloha je opravená v samostatném
+webu6ee2bb2, s úplným CI48979722063 a Hosting9ab6bfb7c8c29caf. Backend a Rules
+zůstaly zachované. Neaktivovaná Business identita se do tohoto webu nezahrnula.
+Čtecí kontrola před pokračováním potvrdila Ústí active/revize1, Litoměřice bez
+nároku/revize0, globální nárok neaktivní/revize2, nulovou obsazenost propagací,
+volný publikační limit a odstup. Žádné původně plánované A/B neexistují.
+Manifest8a09cfb1… ani nejvýše dvě publikace se nemění. Nejprve připravit B
+v první kartě, potom v druhé publikovat A a původní B odeslat ihned kvůli
+2min odmítnutí; po odstupu zopakovat stejnou žádost. Starší helper vázaný na
+původní web se nesmí vydávat za ověření nového artefaktu; nový web má vlastní
+přesné CI a veřejné hashové důkazy. Žádné nové fixture zatím nevznikly.
+Místní výsledek čtení zůstává v ignorovaném build/branch-premium; 0 cloudových zápisů.
+
 ## Platby a fakturace po MVP
 
 [Produktový plán předplatného](roadmap/BUSINESS_MONETIZATION.md) zaznamenává

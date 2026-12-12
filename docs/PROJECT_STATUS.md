@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## První povolení polohy – oprava nasazená v DEV, ruční kontrola zbývá
+## První povolení polohy – DEV oprava a potvrzení vlastníka
 
 [Oprava a vydání](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md), zdroj **6ee2bb2bccfa8df75e365ed3ae85d7ef39da78ad**,
 [úplné CI48979722063](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48979722063) success v obou úlohách.
@@ -9,9 +9,11 @@ DEV Hosting **9ab6bfb7c8c29caf**: 68+4 veřejných hashů souhlasí;
 všech37 Functions, Firestore/Storage Rules a oba joby proti čtecí kontrole zachované.
 Web používá první získanou polohu a rozlišuje odmítnutí/timeout/nedostupnost.
 Nebyly vytvořeny fixture/Auth ani změněny termíny, nároky či prostředky serveru.
-Zbývá jeden skutečný start s polohovým oprávněním „Zeptat se“ v původním
-problémovém prohlížeči, povolit polohu a ověřit první feed bez plovoucí obnovy.
-Samostatný pobočkový pilot dále čeká, plánované A/B ještě nevznikly.
+Vlastník12.12.2026 odpověděl „dobrý, pokračujeme“ na závěrečnou kontrolu
+prvního startu; potvrzení opravy tím přijímáme. Samostatná celá mobilní/desktopová
+akceptace polohy se neuzavírá. Navazujeme pobočkovým pilotem; čerstvá čtecí
+kontrola potvrdila Ústí active/revize1, Litoměřice bez nároku, nulovou obsazenost
+promo míst a žádné plánované A/B. Bez cloudových zápisů.
 
 **Rozdělení větví:** vydání je z `fix/feed-location-startup`; neobsahuje
 neaktivovanou Business identitu. Tato pracovní větev identity zatím zdrojovou
