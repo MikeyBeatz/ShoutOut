@@ -451,6 +451,18 @@ připojování billing, bez zátěže a bez tvrzení, že chybějící audit usp
 Jde o novou úzkou cleanup větev odlišnou od dnešního povinného úplného
 resource auditu; před zdrojovou implementací vyžaduje konkrétní souhlas.
 
+<a id="capacity-testing-cancelled"></a>
+
+### Aktuální rozhodnutí: zátěžová kampaň zrušená – 12. prosince 2026
+
+Vlastník výslovně ruší dosavadní zátěžové testování. Neobnovovat jeho běhy,
+generátor, financování ani přípravu nového pokusu. Z běžného CI se vyřazují
+job `capacity-prepared` a samostatné měření `test:capacity-current` s uploady;
+funkční, bezpečnostní a retenční testy zůstávají. Staré důkazy a finanční
+záznamy se zachovají. Na konec MVP patří [závěrečná optimalizace aplikace](MVP_FINAL_OPTIMIZATION.md),
+nikoli automatický návrat k této kampani. Zrušení samo neprovedlo dříve
+neschválené odstavení starého projektu; to zůstává oddělený provozní bod.
+
 <a id="capacity-testing-deferred"></a>
 
 ### Rozhodnutí vlastníka: kapacitní testování odložené

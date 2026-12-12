@@ -268,10 +268,11 @@ požadavky v MVP_SERVER_PLAN.md. Samotné zapsání bodu neznamená implementaci
   Tento dokument sdružuje produkční, bezpečnostní, právní, testovací a provozní
   předpoklady veřejné aplikace. Mobilní distribuce a placená monetizace jsou
   samostatné navazující etapy; jednotlivé úkoly zůstávají v tomto backlogu.
-  Provozní akceptace zahrnuje schválený cíl 100 000 registrovaných účtů
-  a 5 000 současně aktivních uživatelů;
-  [profil akcí a ověření této zátěže](LAUNCH_READINESS.md#capacity-target)
-  se musí určit zvlášť. Kapacita zatím není prokázaná.
+  Na konci MVP provést [cílenou optimalizaci](operations/MVP_FINAL_OPTIMIZATION.md)
+  a doložit běžné uživatelské cesty a provozní meze. Původní zátěžová kampaň je
+  rozhodnutím vlastníka z 12. prosince zrušená; její dokončení není podmínkou startu.
+  Dřívější cíl 100 000 účtů / 5 000 souběžných relací není prokázanou kapacitou.
+  Ostatní podmínky [startovní brány](LAUNCH_READINESS.md#capacity-target) zůstávají.
   [Souhrnná revize dosavadních kroků](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md)
   je dokončená 27. listopadu 2026. Před společnou regresí vyřešit její nálezy;
   samotná revize nevytváří další váhu ani nezavírá tuto startovní bránu.

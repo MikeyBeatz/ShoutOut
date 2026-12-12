@@ -245,19 +245,22 @@ i oba joby zachované. Další ruční test tohoto promo pilotu není otevřený
 Celé MVP-18 a společná Business/startovní akceptace zůstávají otevřené;
 váhy beze změny. Produkce/main nebyly měněné.
 
-## Priorita: vývoj webového MVP, kapacitní testy odložené
+## Zátěžová kampaň zrušená; optimalizace na konci MVP
 
-Vlastník 4. prosince 2026 rozhodl opustit současné kapacitní testování a
-věnovat se vývoji. Další zátěž, opravy generátoru, nové rezervace ani
-obnovování kapacitního běhu se nespouštějí. Výsledek dosavadního pokusu
-zůstává neúspěšný; kapacita 5 000 relací není doložená a předstartovní brána
-se tím automaticky neruší. [Rozhodnutí a hranice](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).
+Vlastník 12.12.2026 dosavadní zátěžové testování zrušil a výslovně schválil
+vyřazení obou kapacitních měření z běžného CI. Nepokračovat v generátoru,
+nových rezervacích/kreditech ani cloudových bězích. Historické důkazy zůstávají;
+neúspěšný pokus ani kapacita 5 000 relací nejsou označené za úspěšné.
+[Závěrečný optimalizační blok](operations/MVP_FINAL_OPTIMIZATION.md) navazuje
+na dokončení funkcí a předchází finální regresi/startovní bráně. Nedokončené
+kapacitní podúseky mají tento nový rozsah, stejné váhy a zůstávají otevřené.
+CI změna je místně ověřená:22 testů a strukturální porovnání všech43 zachovaných
+kroků. [Důkazy a větev](operations/MVP_FINAL_OPTIMIZATION.md#ověření-této-změny).
 
-Odstavení samotného testovacího projektu zůstává samostatný nedořešený
-úklid, nikoli podmínka pokračování vývoje. Poslední kontrola potvrdila
-vypnutou fakturaci a absenci DB/Auth; nový omezený postup nebyl schválen.
-Místní implementace serverového limitu Business promo podle
-[BL-026](BACKLOG.md#bl-026) je schválená a dokončená; aktuální výsledek je výše.
+Samostatný úklid původního kapacitního projektu není obnovením kampaně.
+Poslední důkaz je historický: vypnutý billing a nedokončené odstavení; tato
+změna projektu se nedotýká. Níže uvedené kapacitní checkpointy jsou historické,
+nejsou aktuálním dalším krokem.
 
 ## Kapacitní pokus 100 relací: zastavený při připojení billing
 

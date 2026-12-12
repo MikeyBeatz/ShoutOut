@@ -37,10 +37,11 @@ Serverové fáze, klientský přechod, Rules cutover i závěrečný účtový t
 
 ## Feed, přečtení a obnova
 
-[Místní protokolový most k6 a další živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md).
+[Zrušená zátěžová kampaň a závěrečná optimalizace MVP](operations/MVP_FINAL_OPTIMIZATION.md).
 
-[Příprava cloudového kapacitního testu](operations/CLOUD_CAPACITY_TEST_PREPARATION.md)
-navazuje na místní měření; cloudová zátěž ani navýšení prostředků nejsou zapnuté.
+[Historický protokol k6](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md) a
+[příprava cloudového kapacitního testu](operations/CLOUD_CAPACITY_TEST_PREPARATION.md)
+zůstávají podklady zrušené kampaně; jejich staré návrhy a souhlasy nejsou plánem pokračování.
 
 [Rozcestník feedu](plans/feed/README.md).
 

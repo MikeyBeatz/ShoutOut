@@ -3495,9 +3495,10 @@ Firestore podkolekce automaticky nemaže.
 
 ## 9. Monitoring, zálohy a závislosti — MVP
 
-- doložit kapacitu pro schválený cíl 100 000 registrovaných účtů podle
-  [kapacitní akceptace](LAUNCH_READINESS.md#capacity-target); souběžná špička
-  5 000 aktivních uživatelů je schválený cíl, dosud neprokázaný výkon,
+- na konci MVP provést [závěrečnou optimalizaci](operations/MVP_FINAL_OPTIMIZATION.md)
+  aplikace, databázových operací, přenosů a údržby; doložit běžné cesty a
+  známé provozní meze. Původní zátěžová kampaň je zrušená; nedokládá výkon
+  pro dřívější návrhový cíl 100 000 účtů / 5 000 souběžných uživatelů,
 - zapnout hlášení pádů a serverových chyb bez úniku citlivých dat,
 - alertovat na nárůst registrací, zamítnuté App Check požadavky, zápisy,
   hlášení, náklady a chyby automatizací,

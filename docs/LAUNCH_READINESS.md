@@ -21,7 +21,8 @@ Checkboxy pod nadpisy **Pozdější mobilní distribuce** a **Pozdější Busine
 monetizace** ani produktové metriky v části 7 neblokují webové vydání.
 
 Pořadí práce: produkční webový základ → bezpečnost a právní kontrola → ruční
-testy běžných a Business toků → provozní připravenost → startovní brána.
+testy běžných a Business toků → provozní připravenost → závěrečná optimalizace
+→ regrese výsledného zdroje a startovní brána.
 
 <a id="completed-work-review"></a>
 
@@ -55,6 +56,27 @@ Samotná aktivace nového archivu v DEV má navíc užší
 <a id="capacity-target"></a>
 
 ## Kapacitní cíl MVP
+
+<a id="final-optimization"></a>
+
+### Aktuální rozhodnutí vlastníka – 12. prosince 2026
+
+Dosavadní zátěžová kampaň a její stupně jsou **zrušené**. Její dokončení
+není podmínkou startu MVP a staré souhlasy neopravňují k dalšímu běhu.
+Na konec MVP patří [závěrečná optimalizace](operations/MVP_FINAL_OPTIMIZATION.md):
+změřit hotové uživatelské cesty, odstranit doložená úzká místa, zbytečné
+databázové operace/přenosy a ověřit plynulost a průběžnou údržbu. Nad výsledkem
+provést regresi a uvést skutečně ověřené provozní meze.
+
+Původních 100 000 účtů / 5 000 souběžných relací není naměřenou kapacitou
+ani novým tvrzením o připravenosti. Tyto návrhové cíle se neoznačí za splněné.
+Ostatní funkční, právní, bezpečnostní a provozní podmínky vydání se neruší;
+monitoring, rozpočty, obnova a rollback nadále patří do startovní brány.
+
+### Historický kapacitní plán před zrušením kampaně
+
+Následující původní návrhy a důkazy se zachovávají pro dohledatelnost.
+Nejsou aktuálním pokynem obnovit zátěž nebo samostatnou povinností ji dokončit.
 
 **Schválené upřesnění vlastníka, 12. listopadu 2026:** MVP i navazující
 aplikace mají podporovat 100 000 registrovaných účtů. Jde o celkový počet
@@ -348,6 +370,8 @@ Veřejné webové MVP lze spustit, pouze pokud:
 - [ ] produkční web na dohodnuté subdoméně je veřejný a stabilní;
 - [ ] produkční prostředí je oddělené a chráněné;
 - [ ] hlavní uživatelské cesty prošly ručními i automatickými testy;
+- [ ] proběhla závěrečná optimalizace MVP, regrese výsledného zdroje a zápis
+  skutečně ověřených provozních mezí bez tvrzení o neprovedené zátěži;
 - [ ] funguje právní, bezpečnostní a provozní minimum;
 - [ ] funguje provozní a bezpečnostní monitoring s odpovědnou osobou;
 - [ ] byly výslovně přijaty nebo odstraněny všechny známé blokující závady.

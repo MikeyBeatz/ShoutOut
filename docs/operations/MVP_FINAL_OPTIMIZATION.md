@@ -1,0 +1,74 @@
+# Závěrečná optimalizace webového MVP
+
+## Rozhodnutí vlastníka – 12. prosince 2026
+
+Dosavadní zátěžová kampaň je **zrušená**, nikoli pouze odložená. Neobnovovat
+její běhy, generátor, kredity, rezervace, testovací účty ani cloudový projekt.
+Původní plány, nástroje, finanční doklady a výsledky zůstanou jako historické
+podklady. Neúspěšný pokus se neoznačuje za úspěšný nebo za naměřenou kapacitu.
+
+Vlastník výslovně schválil také odstranění dvou kapacitních měření z běžného
+CI: jobu `capacity-prepared` a kroku `Measure current capacity adapters and
+bounded contention` s jeho uploadem. Funkční, bezpečnostní, finanční a retenční
+regrese se zachovají. Dřívější oprávnění ke cloudovým pokusům se pro nový běh
+nepoužijí; případná budoucí zátěž by vyžadovala nové samostatné rozhodnutí.
+
+## Pořadí práce
+
+1. Dokončit zbývající produktové, serverové, Business, právní a bezpečnostní
+   části webového MVP a uzavřít jejich konkrétní piloty.
+2. Na konci MVP provést tento společný optimalizační blok.
+3. Nad výsledným zdrojem dokončit společnou regresi, produkční build a
+   [rozhodovací bránu](../LAUNCH_READINESS.md#final-optimization).
+
+Optimalizace navazuje na existující mvp-22 a bl-038. Nevzniká další milník ani
+nová váha. Původní nedokončené kapacitní podúseky dostanou tento věcný rozsah;
+zůstávají nedokončené. Již doložená místní práce a ostatní hotové body se nemažou.
+
+## Společný rozsah na konci MVP
+
+- [ ] Změřit skutečný start aplikace a feedu, další stránku, obnovu, pohyb,
+  publikaci, detail a reakce; porovnat studené a teplé načtení.
+- [ ] Na telefonu a desktopu prověřit plynulost scrollování, odezvu vstupů,
+  paměť a zbytečné překreslování; využít profilování konkrétních obrazovek.
+- [ ] Prověřit přenesená data, webové assety, cache, počet čtení/zápisů,
+  opakované požadavky a duplicitní listenery. Využít existující měření.
+- [ ] Zkontrolovat indexové generace, transakční konflikty a průběžnou údržbu
+  archivu/retence. Ověřit, že úklid bezpečně pokračuje a nevytváří zbytečný dluh.
+- [ ] Opravit doložená úzká místa v jednom konkrétně schváleném balíku;
+  nepřepisovat generátor zátěže ani zavádět další architekturu bez potřeby.
+- [ ] Uvést před/po, přesný zdroj a konfiguraci, zachování funkcí a bezpečnosti,
+  návrat, známé provozní meze a doporučení pro spuštění.
+
+Konkrétní cíle odezvy a potřebné změny konfigurace se určí podle tehdejšího
+hotového MVP. Tento plán sám nepovoluje placené běhy, nasazení, změnu prostředků,
+mazání generací/dat nebo obnovení zrušené kampaně. Běžné cílené ověření oprav
+zůstává součástí vývoje a nečeká až na tento blok.
+
+## Co závěr doloží
+
+Výsledkem je optimalizovaná aplikace s ověřenými běžnými uživatelskými cestami
+a popsanými provozními omezeními. Dřívějších 100 000 účtů / 5 000 souběžných
+relací zůstává neprokázaným návrhovým cílem; dokončení tohoto bloku není
+certifikací takové kapacity. Zrušený syntetický test není podmínkou startu MVP.
+Ostatní bezpečnostní, právní, provozní a funkční podmínky vydání platí dál.
+
+## Oddělený provozní úklid
+
+Zrušení testu samo neodstranilo starý kapacitní projekt. Poslední doložený
+stav ze 4. prosince uvádí vypnutou fakturaci a nedokončený audit/odstavení;
+nejde o novou živou kontrolu. Případný vymezený úklid zůstává samostatný bod,
+bez obnovy billing nebo zátěže. [Historické důkazy a původní návrh](CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-restore-only-shutdown-proposal).
+
+## Ověření této změny
+
+Místních 22 testů výběru CI a výpočtu postupu prošlo. Strukturální porovnání
+parsovaného YAML potvrdilo odstranění pouze uvedeného kapacitního jobu a dvou
+kroků měření/uploadu; všech 43 zbývajících kroků `verify`, spouštěče, podmínky,
+timeouty a oprávnění zůstaly totožné. Kontrola odkazů, metrik a archivních
+snímků prošla; MVP 66,56 % a backlog 71,90 % se nezměnily.
+
+Změna se vydává ve větvi `feature/mvp-final-optimization-plan`. Ostatní staré
+pracovní větve mohou mít původní workflow; před jejich dalším použitím převzít
+tuto schválenou úpravu CI. Aplikace, Functions, Rules, cloudová data a prostředky
+se tímto balíkem nenasazují ani nemění.

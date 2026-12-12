@@ -1,13 +1,12 @@
 # Testovací strategie a regresní matice
 
-Aktuální kapacitní adaptéry mají samostatné
-`npm --prefix tools run test:capacity-current` a úplný CI krok s limitem15 minut.
-Sada měří cold/warm/next/refill, B2–B4, jednu/tři generace, souběh1/4/8/16
-a opakované běhy obou dnešních workerů. Chyby/retry se zachovávají ve výstupu,
-JSON artefakt má přesný commit a sedmidenní uchování. Aritmetika a měřidlo jsou
-v `test:tools`; staré kapacitní regrese zůstávají. Celý job má45 minut,
-ostatní kontroly se nevynechávají. Žádný load test proti DEV/produkci.
-[Metodika a omezení](CAPACITY_CURRENT_STACK_2026-11-30.md).
+Vlastník 12. prosince zrušil zátěžovou kampaň a schválil vyřazení obou
+kapacitních měření z běžného CI: `capacity-prepared` a `test:capacity-current`
+včetně jejich uploadů. Zůstává job `verify`, stejné rozlišení dokumentace/kódu,
+funkční, bezpečnostní, finanční a retenční regrese i webový build.
+Samostatné skripty a [dřívější měření](CAPACITY_CURRENT_STACK_2026-11-30.md)
+se nemažou, ale neběží automaticky. O jejich případném použití rozhodne až
+[závěrečná optimalizace MVP](MVP_FINAL_OPTIMIZATION.md); tento plán neobnovuje cloudovou kampaň.
 
 Geografie MVP-13 má samostatné `npm --prefix tools run test:geography` a nový
 úplný CI krok (3 min): výslovně zapnutý archiv/index/queue v emulátoru,

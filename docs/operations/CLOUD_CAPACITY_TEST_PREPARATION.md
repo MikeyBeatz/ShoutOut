@@ -1,5 +1,11 @@
 # Příprava cloudového kapacitního ověření
 
+**Aktualizace 12. prosince 2026: tato zátěžová kampaň je zrušená.**
+[Rozhodnutí vlastníka a závěrečná optimalizace MVP](MVP_FINAL_OPTIMIZATION.md)
+nahrazují níže uvedené návrhy dalšího testování. Tento dokument a příkazy
+jsou historické podklady; stará schválení, rozpočty a přípravné stavy nejsou
+oprávněním obnovit běh, fakturaci nebo generátor.
+
 Stav 1. prosince 2026: **místní balík A dokončený; izolovaný projekt a fakturace
 připravené, cloudová zátěž zatím neběžela**.
 Vlastník schválil přípravu scénářů, měření, škálování a nákladových/stop podmínek.

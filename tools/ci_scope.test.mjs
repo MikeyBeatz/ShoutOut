@@ -125,10 +125,8 @@ test('workflow keeps verify stable and gates every heavy step, while docs/select
   const text = readFileSync(resolve(repository, '.github/workflows/flutter.yml'), 'utf8');
   assert(text.includes('  verify:')); assert(text.includes('  workflow_dispatch:')); assert(text.includes('fetch-depth: 2'));
   const jobs = text.slice(text.indexOf('\njobs:'));
-  assert.deepEqual([...jobs.matchAll(/^  ([A-Za-z0-9_-]+):\r?$/gm)].map(match => match[1]), ['verify', 'capacity-prepared']);
-  const preparedStart = text.search(/^  capacity-prepared:\r?$/m);
-  assert(preparedStart > 0);
-  const verify = text.slice(text.indexOf('  verify:'), preparedStart), prepared = text.slice(preparedStart);
+  assert.deepEqual([...jobs.matchAll(/^  ([A-Za-z0-9_-]+):\r?$/gm)].map(match => match[1]), ['verify']);
+  const verify = text.slice(text.indexOf('  verify:'));
   const always = new Set(['Check out repository', 'Set up Node.js', 'Select CI checks', 'Test CI selection and progress tools', 'Check documentation links and metrics']);
   const matches = [...verify.matchAll(/^      - name: (.+)\r?$/gm)];
   for (let i = 0; i < matches.length; i++) {
@@ -138,31 +136,16 @@ test('workflow keeps verify stable and gates every heavy step, while docs/select
     if (name === 'Set up Node.js') assert(!block.includes('cache:'), 'Light checks must not restore dependency caches');
   }
   assert.equal(always.size, 0);
-  // Each job selects scope in its own checkout. Separate runners isolate the
-  // filesystem measurement from emulator load; docs-only pushes still skip
-  // dependency/cache/test work in both jobs without waiting for verify.
-  assert(!/^    needs:/m.test(prepared), 'Prepared measurement must not wait for the long verify job');
-  assert.match(prepared, /^    timeout-minutes: 30\r?$/m);
-  assert(!/(?:setup-java|java-version|flutter-action|FIRESTORE_EMULATOR_HOST|emulators:exec)/i.test(prepared),
-    'Prepared local ledgers must not initialize Flutter, Java or emulators');
-  assert(!/^\s+run:.*\b(?:flutter|firebase)\b/m.test(prepared));
-  assert.match(prepared, /CAPACITY_PREPARED_REPORT:/);
-  assert.match(prepared, /run: npm run test:capacity-prepared/);
-  const preparedSteps = [...prepared.matchAll(/^      - name: (.+)\r?$/gm)];
-  const blocks = preparedSteps.map((match, index) => prepared.slice(match.index, preparedSteps[index + 1]?.index ?? prepared.length));
-  const checkouts = blocks.filter(block => block.includes('uses: actions/checkout@'));
-  const nodes = blocks.filter(block => block.includes('uses: actions/setup-node@'));
-  const scopes = blocks.filter(block => /^        id: scope\r?$/m.test(block));
-  assert.equal(checkouts.length, 1); assert.equal(nodes.length, 1); assert.equal(scopes.length, 1);
-  assert.match(checkouts[0], /fetch-depth: 2/); assert(!nodes[0].includes('cache:'), 'Light selection must not restore dependency caches');
-  assert.match(scopes[0], /^        run: node tools\/ci_scope\.mjs\r?$/m);
-  assert(blocks.indexOf(checkouts[0]) < blocks.indexOf(nodes[0]) && blocks.indexOf(nodes[0]) < blocks.indexOf(scopes[0]));
-  for (const block of blocks) {
-    if ([checkouts[0], nodes[0], scopes[0]].includes(block)) assert(!block.includes('if:'), block);
-    else assert(block.includes("steps.scope.outputs.full != 'false'"), block);
-  }
-  const uploads = blocks.filter(block => block.includes('actions/upload-artifact@'));
-  assert.equal(uploads.length, 1);
-  assert.match(uploads[0], /^        if:.*always\(\).*steps\.scope\.outputs\.full != 'false'/m);
-  assert(uploads[0].includes('build/capacity-prepared-ci.json'));
+  // The cancelled campaign must not return to ordinary CI. Functional,
+  // security, cost-bound and retention coverage remains mandatory.
+  assert(!/capacity-prepared|test:capacity-current|CAPACITY_PREPARED_REPORT|CAPACITY_SEED_REPORT/.test(text));
+  for (const name of [
+    'Test Cloud Functions', 'Test Firestore Rules and server transactions',
+    'Test prepared capacity profile and owned cloud adapter',
+    'Test capacity cost bounds and continuing retention',
+    'Test prepared Business review', 'Test prepared moderation sanctions',
+    'Test inactive content lifecycle', 'Test prepared B2 runtime',
+    'Test final account retention cleanup',
+    'Test Storage Rules and cross-service identity access', 'Build web',
+  ]) assert(verify.includes('- name: ' + name), name);
 });

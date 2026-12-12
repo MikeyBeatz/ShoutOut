@@ -123,12 +123,14 @@ Další ruční test tohoto pilotu není otevřený. Následuje společná Busin
 regrese a kontrola zbývajících kritérií MVP-18; celý milník zůstává otevřený.
 Váhy se nemění, dokončené implementační/ověřovací podúseky dostaly nové důkazy.
 
-**Priorita je vývoj webového MVP; kapacitní testování je uživatelem odložené.**
-[Záznam rozhodnutí](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#capacity-testing-deferred).
-Nepokračovat v generátoru ani nových cloudových bězích. Jako další konkrétní
-vývojový úsek je dokončený serverový limit dvou aktivních Business promo
-Shoutů napříč pobočkami podle [BL-026](BACKLOG.md#bl-026); stav je výše. Běžné cílené kontroly změn zůstávají součástí vývoje.
-Samostatný nedokončený úklid kapacitního projektu neblokuje práci na aplikaci.
+**Zátěžová kampaň je zrušená; optimalizace patří na konec MVP.**
+[Rozhodnutí a závěrečný blok](operations/MVP_FINAL_OPTIMIZATION.md):
+neobnovovat cloudový test, generátor, kredity ani rezervace. Z běžného CI
+vyřadit obě samostatná kapacitní měření; zachovat funkční, bezpečnostní a
+retenční regrese. Po dokončení funkcí provést profilování a cílenou optimalizaci
+aplikace, přenosů, databázových operací a údržby; potom společnou regresi a
+startovní bránu. Již hotové části a pevné váhy zůstávají zachované.
+Samostatný nedokončený úklid kapacitního projektu není obnovením kampaně.
 
 **Kapacitní pokus se 100 relacemi skončil před zátěží na odmítnutém billing.**
 [Skutečný výsledek](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-continuation-attempt).
@@ -139,9 +141,10 @@ původního kapacitního projektu prošlo, připojení billing vrátilo 403.
 Cleanup prokázal absenci DB/Auth, ale Artifact Registry blokuje audit bez billing.
 Projekt je ACTIVE, billing vypnutý; úklid není dokončený. Zbývá 634 původních
 cleanup slotů. [Úzký návrh odstavení](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md#live100-restore-only-shutdown-proposal)
-čeká na schválení. Žádné automatické opakování zátěže, nový kredit či změna limitů.
-Stavy/váhy stupnic zůstávají: místní příprava je doložená, cloudové ověření
-100 ani 5 000 relací hotové není. DEV/produkce/main beze změny; ruční test není potřeba.
+nebyl schválen. Jde o poslední historický stav, nikoli novou živou kontrolu.
+Kampaň je nyní zrušená; staré souhlasy a rozpočty se pro další běh nepoužijí.
+Místní příprava zůstává doložená, cloudové ověření 100 ani 5 000 relací není
+hotové a neoznačí se za splněné. Otevřená váha navazuje na závěrečnou optimalizaci.
 
 **Start feedu a DEV přenosový pilot jsou živě ověřené a uzavřené.**
 [Potvrzená chyba, reprodukce a konkrétní rozsah](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md).
@@ -209,8 +212,8 @@ provider rezervace, ISO fallback, původní archivní podklad i rozhodnutí
 TestAdmin potvrzené. Oba testovací Shouty deleted,0 aktivních testů; historie,
 archiv a potvrzení mají normální schválené termíny. Další ruční geo test není otevřený.
 [Důkazy a hranice](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
-**Následuje:** kapacitní/provozní připravenost současného stacku pro 100 000
-účtů/5 000 aktivních relací, známé otevřené vady a společná/startovní akceptace.
+**Následuje:** dokončení zbývajících funkcí a otevřených vad; závěrečná
+optimalizace až na konci MVP před společnou regresí a startovní akceptací.
 Bez nového produktu, placeného load testu či změny infrastruktury tímto zápisem.
 
 **Souhrnná revize je dokončená.** [Nálezy, důkazy a navazující matice](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
@@ -241,9 +244,10 @@ Celá společná regrese moderace zůstává otevřená; pevné váhy se neměn�
    již plánovaná Business/geografická kritéria a připravit další ucelený úsek.
    F-05: firma si volí přesnou adresu nebo oblast/město sama bez dalšího ověření.
    Geografie mvp-13 je uzavřená v DEV; celé Business/MVP a společná regrese zůstávají otevřené.
-2. Současný kapacitní model a provozní pojistky, právní/UX/překladové minimum;
-   poté společný ruční blok mvp-20 a startovní brána mvp-24. Pro 5 000 aktivních
-   uživatelů zatím nejsou cloudové důkazy. Ruční testy seskupit až po opravách.
+2. Dokončit provozní pojistky a právní/UX/překladové minimum. Na konci MVP
+   provést [závěrečnou optimalizaci](operations/MVP_FINAL_OPTIMIZATION.md),
+   potom společný ruční blok mvp-20 a startovní bránu mvp-24. Zrušenou
+   zátěžovou kampaň neobnovovat. Ruční testy seskupit až po opravách.
 
 Známé menší body: oprava motivu/akcí soukromých odpovědí je v DEV, živá kontrola čeká;
 reprodukované blokace odloženého přečtení a prvního startu feedu jsou uzavřené.
@@ -258,8 +262,9 @@ Souhrnná revize nezvyšuje pevné váhy ani nezavírá zbývající implementac
 
 ## Hranice MVP
 
-Kapacitní cíl je 100 000 registrovaných účtů a 5 000 současně aktivních
-uživatelů; měřitelné výkonové podmínky ještě určí [startovní brána](LAUNCH_READINESS.md#capacity-target).
+Dřívější cíl 100 000 účtů / 5 000 současně aktivních uživatelů není prokázanou
+kapacitou vydání. Zátěžová kampaň je zrušená; před startem platí
+[závěrečná optimalizace a popis provozních mezí](LAUNCH_READINESS.md#capacity-target).
 
 MVP je pro tento projekt **produkčně provozovatelná veřejná webová aplikace
 ShoutOut pro běžné uživatele a Business účty**. Obě části stávajícího webového
@@ -326,7 +331,7 @@ provozní minimum v `docs/LAUNCH_READINESS.md`.
 12. ⬜ <a id="mvp-21"></a> Doplnit skutečného provozovatele, podporu, právní kontrolu a proces práv
     subjektů údajů.
 13. ⬜ <a id="mvp-22"></a> Nastavit monitoring, rozpočty, kvóty, zálohy, obnovu, rollback a
-    minimální provozní metriky bez nadbytečných osobních údajů.
+    provozní metriky; na konci MVP dokončit cílenou optimalizaci výkonu a nákladů.
 14. ⬜ <a id="mvp-23"></a> Spustit CI a produkční webový build a odstranit blokující vady.
 15. ⬜ <a id="mvp-24"></a> Splnit webovou rozhodovací bránu v `docs/LAUNCH_READINESS.md` a výslovně
     přijmout nebo odstranit zbývající rizika.
