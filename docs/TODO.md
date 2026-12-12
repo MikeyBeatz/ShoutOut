@@ -35,8 +35,8 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 **Publikační limity poboček – celý balík pushnutý, úplné CI běží.**
 [Pravidla, důkazy a DEV postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
-vlastník potvrdil50/24h a2 minuty samostatně pro pobočku, source99d3325.
-[CI49004359824](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49004359824) probíhá; po úspěchu přesného zdroje
+vlastník potvrdil50/24h a2 minuty samostatně pro pobočku, sourcecca3c53.
+[CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) probíhá; po úspěchu přesného zdroje
 1 index READY, pouze createShout kompatibilně → active a DEV web. Ostatní
 prostředky a všechny původní lhůty zachovat. A/B jsou oba potvrzené;
 žádné další fixture/Auth nebo reset kvót. Budoucí větev Business identity musí

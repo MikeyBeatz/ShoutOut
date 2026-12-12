@@ -41,8 +41,8 @@ oprava testovacího úklidu jsou doložené v plánu.
 
 Vlastník upřesnil a schválil **50/24h i2min odstup samostatně pro každou pobočku**.
 [Celý balík a přesný DEV postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md)
-je v oddělené větvi `fix/business-branch-publication-limits`, zdroj **99d3325e6695b9f9ab4a3f88e1cc22357f96b0e9**,
-[úplné CI49004359824](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49004359824) probíhá; úspěch zatím nepotvrzený.
+je v oddělené větvi `fix/business-branch-publication-limits`, zdroj **cca3c5367ed6293b4dc83faf402c039061e3ccf6**,
+[úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) probíhá; úspěch zatím nepotvrzený.
 Místních812 klientských,301 serverových bez emulátoru,65 celé Business
 emulátorové sady,1 purge a2 dodatečné capture regrese prošly; také16 nástrojových,
 analýza/lint a30 kontrol nápovědy. Integrace bez emulátoru se nevydávají za provedené.
