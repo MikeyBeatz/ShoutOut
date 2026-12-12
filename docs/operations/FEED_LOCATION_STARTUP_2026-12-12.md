@@ -61,10 +61,11 @@ Pouze DEV Hosting byl vydán: **9ab6bfb7c8c29caf**. Ověřeno
 jsou zachované. Bez živých obsahových/Auth zápisů. Předchozí web pro návrat je `e48e30e443216e3cb1bcdbc9d21db12504298997`,
 Hosting `0bac1e9d45633de6`; jde i o kompatibilní návrat bez datové migrace.
 
-## Zbývající ruční kontrola
+## Ruční kontrola a potvrzení vlastníka
 
 V původním problémovém prohlížeči použít opravený DEV web a stav oprávnění
 polohy „Zeptat se“. Povolit polohu a nechat doběhnout první feed bez stisku
 plovoucí obnovy. Prázdný úspěšně načtený feed je v pořádku. Není potřeba mazat
-data webu, místní přečtení, jiné souhlasy ani vytvářet Shout. Tato kontrola
-dosud neproběhla; celá mobilní/desktopová akceptace polohy zůstává otevřená.
+data webu, místní přečtení, jiné souhlasy ani vytvářet Shout. Vlastník12.12.2026 odpověděl „dobrý, pokračujeme“;
+potvrzení opravy tím přijímáme. Samostatná celá mobilní/desktopová akceptace
+polohy zůstává otevřená. Následuje odložený pobočkový pilot.
