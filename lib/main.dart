@@ -2,6 +2,7 @@ import 'geography_attribution.dart';
 import 'dart:async';
 
 import 'live_data.dart';
+import 'location_acquisition.dart';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';

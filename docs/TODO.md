@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 6. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 12. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -32,6 +32,13 @@ Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podús
 pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+**Priorita: oprava prvního povolení polohy.**
+[Schválená implementace a zbývající ověření](operations/FEED_LOCATION_STARTUP_2026-12-12.md):
+806 klientských testů/analýza prošly; dokončit přesné úplné CI včetně Chrome,
+DEV Hosting a jednu skutečnou kontrolu svolení bez ruční obnovy.
+Samostatný pobočkový pilot a celá akceptace polohy se tím neuzavírají.
+
 
 **Ruční pobočkový pilot je odložený vlastníkem.**
 [Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí

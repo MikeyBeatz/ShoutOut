@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## První povolení polohy – schválená klientská oprava
+
+[Diagnóza, rozsah a ověření](operations/FEED_LOCATION_STARTUP_2026-12-12.md).
+Web nově využije první získanou polohu a neprovádí druhé získání přes
+samostatné žádání o oprávnění. Rozlišuje odmítnutí, timeout a nedostupnost;
+pohyb, čtení a čerstvá přesná poloha publikace zůstávají zachované.
+Celá klientská sada 806 testů a analýza prošly; přesné úplné CI zbývá.
+Místní Chrome nepřešel přes načítání, prohlížečové regrese musí ověřit CI.
+DEV web zatím nevydaný; závěrečný test skutečného svolení zbývá.
+Samostatná větev opravy nezahrnuje neaktivovanou Business identitu.
+Pobočkový pilot níže zůstává odložený, nové fixture nevznikly.
+
+
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 
 **Vlastník odložil další ruční test a požádal o nezávislé pokračování.**

@@ -7,15 +7,6 @@ class ShoutOutHome extends StatefulWidget {
   State<ShoutOutHome> createState() => _ShoutOutHomeState();
 }
 
-enum _LocationRefreshResult {
-  available,
-  servicesDisabled,
-  permissionDenied,
-  permissionDeniedForever,
-  timedOut,
-  unavailable,
-}
-
 class _ShoutOutHomeState extends State<ShoutOutHome> {
   final List<Shout> _shouts = [];
   late final _saveGateway = SaveGateway(
@@ -78,6 +69,9 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   Set<String> _blockedUserIds = {};
   Set<String> _followedUserIds = {};
   Position? _currentPosition;
+  late final _locationAcquisition = LocationAcquisition(
+    currentScope: () => FirebaseAuth.instance.currentUser?.uid,
+  );
   bool _isLoadingShouts = true;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _shoutSubscription;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _blockedSubscription;
@@ -680,34 +674,22 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     }
   }
 
-  Future<_LocationRefreshResult> _refreshLocation({
+  Future<LocationRefreshResult> _refreshLocation({
     Duration timeout = const Duration(seconds: 8),
     LocationAccuracy accuracy = LocationAccuracy.medium,
   }) async {
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        return _LocationRefreshResult.servicesDisabled;
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.deniedForever) {
-        return _LocationRefreshResult.permissionDeniedForever;
-      }
-      if (permission == LocationPermission.denied) {
-        return _LocationRefreshResult.permissionDenied;
-      }
-      _currentPosition = await Geolocator.getCurrentPosition(
-        locationSettings: LocationSettings(accuracy: accuracy),
-      ).timeout(timeout);
-      return _LocationRefreshResult.available;
-    } on TimeoutException {
-      return _LocationRefreshResult.timedOut;
-    } catch (_) {
-      // The feed can still be used without location permission.
-      return _LocationRefreshResult.unavailable;
+    final viewer = FirebaseAuth.instance.currentUser?.uid;
+    final resolution = await _locationAcquisition.acquire(
+      timeout: timeout,
+      accuracy: accuracy,
+    );
+    if (!mounted || FirebaseAuth.instance.currentUser?.uid != viewer) {
+      return LocationRefreshResult.unavailable;
     }
+    if (resolution.position case final Position position) {
+      _currentPosition = position;
+    }
+    return resolution.result;
   }
 
   @override
@@ -728,6 +710,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
 
   @override
   void dispose() {
+    _locationAcquisition.dispose();
     _publishedFeed.dispose();
     _movement.dispose();
     unawaited(_movementPositions?.cancel());
@@ -812,14 +795,18 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       }
       if (!_currentSpatialRequest(attempt, viewer)) return;
       stage = 'location';
-      _LocationRefreshResult? result;
+      LocationRefreshResult? result;
       if (requested == null || _currentPosition == null) {
         result = await _refreshLocation();
       }
       if (!_currentSpatialRequest(attempt, viewer)) return;
       final position = _currentPosition;
       if (position == null) {
-        setState(() => _spatialMessage = 'Pro zobrazení okolí povol polohu.');
+        setState(
+          () => _spatialMessage = locationFeedFailureMessage(
+            result ?? LocationRefreshResult.unavailable,
+          ),
+        );
         return;
       }
       if (_feedDocuments != null) _applyShoutDocuments(_feedDocuments!);
@@ -856,7 +843,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         );
         _spatialHeights.clear();
         _spatialMessage =
-            result != null && result != _LocationRefreshResult.available
+            result != null && result != LocationRefreshResult.available
             ? 'Používáme poslední známou polohu.'
             : null;
       });
@@ -1162,7 +1149,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     final result = await _refreshLocation();
     if (!mounted ||
         attempt != _spatialRequest ||
-        result != _LocationRefreshResult.available) {
+        result != LocationRefreshResult.available) {
       return;
     }
     final previous = _spatialSession.context, position = _currentPosition;
@@ -1236,7 +1223,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         accuracy: LocationAccuracy.high,
       );
       position = _currentPosition;
-      if (locationResult != _LocationRefreshResult.available ||
+      if (locationResult != LocationRefreshResult.available ||
           position == null) {
         throw StateError('location-${locationResult.name}');
       }

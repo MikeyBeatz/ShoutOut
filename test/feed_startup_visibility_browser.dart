@@ -5,6 +5,9 @@ import 'dart:js_interop';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
+import 'package:geolocator/geolocator.dart';
+import 'package:shoutout/location_acquisition.dart';
+import 'support/location_platform_probe.dart';
 import 'package:shoutout/read_state_platform.dart';
 import 'package:shoutout/read_state_store.dart';
 import 'package:shoutout/read_sync_controller.dart';
@@ -93,6 +96,68 @@ void main() {
     browser.dispose();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   }
+
+  testWidgets(
+    'permission focus changes retain one browser fix and continue the visible read barrier',
+    (tester) async {
+      addTearDown(() => clean(tester));
+      await tester.pumpWidget(fixture.root());
+      fixture.sessions.retainViewer('viewer');
+      final position = Completer<Position>();
+      final platform = LocationPlatformProbe()
+        ..positionAnswer = () => position.future;
+      final acquisition = LocationAcquisition(platform: platform);
+      final activity = VisiblePageActivity();
+      addTearDown(acquisition.dispose);
+      addTearDown(activity.dispose);
+      browser.focused = false;
+      browser.emit();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(activity.value, isTrue);
+      await fixture.sessions.synchronizeForFeed('viewer');
+      final pending = acquisition.acquire();
+      expect(identical(pending, acquisition.acquire()), isTrue);
+      var received = false;
+      pending.then((_) => received = true);
+      await tester.pump(const Duration(seconds: 9));
+      expect(received, isFalse);
+      position.complete(probePosition());
+      expect((await pending).result, LocationRefreshResult.available);
+      expect(platform.settings.length, 1);
+      expect(platform.settings.single.timeLimit, const Duration(seconds: 8));
+      expect(platform.permissionCalls + platform.checkCalls, 0);
+    },
+  );
+
+  testWidgets(
+    'hidden and visible transitions do not duplicate a pending fix; a changed account cannot consume it',
+    (tester) async {
+      addTearDown(() => clean(tester));
+      await tester.pumpWidget(fixture.root());
+      var scope = 'viewer';
+      final position = Completer<Position>();
+      final platform = LocationPlatformProbe()
+        ..positionAnswer = () => position.future;
+      final acquisition = LocationAcquisition(
+        platform: platform,
+        currentScope: () => scope,
+      );
+      addTearDown(acquisition.dispose);
+      final first = acquisition.acquire();
+      browser.visible = false;
+      browser.emit();
+      await tester.pump();
+      browser.visible = true;
+      browser.emit();
+      await tester.pump();
+      expect(identical(first, acquisition.acquire()), isTrue);
+      scope = 'another-viewer';
+      position.complete(probePosition());
+      expect((await first).position, isNull);
+      expect(platform.settings.length, 1);
+    },
+  );
 
   testWidgets('visible inactive startup passes the real read barrier', (
     tester,

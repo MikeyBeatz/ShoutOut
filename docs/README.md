@@ -37,6 +37,8 @@ Serverové fáze, klientský přechod, Rules cutover i závěrečný účtový t
 
 ## Feed, přečtení a obnova
 
+[Oprava prvního povolení polohy na webu](operations/FEED_LOCATION_STARTUP_2026-12-12.md).
+
 [Místní protokolový most k6 a další živý návrh](operations/CAPACITY_K6_PROTOCOL_2026-12-04.md).
 
 [Příprava cloudového kapacitního testu](operations/CLOUD_CAPACITY_TEST_PREPARATION.md)
