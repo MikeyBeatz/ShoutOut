@@ -165,7 +165,8 @@ ani materializaci čítačů. Čítač vzniká atomicky až s prvním dalším S
 Nebyla přidaná fixture/Auth, změněné granty ani resetované kvóty.
 
 Zbývá společný klientský průchod nové nezávislosti a konkrétního odmítnutí,
-potom dokončení původního prémiového pilotu: vypnutí Ústí administrátorem
+potom dokončení původního prémiového pilotu. [Vypnutí Ústí od TestAdmin](BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled)
+už je serverově potvrzené v revizi2 se zachováním A/B. Zbývá klientská kontrola
 a vlastní smazání A/B do historie se zachováním archivu a potvrzení.
 Původní limit dvou publikovaných fixture je vyčerpaný; další testovací Shouty
 vyžadují konkrétní rozšíření před jejich vytvořením. Padesát živých publikací

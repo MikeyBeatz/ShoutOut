@@ -13,8 +13,12 @@ a RETIRED staré revize ověřené. Ostatních36 Functions, oboje Rules, oba job
 a prostředky zachované.812 klientských testů a všechny serverové/emulátorové
 sady prošly; také973 místních testů nástrojů.
 A48h a B72h jsou potvrzené; čtecí náhled převzetí ověřený bez zápisů.
-Další fixture/Auth, přepnutí grantů ani reset kvót nevznikly. Živý klientský
-průchod nové kvóty a závěr pilotu zůstávají otevřené; původní2 fixture jsou použité.
+Při automatickém rolloutu další fixture/Auth nebo reset kvót nevznikly.
+[Následné ruční vypnutí Ústí](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled)
+od TestAdmin je serverově ověřené: active=false/revize2, audit/7denní potvrzení
+a zachované A/B48h/72h včetně propagace B. Litoměřice bez nároku/revize0.
+Zbývá klientská kontrola zamčené karty a vlastní úklid A/B. Živý průchod nové
+nezávislé kvóty zůstává otevřený; původní2 fixture jsou použité.
 Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
 budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
 
