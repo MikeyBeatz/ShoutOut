@@ -17,8 +17,11 @@ Při automatickém rolloutu další fixture/Auth nebo reset kvót nevznikly.
 [Následné ruční vypnutí Ústí](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled)
 od TestAdmin je serverově ověřené: active=false/revize2, audit/7denní potvrzení
 a zachované A/B48h/72h včetně propagace B. Litoměřice bez nároku/revize0.
-Zbývá klientská kontrola zamčené karty a vlastní úklid A/B. Živý průchod nové
-nezávislé kvóty zůstává otevřený; původní2 fixture jsou použité.
+[Prémiový A/B pilot včetně úklidu je dokončený](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).
+Vlastník potvrdil zamčenou kartu/48h pro obě pobočky a oba Shouty v Expirovaných.
+Server ověřil deleted, zachovaný archiv,7+60 dní, potvrzení vytvoření/smazání
+s7denní lhůtou, uvolněné promo a původní čítač bez resetu. Živý průchod nové
+nezávislé kvóty zůstává otevřený; původní2 fixture jsou použité a uklizené.
 Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
 budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
 

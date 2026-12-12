@@ -2,6 +2,26 @@
 
 ## Aktuální doplnění – 12. prosince 2026
 
+<a id="branch-pilot-complete"></a>
+
+**Vymezený A/B pilot prémia je dokončený.** Vlastník potvrdil po vypnutí
+zašedlé prémiové funkce a pevných48 hodin u Ústí i Litoměřic. Oba vlastní
+Shouty smazal a potvrdil jejich umístění v Expirovaných. Čtecí transakce
+12.12. ve21:01 UTC doložila oba zdroje jako deleted, zachovaná původní těla
+archivu a vazby/hashe, sedmidenní vlastní historii a dalších60 dní neveřejné
+retence. Původní createdAt/expiresAt se nezměnily. Každý Shout má po jednom
+potvrzení vytvoření i smazání s původními7 dny; žádné potvrzení se nepřepsalo.
+Prázdný promo registr společný writer odstranil, aktivní propagace jsou0.
+Souhrnný publikační čítač zůstal2 s původním lastAt, tedy bez resetu po mazání.
+Ústí zůstává bez prémia/revize2, Litoměřice bez nároku/revize0.
+Ověření mělo0 cloudových zápisů/0 Auth volání; místní důkaz je
+`build/branch-premium/pilot-cleanup-check.json`.
+
+Tento výsledek uzavírá publikace48h/72h, nárok konkrétní pobočky, jeho odebrání,
+zamčený formulář a vlastní úklid A/B. Samostatná novější oprava nezávislé
+publikační kvóty má úspěšné CI/DEV důkazy, ale ještě ne svůj klientský průchod.
+Celé Business/MVP, živý přechod identity ani všechny produkční brány se neuzavírají.
+
 <a id="branch-pilot-grant-disabled"></a>
 
 **Vypnutí potvrzené klientem i serverem:** TestAdmin (administrator/level5)

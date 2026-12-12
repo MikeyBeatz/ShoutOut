@@ -166,10 +166,35 @@ Nebyla přidaná fixture/Auth, změněné granty ani resetované kvóty.
 
 Zbývá společný klientský průchod nové nezávislosti a konkrétního odmítnutí,
 potom dokončení původního prémiového pilotu. [Vypnutí Ústí od TestAdmin](BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled)
-už je serverově potvrzené v revizi2 se zachováním A/B. Zbývá klientská kontrola
-a vlastní smazání A/B do historie se zachováním archivu a potvrzení.
+už je serverově potvrzené v revizi2. Následně vlastník potvrdil zamčený formulář
+a smazání A/B; [původní prémiový pilot i úklid jsou dokončené](BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).
+Server doložil historii, archiv a původní potvrzení i zachovanou kvótu.
 Původní limit dvou publikovaných fixture je vyčerpaný; další testovací Shouty
 vyžadují konkrétní rozšíření před jejich vytvořením. Padesát živých publikací
 nepotřebujeme: denní hranice je doložená emulátorem. Kompatibilní rollback
 artefakt je připravený a místně ověřený, nebyl v této etapě živě nasazený.
 Celá Business akceptace a její pevné váhy zůstávají otevřené.
+
+<a id="follow-up-functional-pilot-proposal"></a>
+
+## Návrh krátkého klientského průchodu nových limitů – ke schválení
+
+Původní rozsah dvou publikovaných A/B je vyčerpaný a úklid dokončený.
+Pro živé ověření nového kontraktu navrhujeme nejvýše tři nové běžné48h
+syntetické Shouty pod stávajícím TestBusiness, bez propagace a prémia:
+
+- C: „MVP branch C cca3c53“, Litoměřice.
+- D: „MVP branch D cca3c53“, Ústí, publikovat do2 minut po C; jiná pobočka
+  musí projít bez čekání na C.
+- E: „MVP branch E cca3c53“, Ústí, první pokus do2 minut po D musí vrátit
+  konkrétní pobočkový důvod a zachovat formulář. Po uplynutí odstupu jednou
+  opakovat původní žádost bez změny polí; musí projít.
+
+Text všech tří: „Synthetic DEV branch quota pilot. Remove after verification.“,
+kategorie Dotaz, platnost48 hodin. Při nejasném výsledku neopakovat publikaci;
+při neočekávaném průběhu zastavit. Server ověří účty/pobočky, časy, denní
+počty, archiv a potvrzení. Potom vlastním smazáním přesunout C/D/E do historie
+a ověřit úklid; nepřepisovat kvóty, retence, granty ani technická potvrzení.
+Bez nových Auth/poboček, seeding skriptů, Functions/Rules/config změn nebo
+nasazení. Použije se vydaný web cca3c53. Není schválené vytvoření dalších ID.
+Tento návrh sám nepovoluje publikaci; předchozí souhlas pokrýval pouze A/B.

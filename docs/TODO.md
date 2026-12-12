@@ -39,9 +39,10 @@ cca3c53 / [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions
 každá pobočka50/24h a2 minuty, promo místa společná pro firmu.
 Index READY, pouze createShout a web; ostatní prostředky i lhůty zachované.
 [Vypnutí prémia Ústí je potvrzené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled):
-TestAdmin, revize2, audit/7 dní a zachované A/B. Zbývá klientská kontrola
-zamčené karty a vlastní smazání obou testů do historie. Další testovací publikace zatím
-nejsou povolené, původní2 fixture už vznikly. Bez nulování kvót. Budoucí větev
+TestAdmin, revize2, audit/7 dní. [A/B pilot i úklid jsou dokončené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete):
+zamčený formulář obou poboček/48h potvrzený, deleted/historie/archiv/potvrzení
+ověřené a promo uvolněné bez resetu kvóty. Zbývá klientský průchod nových
+nezávislých limitů; další fixture zatím nejsou povolené. Budoucí větev
 Business identity musí zahrnout tyto opravy i polohu a projít společným CI.
 
 
