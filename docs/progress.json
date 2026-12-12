@@ -520,7 +520,7 @@
         "docs/plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete"
       ]
     },
-    {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md","docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete"]},
+    {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md","docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete","docs/plans/BUSINESS_BRANCH_PREMIUM.md"]},
     {
       "id": "business-promo-limit-code",
       "title": "Serverový limit současně aktivního firemního promo obsahu – implementace",

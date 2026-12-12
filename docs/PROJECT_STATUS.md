@@ -11,7 +11,7 @@ Web používá první získanou polohu a rozlišuje odmítnutí/timeout/nedostup
 Nebyly vytvořeny fixture/Auth ani změněny termíny, nároky či prostředky serveru.
 Vlastník12.12.2026 odpověděl „dobrý, pokračujeme“ na závěrečnou kontrolu
 prvního startu; potvrzení opravy tím přijímáme. Samostatná celá mobilní/desktopová
-akceptace polohy se neuzavírá. Navazující pobočkový pilot už vytvořil A;
+akceptace polohy se neuzavírá. Navazující pobočkový pilot už vytvořil A i B;
 aktuální nález a další postup shrnuje následující část.
 
 **Rozdělení větví:** vydání je z `fix/feed-location-startup`; neobsahuje
@@ -37,18 +37,22 @@ zapojení. Současný místní/čtecí balík je dokončený. Živé změny a na
 neproběhly, pobočkový pilot zůstává odložený. První neúspěšný CI pokus a
 oprava testovacího úklidu jsou doložené v plánu.
 
-## Pobočkový pilot – A vytvořený, B odmítnutý, upřesnění limitů
+## Pobočkový pilot – oba Shouty vytvořené, místní oprava čeká na denní volbu
 
-Vlastník připravil B a publikoval A v Litoměřicích. Čtecí ověření potvrdilo
-právě jeden plánovaný A s48h platností, bez propagace; B neexistuje. Bez zápisů
-při ověřování. Při pokusu o B klient ukázal pouze obecnou chybu publikace.
-Kód dnes sdílí publikační čítač celého účtu; klient navíc rozpoznává jen přesné
-nezabalené důvody kvót. Konkrétní tvar chyby tohoto pokusu nebyl zachycený.
-Vlastník nově požaduje2min odstup samostatně pro každou pobočku. Rozsah denního
-limitu50/24h je k upřesnění. Zatím jde o diagnózu a návrh, bez nové implementace
-či nasazení. Původní kritérium odmítnutí mezi různými pobočkami tím neakceptovat.
-B ponechat jako rozpracovaný původní požadavek; žádná třetí fixture ani reset kvót.
-Předchozí nulové A/B stavy níže jsou historické kontrolní body.
+Vlastník potvrdil publikování obou testů a schválil opravu. Čtení ověřilo A
+v Litoměřicích48h bez propagace a B v Ústí72h s oběma promo funkcemi; společný
+čítač má dvě publikace. Ověření nic nezapisovalo. Původní obecná chyba B byla
+zaznamenaná, nové oddělené chování poboček ještě není živě akceptované.
+Místní commit73d4b04a3615d7b150b24ac7d3b63107faabecfc v samostatné větvi
+`fix/business-branch-publication-limits` obsahuje odstup po pobočkách, konkrétní
+hlášky v10 jazycích, jeden připravený index a vypnutou DEV volbu. Prošlo60 testů
+celé Business emulátorové sady,1 dodatečný test skutečného archivního adaptéru,
+7 serverových jednotkových a811 klientských testů; analýza/lint čisté.
+Denní50/24h zatím zůstává společný; vlastník má upřesnit po pobočkách/společně.
+Pak dokončit denní část a jeden společný push/úplné CI/DEV. Tento lokální commit
+zatím není pushnutý ani nasazený; nevydaná Business identita se do něj nezahrnula.
+Žádné další fixture, nové Auth ani nulování kvót. Dosavadní A/B nuly níže jsou
+historické kontrolní body; před novým vydáním znovu ověřit čerstvý stav.
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 

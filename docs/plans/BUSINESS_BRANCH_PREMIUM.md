@@ -437,6 +437,22 @@ implementace zatím nezačala a vyžaduje konkrétní schválený rozsah. Původ
 kritérium odmítnutí B po A v jiné pobočce se nepovažuje za finální akceptaci.
 Zachovat existující A a původní rozepsanou žádost B, další fixture nevytvářet.
 
+## Schválená oprava – místní příprava, denní rozsah otevřený
+
+Vlastník potvrdil, že oba původní A/B jsou publikované, a schválil společný
+balík oprav. Čtení ověřilo správné pobočky,48h/72h a oba promo příznaky u B;
+společný čítač má právě dvě publikace. Nejde o nové živé ověření nezávislosti.
+Větev `fix/business-branch-publication-limits` obsahuje lokální commit73d4b04
+s odděleným odstupem, překladem konkrétních chyb a zachováním neměnného požadavku.
+60 testů celé Business sady a1 cílený test skutečného archivního adaptéru prošly;
+také7 serverových jednotkových,811 klientských, analýza a lint. Jeden složený
+index autor/pobočka/čas je připravený místně, bez TTL. Nový kód je výchozí vypnutý,
+zatím bez push/úplného CI nebo živého nasazení. Vychází z vydaného klienta
+včetně opravy polohy, neobsahuje nevydanou Business identitu.
+Denní50/24h zatím zůstává společný: odpověď, zda má být po pobočkách, chybí.
+Po ní dokončit denní část a provést jeden společný push/CI/DEV. Nové fixture,
+Auth účty, nulování kvót ani živé změny těchto čítačů samostatně nepovoleny.
+
 ## Platby a fakturace po MVP
 
 [Produktový plán předplatného](roadmap/BUSINESS_MONETIZATION.md) zaznamenává

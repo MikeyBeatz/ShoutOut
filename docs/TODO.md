@@ -34,10 +34,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 ## Nejbližší práce
 
 **Pobočkový pilot narazil na upřesnění pravidel publikování.**
-A v Litoměřicích je vytvořený48h bez propagace, B zatím neexistuje.
+A v Litoměřicích48h bez propagace i B v Ústí72h s propagací jsou potvrzené.
 Vlastník požaduje2min odstup po jednotlivých pobočkách; rozsah50/24h se upřesňuje.
-Připravit konkrétní společný rozsah opravy serveru a zavádějící klientské chyby,
-před změnou zdrojů získat schválení. Pokračovat na stávajícím A a rozepsaném B,
+Oprava je schválená; místní odstup/hlášky jsou v samostatném commitu73d4b04,
+60+1 emulátorových/7 serverových/811 klientských testů a analýza/lint prošly.
+Upřesnit denní rozsah, dokončit jej a spojit push/úplné CI před DEV vydáním,
 bez dalších fixture, nulování kvót nebo změn nesouvisející Business identity.
 
 
