@@ -11,9 +11,8 @@ Web používá první získanou polohu a rozlišuje odmítnutí/timeout/nedostup
 Nebyly vytvořeny fixture/Auth ani změněny termíny, nároky či prostředky serveru.
 Vlastník12.12.2026 odpověděl „dobrý, pokračujeme“ na závěrečnou kontrolu
 prvního startu; potvrzení opravy tím přijímáme. Samostatná celá mobilní/desktopová
-akceptace polohy se neuzavírá. Navazujeme pobočkovým pilotem; čerstvá čtecí
-kontrola potvrdila Ústí active/revize1, Litoměřice bez nároku, nulovou obsazenost
-promo míst a žádné plánované A/B. Bez cloudových zápisů.
+akceptace polohy se neuzavírá. Navazující pobočkový pilot už vytvořil A;
+aktuální nález a další postup shrnuje následující část.
 
 **Rozdělení větví:** vydání je z `fix/feed-location-startup`; neobsahuje
 neaktivovanou Business identitu. Tato pracovní větev identity zatím zdrojovou
@@ -37,6 +36,19 @@ zahrnuje nové auditované převzetí, oddělení syntetické identity a řízen
 zapojení. Současný místní/čtecí balík je dokončený. Živé změny a nasazení
 neproběhly, pobočkový pilot zůstává odložený. První neúspěšný CI pokus a
 oprava testovacího úklidu jsou doložené v plánu.
+
+## Pobočkový pilot – A vytvořený, B odmítnutý, upřesnění limitů
+
+Vlastník připravil B a publikoval A v Litoměřicích. Čtecí ověření potvrdilo
+právě jeden plánovaný A s48h platností, bez propagace; B neexistuje. Bez zápisů
+při ověřování. Při pokusu o B klient ukázal pouze obecnou chybu publikace.
+Kód dnes sdílí publikační čítač celého účtu; klient navíc rozpoznává jen přesné
+nezabalené důvody kvót. Konkrétní tvar chyby tohoto pokusu nebyl zachycený.
+Vlastník nově požaduje2min odstup samostatně pro každou pobočku. Rozsah denního
+limitu50/24h je k upřesnění. Zatím jde o diagnózu a návrh, bez nové implementace
+či nasazení. Původní kritérium odmítnutí mezi různými pobočkami tím neakceptovat.
+B ponechat jako rozpracovaný původní požadavek; žádná třetí fixture ani reset kvót.
+Předchozí nulové A/B stavy níže jsou historické kontrolní body.
 
 ## Ruční prémium po pobočkách – nasazené DEV, společný pilot otevřený
 

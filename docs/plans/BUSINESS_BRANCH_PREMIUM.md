@@ -423,6 +423,20 @@ původní web se nesmí vydávat za ověření nového artefaktu; nový web má 
 přesné CI a veřejné hashové důkazy. Žádné nové fixture zatím nevznikly.
 Místní výsledek čtení zůstává v ignorovaném build/branch-premium; 0 cloudových zápisů.
 
+## Nález při pokračování – závislé pobočkové limity
+
+První A v Litoměřicích byl klientem publikovaný a serverově ověřený s48h
+platností a bez propagace. B v Ústí se nepublikoval; klient zobrazil obecné
+„Shout se nepodařilo publikovat. Zkuste to znovu.“. Serverový čítač je dnes
+společný pro celý účet. Klient převádí kvótu na konkrétní zprávu jen při přesné
+shodě důvodu; další HTTP obal může skončit obecným textem. Přesný obal tohoto
+pokusu není doložený. Žádné původní potvrzení, audit ani kvóta se nepřepsaly.
+Vlastník požaduje2min odstup nezávislý pro každou pobočku. Denní50/24h vyžaduje
+upřesnění. Jde o nové produktové pravidlo oproti původnímu společnému limitu;
+implementace zatím nezačala a vyžaduje konkrétní schválený rozsah. Původní
+kritérium odmítnutí B po A v jiné pobočce se nepovažuje za finální akceptaci.
+Zachovat existující A a původní rozepsanou žádost B, další fixture nevytvářet.
+
 ## Platby a fakturace po MVP
 
 [Produktový plán předplatného](roadmap/BUSINESS_MONETIZATION.md) zaznamenává

@@ -33,12 +33,19 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Pobočkový pilot narazil na upřesnění pravidel publikování.**
+A v Litoměřicích je vytvořený48h bez propagace, B zatím neexistuje.
+Vlastník požaduje2min odstup po jednotlivých pobočkách; rozsah50/24h se upřesňuje.
+Připravit konkrétní společný rozsah opravy serveru a zavádějící klientské chyby,
+před změnou zdrojů získat schválení. Pokračovat na stávajícím A a rozepsaném B,
+bez dalších fixture, nulování kvót nebo změn nesouvisející Business identity.
+
+
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md):806 testů/analýza a úplné CI48979722063 prošly,
 Hosting9ab6bfb7c8c29caf, 68+4 hashů a zachování serverového stavu doložené.
-Vlastník12.12. potvrdil pokračování po kontrole opravy. Čerstvé čtení potvrdilo
-aktivní prémium pouze v Ústí, volná promo místa a žádné plánované A/B;
-navázat dvěma schválenými publikacemi a původním2min odmítnutím/opakováním.
+Vlastník12.12. potvrdil pokračování po kontrole opravy. Pobočkový pilot již
+vytvořil A a narazil na upřesnění limitů; aktuální priorita je v úvodu.
 Před budoucím vydáním Business identity zahrnout opravu ze samostatné větve
 `fix/feed-location-startup`; nynější identitní větev ji ve zdrojích ještě nemá.
 Živý přechod identity nadále vyžaduje vlastní schválení.
