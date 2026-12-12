@@ -41,9 +41,10 @@ Index READY, pouze createShout a web; ostatní prostředky i lhůty zachované.
 [Vypnutí prémia Ústí je potvrzené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant-disabled):
 TestAdmin, revize2, audit/7 dní. [A/B pilot i úklid jsou dokončené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete):
 zamčený formulář obou poboček/48h potvrzený, deleted/historie/archiv/potvrzení
-ověřené a promo uvolněné bez resetu kvóty. Zbývá klientský průchod nových
-nezávislých limitů; [C/D/E jsou nyní schválené a předběžně ověřené](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#follow-up-functional-pilot-proposal),
-nejvýše3 nové běžné48h Shouty, zatím nevytvořené. Budoucí větev
+ověřené a promo uvolněné bez resetu kvóty. [Průchod nových limitů C/D/E prošel](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-publication-result):
+různé pobočky po3 274 ms, správné odmítnutí E a jediné úspěšné opakování po
+odstupu,48h/archivy/potvrzení/čítače2/3 ověřené. Zbývá vlastní smazání přesně
+C/D/E a závěrečná kontrola jejich historie/archivu a zachování kvót. Budoucí větev
 Business identity musí zahrnout tyto opravy i polohu a projít společným CI.
 
 

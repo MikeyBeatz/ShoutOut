@@ -208,3 +208,27 @@ má digest31d6d46c…874a7f, přesný projekt/zdroj, obě inkarnace a strop3.
 Ověření mělo0 cloudových zápisů/0 Auth volání. Pro spolehlivé dodržení2 minut
 připravit C/D/E ve třech kartách stejného klientského účtu před prvním odesláním;
 potom postupně C a D úspěšně publikovat a E ihned zkusit, zachovat jeho formulář.
+
+<a id="functional-pilot-publication-result"></a>
+
+## Klientský průchod C/D/E – publikace ověřené, úklid zbývá
+
+Vlastník potvrdil konkrétní dvouminutové odmítnutí E a zachovaný vyplněný
+formulář; po povoleném odstupu jednou zopakoval publikaci a potvrdil úspěch.
+Čtecí transakce 12.12.2026 doložily:
+
+- C v Litoměřicích vznikl ve21:17:19.236 UTC a D v Ústí ve21:17:22.510 UTC,
+  tedy jen3 274 ms po C. Pobočky skutečně nepoužily společný dvouminutový odstup.
+- Před opakováním E neexistoval; čítače byly2/2 a souhrn4. Neúspěšný pokus
+  žádnou další publikaci ani místo v kvótě nevytvořil.
+- E vznikl právě jednou ve21:20:32.969 UTC,190 459 ms po D. Všechny tři
+  odpovídají účtu/pobočkám, textu a kategorii plánu,48 hodinám a nulové propagaci.
+- Každý Shout má validní archiv/header/hash a právě jedno potvrzení vytvoření
+  s původní sedmidenní lhůtou. Aktivní soukromé čítače jsou2 pro Litoměřice
+  a3 pro Ústí včetně započítaných smazaných A/B, souhrn5; poslední ID/časy souhlasí.
+
+Ověření mělo0 cloudových zápisů/0 Auth volání. Místní důkazy:
+`build/branch-premium/quota-pilot-before-retry.json` a
+`build/branch-premium/quota-pilot-after-retry.json`.
+Zbývá pouze vlastní smazání přesně C/D/E do historie a serverová kontrola
+archivu, potvrzení a zachování čítačů. Další publikaci nebo reset neprovádět.

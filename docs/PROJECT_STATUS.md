@@ -20,13 +20,16 @@ a zachované A/B48h/72h včetně propagace B. Litoměřice bez nároku/revize0.
 [Prémiový A/B pilot včetně úklidu je dokončený](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).
 Vlastník potvrdil zamčenou kartu/48h pro obě pobočky a oba Shouty v Expirovaných.
 Server ověřil deleted, zachovaný archiv,7+60 dní, potvrzení vytvoření/smazání
-s7denní lhůtou, uvolněné promo a původní čítač bez resetu. Živý průchod nové
-nezávislé kvóty zůstává otevřený; původní2 fixture jsou použité a uklizené.
+s7denní lhůtou, uvolněné promo a původní čítač bez resetu. Původní2 fixture
+jsou použité a uklizené.
 [Navazující C/D/E jsou výslovně schválené](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#follow-up-functional-pilot-proposal):
 nejvýše3 běžné48h Shouty, stejný TestBusiness a pobočky, bez propagace nebo
-nových účtů. Čtecí preflight potvrdil nezměněný DEV, obě pobočky bez prémia,
-žádné C/D/E a započtené původní A/B po jednom. Plán je připravený, publikace
-ještě neproběhly. Po očekávaném odmítnutí E zachovat původní formulář pro retry.
+nových účtů. [Klientský průchod publikací je ověřený](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-publication-result):
+C a D prošly v různých pobočkách jen3 274 ms po sobě, E správně odmítnutý
+bez zápisu/čerpání kvóty, poté právě jednou publikovaný z původního formuláře
+190 459 ms po D. Archivy a jednotlivá7denní potvrzení validní. Čítače2/3,
+souhrn5 včetně A/B; ověření mělo0 zápisů. Zbývá vlastní úklid přesně C/D/E
+do historie a serverová kontrola zachování archivu, potvrzení a kvót.
 Nevydaná Business identita se nezahrnula. Její samostatná větev musí před
 budoucím vydáním převzít aktuální opravy polohy i kvót a ověřit společný zdroj.
 
