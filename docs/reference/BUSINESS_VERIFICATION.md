@@ -105,11 +105,14 @@ rozlišit, kdo konkrétní změnu provedl.
 ## Oddělení od monetizace
 
 Vlastník6.12.2026 upřesnil [místní přechod na nárok jednotlivých poboček](../plans/BUSINESS_BRANCH_PREMIUM.md)
-a společný limit50 publikací za24 hodin /odstup2 minuty. Základní Business
+a původně společný publikační limit. Dne12.12. jej upřesnil na
+[50/24h a2 minuty samostatně pro každou pobočku](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result);
+tento kontrakt je aktivní v DEV. Promo místa zůstávají společná pro firmu. Základní Business
 včetně loga je zdarma. Stripe, měsíční účtování za vybrané pobočky a faktury
 ke každé měsíční platbě zůstávají po MVP. Pobočkový přechod už je vydaný pouze
 v DEV, zdroj e48e30e; oprava administrátorského čtení Rules je ze zdroje387f641.
-[Živý grant Ústí je potvrzený, další publikace jsou odložené](../plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred).
+Grant Ústí i původní A/B publikace jsou potvrzené; aktuální zbývající
+[klientská akceptace a úklid](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result) zůstávají otevřené.
 Následující účtový nárok popisuje předchozí etapu, nikoli aktuální pobočkové oprávnění.
 
 Ruční aktivace Business účtu je oddělená od [ručního prémiového nároku](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).

@@ -511,7 +511,7 @@
         "docs/plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete"
       ]
     },
-    {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md","docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete","docs/plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md","functions/business_branch_publication_limits.test.js","test/publication_rate_error_test.dart","tools/business_branch_publication_dev.test.mjs","functions/account_purge.integration.test.js"]},
+    {"id":"business-endtoend-accept","title":"Živá akceptace celého Business toku","phase":"acceptance","complete":false,"evidence":["docs/operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md","docs/plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete","docs/plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md","functions/business_branch_publication_limits.test.js","test/publication_rate_error_test.dart","tools/business_branch_publication_dev.test.mjs","functions/account_purge.integration.test.js","docs/plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result","https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755"]},
     {
       "id": "business-promo-limit-code",
       "title": "Serverový limit současně aktivního firemního promo obsahu – implementace",

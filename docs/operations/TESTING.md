@@ -1540,12 +1540,14 @@ levněji a přesněji pokrýt unit testem.
   realtime se na Business Shoutu aktualizuje avatar, u běžného Shoutu i přezdívka;
 - starší Business Shout uložený jako „firma – pobočka“ se zobrazí jen jako
   „pobočka“, zatímco nový název pobočky obsahující pomlčku zůstane beze změny;
-- publikování rychle po sobě respektuje 1s cooldown a 500/24 h; Business
-  checkboxy se běžnému účtu nezobrazí.
-- Business formulář dovolí kombinovat zvýraznění a okénko; bez checkboxů je
+- aktivovaný pobočkový profil respektuje50/24h a2 minuty samostatně pro každou
+  pobočku; jiná pobočka může publikovat nezávisle. Běžný účet má50/24h a2 minuty.
+  Výchozí vypnutá legacy cesta zůstává samostatně testovaná s původními500/24h
+  a1s; není to aktuální DEV politika. Business volby se běžnému účtu nezobrazí.
+- Business formulář zapne zvýraznění i okénko společnou volbou „Propagovat Shout“; bez ní je
   Shout standardní. Okénka do 20 km jsou připnutá, po 6 sekundách rotují,
   reagují na tah do stran a cyklicky se opakují. Bez okénka prostor zmizí.
-- delší platnost nabízí po 24 hodinách pouze celé dny 2–7; běžný účet nesmí
+- standardní platnost je pevně48 hodin; prémium zvolené pobočky dovolí celé3–7 dní. Běžný účet nesmí
   propagaci ani prodloužení zapsat a nepravdivé příznaky pravidla odmítnou.
 - Business → Propagace uvádí použité bezplatné funkce bez ceny. Před webovým
   MVP se nesmí zobrazit položka **Tokeny**, nefunkční **Nákupy a faktury** ani

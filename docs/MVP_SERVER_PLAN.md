@@ -152,7 +152,8 @@ hranice a upravená aplikace jej může obejít.
 - Vytvoření Shoutu, komentáře, soukromé odpovědi, hlášení a interakce spotřebuje
   atomický limit svázaný s ID konkrétního zápisu.
 - Aktuální limity: běžný účet nejvýše 1 Shout za 2 minuty a 50 za 24 hodin,
-  business účet nejvýše 1 Shout za sekundu a 500 za 24 hodin; komentář a
+  v aktivovaném DEV profilu každá Business pobočka také1 za2 minuty a50 za24 hodin
+  ([kontrakt a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result)); komentář a
   soukromá odpověď nejvýše 1 za 10 sekund a 60 za hodinu; hlášení nejvýše
   1 za minutu a 20 za 24 hodin; interakce a mazání nejvýše 120 za hodinu.
 - Hlášení má deterministické ID, takže stejný účet nemůže opakovaně hlásit

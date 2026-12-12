@@ -1,5 +1,16 @@
 # Bezplatný Business a ruční prémium po pobočkách
 
+## Aktuální doplnění – 12. prosince 2026
+
+[Nezávislé publikační limity jsou vydané v DEV](BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
+každá pobočka má50/24h a2 minuty, promo místa jsou dál společná pro firmu.
+Prémium tento limit nemění. A48h v Litoměřicích i B72h s propagací v Ústí
+už vlastník publikoval a server potvrdil. Vznikly za původní společné kvóty;
+novou nezávislost nevydáváme za jejich živou akceptaci. Zbývá společný
+klientský závěr, vypnutí Ústí a vlastní smazání A/B do historie. Další fixture
+se bez konkrétního rozšíření původního limitu2 nezakládají.
+Následující časově označené etapy zachovávají původní přípravu a důkazy.
+
 ## Rozhodnutí vlastníka – 6. prosince 2026
 
 Vlastník potvrdil přechod už pro MVP odpovědí na
@@ -29,10 +40,10 @@ změn nároků/dat nebo nových účtů/Stripe. Nové přepínače zůstanou vyp
 - Formulář má pořadí Nadpis → Text → Kategorie → Výběr pobočky → Prémiové
   funkce. Při změně pobočky se vyčistí jen prémiové volby, nikoli text nebo
   kategorie. Další nárok musí být načtený pro nově vybranou pobočku.
-- Nejvýše50 Shoutů za24 hodin, odstup alespoň2 minuty, společně za celý účet
-  napříč pobočkami. Prémium tento limit nezvyšuje. Jde o stávající klouzavé
-  okno začínající první publikací, nikoli reset o půlnoci. Staré čítače se
-  při přechodu nenulují; při vyšším již spotřebovaném počtu se čeká na reset okna.
+- Každá pobočka má vlastních50 Shoutů za24 hodin a odstup alespoň2 minuty.
+  Prémium tento limit nezvyšuje; jiná pobočka její limit nečerpá. Zachovává
+  se24h počítací okno, nikoli reset o půlnoci. Dosavadní publikace se při
+  přechodu započítají a čítače se nenulují. Běžný účet má50/24h a2 minuty.
 - Dvě současná propagační místa zůstávají společná pro celou firmu.
   Předplatné další pobočky místo nepřidává; prodloužení samo místo nebere.
 - Odebrání nároku nekrátí již publikovaný obsah. Pozastavená firma nebo

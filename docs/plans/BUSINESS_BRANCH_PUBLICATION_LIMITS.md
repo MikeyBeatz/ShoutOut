@@ -88,7 +88,7 @@ za samotnou delší platnost ani nemění společný limit propagací.
 - 812/812 celé klientské sady; cílených15 pro zprávy všech10 jazyků,
   odmítnutí cizích chyb a zachování původní žádosti. Analýza/lint čisté;
   po posledním doplnění nápovědy prošlo dalších30 cílených kontrol.
-- Úplné CI a skutečné nasazení tohoto celku zatím neproběhly.
+- Úplné CI a skutečné nasazení jsou doložené níže v DEV výsledku.
 
 ## Přesný DEV postup a návrat
 
@@ -109,7 +109,7 @@ Po společném pushi a úspěšném úplném CI přesného čistého zdroje:
 
 Větev `fix/business-branch-publication-limits` vychází z vydaného klienta
 včetně opravy polohy6ee2bb2, neobsahuje nevydanou Business identitu. Dosavadní
-DEV zůstává Hosting9ab6bfb7c8c29caf, nová volba nebyla živě zapnutá.
+Před přechodem běžel Hosting9ab6bfb7c8c29caf; aktuální stav je doložený níže.
 Návrat webu je datově kompatibilní. Serverový návrat smí použít tuto novou
 implementaci ve fázi rollback, která ponechá nezávislé čítače. Starý server
 se společnou kvótou nelze po aktivaci vydávat za zachování nového kontraktu.
@@ -132,3 +132,43 @@ Po oddělení katalogu prošlo41 cílených kontrol a celá stejná místní sad
 vývojových nástrojů:973 testů,0 selhání a0 přeskočených. Sdílený katalog je
 obsahově totožný s vydaným základem3c4be19; nový index má vlastní plán JSON.
 Tento výsledek nenahrazuje nové úplné CI přesného opravného commitu.
+
+
+<a id="dev-result"></a>
+
+## DEV výsledek
+
+Zdroj **cca3c5367ed6293b4dc83faf402c039061e3ccf6**, [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success v obou úlohách.
+Prošla analýza,812 klientských testů, Chrome, všechny serverové/emulátorové
+sady včetně66 Business testů, Rules, retence a finální build. Celá místní sada nástrojů
+měla973 úspěšných testů; první neúspěšný pokus zůstává doložený výše.
+
+Jeden samostatný složený index je READY, bez změny TTL:
+`projects/shoutout-dev-46c81/databases/(default)/collectionGroups/shouts/indexes/CICAgLjyi5UK`. Sdílený zmrazený katalog zůstal zachovaný.
+Pouze createShout přešel compatibility **createshout-00018-moc** → active
+**createshout-00019-yoz**. Obě etapy mají skutečný zdrojový ZIP shodný s artefaktem,
+401 ochranu,100% nové revize a RETIRED předchozí revize. Node22,CPU1,256MiB,
+min0/max1,concurrency1,15s, IAM a secret vazby jsou zachované.
+
+DEV Hosting **7c4fee13720cc646**: 68+4 veřejných hashů souhlasí.
+Ostatních36 Functions, Firestore/Storage Rules a oba joby jsou nezměněné.
+Web obsahuje opravu prvního povolení polohy; nevydaná Business identita
+není součástí tohoto zdroje. Main a produkce se nevydávaly.
+
+Čtecí transakce nad skutečnými A/B po aktivaci ukázala:
+
+- Litoměřice: dosavadní počet 1, další počet 2, publikování nyní povolené v režimu active.
+- Ústí: dosavadní počet 1, další počet 2, publikování nyní povolené v režimu active.
+
+Jde o náhled převzetí bez cloudových zápisů, nikoli novou skutečnou publikaci
+ani materializaci čítačů. Čítač vzniká atomicky až s prvním dalším Shoutem.
+Nebyla přidaná fixture/Auth, změněné granty ani resetované kvóty.
+
+Zbývá společný klientský průchod nové nezávislosti a konkrétního odmítnutí,
+potom dokončení původního prémiového pilotu: vypnutí Ústí administrátorem
+a vlastní smazání A/B do historie se zachováním archivu a potvrzení.
+Původní limit dvou publikovaných fixture je vyčerpaný; další testovací Shouty
+vyžadují konkrétní rozšíření před jejich vytvořením. Padesát živých publikací
+nepotřebujeme: denní hranice je doložená emulátorem. Kompatibilní rollback
+artefakt je připravený a místně ověřený, nebyl v této etapě živě nasazený.
+Celá Business akceptace a její pevné váhy zůstávají otevřené.

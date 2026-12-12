@@ -33,12 +33,16 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Publikační limity poboček – celý místní balík, zbývá společné CI/DEV.**
-[Implementace a přesný postup](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md):
-vlastník potvrdil50/24h i2min odstup samostatně pro každou pobočku.
-Dokončit společné kontroly, push/úplné CI a schválené DEV vydání:1 index bez TTL,
-pouze createShout kompatibilně → active a web. A/B jsou oba potvrzené;
-bez dalších fixture, nulování kvót nebo změn nevydané Business identity.
+**Publikační limity poboček jsou nasazené a automaticky ověřené v DEV.**
+[Zdroj a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result):
+cca3c53 / [úplné CI49005929755](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49005929755) success;
+každá pobočka50/24h a2 minuty, promo místa společná pro firmu.
+Index READY, pouze createShout a web; ostatní prostředky i lhůty zachované.
+Zbývá společná klientská akceptace a původní závěr A/B pilotu: vypnout prémium
+Ústí a vlastní smazání obou testů do historie. Další testovací publikace zatím
+nejsou povolené, původní2 fixture už vznikly. Bez nulování kvót. Budoucí větev
+Business identity musí zahrnout tyto opravy i polohu a projít společným CI.
+
 
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](operations/FEED_LOCATION_STARTUP_2026-12-12.md):
@@ -46,34 +50,6 @@ bez dalších fixture, nulování kvót nebo změn nevydané Business identity.
 Hosting9ab6bfb7c8c29caf, 68+4 hashů a zachování všech serverových prostředků doložené.
 Vlastník12.12. potvrdil pokračování po kontrole opravy; navázat pobočkovým pilotem.
 Celá mobilní/desktopová akceptace a Business milník zůstávají otevřené.
-
-**Ruční pobočkový pilot je odložený vlastníkem.**
-[Stav pro navázání](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred): Ústí
-má prémium active/revize1, Litoměřice bez nároku; plánované A/B ještě nevznikly.
-[Samostatná místní Business identita](https://github.com/MikeyBeatz/ShoutOut/blob/7356d1179ccd6f2df2b898402640c8e0cefb7f94/docs/plans/BUSINESS_IDENTITY_CORRECTIONS.md)
-je připravená a ověřená v jiné větvi; tento web ji nezahrnuje. Její živý přechod
-stále čeká na konkrétní schválení. Pobočkový pilot se tím neuzavírá.
-
-**Ruční prémium po pobočkách je nasazené a automaticky ověřené v DEV; pilot zbývá.**
-[Oprava administrátorského čtení poboček je nasazená v DEV](plans/BUSINESS_BRANCH_PREMIUM.md#admin-branch-read-fix).
-Zdroj 387f641 má úspěšné úplné CI47693644698 včetně 57 Business testů, místní
-10/10 Rules a 56/56 nástrojů; vydaly se pouze Rules, ostatní prostředky zachované.
-[Dialog i první grant jsou potvrzené](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-grant):
-Ústí active/revize1 od TestAdmin, Litoměřice bez nároku, audit/7denní potvrzení ověřené.
-Zbývají dvě publikace48h/72h,2min odstup, kompatibilita, vypnutí Ústí a vlastní úklid.
-[Kontrakt, přechod a plán plateb](plans/BUSINESS_BRANCH_PREMIUM.md).
-Základní Business zdarma, společných50 Shoutů za24 hodin /odstup2 minuty,
-prémium jen vybrané pobočky a formulář ve schváleném pořadí. Dvě promo místa
-zůstávají na celou firmu. Zdroj e48e30e má [úspěšné úplné CI47673478900](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47673478900).
-[Nasazení a důkazy](plans/BUSINESS_BRANCH_PREMIUM.md#dev-result): dvě Functions,
-úzké Rules/web, čtyři ověřené serverové fáze,68+4 veřejné hashe, ostatních35
-Functions/Storage Rules/dva joby zachované. Bez změny původních nároků,
-nových Auth, pilotních Shoutů, resetů kvót či retencí.
-Po návratu vlastníka navázat společným živým pilotem pod TestAdmin/TestBusiness: Ústí proti
-Litoměřicím,48h/72h,2min odmítnutí/opakování, klientská kompatibilita a úklid.
-Dva nové Shouty vzniknou až při dostupném klientu; zbývající část pilotu není akceptovaná.
-Stripe/karta, měsíční cena za vybrané pobočky a automatické faktury zůstávají
-po MVP. Samostatná identita je místně připravená; její živé zapojení není schválené.
 
 **Nastavení maximální vzdálenosti je nasazené a automaticky ověřené v DEV.**
 [Kontrakt, testy a skutečné vydání](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result).
