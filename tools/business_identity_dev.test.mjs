@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { Timestamp } from '../functions/node_modules/@google-cloud/firestore/build/src/index.js';
 import { businessIdentityTransitionRow, buildBusinessIdentityTransitionPlan, identityTransitionHash as hash } from '../functions/business_identity_transition.js';
 import { identityFunctions, identityEnvironment, prepareIdentityArtifacts, assertIdentityArtifact, compareIdentityCloud, collectIdentityCloud, proveIdentityCloud } from './business_identity_dev_release.mjs';
-import { assertIdentityOperatorEvidence, identityOperatorPermissions } from './business_identity_operator.mjs';
+import { assertIdentityOperatorEvidence, identityOperatorPermissions, identityOperatorScopes, identityOperatorAccessToken } from './business_identity_operator.mjs';
 import { requiredTransitionChecks } from './feed_generation_transition.mjs';
 import { archiveWebConfig, businessIdentityWebConfig, buildHostingConfig, loadConfig, main } from './web_environment.mjs';
 import { parseIdentityDevArgs, identityDevMain, assertIdentityPausedProof } from './business_identity_dev.mjs';
@@ -71,6 +71,21 @@ test('artifacts use exact dependency closure and reject dirty source, altered fi
   assert.throws(() => prepareIdentityArtifacts(root, { ...before, projectId: 'foreign' }, 'active', digest));
   const incomplete = proof(); incomplete.ci.jobs[0].steps.pop();
   assert.throws(() => assertIdentityArtifact(root, {}, before, incomplete, digest));
+});
+test('Firebase CLI token cache may sort scopes without mutating the operator policy or another call', async () => {
+  const policy = [...identityOperatorScopes], received = [];
+  const login = { async getAccessToken(refreshToken, scopes) {
+    assert.equal(refreshToken, 'local-test-refresh');
+    received.push(scopes); scopes.sort();
+    return { access_token: 'local-test-access' };
+  } };
+  assert.deepEqual(await identityOperatorAccessToken(login, 'local-test-refresh'), { access_token: 'local-test-access' });
+  received[0].push('not-authorized');
+  await identityOperatorAccessToken(login, 'local-test-refresh');
+  assert.notEqual(received[0], received[1]);
+  assert.deepEqual(received[1], [...policy].sort());
+  assert.deepEqual(identityOperatorScopes, policy);
+  assert.equal(Object.isFrozen(identityOperatorScopes), true);
 });
 test('operator identity requires verified Google email, exact IAM grants and granted cloud scope', () => {
   const info = { email: 'Operator@Example.test', email_verified: true, scopes: ['https://www.googleapis.com/auth/cloud-platform'] };

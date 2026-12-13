@@ -122,3 +122,21 @@ ověřuje absenci této kopie. První běh CI se pro novější opravený zdroj 
 Živé zápisy, nasazení a klientská akceptace ještě neproběhly. Připravený kód
 sám nezavírá Business milník ani startovní bránu MVP. Konkrétní důkazy a stav
 etap budou doplněné po jejich skutečném dokončení.
+
+<a id="presne-ci-a-oprava-prihlasovaci-hranice"></a>
+
+### Přesné CI a oprava přihlašovací hranice
+
+Zdroj **747d2c5c9ad184cc5deaa53025e218567e6b4e89** má
+[úspěšné úplné CI49049611630](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49049611630),
+včetně109 Business/Rules testů. První čtecí příkaz se přesto zastavil před
+inventurou: připnuté Firebase CLI řadí předaný seznam scopes na místě, ale
+operátor předával zmrazenou politiku. Nevznikl baseline, nasazení ani datový
+zápis. Operátor nyní předává samostatnou měnitelnou kopii pro každé volání;
+politika oprávnění zůstává neměnná. Regrese ověřuje řazení, oddělení souběžných
+volání a zachování politiky, celá cílená sada10/10 prošla.
+
+Čtecí diagnostika opravené hranice potvrdila skutečnou Google/IAM autoritu,
+37 Functions a oba2 zdrojové profily; Firebase/Auth zápisy0/0. Diagnostické
+výstupy jsou označené jako nevydané a nenahrazují čerstvý plán po úplném CI.
+Před nasazením musí projít vlastní úplné CI opraveného zdroje.

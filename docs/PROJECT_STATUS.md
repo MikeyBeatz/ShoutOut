@@ -2,6 +2,12 @@
 
 ## Business identita – schválený DEV přechod, probíhá místní dokončení
 
+Zdroj747d2c5 má [úspěšné úplné CI49049611630](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49049611630).
+První čtecí příkaz zastavila mutace neměnného seznamu scopes uvnitř Firebase CLI.
+Opravené předávání kopie má10/10 cílených testů; skutečné čtecí ověření Google/IAM,
+37 Functions a2 zdrojových profilů prošlo bez Firebase/Auth zápisů. Následuje
+úplné CI opraveného zdroje a čerstvá inventura před nasazením.
+
 Vlastník 13.12. schválil [celý DEV balík](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md).
 Nový engine zachovává původní časy a žádosti, dokládá nynější převzetí a mění
 jen jedno schválené syntetické číslo. Připravený operátor má digest, přesný

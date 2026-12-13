@@ -7,6 +7,9 @@ export const identityOperatorPermissions = Object.freeze(['datastore.entities.ge
 // Subset of the pinned Firebase CLI's existing login scopes (auth.js SCOPES).
 // Cloud scope alone omits the verified operator identity from token introspection.
 export const identityOperatorScopes = Object.freeze(['https://www.googleapis.com/auth/cloud-platform', 'email', 'openid']);
+// Firebase CLI sorts its argument in place when checking cached token scopes.
+// Give each invocation its own mutable copy; keep our scope policy immutable.
+export const identityOperatorAccessToken = (login, refreshToken) => login.getAccessToken(refreshToken, [...identityOperatorScopes]);
 export function assertIdentityOperatorEvidence(info, granted) {
   if (typeof info?.email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(info.email) ||
       ![true, 'true'].includes(info.email_verified) || !Array.isArray(info.scopes) || !info.scopes.includes('https://www.googleapis.com/auth/cloud-platform') ||
@@ -18,7 +21,7 @@ export async function openIdentityOperator() {
   const sdk = createRequire(new URL('../functions/package.json', import.meta.url)), cli = createRequire(new URL('./package.json', import.meta.url));
   const login = cli('firebase-tools/lib/auth.js'), account = login.getGlobalDefaultAccount();
   if (!account?.tokens?.refresh_token) throw Error('identity-operator-existing-login-required');
-  const token = () => login.getAccessToken(account.tokens.refresh_token, identityOperatorScopes);
+  const token = () => identityOperatorAccessToken(login, account.tokens.refresh_token);
   const { OAuth2Client } = sdk('google-auth-library'), oauth = new OAuth2Client();
   let serverPoint = null, monotonicPoint = null;
   const verify = async () => {

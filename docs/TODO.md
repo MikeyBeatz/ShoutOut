@@ -34,6 +34,8 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 ## Nejbližší práce
 
 **Dokončit schválený DEV přechod Business identity.**
+[Úplné CI747d a následná oprava přihlašovací hranice](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#presne-ci-a-oprava-prihlasovaci-hranice):
+nový přesný zdroj musí znovu projít úplným CI, čtecí diagnostika nemění data.
 [Rozsah a brány](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md) schválené 13.12.:
 místní engine/operátor a společné testy → přesné úplné CI → pauza writerů,
 čerstvý plán, převzetí dvou testovacích profilů a audit → aktivace DEV.
