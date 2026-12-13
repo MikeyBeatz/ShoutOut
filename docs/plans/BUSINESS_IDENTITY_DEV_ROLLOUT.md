@@ -243,14 +243,11 @@ schválené aplikační pravidlo nebo obnovovat kapacitní kampaně.
 
 ## Zbývající společný klientský pilot
 
-Automatické kroky, nasazení, nezávislé datové kontroly a místní příprava
-návratu jsou dokončené. Samostatný rollback web ze stejného c51fe72 se
-sestavil a prošel check dev --archive --business-identity=rollback; zachovává
-čtení a vypíná nové klientské opravy. Paused/rollback serverové artefakty jsou
-místně připravené. Neproběhl však živý rollback otevřeného klienta.
-
-Až bude vlastník dostupný, pod **TestAdmin** v novém anonymním okně
-na [DEV c51fe72](https://shoutout-dev-46c81.web.app/?mvp=c51fe72) ověřit:
+Následující seznam je původní plán již schváleného pilotu pod **TestAdmin**
+na [DEV c51fe72](https://shoutout-dev-46c81.web.app/?mvp=c51fe72).
+Aktuální klientské i serverové výsledky jsou v průběhu níže. Pauza, kompatibilní
+rollback a obnova aktivního serveru/webu již proběhly; zbývá původní čekající
+požadavek otevřeného klienta. Neopakovat již potvrzené změny názvu.
 
 1. Otevření současné identity existující firmy MVP Business 926a31d2.
 2. Odmítnutí kolidující země/čísla druhého stávajícího Business profilu,
@@ -320,14 +317,50 @@ ověřeno všech68 veřejných souborů a4 na alternativní doméně, přesná k
 claims=true/corrections=false a zachování celé serverové konfigurace.
 Zůstává38 ACTIVE Functions, původní Rules/job/prostředky a control active.
 
-Zbývá uživatelské čtení ve druhé kartě, obnovení serveru/webu active a opakování
-původního čekajícího požadavku v neobnovené první kartě. Ten má skončit definitivním
-odmítnutím duplicity, bez třetí úspěšné změny identity. Konečný aktivní stav a tato
-část klientské akceptace ještě nejsou potvrzené. Úspěšný receipt replay po ztraceném
-ACK není tímto scénářem vydávaný za živě ověřený; má automatické regresní důkazy.
+Uživatel ve druhé kartě potvrdil chybějící tlačítko opravy návratového webu.
+Původní první karta zůstala otevřená s čekajícím požadavkem.
+
+<a id="active-restoration-proof"></a>
+
+### Obnovení aktivního DEV po kompatibilním návratu
+
+Čerstvý baseline před návratem active měl digest
+`4903ff0cb78ab1da5f23fa904d033c2cf24998c8539214a0d23673db3a7d5f47`;
+celá konfigurace odpovídala důkazu rollback webu. Aktivační artefakt má digest
+`b990944ed366f8ca230c2ef19542afd9c7db59e78d6e4e578dd0215409843b5e`.
+Po novém ověření čistého c51fe72/úplného CI49052966778 bylo nasazených právě5
+Functions. Explicitní HTTP signature resume workeru je zachovaná; striktní
+zdrojový/provozní důkaz prošel bez opakování, digest
+`24c669deff18f36e33f2a953f5b449c74a3793e60404746717c1549f21101f77`.
+
+| Function | Obnovená active revize |
+|---|---|
+| reviewBusinessApplication | reviewbusinessapplication-00008-gaz |
+| correctBusinessIdentity | correctbusinessidentity-00005-tif |
+| cleanupOperationReceipts | cleanupoperationreceipts-00022-cuj |
+| accountDeletionRequestCreatedDev | accountdeletionrequestcreateddev-00027-xeg |
+| resumeAccountDeletionJobsDev | resumeaccountdeletionjobsdev-00032-niy |
+
+Skutečné ZIPy, prostředky, entrypointy/triggery,401 ochrany, Rules/IAM a RETIRED
+předchozí revize jsou ověřené. Původní oba joby i ostatních33 Functions zůstaly.
+Obnovený web ze stejného přesného zdroje má Hosting **00bd486390eb9de6**: všech68
+veřejných souborů a4 na alternativní doméně odpovídá hashům; přesná konfigurace
+claims=true/corrections=true a celá serverová konfigurace jsou zachované.
+
+Transakční čtení před opakováním potvrdilo původní název/revizi2,2 profily/claimy,
+právě2 korekční audity/potvrzení s nezměněnými7 dny a všech18 chráněných cílových
+záznamů. SDK updateTime profilu stále odpovídá atomickému potvrzení druhé opravy;
+od té doby nevznikla další změna. Nové Auth účty ani obsah nevznikly.
+
+Zbývá jediné opakování původního čekajícího požadavku v neobnovené první kartě.
+Má skončit definitivním odmítnutím duplicity, bez třetí úspěšné změny identity;
+tato závěrečná klientská část ještě není potvrzená. Úspěšný receipt replay po
+ztraceném ACK není tímto scénářem vydávaný za živě ověřený; má automatické regrese.
 
 Místní průběžné důkazy: manual-collision, manual-name-change, manual-name-restore
 a client-pilot/before-pause, paused-manifest, paused-proof, paused-data-proof
 v identity-ops vydávané kopie. Navazují paused-client-result, before-rollback,
 rollback-manifest, rollback-proof, rollback-web-proof a signature-rollback
+intent/ack/complete; dále rollback-client-confirmed, before-final-active,
+final-active-manifest/proof/web-proof, final-data-before-retry a signature-final-active
 intent/ack/complete. Nejsou součástí veřejného webu.

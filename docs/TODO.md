@@ -40,9 +40,10 @@ d7a59ef39b686f3b a pět Functions active. Původní údaje, pobočky/prémium, k
 retence a žádosti zachované; žádné nové Auth či obsah. Návratový web/artefakty
 jsou místně připravené. Duplicita i oprava/vrácení názvu pod TestAdmin jsou
 [klientsky/serverově potvrzené](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
-Pauza je klientsky potvrzená, bez další změny identity. Pět Functions a web jsou
-nyní v ověřeném rollbacku (Hosting f5e706e5ce346293,68+4 hashů). Zbývá čtení
-ve druhé kartě a obnova active včetně původního odloženého požadavku. Bez tohoto průchodu
+Pauza a chybějící oprava v návratovém webu jsou klientsky potvrzené. Pět Functions
+i web jsou znovu active (Hosting00bd486390eb9de6,68+4 hashů), s ověřenými zdroji,
+prostředky a RETIRED předchozími revizemi. Zbývá jediné opakování původního
+odloženého požadavku a závěrečné čtení identity/auditu. Bez tohoto průchodu
 neuzavírat celou Business akceptaci. Další souhlas pro rutinní kroky již
 schváleného pilotu není potřeba; pobočkové testy se neopakují.
 

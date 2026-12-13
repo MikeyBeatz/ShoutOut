@@ -1,9 +1,9 @@
 # Vývojový a produkční web
 
 **Průběžný stav13.12.:** pro již schválený klientský pilot je pět identitních
-Functions i web dočasně rollback; Hosting f5e706e5ce346293 má ověřených68+4
-hashů, claimy zapnuté a opravy vypnuté. Control zůstává active/coverageAudited.
-Pauza je klientsky potvrzená; čtení návratového webu a finální obnova ještě zbývají.
+Functions i web znovu active; Hosting00bd486390eb9de6 má ověřených68+4 hashů,
+claimy i opravy zapnuté. Control zůstává active/coverageAudited. Pauza a chybějící
+oprava v návratovém webu jsou klientsky potvrzené; zbývá původní čekající požadavek.
 [Aktuální fáze a důkazy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
 
 ## Business identita – aktivní DEV, otevřený klientský pilot
