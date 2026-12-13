@@ -1,23 +1,29 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business identita – schválený DEV přechod, probíhá místní dokončení
+## Business identita – DEV aktivní a automaticky ověřené, zbývá klientský pilot
 
-Zdroj747d2c5 má [úspěšné úplné CI49049611630](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49049611630).
-První čtecí příkaz zastavila mutace neměnného seznamu scopes uvnitř Firebase CLI.
-Opravené předávání kopie má10/10 cílených testů; skutečné čtecí ověření Google/IAM,
-37 Functions a2 zdrojových profilů prošlo bez Firebase/Auth zápisů. Následuje
-úplné CI opraveného zdroje a čerstvá inventura před nasazením.
+[Výsledek a meze](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):
+zdroj **c51fe72f5fe40566f0c7db8afd93f5207c0a22e2** má
+[úspěšné úplné CI49052966778](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49052966778),
+včetně987 nástrojových a109 Business/Rules testů. DEV Hosting **d7a59ef39b686f3b**,
+68+4 veřejných hashů, pět vybraných Functions active; skutečné ZIPy, Rules,
+HTTP401 ochrany, prostředky a RETIRED předchozí revize ověřené.
 
-Vlastník 13.12. schválil [celý DEV balík](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md).
-Nový engine zachovává původní časy a žádosti, dokládá nynější převzetí a mění
-jen jedno schválené syntetické číslo. Připravený operátor má digest, přesný
-projekt/CI, Google/IAM kontrolu a kontrolu skutečných nasazených zdrojů.
-Nové cesty jsou výchozí vypnuté. Prošlo 109 společných Business/Rules testů,
-985 nástrojových testů a konečných 13 cílených regresí nového ověřování.
-Lint a dokumentace jsou čisté. Žádný živý zápis ani nasazení v tomto balíku
-dosud neproběhly. Následuje
-úplné CI přesného zdroje a řízený DEV přechod. Ruční kontrola až na konec;
-pobočkové testy jsou uzavřené a kapacitní měření zůstávají zrušená.
+Oba existující testovací profily mají platné oddělené claimy, control active
+a coverageAudited. Převzetí a aktivace měly celkem10 zápisů: zachovaly původní
+časy/žádosti a změnily pouze schválené syntetické číslo a vazby identity.
+Všech41 chráněných zdrojových záznamů,3 původní žádosti o smazání a2 Business
+žádosti jsou beze změny. Dvě nová technická potvrzení mají původních7 dní.
+Inventura:2 již navázané profily,0 kolizí, blokovaných nebo osiřelých vazeb.
+Žádné nové Auth účty, obsah, role, indexy, secrets ani změny retenčních lhůt.
+
+Místně jsou ověřené i návratové artefakty a samostatný rollback web ze stejného
+zdroje; nejsou vydávané za živou klientskou akceptaci. Zbývá jeden společný
+pilot pod TestAdmin: odmítnutí duplicity, oprava a vrácení oficiálního názvu,
+pauza/kompatibilní návrat/obnova otevřeného klienta. Předchozí pobočkové piloty
+se neopakují. Business milník a produkční brána zůstávají otevřené; kapacitní
+kampaně jsou zrušené. Provozní odchylky CLI/API a bezpečné obnovení původního
+plánu jsou doložené v protokolu, bez oslabení kontrol nebo resetu dat.
 
 ## Business identita – společná integrace, úplné CI a čtecí inventura dokončené
 
@@ -543,22 +549,21 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 ## Poslední ověřené nasazení
 
-| Vrstva | Ověřený DEV stav6.12.2026 |
+| Vrstva | Ověřený DEV stav13.12.2026 |
 |---|---|
-| Projekt / Hosting | shoutout-dev-46c81 / 360471ea8ae4e014 /68+4 veřejných hashů |
-| Web | 4d8d733aa4fca4de8f8eb46203cc0b964288bca2 / úplné CI47654143682 success; maximální vzdálenost v nastavení účtu |
-| Vybrané Functions | 598b87fd279ecff71aa37f8be2752a2036dc8f0c / úplné CI47533217341 success; beze změny |
-| Business publikační fáze | active; createShout, setBusinessPremium, cleanupOperationReceipts mají skutečné hashové a revizní důkazy |
-| Functions |37 ACTIVE, při webovém vydání metadata všech37 beze změny |
+| Projekt / Hosting | shoutout-dev-46c81 / d7a59ef39b686f3b /68+4 veřejných hashů |
+| Web | c51fe72f5fe40566f0c7db8afd93f5207c0a22e2 / úplné CI49052966778 success; Business claims/corrections aktivní |
+| Vybrané Functions | Tentýž přesný c51fe72,5 vybraných identity/údržbových Functions active; skutečné ZIPy,401 ochrany, RETIRED staré revize |
+| Business fáze | Identita active/coverageAudited; publikování48h, prémium a kvóty poboček zachované |
+| Functions |38 ACTIVE; ostatních33 při serverovém přechodu zachovaných, všech38 při webovém vydání zachovaných |
 | Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
-| Firestore / Storage Rules | 606a325f-5245-414e-9172-d1bee8f6df79 / 012b8e9c-e015-4a63-afac-fe092766a520; pouze15 řádků validace soukromé preference, Storage zachované |
+| Firestore / Storage Rules | 0476469f-e83d-46a6-9124-1d2cb0f69a22 / 012b8e9c-e015-4a63-afac-fe092766a520;9 řádků soukromých identity deny bloků, Storage zachované |
 | Plánovače | Obě původní minutové úlohy: plán/časová zóna/stav/cíl zachované |
-| Prémium / pilot | TestBusiness neaktivní revize2; DEV pilot A/B/C, UI, vypnutí i úklid dokončené |
-| Retence / původní obsah | Lhůty beze změny; tento webový rollout neprovádí obsahové zápisy |
+| Prémium / kvóty | Pobočkové piloty uzavřené;41 zdrojových záznamů včetně nároků a čítačů hashově zachovaných |
+| Retence / původní údaje | Původní lhůty,3 žádosti o smazání i2 Business žádosti zachované;2 nové technické receipts přesně7 dní |
 | Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 
-[Podrobné důkazy webového vydání a Rules](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#dev-result)
-a [serverového přechodu](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results).
+[Podrobné důkazy aktuálního serveru, datového přechodu, Rules a webu](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
 Historické protokoly nepopisují současné revize Functions.
 
 <a id="serverova-brana"></a>
@@ -567,15 +572,19 @@ Historické protokoly nepopisují současné revize Functions.
 
 | Oblast | Potvrzené dokončení | Co ještě zbývá |
 |---|---|---|
-| Feed | B1–B4 mají [uzavřenou DEV akceptaci](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete); čtecí ochrana starých pending autorů F-06 nasazená. | Společná produkční regrese a kapacita; nejasné staré indexové stavy zůstávají bezpečně odmítnuté. |
+| Feed | B1–B4 mají [uzavřenou DEV akceptaci](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete); čtecí ochrana starých pending autorů F-06 nasazená. | Společná závěrečná regrese, optimalizace na konci MVP a produkční brána; kapacitní kampaně jsou zrušené. |
 | Obsahová brána | DEV serverová tvorba, reakce, uložení, hlášení a mazání včetně idempotence; klientský writer event oznámení F-02 uzavřený. | Souřadnice poboček F-05 a zbylá autorita; celý mvp-16 není uzavřený. |
-| Moderace / Business | Dřívější moderační/Business a logo piloty uzavřené; nová48h publikace a ruční prémium aktivní v DEV. | Klientský pilot48h/prémia a zbývající společná Business kritéria; celý MVP-18 zůstává otevřený. |
+| Moderace / Business | Moderační/logo/pobočkové piloty uzavřené;48h, prémium a kvóty po pobočkách v DEV. Identita má nyní auditované DEV převzetí i aktivaci. | Společný klientský pilot identity včetně návratu, celková Business regrese a produkční brána; celý MVP-18 zůstává otevřený. |
 | Archiv / životnost | Platnost → 7 dní vlastní historie → 60 dní archivu, dohledání admin/ownerem, podklad hlášení po smazání a omezený purge v DEV přijaty. | Produkční aktivace a společná regrese; původní termíny a otevřený povinný úklid respektovat. |
 | Mazání účtu | Příprava/finalizace, Auth, archivace, původní purge a smazání bez přijetí nových podmínek ověřené v DEV. | Produkční brána a dohled nad potřebou ručního řešení; neplést naplánovaný purge s již provedeným. |
 | Geografie | MVP-13 DEV dokončený: API, cache A/B, fallback, archivní moderace a úklid ověřené. | Produkční provozní/startovní brána a společná regrese. |
-| Provoz / produkce | Oddělený app site a SDK konfigurace mají starší přípravné důkazy. | Kapacita 5 000 relací, monitoring, rozpočty, obnova, Auth/App Check, právní údaje a první release gate. |
+| Provoz / produkce | Oddělený app site a SDK konfigurace mají starší přípravné důkazy. | Monitoring, rozpočty, obnova, Auth/App Check, právní údaje a první release gate; závěrečná optimalizace bez obnovení zrušené zátěžové kampaně. |
 
 ## Poslední ověření a jeho hranice
+
+Následující odstavce jsou historický kontrolní bod revize27.–28. listopadu.
+Aktuální vydání a otevřený test určuje úvod a tabulka výše; staré nálezy zde
+nejsou důkazem současné chyby nebo neprovedené pozdější opravy.
 
 [Archivní pilot a úklid](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results)
 uzavřené: 16 vymezených dokumentů a tři syntetické cloudové read klíče pryč,
@@ -607,6 +616,7 @@ Ovládání hudby je viditelné; poslední pilot její zvuk výslovně nepotvrdi
   nevracet; použít [kompatibilní návratový profil](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md).
 - 100 000 registrovaných /5 000 aktivních je schválený cíl, dosud ne ověřená
   kapacita. Rozpočet vlastníka 5 000 Kč/měsíc není automatický finanční strop.
+  Zátěžová kampaň je zrušená; na konci MVP zůstává závěrečná optimalizace.
 - Android/iOS, monetizace a další schválené položky po MVP zůstávají v backlogu;
   revize je nepřesunula před MVP. Nové implementační/provozní volby schválit
   konkrétně; rutinní rollouty mají podmínky v RELEASING.

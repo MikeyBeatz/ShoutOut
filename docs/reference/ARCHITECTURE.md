@@ -41,13 +41,19 @@ Oprávnění nadále vynucují serverová pravidla.
   klient při zobrazení odstraní historickou předponu „firma –“, takže není nutná
   migrace databáze. Avatar se dál načítá realtime z veřejného profilu firmy.
   Běžnému Shoutu se realtime mění avatar i přezdívka.
-- Bezplatné zaváděcí Business funkce jsou nezávislé příznaky Shoutu:
-  zvýraznění, připnuté propagační okénko a délka nad 24 hodin. Aktivní okénka do
-  20 km klient v každém cyklu promíchá a rotuje; důvěryhodný unikátní dosah,
+- Business účet je bezplatný a běžný Shout má pevně48 hodin. Ruční serverový
+  prémiový nárok konkrétní pobočky dovolí3–7 dní a jednu volbu propagace,
+  která spojuje zvýraznění s carouselem; dvě promo místa jsou společná firmě.
+  Aktivní okénka nejvýše min(osobní limit,20 km) klient promíchá a rotuje; unikátní dosah,
   zobrazení a rozkliknutí zůstávají v budoucí serverové vrstvě.
 - Business nabídka obsahuje profil, pobočky a historii bezplatné propagace.
   Tokenová sekce je odstraněná; nákupy a faktury ani prázdné metriky propagace
   se před zavedením příslušných služeb nezobrazují.
+- Jedinečnou Business identitu země+registrační číslo a její admin/owner opravy
+  zajišťují serverové transakce se soukromými claimy/control bránou. Původní
+  žádost a přesné inkarnace zůstávají zachované; nejde o právní ověření firmy.
+  [Datový model](DATA_MODEL.md#business-účet-a-provozovny),
+  [aktuální DEV a otevřená klientská akceptace](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
 - Firestore Rules jsou součást aplikační logiky. Změna klientského zápisu bez
   odpovídající změny pravidel a jejich testů je neúplná změna.
 

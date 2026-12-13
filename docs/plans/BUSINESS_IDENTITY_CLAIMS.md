@@ -1,9 +1,13 @@
 # Místní pojistka jedné Business identity
 
 Rozsah schválil vlastník7.12.2026 podle [návrhu](../reference/BUSINESS_VERIFICATION.md#identity-local-proposal).
-Pouze místní implementace a emulátor, výchozí vypnuto. Nejde o právní ověření firmy,
+Původní rozsah byl pouze místní implementace a emulátor, výchozí vypnuto. Nejde o právní ověření firmy,
 nasazení, migraci ani uzavření MVP-18. Odložený [pobočkový pilot](BUSINESS_BRANCH_PREMIUM.md#branch-pilot-deferred)
 zůstává nezávislý a beze změny.
+
+**Následný stav13.12.:** [DEV převzetí, audit a aktivace jsou dokončené](BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
+Pobočkové piloty již mají vlastní uzavřenou akceptaci. Otevřený zůstává
+společný klientský pilot identity a návratu; tento dokument zachovává původní kontrakt.
 
 ## Kontrakt a atomická cesta
 
@@ -13,9 +17,13 @@ převede číslo na velká písmena. Počáteční nuly a interpunkce zůstanou.
 Neplatné/neprokazatelné vstupy skončí odmítnutím. Historické žádosti se
 nepřepisují; normalizuje se nový profil a opravené nové podání v zapnuté cestě.
 
-Jeden dokument `businessIdentityClaims/{sha256}` obsahuje pouze schemaVersion,
+Nově schválený profil používá dokument `businessIdentityClaims/{sha256}` formátu1: schemaVersion,
 userId, přesný Firestore applicationCreateTime, doložený Auth authCreatedAt a
 createdAt. Neobsahuje kopii názvu, adresy, e-mailu nebo registračního čísla.
+Výslovně převzaté dva legacy DEV profily nyní mají formát2 s neměnným
+`adoption` dokladem původu, přesnou inkarnací a současným časem převzetí;
+[kontrakt a důkazy](BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result). Ani tento
+doklad neobsahuje kontakty nebo odhadnuté staré schválení.
 Přímé čtení, seznam i zápisy jsou zakázané všem klientským rolím včetně admina.
 Serverové SDK pracuje až po existujících Auth/App Check/role kontrolách.
 Business profil nese identityBinding s klíčem a původem; jeho běžní oprávnění

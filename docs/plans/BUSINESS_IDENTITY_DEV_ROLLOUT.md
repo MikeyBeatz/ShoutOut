@@ -99,7 +99,7 @@ Rollback zachová nové čtení identity, claimy, cleanup a potvrzení hotových
 ale schová klientskou opravu a serverem odmítne novou nepotvrzenou změnu.
 Control se nemaže. Návrat na starý server bez podpory nových vazeb není přípustný.
 
-## Stav
+## Místní kontrolní bod před nasazením
 
 Schváleno 13.12.2026. Implementace je místně připravená. Společná sada prošla
 109/109 Business/Rules testů včetně 18 nových migračních případů a konečného
@@ -119,9 +119,9 @@ odstraněná zbytečná kopie e-mailu operátora z dlouhodobého controlu; diges
 a nová OAuth kontrola zachovávají vazbu na stejného aktéra. Regrese výslovně
 ověřuje absenci této kopie. První běh CI se pro novější opravený zdroj nepoužije.
 
-Živé zápisy, nasazení a klientská akceptace ještě neproběhly. Připravený kód
-sám nezavírá Business milník ani startovní bránu MVP. Konkrétní důkazy a stav
-etap budou doplněné po jejich skutečném dokončení.
+V tomto místním kontrolním bodu živé zápisy, nasazení a klientská akceptace
+ještě neproběhly. Následující výsledek zaznamenává skutečně provedený přechod;
+připravený kód sám nezavírá Business milník ani startovní bránu MVP.
 
 <a id="presne-ci-a-oprava-prihlasovaci-hranice"></a>
 
@@ -137,6 +137,134 @@ politika oprávnění zůstává neměnná. Regrese ověřuje řazení, oddělen
 volání a zachování politiky, celá cílená sada10/10 prošla.
 
 Čtecí diagnostika opravené hranice potvrdila skutečnou Google/IAM autoritu,
-37 Functions a oba2 zdrojové profily; Firebase/Auth zápisy0/0. Diagnostické
+37 Functions a oba zdrojové profily; Firebase/Auth zápisy0/0. Diagnostické
 výstupy jsou označené jako nevydané a nenahrazují čerstvý plán po úplném CI.
-Před nasazením musí projít vlastní úplné CI opraveného zdroje.
+Před nasazením muselo projít vlastní úplné CI opraveného zdroje; jeho úspěch
+a navazující živé výsledky jsou níže.
+
+<a id="dev-result"></a>
+
+## DEV výsledek 13. prosince 2026
+
+Zdroj **c51fe72f5fe40566f0c7db8afd93f5207c0a22e2** má
+[úspěšné úplné CI49052966778](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49052966778).
+Obsahuje987 nástrojových a109 společných Business/Rules testů, analýzu,
+klientské/prohlížečové regrese, transakční, retenční a Storage sady i build.
+Cílená oprava přihlašovací hranice prošla10/10 testy a skutečnou Google/IAM
+kontrolou před nasazením. Všechny nasazované zdroje zůstaly v čisté samostatné
+kopii tohoto přesného commitu; produkce/main/tagy se neměnily.
+
+### Data a zachování původu
+
+Čerstvý plán v ověřené pauze měl digest
+`ff112a1fa03c90a9a25d825790b30dd102f29ad91e7c93a0c9e1265a1b2c5c31`.
+Převzaté jsou právě oba schválené testovací profily. Integrační seed zachoval
+původní profil i žádost s opačným pořadím7,301 ms; nový technický audit
+nevydává převzetí za staré administrátorské schválení. U původního pilotního
+profilu se změnilo pouze současné syntetické registrační číslo a přidaly se
+vazby identity; původní žádost a její číslo/země/název/audit se nepřepsaly.
+
+Celkem10 zápisů:2 claimy,2 aktualizace profilu,2 technické audity,2 potvrzení,
+vytvoření controlu a jeho následná auditovaná aktivace. Nezávislý transakční
+audit potvrdil2 profily/2 claimy a přesné inkarnace. Control je active,
+coverageAudited=true; jeho coverage digest je
+`49241e55fd681d9f34eddb454211b123e5f8ec9d3a5f21e059175845aed2abf6`.
+
+Závěrečné čtení potvrdilo všech41 chráněných zdrojových záznamů, nezměněná
+ostatní profilová pole, původní createTime i autorské vazby, pobočky/prémium,
+kvóty,3 původní žádosti o smazání a2 Business žádosti. Dvě potvrzení mají
+expiresAt přesně createdAt+7 dní a skutečného ověřeného technického aktéra.
+Control neobsahuje další kopii jeho e-mailu. Inventura má2 already-bound,
+0 kolizí/blocked/osiřelých rolí, žádostí nebo claimů. Auth zápisy0; žádný nový
+účet, Shout, komentář, hlášení, pobočka ani reset kvóty nevznikly.
+
+### Nasazení a skutečné důkazy
+
+| Function | Aktivní revize |
+|---|---|
+| reviewBusinessApplication | reviewbusinessapplication-00005-fat |
+| correctBusinessIdentity | correctbusinessidentity-00002-qet |
+| cleanupOperationReceipts | cleanupoperationreceipts-00019-xer |
+| accountDeletionRequestCreatedDev | accountdeletionrequestcreateddev-00024-nuq |
+| resumeAccountDeletionJobsDev | resumeaccountdeletionjobsdev-00026-zil |
+
+Všech pět má Node22/europe-west3/CPU1/min0/max1/concurrency1/256 MiB;
+callables15s, údržba/workery60s. Paused i active fáze mají skutečné ZIPové
+hashe, entrypointy/triggery,401/UNAUTHENTICATED ochrany obou callables a100%
+traffic na nové revizi. Všechny předchozí revize mají doložené RETIRED;
+pouhé čekání nebo nepřítomnost provozních metrik se za důkaz nepoužilo.
+Ostatních33 Functions a stávající IAM/Secret vazby se zachovaly; nová callable
+má stejný invokační profil jako review. Oba původní minutové plánovače,
+indexy/TTL, Storage Rules a retenční lhůty se neměnily.
+
+Firestore Rules jsou **0476469f-e83d-46a6-9124-1d2cb0f69a22**, přesně9 přidaných
+řádků soukromých deny bloků; zdrojový SHA256
+`1bcd7577fe07d040a17f71e980c24faedef40ce7a686813dbd61148bd16f5b74`.
+Storage zůstaly **012b8e9c-e015-4a63-afac-fe092766a520**.
+DEV Hosting **d7a59ef39b686f3b**: všech68 veřejných souborů na web.app a4
+kritické na firebaseapp.com souhlasí s přesným release buildem. Interní
+`.last_build_id` je dle Hosting ignore nepublikovaný; jeho SPA fallback není
+vydávaný za hashovou shodu. Veřejná konfigurace přesně souhlasí s buildem,
+claims i corrections jsou true. Následné čtení všech serverových vrstev
+potvrdilo, že Hosting rollout je nezměnil.
+
+Podrobné místní důkazy jsou v čisté release kopii
+`build/releases/business-identity-c51fe72/build/identity-ops/`: původní/paused
+plány, manifesty, paused-proof, adoption, audit, control-active, active-proof,
+web-proof a data-final-proof. Obsahují skutečné stavy a hashe; nejsou součástí
+veřejného webu ani nahrazené odhadem.
+
+### Skutečná zastavení a bezpečné pokračování
+
+1. Připnuté Firebase CLI mutovalo neměnné scopes. Oprava kopie je součástí
+   c51fe72 a jeho vlastního úplného CI; dřívější zdroj se k rolloutům nepoužil.
+2. CLI při nasazení plánovaného resume workeru vynechalo původní explicitní
+   FUNCTION_SIGNATURE_TYPE=http, protože HTTP je výchozí. Byla obnovená jen
+   tato původní runtime hodnota, jednorázovým úzce maskovaným API update
+   po kontrole skutečného targetu/revize/env/aktéra; ostatní hodnoty, zdroj
+   a prostředky zůstaly. U paused i active jsou uložené intent/ack/complete.
+   Teprve potom prošla nezměněná přísná verifikace.
+3. Google API při opakovaném čtení vracelo stejné Eventarc eventFilters
+   v jiném pořadí. Současný operátor porovnává i toto pořadí, a proto bezpečně
+   zastavil po vytvoření building controlu, před první změnou profilu.
+   Čtení potvrdilo0 claimů a stejné hodnoty/operator/database/document.
+   Pokračoval přesně původní plán/klíč a všechny stejné kontroly, bez resetu
+   controlu, posunutí lhůty či obejití autorizace. Audit prošel; stejný
+   neškodný rozdíl jednou zastavil také aktivaci, která pak původním
+   idempotentním příkazem prošla. Žádné částečné profilové změny nebo duplicity.
+
+Nezbytné kontroly nebyly oslabené. Po MVP evidujeme neblokující sjednocení
+pořadí této množiny API filtrů v provozním operátoru, se zachováním všech
+hodnot/duplicitních chyb a regrese proti skutečné konfiguraci. Aplikační
+runtime tento cloudový komparátor nepoužívá. Není důvod kvůli tomu měnit
+schválené aplikační pravidlo nebo obnovovat kapacitní kampaně.
+
+<a id="remaining-client-pilot"></a>
+
+## Zbývající společný klientský pilot
+
+Automatické kroky, nasazení, nezávislé datové kontroly a místní příprava
+návratu jsou dokončené. Samostatný rollback web ze stejného c51fe72 se
+sestavil a prošel check dev --archive --business-identity=rollback; zachovává
+čtení a vypíná nové klientské opravy. Paused/rollback serverové artefakty jsou
+místně připravené. Neproběhl však živý rollback otevřeného klienta.
+
+Až bude vlastník dostupný, pod **TestAdmin** v novém anonymním okně
+na [DEV c51fe72](https://shoutout-dev-46c81.web.app/?mvp=c51fe72) ověřit:
+
+1. Otevření současné identity existující firmy MVP Business 926a31d2.
+2. Odmítnutí kolidující země/čísla druhého stávajícího Business profilu,
+   bez změny profilu. Přesné údaje před testem znovu přečíst; žádné nové firmy.
+3. Změnu pouze oficiálního názvu na kontrolní název a vrácení původního názvu,
+   s povinným důvodem. Veřejný název, země, číslo, pobočky a prémium neměnit.
+4. Pauzu, kompatibilní rollback a návrat otevřeného klienta, se zachováním
+   claimů/controlu/čtení/purge a bezpečného potvrzení původního požadavku.
+   Před každou živou fází čerstvý baseline/artefakt/CI a skutečné source/drain
+   důkazy; zachovat původní explicitní HTTP profil resume workeru.
+5. Serverový audit obou úspěšných oprav, jednu revizi na operaci, původní
+   žádost a přesné časy/role/nároky/kvóty; konečný aktivní stav DEV.
+
+Pilot je již schválený a nevyžaduje nový běžný rolloutový souhlas. Jeho
+klientská akceptace zůstává otevřená; celý Business milník ani startovní
+brána se před ní neuzavírají. Nové Auth či obsahové fixture a reset kvót
+nejsou součástí testu. Předchozí pobočkové testy se neopakují.

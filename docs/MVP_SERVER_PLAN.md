@@ -1,5 +1,13 @@
 # Serverový a produkční plán webového MVP
 
+**13.12.2026: [DEV Business identita aktivní a automaticky ověřená](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).**
+c51fe72/úplné CI49052966778 success; dva existující profily převzaté/auditované,
+žádné nové Auth nebo obsahové fixture. Pět Functions, soukromé Rules a web
+jsou aktivní, původní údaje/kvóty/prémium/retence zachované. Zbývá společný
+[klientský pilot identity a kompatibilního návratu](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#remaining-client-pilot).
+Předchozí pobočkové testy se neopakují. Kapacitní kampaně jsou zrušené;
+závěrečná optimalizace zůstává na konec MVP. Celá Business/produkční brána je otevřená.
+
 **MVP-13,29.11.2026: [DEV geografická akceptace a úklid dokončené](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).**
 Compatibility68f7908/active28aa66a mají přesná úspěšná úplná CI; CLI oprava
 e5f976c má úplné CI46313554480 success.36 ACTIVE Functions,control active4,

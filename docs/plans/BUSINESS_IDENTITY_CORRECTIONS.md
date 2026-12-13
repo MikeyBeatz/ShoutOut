@@ -1,5 +1,9 @@
 # Business identita – opravy, místní převzetí a příprava přechodu
 
+**Výsledek13.12.:** [DEV převzetí, audit, aktivace serveru/Rules/webu a jejich
+automatické ověření jsou dokončené](BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
+Zbývá společný klientský pilot opravy identity a kompatibilního návratu.
+
 **Aktuální souhlas 13.12.2026:** vlastník schválil celý níže uvedený DEV balík.
 [Postup, datové hranice a stav](BUSINESS_IDENTITY_DEV_ROLLOUT.md) nyní zahrnují
 implementaci, ověření, přesný DEV přechod i společný pilot na konci. Původní

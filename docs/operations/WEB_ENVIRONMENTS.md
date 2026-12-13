@@ -1,5 +1,17 @@
 # Vývojový a produkční web
 
+## Business identita – aktivní DEV, otevřený klientský pilot
+
+[Přesný zdroj a důkazy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):
+c51fe72f5fe40566f0c7db8afd93f5207c0a22e2 / úplné CI49052966778 success,
+Hosting d7a59ef39b686f3b,68+4 veřejných hashů. Dva profily mají auditované
+vazby/control active; pět vybraných Functions active, všech38 ACTIVE.
+Skutečné ZIPy,401 ochrany, RETIRED revize a zachování41 zdrojových záznamů
+ověřené. Firestore Rules0476469f-e83d-46a6-9124-1d2cb0f69a22, Storage i oba
+joby zachované. Žádné nové Auth nebo obsahové fixture a žádná produkce/main.
+Rollback web/artefakty jsou připravené místně; živý klientský návrat a opravy
+identity zůstávají na společný pilot. Rutinní rollout se znovu neschvaluje.
+
 ## Publikační limity poboček – nasazené a automaticky ověřené v DEV
 
 Každá Business pobočka má vlastních **50 Shoutů za24 hodin a odstup2 minuty**,

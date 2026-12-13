@@ -2,6 +2,12 @@
 
 ## Současný stav a hranice webového MVP
 
+Od13.12. má DEV také [aktivní jedinečnou identitu země + registrační číslo
+a auditované admin/owner opravy téhož profilu](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
+Převzetí dvou existujících testovacích profilů zachovalo původní žádosti/časy,
+pobočky/prémium a kvóty. Zbývá společný klientský pilot identity a návratu;
+jde o pojistku duplicity a správu údajů, nikoli právní ověření oprávnění za firmu.
+
 Klient vytváří `businessApplications/{uid}` s údaji firmy a povinnou první
 provozovnou. Po ověření přihlašovacího e-mailu žádost ručně posuzuje
 administrátor nebo owner. Schválení atomicky vytvoří Business roli, profil,

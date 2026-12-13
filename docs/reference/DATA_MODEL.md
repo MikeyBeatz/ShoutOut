@@ -237,24 +237,28 @@ profilů, aby se bez přepisování historie změnil všude, kde se autor zobraz
 
 ## Business účet a provozovny
 
-Tabulka níže popisuje dosud nasazený tok. Místní příprava
-[Business rozhodování](../MVP_SERVER_PLAN.md#business-review-local) přidává
+Tabulka níže popisuje DEV tok. Nasazené
+[Business rozhodování](../MVP_SERVER_PLAN.md#moderation-business-dev-results) používá
 revision žádosti, reviewedAt/reviewReason a resubmittedAt. Audit ve stejné
 businessActivationAudits nese action approve/reject/suspend/reactivate/resubmit,
 revision/operationId/reason a before/after obsahující jen status a revision.
 Aktér zůstane pouze v již uklízeném administratorId; nevzniká další reviewedBy.
 V serverOperations jsou pouze technické vazby a výsledek s původní 7denní
-lhůtou. Nová cesta nemá exportovaný callable a serverBusinessReview=false;
-Business Rules a živé dokumenty zatím změněné nejsou.
+lhůtou. Callable reviewBusinessApplication a spravovaná Business Rules brána
+jsou v DEV aktivní. Od13.12. je aktivní také [identitní brána a auditované
+převzetí dvou legacy profilů](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result);
+celý klientský identitní pilot a produkční aktivace zůstávají otevřené.
 
 | Cesta | Důležitá pole | Význam |
 |---|---|---|
-| `businessApplications/{uid}` | `countryCode`, `registrationNumber`, `submittedCompanyName`, fakturační adresa, `initialLocationName`, adresa a země provozovny, `initialLocation`, `initialLocationGeohash`, `initialLocationProviderPlaceId`, `contactEmail`, `status`, `submittedAt`; po ruční aktivaci `activatedAt`, `activatedBy`, `activationMethod` | Žádost vzniká ve stavu `pending_email`, po ověření přechází do `checking`. Administrátor nebo owner ji může ručně schválit; vývojový Admin SDK nástroj zvládá jen ověřený `pending_email`. Zamítnutí a pozastavení zatím chybí. |
-| `businessActivationAudits/{id}` | `applicationId`, `administratorId`, `action: activate`, `createdAt` | Neměnný audit ruční aktivace Business účtu z administrátorského rozhraní. |
-| `businessProfiles/{uid}` | `displayName`, `officialName`, `registrationNumber`, `vatId`, `countryCode`, `registryAddress`, `billingCity`, `billingPostalCode`, `billingEmail`, `status`, časová pole | Aktivní firemní profil a společné fakturační údaje. Roli a profil vytváří důvěryhodný administrátorský zápis pod kontrolou Rules nebo vývojový Admin SDK nástroj; běžný klient smí měnit jen vybrané kontaktní a zobrazované údaje. Název pole `registryAddress` neznamená automatické ověření registru. |
+| `businessApplications/{uid}` | `countryCode`, `registrationNumber`, `submittedCompanyName`, fakturační adresa, `initialLocationName`, adresa/země první provozovny, `initialLocation`, `initialLocationGeohash`, `initialLocationProviderPlaceId`, `contactEmail`, `status`, `revision`, `submittedAt`, `reviewedAt`, `reviewReason`, `resubmittedAt`, původní `activatedAt`, `activatedBy`, `activationMethod` | `pending_email` → `checking`; admin/owner serverem schválí/zamítne/pozastaví/reaktivuje, vlastník může opravit zamítnutou žádost. Oprava již aktivní oficiální identity nepřepisuje původní žádost. |
+| `businessActivationAudits/{id}` | `applicationId`, `administratorId`, `action`, `revision`, `operationId`, `reason`, `before/after`, `createdAt`; u převzetí místo domyšleného admina `technicalActor` | Neměnný audit rozhodnutí a opravy identity. Nový technický adoption audit obsahuje skutečného Google/OAuth aktéra a hashe důkazů; původní schválení se nepřepisuje. |
+| `businessProfiles/{uid}` | `displayName`, `officialName`, `registrationNumber`, `vatId`, `countryCode`, `registryAddress`, `billingCity`, `billingPostalCode`, `billingEmail`, `status`, časová pole, `identityBinding`, `identityProfileCreateTime`, případně `identityRevision`, `identityOperationId` | Spravovaný server vytváří roli/profil; vlastník smí měnit jen povolené kontaktní/zobrazované údaje. Admin/owner oprava oficiální identity je transakční a auditovaná, s kontrolou kolize a přesné inkarnace. `registryAddress` není právní ověření registru. |
+| `businessIdentityClaims/{sha256}` | `schemaVersion: 1` nebo `2`, `userId`, `applicationCreateTime`, `authCreatedAt`, `createdAt`; pouze u v2 `adoption` | Soukromá jedinečná vazba země+normalizované číslo v projektu. Bez kopií názvu, adresy, registračního čísla nebo kontaktů; žádný přímý klientský přístup ani pro admina. Formát2 jen pro doložené legacy převzetí; běžné schválení vytváří v1. |
+| `businessIdentityControl/current` | `schemaVersion: 1`, `mode`, `planDigest`, `sourceCommit`, `coverageAudited`, `coverageDigest`, technické časy | Soukromá přechodová brána. Active až po úplném auditu. Neobsahuje principal/e-mail operátora; návrat ji nemaže. |
 | `businessProfiles/{uid}/locations/{locationId}` | `displayName`, `address`, `active`, `deleted`, `geocodingStatus`, `location`, `geohash`, `providerPlaceId`, `countryCode`, `createdAt`, `updatedAt` | Firmou zvolená provozovna/oblast působení, i samotné město. `geocodingStatus: verified` označuje vybraný mapový výsledek, ne serverové dokazování adresy. Pozastavení mění `active`, odstranění je soft-delete přes `deleted`. |
-| `businessProfiles/{uid}/locations/{locationId}/entitlements/premium` (místní příprava, vypnuté) | `schemaVersion: 1`, `userId`, `businessLocationId`, `active`, `revision`, `updatedAt`, `profileCreateTime`, `locationCreateTime` | Soukromý nárok přesně jedné pobočky s oběma inkarnacemi rodičů. Pouze serverový zápis a cílené čtení vlastníkem/adminem; žádný globální fallback ani automatický převod. Původní audit/potvrzení a účtový podstrom zachovávají existující retenci. [Kontrakt a stav](../plans/BUSINESS_BRANCH_PREMIUM.md). |
-| `businessProfiles/{uid}/logoState/current` (místně, vypnuté) | `version`, `pending` (operace/fingerprint/inkarnace/cesty/generace/termíny/fáze), `cleanupAt` | Soukromý journal jedné náhrady loga; neobsahuje obrázek, e-mail ani token. [Místní F-03](../plans/BUSINESS_LOGO_SAFETY.md), bez živé aktivace. |
+| `businessProfiles/{uid}/locations/{locationId}/entitlements/premium` (DEV aktivní) | `schemaVersion: 1`, `userId`, `businessLocationId`, `active`, `revision`, `updatedAt`, `profileCreateTime`, `locationCreateTime` | Soukromý nárok přesně jedné pobočky s oběma inkarnacemi rodičů. Pouze serverový zápis a cílené čtení vlastníkem/adminem; žádný globální fallback ani automatický převod. Původní audit/potvrzení a účtový podstrom zachovávají existující retenci. [Kontrakt a stav](../plans/BUSINESS_BRANCH_PREMIUM.md). |
+| `businessProfiles/{uid}/logoState/current` (DEV aktivní) | `version`, `pending` (operace/fingerprint/inkarnace/cesty/generace/termíny/fáze), `cleanupAt` | Soukromý journal jedné náhrady loga; neobsahuje obrázek, e-mail ani token. [F-03 a živé důkazy](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete). |
 
 Při Business Shoutu musí `businessLocationId`, zobrazované jméno, bod a geohash
 přesně odpovídat aktivní, nesmazané provozovně s vybranou mapovou polohou. Sídlo firmy nikdy
@@ -264,13 +268,22 @@ Ruční schválení v administrátorském rozhraní používá deterministické 
 pobočky `initial` a `activationMethod: manual_admin`. Atomicky zapíše
 `accountRoles/{uid}` s rolí 2, aktivní Business profil, pobočku, stav žádosti a
 `businessActivationAudits/{id}`. Vývojový nástroj používá
-`activationMethod: manual_development` a audit nevytváří. Produkční ruční
-kontrola, zamítnutí a pozastavení se musí před webovým MVP dokončit; ověření
-firem přes registry není v plánu.
+`activationMethod: manual_development` a audit nevytváří; není současnou
+klientskou autoritou. Zamítnutí/pozastavení má vydaný DEV serverový průchod.
+Produkční ruční kontrola a souhrnná brána zůstávají otevřené; registry nejsou v plánu.
 
-Současný datový model nemá kolekci ani pravidla pro předplatné nebo placené
-Business nároky. Jejich důvěryhodný model se navrhne až pro monetizaci po MVP;
-Business tokeny se nezavádějí.
+Veřejný kontrakt `identityBinding` zůstává formátu1. Privátní claim v2 přidává
+`adoption` formátu1: projekt, typ původu, digest plánu/operace/důkazů,
+původní i základní hash identity, přesný profileCreateTime a skutečný
+adoptedAt. Tento doklad nepřepisuje SDK časy a neumožňuje převzetí znovu
+vytvořeného profilu. Přežije změnu klíče a odstranění původního auditu pro
+ověření konečného purge, ale neprodlužuje původní účtovou retenci. Operace
+adoptBusinessIdentity/correctBusinessIdentity mají ve stávajícím serverOperations
+keyVersion1 a expiresAt=createdAt+7 dní; jejich opakování lhůtu neposouvá.
+
+Současný model má ručně spravované prémiové nároky poboček, nikoli platební
+předplatné. Stripe, měsíční fakturace a placený nárok za vybrané pobočky
+zůstávají po MVP; Business tokeny se nezavádějí.
 
 ## Shout a konverzace
 

@@ -33,15 +33,18 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Dokončit schválený DEV přechod Business identity.**
-[Úplné CI747d a následná oprava přihlašovací hranice](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#presne-ci-a-oprava-prihlasovaci-hranice):
-nový přesný zdroj musí znovu projít úplným CI, čtecí diagnostika nemění data.
-[Rozsah a brány](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md) schválené 13.12.:
-místní engine/operátor a společné testy → přesné úplné CI → pauza writerů,
-čerstvý plán, převzetí dvou testovacích profilů a audit → aktivace DEV.
-Ruční pilot společně až na konec; nové Auth či obsah nevznikají. Dosavadní
-prémium, kvóty, retence a vydané opravy se zachovávají. Další souhlas pro
-rutinní kroky tohoto konkrétního balíku není potřeba.
+**Dokončit společný klientský pilot již aktivní DEV Business identity.**
+[Nasazení a automatické důkazy](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):
+c51fe72/úplné CI49052966778 success, oba profily převzaté/auditované, Hosting
+d7a59ef39b686f3b a pět Functions active. Původní údaje, pobočky/prémium, kvóty,
+retence a žádosti zachované; žádné nové Auth či obsah. Návratový web/artefakty
+jsou místně připravené. Zbývá TestAdmin: duplicita → oprava/vrácení názvu →
+pauza, kompatibilní návrat a obnova otevřeného klienta. Bez tohoto průchodu
+neuzavírat celou Business akceptaci. Další souhlas pro rutinní kroky již
+schváleného pilotu není potřeba; pobočkové testy se neopakují.
+
+Následující dokončené kontrolní body jsou historické podklady. Aktuální
+další krok je klientský pilot výše, nikoli nové opakování těchto příprav.
 
 **Společná místní integrace Business identity je dokončená.**
 [Přesný zdroj aec07ba, úplné CI49037144156 a čtecí inventura](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integrated-ci-inventory-result):
