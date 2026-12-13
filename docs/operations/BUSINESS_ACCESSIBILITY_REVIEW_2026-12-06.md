@@ -1,5 +1,12 @@
 # Business a mobilní přístupnost – revize 6. prosince 2026
 
+**Navázání13.12.:** níže uvedené otevřené nálezy jsou historickým stavem této
+revize. [Identita a korekce](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete),
+[ruční pokyny](../plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result) a
+[starý pilot včetně vlastního smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+jsou již dokončené v DEV. Původní regionální omezení důkazů zůstávají zachovaná;
+produkční aktivace, společná regrese a startovní brána zůstávají samostatné.
+
 ## Rozsah a výchozí stav
 
 Revize navazuje na uzavřený DEV pilot pevné 48hodinové publikace a ručního

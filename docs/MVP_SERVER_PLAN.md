@@ -2613,7 +2613,12 @@ se zachováním archivu/auditu a původních lhůt. Starý hard-delete nástroj 
 nespouští. Příprava a automatické testy nejsou důkaz živého smazání;
 do jeho ověření tato akceptace zůstává otevřená. [Aktuální DEV výsledek](plans/BUSINESS_PILOT_COMPLETION.md#dev-result):
 a3a5226/úplné CI49152965421 success, přesně3 opravné zápisy a následná kontrola0 zápisů,
-archiv/audit/claim i runtime zachované; zbývá vlastní běžné smazání a ověření jobu.
+archiv/audit/claim i runtime zachované. [Vlastní smazání a dokončení pilotu](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+13.12. jsou potvrzené klientem i serverem: Auth absent, maskovaný profil,
+`content-archived`, purge plánovaný na původní +60 dní, zachované archivy/audity/
+potvrzení. Sankční, osiřelá a Business DEV akceptace tohoto pilotu jsou uzavřené;
+regionální sankce zůstávají doložené emulátorem, původní sankce přijatým admin
+průchodem. Společná regrese a produkční aktivace moderace zůstávají otevřené.
 
 <a id="reported-content-evidence-proposal"></a>
 

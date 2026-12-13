@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`██████████████████████████░░░░░░░░░░░░░░` **66,56 %** — vážené dokončení podúseků
+`██████████████████████████░░░░░░░░░░░░░░` **66,61 %** — vážené dokončení podúseků
 
-Hotové úseky: **250/294**. Celé milníky: **10/24**; rozpracované: 10.
+Hotové úseky: **253/294**. Celé milníky: **10/24**; rozpracované: 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,05 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **72,21 %** — vážené dokončení podúseků
 
-Hotové úseky: **218/314**. Celé položky: **111/159**; rozpracované: 8.
+Hotové úseky: **219/314**. Celé položky: **112/159**; rozpracované: 7.
 <!-- progress:backlog:end -->
 
 Původních 157 hlavních položek zůstává zachovaných; 23. listopadu přibyl
@@ -50,14 +50,17 @@ rozbalovací pokyny jsou ve všech10 jazycích; mobilní/layout/klávesnicové
 regrese prošly. Všech38 Functions, oboje Rules, oba joby a runtime přepínače
 jsou zachované; žádné nové fixture/Auth nebo datové zápisy.
 
-**Následuje dokončení zbývající Business akceptace.** Vlastník13.12. schválil
+**Historický Business pilot a související DEV akceptace jsou dokončené.** Vlastník13.12. schválil
 [cílenou opravu staré fixture a běžné smazání účtu](plans/BUSINESS_PILOT_COMPLETION.md).
 [Oprava je hotová](plans/BUSINESS_PILOT_COMPLETION.md#dev-result): a3a5226 má
 úspěšné úplné CI49152965421,991 nástrojových/123 Business testů; v DEV proběhly
 přesně3 zápisy a kontrolní opakování0 zápisů. Archiv, audity a původní lhůty
-jsou zachované; nasazení se nezměnilo. Zbývá pouze běžné smazání starého
-dočasného účtu vlastníkem a serverová kontrola. Živá akceptace čeká na tento krok.
-Společná regrese a produkční brána zůstávají samostatné.
+jsou zachované; nasazení se nezměnilo. [Vlastní smazání i serverová kontrola](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+prošly13.12.: Auth neexistuje, job je `content-archived`, purge je plánovaný
+na původní +60 dní. Tři archivy a audit zůstaly v původních lhůtách.
+Uzavřené jsou příslušné DEV akceptační podúseky; celé MVP-17/18 se tím neuzavírá.
+**Další práce:** soupis chybějících scénářů webové regrese MVP-19/20 podle již
+existujících důkazů. Společná regrese a produkční brána zůstávají samostatné.
 Neopakovat přijaté logo, pobočkové a identitní piloty. Zrušenou kapacitní
 kampaň neobnovovat; závěrečná optimalizace zůstává na konci MVP.
 

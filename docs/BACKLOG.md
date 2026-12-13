@@ -204,9 +204,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,05 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **72,21 %** — vážené dokončení podúseků
 
-Hotové úseky: **218/314**. Celé položky: **111/159**; rozpracované: 8.
+Hotové úseky: **219/314**. Celé položky: **112/159**; rozpracované: 7.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.
@@ -408,10 +408,12 @@ odložené nápady až za hlavními uživatelskými cestami.
     včetně palců komentářů a přidání/odebrání uložení; vlastní mazání, moderace
     a účtový úklid zůstávají možné a mohou změnit počty. [Realizace a důkazy](plans/feed/FEED_INSTALLATION_AND_ROLLOUT.md#expired-interactions).
 
-- [ ] <a id="bl-072"></a> **Dokončit Business účet, provozovny a ruční aktivaci pro veřejný web.** **MVP**
+- [x] <a id="bl-072"></a> **Dokončit Business účet, provozovny a ruční aktivaci pro veřejný web.** **MVP**
   - [DEV identita13.12.](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result) je převzatá,
     auditovaná a aktivní; [pilot identity/návratu je dokončený](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
-    Nasazení není zaměněné za akceptaci celé této položky.
+    [Funkční DEV akceptace](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+    je dokončená včetně původního Business pilotu a vlastního smazání;
+    produkční Business oprávnění a společná regrese zůstávají samostatné.
   - Současný postup a otevřená kritéria ruční kontroly jsou v
     `docs/reference/BUSINESS_VERIFICATION.md`; napojení na firemní registry bylo z plánu
     vyřazeno.

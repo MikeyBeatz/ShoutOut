@@ -90,7 +90,7 @@ Před živým provedením se vytvoří nový plán až z čistého zdroje s úsp
 
 <a id="dev-result"></a>
 
-## DEV výsledek – oprava hotová, smazání čeká na vlastníka
+## DEV výsledek opravy – dokončeno před vlastním smazáním
 
 Zdroj **a3a5226c4ec596b8e83c9b16d026860d650cc858** má
 [úspěšné úplné CI49152965421](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49152965421).
@@ -115,20 +115,50 @@ konfigurace se tím nevynechává. Nebyl nasazen web, Functions ani Rules;
 runtime zůstává C55 web/C51 backend. Doklady jsou lokálně v
 `build/business-mvp-review/completion-{plan,result,cloud-proof}.json` a CI logu.
 
-Auth účet zatím stále existuje a nebyl vytvořen požadavek na jeho smazání.
-To se nevydává za dokončenou živou akceptaci. Obě dostupné cesty ovládání
+Při dokončení opravy Auth účet ještě existoval a nebyl vytvořen požadavek na
+jeho smazání. Samotná oprava nebyla dokončenou živou akceptací. Obě cesty ovládání
 prohlížeče skončily chybou chybějícího pomocného programu před jakýmkoli UI
-vstupem; poslední běžné smazání proto vyžaduje součinnost vlastníka.
+vstupem; běžné smazání proto následně provedl vlastník.
 
-## Navazující akceptace
+<a id="owner-deletion-complete"></a>
 
-Po úspěšném CI a doložené opravě se vlastník přihlásí původním dočasným účtem
-a použije běžné „Smazat účet“. Tento jediný klientský krok necháme na konec.
-Následuje čtecí ověření skutečného odstranění Auth, maskování, účtového jobu,
-uzavření vazeb a plánované retence. Čekání60 dní ani živé předčasné purge není
-podmínkou tohoto pilotu; časové hranice musí zůstat doložené automatickými testy.
+## Vlastní smazání a dokončení DEV akceptace
 
-Připravený kód, místní testy, úplné CI, živá oprava a smazání se vykazují odděleně.
-Živá oprava je doložená výše; smazání zatím neproběhlo. Souhrnná Business/produkční brána a
-společná regrese se nezavírají samotnou opravou fixture. Kapacitní testy zůstávají
-zrušené; žádné nové Auth, fixture, služby, Rules, Functions nebo změny retence.
+Vlastník 13. 12. potvrdil smazání přes běžného klienta a návrat na přihlášení.
+Čtení v DEV ve **21:34:06 SEČ** potvrdilo všechny podmínky:
+
+- Auth vrací `auth/user-not-found`; požadavek má potvrzené odstranění Auth.
+- Veřejný profil je přesně maska `schemaVersion: 1, accountStatus: deleted`.
+- Automatický job dosáhl `content-archived`, bez chyby. Předchozí průběžné
+  důkazy zachovávají normální postup přes logo, Shouty, reakce a soukromé vazby.
+- Purge je `scheduled` na **11. 2. 2027 ve 21:25:00 SEČ**, přesně podle
+  původního SDK vzniku požadavku +60 dní. Nebyl spuštěn předčasně.
+- Vlastní zdrojové Shouty jsou prázdné; všechny **3 archivní podklady, 8 auditů
+  a 3 potvrzení** mají stejné SDK časy a hashe jako před opravou a smazáním.
+- Původní obsahový konec **31. 1. 2027 ve 13:40:55 SEČ** zůstává dřívější
+  závaznou hranicí. Rezervace přezdívky a claim zůstaly do řádného účtového purge.
+
+Finální důkaz má digest
+`79fdef5574fa9ac79ea425eb20e55a93b0f4e8f924aae6ad15d876122c0f8363`;
+je uložený vedle opravného plánu v `build/business-mvp-review/` jako
+`owner-deletion-proof-*.json`. Čtecí ověření provedlo0 cloudových/Auth zápisů.
+Požadavek a pracovní stav vytvořil běžný klient/runtime, nikoli náhradní
+administrátorský hard-delete. Existující retence zůstává beze změny.
+
+Tím je odstraněná poslední úklidová závislost historického modbiz pilotu.
+Započítávají se pouze doložené DEV akceptace, bez nových rolí nebo záměny za produkci:
+
+| Uzavřený úsek | Podklad |
+|---|---|
+| Sankce a zrušení postihu | [Přijatý admin průchod](../MVP_SERVER_PLAN.md#moderation-business-observed-admin-proposal), [závěrečný klient](../MVP_SERVER_PLAN.md#moderation-business-final-client-results), nynější úklid |
+| Osiřelá hlášení | Závěrečný resolve skutečným TestModerator, serverový audit a nynější úklid |
+| Business rozhodování | Zamítnutí, nové podání, schválení, pozastavení, reaktivace, oprava Profilu a nynější řádné smazání |
+| Funkční DEV Business tok | Předchozí [logo](BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete), [pobočkové prémium](BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete), [limity](BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete), [identita](BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete), [pokyny](BUSINESS_REVIEW_GUIDANCE.md#dev-result) a nynější uzavření původního pilotu |
+
+Regionální sankční oprávnění zůstávají prokázaná emulátorem; původní sankce
+se nevydávají za živý TestModerator průchod. Živý regionální resolve je doložený
+samostatně. Produkční Business oprávnění, společná regrese rolí/MVP-20 a startovní
+brána zůstávají otevřené. Retenční hranice jsou automaticky testované; plánovaný
+únorový purge se nevydává za již vykonaný. Přijaté piloty se neopakují.
+Kapacitní kampaň zůstává zrušená. Nebyl nasazen web, Functions ani Rules,
+nevznikl nový Auth účet, obsah, role, secret nebo provozní prostředek.

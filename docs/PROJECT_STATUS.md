@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Historický Business pilot – DEV oprava hotová, zbývá běžné smazání
+## Historický Business pilot – vlastní smazání a DEV akceptace dokončené
 
 Vlastník13.12. schválil [cílený balík](plans/BUSINESS_PILOT_COMPLETION.md):
 opravit pouze tři záznamy přezdívky původní dočasné fixture, po testech/pushi
@@ -14,11 +14,17 @@ včetně991 nástrojových a123 Business testů. [Živý výsledek](plans/BUSINE
 nový digestovaný plán, jediná transakce3 zápisů ve20:59 SEČ a následné ověření0 zápisů.
 Archiv,8 auditů,3 potvrzení, claim, nároky, kvóty i původní SDK stáří zůstaly.
 Čtení potvrdilo stejný Hosting d7c53bb92540969c,38 ACTIVE Functions, Rules a2 joby;
-žádný runtime rollout ani Auth zápis. Zbývá vlastníkovo běžné smazání původního
-dočasného účtu a čtecí kontrola jobu/retence. Připojení k prohlížeči chybí,
-proto jej nástroj nemůže provést přes skutečný klient. Akceptace zůstává otevřená.
+žádný runtime rollout ani Auth zápis nástrojem. Vlastník následně účet smazal
+přes klienta a potvrdil návrat na přihlášení. [Konečné ověření](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+13. 12. ve21:34 SEČ: Auth neexistuje, profil je maskovaný, job `content-archived`,
+purge `scheduled` přesně na původní požadavek +60 dní, tedy11.2.2027 ve21:25 SEČ.
+Archivy/audity/potvrzení i dřívější obsahový termín31.1.2027 zůstaly zachované.
+Čtecí kontrola měla0 zápisů. Historický pilot a související DEV akceptace
+sankcí, osiřelých hlášení a Business rozhodování/toku jsou uzavřené.
 DEV zůstává na webu c55d3ac/backendu c51fe72. Přijaté piloty neopakujeme,
 společná/produkční akceptace zůstává otevřená; kapacitní kampaně jsou zrušené.
+Další práce: soupis dosud nepokrytých webových regresí MVP-19/20 a potřebné
+produkční/startovní podmínky, se zachováním všech již přijatých průchodů.
 
 ## Business texty a ruční posouzení – dokončené a ověřené v DEV
 

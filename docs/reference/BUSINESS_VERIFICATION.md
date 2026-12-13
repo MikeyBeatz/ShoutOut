@@ -24,6 +24,12 @@ aktivační cestu nelze považovat za současnou autoritu. Vlastník13.12. schv�
 Produkční aktivace a společná regrese zůstávají otevřené. Automatické ověření
 přes ARES/VIES ani jiné registry se neplánuje.
 
+[Historický Business pilot je dokončený](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete):
+13.12. vlastník smazal původní dočasný účet běžným klientem. Server potvrdil
+odstranění Auth, maskování, `content-archived`, řádně naplánovaný purge a
+zachování původního archivu/auditu. Tato funkční DEV akceptace nenahrazuje
+produkční oprávnění ani společnou regresi všech rolí.
+
 ### Schválené a v DEV ověřené chování
 
 Zamítnutá žádost zobrazí důvod, zachová údaje a umožní opravu/nové odeslání
