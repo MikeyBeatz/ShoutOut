@@ -33,11 +33,19 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Dokončit schválený DEV přechod Business identity.**
+[Rozsah a brány](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md) schválené 13.12.:
+místní engine/operátor a společné testy → přesné úplné CI → pauza writerů,
+čerstvý plán, převzetí dvou testovacích profilů a audit → aktivace DEV.
+Ruční pilot společně až na konec; nové Auth či obsah nevznikají. Dosavadní
+prémium, kvóty, retence a vydané opravy se zachovávají. Další souhlas pro
+rutinní kroky tohoto konkrétního balíku není potřeba.
+
 **Společná místní integrace Business identity je dokončená.**
 [Přesný zdroj aec07ba, úplné CI49037144156 a čtecí inventura](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integrated-ci-inventory-result):
 oprava polohy i kvóty poboček převzaté a společně ověřené; 2 původní kolidující
 testovací profily zůstaly beze změny. Firebase/Auth zápisy 0/0, bez nasazení.
-Další práce je [konkrétní DEV balík ke schválení](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
+Další práce je [konkrétní DEV balík schválený 13.12.](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
 nová doložená legacy výjimka, změna jediného syntetického čísla, chráněný
 živý operátor a zapojení. Ruční identitní kontrola až na jeho konec; uzavřené
 pobočkové testy se neopakují. Kapacitní měření zůstávají zrušená, váhy beze změny.
@@ -47,10 +55,10 @@ pobočkové testy se neopakují. Kapacitní měření zůstávají zrušená, v�
 mají [úspěšné úplné CI48651806742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/48651806742).
 Inventura potvrdila potřebu dořešit kolizi původních testovacích identit a
 legacy původ. Nic se nepřevzalo ani nenasadilo; přesné podklady jsou jen místně.
-[Další konkrétní balík ke schválení](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
+[Další konkrétní balík, schválený 13.12.](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal):
 nové auditované převzetí, oddělení syntetické identity, chráněný operátor
 a řízené DEV zapojení. Bez nových Auth nebo obsahu; ruční průchody až na konec.
-Současný souhlas je pouze místní/čtecí, nový živý rozsah dosud není schválený.
+Původní etapa končila čtením; 13.12. byl samostatně schválen přechod uvedený v úvodu.
 
 
 **Pobočkové prémium a limity mají uzavřenou DEV akceptaci i úklid.**
@@ -60,7 +68,7 @@ Současný souhlas je pouze místní/čtecí, nový živý rozsah dosud není sc
 a opakování přijaté; všech5 vlastním smazáním v historii, archiv a potvrzení
 ověřené. Čítače2/3 a souhrn5 zachované. V tomto úseku další ruční test není.
 Další práce je Business identita; místní integrace vydaných oprav je v úvodu,
-nové živé převzetí vyžaduje samostatný konkrétní souhlas.
+schválené živé převzetí navazuje v úvodu.
 
 **První povolení polohy: DEV oprava potvrzená, navazuje pobočkový pilot.**
 [Ověření a nasazení](https://github.com/MikeyBeatz/ShoutOut/blob/56ac3c6069300ae095aba553ed9f662d1d25de38/docs/operations/FEED_LOCATION_STARTUP_2026-12-12.md):806 testů/analýza a úplné CI48979722063 prošly,
@@ -69,7 +77,7 @@ Vlastník12.12. potvrdil pokračování po kontrole opravy. Pobočkový pilot ji
 vytvořil A a narazil na upřesnění limitů; aktuální priorita je v úvodu.
 Před budoucím vydáním Business identity doložit společné přesné ověření opravy
 z `fix/feed-location-startup`; nová integrační větev ji již ve zdrojích má.
-Živý přechod identity nadále vyžaduje vlastní schválení.
+Živý přechod identity má vlastní rozsah schválený 13.12. a uvedený v úvodu.
 
 
 

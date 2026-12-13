@@ -1,5 +1,10 @@
 # Business identita – opravy, místní převzetí a příprava přechodu
 
+**Aktuální souhlas 13.12.2026:** vlastník schválil celý níže uvedený DEV balík.
+[Postup, datové hranice a stav](BUSINESS_IDENTITY_DEV_ROLLOUT.md) nyní zahrnují
+implementaci, ověření, přesný DEV přechod i společný pilot na konci. Původní
+místní souhlas a čtecí inventury níže zůstávají důkazem svých dřívějších etap.
+
 Vlastník7.12.2026 schválil [společný balík](BUSINESS_IDENTITY_CLAIMS.md#identity-followup-proposal).
 Navazuje na pojistku zdrojef60f9d6. Nové zdroje, klient i wrappery zůstávají
 výchozí vypnuté. Souhlas zahrnuje místní/emulátorové ověření, commit/push,
@@ -222,12 +227,12 @@ akceptace a MVP brána zůstávají otevřené. Váhy a příznaky dokončení s
 
 <a id="dev-transition-proposal"></a>
 
-## Konkrétní navazující balík – návrh ke schválení
+## Konkrétní DEV balík – schválený 13. prosince 2026
 
 Výsledek: řízeně vyřešit vymezené staré DEV testovací identity a zapnout
-připravenou pojistku/opravování. Současný souhlas končí místní implementací,
-úplným CI a čtecí inventurou; následující implementace/provozní zápisy se teprve
-předkládají. Produkce/main a pravidla pro skutečné spory o firmy se nemění.
+připravenou pojistku/opravování. Vlastník schválil následující implementaci
+i provozní zápisy 13.12.2026; běžné kroky balíku už znovu neschvalujeme.
+Produkce/main a pravidla pro skutečné spory o firmy se nemění.
 
 1. Připravit přesné, nově auditované převzetí **původního integračního profilu**.
    Zachovat jeho

@@ -292,14 +292,14 @@ export function verifyBuild(config, manifest, project, directory) {
   }
 }
 
-export function buildHostingConfig(config, hosting, { archive = false } = {}) {
+export function buildHostingConfig(config, hosting, { archive = false, identityPhase = null } = {}) {
   validateConfig(config, config.environment);
   // Never inherit a presentation or development target from another config.
   const { target, ...settings } = hosting;
   return { hosting: {
     ...settings, public: `build/web-${config.environment}`,
     site: config.hostingSite,
-    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}`],
+    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}`],
   } };
 }
 
@@ -325,14 +325,18 @@ function run(program, args) {
 
 export function main(args) {
   const [command, environment, ...flags] = args;
+  const identityFlags = flags.filter(flag => flag.startsWith('--business-identity='));
+  const identityPhase = identityFlags.length ? identityFlags[0].slice('--business-identity='.length) : null;
   if (!['prepare', 'build', 'check', 'deploy'].includes(command) ||
-      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag)) ||
+      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag)) ||
+      identityFlags.length > 1 || identityPhase !== null && (environment !== 'dev' || !flags.includes('--archive')) ||
       (flags.includes('--app-check-probe') && (command !== 'build' || environment !== 'dev')) ||
       (command !== 'build' && flags.includes('--debug')) ||
       (command !== 'deploy' && flags.includes('--apply'))) {
-    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--app-check-probe (build dev only)]');
+    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--app-check-probe (build dev only)]');
   }
-  const config = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
+  const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
+  const config = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
   const directory = join(root, 'build', `web-${environment}`);
   const manifestPath = join(root, 'build', 'environments', `${environment}.manifest.json`);
   const definesPath = join(root, 'build', 'environments', `${environment}.defines.json`);
@@ -385,7 +389,7 @@ export function main(args) {
   }
   const hosting = readJson(join(root, 'firebase.json')).hosting;
   const deploymentConfig = join(root, `.firebase-hosting-${environment}.json`);
-  writeJson(deploymentConfig, buildHostingConfig(config, hosting, { archive: flags.includes('--archive') }));
+  writeJson(deploymentConfig, buildHostingConfig(config, hosting, { archive: flags.includes('--archive'), identityPhase }));
   run('firebase', ['deploy', '--only', 'hosting', '--project', project, '--config', deploymentConfig]);
 }
 

@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Business identita – schválený DEV přechod, probíhá místní dokončení
+
+Vlastník 13.12. schválil [celý DEV balík](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md).
+Nový engine zachovává původní časy a žádosti, dokládá nynější převzetí a mění
+jen jedno schválené syntetické číslo. Připravený operátor má digest, přesný
+projekt/CI, Google/IAM kontrolu a kontrolu skutečných nasazených zdrojů.
+Nové cesty jsou výchozí vypnuté. Prošlo 109 společných Business/Rules testů,
+985 nástrojových testů a konečných 13 cílených regresí nového ověřování.
+Lint a dokumentace jsou čisté. Žádný živý zápis ani nasazení v tomto balíku
+dosud neproběhly. Následuje
+úplné CI přesného zdroje a řízený DEV přechod. Ruční kontrola až na konec;
+pobočkové testy jsou uzavřené a kapacitní měření zůstávají zrušená.
+
 ## Business identita – společná integrace, úplné CI a čtecí inventura dokončené
 
 [Výsledek a důkazy](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integrated-ci-inventory-result):
@@ -15,7 +28,7 @@ CanvasKit404 je doložené omezení testovacího SDK.
 žádný control a žádné osiřelé role/aktivní žádosti. Firebase/Auth zápisy 0/0.
 Místní balík je hotový; [další konkrétní návrh](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal)
 řeší nové doložené legacy převzetí, jedno syntetické číslo a živý operátor/DEV
-přechod. Tento nový rozsah ještě potřebuje souhlas. DEV zůstává na cca3c53;
+přechod. Tento rozsah byl 13.12. schválen; aktuální postup je v úvodu. DEV zůstává na cca3c53;
 celá Business akceptace a MVP brána jsou otevřené. Ruční kontrola až na konec
 případného schváleného DEV přechodu, předchozí pobočkové testy se neopakují.
 
@@ -39,7 +52,7 @@ zůstaly Litoměřice2/Ústí3/souhrn5. Obě pobočky bez prémia, promo obsazen
 V tomto úseku už nezbývá ruční test ani úklid. Celý Business milník/identita
 a produkční brána zůstávají otevřené. Další plánovaný balík je
 [připravený návrh DEV identity](plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal),
-který před novými zdrojovými/živými změnami vyžaduje konkrétní souhlas.
+jehož konkrétní rozsah byl 13.12. schválen.
 Nevydaná identita již místně převzala schválené opravy polohy i kvót
 a nové CI bez zrušených kapacitních měření; stav společného ověření je v úvodu.
 

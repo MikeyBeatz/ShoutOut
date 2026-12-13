@@ -1,8 +1,9 @@
-// Local preparation only. No environment switch, wrapper or live adoption.
+// Shared identity contract. Activation and controlled adoption are separate gates.
 import { createHash } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { AccountPurgeNeedsReview } from './account_purge_guard.js';
+import { validBusinessAdoption, businessIdentityProfileOriginMatches } from './business_identity_origin.js';
 
 const fail = message => { throw new HttpsError('failed-precondition', message); };
 const uid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -33,10 +34,12 @@ export function validBusinessIdentityBinding(v) {
 }
 const validBinding = validBusinessIdentityBinding;
 export function businessIdentityClaimMatches(claim, binding, userId) {
-  return validBinding(binding) && claim?.schemaVersion === 1 && claim.userId === userId &&
+  const adopted = claim?.adoption !== undefined;
+  return validBinding(binding) && claim?.schemaVersion === (adopted ? 2 : 1) && claim.userId === userId &&
     same(claim.applicationCreateTime, binding.applicationCreateTime) && same(claim.authCreatedAt, binding.authCreatedAt) &&
     claim.createdAt instanceof Timestamp && !after(binding.applicationCreateTime, claim.createdAt) &&
-    Object.keys(claim).sort().join(',') === 'applicationCreateTime,authCreatedAt,createdAt,schemaVersion,userId';
+    (!adopted || validBusinessAdoption(claim.adoption) && !after(binding.applicationCreateTime, claim.adoption.adoptedAt) && !after(claim.adoption.adoptedAt, claim.createdAt)) &&
+    Object.keys(claim).sort().join(',') === (adopted ? 'adoption,' : '') + 'applicationCreateTime,authCreatedAt,createdAt,schemaVersion,userId';
 }
 const matchesClaim = businessIdentityClaimMatches;
 export function businessIdentityStateHash(projectId, value) {
@@ -60,12 +63,19 @@ export async function prepareBusinessIdentity(tx, db, { application, profile, au
     binding = { schemaVersion: 1, key, applicationCreateTime: application.createTime, authCreatedAt: businessAuthCreatedAt(authUser) };
   } else {
     if (!validBinding(binding) || binding.key !== key || !same(binding.applicationCreateTime, application.createTime) ||
-        after(application.createTime, profile.createTime) ||
         businessIdentityKey(db.projectId, profile.get('countryCode'), profile.get('registrationNumber')) !== key) fail('business-identity-origin-unproven');
     if (decision === 'reactivate' && !same(binding.authCreatedAt, businessAuthCreatedAt(authUser))) fail('business-identity-origin-unproven');
+  }
+  if (!validBinding(binding) || after(binding.applicationCreateTime, now)) fail('business-identity-origin-unproven');
+  const ref = db.doc(`businessIdentityClaims/${key}`), claim = await tx.get(ref);
+  if (decision !== 'approve') {
+    if (!matchesClaim(claim.data(), binding, userId) || !businessIdentityProfileOriginMatches(claim.data(), binding, profile.createTime, db.projectId)) fail('business-identity-origin-unproven');
+    const adoption = claim.get('adoption');
+    if (adoption && businessIdentityStateHash(db.projectId, { ...body, officialName: body.submittedCompanyName?.trim() }) !== adoption.originalIdentityHash) fail('business-identity-origin-unproven');
     const revision = businessIdentityRevision(profile);
     if (revision === 0) {
-      if (businessIdentityKey(db.projectId, body.countryCode, body.registrationNumber) !== key || profile.get('officialName') !== body.submittedCompanyName?.trim()) fail('business-identity-origin-unproven');
+      if (adoption ? businessIdentityStateHash(db.projectId, profile.data()) !== adoption.baseIdentityHash :
+        businessIdentityKey(db.projectId, body.countryCode, body.registrationNumber) !== key || profile.get('officialName') !== body.submittedCompanyName?.trim()) fail('business-identity-origin-unproven');
     } else {
       const operation = profile.get('identityOperationId');
       if (!/^[a-f0-9]{64}$/.test(operation ?? '')) fail('business-identity-origin-unproven');
@@ -75,8 +85,6 @@ export async function prepareBusinessIdentity(tx, db, { application, profile, au
           audit.get('revision') !== revision || audit.get('after.identityHash') !== businessIdentityStateHash(db.projectId, profile.data())) fail('business-identity-origin-unproven');
     }
   }
-  if (!validBinding(binding) || after(binding.applicationCreateTime, now)) fail('business-identity-origin-unproven');
-  const ref = db.doc(`businessIdentityClaims/${key}`), claim = await tx.get(ref);
   if (claim.exists) {
     if (decision === 'approve' && uid(claim.get('userId')) && claim.get('userId') !== userId) fail('business-identity-in-use');
     if (!matchesClaim(claim.data(), binding, userId) || decision === 'approve') fail('business-identity-origin-unproven');
@@ -97,12 +105,12 @@ export async function prepareBusinessIdentityPurge(tx, db, profile, { identity, 
   catch { throw new AccountPurgeNeedsReview('business-identity-purge-unproven'); }
   if (!enabled || !validBinding(binding) || profile.id !== identity.userId ||
       !(identity.requestCreateTime instanceof Timestamp) || after(profile.createTime, identity.requestCreateTime) ||
-      after(binding.applicationCreateTime, profile.createTime) ||
       key !== binding.key) {
     throw new AccountPurgeNeedsReview('business-identity-purge-unproven');
   }
   const ref = db.doc(`businessIdentityClaims/${binding.key}`), claim = await tx.get(ref);
-  if (!claim.exists || !matchesClaim(claim.data(), binding, identity.userId) || after(claim.createTime, identity.requestCreateTime)) {
+  if (!claim.exists || !matchesClaim(claim.data(), binding, identity.userId) ||
+      !businessIdentityProfileOriginMatches(claim.data(), binding, profile.createTime, db.projectId) || after(claim.createTime, identity.requestCreateTime)) {
     throw new AccountPurgeNeedsReview('business-identity-purge-replaced');
   }
   return { deleted: 1, apply() { tx.delete(ref, { lastUpdateTime: claim.updateTime }); } };
@@ -123,10 +131,11 @@ export function auditBusinessIdentities(projectId, rows, { previous = null, comp
       const binding = row.profile.identityBinding;
       if (!(row.profileCreateTime instanceof Timestamp) || !(row.applicationCreateTime instanceof Timestamp) ||
           !(row.authCreatedAt instanceof Timestamp) || after(row.authCreatedAt, row.applicationCreateTime) ||
-          after(row.applicationCreateTime, row.profileCreateTime)) throw Error('origin');
+          (binding === undefined || row.claim?.adoption === undefined) && after(row.applicationCreateTime, row.profileCreateTime)) throw Error('origin');
       if (binding === undefined) issues.push({ userId: row.userId, code: 'adoption-required' });
       else if (!validBinding(binding) || binding.key !== key || !same(binding.applicationCreateTime, row.applicationCreateTime) ||
-          !same(binding.authCreatedAt, row.authCreatedAt) || !matchesClaim(row.claim, binding, row.userId)) throw Error('origin');
+          !same(binding.authCreatedAt, row.authCreatedAt) || !matchesClaim(row.claim, binding, row.userId) ||
+          !businessIdentityProfileOriginMatches(row.claim, binding, row.profileCreateTime, projectId)) throw Error('origin');
     } catch { issues.push({ userId: uid(row?.userId) ? row.userId : null, code: 'origin-unproven' }); }
   }
   if (complete) for (const [key, owners] of groups) if (owners.length > 1) issues.push({ key, userIds: owners, code: 'identity-collision' });

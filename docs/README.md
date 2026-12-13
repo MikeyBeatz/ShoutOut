@@ -74,6 +74,8 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 
 ## Business promo a ruční prémium
 
+[Schválený DEV přechod Business identity](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md).
+
 [Publikační limity a odstup po pobočkách](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md).
 
 - [Pevných48 hodin, ruční nárok a společné promo – DEV pilot i úklid dokončené](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
