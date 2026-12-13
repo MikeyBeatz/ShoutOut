@@ -410,7 +410,7 @@ odložené nápady až za hlavními uživatelskými cestami.
 
 - [ ] <a id="bl-072"></a> **Dokončit Business účet, provozovny a ruční aktivaci pro veřejný web.** **MVP**
   - [DEV identita13.12.](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result) je převzatá,
-    auditovaná a aktivní; klientský pilot identity/návratu zůstává otevřený.
+    auditovaná a aktivní; [pilot identity/návratu je dokončený](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
     Nasazení není zaměněné za akceptaci celé této položky.
   - Současný postup a otevřená kritéria ruční kontroly jsou v
     `docs/reference/BUSINESS_VERIFICATION.md`; napojení na firemní registry bylo z plánu

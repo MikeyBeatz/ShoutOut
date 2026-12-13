@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Živý pilot Business identity – aktivní DEV obnovený, zbývá původní požadavek
+## Business identita – DEV pilot a návrat otevřeného klienta dokončené
 
 13.12. uživatel pod TestAdmin ověřil odmítnutou duplicitu a opravu/vrácení
 oficiálního názvu. Server potvrdil revize1 a2, právě dva atomické audity
@@ -15,12 +15,19 @@ prostředky, Rules,401 ochrany a RETIRED předchozí revize jsou ověřené.
 Hosting **00bd486390eb9de6** má ověřených68+4 veřejných hashů, claimy i opravy
 zapnuté a celou serverovou konfiguraci zachovanou. Control je active/coverageAudited.
 Čtení potvrdilo původní název/revizi2, právě2 korekční audity/potvrzení a18
-chráněných záznamů beze změny. Zbývá jediné opakování původního čekajícího
-požadavku v neobnovené první kartě a závěrečné čtení.
-[Průběžné důkazy a zbývající kroky](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
+chráněných záznamů beze změny. Uživatel následně potvrdil přesnou hlášku
+duplicity po opakování původního čekajícího požadavku v neobnovené první kartě.
+Závěrečné transakční čtení13.12. v18:22 SEČ potvrdilo stejnou revizi2,
+právě2 audity/potvrzení s původními7 dny a všech18 chráněných záznamů.
+Žádná třetí oprava, nové Auth účty ani obsah nevznikly; nic se neuklízí mazáním
+auditů či claimů. Další ruční test identity není potřeba.
+[Výsledek a meze akceptace](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
+Další práce je souhrnná kontrola zbývajících Business kritérií pro veřejný web,
+zejména pravidel ruční kontroly žádostí a sporů; celou Business/produkční bránu
+tento dílčí pilot neuzavírá. Kapacitní kampaně zůstávají zrušené.
 Níže uvedené první aktivní vydání je historický výchozí stav tohoto pilotu.
 
-## Business identita – DEV aktivní a automaticky ověřené, zbývá klientský pilot
+## První aktivace Business identity – historický výchozí stav pilotu
 
 [Výsledek a meze](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):
 zdroj **c51fe72f5fe40566f0c7db8afd93f5207c0a22e2** má

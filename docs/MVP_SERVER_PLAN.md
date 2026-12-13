@@ -1,10 +1,12 @@
 # Serverový a produkční plán webového MVP
 
-**13.12.2026: [DEV Business identita aktivní a automaticky ověřená](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).**
+**13.12.2026: [DEV Business identita má uzavřený klientský pilot](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).**
 c51fe72/úplné CI49052966778 success; dva existující profily převzaté/auditované,
 žádné nové Auth nebo obsahové fixture. Pět Functions, soukromé Rules a web
-jsou aktivní, původní údaje/kvóty/prémium/retence zachované. Zbývá společný
-[klientský pilot identity a kompatibilního návratu](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#remaining-client-pilot).
+jsou aktivní, původní údaje/kvóty/prémium/retence zachované. Odmítnutí duplicity,
+oprava/vrácení názvu, pauza, kompatibilní návrat a původní čekající požadavek jsou
+klientsky potvrzené. Hosting00bd486390eb9de6/68+4 hashů; závěrečné čtení potvrdilo
+revizi2, právě2 korekční audity/potvrzení s původními7 dny a18 chráněných záznamů.
 Předchozí pobočkové testy se neopakují. Kapacitní kampaně jsou zrušené;
 závěrečná optimalizace zůstává na konec MVP. Celá Business/produkční brána je otevřená.
 

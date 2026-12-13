@@ -241,13 +241,13 @@ schválené aplikační pravidlo nebo obnovovat kapacitní kampaně.
 
 <a id="remaining-client-pilot"></a>
 
-## Zbývající společný klientský pilot
+## Původní plán společného klientského pilotu
 
 Následující seznam je původní plán již schváleného pilotu pod **TestAdmin**
 na [DEV c51fe72](https://shoutout-dev-46c81.web.app/?mvp=c51fe72).
 Aktuální klientské i serverové výsledky jsou v průběhu níže. Pauza, kompatibilní
-rollback a obnova aktivního serveru/webu již proběhly; zbývá původní čekající
-požadavek otevřeného klienta. Neopakovat již potvrzené změny názvu.
+rollback, obnova aktivního serveru/webu i původní čekající požadavek otevřeného
+klienta jsou dokončené. Neopakovat již potvrzené změny názvu.
 
 1. Otevření současné identity existující firmy MVP Business 926a31d2.
 2. Odmítnutí kolidující země/čísla druhého stávajícího Business profilu,
@@ -262,8 +262,8 @@ požadavek otevřeného klienta. Neopakovat již potvrzené změny názvu.
    žádost a přesné časy/role/nároky/kvóty; konečný aktivní stav DEV.
 
 Pilot je již schválený a nevyžaduje nový běžný rolloutový souhlas. Jeho
-klientská akceptace zůstává otevřená; celý Business milník ani startovní
-brána se před ní neuzavírají. Nové Auth či obsahové fixture a reset kvót
+klientská akceptace je doložená v závěru níže; celý Business milník ani startovní
+brána se tímto dílčím pilotem neuzavírají. Nové Auth či obsahové fixture a reset kvót
 nejsou součástí testu. Předchozí pobočkové testy se neopakují.
 
 <a id="client-pilot-progress"></a>
@@ -352,10 +352,8 @@ právě2 korekční audity/potvrzení s nezměněnými7 dny a všech18 chráněn
 záznamů. SDK updateTime profilu stále odpovídá atomickému potvrzení druhé opravy;
 od té doby nevznikla další změna. Nové Auth účty ani obsah nevznikly.
 
-Zbývá jediné opakování původního čekajícího požadavku v neobnovené první kartě.
-Má skončit definitivním odmítnutím duplicity, bez třetí úspěšné změny identity;
-tato závěrečná klientská část ještě není potvrzená. Úspěšný receipt replay po
-ztraceném ACK není tímto scénářem vydávaný za živě ověřený; má automatické regrese.
+Uživatel potvrdil přesnou hlášku duplicity po jediném opakování původního
+čekajícího požadavku v neobnovené první kartě. Výsledek a závěrečné čtení jsou níže.
 
 Místní průběžné důkazy: manual-collision, manual-name-change, manual-name-restore
 a client-pilot/before-pause, paused-manifest, paused-proof, paused-data-proof
@@ -364,3 +362,44 @@ rollback-manifest, rollback-proof, rollback-web-proof a signature-rollback
 intent/ack/complete; dále rollback-client-confirmed, before-final-active,
 final-active-manifest/proof/web-proof, final-data-before-retry a signature-final-active
 intent/ack/complete. Nejsou součástí veřejného webu.
+
+<a id="client-pilot-complete"></a>
+
+## DEV klientský pilot identity dokončený
+
+Vlastník13.12. potvrdil přesnou hlášku „Pro tuto zemi a registrační číslo již
+existuje Business účet…“ po opakování původního čekajícího požadavku v první
+neobnovené kartě. Závěrečné transakční čtení13.12. v18:22 SEČ potvrdilo:
+
+- Původní název MVP Business 926a31d2, zemi CZ, číslo MVP-926A31D2 a revizi2.
+- Právě2 profily/claimy a právě2 úspěšné korekční audity/potvrzení. Odmítnutí
+  nevytvořilo třetí opravu; SDK updateTime profilu je stále commit druhé opravy.
+- Všech18 chráněných cílových záznamů, původní žádost, schválení, role,
+  inkarnace, pobočky/prémium a kvóty beze změny.
+- Neměnné audity/potvrzení s expiresAt přesně createdAt+7 dní; opakování lhůtu
+  neprodloužilo. Control zůstává active/coverageAudited a claimy se neobnovovaly.
+- Závěrečná kontrola neměla žádné datové ani Auth zápisy. Nové účty ani obsah
+  nebyly pro tento identitní pilot potřebné; technické doklady se nemažou.
+
+Místní důkazy jsou client-pilot/final-data-after-retry.json a navazující
+final-accepted-cloud-proof.json ve vydávané kopii. Poslední cloudová inventura
+potvrdila shodu Hostingu, všech Functions, Rules a obou jobů s obnovením.
+Runtime zůstává c51fe72/úplné CI49052966778, aktivní Hosting00bd486390eb9de6,
+claimy i opravy zapnuté,5 vybraných Functions active a všech38 ACTIVE.
+Zdrojové ZIPy, prostředky, Rules/IAM,401 ochrany, RETIRED předchozí revize
+a68+4 veřejných hashů jsou doložené obnovením výše. Další rollout se kvůli
+samotnému zapsání výsledku neprovádí; dokumentační commit není runtime zdroj.
+
+Tento konkrétní DEV pilot je uzavřený: duplicita, oprava/vrácení názvu, pauza,
+kompatibilní web a návrat otevřeného klienta s původním požadavkem. Formulář lze
+zavřít přes Zpět a druhou testovací kartu zavřít. Další ruční test ani datový
+úklid identity nezbývá. Reset kvót, nové fixture, produkce/main/tagy a obnovení
+zrušené kapacitní kampaně nejsou součástí dokončení.
+
+Úspěšný receipt replay po ztraceném ACK není tímto odmítnutým požadavkem
+vydávaný za živě ověřený; má automatické regresní důkazy. Celková Business
+kritéria pro veřejný web, přiměřený postup ruční kontroly a řešení sporů,
+společná regrese a produkční akceptace zůstávají samostatně otevřené. Proto se
+nezavírá celé business-endtoend ani business-endtoend-accept a váhy se nemění.
+Další práce je jejich souhrnná kontrola a konkrétní návrh zbývajícího balíku;
+již přijaté logo, pobočkové a identitní piloty se neopakují.

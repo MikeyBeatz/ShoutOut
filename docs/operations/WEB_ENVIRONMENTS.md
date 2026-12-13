@@ -1,12 +1,13 @@
 # Vývojový a produkční web
 
-**Průběžný stav13.12.:** pro již schválený klientský pilot je pět identitních
+**Konečný stav pilotu13.12.:** pět identitních
 Functions i web znovu active; Hosting00bd486390eb9de6 má ověřených68+4 hashů,
 claimy i opravy zapnuté. Control zůstává active/coverageAudited. Pauza a chybějící
-oprava v návratovém webu jsou klientsky potvrzené; zbývá původní čekající požadavek.
-[Aktuální fáze a důkazy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
+oprava v návratovém webu i opakování původního čekajícího požadavku jsou klientsky
+potvrzené. Závěrečné čtení potvrdilo nezměněnou revizi2/audity/potvrzení/claimy.
+[Uzavřený pilot a důkazy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
 
-## Business identita – aktivní DEV, otevřený klientský pilot
+## První aktivace Business identity – historický výchozí stav pilotu
 
 [Přesný zdroj a důkazy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):
 c51fe72f5fe40566f0c7db8afd93f5207c0a22e2 / úplné CI49052966778 success,

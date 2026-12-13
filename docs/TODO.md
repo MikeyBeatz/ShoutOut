@@ -33,22 +33,25 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Dokončit společný klientský pilot již aktivní DEV Business identity.**
-[Nasazení a automatické důkazy](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):
-c51fe72/úplné CI49052966778 success, oba profily převzaté/auditované, Hosting
-d7a59ef39b686f3b a pět Functions active. Původní údaje, pobočky/prémium, kvóty,
-retence a žádosti zachované; žádné nové Auth či obsah. Návratový web/artefakty
-jsou místně připravené. Duplicita i oprava/vrácení názvu pod TestAdmin jsou
-[klientsky/serverově potvrzené](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
-Pauza a chybějící oprava v návratovém webu jsou klientsky potvrzené. Pět Functions
-i web jsou znovu active (Hosting00bd486390eb9de6,68+4 hashů), s ověřenými zdroji,
-prostředky a RETIRED předchozími revizemi. Zbývá jediné opakování původního
-odloženého požadavku a závěrečné čtení identity/auditu. Bez tohoto průchodu
-neuzavírat celou Business akceptaci. Další souhlas pro rutinní kroky již
-schváleného pilotu není potřeba; pobočkové testy se neopakují.
+**Business identita má dokončený DEV pilot včetně pauzy a návratu klienta.**
+[Výsledek a důkazy](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete):
+c51fe72/úplné CI49052966778 success, Hosting00bd486390eb9de6,68+4 veřejných hashů
+a pět vybraných Functions active. Uživatel potvrdil odmítnutí duplicity,
+opravu/vrácení názvu, pauzu, skrytou opravu v návratovém webu a definitivní
+odmítnutí původního čekajícího požadavku po obnově. Závěrečné čtení potvrdilo
+revizi2, právě2 korekční audity/potvrzení s původními7 dny,2 claimy a18 chráněných
+záznamů beze změny. Žádné nové Auth/obsah a žádný další ruční test této části.
+
+**Následuje souhrnná kontrola zbývajících Business kritérií pro veřejný web.**
+Oddělit doloženou implementaci/piloty od dosud otevřených pravidel ruční kontroly
+žádostí a sporů o profil v [Business pravidlech](reference/BUSINESS_VERIFICATION.md).
+Nové produktové volby nebo implementaci předložit jako jeden konkrétní celek;
+neopakovat přijaté identitní, logo ani pobočkové piloty. Celá Business akceptace,
+společná regrese a produkční brána zůstávají otevřené. Zrušenou kapacitní kampaň
+neobnovovat; závěrečná optimalizace zůstává na konci MVP.
 
 Následující dokončené kontrolní body jsou historické podklady. Aktuální
-další krok je klientský pilot výše, nikoli nové opakování těchto příprav.
+další krok je souhrnná kontrola výše, nikoli nové opakování těchto příprav.
 
 **Společná místní integrace Business identity je dokončená.**
 [Přesný zdroj aec07ba, úplné CI49037144156 a čtecí inventura](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integrated-ci-inventory-result):

@@ -5,7 +5,7 @@
 Od13.12. má DEV také [aktivní jedinečnou identitu země + registrační číslo
 a auditované admin/owner opravy téhož profilu](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
 Převzetí dvou existujících testovacích profilů zachovalo původní žádosti/časy,
-pobočky/prémium a kvóty. Zbývá společný klientský pilot identity a návratu;
+pobočky/prémium a kvóty. [Společný klientský pilot identity a návratu je uzavřený](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete);
 jde o pojistku duplicity a správu údajů, nikoli právní ověření oprávnění za firmu.
 
 Klient vytváří `businessApplications/{uid}` s údaji firmy a povinnou první
@@ -117,8 +117,8 @@ tento kontrakt je aktivní v DEV. Promo místa zůstávají společná pro firmu
 včetně loga je zdarma. Stripe, měsíční účtování za vybrané pobočky a faktury
 ke každé měsíční platbě zůstávají po MVP. Pobočkový přechod už je vydaný pouze
 v DEV, zdroj e48e30e; oprava administrátorského čtení Rules je ze zdroje387f641.
-Grant Ústí i původní A/B publikace jsou potvrzené; aktuální zbývající
-[klientská akceptace a úklid](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result) zůstávají otevřené.
+[Pobočkové piloty, klientská akceptace a úklid jsou dokončené](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete),
+včetně samostatných publikačních limitů a opakování původního požadavku.
 Následující účtový nárok popisuje předchozí etapu, nikoli aktuální pobočkové oprávnění.
 
 Ruční aktivace Business účtu je oddělená od [ručního prémiového nároku](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
