@@ -9,6 +9,7 @@
 - [Business logo F-03](BUSINESS_LOGO_RUNTIME_READINESS.md) – trvalé opakování, kvóta a vypnutá provozní příprava.
 - [DEV přechod Business identity](BUSINESS_IDENTITY_DEV_ROLLOUT.md) – schválené převzetí dvou testovacích profilů a aktivace po auditu.
 - [Business texty a ruční posouzení](BUSINESS_REVIEW_GUIDANCE.md) – pravdivý proces registrace, rozbalovací pokyny a mobilní regrese.
+- [Dokončení historického Business pilotu](BUSINESS_PILOT_COMPLETION.md) – cílená oprava staré fixture a následné běžné smazání účtu.
 - [Bezplatný Business a ruční prémium po pobočkách](BUSINESS_BRANCH_PREMIUM.md) – nový místní kontrakt, společné publikační limity a budoucí měsíční předplatné.
 - [Navazující směry](roadmap/README.md) – produktové, distribuční a další plánované oblasti.
 

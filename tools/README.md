@@ -1,5 +1,14 @@
 # ShoutOut development seed users
 
+## Historical Business pilot completion
+
+`business_pilot_completion.mjs` is a narrowly scoped repair for the approved
+legacy DEV fixture. It changes three nickname records only, after exact full CI,
+an immutable source-bound plan and transactional drift checks. It does not
+delete Auth or archived content. Follow the [completion plan](../docs/plans/BUSINESS_PILOT_COMPLETION.md);
+the subsequent account deletion uses the ordinary owner client flow.
+Unit tests run in `test:tools`, transactional regressions in `test:business-review`.
+
 ## Documentation validation
 
 From the repository root run `node tools/check_docs.mjs`, or use

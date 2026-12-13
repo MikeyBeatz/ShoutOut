@@ -1,5 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Historický Business pilot – schválené dokončení, příprava opravy
+
+Vlastník13.12. schválil [cílený balík](plans/BUSINESS_PILOT_COMPLETION.md):
+opravit pouze tři záznamy přezdívky původní dočasné fixture, po testech/pushi
+a přesném úplném CI použít běžné smazání účtu a ověřit účtovou retenci.
+Čtecí inventura potvrdila0 zdrojů a3 zachované archivní podklady; jejich
+původní termín31.1.2027 se neprodlužuje. Chybějící nicknameLower/rezervace je
+vada staré fixture, běžná registrace správnou strukturu již vytváří.
+Operátor a regrese jsou připravené:18 cílených a123 společných Business testů
+prošlo; čtecí preflight ověřil aktuální podmínky bez zápisu. Zbývá společný
+push/úplné CI a jeho přesný nový plán. Živý zápis/smazání zatím neproběhly.
+DEV zůstává na webu c55d3ac/backendu c51fe72. Přijaté piloty neopakujeme,
+společná/produkční akceptace zůstává otevřená; kapacitní kampaně jsou zrušené.
+
 ## Business texty a ruční posouzení – dokončené a ověřené v DEV
 
 Vlastník13.12. schválil [společný balík](plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result).

@@ -50,10 +50,11 @@ rozbalovací pokyny jsou ve všech10 jazycích; mobilní/layout/klávesnicové
 regrese prošly. Všech38 Functions, oboje Rules, oba joby a runtime přepínače
 jsou zachované; žádné nové fixture/Auth nebo datové zápisy.
 
-**Následuje dokončení zbývající Business akceptace.** Vymezit bezpečný úklid
-historického modbiz pilotu podle dnešních archivních/identitních vazeb a
-oddělit jej od společné regrese/produkční brány. Nynější souhlas nemění ani
-nemaže původní účet a jeho obsah; další živé mazání potřebuje konkrétní plán.
+**Následuje dokončení zbývající Business akceptace.** Vlastník13.12. schválil
+[cílenou opravu staré fixture a běžné smazání účtu](plans/BUSINESS_PILOT_COMPLETION.md).
+Nejdřív regrese a přesné úplné CI, pak pouze tři DEV záznamy přezdívky;
+archiv, audity a původní lhůty zůstanou. Živý zápis ani smazání zatím neproběhly.
+Společná regrese a produkční brána zůstávají samostatné.
 Neopakovat přijaté logo, pobočkové a identitní piloty. Zrušenou kapacitní
 kampaň neobnovovat; závěrečná optimalizace zůstává na konci MVP.
 

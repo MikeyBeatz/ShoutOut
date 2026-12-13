@@ -2606,6 +2606,13 @@ neveřejnou dostupnost nahlášeného obsahu i po smazání zdroje. Zbývající
 zachovaná jako podklad; testovací stav content-ready, Auth účet nesmazaný.
 Metriky celé akceptace se před dokončením návaznosti/úklidu neuzavírají.
 
+**Navázání13.12.2026:** archivní návaznost a další Business piloty již mají
+samostatné důkazy. Vlastník schválil [cílené dokončení původního pilotu](plans/BUSINESS_PILOT_COMPLETION.md):
+opravu tří přezdívkových záznamů staré fixture a následné běžné smazání účtu,
+se zachováním archivu/auditu a původních lhůt. Starý hard-delete nástroj se
+nespouští. Příprava a automatické testy nejsou důkaz živého smazání;
+do jeho ověření tato akceptace zůstává otevřená.
+
 <a id="reported-content-evidence-proposal"></a>
 
 ##### Podklady nahlášeného obsahu nezávislé na živém zdroji – návrh čeká schválení
