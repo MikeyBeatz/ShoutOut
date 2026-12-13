@@ -1,10 +1,11 @@
 # Serverový a produkční plán webového MVP
 
-**13.12.: [Schválené Business texty a ruční posouzení](plans/BUSINESS_REVIEW_GUIDANCE.md).**
+**13.12.: [Business texty a ruční posouzení dokončené v DEV](plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result).**
 Souhrnná kontrola doložila dosavadní technické celky a identitní pilot;
 navazuje oprava registračního slibu registru/e-mailu a rozbalovací pokyny.
-Pouze web, bez změn serveru/Rules/dat. Úplné CI a skutečný DEV rollout se
-nesmějí zaměnit za lokální klientské testy. Celá živá/produkční akceptace zůstává.
+Pouze web ze zdrojec55d3ac/úplného CI49142775288 success, Hostingd7c53bb92540969c,
+68+4 veřejných hashů. Všech38 Functions, Rules/job a přepínače jsou zachované;
+žádné nové fixture/Auth nebo datové zápisy. Celá živá/produkční akceptace zůstává.
 
 **13.12.2026: [DEV Business identita má uzavřený klientský pilot](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).**
 c51fe72/úplné CI49052966778 success; dva existující profily převzaté/auditované,

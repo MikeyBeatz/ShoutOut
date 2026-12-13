@@ -64,7 +64,7 @@ Výsledky nových kontrol a skutečné nasazení se doplní až po jejich dokon�
 ### Dokončené místní kontroly
 
 - 19 klientských testů: nový registrační/pokynový průchod a původní review/
-identity korekce; dva nové testy zahrnují40 mobilních jazyk/motiv scén.
+  identity korekce; dva nové testy zahrnují40 mobilních jazyk/motiv scén.
 - Samostatná rozložení1 520 kombinací mají0 selhání, klávesnice60 kombinací
   má0 selhání. Layout audit nadále eviduje202 zkrácených souhrnných řádků;
   nejde o tvrzení, že veškeré texty aplikace nemají zkrácení.
@@ -83,7 +83,8 @@ pobočky/prémium/limity a logo s jejich předchozími důkazy. Proto se uzavír
 pouze implementační business-endtoend; celková business-endtoend-accept
 zůstává otevřená kvůli samostatným níže uvedeným branám. Nejde o nové váhy
 nebo změnu metodiky a neuzavírá se produkční ani celková MVP akceptace.
-Úplné CI tohoto přesného zdroje a jeho DEV webový rollout ještě musí proběhnout.
+V tomto místním checkpointu úplné CI a DEV webový rollout ještě nebyly hotové;
+jejich skutečný výsledek je níže.
 
 ## Dokončení a samostatné brány
 
@@ -98,3 +99,44 @@ podpora/právní kontrola mvp-21, produkční aktivace a startovní brána. Hist
 modbiz účet není tímto balíkem mazán ani zpětně vykázán jako uklizený. Nové
 hlášení profilu, automatický převod sporné firmy, nové dokazování, platby a
 registry nejsou součástí tohoto úseku. Metriky používají původní váhy.
+
+<a id="dev-result"></a>
+
+## Skutečné DEV vydání
+
+Čistý přesný zdroj **c55d3acfdae43e135ded1f04c6caf7d928085480** má
+[úspěšné úplné CI49142775288](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49142775288).
+Prošly všechny povinné klientské, prohlížečové, nástrojové, serverové,
+Firestore/Storage, Business, retenční a build kroky. Kapacitní kampaň nebyla
+spuštěná; workflow běží se stávajícími funkčními kontrolami.
+
+Release build ze stejného čistého commitu používá dosavadní
+`--archive --business-identity=active`. Celá konfigurace je shodná s předchozím
+aktivním webem včetně archivu, pobočkového prémia, claimů/korekcí, novinek,
+pohybu a právní verze2026-11-27. Sestavení obsahuje nové zprávy a neobsahuje
+původní anglický slib registru/e-mailu s výsledkem.
+
+Nasazený pouze projekt/site **shoutout-dev-46c81**, Hosting **d7c53bb92540969c**.
+Ověřeno všech68 publikovaných souborů na web.app a4 na firebaseapp.com přes
+HTTP200/SHA-256 a veřejný app-config.json. Jediný místní hidden marker
+.last_build_id se podle původního Hosting ignore nezveřejňuje.
+
+Čtecí inventury před nasazením a po něm potvrdily nezměněných38 Functions
+včetně zdrojových generací/revizí/prostředků, oboje Rules a oba joby; vybrané
+identitní IAM/trigger hodnoty jsou zachované. Neřazené API filtry se při
+porovnání hodnot srovnávají podle canonical, bez ztráty hodnot nebo změny
+skutečných snapshotů. Backend zůstává na posledním ověřeném c51fe72.
+Datové/Auth zápisy0; žádné nové účty, obsah, role, služby, klíče, kvóty či
+retence. Návratový web **00bd486390eb9de6** má kompatibilní aktivní konfiguraci.
+
+Důkazy jsou v build/releases/business-guidance-c55d3ac/build/guidance-release:
+build/deploy logy, before-cloud, rollout-gate, compiled-copy-proof a public-proof.
+Nejsou součástí veřejného webu. Dokumentační dokončovací commit není novým
+runtime zdrojem a kvůli jeho uložení se web znovu nenasazuje.
+
+Schválený balík implementace/testů/DEV ověření je dokončený. Mobilní chování
+je automaticky ověřené se skutečnými fonty; nevykazuje se nová ruční kontrola
+telefonu ani nová registrace živého účtu. Případná společná uživatelská regrese
+patří do stávajícího mvp-20, nikoli k opakování uzavřených identitních pilotů.
+Dalším samostatným bodem je vymezení starého modbiz úklidu a celkové Business
+akceptace; současný balík k jeho živému mazání neopravňuje.

@@ -1,5 +1,13 @@
 # Vývojový a produkční web
 
+**Aktuální DEV web13.12.:** Business texty/pokyny ze zdroje
+**c55d3acfdae43e135ded1f04c6caf7d928085480** / úplného CI49142775288 success,
+Hosting **d7c53bb92540969c**,68+4 veřejných hashů ověřených. Archiv, pobočkové
+prémium, identita, novinky/pohyb a právní verze mají shodnou konfiguraci.
+Všech38 Functions, Rules a oba joby jsou beze změny; backend zůstává c51fe72.
+[Důkazy a meze](../plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result).
+Návratový web00bd486390eb9de6. Níže je předchozí identitní checkpoint.
+
 **Konečný stav pilotu13.12.:** pět identitních
 Functions i web znovu active; Hosting00bd486390eb9de6 má ověřených68+4 hashů,
 claimy i opravy zapnuté. Control zůstává active/coverageAudited. Pauza a chybějící

@@ -42,18 +42,23 @@ odmítnutí původního čekajícího požadavku po obnově. Závěrečné čten
 revizi2, právě2 korekční audity/potvrzení s původními7 dny,2 claimy a18 chráněných
 záznamů beze změny. Žádné nové Auth/obsah a žádný další ruční test této části.
 
-**Souhrnná kontrola je hotová; dokončit schválené Business texty a pokyny.**
-[Konkrétní rozsah a důkazy](plans/BUSINESS_REVIEW_GUIDANCE.md): odstranit slib
-registru/e-mailu s rozhodnutím, zpřesnit adminskou opravu identity a přidat
-rozbalovací pokyny pro současná rozhodnutí ve všech10 jazycích. Cílené klientské
-regrese prošly; po závěrečné revizi a úplném CI přesného commitu pouze DEV web.
-Backend/Rules/data, role, kvóty a retence se nemění. Neopakovat přijaté logo,
-pobočkové ani identitní piloty. Celá Business akceptace, historický modbiz úklid,
-společná regrese a produkční brána zůstávají otevřené. Zrušenou kapacitní kampaň
-neobnovovat; závěrečná optimalizace zůstává na konci MVP.
+**Business texty a pokyny jsou dokončené v DEV.**
+[Výsledek a důkazy](plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result): c55d3ac,
+úplné CI49142775288 success, Hostingd7c53bb92540969c a68+4 veřejných hashů.
+Pravdivá registrace/stav v aplikaci, adminská oprava identity a zavřené
+rozbalovací pokyny jsou ve všech10 jazycích; mobilní/layout/klávesnicové
+regrese prošly. Všech38 Functions, oboje Rules, oba joby a runtime přepínače
+jsou zachované; žádné nové fixture/Auth nebo datové zápisy.
+
+**Následuje dokončení zbývající Business akceptace.** Vymezit bezpečný úklid
+historického modbiz pilotu podle dnešních archivních/identitních vazeb a
+oddělit jej od společné regrese/produkční brány. Nynější souhlas nemění ani
+nemaže původní účet a jeho obsah; další živé mazání potřebuje konkrétní plán.
+Neopakovat přijaté logo, pobočkové a identitní piloty. Zrušenou kapacitní
+kampaň neobnovovat; závěrečná optimalizace zůstává na konci MVP.
 
 Následující dokončené kontrolní body jsou historické podklady. Aktuální
-další krok je dokončení schváleného webového balíku výše, nikoli opakování příprav.
+další krok je zbývající akceptace výše, nikoli opakování příprav.
 
 **Společná místní integrace Business identity je dokončená.**
 [Přesný zdroj aec07ba, úplné CI49037144156 a čtecí inventura](plans/BUSINESS_IDENTITY_CORRECTIONS.md#integrated-ci-inventory-result):

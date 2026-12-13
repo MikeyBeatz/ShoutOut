@@ -1,17 +1,24 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Business texty a ruční posouzení – připravená oprava, CI/DEV ještě zbývají
+## Business texty a ruční posouzení – dokončené a ověřené v DEV
 
-Vlastník13.12. schválil [společný balík](plans/BUSINESS_REVIEW_GUIDANCE.md).
+Vlastník13.12. schválil [společný balík](plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result).
 Registrace uvádí ruční posouzení a stav v aplikaci, profil adminskou opravu
 oficiální identity. Pokyny v rozhodovacím dialogu jsou rozbalovací a nepřidávají
 potvrzovací bránu. Katalogy všech10 jazyků jsou sladěné; cílených19 klientských
 testů včetně320px/2× písma a obou motivů prošlo. Hlavička registrace se přizpůsobí
 šířce i při větším písmu. Analýza, audit10 jazyků, rozložení1 520 a klávesnice60
 kombinací prošly; [důkazy a meze](plans/BUSINESS_REVIEW_GUIDANCE.md#local-result).
-Uzavřená je implementační část business-endtoend, celková živá akceptace zůstává.
-Závěrečná revize a úplné CI přesného zdroje předcházejí již schválenému DEV webu. Functions/Rules/data
-se nemění; živý web je stále poslední aktivní identitní vydání níže.
+Zdroj **c55d3acfdae43e135ded1f04c6caf7d928085480** má
+[úspěšné úplné CI49142775288](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49142775288).
+Nasazený pouze DEV Hosting **d7c53bb92540969c**, všech68+4 veřejných hashů
+ověřených; release konfigurace je přesně shodná s předchozím aktivním webem.
+Všech38 Functions, Rules a oba joby jsou zachované, backend je stále c51fe72.
+Žádné nové fixture/Auth ani datové zápisy. Návratový web je00bd486390eb9de6.
+Uzavřená je implementační část business-endtoend; celková živá/produkční
+akceptace, historický modbiz úklid a společná regrese zůstávají samostatné.
+Další práce: vymezit bezpečné dokončení starého pilotního úklidu a souhrnné
+Business akceptace; přijaté identitní, logo a pobočkové testy se neopakují.
 
 ## Business identita – DEV pilot a návrat otevřeného klienta dokončené
 
