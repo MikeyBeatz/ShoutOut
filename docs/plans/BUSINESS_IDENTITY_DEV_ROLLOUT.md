@@ -27,6 +27,9 @@ Oprava identity přenáší doklad do nové vazby. Purge ověřuje přesný pův
 i po odstranění starého auditu/žádosti; cizí nebo novější profil nezamění.
 Doklad neobsahuje odkaz na uživatelský účet technického aktéra; skutečný
 Google provozní principal je v novém auditu, nikoli domyšlený historický admin.
+Control neukládá další kopii e-mailu operátora: plánový digest již zahrnuje
+ověřeného aktéra a nové přihlášení se znovu kontroluje před zápisem. Skutečný
+principal je pouze v auditu s dosavadním účtovým úklidem a v 7denním potvrzení.
 Audity mají dosavadní účtovou vazbu; potvrzení používají původních 7 dní.
 
 ## Postup a brány
@@ -110,6 +113,11 @@ Při místním vývoji byla opravená kolize názvu pomocné proměnné a fixtur
 kontroly se neoslabovaly. Vadný čas dokladu zachytila jednotková regrese a
 validace byla zpřesněná. Všechny výsledky jsou pouze místní, záměrně oddělené
 od následujícího úplného CI přesného zdroje.
+
+První zdroj d0e8182 byl odeslán do CI. Před nasazením byla při další revizi
+odstraněná zbytečná kopie e-mailu operátora z dlouhodobého controlu; digest plánu
+a nová OAuth kontrola zachovávají vazbu na stejného aktéra. Regrese výslovně
+ověřuje absenci této kopie. První běh CI se pro novější opravený zdroj nepoužije.
 
 Živé zápisy, nasazení a klientská akceptace ještě neproběhly. Připravený kód
 sám nezavírá Business milník ani startovní bránu MVP. Konkrétní důkazy a stav

@@ -68,6 +68,7 @@ test('controlled adoption preserves source times, original application, branch p
   const f = await fixture(t); await assert.rejects(f.audit({ activate: true }), /control-changed/);
   assert.deepEqual(await f.run(), { adopted: 2, replayed: 0, writes: 9 });
   const control = await db.doc('businessIdentityControl/current').get(); assert.equal(control.get('mode'), 'building'); assert.equal(control.get('coverageAudited'), false);
+  assert.equal(JSON.stringify(control.data()).includes(f.plan.principal), false); assert.equal(control.get('principal'), undefined);
   const first = await db.doc(f.rows[0].profile.path).get(); const originalAt = first.updateTime;
   assert.deepEqual(await f.run(), { adopted: 0, replayed: 2, writes: 0 }); assert((await first.ref.get()).updateTime.isEqual(originalAt));
   const checked = await f.audit({ activate: true }); assert.equal(checked.profiles, 2); assert.equal(checked.claims, 2);

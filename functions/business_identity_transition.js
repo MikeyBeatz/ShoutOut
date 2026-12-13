@@ -128,7 +128,7 @@ export async function applyBusinessIdentityTransition(db, auth, plan, options = 
   const created = await db.runTransaction(async tx => {
     const control = await tx.get(controlRef);
     if (control.exists && (control.get('schemaVersion') !== 1 || control.get('mode') !== 'building' || control.get('planDigest') !== plan.digest ||
-        control.get('sourceCommit') !== plan.sourceCommit || control.get('principal') !== plan.principal)) throw Error('identity-transition-control-changed');
+        control.get('sourceCommit') !== plan.sourceCommit)) throw Error('identity-transition-control-changed');
     await sourceCoverage(tx, db, plan, control.exists);
     if (!control.exists) {
       const now = Timestamp.fromDate(clock()); receiptRetentionFields(plan.operationKey, now);
@@ -139,7 +139,7 @@ export async function applyBusinessIdentityTransition(db, auth, plan, options = 
         await protectedUnchanged(tx, db, row);
       }
       tx.create(controlRef, { schemaVersion: 1, mode: 'building', planDigest: plan.digest, sourceCommit: plan.sourceCommit,
-        principal: plan.principal, coverageAudited: false, createdAt: now });
+        coverageAudited: false, createdAt: now });
       return true;
     }
     return false;
@@ -155,7 +155,7 @@ export async function applyBusinessIdentityTransition(db, auth, plan, options = 
         db.doc(`businessIdentityClaims/${row.afterKey}`), controlRef, db.doc(`accountDeletionRequests/${row.userId}`), db.doc(`publicProfiles/${row.userId}`), db.doc(`moderators/${row.userId}`));
       if (!profile.exists || !application.exists || role.get('role') !== 'business' || role.get('level') !== 2 || role.get('accountStatus') === 'deleted' ||
           deletion.exists || marker.get('accountStatus') === 'deleted' || legacy.exists || control.get('mode') !== 'building' || control.get('planDigest') !== plan.digest ||
-          control.get('principal') !== plan.principal || control.get('sourceCommit') !== plan.sourceCommit) throw Error('identity-transition-target-changed');
+          control.get('sourceCommit') !== plan.sourceCommit) throw Error('identity-transition-target-changed');
       if (canonical(assertAuth(user, application, profile)) !== canonical(row.auth)) throw Error('identity-transition-auth-changed');
       await protectedUnchanged(tx, db, row);
       const retention = receiptRetentionFields(plan.operationKey, now, receipt.data());
@@ -204,7 +204,7 @@ export async function auditBusinessIdentityTransition(db, auth, plan, options = 
   return db.runTransaction(async tx => {
     const controlRef = db.doc('businessIdentityControl/current'), control = await tx.get(controlRef);
     if (!['building', 'active', 'rollback'].includes(control.get('mode')) || control.get('planDigest') !== plan.digest ||
-        control.get('sourceCommit') !== plan.sourceCommit || control.get('principal') !== plan.principal) throw Error('identity-transition-control-changed');
+        control.get('sourceCommit') !== plan.sourceCommit) throw Error('identity-transition-control-changed');
     const { profiles, claims } = await sourceCoverage(tx, db, plan, true), checked = [];
     if (profiles.size !== claims.size) throw Error('identity-transition-coverage-incomplete');
     for (const profile of profiles.docs) {
