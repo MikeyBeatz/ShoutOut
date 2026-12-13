@@ -204,9 +204,9 @@ dokument, pravidla, testy a případně veřejné právní texty.
 Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,90 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **72,05 %** — vážené dokončení podúseků
 
-Hotové úseky: **217/314**. Celé položky: **111/159**; rozpracované: 8.
+Hotové úseky: **218/314**. Celé položky: **111/159**; rozpracované: 8.
 <!-- progress:backlog:end -->
 
 Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.
@@ -425,9 +425,11 @@ odložené nápady až za hlavními uživatelskými cestami.
     bezpečné skrytí a opětovné předání změněné adresy k serverovému geocodingu.
   - Oddělit oficiální název firmy od veřejného názvu. Při vytvoření Shoutu vybrat
     pobočku a autora zobrazit jako `Veřejný název – Pobočka`.
-  - Před veřejným vydáním určit a zdokumentovat přiměřená kritéria ruční
-    kontroly žádosti, změn identifikačních údajů, sporů o profil a pozastavení
-    účtu. Potvrzený kontaktní e-mail sám neprokazuje oprávnění jednat za firmu.
+  - [Schválené minimum ručního posouzení](plans/BUSINESS_REVIEW_GUIDANCE.md):
+    úplnost/soulad údajů, zamítnutí s důvodem pro opravu, zákaz duplicity a
+    ruční řešení sporu/pozastavení. Oficiální údaje opravuje admin/owner,
+    potvrzený e-mail sám neprokazuje oprávnění jednat za firmu. Celková živá
+    akceptace a produkční brána zůstávají samostatné.
   - Zachovat důvěryhodné přidělení a odebrání Business role, stav žádosti a
     audit zásahů; klient si roli nesmí přidělit sám.
   - [x] <a id="bl-075"></a> Přidat samostatnou business registraci s údaji firmy, fakturační adresou,

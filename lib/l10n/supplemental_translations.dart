@@ -1,6 +1,38 @@
 // Supplements verified existing catalogs; stored keys and action codes stay unchanged.
 // Columns: English, German, Polish, Slovak, Ukrainian, Vietnamese.
 const supplementalTranslations = <String, List<String>>{
+  "Pokyny k posouzení": [
+    "Review guidance",
+    "Hinweise zur Prüfung",
+    "Wskazówki dotyczące oceny",
+    "Pokyny na posúdenie",
+    "Вказівки щодо розгляду",
+    "Hướng dẫn xét duyệt",
+  ],
+  "Zkontroluj úplnost a soulad údajů. Chybnou nebo neúplnou žádost zamítni s důvodem pro opravu.": [
+    "Check that the details are complete and consistent. Reject an incorrect or incomplete application with a reason so it can be corrected.",
+    "Prüfe, ob die Angaben vollständig und stimmig sind. Lehne fehlerhafte oder unvollständige Anträge mit einer Begründung zur Korrektur ab.",
+    "Sprawdź kompletność i zgodność danych. Odrzuć błędny lub niepełny wniosek z uzasadnieniem, aby można go było poprawić.",
+    "Skontroluj úplnosť a súlad údajov. Chybnú alebo neúplnú žiadosť zamietni s dôvodom na opravu.",
+    "Перевір повноту й узгодженість даних. Відхили неправильну або неповну заявку з поясненням для виправлення.",
+    "Kiểm tra thông tin đầy đủ và nhất quán. Từ chối đơn sai hoặc thiếu thông tin kèm lý do để người đăng ký sửa lại.",
+  ],
+  "Duplicitní účet neschvaluj. Spor řeš ručně; aktivní účet můžeš pozastavit s důvodem.": [
+    "Do not approve a duplicate account. Resolve disputes manually; you can suspend an active account with a reason.",
+    "Genehmige kein doppeltes Konto. Kläre Streitfälle manuell; ein aktives Konto kannst du mit Begründung aussetzen.",
+    "Nie zatwierdzaj zduplikowanego konta. Spory rozstrzygaj ręcznie; aktywne konto możesz zawiesić z uzasadnieniem.",
+    "Duplicitný účet neschvaľuj. Spor rieš ručne; aktívny účet môžeš pozastaviť s dôvodom.",
+    "Не схвалюй дублікат облікового запису. Вирішуй спори вручну; активний обліковий запис можна призупинити із зазначенням причини.",
+    "Không phê duyệt tài khoản trùng lặp. Giải quyết tranh chấp thủ công; bạn có thể tạm ngưng tài khoản đang hoạt động kèm lý do.",
+  ],
+  "Firma si volí adresu nebo oblast sama. Fyzickou přítomnost na adrese neověřujeme.": [
+    "The business chooses its own address or service area. We do not verify physical presence at the address.",
+    "Das Unternehmen wählt seine Adresse oder sein Tätigkeitsgebiet selbst. Wir prüfen keine physische Anwesenheit an der Adresse.",
+    "Firma sama wybiera adres lub obszar działania. Nie weryfikujemy fizycznej obecności pod wskazanym adresem.",
+    "Firma si volí adresu alebo oblasť sama. Fyzickú prítomnosť na adrese neoverujeme.",
+    "Компанія сама обирає адресу або територію роботи. Ми не перевіряємо фізичну присутність за адресою.",
+    "Doanh nghiệp tự chọn địa chỉ hoặc khu vực hoạt động. Chúng tôi không xác minh sự hiện diện thực tế tại địa chỉ đó.",
+  ],
   "Maximální vzdálenost příspěvků": [
     "Maximum distance of posts",
     "Maximale Entfernung der Beiträge",
@@ -1205,13 +1237,13 @@ const supplementalTranslations = <String, List<String>>{
     "Бізнес-профіль ще не завершено. Дані буде додано після перевірки заявки.",
     "Hồ sơ doanh nghiệp chưa hoàn tất. Thông tin sẽ được thêm sau khi xác minh đơn đăng ký.",
   ],
-  "Změna právní firmy nebo registračního čísla vyžaduje nové ověření.": [
-    "Changing the legal entity or registration number requires verification again.",
-    "Eine Änderung des Rechtsträgers oder der Registrierungsnummer erfordert eine erneute Prüfung.",
-    "Zmiana podmiotu prawnego lub numeru rejestracyjnego wymaga ponownej weryfikacji.",
-    "Zmena právneho subjektu alebo registračného čísla vyžaduje nové overenie.",
-    "Зміна юридичної особи або реєстраційного номера потребує повторної перевірки.",
-    "Thay đổi pháp nhân hoặc mã số đăng ký cần được xác minh lại.",
+  "Oficiální název, zemi a registrační číslo může opravit administrátor.": [
+    "An administrator can correct the official name, country and registration number.",
+    "Ein Administrator kann den offiziellen Namen, das Land und die Registrierungsnummer korrigieren.",
+    "Administrator może poprawić oficjalną nazwę, kraj i numer rejestracyjny.",
+    "Oficiálny názov, krajinu a registračné číslo môže opraviť administrátor.",
+    "Адміністратор може виправити офіційну назву, країну та реєстраційний номер.",
+    "Quản trị viên có thể sửa tên chính thức, quốc gia và mã số đăng ký.",
   ],
   "Pobočky se nepodařilo načíst.": [
     "Branches could not be loaded.",
@@ -1253,13 +1285,13 @@ const supplementalTranslations = <String, List<String>>{
     "Філія зникне зі списку. Старі Shout залишаться.",
     "Chi nhánh sẽ biến mất khỏi danh sách. Các Shout cũ vẫn được giữ lại.",
   ],
-  "Údaje firmy ověříme v dostupném veřejném registru. O výsledku tě budeme informovat e-mailem.": [
-    "We will check the company details in an available public register and email you the result.",
-    "Wir prüfen die Unternehmensdaten in einem verfügbaren öffentlichen Register und informieren Sie per E-Mail.",
-    "Sprawdzimy dane firmy w dostępnym rejestrze publicznym i poinformujemy o wyniku e-mailem.",
-    "Údaje firmy overíme v dostupnom verejnom registri a výsledok pošleme e-mailom.",
-    "Ми перевіримо дані компанії у доступному публічному реєстрі та повідомимо результат електронною поштою.",
-    "Chúng tôi sẽ kiểm tra thông tin công ty trong sổ đăng ký công khai và gửi kết quả qua email.",
+  "Žádost posoudí administrátor. Stav a případný důvod rozhodnutí uvidíš v aplikaci.": [
+    "An administrator will review your application. You can see its status and any decision reason in the app.",
+    "Ein Administrator prüft deinen Antrag. Den Status und eine mögliche Begründung der Entscheidung findest du in der App.",
+    "Administrator rozpatrzy wniosek. Jego status i ewentualne uzasadnienie decyzji zobaczysz w aplikacji.",
+    "Žiadosť posúdi administrátor. Stav a prípadný dôvod rozhodnutia uvidíš v aplikácii.",
+    "Адміністратор розгляне заявку. Її статус і можливу причину рішення ти побачиш у застосунку.",
+    "Quản trị viên sẽ xem xét đơn đăng ký. Bạn có thể xem trạng thái và lý do quyết định, nếu có, trong ứng dụng.",
   ],
   "Vytvoř profil své firmy a oslov lidi ve svém okolí.": [
     "Create your company profile and reach people nearby.",

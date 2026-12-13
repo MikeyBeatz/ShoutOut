@@ -365,7 +365,7 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
                             Text(
                               businessTr(
                                 context,
-                                'Údaje firmy ověříme v dostupném veřejném registru. O výsledku tě budeme informovat e-mailem.',
+                                'Žádost posoudí administrátor. Stav a případný důvod rozhodnutí uvidíš v aplikaci.',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
@@ -439,26 +439,31 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Image.asset(
-                  'assets/branding/feed_mark.png',
-                  width: 44,
-                  height: 44,
-                  cacheWidth: 160,
-                ),
-                const SizedBox(width: 7),
-                const Text(
-                  'ShoutOut',
-                  style: TextStyle(
-                    fontFamily: 'Urbanist',
-                    fontWeight: FontWeight.w500,
-                    fontSize: 28,
-                    letterSpacing: -.8,
-                    color: Colors.white,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(
+                    'assets/branding/feed_mark.png',
+                    width: 44,
+                    height: 44,
+                    cacheWidth: 160,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 7),
+                  const Text(
+                    'ShoutOut',
+                    style: TextStyle(
+                      fontFamily: 'Urbanist',
+                      fontWeight: FontWeight.w500,
+                      fontSize: 28,
+                      letterSpacing: -.8,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
             Text(

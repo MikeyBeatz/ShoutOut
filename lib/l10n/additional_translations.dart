@@ -2,6 +2,26 @@ import 'supplemental_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  "Pokyny k posouzení": [
+    "Indicazioni per la valutazione",
+    "Consignes d’examen",
+    "Gvidilo por pritakso",
+  ],
+  "Zkontroluj úplnost a soulad údajů. Chybnou nebo neúplnou žádost zamítni s důvodem pro opravu.": [
+    "Controlla che i dati siano completi e coerenti. Rifiuta una richiesta errata o incompleta indicando il motivo per consentirne la correzione.",
+    "Vérifie que les données sont complètes et cohérentes. Refuse une demande incorrecte ou incomplète en indiquant le motif pour permettre sa correction.",
+    "Kontrolu la kompletecon kaj kongruecon de la datumoj. Malakceptu eraran aŭ nekompletan peton kun klarigo por korekto.",
+  ],
+  "Duplicitní účet neschvaluj. Spor řeš ručně; aktivní účet můžeš pozastavit s důvodem.": [
+    "Non approvare un account duplicato. Risolvi le controversie manualmente; puoi sospendere un account attivo indicando il motivo.",
+    "N’approuve pas un compte en double. Règle les litiges manuellement ; tu peux suspendre un compte actif en indiquant le motif.",
+    "Ne aprobu duoblan konton. Solvu disputojn permane; vi povas suspendi aktivan konton kun kialo.",
+  ],
+  "Firma si volí adresu nebo oblast sama. Fyzickou přítomnost na adrese neověřujeme.": [
+    "L’azienda sceglie il proprio indirizzo o l’area di attività. Non verifichiamo la presenza fisica all’indirizzo.",
+    "L’entreprise choisit son adresse ou sa zone d’activité. Nous ne vérifions pas la présence physique à l’adresse.",
+    "La firmao mem elektas adreson aŭ agadregionon. Ni ne kontrolas fizikan ĉeeston ĉe la adreso.",
+  ],
   "Maximální vzdálenost příspěvků": [
     "Distanza massima dei post",
     "Distance maximale des publications",
@@ -650,10 +670,10 @@ const additionalTranslations = <String, List<String>>{
     'Le profil Business n’est pas encore complet. Les coordonnées seront ajoutées après vérification de la demande.',
     'La Business-profilo ankoraŭ ne estas kompleta. Datumoj estos aldonitaj post kontrolo de la peto.',
   ],
-  'Změna právní firmy nebo registračního čísla vyžaduje nové ověření.': [
-    'Una modifica della società o del numero di registrazione richiede una nuova verifica.',
-    'Un changement d’entité juridique ou de numéro d’immatriculation nécessite une nouvelle vérification.',
-    'Ŝanĝo de la jura persono aŭ registronumero bezonas novan kontrolon.',
+  "Oficiální název, zemi a registrační číslo může opravit administrátor.": [
+    "Un amministratore può correggere il nome ufficiale, il paese e il numero di registrazione.",
+    "Un administrateur peut corriger le nom officiel, le pays et le numéro d’immatriculation.",
+    "Administranto povas korekti la oficialan nomon, landon kaj registronumeron.",
   ],
   'Pobočky se nepodařilo načíst.': [
     'Impossibile caricare le sedi.',
@@ -680,10 +700,10 @@ const additionalTranslations = <String, List<String>>{
     'L’établissement disparaîtra de la liste. Les anciens Shouts seront conservés.',
     'La filio malaperos el la listo. Pli malnovaj Shout-oj estos konservitaj.',
   ],
-  'Údaje firmy ověříme v dostupném veřejném registru. O výsledku tě budeme informovat e-mailem.': [
-    'Verificheremo i dati aziendali in un registro pubblico disponibile e ti comunicheremo l’esito via email.',
-    'Nous vérifierons les coordonnées de l’entreprise dans un registre public disponible et vous communiquerons le résultat par e-mail.',
-    'Ni kontrolos la firmaajn datumojn en disponebla publika registro kaj sendos la rezulton retpoŝte.',
+  "Žádost posoudí administrátor. Stav a případný důvod rozhodnutí uvidíš v aplikaci.": [
+    "Un amministratore esaminerà la richiesta. Potrai vedere lo stato e l’eventuale motivo della decisione nell’app.",
+    "Un administrateur examinera ta demande. Tu verras son statut et le motif éventuel de la décision dans l’application.",
+    "Administranto pritraktos la peton. Vi vidos ĝian staton kaj eventualan kialon de la decido en la aplikaĵo.",
   ],
   'Vytvoř profil své firmy a oslov lidi ve svém okolí.': [
     'Crea il profilo della tua azienda e raggiungi le persone vicine.',

@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Business texty a ruční posouzení – připravená oprava, CI/DEV ještě zbývají
+
+Vlastník13.12. schválil [společný balík](plans/BUSINESS_REVIEW_GUIDANCE.md).
+Registrace uvádí ruční posouzení a stav v aplikaci, profil adminskou opravu
+oficiální identity. Pokyny v rozhodovacím dialogu jsou rozbalovací a nepřidávají
+potvrzovací bránu. Katalogy všech10 jazyků jsou sladěné; cílených19 klientských
+testů včetně320px/2× písma a obou motivů prošlo. Hlavička registrace se přizpůsobí
+šířce i při větším písmu. Analýza, audit10 jazyků, rozložení1 520 a klávesnice60
+kombinací prošly; [důkazy a meze](plans/BUSINESS_REVIEW_GUIDANCE.md#local-result).
+Uzavřená je implementační část business-endtoend, celková živá akceptace zůstává.
+Závěrečná revize a úplné CI přesného zdroje předcházejí již schválenému DEV webu. Functions/Rules/data
+se nemění; živý web je stále poslední aktivní identitní vydání níže.
+
 ## Business identita – DEV pilot a návrat otevřeného klienta dokončené
 
 13.12. uživatel pod TestAdmin ověřil odmítnutou duplicitu a opravu/vrácení

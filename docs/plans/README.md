@@ -8,6 +8,7 @@
 - [Úplná moderační fronta F-04](MODERATION_QUEUE_COMPLETENESS.md) – globální přehled, filtry a omezené obnovitelné zpracování.
 - [Business logo F-03](BUSINESS_LOGO_RUNTIME_READINESS.md) – trvalé opakování, kvóta a vypnutá provozní příprava.
 - [DEV přechod Business identity](BUSINESS_IDENTITY_DEV_ROLLOUT.md) – schválené převzetí dvou testovacích profilů a aktivace po auditu.
+- [Business texty a ruční posouzení](BUSINESS_REVIEW_GUIDANCE.md) – pravdivý proces registrace, rozbalovací pokyny a mobilní regrese.
 - [Bezplatný Business a ruční prémium po pobočkách](BUSINESS_BRANCH_PREMIUM.md) – nový místní kontrakt, společné publikační limity a budoucí měsíční předplatné.
 - [Navazující směry](roadmap/README.md) – produktové, distribuční a další plánované oblasti.
 

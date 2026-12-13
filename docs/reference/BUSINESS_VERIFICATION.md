@@ -19,8 +19,9 @@ a opětovné aktivace je nasazený pouze v DEV a má uzavřený klientský pilot
 [Nasazení a audit](../MVP_SERVER_PLAN.md#moderation-business-dev-results),
 [aktuální revize](../operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
 serverBusinessReview i Business Rules brána jsou v DEV aktivní; starou přímou
-aktivační cestu nelze považovat za současnou autoritu. Produkční aktivace,
-kritéria kontroly firem a řešení sporů zůstávají otevřené. Automatické ověření
+aktivační cestu nelze považovat za současnou autoritu. Vlastník13.12. schválil
+[stručný postup ručního posouzení a pravdivé texty](../plans/BUSINESS_REVIEW_GUIDANCE.md).
+Produkční aktivace a společná regrese zůstávají otevřené. Automatické ověření
 přes ARES/VIES ani jiné registry se neplánuje.
 
 ### Schválené a v DEV ověřené chování
@@ -58,15 +59,21 @@ v současném toku nevyžadují.
 1. Žadatel zadá identifikační a kontaktní údaje firmy a samostatnou první
    provozovnu. Klient si Business roli nepřiděluje.
 2. Po potvrzení přihlašovacího e-mailu zůstane na obrazovce stavu žádosti.
-3. Administrátor nebo owner posoudí žádost podle schválených kritérií. Před
-   veřejným vydáním je třeba stanovit, jak řešit nesoulad údajů, duplicitu
-   firmy, spor o profil a změnu identifikačních údajů.
+3. Administrátor nebo owner zkontroluje úplnost a soulad údajů žádosti.
+   Chybnou nebo neúplnou žádost zamítne s konkrétním důvodem pro opravu;
+   žadatel upraví stejnou žádost. Duplicitní firmu neschválí ani neobejde
+   serverovou pojistku. Sporný případ řeší ručně; aktivní účet může s důvodem
+   pozastavit. Nevyžaduje doložení fyzické přítomnosti na vybrané adrese/městě.
 4. Současné schválení atomicky vytvoří roli 2, Business profil, první pobočku,
-   stav žádosti a audit. Nové místní jádro doplňuje verzi žádosti, ověření
+   stav žádosti a audit. Nasazené serverové jádro používá verzi žádosti, ověření
    skutečného Auth e-mailu a důvod zamítnutí/pozastavení. Oprava zůstane na
    stejném účtu bez Business oprávnění do nového schválení. Audit má pouze
    původní applicationId/administratorId vazby a snímky stavu/verze, nikoli
-  kopie historických identit. Tento tok má doložený DEV přechod podle úvodu.
+   kopie historických identit. Tento tok má doložený DEV přechod podle úvodu.
+
+Stav a případný důvod rozhodnutí jsou v aplikaci. E-mail s výsledkem schválení
+ani kontrola firem přes veřejný registr nejsou implementované. To se netýká
+povinného ověřovacího e-mailu Firebase Auth.
 
 Přidělení a odebrání role zůstává důvěryhodnou operací. Veřejný odznak nesmí
 slibovat právní ověření vlastnictví firmy.
@@ -93,17 +100,19 @@ rozlišit, kdo konkrétní změnu provedl.
 
 ## Ochrana proti zneužití a spory
 
-- Dosavadní produktový návrh počítá s jedním Business účtem na firmu a více
-  pobočkami pod ním. Před veřejným webem je třeba určit, jak při ruční kontrole
-  rozpoznat duplicitu a jak pravidlo bezpečně vynutit.
+- Současný server dovolí jeden Business účet na dvojici země + normalizované
+  registrační číslo a více poboček pod ním. Čekající žádost místo neobsadí,
+  pozastavená firma si vazbu ponechá. Kolize se odmítne atomicky bez částečných
+  rolí, profilu nebo pobočky; [DEV pilot je uzavřený](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
 - První žadatel nemá získat neodvolatelné vlastnictví profilu. Převzetí nebo
   změna kontaktního e-mailu vyžaduje potvrzení nového kontaktu a při sporu
   ruční rozhodnutí administrátora; samotný e-mail není právním důkazem.
 - Vydávání se za známou značku nebo veřejnou instituci musí mít zvýšenou ruční
   kontrolu. Samostatné hlášení podvodného Business profilu je produktový návrh,
   nikoli současné obsahové hlášení Shoutu/komentáře/soukromé odpovědi. Postup vyhodnocení,
-  pozastavení, odebrání Business role a odvolání se musí před vydáním dopracovat
-  a auditovat.
+  případný převod účtu a samostatné odvolací rozhraní nejsou novými cestami MVP.
+  Pro nynější ruční řešení je k dispozici auditované zamítnutí/pozastavení a
+  reaktivace adminem/ownerem; při pochybnostech se další aktivace neprovádí.
 - Oficiální název firmy, veřejný název a názvy poboček zůstávají oddělené.
   Změna identifikačních údajů nebo provozovny nesmí bez kontroly převést
   oprávnění na jiný subjekt ani zpětně přepsat historii Shoutů.

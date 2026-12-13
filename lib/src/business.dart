@@ -274,7 +274,7 @@ class BusinessProfilePage extends StatelessWidget {
             Text(
               businessTr(
                 context,
-                'Změna právní firmy nebo registračního čísla vyžaduje nové ověření.',
+                'Oficiální název, zemi a registrační číslo může opravit administrátor.',
               ),
             ),
           ],

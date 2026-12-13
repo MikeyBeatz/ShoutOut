@@ -1,6 +1,7 @@
 import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 import 'business_identity_text.dart';
+import 'business_review_guidance.dart';
 
 String businessDecisionLabel(String action) => switch (action) {
   'approve' => 'Schválit a aktivovat',
@@ -95,6 +96,10 @@ class _BusinessReviewDialogState extends State<BusinessReviewDialog> {
           children: [
             Text(widget.companyName ?? widget.applicationId),
             const SizedBox(height: 12),
+            if (widget.decisions.any((decision) => decision != 'resubmit')) ...[
+              const BusinessReviewGuidance(),
+              const SizedBox(height: 12),
+            ],
             DropdownButtonFormField<String>(
               isExpanded: true,
               isDense: false,

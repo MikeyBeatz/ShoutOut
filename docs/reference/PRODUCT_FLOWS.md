@@ -53,11 +53,12 @@ z obrazovky Upravit profil nebo z Business registrace.
 
 ## Business registrace
 
-Místní navazující tok je připravený za serverBusinessReview=false:
-[zamítnutí/opětovné podání a pozastavení](../MVP_SERVER_PLAN.md#business-review-local).
+V DEV je aktivní serverBusinessReview a jeho autoritativní Rules brána:
+[zamítnutí/opětovné podání a pozastavení](../MVP_SERVER_PLAN.md#moderation-business-dev-results).
 Oprava předvyplní původní údaje bez založení dalšího Auth účtu. Pozastavený
 Business zachová profil a navigaci, s důvodem a blokací nového publikování;
-role zůstane Business. Níže popsaný původní tok je zatím nadále nasazený.
+role zůstane Business. [Identita firmy a adminské opravy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete)
+mají uzavřený DEV pilot. Produkce má vlastní dosud otevřenou vydávací bránu.
 
 Business registrace je samostatný formulář ve stejném vizuálním stylu. Obsahuje:
 
@@ -75,8 +76,8 @@ potvrzení se obnoví Firebase uživatel i ID token a zobrazí se samostatný st
 čekající Business žádosti; běžný profilový onboarding se neotevře. Brána se
 uvolní až po důvěryhodném přidělení role `business` a vytvoření aktivního
 `businessProfiles/{uid}`. Klient si roli nikdy nepřidělí. Současná vývojová
-verze nemá automatický serverový převod žádosti na aktivní profil; tento krok je
-popsán v `BUSINESS_VERIFICATION.md`.
+verze aktivuje firmu až serverovým rozhodnutím administrátora/ownera; pravidla
+ručního posouzení jsou v `BUSINESS_VERIFICATION.md`.
 
 Stav nové neaktivní Business žádosti se po potvrzení e-mailu zobrazí přímo z
 `businessApplications/{uid}`. Kontroly role a Business profilu se načítají až
@@ -92,9 +93,14 @@ Expirovaný ověřovací odkaz není slepá ulička: obrazovka ověření umož�
 odeslat nový odkaz nebo po opětovném zadání hesla registraci zrušit. Stejné
 zrušení je dostupné i na obrazovce čekající Business žádosti. Žádost se
 označí `cancelled`, Authentication účet se odstraní a e-mail lze znovu použít.
-Administrátor může starou žádost v `pending_email` nouzově posunout do ruční
-kontroly; zápis obsahuje metodu, administrátora a čas. Tento krok nemění
-`emailVerified` ve Firebase Authentication a neobchází vlastnictví e-mailu.
+Při zapnuté serverové Business bráně se nenabízí staré nouzové klientské
+potvrzení e-mailu. Server při schválení ověřuje skutečný ověřený Auth kontakt;
+samotné pole žádosti jej nenahrazuje.
+
+Registrace sděluje ruční posouzení a zobrazení stavu/důvodu v aplikaci.
+E-mail s rozhodnutím ani kontrola přes veřejný registr nejsou implementované;
+povinný ověřovací e-mail při registraci tím není dotčen. Adminský rozhodovací
+dialog má zavřené rozbalovací pokyny, které nenahrazují serverové kontroly.
 
 Ověřovací e-maily používají výslovnou návratovou adresu hlavního Hostingu.
 Vlastní webový action handler ShoutOutu na `/auth/action` přečte jednorázový
