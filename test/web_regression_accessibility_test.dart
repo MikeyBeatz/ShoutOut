@@ -1,0 +1,479 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shoutout/business_identity_admin.dart';
+import 'package:shoutout/business_premium_admin.dart';
+import 'package:shoutout/business_premium_client.dart';
+import 'package:shoutout/business_review_gateway.dart';
+import 'package:shoutout/l10n/app_localizations.dart';
+import 'package:shoutout/l10n/business_text.dart';
+import 'package:shoutout/l10n/text.dart';
+
+import 'mobile_accessibility_test.dart' as shipped;
+
+const labels = {
+  'officialName': 'Oficiální název firmy',
+  'countryCode': 'Země',
+  'registrationNumber': 'Registrační číslo / IČO',
+  'note': 'Důvod rozhodnutí',
+};
+Map<String, dynamic> initial() => {
+  'officialName': 'Synthetic Company',
+  'countryCode': 'CZ',
+  'registrationNumber': '00123456',
+  'note': '',
+  'expectedRevision': 2,
+  'expectedOrigin': [1000, 123, 900, 456, 800, 0],
+};
+Finder field(String key) => find.byKey(ValueKey(key));
+bool focused(WidgetTester tester, String key) => tester
+    .widget<EditableText>(
+      find.descendant(of: field(key), matching: find.byType(EditableText)),
+    )
+    .focusNode
+    .hasFocus;
+Widget dialogHost(WidgetBuilder dialog) => Builder(
+  builder: (context) => Scaffold(
+    body: Center(
+      child: FilledButton(
+        key: const ValueKey('open-dialog'),
+        onPressed: () => showDialog<void>(context: context, builder: dialog),
+        child: const Text('Local test'),
+      ),
+    ),
+  ),
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await (FontLoader('Roboto')..addFont(
+          File(
+            'test/fixtures/fonts/Roboto-Regular.ttf',
+          ).readAsBytes().then(ByteData.sublistView),
+        ))
+        .load();
+    await (FontLoader(
+      'Urbanist',
+    )..addFont(rootBundle.load('assets/fonts/Urbanist-Medium.ttf'))).load();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'actual admin themes keep field labels readable and controls accessible across locales, scaling and keyboard',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1;
+      final rows = <Map<String, Object?>>[];
+      var sends = 0;
+      try {
+        for (final locale in AppLocalizations.supportedLocales) {
+          for (final brightness in Brightness.values) {
+            for (final width in [320.0, 840.0]) {
+              for (final scale in [1.0, 2.0]) {
+                for (final keyboard in [0.0, 300.0]) {
+                  tester.view.physicalSize = Size(width, 740);
+                  tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+                  final id =
+                      '${locale.languageCode}/${brightness.name}/$width/$scale/$keyboard';
+                  final boundary = GlobalKey();
+                  await tester.pumpWidget(
+                    RepaintBoundary(
+                      key: boundary,
+                      child: shipped.app(
+                        (_) => dialogHost(
+                          (_) => BusinessIdentityCorrectionDialog(
+                            initial: initial(),
+                            isCurrent: () => true,
+                            hasPending: () => false,
+                            submit: (_) async => sends++,
+                          ),
+                        ),
+                        locale,
+                        brightness,
+                        scale,
+                      ),
+                    ),
+                  );
+                  await tester.pumpAndSettle();
+                  await tester.tap(find.byKey(const ValueKey('open-dialog')));
+                  await tester.pumpAndSettle();
+                  for (final entry in labels.entries) {
+                    final label = businessTr(
+                      tester.element(field(entry.key)),
+                      entry.value,
+                    );
+                    final labelFinder = find.text(label);
+                    expect(labelFinder, findsOneWidget, reason: id);
+                    await tester.ensureVisible(labelFinder);
+                    await tester.pumpAndSettle();
+                    final render = tester.renderObject<RenderParagraph>(
+                      find.descendant(
+                        of: labelFinder,
+                        matching: find.byType(RichText),
+                      ),
+                    );
+                    expect(
+                      render.didExceedMaxLines,
+                      isFalse,
+                      reason: '$id/$label',
+                    );
+                    final data = tester
+                        .getSemantics(field(entry.key))
+                        .getSemanticsData();
+                    expect(data.label, contains(label), reason: '$id/$label');
+                    expect(data.flagsCollection.isTextField, isTrue);
+                    expect(data.flagsCollection.isEnabled, ui.Tristate.isTrue);
+                  }
+                  for (final guideline in [
+                    textContrastGuideline,
+                    androidTapTargetGuideline,
+                    labeledTapTargetGuideline,
+                  ]) {
+                    final result = await guideline.evaluate(tester);
+                    expect(
+                      result.passed,
+                      isTrue,
+                      reason: '$id: ${result.reason}',
+                    );
+                  }
+                  expect(tester.takeException(), isNull, reason: id);
+                  rows.add({'scene': 'identity', 'case': id, 'passed': true});
+                  if (Platform.environment['WEB_REGRESSION_IMAGES'] == '1' &&
+                      locale.languageCode == 'fr' &&
+                      width == 320 &&
+                      scale == 2 &&
+                      keyboard == 300) {
+                    await tester.runAsync(() async {
+                      final render =
+                          boundary.currentContext!.findRenderObject()
+                              as RenderRepaintBoundary;
+                      final image = await render.toImage();
+                      final bytes = await image.toByteData(
+                        format: ui.ImageByteFormat.png,
+                      );
+                      image.dispose();
+                      await Directory(
+                        'build/web-regression',
+                      ).create(recursive: true);
+                      await File(
+                        'build/web-regression/identity-${brightness.name}.png',
+                      ).writeAsBytes(bytes!.buffer.asUint8List());
+                    });
+                  }
+                  await tester.pumpWidget(const SizedBox());
+                  await tester.pump();
+                }
+              }
+              for (final active in [false, true]) {
+                tester.view.physicalSize = Size(width, 740);
+                tester.view.viewInsets = FakeViewPadding.zero;
+                await tester.pumpWidget(
+                  shipped.app(
+                    (_) => Scaffold(
+                      body: SingleChildScrollView(
+                        child: BusinessPremiumAdminPanel(
+                          businessId: 'fixture',
+                          locationId: 'branch',
+                          states: Stream.value(BusinessPremiumState(active, 2)),
+                          currentUserId: () => 'admin',
+                          client: BusinessReviewGateway(
+                            currentUserId: () => 'admin',
+                            send: (_) async => sends++,
+                          ),
+                        ),
+                      ),
+                    ),
+                    locale,
+                    brightness,
+                    2,
+                  ),
+                );
+                await tester.pumpAndSettle();
+                final id =
+                    '${locale.languageCode}/${brightness.name}/$width/$active';
+                for (final guideline in [
+                  textContrastGuideline,
+                  androidTapTargetGuideline,
+                  labeledTapTargetGuideline,
+                ]) {
+                  final result = await guideline.evaluate(tester);
+                  expect(
+                    result.passed,
+                    isTrue,
+                    reason: '$id: ${result.reason}',
+                  );
+                }
+                expect(tester.takeException(), isNull, reason: id);
+                rows.add({
+                  'scene': 'branch-premium',
+                  'case': id,
+                  'passed': true,
+                });
+                await tester.pumpWidget(const SizedBox());
+                await tester.pump();
+              }
+            }
+          }
+        }
+      } finally {
+        semantics.dispose();
+      }
+      expect(sends, 0);
+      await tester.runAsync(() async {
+        await Directory('build/web-regression').create(recursive: true);
+        await File('build/web-regression/accessibility.json').writeAsString(
+          const JsonEncoder.withIndent(
+            '  ',
+          ).convert({'cases': rows.length, 'rows': rows, 'cloudSends': sends}),
+        );
+      });
+    },
+  );
+
+  testWidgets(
+    'dialog keyboard order, validation, busy dismissal and pending retry preserve the original values',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        tester.view.physicalSize = const Size(840, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        var pending = false;
+        final first = Completer<void>(), sent = <Map<String, dynamic>>[];
+        await tester.pumpWidget(
+          shipped.app(
+            (_) => dialogHost(
+              (_) => BusinessIdentityCorrectionDialog(
+                initial: initial(),
+                isCurrent: () => true,
+                hasPending: () => pending,
+                submit: (value) {
+                  sent.add(Map.of(value));
+                  pending = true;
+                  return sent.length == 1 ? first.future : Future.value();
+                },
+              ),
+            ),
+            const Locale('fr'),
+            Brightness.dark,
+            1,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('open-dialog')));
+        await tester.pumpAndSettle();
+        for (final key in labels.keys) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(focused(tester, key), isTrue, reason: key);
+        }
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        expect(focused(tester, 'registrationNumber'), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab); // Back.
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab); // Save.
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(sent, isEmpty);
+        final context = tester.element(field('note'));
+        expect(find.text(tr(context, 'Toto pole je povinné.')), findsOneWidget);
+        await tester.enterText(field('note'), '  Documented correction  ');
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(sent, hasLength(1));
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(find.byType(BusinessIdentityCorrectionDialog), findsOneWidget);
+        expect(
+          tester
+              .widgetList<TextFormField>(find.byType(TextFormField))
+              .every((f) => f.enabled == false),
+          isTrue,
+        );
+        for (final entry in labels.entries) {
+          final data = tester.getSemantics(field(entry.key)).getSemanticsData();
+          expect(data.label, contains(businessTr(context, entry.value)));
+          expect(data.flagsCollection.isEnabled, ui.Tristate.isFalse);
+        }
+        first.completeError(TimeoutException('owned local transport'));
+        await tester.pumpAndSettle();
+        final error = find.text(
+          tr(
+            context,
+            'Výsledek zatím není potvrzený. Zopakuj původní požadavek.',
+          ),
+        );
+        expect(error, findsOneWidget);
+        expect(
+          tester
+              .getSemantics(error)
+              .getSemanticsData()
+              .flagsCollection
+              .isLiveRegion,
+          isTrue,
+        );
+        final retry = find.widgetWithText(
+          FilledButton,
+          tr(context, 'Zopakovat původní požadavek'),
+        );
+        await tester.ensureVisible(retry);
+        // Busy buttons leave focus traversal; reach the enabled retry again.
+        for (
+          var n = 0;
+          n < 8 &&
+              tester
+                      .getSemantics(retry)
+                      .getSemanticsData()
+                      .flagsCollection
+                      .isFocused !=
+                  ui.Tristate.isTrue;
+          n++
+        ) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        expect(
+          tester
+              .getSemantics(retry)
+              .getSemanticsData()
+              .flagsCollection
+              .isFocused,
+          ui.Tristate.isTrue,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(sent, hasLength(2));
+        expect(sent[1], sent[0]);
+        expect(sent[0], {...initial(), 'note': 'Documented correction'});
+        expect(find.byType(BusinessIdentityCorrectionDialog), findsNothing);
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
+
+  testWidgets('Escape closes an idle dialog without submitting', (
+    tester,
+  ) async {
+    var sends = 0;
+    await tester.pumpWidget(
+      shipped.app(
+        (_) => dialogHost(
+          (_) => BusinessIdentityCorrectionDialog(
+            initial: initial(),
+            isCurrent: () => true,
+            hasPending: () => false,
+            submit: (_) async => sends++,
+          ),
+        ),
+        const Locale('cs'),
+        Brightness.light,
+        1,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-dialog')));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(BusinessIdentityCorrectionDialog), findsNothing);
+    expect(sends, 0);
+  });
+
+  testWidgets(
+    'premium admin keyboard action cannot duplicate an in-flight request and reuses an uncertain one',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        final sent = <BusinessReviewRequest>[], first = Completer<void>();
+        final client = BusinessReviewGateway(
+          currentUserId: () => 'admin',
+          targetField: 'businessId',
+          validateDecision: (_) => true,
+          newKey: () => 'owned-key',
+          send: (request) {
+            sent.add(request);
+            return sent.length == 1 ? first.future : Future.value();
+          },
+        );
+        await tester.pumpWidget(
+          shipped.app(
+            (_) => Scaffold(
+              body: BusinessPremiumAdminPanel(
+                businessId: 'fixture',
+                locationId: 'branch',
+                states: Stream.value(const BusinessPremiumState(false, 2)),
+                currentUserId: () => 'admin',
+                client: client,
+              ),
+            ),
+            const Locale('fr'),
+            Brightness.light,
+            1,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(sent, hasLength(1));
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(sent, hasLength(1));
+        first.completeError(TimeoutException('owned local transport'));
+        await tester.pumpAndSettle();
+        final action = find.byType(FilledButton);
+        for (
+          var n = 0;
+          n < 8 &&
+              tester
+                      .getSemantics(action)
+                      .getSemanticsData()
+                      .flagsCollection
+                      .isFocused !=
+                  ui.Tristate.isTrue;
+          n++
+        ) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        expect(
+          tester
+              .getSemantics(action)
+              .getSemanticsData()
+              .flagsCollection
+              .isFocused,
+          ui.Tristate.isTrue,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(sent, hasLength(2));
+        expect(identical(sent[0], sent[1]), isTrue);
+        expect(sent[0].payload, {
+          'businessLocationId': 'branch',
+          'active': true,
+          'expectedRevision': 2,
+        });
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
+}

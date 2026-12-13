@@ -1,0 +1,141 @@
+# Webová regrese MVP-19/20
+
+[Priority](../TODO.md) · [Testovací strategie](TESTING.md) · [Startovní brána](../LAUNCH_READINESS.md)
+
+## Schválený balík a hranice
+
+Vlastník 13. 12. schválil společnou opravu čitelnosti popisků firemní identity,
+regrese skutečných motivů/klávesnice/deseti jazyků, sjednocení této matice,
+commit/push, úplné CI a pouze DEV Hosting `shoutout-dev-46c81`.
+Ruční kontrola se seskupí na konec. Bez nových Auth účtů či obsahových fixture,
+změn Functions, Rules, rolí, kvót, retence, právní verze nebo provozních prostředků.
+Kapacitní kampaň zůstává zrušená. Produkce/main/tagy nejsou součástí balíku.
+
+Výchozí zdroj je `7e71906420df5cdad0cc0802743e605533fcb4cb`; jeho klientské
+zdroje jsou shodné s vydaným c55d3ac, backend zůstává na c51fe72.
+Výchozí Hosting je `d7c53bb92540969c`. Přesný nový zdroj/CI a skutečný rollout
+se doplní až podle výsledků; samotný plán není živou akceptací.
+
+## Potvrzený nález a oprava
+
+Paměťová diagnostika skutečných widgetů/motivů měla80 kombinací: deset jazyků,
+oba motivy,320px/2× písmo, klávesnice0/300px a dva administrační vstupy.
+Ve40 identity-dialog variantách byly zkrácené názvy polí; nejde o40 různých vad.
+Dalších16 kontrol cs/fr potvrdilo oříznutí i po odscrollování k poli.
+Formulář posouvat šel; nešlo o úplně nedostupný dialog. Kontrast, názvy
+ovládacích prvků a měřené dotykové plochy prošly. Diagnostika měla0 odeslání.
+
+[Oprava](../../lib/business_identity_admin.dart) používá zalomitelný popisek
+nad vstupem, vyloučený z duplicitního čtení, a plný sémantický název pole.
+Zachovává ValueKeys, controllery, maxLength, validaci, payload, busy/pending
+stavy i původní požadavek při nejisté odpovědi. Nové překladové klíče nepotřebuje.
+
+[Trvalá regrese](../../test/web_regression_accessibility_test.dart) používá
+skutečné motivy aplikace, načtené fonty a skutečný dialogový route. Pokrývá:
+
+- 160 variant identity: deset jazyků × dva motivy ×320/840px ×1×/2× písmo
+  × klávesnice0/300px. Každý celý popisek musí jít přečíst a čtečka jej musí
+  dostat jako název příslušného vstupu; kontroluje se kontrast i dotykové plochy.
+- 80 variant administračního prémia: deset jazyků × dva motivy ×320/840px
+  × aktivní/neaktivní stav, s2× písmem a pouze paměťovým stavovým streamem.
+- Tab/Shift-Tab, Enter, Escape, povinný důvod, zákaz zavření během odesílání,
+  oznámení nejistého výsledku, opakování stejných hodnot a neduplikovanou
+  klávesnicovou akci prémia. Transport je nahrazen vlastním paměťovým modelem.
+
+Tato regrese je součástí běžného `flutter test`. Výstup je
+`build/web-regression/accessibility.json`; volitelné `WEB_REGRESSION_IMAGES=1`
+uloží pouze dva francouzské náhledy úzkého dialogu. Nejde o nové runtime assety.
+Úspěšné Flutter semantics/guideline testy nenahrazují skutečnou čtečku v prohlížeči.
+
+## Aktuální kontrakt pro ruční scénáře
+
+Platí pro vydaný aktivní DEV profil. Vypnuté kompatibilní cesty mají vlastní
+automatické testy; jejich očekávání se nepřenášejí do ručního průchodu DEV.
+
+| Oblast | Aktuální očekávání a zdroj |
+|---|---|
+| Jazyky | cs/en/de/pl/sk/uk/vi/it/fr/eo podle [AppLocalizations](../../lib/l10n/app_localizations.dart) |
+| Platnost | Pevných48h pro základ; prémium zvolené Business pobočky dovolí celé3–7 dní, [formulář](../../lib/src/create_shout.dart) |
+| Pobočky/prémium | 50/24h a2min pro každou pobočku zvlášť, dvě současné propagace na firmu, samotné prodloužení místo nezabere; [přijatý pilot](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete) |
+| Dosah | Maximum v Nastavení, výchozí50km; hlavní feed má řazení/kategorii, [přijatý telefon](FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted) |
+| Poloha | Po prvním povolení pokračovat bez druhé obnovy; odmítnutí/timeout/nedostupnost mají vlastní stav a bezpečné opakování, [acquisition](../../lib/location_acquisition.dart) |
+| Historie | Mimo aktivní feed; vlastník má7 dní pouze čtení, oprávněná archivní moderace má samostatný přístup, [vlastní seznam](../../lib/src/own_shouts.dart) |
+| Moderace | Globální metadata a územní filtr fronty; otevření podkladu/rozhodnutí samostatně podle role a oblasti, [reader](../../functions/moderation_queue_reader.js), [rozhodnutí](../../functions/moderation_case_decision.js) |
+| Business | Ruční zamítnutí/oprava/schválení/pozastavení/reaktivace, důvěryhodná identita, bez automatického registru/plateb, [aktuální pravidla](../reference/BUSINESS_VERIFICATION.md) |
+
+## Matice důkazů a zbývajícího ověření
+
+„Přijato“ znamená doložený konkrétní průchod. „Automatické“ znamená uvedenou
+vrstvu, nikoli novou živou či fyzickou akceptaci. Prázdný feed/fronta může
+prokázat prázdný stav, nikoli nepřítomné interakce. Výsledky jiné role se
+nezaměňují za roli původně plánovanou.
+
+| ID / oblast | Existující podklad | Zbývající hranice |
+|---|---|---|
+| G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatická acquisition](../../test/location_acquisition_test.dart) | Společný návrat/přepnutí účtu ve finálním prostředí, ne opakování pilotu publikování |
+| G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete) | Skutečné doručení resetu/ověřovacího e-mailu a neplatný/použitý/expirovaný odkaz nejsou prokázané tímto balíkem; testovací účet/poštu nejdřív konkrétně zajistit |
+| G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | Zbývá společný provozní průchod při změně sítě/účtu; již přijaté stránky/cache/pohyb/číslovku neseedovat znovu |
+| G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart) | Čitelnost skutečné existující soukromé odpovědi v aktuálním prohlížeči; chybějící obsah vykázat, nevytvářet bez souhlasu |
+| B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete) | Pouze dosud nepokrytý společný průchod; logo, kvóty, prémium a identitu znovu nepublikovat/nepřepínat |
+| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
+| N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart) | Skutečné pomalé/offline/online chování a oddělení účtů v jednom prohlížeči; paměťové zpoždění není fyzický síťový test |
+| A-LAYOUT | [1520 layout/60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [přijatý telefon](FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted) | Telefonní průchod neurčil zařízení/prohlížeč ani všechny jazyky. Zbývá cílené vizuální potvrzení nových popisků a systémového režimu |
+| A-READER | [Reakce a původní dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart) | Skutečné čtení v browserové čtečce; není dosud prokázané NVDA/TalkBack/VoiceOver ani živé pořadí při tabulátoru |
+| L10N | [Statický a rozměrový audit](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [katalog](../../test/localization_catalog_audit_test.dart) | Žádná nová rodilá/právní jazyková revize. Nula chyb katalogu není důkaz kvality libovolného právního překladu |
+
+Produkční konfigurace, prostředky, provozovatel/právní minimum, monitoring,
+optimalizace a startovní brána zůstávají vlastními MVP-21–24 kroky.
+Tento balík jimi nenahrazuje MVP-19/20 a nezavírá neprovedené živé scénáře.
+
+## Jeden závěrečný ruční blok
+
+Spustit až po skutečném DEV rolloutu této opravy. Zapsat zařízení/prohlížeč,
+verzi webu, přesnou přezdívku/roli a výsledek jednotlivých ID. Při chybě
+zastavit danou větev a uvést první problém. Není potřeba konzole ani tokeny.
+
+1. **Desktop / TestAdmin:** v existujícím profilu TestBusiness otevřít opravu
+   oficiálních údajů. Nic neukládat. Při větším písmu projít čtyři vstupy přes
+   Tab/Shift-Tab, ověřit plné názvy a zavřít Escape. Totéž krátce ve francouzštině;
+   změna jazyka nesmí změnit obsah či rozhodnutí. Zpět do původního jazyka.
+2. **Telefon / TestBusiness:** světlý/tmavý a systémový motiv, velké písmo,
+   otevřená klávesnice a posouvání; zkontrolovat Profil, Nastavení, hlavní feed
+   a existující soukromou odpověď, pokud je dostupná. Prázdný obsah není chyba.
+   V Nastavení má zůstat dosah; v hlavním feedu řazení/kategorie.
+3. **Klávesnice / skutečná čtečka:** bez ukládání projít názvy vstupů a akcí;
+   plný název patří ke správnému poli, zamčené akce se nehlásí jako aktivní,
+   dialog se dá opustit. Zapsat použitou čtečku; neprovedené čtení neoznačit za úspěch.
+4. **Běžný účet / Bright_Otter_182:** návrat po přepnutí účtu a skrytí/vrácení
+   karty. Při pomalé/offline síti nevyhodnotit chybu jako úspěšné načtení,
+   po návratu online ověřit čitelné obnovení. Žádné publikování, reakce ani
+   odstraňování testovacího obsahu; již přijaté piloty se neopakují.
+5. **TestModerator → TestAdmin:** pouze dostupnost příslušných částí a navigace
+   ve frontě. Nevyřizovat původní hlášení, nedávat postihy, neměnit role ani nároky.
+   Adminská přístupnost není náhradou za konkrétní regionální rozhodnutí.
+6. Obnovit vlastní původní preference a připojení **online / No throttling**;
+   nechat vypnuté blokování požadavků a vrátit případné Sensors na No override.
+
+Tento bezpečný blok má omezený rozsah. Chybějící skutečné reset/ověřovací odkazy,
+další role nebo zapisující síťový scénář zůstávají v matici otevřené a musí mít
+konkrétně dohodnutý cíl/testovací data. Nynější souhlas je nevytváří automaticky.
+
+## Evidence a stav
+
+Místně prošla celá klientská sada828/828 a finální cílené4/4 testy včetně
+240 variant a sémantických aktivních/neaktivních stavů polí. Analýza je bez
+nálezů, formát310 souborů beze změny. Statický audit180 souborů má822 pevných
+odkazů/794 sdílených/490 doplňkových klíčů a0 chyb;58 dynamických odkazů
+zůstává výslovnou revizní hranicí. Francouzské světlé/tmavé náhledy potvrzují
+celé zalomené popisky i s velkým písmem a klávesnicí.
+
+První klávesnicový harness předpokládal, že vypnuté tlačítko zachová fokus,
+a nedisponoval včas SemanticsHandle. Test nyní prochází skutečnou Tab navigaci
+na znovu aktivní retry a používá řádný cleanup; produktové chování se kvůli
+těmto testovacím předpokladům neměnilo. Původní validační/Business testy prošly
+v celkové klientské sadě. Čtecí diagnostika ani paměťové transporty nevytvářejí
+živé Firestore/Auth záznamy.
+
+Lokální diagnostika je v `build/mvp-web-regression/`, trvalé regresní výstupy
+v `build/web-regression/`. Stav implementace, lokálních testů, přesného úplného CI,
+nasazení a ručního výsledku se zapisuje odděleně. Váhy ani počet milníků se nemění.
+`accessibility-audit`, `web-layout-accept` a čtyři části `regression-*` zůstávají
+otevřené do odpovídajícího ověření; dřívější úspěšné piloty se znovu nezapočítávají.

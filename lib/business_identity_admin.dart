@@ -246,24 +246,36 @@ class _BusinessIdentityCorrectionDialogState
                   'registrationNumber': 'Registrační číslo / IČO',
                   'note': 'Důvod rozhodnutí',
                 }.entries)
-                  TextFormField(
-                    key: ValueKey(entry.key),
-                    controller: _controllers[entry.key],
-                    enabled: !_busy && !_pending,
-                    maxLength: switch (entry.key) {
-                      'officialName' => 160,
-                      'countryCode' => 5,
-                      'registrationNumber' => 40,
-                      _ => 500,
-                    },
-                    maxLines: entry.key == 'note' ? 3 : 1,
-                    decoration: InputDecoration(
-                      labelText: businessTr(context, entry.value),
-                      errorMaxLines: 5,
-                    ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? tr(context, 'Toto pole je povinné.')
-                        : null,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ExcludeSemantics(
+                        child: Text(
+                          businessTr(context, entry.value),
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Semantics(
+                        label: businessTr(context, entry.value),
+                        child: TextFormField(
+                          key: ValueKey(entry.key),
+                          controller: _controllers[entry.key],
+                          enabled: !_busy && !_pending,
+                          maxLength: switch (entry.key) {
+                            'officialName' => 160,
+                            'countryCode' => 5,
+                            'registrationNumber' => 40,
+                            _ => 500,
+                          },
+                          maxLines: entry.key == 'note' ? 3 : 1,
+                          decoration: const InputDecoration(errorMaxLines: 5),
+                          validator: (v) => v == null || v.trim().isEmpty
+                              ? tr(context, 'Toto pole je povinné.')
+                              : null,
+                        ),
+                      ),
+                    ],
                   ),
                 if (_error != null)
                   Semantics(

@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## MVP-19/20 – popisky opravené, aktuální regresní matice připravená
+
+Vlastník13.12. schválil [společný balík](operations/WEB_REGRESSION_2026-12-13.md).
+Oprava firemní identity má plné zalomitelné popisky a sémantické názvy vstupů;
+payload, validace i bezpečné opakování jsou zachované. Nová trvalá sada ověřila
+240 variant skutečných motivů/deseti jazyků/šířek/písma/klávesnice a klávesnicové
+chybové/retry scénáře. Celá klientská sada828/828, analýza i statický jazykový
+audit0 chyb prošly. Matice odděluje přijaté piloty od zbývajícího živého ověření;
+současné checklisty už nepoužívají starých7 jazyků/volitelných24h/regionální fronty.
+Zbývá revize/push/úplné CI a pouze DEV Hosting. Zatím nic nenasazené, žádná
+nová fixture/Auth ani serverová změna. Otevřené akceptační části se nezavírají
+lokálním testem a váhy zůstávají stejné. Ruční blok je připravený na konec.
+
 ## Historický Business pilot – vlastní smazání a DEV akceptace dokončené
 
 Vlastník13.12. schválil [cílený balík](plans/BUSINESS_PILOT_COMPLETION.md):

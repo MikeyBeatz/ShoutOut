@@ -117,6 +117,7 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 - [Výběr změn a publikování ShoutOut](operations/RELEASING.md)
 - [Vývojové prostředí, služby a nasazení](operations/SETUP_AND_OPERATIONS.md)
 - [Testovací strategie a regresní matice](operations/TESTING.md)
+- [Aktuální webová regrese MVP-19/20](operations/WEB_REGRESSION_2026-12-13.md) – přijaté důkazy, oprava popisků a jeden závěrečný ruční blok.
 - [Vývojový a produkční web](operations/WEB_ENVIRONMENTS.md)
 
 ## Nahrazené návrhy

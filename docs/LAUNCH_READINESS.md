@@ -254,6 +254,10 @@ nebo uploadem je znovu ověřte u Googlu a Applu.
 
 ## 3. Stabilita hlavních uživatelských cest
 
+Aktuální [matice MVP-19/20](operations/WEB_REGRESSION_2026-12-13.md) je zdrojem
+opakovatelných scénářů. Převzaté DEV piloty se neopakují; checkbox této společné
+předstartovní brány není důkazem chybějícího fyzického/síťového průchodu.
+
 - [ ] Ověřit první otevření, přihlášení, odhlášení a návrat do webové aplikace.
 - [ ] Ověřit běžnou registraci, potvrzení e-mailu, přezdívku, avatar a onboarding.
 - [ ] Ověřit Business registraci, potvrzení e-mailu, čekací stav, zrušení žádosti
@@ -263,7 +267,7 @@ nebo uploadem je znovu ověřte u Googlu a Applu.
   a zmizení jeho obsahu z aplikace.
 - [ ] Ověřit vytvoření Shoutu v mobilním i desktopovém prohlížeči mimo
   Litoměřice.
-- [ ] Ověřit feed, poloměr, řazení, kategorie, filtry a navigaci.
+- [ ] Ověřit feed, maximum vzdálenosti v Nastavení, řazení, kategorie a navigaci.
 - [ ] Ověřit Shouty, komentáře, odpovědi, reakce, ukládání a expiraci.
 - [ ] Ověřit Follow, veřejné profily, blokování a hlášení.
 - [ ] Ověřit oznámení uvnitř aplikace a uživatelské preference.
@@ -271,7 +275,9 @@ nebo uploadem je znovu ověřte u Googlu a Applu.
 - [ ] Ověřit zvýraznění, propagační okénko a prodlouženou platnost.
 - [ ] Ověřit Business ověření, hlášení chyb, postihy, jejich zrušení a audit.
 - [ ] Otestovat pomalé a přerušované připojení.
-- [ ] Otestovat světlý, tmavý a systémový režim a všech sedm jazyků.
+- [ ] Otestovat světlý, tmavý a systémový režim a všech deset jazyků.
+- [ ] Doložit klávesnicový a skutečný čtečkový průchod podle matice; automatickou
+  sémantiku nezaměňovat za živé čtení v prohlížeči.
 - [ ] Otestovat mobilní web i desktop v podporovaných šířkách.
 - [ ] Spustit webový build a relevantní CI a odstranit blokující chyby release
   kandidáta.
@@ -281,10 +287,12 @@ vydání podle `operations/TESTING.md` a `plans/roadmap/MOBILE_DISTRIBUTION_PLAN
 
 ## 4. Business základ pro webové MVP
 
-- [ ] Schválit kritéria ruční kontroly Business žádostí, řešení duplicit,
-  sporů a změn identifikačních údajů podle `reference/BUSINESS_VERIFICATION.md`.
+- [ ] V předstartovní kontrole doložit již schválená kritéria ručního posouzení,
+  duplicity, sporů a oprav podle `reference/BUSINESS_VERIFICATION.md` a navázat
+  na přijaté DEV průchody. Nejde o nové rozhodování již schválených pravidel.
 - [ ] Doplnit a otestovat zamítnutí žádosti a pozastavení Business účtu včetně
-  odebrání oprávnění, odůvodnění a auditu; dnes funguje jen schválení.
+  omezení oprávnění, odůvodnění a auditu. [DEV průchod je uzavřený](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete);
+  zůstává společná/cílová předstartovní kontrola, nikoli tvrzení, že funguje jen schválení.
 - [ ] Ověřit celý tok Business účtu od registrace a aktivace přes pobočky a
   vlastní logo až po publikování a bezplatnou propagaci.
 - [ ] Dokončit serverová oprávnění a limity současných bezplatných Business

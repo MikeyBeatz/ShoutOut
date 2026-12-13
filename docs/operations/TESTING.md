@@ -1,5 +1,11 @@
 # Testovací strategie a regresní matice
 
+Aktuální [matice MVP-19/20](WEB_REGRESSION_2026-12-13.md) rozlišuje přijaté
+pilotní průchody, automatické důkazy a dosud neprovedené živé scénáře.
+Její závěrečný blok nevyžaduje nové účty/obsah a neopakuje přijaté piloty.
+Následující povinné scénáře popisují současný aktivní DEV kontrakt;
+starší datované výsledky níže zůstávají historií svých verzí.
+
 Vlastník 12. prosince zrušil zátěžovou kampaň a schválil vyřazení obou
 kapacitních měření z běžného CI: `capacity-prepared` a `test:capacity-current`
 včetně jejich uploadů. Zůstává job `verify`, stejné rozlišení dokumentace/kódu,
@@ -1468,7 +1474,7 @@ emulatoru tyto čtyři integrační testy přeskočí; přeskočení není důka
 | Vrstva | Umístění | Co ověřuje |
 |---|---|---|
 | Dart unit testy | `test/account_role_test.dart`, `account_ban_test.dart`, `app_theme_test.dart`, `geography_test.dart`, `profile_tile_layout_test.dart`, `shout_test.dart` | Role, aktivitu dočasných a trvalých banů, téma, geohash, veřejné zaokrouhlení, profilové řádky po třech, životní cyklus a řazení Shoutu, avatary a normalizaci nadpisu. |
-| Flutter widget testy | `test/widget_test.dart`, `localization_test.dart`, `business_logo_editor_test.dart` | Hlavní UI, zachování filtrů, avatar, datum profilu, onboarding, tematické dialogy Nápovědy, běžnou kartu, spuštění a trvalý lokální rekord Shout Flight, systém, heslo, Storage feature flag, všech sedm jazyků a geometrii i 512px výstup Business loga. |
+| Flutter widget testy | `test/widget_test.dart`, `localization_test.dart`, `business_logo_editor_test.dart`, `web_regression_accessibility_test.dart` | Hlavní UI, filtry, avatar/profil, onboarding, Nápovědu, kartu, Shout Flight, systém/heslo, deset jazyků, 512px logo a skutečné motivy/sémantiku/klávesnici administračních vstupů. |
 | Firestore Rules integrační testy | `tools/rules/firestore.rules.test.mjs` | Pozitivní i útočné scénáře registrace, rolí, Business poboček, obsahu, čítačů, limitů, soukromí, oznámení a moderace. |
 | Vývojové nástroje | `tools/business_activation.test.mjs`, `moderation_seed.test.mjs`, `web_environment.test.mjs` | Odmítnutí neověřeného nebo odlišného e-mailu, neplatného stavu a pobočky, sestavení atomické Business aktivace a vyloučení staff rolí z autorů závadného seed obsahu; oddělení prostředí, integritu buildu, shodu cíle nasazení, oddělení app a vstupního Hosting site ve společném produkčním projektu, konfiguraci Auth handleru a odmítnutí produkčních credentials třemi staršími vývojovými Admin SDK skripty. |
 | Functions unit testy a lint | `functions/index.test.js`, `callable_security.test.js`, `eslint.config.js` | Normalizaci ISO regionu; Auth, App Check, profil, právní souhlas, ban, žádost o smazání a omezení tvorby; fail-closed chování poškozených postihů a použití transakčního readeru. |
@@ -1490,6 +1496,10 @@ levněji a přesněji pokrýt unit testem.
 
 ## Povinné ruční scénáře
 
+Již přijaté části se přebírají podle matice, nikoli nově seedují. Nový Auth,
+obsah, reset/ověřovací e-mail, změna role nebo postihu vyžadují konkrétní
+domluvený testovací cíl. Následující seznam sám takovou operaci neschvaluje.
+
 ### Účet a registrace
 
 - běžná registrace, doručení ověřovacího e-mailu, návrat do aplikace a vytvoření
@@ -1497,9 +1507,8 @@ levněji a přesněji pokrýt unit testem.
 - Business registrace zůstane před potvrzením na ověření e-mailu a po potvrzení
   na stavu žádosti; do profilového onboardingu pokračuje až s rolí 2 a aktivním
   Business profilem;
-- kontrolní spuštění Business aktivace nic nezapíše; potvrzené spuštění vytvoří
-  roli 2, profil a první pobočku společně a druhé spuštění pouze oznámí, že je
-  žádost již aktivní;
+- aktuální serverové Business rozhodnutí má roli, revizi, důvod, audit a bezpečné
+  opakování; nepoužívat starý seed/aktivační nástroj místo živého klienta;
 - chybné/krátké heslo, rozdílné potvrzení, obsazená přezdívka a opětovné použití
   existujícího e-mailu;
 - reset hesla na existujícím i neexistujícím e-mailu bez úniku existence účtu;
@@ -1509,18 +1518,22 @@ levněji a přesněji pokrýt unit testem.
 
 ### Feed a Shout
 
-- povolená, zamítnutá a nedostupná poloha; feed musí fungovat i bez přesné
-  vzdálenosti, publikování běžného Shoutu ji vyžaduje;
-- poloměr, kategorie a všechna řazení; filtry zůstávají při přepnutí všech čtyř
-  karet a resetují se až novou relací aplikace;
+- první povolení polohy pokračuje bez druhé obnovy; odmítnutí, timeout a
+  nedostupnost mají příslušnou čitelnou zprávu a možnost opakování, nikoli falešný
+  úspěch bez geografické polohy;
+- maximum vzdálenosti je v Nastavení, výchozí50km; hlavní feed má řazení a
+  kategorii. Vlastní limit se nepřekročí ani při prázdném feedu a zůstává u účtu;
+  řazení/kategorie se zachovají při přepínání karet;
 - nadpis i text na mobilní klávesnici začnou velkým písmenem; uložený nadpis je
   normalizovaný i při vložení textu;
-- limity délky, jedna/dvě kategorie, minimum 15 minut, maximum 24 hodin a hláška
-  rate limitu bez zavření či vymazání formuláře;
+- limity délky, jedna/dvě kategorie a pevných48 hodin bez výběru času; Business
+  prodloužení je samostatný nárok pobočky. Konkrétní rate-limit chyba nesmaže
+  vyplněný formulář ani původní neúspěšný požadavek;
 - like, dislike, odebrání reakce, vlaječka a čítače se shodují ve feedu, detailu,
   Mé Shouty i detailu sledovaného profilu bez znovuotevření obrazovky;
-- expirovaný nebo smazaný Shout zmizí z aktivních seznamů a deep link zobrazí
-  nedostupný stav.
+- expirovaný nebo smazaný Shout zmizí z aktivních seznamů. Vlastník má sedm dní
+  pouze čtení v historii, běžně nedostupný obsah má příslušný stav; oprávněná
+  archivní moderace je zvláštní cesta a neztrácí podklad odstraněním zdroje.
 
 ### Business
 
@@ -1533,7 +1546,8 @@ levněji a přesněji pokrýt unit testem.
 - Business dlaždice zůstává po přechodu Profil → Shouty → Profil;
 - pouze aktivní Business účet vidí v editoru avatara tlačítko vlastního loga;
   nahrání 512px PNG se projeví ve veřejné identitě a nahrazení odstraní starý soubor;
-- formulář Shoutu nabízí jen aktivní ověřené pobočky; viditelné jméno autora je
+- formulář Shoutu nabízí jen aktivní serverově geograficky doplněné pobočky;
+  „verified“ zde není důkaz fyzické přítomnosti firmy. Viditelné jméno autora je
   název vybrané pobočky a poloha odpovídá této pobočce, ne zařízení ani sídlu;
 - načtení veřejného Business profilu nesmí přepsat název pobočky názvem firmy;
   realtime se na Business Shoutu aktualizuje avatar, u běžného Shoutu i přezdívka;
@@ -1551,7 +1565,7 @@ levněji a přesněji pokrýt unit testem.
 - Business → Propagace uvádí použité bezplatné funkce bez ceny. Před webovým
   MVP se nesmí zobrazit položka **Tokeny**, nefunkční **Nákupy a faktury** ani
   prázdné metriky dosahu, zobrazení, rozkliknutí a míry prokliku. Ověřit
-  mobilní i desktopový web a nápovědu ve všech sedmi jazycích bez slibů
+  mobilní i desktopový web a nápovědu ve všech deseti jazycích bez slibů
   tokenového nákupu; statistiky se vrátí až s důvěryhodným měřením po zavedení
   monetizace.
 
@@ -1574,8 +1588,9 @@ levněji a přesněji pokrýt unit testem.
 ### Moderace a administrace
 
 - `/admin` odmítne role 1–2 a zobrazí jen sekce povolené rolím 3–6;
-- regionální moderátor vidí/potrestá jen obsah v přiděleném ISO rozsahu a nikdy
-  uživatele stejné nebo vyšší role;
+- moderátor vidí globální metadata své fronty a může filtrovat území; otevření
+  podkladu a rozhodnutí samostatně kontrolují roli/ISO rozsah. Globální přehled
+  nepřiděluje oprávnění k postihu mimo oblast nebo stejné/vyšší roli;
 - warning, omezení tvorby, dočasný/trvalý ban, zrušení postihu, eskalace a
   označení obsahu jako v pořádku zachovají neměnný audit;
 - technické logy nevidí moderátor ani senior; administrator/owner při otevření
@@ -1591,8 +1606,10 @@ Před vydáním webového MVP ověřte minimálně:
 - maximální šířku celé aplikace 840 px, centrování a užší, rozměrově stabilní
   dialogy;
 - světlý, tmavý i systémový režim;
-- češtinu, angličtinu, němčinu, polštinu, slovenštinu, ukrajinštinu a
-  vietnamštinu včetně diakritiky a delších popisků;
+- češtinu, angličtinu, němčinu, polštinu, slovenštinu, ukrajinštinu,
+  vietnamštinu, italštinu, francouzštinu a esperanto včetně delších popisků;
+- Tab/Shift-Tab, Enter/Escape, viditelný fokus a skutečnou čtečku. Flutter
+  semantics/guideline test není sám o sobě živý browserový výsledek;
 - feed watermark a všech 24 avatarů podle `design/README.md`.
 
 Před pozdějším mobilním vydáním navíc ověřte úzký Android telefon v portrait,

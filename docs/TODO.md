@@ -33,6 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**MVP-19/20: společný balík je schválený a místně ověřený.**
+[Aktuální matice](operations/WEB_REGRESSION_2026-12-13.md) přebírá dokončené
+piloty, uvádí chybějící živé scénáře a jeden závěrečný ruční blok. Opravené
+popisky identity a240 nových variant/klávesnicové regrese prošly;
+také828 klientských testů a analýza. Následuje společný push/úplné CI a jen
+DEV Hosting se zachovanou konfigurací. Živá přístupnost/rozložení a společná
+regrese čekají na odpovídající důkazy. Žádné nové účty, obsah či změny serveru.
+
 **Business identita má dokončený DEV pilot včetně pauzy a návratu klienta.**
 [Výsledek a důkazy](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete):
 c51fe72/úplné CI49052966778 success, Hosting00bd486390eb9de6,68+4 veřejných hashů
