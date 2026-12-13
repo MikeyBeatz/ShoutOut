@@ -88,6 +88,38 @@ Nula datových i Auth zápisů. Tento preflight není plán opravňující k zá
 Před živým provedením se vytvoří nový plán až z čistého zdroje s úspěšným
 úplným CI a samostatným Business emulátorovým krokem.
 
+<a id="dev-result"></a>
+
+## DEV výsledek – oprava hotová, smazání čeká na vlastníka
+
+Zdroj **a3a5226c4ec596b8e83c9b16d026860d650cc858** má
+[úspěšné úplné CI49152965421](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49152965421).
+Skutečné logy potvrzují991 nástrojových a123 Business testů, bez selhání nebo
+vynechání; ostatní klientské, browserové, Rules, archivní a retenční kroky
+i sestavení webu prošly. Větev je `fix/business-pilot-completion`.
+
+Nový plán `45afc01e294c2d8bfa2cc9772d65d3677e2a300c5d9655cd95ca6bc282acb1b5`
+vznikl až po tomto CI z čistého přesného zdroje, s ověřeným operátorem a původním
+manifestem. Dne13.12. ve20:59:25 SEČ proběhla jediná transakce se3 zápisy:
+soukromá/veřejná přezdívka a nová rezervace. Výsledek má digest
+`09ce00995837b1aa2e622628391cc082fec28381f0959fe51633e5bc463d1686`.
+Samostatné následné ověření opravného kroku mělo0 zápisů: všechny cílové
+hodnoty, původní SDK stáří profilů, shodné transakční časy, chráněné hlavičky
+a skupiny zůstaly správné. Archiv3, audity8, potvrzení3, pobočka/prémium,
+kvóty a claim jsou zachované. Žádné Auth zápisy ani reset kvót.
+
+Čtecí porovnání nasazení s posledním webovým důkazem potvrdilo nezměněný
+Hosting `d7c53bb92540969c`, všech38 Functions ACTIVE, Rules a oba joby.
+Porovnává se i legitimně neuspořádaná množina API event filtrů; žádná hodnota
+konfigurace se tím nevynechává. Nebyl nasazen web, Functions ani Rules;
+runtime zůstává C55 web/C51 backend. Doklady jsou lokálně v
+`build/business-mvp-review/completion-{plan,result,cloud-proof}.json` a CI logu.
+
+Auth účet zatím stále existuje a nebyl vytvořen požadavek na jeho smazání.
+To se nevydává za dokončenou živou akceptaci. Obě dostupné cesty ovládání
+prohlížeče skončily chybou chybějícího pomocného programu před jakýmkoli UI
+vstupem; poslední běžné smazání proto vyžaduje součinnost vlastníka.
+
 ## Navazující akceptace
 
 Po úspěšném CI a doložené opravě se vlastník přihlásí původním dočasným účtem
@@ -97,6 +129,6 @@ uzavření vazeb a plánované retence. Čekání60 dní ani živé předčasné
 podmínkou tohoto pilotu; časové hranice musí zůstat doložené automatickými testy.
 
 Připravený kód, místní testy, úplné CI, živá oprava a smazání se vykazují odděleně.
-Zatím není doložený živý zápis ani smazání. Souhrnná Business/produkční brána a
+Živá oprava je doložená výše; smazání zatím neproběhlo. Souhrnná Business/produkční brána a
 společná regrese se nezavírají samotnou opravou fixture. Kapacitní testy zůstávají
 zrušené; žádné nové Auth, fixture, služby, Rules, Functions nebo změny retence.

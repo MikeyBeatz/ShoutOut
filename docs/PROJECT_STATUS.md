@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Historický Business pilot – schválené dokončení, příprava opravy
+## Historický Business pilot – DEV oprava hotová, zbývá běžné smazání
 
 Vlastník13.12. schválil [cílený balík](plans/BUSINESS_PILOT_COMPLETION.md):
 opravit pouze tři záznamy přezdívky původní dočasné fixture, po testech/pushi
@@ -8,9 +8,15 @@ a přesném úplném CI použít běžné smazání účtu a ověřit účtovou 
 Čtecí inventura potvrdila0 zdrojů a3 zachované archivní podklady; jejich
 původní termín31.1.2027 se neprodlužuje. Chybějící nicknameLower/rezervace je
 vada staré fixture, běžná registrace správnou strukturu již vytváří.
-Operátor a regrese jsou připravené:18 cílených a123 společných Business testů
-prošlo; čtecí preflight ověřil aktuální podmínky bez zápisu. Zbývá společný
-push/úplné CI a jeho přesný nový plán. Živý zápis/smazání zatím neproběhly.
+Zdroj **a3a5226c4ec596b8e83c9b16d026860d650cc858** má
+[úspěšné úplné CI49152965421](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49152965421),
+včetně991 nástrojových a123 Business testů. [Živý výsledek](plans/BUSINESS_PILOT_COMPLETION.md#dev-result):
+nový digestovaný plán, jediná transakce3 zápisů ve20:59 SEČ a následné ověření0 zápisů.
+Archiv,8 auditů,3 potvrzení, claim, nároky, kvóty i původní SDK stáří zůstaly.
+Čtení potvrdilo stejný Hosting d7c53bb92540969c,38 ACTIVE Functions, Rules a2 joby;
+žádný runtime rollout ani Auth zápis. Zbývá vlastníkovo běžné smazání původního
+dočasného účtu a čtecí kontrola jobu/retence. Připojení k prohlížeči chybí,
+proto jej nástroj nemůže provést přes skutečný klient. Akceptace zůstává otevřená.
 DEV zůstává na webu c55d3ac/backendu c51fe72. Přijaté piloty neopakujeme,
 společná/produkční akceptace zůstává otevřená; kapacitní kampaně jsou zrušené.
 

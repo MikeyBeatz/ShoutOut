@@ -52,8 +52,11 @@ jsou zachované; žádné nové fixture/Auth nebo datové zápisy.
 
 **Následuje dokončení zbývající Business akceptace.** Vlastník13.12. schválil
 [cílenou opravu staré fixture a běžné smazání účtu](plans/BUSINESS_PILOT_COMPLETION.md).
-Nejdřív regrese a přesné úplné CI, pak pouze tři DEV záznamy přezdívky;
-archiv, audity a původní lhůty zůstanou. Živý zápis ani smazání zatím neproběhly.
+[Oprava je hotová](plans/BUSINESS_PILOT_COMPLETION.md#dev-result): a3a5226 má
+úspěšné úplné CI49152965421,991 nástrojových/123 Business testů; v DEV proběhly
+přesně3 zápisy a kontrolní opakování0 zápisů. Archiv, audity a původní lhůty
+jsou zachované; nasazení se nezměnilo. Zbývá pouze běžné smazání starého
+dočasného účtu vlastníkem a serverová kontrola. Živá akceptace čeká na tento krok.
 Společná regrese a produkční brána zůstávají samostatné.
 Neopakovat přijaté logo, pobočkové a identitní piloty. Zrušenou kapacitní
 kampaň neobnovovat; závěrečná optimalizace zůstává na konci MVP.

@@ -2611,7 +2611,9 @@ samostatné důkazy. Vlastník schválil [cílené dokončení původního pilot
 opravu tří přezdívkových záznamů staré fixture a následné běžné smazání účtu,
 se zachováním archivu/auditu a původních lhůt. Starý hard-delete nástroj se
 nespouští. Příprava a automatické testy nejsou důkaz živého smazání;
-do jeho ověření tato akceptace zůstává otevřená.
+do jeho ověření tato akceptace zůstává otevřená. [Aktuální DEV výsledek](plans/BUSINESS_PILOT_COMPLETION.md#dev-result):
+a3a5226/úplné CI49152965421 success, přesně3 opravné zápisy a následná kontrola0 zápisů,
+archiv/audit/claim i runtime zachované; zbývá vlastní běžné smazání a ověření jobu.
 
 <a id="reported-content-evidence-proposal"></a>
 
