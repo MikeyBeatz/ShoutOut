@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 13. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 14. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,13 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**MVP-19/20: společný balík je schválený a místně ověřený.**
-[Aktuální matice](operations/WEB_REGRESSION_2026-12-13.md) přebírá dokončené
-piloty, uvádí chybějící živé scénáře a jeden závěrečný ruční blok. Opravené
-popisky identity a240 nových variant/klávesnicové regrese prošly;
-také828 klientských testů a analýza. Následuje společný push/úplné CI a jen
-DEV Hosting se zachovanou konfigurací. Živá přístupnost/rozložení a společná
-regrese čekají na odpovídající důkazy. Žádné nové účty, obsah či změny serveru.
+**MVP-19/20: společný balík je dokončený a nasazený v DEV.**
+[Výsledek a matice](operations/WEB_REGRESSION_2026-12-13.md#dev-result):
+a1e9f49/úplné CI49172092278 success,828 klientských testů a240 nových variant;
+DEV Hosting a53e2f54cf44548c a 68+4 veřejných hashů ověřených.
+Popisky identity jsou celé a sémanticky navázané; serverová konfigurace je zachovaná.
+Následuje jeden společný ruční blok; již přijaté Business/feed piloty se neopakují.
+Živá přístupnost/rozložení a společná regrese se nezavírají místními testy.
+Žádné nové účty/obsah nebo serverové změny; váhy zůstávají stejné.
 
 **Business identita má dokončený DEV pilot včetně pauzy a návratu klienta.**
 [Výsledek a důkazy](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete):
@@ -67,8 +68,9 @@ jsou zachované; nasazení se nezměnilo. [Vlastní smazání i serverová kontr
 prošly13.12.: Auth neexistuje, job je `content-archived`, purge je plánovaný
 na původní +60 dní. Tři archivy a audit zůstaly v původních lhůtách.
 Uzavřené jsou příslušné DEV akceptační podúseky; celé MVP-17/18 se tím neuzavírá.
-**Další práce:** soupis chybějících scénářů webové regrese MVP-19/20 podle již
-existujících důkazů. Společná regrese a produkční brána zůstávají samostatné.
+**Další práce:** jeden společný ruční blok podle aktuální matice MVP-19/20;
+potom vymezit dosud neprokázané scénáře a jejich konkrétní bezpečné cíle.
+Společná regrese a produkční brána zůstávají samostatné.
 Neopakovat přijaté logo, pobočkové a identitní piloty. Zrušenou kapacitní
 kampaň neobnovovat; závěrečná optimalizace zůstává na konci MVP.
 

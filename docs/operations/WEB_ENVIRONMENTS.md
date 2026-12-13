@@ -1,12 +1,14 @@
 # Vývojový a produkční web
 
-**Aktuální DEV web13.12.:** Business texty/pokyny ze zdroje
-**c55d3acfdae43e135ded1f04c6caf7d928085480** / úplného CI49142775288 success,
-Hosting **d7c53bb92540969c**,68+4 veřejných hashů ověřených. Archiv, pobočkové
-prémium, identita, novinky/pohyb a právní verze mají shodnou konfiguraci.
-Všech38 Functions, Rules a oba joby jsou beze změny; backend zůstává c51fe72.
-[Důkazy a meze](../plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result).
-Návratový web00bd486390eb9de6. Níže je předchozí identitní checkpoint.
+**Aktuální DEV web13.12.:** čitelné popisky identity a regresní balík ze zdroje
+**a1e9f49d4c032d938b8daaf597798bce77933db5** / [úplného CI49172092278](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49172092278) success.
+Hosting **a53e2f54cf44548c**,68+4 veřejných hashů ověřených.
+Konfigurace je přesně shodná s předchozím webem: archiv, pobočkové prémium,
+identita, novinky/pohyb i právní verze. Všech38 Functions, Rules a oba joby
+jsou zachované; backend zůstává c51fe72. Žádné nové fixture/Auth nebo datové zápisy.
+[Důkazy a meze](WEB_REGRESSION_2026-12-13.md#dev-result).
+Návratový web d7c53bb92540969c/c55d3ac zůstává připravený; nešlo o nový živý rollback pilot.
+Níže je předchozí identitní checkpoint.
 
 **Konečný stav pilotu13.12.:** pět identitních
 Functions i web znovu active; Hosting00bd486390eb9de6 má ověřených68+4 hashů,

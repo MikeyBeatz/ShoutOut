@@ -1,17 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## MVP-19/20 – popisky opravené, aktuální regresní matice připravená
+## MVP-19/20 – popisky a regresní matice dokončené v DEV
 
-Vlastník13.12. schválil [společný balík](operations/WEB_REGRESSION_2026-12-13.md).
-Oprava firemní identity má plné zalomitelné popisky a sémantické názvy vstupů;
-payload, validace i bezpečné opakování jsou zachované. Nová trvalá sada ověřila
-240 variant skutečných motivů/deseti jazyků/šířek/písma/klávesnice a klávesnicové
-chybové/retry scénáře. Celá klientská sada828/828, analýza i statický jazykový
-audit0 chyb prošly. Matice odděluje přijaté piloty od zbývajícího živého ověření;
-současné checklisty už nepoužívají starých7 jazyků/volitelných24h/regionální fronty.
-Zbývá revize/push/úplné CI a pouze DEV Hosting. Zatím nic nenasazené, žádná
-nová fixture/Auth ani serverová změna. Otevřené akceptační části se nezavírají
-lokálním testem a váhy zůstávají stejné. Ruční blok je připravený na konec.
+Schválený [společný balík](operations/WEB_REGRESSION_2026-12-13.md#dev-result)
+má úplné zalomitelné popisky identity a sémantické názvy vstupů. Zdroj
+**a1e9f49d4c032d938b8daaf597798bce77933db5** má [úspěšné úplné CI49172092278](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49172092278):
+828 klientských testů, prohlížečové/serverové/emulátorové sady a build prošly.
+Nová trvalá regrese zahrnuje240 variant skutečných motivů/deseti jazyků,
+kontrast z vykreslených stylů, klávesnici, chybové stavy a stejné retry hodnoty.
+Nasazený pouze DEV Hosting **a53e2f54cf44548c**;68+4 veřejných hashů
+a stejná release konfigurace ověřené. Všech38 Functions, Rules a2 joby
+zůstaly zachované; backend je c51fe72. Žádné nové fixture/Auth ani datové zápisy.
+Návratový web je d7c53bb92540969c. Matice přebírá přijaté piloty;
+zbývá jeden společný ruční blok a výslovně neprokázané scénáře.
+Živá přístupnost/rozložení a společná regrese zůstávají otevřené, váhy beze změny.
+Produkce/main/tagy a zrušená kapacitní kampaň nejsou součástí tohoto úseku.
 
 ## Historický Business pilot – vlastní smazání a DEV akceptace dokončené
 
@@ -34,10 +37,10 @@ purge `scheduled` přesně na původní požadavek +60 dní, tedy11.2.2027 ve21:
 Archivy/audity/potvrzení i dřívější obsahový termín31.1.2027 zůstaly zachované.
 Čtecí kontrola měla0 zápisů. Historický pilot a související DEV akceptace
 sankcí, osiřelých hlášení a Business rozhodování/toku jsou uzavřené.
-DEV zůstává na webu c55d3ac/backendu c51fe72. Přijaté piloty neopakujeme,
+Kontrolní bod tohoto pilotu byl web c55d3ac/backend c51fe72. Přijaté piloty neopakujeme,
 společná/produkční akceptace zůstává otevřená; kapacitní kampaně jsou zrušené.
-Další práce: soupis dosud nepokrytých webových regresí MVP-19/20 a potřebné
-produkční/startovní podmínky, se zachováním všech již přijatých průchodů.
+Následuje společná webová regrese MVP-19/20 podle aktuální matice výše
+a potřebné produkční/startovní podmínky, se zachováním již přijatých průchodů.
 
 ## Business texty a ruční posouzení – dokončené a ověřené v DEV
 

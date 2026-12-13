@@ -14,7 +14,7 @@ Kapacitní kampaň zůstává zrušená. Produkce/main/tagy nejsou součástí b
 Výchozí zdroj je `7e71906420df5cdad0cc0802743e605533fcb4cb`; jeho klientské
 zdroje jsou shodné s vydaným c55d3ac, backend zůstává na c51fe72.
 Výchozí Hosting je `d7c53bb92540969c`. Přesný nový zdroj/CI a skutečný rollout
-se doplní až podle výsledků; samotný plán není živou akceptací.
+jsou doložené v [DEV výsledku](#dev-result); samotný plán není živou akceptací.
 
 ## Potvrzený nález a oprava
 
@@ -142,10 +142,39 @@ Material podkladů, včetně alpha a elevation tint; požaduje nejméně4,5:1,
 ověřuje i vstupy a nevypnuté akce a nezávisí na histogramu antialiasingu.
 Kontroly sémantiky,48px ploch a všech240 variant zůstaly; cílené4/4 testy
 znovu prošly. Produktové barvy ani chování se kvůli měření nemění.
-Původní neúspěšné CI není podkladem pro nasazení; následuje nové úplné CI.
+Původní neúspěšné CI nebylo podkladem pro nasazení; následovalo nové úplné CI.
 
 Lokální diagnostika je v `build/mvp-web-regression/`, trvalé regresní výstupy
 v `build/web-regression/`. Stav implementace, lokálních testů, přesného úplného CI,
 nasazení a ručního výsledku se zapisuje odděleně. Váhy ani počet milníků se nemění.
 `accessibility-audit`, `web-layout-accept` a čtyři části `regression-*` zůstávají
 otevřené do odpovídajícího ověření; dřívější úspěšné piloty se znovu nezapočítávají.
+
+<a id="dev-result"></a>
+
+## Skutečný DEV výsledek
+
+Zdroj **a1e9f49d4c032d938b8daaf597798bce77933db5**, [úplné CI49172092278](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49172092278) **success**.
+Celých 828 klientských testů včetně nové 240variantní regrese, analýza,
+formát, prohlížečové/serverové/emulátorové sady i webový build prošly.
+Předchozí neúspěšný rastrový test je zachovaný výše; nebyl použit k nasazení.
+
+Nasazený pouze projekt/site **shoutout-dev-46c81**, Hosting **a53e2f54cf44548c**.
+Čtecí ověření **13. 12. 2026 ve 23:59 SEČ** (doklad 2026-12-13T22:59:15.773Z):
+všech 68 veřejných souborů web.app a 4 základní soubory firebaseapp.com mají
+HTTP 200 a shodný SHA-256 s release artefaktem. Release konfigurace je shodná
+s předchozím c55d3ac. Všech 38 Functions,
+Firestore/Storage Rules, oba joby a jejich prostředky/přepínače jsou zachované;
+backend zůstává c51fe72. Žádné nové Auth nebo obsahové fixture a žádné datové
+zápisy. Kontrola gate/public-proof sama měla0 cloudových/Auth zápisů;
+Hosting release je jedinou provedenou externí změnou.
+
+Předchozí Hosting **d7c53bb92540969c** a čistý c55d3ac/úplné CI49142775288
+jsou kompatibilní návrat; artefakt i konfigurace jsou zachované místně.
+Návrat v tomto úseku nebyl živě přehráván. Doklady:
+`build/mvp-web-regression/rollout-gate.json`, `public-proof.json`,
+`build/environments/dev.manifest.json` a release/deploy logy.
+
+Zbývá výše uvedený společný ruční blok. Skutečná browserová čtečka,
+neprovedené mailové/rolové/zapisující scénáře a produkční akceptace
+zůstávají otevřené; nasazení není jejich potvrzení. Procenta ani váhy se nemění.
