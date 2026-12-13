@@ -1,5 +1,9 @@
 # Vývojový a produkční web
 
+**Průběžný stav13.12.:** pro již schválený klientský pilot je pět identitních
+Functions dočasně paused, control a původní web zůstávají active.
+[Aktuální fáze a důkazy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
+
 ## Business identita – aktivní DEV, otevřený klientský pilot
 
 [Přesný zdroj a důkazy](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):

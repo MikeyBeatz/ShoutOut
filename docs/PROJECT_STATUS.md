@@ -1,5 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Živý pilot Business identity – ověřená serverová pauza
+
+13.12. uživatel pod TestAdmin ověřil odmítnutou duplicitu a opravu/vrácení
+oficiálního názvu. Server potvrdil revize1 a2, právě dva atomické audity
+a sedmidenní potvrzení; původní žádost, claim, inkarnace a všech18 chráněných
+záznamů cílové firmy zůstaly zachované. Firma má opět původní název.
+
+Nyní je pět vybraných Functions dočasně **paused**, ze stejného c51fe72
+s úspěšným úplným CI. Skutečné ZIPy, prostředky, Rules/Hosting,401 ochrany
+a RETIRED předchozí revize jsou ověřené; control zůstává active/coverageAudited
+a web d7a59ef39b686f3b zůstává aktivní. Probíhá test původní otevřené karty
+s odmítnutou duplicitou, potom kompatibilní rollback a návrat.
+[Průběžné důkazy a zbývající kroky](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
+Níže uvedené aktivní vydání je výchozí stav před touto dočasnou pauzou.
+
 ## Business identita – DEV aktivní a automaticky ověřené, zbývá klientský pilot
 
 [Výsledek a meze](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result):
@@ -553,8 +568,8 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 |---|---|
 | Projekt / Hosting | shoutout-dev-46c81 / d7a59ef39b686f3b /68+4 veřejných hashů |
 | Web | c51fe72f5fe40566f0c7db8afd93f5207c0a22e2 / úplné CI49052966778 success; Business claims/corrections aktivní |
-| Vybrané Functions | Tentýž přesný c51fe72,5 vybraných identity/údržbových Functions active; skutečné ZIPy,401 ochrany, RETIRED staré revize |
-| Business fáze | Identita active/coverageAudited; publikování48h, prémium a kvóty poboček zachované |
+| Vybrané Functions | Tentýž přesný c51fe72,5 vybraných identity/údržbových Functions dočasně paused pro živý klientský pilot; skutečné ZIPy,401 ochrany, RETIRED staré revize |
+| Business fáze | Správa identity paused, control active/coverageAudited; publikování48h, prémium a kvóty poboček zachované |
 | Functions |38 ACTIVE; ostatních33 při serverovém přechodu zachovaných, všech38 při webovém vydání zachovaných |
 | Čtení feedu | getfeedpage-00014-zaw; v tomto přechodu nezměněné |
 | Firestore / Storage Rules | 0476469f-e83d-46a6-9124-1d2cb0f69a22 / 012b8e9c-e015-4a63-afac-fe092766a520;9 řádků soukromých identity deny bloků, Storage zachované |

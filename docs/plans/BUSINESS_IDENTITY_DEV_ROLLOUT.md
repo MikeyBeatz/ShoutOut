@@ -268,3 +268,51 @@ Pilot je již schválený a nevyžaduje nový běžný rolloutový souhlas. Jeho
 klientská akceptace zůstává otevřená; celý Business milník ani startovní
 brána se před ní neuzavírají. Nové Auth či obsahové fixture a reset kvót
 nejsou součástí testu. Předchozí pobočkové testy se neopakují.
+
+<a id="client-pilot-progress"></a>
+
+## Průběh klientského pilotu 13. prosince
+
+Uživatel potvrdil konkrétní odmítnutí duplicity a zachovaný formulář. Čtení
+potvrdilo oba profily/claimy beze změny a0 korekčních auditů. Běžné čtecí
+sync čítače referenčního účtu se mezitím normálně posouvaly; nejde o změnu
+identity či publikačních kvót ani o reset. Následně pod skutečným TestAdmin
+(it_admin,úroveň5) provedl změnu pouze oficiálního názvu na kontrolní název
+a jeho vrácení. Server potvrdil právě revize1 a2, dva atomické audity/receipts,
+původních7 dní, nezměněný klíč/claim a přesný vznik profilu. Původní žádost,
+role, schvalovací audit, pobočky/prémium a všech18 chráněných cílových záznamů
+zůstaly beze změny. Firma je opět MVP Business 926a31d2; země/číslo se nezměnily.
+
+Pro otevřený klientský průchod byly z čerstvého baseline sestavené a nasazené
+pouze již schválené paused artefakty c51fe72/CI49052966778. Původní explicitní
+HTTP profil resume workeru je zachovaný. Striktní verifikace prošla po jednom
+čistě čtecím opakování kvůli známému neřazenému seznamu API filtrů; podmínky
+se neoslabovaly. Digest paused důkazu je
+`85f577acf142b5620a89f68cda91e009b2e72b57053f88f6157b07380d62da2e`.
+
+| Function | Dočasná paused revize |
+|---|---|
+| reviewBusinessApplication | reviewbusinessapplication-00006-zev |
+| correctBusinessIdentity | correctbusinessidentity-00003-moy |
+| cleanupOperationReceipts | cleanupoperationreceipts-00020-jos |
+| accountDeletionRequestCreatedDev | accountdeletionrequestcreateddev-00025-tap |
+| resumeAccountDeletionJobsDev | resumeaccountdeletionjobsdev-00028-pin |
+
+Zdroje/entrypointy/triggery, prostředky,401 ochrany a RETIRED staré revize
+jsou ověřené. Hosting d7a59ef39b686f3b, Rules, oba joby a ostatních33 Functions
+zůstaly zachované. Control se nemaže ani nevrací do building: zůstává
+active/coverageAudited. Následné čtení potvrdilo původní název, revizi2,
+právě2 audity a žádnou další změnu profilu po návratu názvu.
+
+Další uživatelský požadavek použije stejnou kolidující zemi/číslo, nikoli novou
+úspěšnou opravu názvu. Paused gate ho má odmítnout jako unavailable ještě před
+kontrolou kolize; otevřený klient má uchovat původní neměnný požadavek.
+Po rollbacku a návratu active má tentýž požadavek skončit definitivním
+odmítnutím duplicity, bez třetí úspěšné změny identity. Výsledek této části
+zatím není potvrzený; živý rollback/restore klienta a konečný aktivní stav
+ještě zbývají. Úspěšný receipt replay po ztraceném ACK není tímto scénářem
+vydávaný za živě ověřený; má automatické regresní důkazy.
+
+Místní průběžné důkazy: manual-collision, manual-name-change, manual-name-restore
+a client-pilot/before-pause, paused-manifest, paused-proof, paused-data-proof
+v identity-ops vydávané kopie. Nejsou součástí veřejného webu.

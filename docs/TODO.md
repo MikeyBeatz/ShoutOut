@@ -38,8 +38,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 c51fe72/úplné CI49052966778 success, oba profily převzaté/auditované, Hosting
 d7a59ef39b686f3b a pět Functions active. Původní údaje, pobočky/prémium, kvóty,
 retence a žádosti zachované; žádné nové Auth či obsah. Návratový web/artefakty
-jsou místně připravené. Zbývá TestAdmin: duplicita → oprava/vrácení názvu →
-pauza, kompatibilní návrat a obnova otevřeného klienta. Bez tohoto průchodu
+jsou místně připravené. Duplicita i oprava/vrácení názvu pod TestAdmin jsou
+[klientsky/serverově potvrzené](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
+Pět Functions je nyní paused a aktuální otevřený klient čeká na ověření
+odloženého odmítnutého požadavku, kompatibilního návratu a obnovy. Bez tohoto průchodu
 neuzavírat celou Business akceptaci. Další souhlas pro rutinní kroky již
 schváleného pilotu není potřeba; pobočkové testy se neopakují.
 
