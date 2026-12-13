@@ -51,6 +51,61 @@ Widget dialogHost(WidgetBuilder dialog) => Builder(
   ),
 );
 
+double contrast(Color foreground, Color background) {
+  final a = Color.alphaBlend(foreground, background).computeLuminance();
+  final b = background.computeLuminance();
+  return a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+}
+
+// The screenshot guideline partitions antialiased pixels by their average
+// lightness. On Linux a short 14px label can select two background/edge colours
+// instead of the actual foreground. Check the rendered text styles against
+// their actual Material surfaces, including alpha and elevation tint, instead.
+void expectTextContrast(WidgetTester tester, String scene) {
+  var checked = 0;
+  for (final finder in [find.byType(RichText), find.byType(EditableText)]) {
+    for (final element in finder.hitTestable().evaluate()) {
+      var disabled = false;
+      Material? surface;
+      element.visitAncestorElements((ancestor) {
+        final widget = ancestor.widget;
+        if (widget is ButtonStyleButton && widget.onPressed == null ||
+            widget is TextField && widget.enabled == false) {
+          disabled = true;
+        }
+        if (surface == null &&
+            widget is Material &&
+            widget.type != MaterialType.transparency &&
+            widget.color != null &&
+            widget.color!.a == 1) {
+          surface = widget;
+        }
+        return true;
+      });
+      if (disabled) continue;
+      final widget = element.widget;
+      final style = widget is EditableText
+          ? widget.style
+          : ((widget as RichText).text as TextSpan).style!;
+      expect(style.color, isNotNull, reason: scene);
+      expect(surface, isNotNull, reason: scene);
+      final background = ElevationOverlay.applySurfaceTint(
+        surface!.color!,
+        surface!.surfaceTintColor,
+        surface!.elevation,
+      );
+      expect(
+        contrast(style.color!, background),
+        greaterThanOrEqualTo(4.5),
+        reason:
+            '$scene: ${widget is RichText ? widget.text.toPlainText() : 'input'}',
+      );
+      checked++;
+    }
+  }
+  expect(checked, greaterThan(0), reason: scene);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -72,6 +127,8 @@ void main() {
   testWidgets(
     'actual admin themes keep field labels readable and controls accessible across locales, scaling and keyboard',
     (tester) async {
+      expect(contrast(Colors.black, Colors.white), 21);
+      expect(contrast(Colors.white, Colors.white), 1);
       final semantics = tester.ensureSemantics();
       addTearDown(tester.view.reset);
       tester.view.devicePixelRatio = 1;
@@ -136,8 +193,8 @@ void main() {
                     expect(data.flagsCollection.isTextField, isTrue);
                     expect(data.flagsCollection.isEnabled, ui.Tristate.isTrue);
                   }
+                  expectTextContrast(tester, id);
                   for (final guideline in [
-                    textContrastGuideline,
                     androidTapTargetGuideline,
                     labeledTapTargetGuideline,
                   ]) {
@@ -203,8 +260,8 @@ void main() {
                 await tester.pumpAndSettle();
                 final id =
                     '${locale.languageCode}/${brightness.name}/$width/$active';
+                expectTextContrast(tester, id);
                 for (final guideline in [
-                  textContrastGuideline,
                   androidTapTargetGuideline,
                   labeledTapTargetGuideline,
                 ]) {

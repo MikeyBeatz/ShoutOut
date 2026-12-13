@@ -134,6 +134,16 @@ těmto testovacím předpokladům neměnilo. Původní validační/Business test
 v celkové klientské sadě. Čtecí diagnostika ani paměťové transporty nevytvářejí
 živé Firestore/Auth záznamy.
 
+První úplné CI49170905267 nad ef4cb97 zastavil nový rastrový test kontrastu
+(827/828). Linux u krátkého anglického „Save“ vybral dva odstíny vyhlazeného
+okraje/podkladu místo skutečného tmavého písma. Místní raster tento nález neměl.
+Regrese nyní počítá poměr ze skutečných vykreslených textových stylů a jejich
+Material podkladů, včetně alpha a elevation tint; požaduje nejméně4,5:1,
+ověřuje i vstupy a nevypnuté akce a nezávisí na histogramu antialiasingu.
+Kontroly sémantiky,48px ploch a všech240 variant zůstaly; cílené4/4 testy
+znovu prošly. Produktové barvy ani chování se kvůli měření nemění.
+Původní neúspěšné CI není podkladem pro nasazení; následuje nové úplné CI.
+
 Lokální diagnostika je v `build/mvp-web-regression/`, trvalé regresní výstupy
 v `build/web-regression/`. Stav implementace, lokálních testů, přesného úplného CI,
 nasazení a ručního výsledku se zapisuje odděleně. Váhy ani počet milníků se nemění.
