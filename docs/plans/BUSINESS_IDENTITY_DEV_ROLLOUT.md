@@ -304,15 +304,30 @@ zůstaly zachované. Control se nemaže ani nevrací do building: zůstává
 active/coverageAudited. Následné čtení potvrdilo původní název, revizi2,
 právě2 audity a žádnou další změnu profilu po návratu názvu.
 
-Další uživatelský požadavek použije stejnou kolidující zemi/číslo, nikoli novou
-úspěšnou opravu názvu. Paused gate ho má odmítnout jako unavailable ještě před
-kontrolou kolize; otevřený klient má uchovat původní neměnný požadavek.
-Po rollbacku a návratu active má tentýž požadavek skončit definitivním
-odmítnutím duplicity, bez třetí úspěšné změny identity. Výsledek této části
-zatím není potvrzený; živý rollback/restore klienta a konečný aktivní stav
-ještě zbývají. Úspěšný receipt replay po ztraceném ACK není tímto scénářem
-vydávaný za živě ověřený; má automatické regresní důkazy.
+Další uživatelský požadavek použil stejnou kolidující zemi/číslo, nikoli novou
+úspěšnou opravu názvu. Uživatel potvrdil očekávanou hlášku nejasného výsledku
+při pauze. Čtení ve12:10 UTC potvrdilo původní název/revizi2, právě2 korekční
+audity a2 potvrzení s nezměněnými lhůtami, claim i18 chráněných záznamů beze změny.
+Původní první karta zůstává s čekajícím požadavkem, bez obnovení či opakování.
+
+Následně proběhl kompatibilní rollback pěti Functions ze stejného c51fe72
+a CI49052966778. Explicitní HTTP signature resume workeru je zachovaná.
+Striktní důkaz skutečných ZIPů, prostředků, Rules,401 ochran a RETIRED revizí má
+digest `88236e0e7cd2f3ce0284281672eb081486538320cf4e7073a45d8cf12aa45983`.
+Po diagnostice nezměněných API filtrů prošel druhý čistě čtecí opakovaný pokus;
+kontroly se neoslabovaly. Nasazený rollback web má Hosting **f5e706e5ce346293**:
+ověřeno všech68 veřejných souborů a4 na alternativní doméně, přesná konfigurace
+claims=true/corrections=false a zachování celé serverové konfigurace.
+Zůstává38 ACTIVE Functions, původní Rules/job/prostředky a control active.
+
+Zbývá uživatelské čtení ve druhé kartě, obnovení serveru/webu active a opakování
+původního čekajícího požadavku v neobnovené první kartě. Ten má skončit definitivním
+odmítnutím duplicity, bez třetí úspěšné změny identity. Konečný aktivní stav a tato
+část klientské akceptace ještě nejsou potvrzené. Úspěšný receipt replay po ztraceném
+ACK není tímto scénářem vydávaný za živě ověřený; má automatické regresní důkazy.
 
 Místní průběžné důkazy: manual-collision, manual-name-change, manual-name-restore
 a client-pilot/before-pause, paused-manifest, paused-proof, paused-data-proof
-v identity-ops vydávané kopie. Nejsou součástí veřejného webu.
+v identity-ops vydávané kopie. Navazují paused-client-result, before-rollback,
+rollback-manifest, rollback-proof, rollback-web-proof a signature-rollback
+intent/ack/complete. Nejsou součástí veřejného webu.

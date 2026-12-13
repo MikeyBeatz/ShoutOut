@@ -1,19 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Živý pilot Business identity – ověřená serverová pauza
+## Živý pilot Business identity – ověřený kompatibilní návrat
 
 13.12. uživatel pod TestAdmin ověřil odmítnutou duplicitu a opravu/vrácení
 oficiálního názvu. Server potvrdil revize1 a2, právě dva atomické audity
 a sedmidenní potvrzení; původní žádost, claim, inkarnace a všech18 chráněných
 záznamů cílové firmy zůstaly zachované. Firma má opět původní název.
 
-Nyní je pět vybraných Functions dočasně **paused**, ze stejného c51fe72
-s úspěšným úplným CI. Skutečné ZIPy, prostředky, Rules/Hosting,401 ochrany
-a RETIRED předchozí revize jsou ověřené; control zůstává active/coverageAudited
-a web d7a59ef39b686f3b zůstává aktivní. Probíhá test původní otevřené karty
-s odmítnutou duplicitou, potom kompatibilní rollback a návrat.
+Uživatel potvrdil očekávaný nejasný výsledek při pauze; server potvrdil,
+že nepřibyla změna identity ani audit. Nyní je pět vybraných Functions a web
+dočasně **rollback**, ze stejného c51fe72 s úspěšným úplným CI. Skutečné ZIPy,
+prostředky, Rules,401 ochrany a RETIRED předchozí revize jsou ověřené.
+Hosting **f5e706e5ce346293** má ověřených68+4 veřejných hashů: claimy zůstávají
+zapnuté, opravy vypnuté. Control zůstává active/coverageAudited. Zbývá čtení
+ve druhé kartě a návrat active s původním čekajícím požadavkem v první kartě.
 [Průběžné důkazy a zbývající kroky](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-progress).
-Níže uvedené aktivní vydání je výchozí stav před touto dočasnou pauzou.
+Níže uvedené aktivní vydání je výchozí stav před tímto dočasným návratem.
 
 ## Business identita – DEV aktivní a automaticky ověřené, zbývá klientský pilot
 
