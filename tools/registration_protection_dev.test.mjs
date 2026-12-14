@@ -220,6 +220,17 @@ test('bounded metrics classify technical states and omit arbitrary labels/identi
   assert.equal(data.tokens.count,'2');assert.equal(data.tokens.breakdown[0].labels.token_state,'VALID');assert.equal(data.verdicts.breakdown[0].labels.verdict_state,'PASSED');
   assert.doesNotMatch(JSON.stringify(data),/private@example|email/);assert(requests.some(url=>decodeURIComponent(url).includes('resource.labels.service_id="identitytoolkit.googleapis.com"')));
 });
+test('real cloud metric adapter and collector share the same bounded GET contract',async()=>{
+  let calls=0;
+  const cloud=createRegistrationCloud({operator:owner,send:async(method,url)=>{
+    assert.equal(method,'GET');assert.match(url,/monitoring.googleapis.com\/v3\/projects\/shoutout-dev-46c81\/timeSeries/);calls++;
+    return {status:200,body:{timeSeries:[]}};
+  }});
+  const result=await collectAuditMetrics(cloud.readMetrics,{start,end});
+  assert.equal(calls,4);assert.equal(result.tokens.status,'no-data');
+  await assert.rejects(cloud.readMetrics('POST','https://monitoring.googleapis.com/'),/method/);
+  await assert.rejects(cloud.readMetrics('GET','https://monitoring.googleapis.com/v3/projects/production/timeSeries'),/url/);
+});
 test('boundary buckets are reported conservatively and overlap/invalid kind fail closed',async()=>{
   const send=rows=>async(_,url)=>({status:200,body:{timeSeries:url.includes('risk_scores')?[]:rows}});
   const d=await collectAuditMetrics(send([counter('100','2026-12-14T14:59:50Z',end)]),{start,end});assert.equal(d.tokens.count,'100');assert.equal(d.tokens.boundaryOverlapPoints,1);

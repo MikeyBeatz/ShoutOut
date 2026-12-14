@@ -129,7 +129,8 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
         !resources.some(r=>r.type==='firebaseappcheck.googleapis.com/Service'&&r.labels.some(l=>l.key==='service_id')))throw Error('auth-appcheck-metric-unproven');
       return {descriptors,resources};
     },
-    readMetrics:async url=>{
+    readMetrics:async(method,url)=>{
+      if(method!=='GET')throw Error('metric-method-rejected');
       const u=new URL(url);
       if(u.origin!=='https://monitoring.googleapis.com'||u.pathname!==`/v3/projects/${target.project}/timeSeries`)throw Error('metric-url-rejected');
       const filter=u.searchParams.get('filter')??'';

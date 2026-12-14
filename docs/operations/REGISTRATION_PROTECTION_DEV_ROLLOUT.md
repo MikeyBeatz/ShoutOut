@@ -281,10 +281,14 @@ kontrakt jsou implementované. Všech892 klientských testů s kandidátní volb
 true prošlo; analýza bez nálezů. Kompletní místní sada nástrojů vykázala
 1048/1050: dva nové testy odhalily odmítnutí povoleného restore při recover
 a závislost testovacího importu na cwd. Obojí je opravené, následná celá cílená
-sada31/31 prošla i z adresáře tools. Ostatních1019 testů v úplné sadě prošlo.
+sada31/31 prošla i z adresáře tools. Následná revize propojení zachytila
+nesoulad GET rozhraní sběrače/cloudového adaptéru; oprava a integrační regrese
+prošly, nyní32/32. Ostatních1019 testů v úplné sadě prošlo.
 Výsledky nejsou vydávané za úspěšné úplné CI nového zdroje; to následuje
 po společném commitu/pushi. Samostatná kontrola přepínače v místním Chrome
-ještě běží. Předepsané serverové/emulátorové sady a build znovu ověří úplné CI.
+nedokončila načtení a byla ukončená; není úspěšným důkazem. Kandidátní release
+build a jeho manifestová kontrola prošly. Předepsané serverové/emulátorové sady
+a build znovu ověří úplné CI opraveného zdroje, první CI60ed7a2 se nepoužije.
 
 [Sanitizované metadatové důkazy](REGISTRATION_PROTECTION_DEV_EVIDENCE_2026-12-14.json)
 potvrzují výchozí FIREBASE_AUTH/OFF/OFF a schémata metrik. Skutečné MAU,
