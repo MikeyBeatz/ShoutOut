@@ -36,7 +36,8 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 **Produkční příprava: místní balík je schválený, živé prostředí se nemění.**
 [Profil a výsledky](operations/PRODUCTION_RUNTIME_PROFILE.md): úplné závislosti
 klienta/buildu/serveru a kompatibilní návrat; produkční profil je výchozí `off`.
-Místní klientské/serverové testy prošly, následuje společný push a úplné CI.
+Místní kontroly i úplné CI 49237307125 zdroje 8528554 prošly; vše commitnuté/pushnuté.
+Místní balík je hotový; neoznačuje se za produkční zprovoznění nebo akceptaci.
 Potom připravit konkrétní čtecí inventuru a instalační návrh; živá konfigurace,
 právní minimum, provoz a první produkční akceptace zůstávají otevřené.
 Ruční blok níže může počkat a neopakuje již přijaté Business/feed piloty.

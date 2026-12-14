@@ -11,7 +11,10 @@ a kompaktní přenos vypíná. DEV profily a oprávnění/kvóty/lhůty jsou zac
 Místních 831 klientských a 313 serverových jednotkových testů prošlo;
 1088 emulátorových případů se bez emulátoru nepovažuje za ověřené.
 Také 994 testů nástrojů, analýza/lint a diagnostický prod debug build prošly.
-Následuje společný commit/push a úplné CI přesného zdroje.
+Zdroj **85285544a50bd52d35a77ffc5d18620647ba20f8** je commitnutý/pushnutý a má
+[úspěšné úplné CI49237307125](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125) včetně emulátorových sad.
+Místní balík je dokončený. Další krok je čtecí inventura
+produkčních služeb a přístupů, potom instalační/provozní/právní rozhodnutí.
 Žádné nasazení, živá inventura, nové Auth/data/klíče nebo IAM/Rules změny.
 Skutečný DEV zůstává na webu a1e9f49/backendu c51fe72. Ruční blok MVP-19/20
 zůstává odložený, produkční/startovní podmínky otevřené; váhy beze změny.

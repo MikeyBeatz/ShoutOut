@@ -4,6 +4,7 @@
 má společné klientské/serverové závislosti a testovaný návrat; skutečná
 produkční konfigurace zůstává `runtimeProfile: off`. Produkční release kontrola
 nově odmítá vypnutý profil. Diagnostický debug build není release kandidát.
+[Úplné CI49237307125](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125) zdroje8528554 prošlo včetně emulátorů.
 Živý DEV níže se tímto místním balíkem nemění; první produkce ještě není vydaná.
 
 **Aktuální DEV web13.12.:** čitelné popisky identity a regresní balík ze zdroje

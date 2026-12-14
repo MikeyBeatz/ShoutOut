@@ -109,12 +109,12 @@ nikoli započtených za úspěch. Cílená sada balení/profilů má 50/50 úsp�
 Předepsaný výběr testů nástrojů má 994/994 úspěchů, formát 312 souborů beze změny,
 analýza a lint prošly. Místní `build prod --debug` prošel s vypnutým profilem
 a bez produkčního Geoapify klíče; samostatný DEV release artefakt zůstal shodný.
-Nejde o produkční release ani ověření poskytovatele/služeb. Konečné úplné CI
-se doplní podle skutečného výsledku; tento odstavec není živá akceptace.
+Nejde o produkční release ani ověření poskytovatele/služeb. Výsledek úplného CI
+je zapsaný [samostatně](#ci-result); tento odstavec není živá akceptace.
 
 ## Co zbývá před skutečným produkčním přechodem
 
-1. Konkrétně schválit a provést čtecí inventuru produkčních služeb a přístupů;
+1. Provést čtecí inventuru produkčních služeb a přístupů;
    zjistit skutečný region/stav databáze, indexů, Auth, App Check, Storage a IAM.
    Případná existující produkční data se nesmějí považovat za prázdná.
 2. Připravit přesný instalační plán, control dokumenty a případný datový přechod,
@@ -133,3 +133,24 @@ se doplní podle skutečného výsledku; tento odstavec není živá akceptace.
 
 MVP-10 a živé produkční podúseky zůstávají otevřené. Váhy a dokončovací příznaky
 se touto místní přípravou nemění; doplňují se pouze důkazy k existujícím úsekům.
+
+<a id="ci-result"></a>
+
+## Úplné CI a dokončení místního balíku
+
+Zdroj **85285544a50bd52d35a77ffc5d18620647ba20f8** má [úspěšné úplné CI49237307125](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125).
+831 klientských testů, prohlížečové regrese, 994 testů nástrojů, serverové
+jednotkové i jednotlivé emulátorové sady, formát/analýza/lint a DEV debug build
+prošly. Místní prod debug build a zachování původního DEV release artefaktu
+jsou doložené výše. Produkční konfigurace stále obsahuje `runtimeProfile: off`.
+
+Balík nebyl nasazen; neproběhla živá inventura, vytvoření účtu, dat, klíče,
+služby ani změna IAM/Rules/plánovačů. Poslední ověřený DEV zůstává web
+a1e9f49/Hosting a53e2f54cf44548c a backend c51fe72. Produkční služby, skutečné
+Auth/App Check/IAM identity, živý návrat a první vydání zůstávají neověřené.
+Doklad přesného CI je místně v `build/production-profile/ci-proof.json`;
+lokální logy jsou `build/production-profile-*.log`.
+
+Další práce je výše vymezená čtecí inventura a konkrétní instalační návrh,
+se samostatnými novými rozhodnutími před zásahy do produkce. Odložený ruční
+blok MVP-19/20 stále čeká na vlastníka. Dokončovací příznaky a váhy se nemění.
