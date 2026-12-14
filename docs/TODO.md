@@ -52,6 +52,16 @@ Storage Rules a přepínače zachované. Ruční dialog/cancel se spojí s exist
 blokem bez nových hlášení. Další otevřenou částí je ochrana registrace a
 dokončení zbývajícího auditu autority; produkce se nezahajuje.
 
+[Čtecí inventura registrace14.12.](operations/REGISTRATION_SECURITY_2026-12-14.md)
+je hotová: základní Auth, reCAPTCHA pro Auth nenakonfigurovaná, App Check Auth
+výchozí OFF, API/billing zapnuté. Nenahrazuje živé ověření ochrany. Další
+[společný místní balík](operations/REGISTRATION_SECURITY_2026-12-14.md#local-proposal)
+klienta/protokolu, plánování auditní integrace a nákladů je schválený a
+[místně připravený](operations/REGISTRATION_SECURITY_2026-12-14.md#local-result):
+nová cesta výchozí false,890 klientských a18+7 nástrojových/SDK kontrol prošlo.
+Společné úplné CI následuje. Upgrade, IAM, živé účty a aktivace nejsou součástí
+tohoto místního balíku; konkrétní DEV přechod se předloží po ověření.
+
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a
 [čtecí inventuru14.12.](operations/PRODUCTION_READINESS_2026-12-14.md) zachovat.

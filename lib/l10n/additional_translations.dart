@@ -1,4 +1,5 @@
 import 'supplemental_translations.dart';
+import 'auth_protection_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
@@ -3111,6 +3112,8 @@ const additionalTranslations = <String, List<String>>{
 };
 
 String? additionalTranslation(String language, String czech) {
+  final auth = authProtectionTranslation(language, czech);
+  if (auth != null) return auth;
   final index = switch (language) {
     'it' => 0,
     'fr' => 1,

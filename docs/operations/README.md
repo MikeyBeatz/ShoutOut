@@ -12,6 +12,7 @@ Provedení postupu vyžaduje oprávnění podle RELEASING. Datované staré roll
 - [Otevřený start feedu – viditelnost, fokus a návrh opravy](FEED_STARTUP_VISIBILITY_2026-11-30.md)
 - [Oprava autority a čtecích ochran F-01/F-02/F-06](MVP_AUTHORITY_READ_FIX_2026-11-28.md)
 - [Zbývající přímé zápisy a registrace – kontrola14.12.2026](SECURITY_WRITE_REVIEW_2026-12-14.md)
+- [Registrace – skutečné DEV nastavení, náklady a návrh ochrany14.12.2026](REGISTRATION_SECURITY_2026-12-14.md)
 - [Nákladové pojistky Firebase a Google Cloud](COST_SAFETY.md)
 - [Firebase Storage – Business loga a obrázky k hlášením chyb](FIREBASE_STORAGE_SETUP.md)
 - [Prezentační web ShoutOut](PRESENTATION_SITE.md)

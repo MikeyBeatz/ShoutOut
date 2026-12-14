@@ -219,6 +219,10 @@ podpisový klíč zůstávají navazujícími úkoly mobilní distribuce po MVP.
 
 ## 2. App Check, registrace a ochrana proti farmám účtů — MVP pro web
 
+[Čtecí stav DEV14.12. a návrh dalšího místního úseku](operations/REGISTRATION_SECURITY_2026-12-14.md):
+základní Auth bez reCAPTCHA integrace a Auth App Check režimu, API/billing
+zapnuté. Inventura bez změn; následující kritéria zůstávají otevřená.
+
 - ověřit metriky platných/neplatných App Check požadavků a teprve potom
   postupně zapnout vynucení pro Firestore a podporované Authentication toky,
 - webový App Check provider a klíč reCAPTCHA Enterprise jsou ve vývoji

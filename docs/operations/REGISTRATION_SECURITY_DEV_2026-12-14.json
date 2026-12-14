@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "checkedAt": "2026-12-14T14:43:37.545Z",
+  "project": "shoutout-dev-46c81",
+  "projectNumber": "696035472864",
+  "sourceCommit": "7ff6d6589693ef44fd28a75f26ff352af56ab5ff",
+  "readOnly": true,
+  "sourceSha256": "2eafabe90dc180dd4b60162083997e0306d307eca19696f5b141285a05db9336",
+  "requests": [
+    {
+      "label": "authConfig",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "topLevelFields": [
+          "name",
+          "signIn",
+          "notification",
+          "quota",
+          "monitoring",
+          "multiTenant",
+          "authorizedDomains",
+          "subtype",
+          "client",
+          "mfa",
+          "blockingFunctions",
+          "smsRegionConfig",
+          "passwordPolicyConfig",
+          "emailPrivacyConfig",
+          "mobileLinksConfig",
+          "defaultHostingSite"
+        ],
+        "name": "projects/696035472864/config",
+        "subtype": "FIREBASE_AUTH",
+        "authorizedDomains": [
+          "localhost",
+          "shoutout-dev-46c81.firebaseapp.com",
+          "shoutout-dev-46c81.web.app"
+        ],
+        "signIn": {
+          "email": {
+            "enabled": true,
+            "passwordRequired": true
+          },
+          "phone": {},
+          "anonymous": {}
+        },
+        "emailPrivacy": {
+          "enableImprovedEmailPrivacy": true
+        },
+        "quota": {},
+        "passwordPolicy": {
+          "passwordPolicyEnforcementState": "ENFORCE",
+          "policies": [
+            {
+              "customStrengthOptions": {
+                "minPasswordLength": 10,
+                "maxPasswordLength": 4096,
+                "containsLowercaseCharacter": false,
+                "containsUppercaseCharacter": false,
+                "containsNumericCharacter": false,
+                "containsNonAlphanumericCharacter": false
+              },
+              "schemaVersion": 1
+            }
+          ]
+        },
+        "recaptcha": null,
+        "blockingFunctionEvents": [],
+        "monitoring": {
+          "requestLogging": {}
+        }
+      }
+    },
+    {
+      "label": "authProviders",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "providers": [
+          {
+            "name": "projects/696035472864/defaultSupportedIdpConfigs/google.com",
+            "enabled": true
+          }
+        ],
+        "complete": true
+      }
+    },
+    {
+      "label": "api:recaptchaenterprise.googleapis.com",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "name": "projects/696035472864/services/recaptchaenterprise.googleapis.com",
+        "state": "ENABLED"
+      }
+    },
+    {
+      "label": "api:identitytoolkit.googleapis.com",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "name": "projects/696035472864/services/identitytoolkit.googleapis.com",
+        "state": "ENABLED"
+      }
+    },
+    {
+      "label": "api:firebaseappcheck.googleapis.com",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "name": "projects/696035472864/services/firebaseappcheck.googleapis.com",
+        "state": "ENABLED"
+      }
+    },
+    {
+      "label": "authQuotaMetrics",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "complete": true,
+        "metrics": [
+          {
+            "metric": "identitytoolkit.googleapis.com/batch_delete_accounts",
+            "displayName": "Batch Delete Accounts",
+            "limits": [
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "3000",
+                    "effectiveLimit": "3000",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/default",
+            "displayName": "Queries",
+            "limits": [
+              {
+                "unit": "1/min/{project}/{user}",
+                "buckets": [
+                  {
+                    "defaultLimit": "30000",
+                    "effectiveLimit": "30000",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              },
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "180000",
+                    "effectiveLimit": "180000",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/download_account",
+            "displayName": "Download Account",
+            "limits": [
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "21000",
+                    "effectiveLimit": "21000",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/provision_requests",
+            "displayName": "Provision Requests",
+            "limits": [
+              {
+                "unit": "1/min/{project}/{user}",
+                "buckets": [
+                  {
+                    "defaultLimit": "10",
+                    "effectiveLimit": "10",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              },
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "10",
+                    "effectiveLimit": "10",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/query_user_info",
+            "displayName": "QueryUserInfo",
+            "limits": [
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "900",
+                    "effectiveLimit": "900",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/send_verification_code",
+            "displayName": "Send Verification Code",
+            "limits": [
+              {
+                "unit": "1/d/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "4000000",
+                    "effectiveLimit": "4000000",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/sign_in_with_custom_token",
+            "displayName": "Custom Token Sign In",
+            "limits": [
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "20000",
+                    "effectiveLimit": "20000",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/update_config",
+            "displayName": "UpdateConfig",
+            "limits": [
+              {
+                "unit": "1/min/{project}/{user}",
+                "buckets": [
+                  {
+                    "defaultLimit": "300",
+                    "effectiveLimit": "300",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              },
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "300",
+                    "effectiveLimit": "300",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "metric": "identitytoolkit.googleapis.com/upload_account",
+            "displayName": "Upload Account",
+            "limits": [
+              {
+                "unit": "1/min/{project}",
+                "buckets": [
+                  {
+                    "defaultLimit": "3600",
+                    "effectiveLimit": "3600",
+                    "dimensionKeys": [],
+                    "overridePresent": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "appCheckServices",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "complete": true,
+        "services": []
+      }
+    },
+    {
+      "label": "appCheckAuthService",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "name": "projects/696035472864/services/identitytoolkit.googleapis.com"
+      }
+    },
+    {
+      "label": "appCheckEnterprise",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "name": "projects/696035472864/apps/1:696035472864:web:744f27eac9135ba91ae785/recaptchaEnterpriseConfig",
+        "tokenTtl": "3600s",
+        "siteKeyConfigured": true,
+        "siteKeyFingerprint": "7081c34d251a50e0"
+      }
+    },
+    {
+      "label": "recaptchaKeys",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "complete": true,
+        "keys": [
+          {
+            "displayName": "ShoutOut Dev Web App Check",
+            "web": {
+              "integrationType": "SCORE",
+              "allowedDomains": [
+                "shoutout-dev-46c81.web.app",
+                "shoutout-dev-46c81.firebaseapp.com",
+                "localhost"
+              ],
+              "allowAllDomains": false,
+              "allowAmpTraffic": false
+            },
+            "androidConfigured": false,
+            "iosConfigured": false
+          }
+        ]
+      }
+    },
+    {
+      "label": "billing",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "billingEnabled": true,
+        "linked": true
+      }
+    },
+    {
+      "label": "relevantIam",
+      "method": "POST_READ_IAM_POLICY",
+      "status": 200,
+      "data": {
+        "bindings": [
+          {
+            "role": "roles/firebaseappcheck.serviceAgent",
+            "currentOperator": false,
+            "serviceAgents": [
+              "serviceAccount:service-696035472864@gcp-sa-firebaseappcheck.iam.gserviceaccount.com"
+            ],
+            "memberCount": 1,
+            "conditional": false
+          },
+          {
+            "role": "roles/owner",
+            "currentOperator": true,
+            "serviceAgents": [],
+            "memberCount": 1,
+            "conditional": false
+          }
+        ]
+      }
+    },
+    {
+      "label": "authRecaptchaMetrics:verdict_count",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "interval": {
+          "start": "2026-12-07T14:43:44.553Z",
+          "end": "2026-12-14T14:43:44.553Z"
+        },
+        "complete": true,
+        "seriesCount": 0,
+        "pointCount": 0,
+        "aggregateCount": 0
+      }
+    },
+    {
+      "label": "authRecaptchaMetrics:token_count",
+      "method": "GET",
+      "status": 200,
+      "data": {
+        "interval": {
+          "start": "2026-12-07T14:43:44.553Z",
+          "end": "2026-12-14T14:43:44.553Z"
+        },
+        "complete": true,
+        "seriesCount": 0,
+        "pointCount": 0,
+        "aggregateCount": 0
+      }
+    }
+  ]
+}

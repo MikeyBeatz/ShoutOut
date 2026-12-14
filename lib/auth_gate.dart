@@ -32,6 +32,7 @@ import 'l10n/business_text.dart';
 import 'l10n/text.dart';
 import 'nickname_validation.dart';
 import 'registration_timing.dart';
+import 'auth_protection.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key, required this.signedInChild});
@@ -1451,6 +1452,7 @@ class SignInPage extends StatefulWidget {
 }
 
 class _SignInPageState extends State<SignInPage> {
+  final _authActions = authProtectionActions;
   final _formKey = GlobalKey<FormState>();
   final _emailFieldKey = GlobalKey<FormFieldState<String>>();
   final _passwordFieldKey = GlobalKey<FormFieldState<String>>();
@@ -1926,6 +1928,7 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   Future<void> _emailAuth() async {
+    if (!_canStartAuth()) return;
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) {
       _focusFirstInvalidField();
@@ -1940,12 +1943,12 @@ class _SignInPageState extends State<SignInPage> {
     try {
       if (_register) {
         RegistrationTiming.start('personal');
-        final credential = await FirebaseAuth.instance
-            .createUserWithEmailAndPassword(
-              email: _email.text.trim(),
-              password: _password.text,
-            )
-            .timeout(const Duration(seconds: 20));
+        final credential = await _runAuth(
+          () => FirebaseAuth.instance.createUserWithEmailAndPassword(
+            email: _email.text.trim(),
+            password: _password.text,
+          ),
+        );
         _logAuthTiming('create-account', stopwatch);
         RegistrationTiming.checkpoint('create-account');
         TextInput.finishAutofillContext(shouldSave: true);
@@ -1956,12 +1959,12 @@ class _SignInPageState extends State<SignInPage> {
         // the verification page also offers an explicit retry.
         unawaited(_sendInitialVerificationEmail(user));
       } else {
-        await FirebaseAuth.instance
-            .signInWithEmailAndPassword(
-              email: _email.text.trim(),
-              password: _password.text,
-            )
-            .timeout(const Duration(seconds: 20));
+        await _runAuth(
+          () => FirebaseAuth.instance.signInWithEmailAndPassword(
+            email: _email.text.trim(),
+            password: _password.text,
+          ),
+        );
         _logAuthTiming('sign-in', stopwatch);
         TextInput.finishAutofillContext(shouldSave: true);
       }
@@ -1969,15 +1972,19 @@ class _SignInPageState extends State<SignInPage> {
       if (_register) RegistrationTiming.cancel('timeout');
       if (mounted) {
         _message(
-          tr(
-            context,
-            'Připojení k přihlášení trvá příliš dlouho. Zkontroluj internet a zkus to znovu.',
-          ),
+          useAuthProtectionClient && _register
+              ? tr(context, authRegistrationUnknownMessage)
+              : tr(
+                  context,
+                  'Připojení k přihlášení trvá příliš dlouho. Zkontroluj internet a zkus to znovu.',
+                ),
         );
       }
     } on FirebaseAuthException catch (error) {
       if (_register) RegistrationTiming.cancel(error.code);
       if (mounted) _message(_authMessage(error.code));
+    } on AuthActionPending {
+      if (mounted) _message(tr(context, authPendingMessage));
     } finally {
       if (mounted) {
         setState(() {
@@ -1989,6 +1996,7 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   Future<void> _sendPasswordReset() async {
+    if (!_canStartAuth()) return;
     final isValid = _formKey.currentState?.validate() ?? false;
     if (_email.text.trim().isEmpty) {
       _emailFocus.requestFocus();
@@ -2001,9 +2009,11 @@ class _SignInPageState extends State<SignInPage> {
     setState(() => _busy = true);
     final stopwatch = Stopwatch()..start();
     try {
-      await FirebaseAuth.instance
-          .sendPasswordResetEmail(email: _email.text.trim())
-          .timeout(const Duration(seconds: 20));
+      await _runAuth(
+        () => FirebaseAuth.instance.sendPasswordResetEmail(
+          email: _email.text.trim(),
+        ),
+      );
       _logAuthTiming('send-password-reset', stopwatch);
       if (mounted) _passwordResetConfirmation();
     } on TimeoutException {
@@ -2019,7 +2029,13 @@ class _SignInPageState extends State<SignInPage> {
           _passwordResetConfirmation();
         } else {
           _message(
-            tr(context, 'E-mail pro změnu hesla se nepodařilo odeslat.'),
+            tr(
+              context,
+              (useAuthProtectionClient
+                      ? authProtectionMessage(error.code)
+                      : null) ??
+                  'E-mail pro změnu hesla se nepodařilo odeslat.',
+            ),
           );
         }
       }
@@ -2062,11 +2078,20 @@ class _SignInPageState extends State<SignInPage> {
   );
 
   Future<void> _googleAuth() async {
+    if (!_canStartAuth()) return;
     setState(() => _busy = true);
     try {
-      await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider());
+      if (useAuthProtectionClient) {
+        await _authActions.run(
+          () => FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider()),
+        );
+      } else {
+        await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider());
+      }
     } on FirebaseAuthException catch (error) {
       if (mounted) _message(_authMessage(error.code));
+    } on TimeoutException {
+      if (mounted) _message(tr(context, authPendingMessage));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -2075,14 +2100,36 @@ class _SignInPageState extends State<SignInPage> {
   void _message(String message) => ScaffoldMessenger.of(
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
-  String _authMessage(String code) => switch (code) {
-    'email-already-in-use' => tr(context, 'Tento e-mail už je zaregistrovaný.'),
-    'weak-password' => tr(context, 'Zvol silnější heslo.'),
-    'invalid-credential' ||
-    'wrong-password' ||
-    'user-not-found' => tr(context, 'E-mail nebo heslo nesedí.'),
-    _ => tr(context, 'Akci se nepodařilo dokončit. Zkus to znovu.'),
-  };
+  Future<T> _runAuth<T>(Future<T> Function() action) => useAuthProtectionClient
+      ? _authActions.run(action)
+      : action().timeout(const Duration(seconds: 20));
+
+  bool _canStartAuth() {
+    if (_busy) return false;
+    if (useAuthProtectionClient && _authActions.pending) {
+      _message(tr(context, authPendingMessage));
+      return false;
+    }
+    return true;
+  }
+
+  String _authMessage(String code) {
+    final message = useAuthProtectionClient
+        ? authProtectionMessage(code, registration: _register)
+        : null;
+    if (message != null) return tr(context, message);
+    return switch (code) {
+      'email-already-in-use' => tr(
+        context,
+        'Tento e-mail už je zaregistrovaný.',
+      ),
+      'weak-password' => tr(context, 'Zvol silnější heslo.'),
+      'invalid-credential' ||
+      'wrong-password' ||
+      'user-not-found' => tr(context, 'E-mail nebo heslo nesedí.'),
+      _ => tr(context, 'Akci se nepodařilo dokončit. Zkus to znovu.'),
+    };
+  }
 }
 
 class VerifyEmailPage extends StatefulWidget {

@@ -56,6 +56,12 @@ potvrdilo skript i emulátor **exit0**. Dva běhy se nesčítají na18 různých
 
 ## Registrace – ověřený kód a otevřené provozní podmínky
 
+Navazující schválená [čtecí inventura14.12.](REGISTRATION_SECURITY_2026-12-14.md)
+už doložila skutečný DEV Auth/App Check/kvóty a návrh dalšího místního balíku.
+Následující text popisuje původní hranici prvního zdrojového auditu, nikoli
+tvrzení, že ani později živá konfigurace nebyla přečtená. Ochrana registrace
+je stále otevřená; inventura nic nezapínala.
+
 Oba formuláře (`auth_gate.dart`, `business_registration.dart`) používají
 `FirebaseAuth.createUserWithEmailAndPassword`. Vlastní obsahové limity neomezují
 tuto Auth operaci; Firestore Rules nemohou zastavit samotné vytvoření Auth účtu.

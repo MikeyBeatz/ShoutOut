@@ -12,6 +12,7 @@ import 'geography.dart';
 import 'l10n/business_text.dart';
 import 'l10n/text.dart';
 import 'registration_timing.dart';
+import 'auth_protection.dart';
 
 const businessSupportEmail = 'support@shoutout.app';
 
@@ -32,6 +33,7 @@ class BusinessRegistrationPage extends StatefulWidget {
 }
 
 class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
+  final _authActions = authProtectionActions;
   final _formKey = GlobalKey<FormState>();
   final _companyName = TextEditingController();
   final _registrationNumber = TextEditingController();
@@ -612,6 +614,10 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
 
   Future<void> _submit() async {
     if (_busy) return;
+    if (useAuthProtectionClient && _authActions.pending) {
+      _message(tr(context, authPendingMessage));
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final location = _locationSelection;
     if (location == null ||
@@ -666,70 +672,98 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
       _busy = true;
       _progress = 'Vytvářím účet…';
     });
-    UserCredential? credential;
+    final email = _email.text.trim();
+    final password = _password.text;
+    final applicationFields = <String, dynamic>{
+      'countryCode': _countryCode,
+      'registrationNumber': _registrationNumber.text
+          .replaceAll(RegExp(r'\s'), '')
+          .toUpperCase(),
+      'submittedCompanyName': _companyName.text.trim(),
+      'submittedAddress': _address.text.trim(),
+      'submittedCity': _city.text.trim(),
+      'submittedPostalCode': _postalCode.text.trim(),
+      'initialLocationName': _locationName.text.trim(),
+      'initialLocationAddress': location.formatted.trim(),
+      'initialLocationCity': location.city.trim(),
+      'initialLocationPostalCode': location.postalCode.trim(),
+      'initialLocationCountryCode': location.countryCode,
+      'initialLocation': GeoPoint(location.latitude, location.longitude),
+      'initialLocationGeohash': encodeGeohash(
+        location.latitude,
+        location.longitude,
+      ),
+      'initialLocationProviderPlaceId': location.placeId,
+      'contactEmail': email,
+      'status': 'pending_email',
+    };
     final accountStopwatch = Stopwatch()..start();
     try {
       RegistrationTiming.start('business');
-      credential = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(
-            email: _email.text.trim(),
-            password: _password.text,
-          )
-          .timeout(const Duration(seconds: 20));
-      _logBusinessRegistrationTiming('create-account', accountStopwatch);
-      RegistrationTiming.checkpoint('create-account');
-      final user = credential.user;
-      if (user == null) throw StateError('missing-user');
-      if (mounted) setState(() => _progress = 'Dokončuji registraci…');
-      final applicationStopwatch = Stopwatch()..start();
-      final applicationFuture = FirebaseFirestore.instance
-          .collection('businessApplications')
-          .doc(user.uid)
-          .set({
-            'userId': user.uid,
-            'countryCode': _countryCode,
-            'registrationNumber': _registrationNumber.text
-                .replaceAll(RegExp(r'\s'), '')
-                .toUpperCase(),
-            'submittedCompanyName': _companyName.text.trim(),
-            'submittedAddress': _address.text.trim(),
-            'submittedCity': _city.text.trim(),
-            'submittedPostalCode': _postalCode.text.trim(),
-            'initialLocationName': _locationName.text.trim(),
-            'initialLocationAddress': location.formatted.trim(),
-            'initialLocationCity': location.city.trim(),
-            'initialLocationPostalCode': location.postalCode.trim(),
-            'initialLocationCountryCode': location.countryCode,
-            'initialLocation': GeoPoint(location.latitude, location.longitude),
-            'initialLocationGeohash': encodeGeohash(
-              location.latitude,
-              location.longitude,
-            ),
-            'initialLocationProviderPlaceId': location.placeId,
-            'contactEmail': _email.text.trim(),
-            'status': 'pending_email',
-            'submittedAt': FieldValue.serverTimestamp(),
-          })
-          .timeout(const Duration(seconds: 20))
-          .then(
-            (_) => _logBusinessRegistrationTiming(
-              'save-business-application',
-              applicationStopwatch,
-            ),
-          );
-      // Persisting the application is required before leaving this form. The
-      // verification message can finish in parallel without extending the
-      // critical path; the following screen always offers an explicit resend.
-      unawaited(_sendInitialBusinessVerificationEmail(user));
-      await applicationFuture;
-      RegistrationTiming.checkpoint('save-business-application');
-      TextInput.finishAutofillContext(shouldSave: true);
-      if (mounted) Navigator.of(context).pop();
+      Future<void> createAndSave() async {
+        final credential = await _registrationStep(
+          FirebaseAuth.instance.createUserWithEmailAndPassword(
+            email: email,
+            password: password,
+          ),
+        );
+        _logBusinessRegistrationTiming('create-account', accountStopwatch);
+        RegistrationTiming.checkpoint('create-account');
+        final user = credential.user;
+        if (user == null) throw StateError('missing-user');
+        if (mounted) setState(() => _progress = 'Dokončuji registraci…');
+        if (useAuthProtectionClient &&
+            FirebaseAuth.instance.currentUser?.uid != user.uid) {
+          throw FirebaseAuthException(code: 'user-mismatch');
+        }
+        final applicationStopwatch = Stopwatch()..start();
+        final applicationFuture =
+            _registrationStep(
+              FirebaseFirestore.instance
+                  .collection('businessApplications')
+                  .doc(user.uid)
+                  .set({
+                    ...applicationFields,
+                    'userId': user.uid,
+                    'submittedAt': FieldValue.serverTimestamp(),
+                  }),
+            ).then(
+              (_) => _logBusinessRegistrationTiming(
+                'save-business-application',
+                applicationStopwatch,
+              ),
+            );
+        // Persisting the application is required before leaving this form. The
+        // verification message can finish in parallel without extending the
+        // critical path; the following screen always offers an explicit resend.
+        unawaited(_sendInitialBusinessVerificationEmail(user));
+        await applicationFuture;
+        RegistrationTiming.checkpoint('save-business-application');
+        TextInput.finishAutofillContext(shouldSave: true);
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
+      }
+
+      if (useAuthProtectionClient) {
+        await _authActions.run(
+          createAndSave,
+          timeout: const Duration(seconds: 40),
+        );
+      } else {
+        await createAndSave();
+      }
     } on FirebaseAuthException catch (error) {
       RegistrationTiming.cancel(error.code);
       if (mounted) {
         _message(
-          error.code == 'email-already-in-use'
+          useAuthProtectionClient &&
+                  authProtectionMessage(error.code, registration: true) != null
+              ? tr(
+                  context,
+                  authProtectionMessage(error.code, registration: true)!,
+                )
+              : error.code == 'email-already-in-use'
               ? tr(context, 'Tento e-mail už je zaregistrovaný.')
               : businessTr(
                   context,
@@ -737,14 +771,18 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
                 ),
         );
       }
+    } on AuthActionPending {
+      if (mounted) _message(tr(context, authPendingMessage));
     } on TimeoutException {
       RegistrationTiming.cancel('timeout');
       if (mounted) {
         _message(
-          businessTr(
-            context,
-            'Registrace trvá příliš dlouho. Zkontroluj připojení.',
-          ),
+          useAuthProtectionClient
+              ? tr(context, authRegistrationUnknownMessage)
+              : businessTr(
+                  context,
+                  'Registrace trvá příliš dlouho. Zkontroluj připojení.',
+                ),
         );
       }
     } catch (_) {
@@ -763,6 +801,10 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
       }
     }
   }
+
+  Future<T> _registrationStep<T>(Future<T> operation) => useAuthProtectionClient
+      ? operation
+      : operation.timeout(const Duration(seconds: 20));
 
   void _message(String value) => ScaffoldMessenger.of(
     context,

@@ -111,6 +111,7 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 [Provozní rozcestník](operations/README.md).
 
 - [Nákladové pojistky Firebase a Google Cloud](operations/COST_SAFETY.md)
+- [Registrace – čtecí inventura DEV a návrh ochrany14.12.2026](operations/REGISTRATION_SECURITY_2026-12-14.md)
 - [Firebase Storage – Business loga a obrázky k hlášením chyb](operations/FIREBASE_STORAGE_SETUP.md)
 - [Prezentační web ShoutOut](operations/PRESENTATION_SITE.md)
 - [Audit načítání a nákladů](operations/READ_COST_AUDIT.md)

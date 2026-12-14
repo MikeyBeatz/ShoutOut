@@ -1,5 +1,26 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – čtecí inventura DEV dokončená, ochrana ještě otevřená
+
+[Inventura14.12. a konkrétní místní návrh](operations/REGISTRATION_SECURITY_2026-12-14.md):
+14 metadatových čtení200 pouze v shoutout-dev-46c81. Auth je FIREBASE_AUTH,
+e-mail/heslo a Google zapnuté; síla hesla min10 a e-mailové soukromí vynucené.
+Auth reCAPTCHA není nakonfigurovaná; App Check pro Auth nemá nastavený režim
+(výchozí OFF). Dosavadní Enterprise klíč slouží webovému App Checku.
+Tři API a billing aktivní, Auth service-agent role v projektové policy chybí.
+Skutečná per-IP signup kvóta není v dostupných9 metrikách; publikovaných100/h/IP
+není naše nové živé ověření. Sedmidenní Auth reCAPTCHA metriky bez sérií.
+Žádné účty, obsah, klíče, upgrade, nastavení nebo nasazení se neměnily.
+Vlastník schválil navazující [společný místní balík](operations/REGISTRATION_SECURITY_2026-12-14.md#local-result):
+klientské chyby/zámek po timeoutu za výchozí false volbou, čistý plán
+AUDIT/UNENFORCED bez cloudového executor a agregace metrik/nákladů.
+26 nových klientských,18 nástrojových a7 skutečných SDK/loopback kontrol
+prošlo; celá kandidátní klientská regrese890/890. Společný push/úplné CI
+přesného zdroje následují. SDK stuby nedokazují živý reCAPTCHA verdict.
+Živá aktivace, serverové/globální pojistky a registrace jako celek jsou otevřené.
+DEV web zůstává61ed8da/Hosting65562f3983548847, backend c51fe72;
+váhy a dokončovací příznaky beze změny, produkce se nezahajuje.
+
 ## Bezpečnost – schválená oprava hlášení účtů a chybových logů
 
 [Kontrola14.12. a konkrétní místní návrh](operations/SECURITY_WRITE_REVIEW_2026-12-14.md):
@@ -47,7 +68,7 @@ Návrh instalačního manifestu/indexů/control/IAM a přechodu/návratu je rozh
 vlastníka odložen až po dokončení aplikace včetně optimalizace. Živý region,
 prostředky, klíče a provoz se rozhodnou před zřízením; právní minimum se připraví
 v rámci dokončení aplikace.
-DEV zůstává na posledním ověřeném webu a1e9f49/backendu c51fe72; ruční blok
+DEV zůstává na posledním ověřeném webu61ed8da/backendu c51fe72; ruční blok
 MVP-19/20 odložený. Produkční úseky a startovní brána zůstávají otevřené.
 
 ## Produkční profil – schválená místní příprava, výchozí vypnutí zachované
