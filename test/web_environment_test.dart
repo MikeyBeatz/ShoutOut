@@ -385,7 +385,7 @@ void main() {
           jsonDecode(File('config/prod.json').readAsStringSync())
               as Map<String, dynamic>;
       expect(
-        WebEnvironment.fromJson({
+        () => WebEnvironment.fromJson({
           ...production,
           'appCheckSiteKey': 'x' * 40,
           'serverSpatialFeed': true,
@@ -394,8 +394,8 @@ void main() {
           'serverShoutDeletion': true,
           'serverAccountDeletionPreparation': true,
           'serverAccountDeletionFinalization': true,
-        }).serverSpatialFeed,
-        isTrue,
+        }),
+        throwsStateError,
       );
     },
   );
@@ -680,6 +680,11 @@ void main() {
 
   Map<String, dynamic> production() {
     final config = development();
+    for (final key in config.keys.toList()) {
+      if (key.startsWith('server') || key == 'localReadTracking') {
+        config[key] = false;
+      }
+    }
     config['environment'] = 'prod';
     config['serverReadSynchronization'] = false;
     config['serverUnreadFeed'] = false;

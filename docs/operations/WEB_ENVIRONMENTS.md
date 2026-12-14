@@ -1,5 +1,11 @@
 # Vývojový a produkční web
 
+**Místní příprava 14.12.:** [produkční managed profil](PRODUCTION_RUNTIME_PROFILE.md)
+má společné klientské/serverové závislosti a testovaný návrat; skutečná
+produkční konfigurace zůstává `runtimeProfile: off`. Produkční release kontrola
+nově odmítá vypnutý profil. Diagnostický debug build není release kandidát.
+Živý DEV níže se tímto místním balíkem nemění; první produkce ještě není vydaná.
+
 **Aktuální DEV web13.12.:** čitelné popisky identity a regresní balík ze zdroje
 **a1e9f49d4c032d938b8daaf597798bce77933db5** / [úplného CI49172092278](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49172092278) success.
 Hosting **a53e2f54cf44548c**,68+4 veřejných hashů ověřených.

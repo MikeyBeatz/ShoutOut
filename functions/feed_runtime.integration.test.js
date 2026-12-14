@@ -85,16 +85,15 @@ test('approved runtime defaults on; explicit off has zero database access and un
   assert.throws(() => createLabBlockIndex({ projectId: 'shoutout-dev-46c81' }, { namespace: 'fixture' }), /emulator-only/);
 });
 
-test('the default configured runtime can be bound to production without any network or data access', async () => {
-  const production = new Firestore({ projectId: 'shoutout-production-a1b34' });
+test('production runtime cannot bind without its explicit release profile', async () => {
+  const production = new Firestore({ projectId: 'shoutout-production-a1b34', host: '127.0.0.1:9', ssl: false });
   const guarded = new Proxy(production, { get(target, key) {
     if (['runTransaction', 'getAll', 'batch', 'bulkWriter'].includes(key)) return () => assert.fail('No production data access is allowed in this test');
     return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
   } });
   try {
-    const runtime = createFeedRuntime(guarded, absent);
-    assert.equal(runtime.enabled, true);
-    assert.equal(createFeedGenerationStore(guarded, 'fixture').base.path, 'feedIndexGenerations/fixture');
+    assert.throws(() => createFeedRuntime(guarded, absent), /production-profile-database/);
+    assert.throws(() => createFeedGenerationStore(guarded, 'fixture'), /production-profile-database/);
   } finally { await production.terminate(); }
 });
 

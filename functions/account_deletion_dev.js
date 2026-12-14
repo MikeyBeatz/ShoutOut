@@ -1,3 +1,4 @@
+import { assertProductionDatabase, isProductionRuntimeProject } from './production_profile.js';
 // DEV-only entry point deployed as the separate account-deletion codebase.
 // Deliberately absent from index.js/content.js; preparation alone never deploys it.
 import { getApps, initializeApp } from 'firebase-admin/app';
@@ -33,13 +34,13 @@ export const accountDeletionDevProposal = Object.freeze({
 });
 
 export function assertAccountDeletionDevTarget(projectId) {
-  if (projectId === 'shoutout-dev-46c81' ||
+  if (projectId === 'shoutout-dev-46c81' || isProductionRuntimeProject(projectId) ||
       projectId === 'shoutout-rules-test' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080') return;
   throw new Error('account-deletion-dev-target-required');
 }
 
 function database() {
-  const db = getFirestore(); assertAccountDeletionDevTarget(db.projectId); return db;
+  const db = getFirestore(); assertAccountDeletionDevTarget(db.projectId); assertProductionDatabase(db); return db;
 }
 
 function workerOptions(db, runtime) {

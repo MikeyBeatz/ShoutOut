@@ -1,3 +1,4 @@
+import { deploymentPhase, isProductionRuntimeProject } from './production_profile.js';
 // Local, opt-in successor to the account-wide manual entitlement. No Stripe calls.
 import { createHash } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -10,11 +11,11 @@ const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v
 const hash = value => createHash('sha256').update(value).digest('hex');
 export const branchPremiumPath = (uid, locationId) => `businessProfiles/${uid}/locations/${locationId}/entitlements/premium`;
 export function branchPremiumDeploymentProfile(env = process.env) {
-  const phase = env.SHOUTOUT_BUSINESS_BRANCH_PREMIUM_PHASE ?? 'off';
+  const phase = deploymentPhase(env, 'SHOUTOUT_BUSINESS_BRANCH_PREMIUM_PHASE', env.SHOUTOUT_BUSINESS_BRANCH_PREMIUM_PHASE ?? 'off');
   if (!['off', 'compatibility', 'active', 'rollback'].includes(phase)) throw Error('invalid-branch-premium-phase');
   const projects = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
   if (new Set(projects).size > 1) throw Error('ambiguous-branch-premium-project');
-  const target = projects[0] === 'shoutout-dev-46c81' && !env.FIRESTORE_EMULATOR_HOST;
+  const target = (projects[0] === 'shoutout-dev-46c81' || isProductionRuntimeProject(projects[0], env)) && !env.FIRESTORE_EMULATOR_HOST;
   // A rollback must retain branch authorization, never revive an account grant.
   return Object.freeze({ phase, enabled: ['active', 'rollback'].includes(phase) && target,
     acceptV3: phase !== 'off' && target });

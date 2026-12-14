@@ -1,3 +1,4 @@
+import { productionRuntimeProfile, productionContract, assertProductionDatabase } from './production_profile.js';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 import { currentLegalPolicy } from './legal_policy.js';
@@ -48,10 +49,15 @@ export function requireCallableIdentity(request) {
   if (token?.email_verified !== true || typeof token.email !== 'string') {
     reject('permission-denied', 'A verified email address is required.');
   }
+  const projects = [process.env.GCLOUD_PROJECT, process.env.GOOGLE_CLOUD_PROJECT];
+  if (projects.includes(productionContract.projectId) && !productionRuntimeProfile().enabled) {
+    reject('failed-precondition', 'Production runtime is not enabled.');
+  }
   return Object.freeze({ uid, email: token.email });
 }
 
 export function accountDocumentRefs(db, uid, policy = currentLegalPolicy()) {
+  assertProductionDatabase(db);
   return Object.freeze({
     profile: db.doc(`users/${uid}`),
     legal: db.doc(`users/${uid}/legal/${policy.acceptanceDocument}`),

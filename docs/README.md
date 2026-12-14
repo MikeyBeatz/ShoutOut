@@ -119,6 +119,7 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 - [Testovací strategie a regresní matice](operations/TESTING.md)
 - [Aktuální webová regrese MVP-19/20](operations/WEB_REGRESSION_2026-12-13.md) – přijaté důkazy, oprava popisků a jeden závěrečný ruční blok.
 - [Vývojový a produkční web](operations/WEB_ENVIRONMENTS.md)
+- [Místní produkční profil, závislosti a návrat](operations/PRODUCTION_RUNTIME_PROFILE.md)
 
 ## Nahrazené návrhy
 

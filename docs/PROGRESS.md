@@ -299,11 +299,11 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | expired-lock-check: Zámek běžných interakcí po expiraci – automatické ověření | verification | ✅ | [1](../docs/plans/feed/FEED_INSTALLATION_AND_ROLLOUT.md#expired-interactions) |
 | expired-lock-dev: Zámek běžných interakcí po expiraci – nasazení DEV | deployment | ✅ | [1](../docs/PROJECT_STATUS.md#posledni-overene-nasazeni), [2](../docs/plans/feed/FEED_INSTALLATION_AND_ROLLOUT.md#expired-interactions) |
 | expired-lock-accept: Zámek běžných interakcí po expiraci – živá akceptace DEV | acceptance | ✅ | [1](../docs/plans/feed/FEED_INSTALLATION_AND_ROLLOUT.md#expired-interactions) |
-| environment-isolation-code: Oddělení SDK konfigurací a bezpečné cílení nástrojů – implementace | implementation | ✅ | [1](../docs/operations/WEB_ENVIRONMENTS.md) |
-| environment-isolation-check: Oddělení SDK konfigurací a bezpečné cílení nástrojů – automatické ověření | verification | ✅ | [1](../docs/operations/WEB_ENVIRONMENTS.md) |
-| production-services: Produkční runtime služby, přístupy a tajemství | deployment | ⬜ | — |
+| environment-isolation-code: Oddělení SDK konfigurací a bezpečné cílení nástrojů – implementace | implementation | ✅ | [1](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md), [2](../docs/operations/WEB_ENVIRONMENTS.md) |
+| environment-isolation-check: Oddělení SDK konfigurací a bezpečné cílení nástrojů – automatické ověření | verification | ✅ | [1](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md), [2](../docs/operations/WEB_ENVIRONMENTS.md) |
+| production-services: Produkční runtime služby, přístupy a tajemství | deployment | ⬜ | [1](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md) |
 | production-accounts: Minimální service accounts a audit oprávnění | verification | ⬜ | — |
-| production-isolation-accept: Živá akceptace oddělení aplikace a prostředí | acceptance | ⬜ | — |
+| production-isolation-accept: Živá akceptace oddělení aplikace a prostředí | acceptance | ⬜ | [1](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md) |
 | production-web-general: Produkční průchod běžného účtu | acceptance | ⬜ | — |
 | production-web-business: Produkční průchod Business účtu | acceptance | ⬜ | — |
 | production-web-staff: Produkční průchod staff účtu | acceptance | ⬜ | — |

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { businessPromoDeploymentProfile as profile } from './business_promo_deployment.js';
 
-test('promo activation requires explicit DEV phase and is never enabled in emulator or production', () => {
+test('promo requires explicit DEV phase; emulator and unconfigured production stay off', () => {
   for (const project of [undefined, 'shoutout-production-a1b34', 'shoutout-capacity-20261201', 'shoutout-dev-46c81']) {
     for (const phase of [undefined, 'off', 'compatibility', 'active', 'rollback']) {
       const env = { ...(project ? { GCLOUD_PROJECT: project } : {}), ...(phase ? { SHOUTOUT_BUSINESS_PROMO_PHASE: phase } : {}) };

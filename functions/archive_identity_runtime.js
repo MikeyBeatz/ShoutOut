@@ -1,3 +1,4 @@
+import { assertProductionDatabase } from './production_profile.js';
 // Prepared handler/adapters only. No new callable or secret is deployed here.
 import { archiveIdentityConfiguration, createArchiveIdentityRuntime, observeArchiveIdentity, requireIdentityRuntime } from './archive_identity.js';
 import { getArchiveIdentityPageOperation } from './archive_identity_reader.js';
@@ -10,6 +11,7 @@ import { currentLegalPolicy, assertCaptureDisclosure } from './legal_policy.js';
 export function preparedArchiveIdentityRuntime(db, options = {}) {
   const enabled = options.enabled ?? archiveIdentityConfiguration.enabled;
   if (!enabled) return createArchiveIdentityRuntime(db, { enabled: false });
+  assertProductionDatabase(db);
   const encoded = options.encodedKey ?? process.env.SHOUTOUT_ARCHIVE_IDENTITY_KEY;
   if (typeof encoded !== 'string' || !/^[a-f0-9]{64}$/.test(encoded)) throw new Error('archive-identity-key-required');
   if ((options.purgeEnabled ?? archiveIdentityConfiguration.purgeEnabled) !== true) throw new Error('archive-identity-purge-required');

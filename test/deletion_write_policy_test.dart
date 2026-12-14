@@ -65,20 +65,16 @@ void main() {
     );
   });
 
-  test('outside DEV the existing independent web flags remain effective', () {
-    final web = WebEnvironment.fromJson({
-      ...config('prod'),
-      'appCheckSiteKey': config('dev')['appCheckSiteKey'],
-      'serverAccountDeletionPreparation': true,
-      'serverAccountDeletionFinalization': false,
-      'serverShoutDeletion': true,
-    });
-    final policy = DeletionWritePolicy.forClient(
-      projectId: web.firebaseOptions.projectId,
-      web: web,
+  test('production cannot select a partial unmanaged deletion route', () {
+    expect(
+      () => WebEnvironment.fromJson({
+        ...config('prod'),
+        'appCheckSiteKey': config('dev')['appCheckSiteKey'],
+        'serverAccountDeletionPreparation': true,
+        'serverAccountDeletionFinalization': false,
+        'serverShoutDeletion': true,
+      }),
+      throwsStateError,
     );
-    expect(policy.preparation, true);
-    expect(policy.finalization, false);
-    expect(policy.shoutDeletion, true);
   });
 }

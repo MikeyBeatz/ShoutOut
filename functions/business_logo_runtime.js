@@ -1,3 +1,4 @@
+import { assertProductionDatabase, isProductionRuntimeProject } from './production_profile.js';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -7,6 +8,9 @@ import { businessLogoDeploymentProfile } from './business_logo_deployment.js';
 
 // The committed DEV profile still requires an installed, active private control.
 export const businessLogoConfiguration = businessLogoDeploymentProfile();
+// Rollback closes uploads, but must finish deletion of previously stored files.
+export const businessLogoMaintenanceEnabled = businessLogoConfiguration.enabled ||
+  isProductionRuntimeProject('shoutout-production-a1b34') && businessLogoConfiguration.clientEnabled;
 export const businessLogoCallableOptions = Object.freeze({
   region: 'europe-west3', enforceAppCheck: true, minInstances: 0,
   maxInstances: 1, concurrency: 1, memory: '256MiB', timeoutSeconds: 15,
@@ -17,8 +21,9 @@ export function createBusinessLogoRuntime(db, storage, { enabled = false, clock 
   if (typeof enabled !== 'boolean') throw Error('invalid-business-logo-runtime-option');
   const control = () => db.doc('businessLogoMaintenance/current');
   const target = () => {
-    if (db.projectId !== 'shoutout-dev-46c81' &&
+    if (db.projectId !== 'shoutout-dev-46c81' && !isProductionRuntimeProject(db.projectId) &&
         !(db.projectId === 'shoutout-rules-test' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080')) throw Error('business-logo-dev-target-required');
+    assertProductionDatabase(db);
   };
   return {
     async update(request) {

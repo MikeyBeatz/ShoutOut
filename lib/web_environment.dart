@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'legal_policy.dart';
+import 'production_profile.dart';
 
 /// Public web configuration, supplied by the checked build workflow.
 class WebEnvironment {
@@ -13,13 +14,15 @@ class WebEnvironment {
     if (!['dev', 'prod'].contains(name)) {
       throw StateError('Choose a configured dev or prod web environment.');
     }
+    final productionManaged = validateProductionWebProfile(json);
+    final managedEnvironment = name == 'dev' || productionManaged;
     final key = json['appCheckSiteKey'];
     if (json.containsKey('serverBusinessLogo') &&
         json['serverBusinessLogo'] is! bool) {
       throw StateError('serverBusinessLogo must be a boolean.');
     }
     serverBusinessLogo = json['serverBusinessLogo'] == true;
-    if (serverBusinessLogo && (name != 'dev' || key == null)) {
+    if (serverBusinessLogo && (!managedEnvironment || key == null)) {
       throw StateError('Server Business logos require checked DEV App Check.');
     }
     if (json.containsKey('archiveDisclosureEnabled') &&
@@ -33,7 +36,7 @@ class WebEnvironment {
       archiveDisclosureEnabled: json['archiveDisclosureEnabled'] == true,
       version: json['legalVersion'] as String? ?? LegalPolicy.legacyVersion,
     );
-    if (legalPolicy.archiveDisclosureEnabled && name != 'dev') {
+    if (legalPolicy.archiveDisclosureEnabled && !managedEnvironment) {
       throw StateError('Archive disclosure requires a checked DEV release.');
     }
     if (json.containsKey('localReadTracking') &&
@@ -47,7 +50,7 @@ class WebEnvironment {
     }
     serverReadSynchronization = json['serverReadSynchronization'] == true;
     if (serverReadSynchronization &&
-        (name != 'dev' || !localReadTracking || key == null)) {
+        (!managedEnvironment || !localReadTracking || key == null)) {
       throw StateError(
         'Read synchronization requires DEV local tracking and App Check.',
       );
@@ -76,7 +79,7 @@ class WebEnvironment {
     }
     serverArchiveIdentity = identity == true;
     if (serverArchiveIdentity &&
-        (name != 'dev' ||
+        (!managedEnvironment ||
             !serverContentLifecycle ||
             !legalPolicy.archiveDisclosureEnabled)) {
       throw StateError(
@@ -84,7 +87,7 @@ class WebEnvironment {
       );
     }
     if (serverContentLifecycle &&
-        (name != 'dev' ||
+        (!managedEnvironment ||
             key == null ||
             reportsGateway != true ||
             json['serverSpatialFeed'] != true)) {
@@ -170,7 +173,7 @@ class WebEnvironment {
       );
     }
     if (serverBusinessIdentityClaims &&
-        (name != 'dev' || !serverBusinessReview || key == null)) {
+        (!managedEnvironment || !serverBusinessReview || key == null)) {
       throw StateError(
         'Business identity claims require DEV Business review and App Check.',
       );
@@ -189,7 +192,7 @@ class WebEnvironment {
       throw StateError('Branch premium requires managed Business premium.');
     }
     if (serverBusinessPremium &&
-        (name != 'dev' ||
+        (!managedEnvironment ||
             key == null ||
             gateway != true ||
             !serverBusinessReview)) {
@@ -282,7 +285,9 @@ class WebEnvironment {
     }
     serverUnreadFeed = json['serverUnreadFeed'] == true;
     if (serverUnreadFeed &&
-        (name != 'dev' || !serverSpatialFeed || !serverReadSynchronization)) {
+        (!managedEnvironment ||
+            !serverSpatialFeed ||
+            !serverReadSynchronization)) {
       throw StateError('Unread feed requires DEV spatial feed and read sync.');
     }
     if (serverSpatialFeed &&
@@ -305,7 +310,7 @@ class WebEnvironment {
       throw StateError('serverCompactFeed must be a boolean.');
     }
     serverCompactFeed = json['serverCompactFeed'] == true;
-    if (serverCompactFeed && (name != 'dev' || !serverDeltaFeed)) {
+    if (serverCompactFeed && (!managedEnvironment || !serverDeltaFeed)) {
       throw StateError('Compact feed requires checked DEV delta feed.');
     }
     if (json.containsKey('serverFeedNews') && json['serverFeedNews'] is! bool) {
@@ -318,14 +323,14 @@ class WebEnvironment {
     }
     serverFeedMovement = json['serverFeedMovement'] == true;
     if (serverFeedMovement &&
-        (name != 'dev' || !serverDeltaFeed || !serverFeedNews)) {
+        (!managedEnvironment || !serverDeltaFeed || !serverFeedNews)) {
       throw StateError('Feed movement requires DEV delta feed and news.');
     }
-    if (serverFeedNews && (name != 'dev' || !serverDeltaFeed)) {
+    if (serverFeedNews && (!managedEnvironment || !serverDeltaFeed)) {
       throw StateError('Feed news requires DEV delta feed.');
     }
     if (serverDeltaFeed &&
-        (name != 'dev' ||
+        (!managedEnvironment ||
             !serverSpatialFeed ||
             !serverUnreadFeed ||
             !serverCommentCreation ||
@@ -363,7 +368,7 @@ class WebEnvironment {
     }
     serverModerationQueue = json['serverModerationQueue'] == true;
     if (serverModerationQueue &&
-        (name != 'dev' ||
+        (!managedEnvironment ||
             key == null ||
             !serverContentLifecycle ||
             !serverContentSanctions ||

@@ -38,7 +38,8 @@ test('manual premium is an off-by-default strict DEV flag requiring managed publ
     assert.throws(()=>validateConfig({...dev,...patch},'dev'));
   }
 });
-import { archiveWebConfig, assertDevelopmentProject, buildHostingConfig, devProject, prodProject, presentationSite, fingerprint, loadConfig, root, validateConfig, verifyBuild } from './web_environment.mjs';
+import { archiveWebConfig, assertDevelopmentProject, buildHostingConfig, devProject, prodProject, presentationSite, fingerprint, loadConfig, root, validateConfig, verifyBuild, productionWebConfig, main } from './web_environment.mjs';
+import { productionContract, validateProductionWebProfile } from '../functions/production_profile.js';
 
 const actualDev = loadConfig('dev');
 
@@ -200,7 +201,7 @@ test('spatial feed defaults off and requires server gateways and App Check', () 
     assert.throws(() => validateConfig({ ...dev, serverSpatialFeed: true, [key]: false }, 'dev'));
   }
   assert.throws(() => validateConfig({ ...loadConfig('prod'), serverSpatialFeed: true }, 'prod'));
-  assert.doesNotThrow(() => validateConfig({ ...loadConfig('prod'), appCheckSiteKey: 'x'.repeat(40),
+  assert.throws(() => validateConfig({ ...loadConfig('prod'), appCheckSiteKey: 'x'.repeat(40),
     serverSpatialFeed: true, serverShoutCreation: true, serverShoutReactions: true,
     serverShoutDeletion: true, serverAccountDeletionPreparation: true, serverAccountDeletionFinalization: true }, 'prod'));
 });
@@ -300,7 +301,8 @@ test('web App Check configuration gates server publishing', () => {
   assert.doesNotThrow(() => validateConfig({ ...dev, serverPrivateReplyCreation: true }, 'dev'));
 });
 const prod = {
-  ...dev, environment: 'prod', appUrl: 'https://go.shoutout-app.eu',
+  ...dev, ...Object.fromEntries(Object.keys(dev).filter(k => k.startsWith('server') || k === 'localReadTracking').map(k => [k, false])),
+  environment: 'prod', appUrl: 'https://go.shoutout-app.eu',
   hostingSite: 'example-shoutout-live', firebase: {
     ...dev.firebase, apiKey: 'test-only-api-key', projectId: prodProject,
     messagingSenderId: '123456789000', appId: '1:123456789000:web:abc123',
@@ -508,4 +510,54 @@ test('moderation queue requires a strict boolean and the full managed DEV client
     { serverModerationQueue: 'true' }, { serverContentLifecycle: false }, { serverContentSanctions: false },
     { serverContentReportDecisions: false }, { serverPublicReportRemoval: false }, { environment: 'prod' }, { appCheckSiteKey: '' },
   ]) assert.throws(() => validateConfig({ ...candidate, ...patch }, 'dev'));
+});
+
+test('managed production active/rollback profiles enforce the complete client contract and exact target', () => {
+  const base = loadConfig('prod'), before = JSON.stringify(base);
+  for (const phase of ['active', 'rollback']) {
+    const config = productionWebConfig(base, { phase, planDigest: 'a'.repeat(64), appCheckSiteKey: 'synthetic_production_site_key_1234567890' });
+    assert.equal(validateProductionWebProfile(config), true);
+    validateConfig(config, 'prod');
+    assert.equal(config.serverCompactFeed, phase === 'active');
+    assert.equal(config.serverBusinessIdentityCorrections, phase === 'active');
+    assert(config.serverBusinessBranchPremium && config.serverContentLifecycle && config.serverModerationQueue);
+    for (const key of productionContract.features) {
+      for (const value of [undefined, null, 'true', !config[key]]) assert.throws(() => validateConfig({ ...config, [key]: value }, 'prod'));
+    }
+    for (const patch of [{runtimeProfile:'off'}, {runtimeProfile:'typo'}, {productionReleasePhase:'off'},
+      {productionPlanDigest:''}, {productionPlanDigest:'x'.repeat(64)}, {appCheckSiteKey:null},
+      {firebase:actualDev.firebase}, {environment:'dev'}, {hostingSite:presentationSite}, {hostingSite:'arbitrary-live'},
+      {appUrl:actualDev.appUrl}, {legalVersion:'2026-07-25'}]) assert.throws(() => validateConfig({...config,...patch},'prod'));
+  }
+  assert.equal(JSON.stringify(base), before);
+  assert.equal(base.runtimeProfile, 'off');
+  assert.equal(validateProductionWebProfile(base), false);
+});
+test('an off or partial production profile is never a release; checked artifact fingerprints remain mandatory', () => {
+  assert.throws(() => main(['build', 'prod']), /production-managed-release-required/);
+  const dir = mkdtempSync(join(tmpdir(), 'shoutout-production-profile-'));
+  try {
+    writeFileSync(join(dir, 'main.dart.js'), 'owned synthetic local build');
+    const off = loadConfig('prod');
+    assert.throws(() => verifyBuild(off, {mode:'release',config:off,files:fingerprint(dir)}, prodProject, dir), /production-managed-release-required/);
+    const config = productionWebConfig(off, {phase:'active',planDigest:'a'.repeat(64),appCheckSiteKey:'synthetic_production_site_key_1234567890'});
+    const manifest = {mode:'release',config,files:fingerprint(dir)};
+    verifyBuild(config, manifest, prodProject, dir);
+    assert.throws(() => verifyBuild(config, manifest, devProject, dir));
+    const rollback = productionWebConfig(off, {phase:'rollback',planDigest:'a'.repeat(64),appCheckSiteKey:config.appCheckSiteKey});
+    assert.throws(() => verifyBuild(rollback, manifest, prodProject, dir));
+    writeFileSync(join(dir, 'main.dart.js'), 'modified');
+    assert.throws(() => verifyBuild(config, manifest, prodProject, dir));
+    assert.throws(() => assertDevelopmentProject(prodProject));
+  } finally { rmSync(dir, {recursive:true,force:true}); }
+});
+
+test('production preparation never borrows a DEV overlay or activates the tracked production default', () => {
+  const base = loadConfig('prod');
+  const config = productionWebConfig(base, {phase:'active',planDigest:'a'.repeat(64),appCheckSiteKey:'synthetic_production_site_key_1234567890'});
+  assert.throws(() => productionWebConfig(loadConfig('dev'), {phase:'active',planDigest:'a'.repeat(64),appCheckSiteKey:config.appCheckSiteKey}));
+  assert.throws(() => archiveWebConfig(config));
+  assert.throws(() => validateConfig({...config,runtimeProfile:null}, 'prod'));
+  assert.throws(() => validateConfig({...config,serverUnknownFeature:true}, 'prod'));
+  assert.equal(loadConfig('prod').runtimeProfile, 'off');
 });

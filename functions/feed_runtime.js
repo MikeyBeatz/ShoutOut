@@ -1,4 +1,5 @@
 import { geographyConfiguration, geographyCompatibilityBinding } from './geography_configuration.js';
+import { assertProductionDatabase, productionRuntimeProfile, productionContract } from './production_profile.js';
 import { feedReadConfiguration } from './feed_read_deployment.js';
 // Shared runtime. Activation requires the checked installation and live writer cutover.
 import { createBlockIndexStore, blockCache } from './feed_block_index_store.js';
@@ -91,7 +92,11 @@ export function createFeedRuntime(db, auth, { enabled = feedRuntimeConfiguration
   const format = compatibleGenerations ? 'generation' : contentIdentity;
   // Disabled wrappers keep the exact legacy database and do not even inspect
   // control/registry/queue documents or require a new Auth capability.
-  if (!enabled) return Object.freeze({ enabled: false, database: db, indexWriter: null, earlyErasureQueue: null, indexErasureCoordinator: null, indexMaintenance: null, contentMaintenance: null });
+  if (!enabled) {
+    if (productionRuntimeProfile().enabled || [process.env.GCLOUD_PROJECT, process.env.GOOGLE_CLOUD_PROJECT].includes(productionContract.projectId)) throw Error('production-profile-database');
+    return Object.freeze({ enabled: false, database: db, indexWriter: null, earlyErasureQueue: null, indexErasureCoordinator: null, indexMaintenance: null, contentMaintenance: null });
+  }
+  assertProductionDatabase(db);
   if (enforceArchiveDisclosure) assertCaptureDisclosure(disclosurePolicy, contentCaptureEnabled);
   assertFeedRuntimeTarget(db);
   if (typeof clock !== 'function' || typeof auth?.getUser !== 'function') throw new Error('invalid-feed-runtime-options');

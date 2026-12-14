@@ -1,5 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Produkční profil – schválená místní příprava, výchozí vypnutí zachované
+
+Vlastník 14.12. schválil [místní balík](operations/PRODUCTION_RUNTIME_PROFILE.md).
+Klient/build/server mají explicitní profil s úplnými závislostmi, přesným
+projektem, fází a digestem plánu. Produkční konfigurace zůstává `off`; vypnutý
+profil nesmí být vydán jako produkční release. Návrat zachovává archivní
+zápisy/čtení/retenci, pobočkové limity a úklid starých log; nové opravy identity
+a kompaktní přenos vypíná. DEV profily a oprávnění/kvóty/lhůty jsou zachované.
+Místních 831 klientských a 313 serverových jednotkových testů prošlo;
+1088 emulátorových případů se bez emulátoru nepovažuje za ověřené.
+Také 994 testů nástrojů, analýza/lint a diagnostický prod debug build prošly.
+Následuje společný commit/push a úplné CI přesného zdroje.
+Žádné nasazení, živá inventura, nové Auth/data/klíče nebo IAM/Rules změny.
+Skutečný DEV zůstává na webu a1e9f49/backendu c51fe72. Ruční blok MVP-19/20
+zůstává odložený, produkční/startovní podmínky otevřené; váhy beze změny.
+
 ## MVP-19/20 – popisky a regresní matice dokončené v DEV
 
 Schválený [společný balík](operations/WEB_REGRESSION_2026-12-13.md#dev-result)

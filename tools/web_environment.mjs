@@ -1,3 +1,4 @@
+import { productionContract, validateProductionWebProfile } from '../functions/production_profile.js';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -28,6 +29,14 @@ export function archiveWebConfig(config, phase = archiveDevDeploymentPhase) {
   validateConfig(result, 'dev'); return result;
 }
 
+export function productionWebConfig(config, { phase, planDigest, appCheckSiteKey } = {}) {
+  validateConfig(config, 'prod');
+  const features = Object.fromEntries(productionContract.features.map(k => [k, !(phase === 'rollback' && productionContract.rollbackDisabledFeatures.includes(k))]));
+  const result = { ...config, ...features, runtimeProfile: productionContract.profile, productionReleasePhase: phase,
+    productionPlanDigest: planDigest, appCheckSiteKey, legalVersion: productionContract.legalVersion };
+  validateConfig(result, 'prod'); return result;
+}
+
 export function businessIdentityWebConfig(config, phase = 'off') {
   if (!['off', 'paused', 'active', 'rollback'].includes(phase)) throw new Error('invalid-business-identity-web-phase');
   const result = { ...config, serverBusinessIdentityClaims: ['active', 'rollback'].includes(phase), serverBusinessIdentityCorrections: phase === 'active' };
@@ -35,35 +44,37 @@ export function businessIdentityWebConfig(config, phase = 'off') {
 }
 
 export function validateConfig(config, environment) {
+  const productionManaged = validateProductionWebProfile(config);
+  const managedEnvironment = environment === 'dev' || productionManaged;
   const archiveDisclosure = config.archiveDisclosureEnabled === undefined ? false : config.archiveDisclosureEnabled,
     policyVersion = config.legalVersion === undefined ? '2026-07-25' : config.legalVersion;
   const policyDate = typeof policyVersion === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(policyVersion) ? new Date(policyVersion + 'T00:00:00.000Z') : null;
   if (typeof archiveDisclosure !== 'boolean' || !policyDate || !Number.isFinite(policyDate.getTime()) ||
       policyDate.toISOString().slice(0, 10) !== policyVersion ||
-      (archiveDisclosure ? environment !== 'dev' || policyVersion === '2026-07-25' : policyVersion !== '2026-07-25')) throw new Error('invalid-legal-policy');
+      (archiveDisclosure ? !managedEnvironment || policyVersion === '2026-07-25' : policyVersion !== '2026-07-25')) throw new Error('invalid-legal-policy');
   if (config.serverContentLifecycle !== undefined && typeof config.serverContentLifecycle !== 'boolean') throw new Error('serverContentLifecycle must be a boolean.');
     if (config.serverArchiveIdentity !== undefined && typeof config.serverArchiveIdentity !== 'boolean') throw new Error('serverArchiveIdentity must be a boolean.');
-    if (config.serverArchiveIdentity === true && (environment !== 'dev' || config.serverContentLifecycle !== true || !archiveDisclosure)) throw new Error('Archive identity requires DEV lifecycle and archive disclosure.');
-  if (config.serverContentLifecycle === true && (environment !== 'dev' || !config.appCheckSiteKey || config.serverContentReports !== true || config.serverSpatialFeed !== true)) throw new Error('Content lifecycle requires DEV managed reports, spatial pages and App Check.');
+    if (config.serverArchiveIdentity === true && (!managedEnvironment || config.serverContentLifecycle !== true || !archiveDisclosure)) throw new Error('Archive identity requires DEV lifecycle and archive disclosure.');
+  if (config.serverContentLifecycle === true && (!managedEnvironment || !config.appCheckSiteKey || config.serverContentReports !== true || config.serverSpatialFeed !== true)) throw new Error('Content lifecycle requires DEV managed reports, spatial pages and App Check.');
   if (config.serverFeedMovement !== undefined && typeof config.serverFeedMovement !== 'boolean') throw new Error('serverFeedMovement must be a boolean.');
-  if (config.serverFeedMovement === true && (environment !== 'dev' || config.serverDeltaFeed !== true || config.serverFeedNews !== true)) throw new Error('Feed movement requires DEV delta feed and news.');
+  if (config.serverFeedMovement === true && (!managedEnvironment || config.serverDeltaFeed !== true || config.serverFeedNews !== true)) throw new Error('Feed movement requires DEV delta feed and news.');
   if (config.serverDeltaFeed !== undefined && typeof config.serverDeltaFeed !== 'boolean') throw new Error('serverDeltaFeed must be a boolean.');
   if (config.serverCompactFeed !== undefined && typeof config.serverCompactFeed !== 'boolean') throw new Error('serverCompactFeed must be a boolean.');
-  if (config.serverCompactFeed === true && (environment !== 'dev' || config.serverDeltaFeed !== true)) throw new Error('Compact feed requires checked DEV delta feed.');
+  if (config.serverCompactFeed === true && (!managedEnvironment || config.serverDeltaFeed !== true)) throw new Error('Compact feed requires checked DEV delta feed.');
   if (config.serverFeedNews !== undefined && typeof config.serverFeedNews !== 'boolean') throw new Error('serverFeedNews must be a boolean.');
-  if (config.serverFeedNews === true && (environment !== 'dev' || config.serverDeltaFeed !== true)) throw new Error('Feed news requires DEV delta feed.');
-  if (config.serverDeltaFeed === true && (environment !== 'dev' || config.serverSpatialFeed !== true || config.serverUnreadFeed !== true || config.serverCommentCreation !== true || config.serverCommentDeletion !== true || config.serverShoutSaves !== true)) throw new Error('Delta feed requires DEV spatial/unread feed and server count writers.');
+  if (config.serverFeedNews === true && (!managedEnvironment || config.serverDeltaFeed !== true)) throw new Error('Feed news requires DEV delta feed.');
+  if (config.serverDeltaFeed === true && (!managedEnvironment || config.serverSpatialFeed !== true || config.serverUnreadFeed !== true || config.serverCommentCreation !== true || config.serverCommentDeletion !== true || config.serverShoutSaves !== true)) throw new Error('Delta feed requires DEV spatial/unread feed and server count writers.');
   if (config.serverUnreadFeed !== undefined && typeof config.serverUnreadFeed !== 'boolean') {
     throw new Error('serverUnreadFeed must be a boolean.');
   }
-  if (config.serverUnreadFeed === true && (environment !== 'dev' ||
+  if (config.serverUnreadFeed === true && (!managedEnvironment ||
       config.serverSpatialFeed !== true || config.serverReadSynchronization !== true)) {
     throw new Error('Unread feed requires DEV spatial feed and read sync.');
   }
   if (config.serverReadSynchronization !== undefined && typeof config.serverReadSynchronization !== 'boolean') {
     throw new Error('serverReadSynchronization must be a boolean.');
   }
-  if (config.serverReadSynchronization === true && (environment !== 'dev' ||
+  if (config.serverReadSynchronization === true && (!managedEnvironment ||
       config.localReadTracking !== true || !config.appCheckSiteKey)) {
     throw new Error('Read synchronization requires DEV local tracking and App Check.');
   }
@@ -129,7 +140,7 @@ export function validateConfig(config, environment) {
   if (config.serverBusinessBranchPremium === true && config.serverBusinessPremium !== true) {
     throw new Error('Branch premium requires managed Business premium.');
   }
-  if (config.serverBusinessPremium === true && (config.environment !== 'dev' || !config.appCheckSiteKey ||
+  if (config.serverBusinessPremium === true && (!managedEnvironment || !config.appCheckSiteKey ||
       config.serverShoutCreation !== true || config.serverBusinessReview !== true)) {
     throw new Error('Business premium requires DEV managed publication, Business review and App Check.');
   }
@@ -145,19 +156,19 @@ export function validateConfig(config, environment) {
   if (config.serverBusinessIdentityCorrections === true && config.serverBusinessIdentityClaims !== true) {
     throw new Error('Business identity corrections require managed identity claims.');
   }
-  if (config.serverBusinessIdentityClaims === true && (environment !== 'dev' || config.serverBusinessReview !== true || !config.appCheckSiteKey)) {
+  if (config.serverBusinessIdentityClaims === true && (!managedEnvironment || config.serverBusinessReview !== true || !config.appCheckSiteKey)) {
     throw new Error('Business identity claims require DEV Business review and App Check.');
   }
   if (Object.hasOwn(config, 'serverBusinessLogo') && typeof config.serverBusinessLogo !== 'boolean') {
     throw new Error('serverBusinessLogo must be a boolean.');
   }
-  if (config.serverBusinessLogo === true && (config.environment !== 'dev' || !config.appCheckSiteKey)) {
+  if (config.serverBusinessLogo === true && (!managedEnvironment || !config.appCheckSiteKey)) {
     throw new Error('Server Business logos require checked DEV App Check.');
   }
   if (Object.hasOwn(config, 'serverModerationQueue') && typeof config.serverModerationQueue !== 'boolean') {
     throw new Error('serverModerationQueue must be a boolean.');
   }
-  if (config.serverModerationQueue === true && (config.environment !== 'dev' || !config.appCheckSiteKey ||
+  if (config.serverModerationQueue === true && (!managedEnvironment || !config.appCheckSiteKey ||
       !config.serverContentLifecycle || !config.serverContentSanctions || !config.serverContentReportDecisions || !config.serverPublicReportRemoval)) {
     throw new Error('Moderation queue requires the complete checked DEV server path.');
   }
@@ -283,6 +294,7 @@ export function fingerprint(directory) {
 }
 export function verifyBuild(config, manifest, project, directory) {
   validateConfig(config, config.environment);
+  if (config.environment === 'prod' && !validateProductionWebProfile(config)) throw Error('production-managed-release-required');
   if (!project || project !== config.firebase.projectId) throw new Error('Deployment project does not match build environment.');
   if (manifest.mode !== 'release' || JSON.stringify(manifest.config) !== JSON.stringify(config)) {
     throw new Error('A matching release build is required.');
@@ -337,6 +349,9 @@ export function main(args) {
   }
   const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
   const config = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
+  if (command === 'build' && environment === 'prod' && !flags.includes('--debug') && !validateProductionWebProfile(config)) {
+    throw Error('production-managed-release-required');
+  }
   const directory = join(root, 'build', `web-${environment}`);
   const manifestPath = join(root, 'build', 'environments', `${environment}.manifest.json`);
   const definesPath = join(root, 'build', 'environments', `${environment}.defines.json`);

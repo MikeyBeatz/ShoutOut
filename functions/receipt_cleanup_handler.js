@@ -1,10 +1,11 @@
+import { assertProductionDatabase, isProductionRuntimeProject } from './production_profile.js';
 import { createRetentionRuntime } from './retention_runtime.js';
 import { createModerationQueueHandlers } from './moderation_queue_runtime.js';
 import { moderationQueueConfiguration } from './moderation_queue.js';
 import { performance } from 'node:perf_hooks';
 import { getStorage } from 'firebase-admin/storage';
 import { runBusinessLogoMaintenance } from './business_logo_cleanup_adapter.js';
-import { businessLogoConfiguration } from './business_logo_runtime.js';
+import { businessLogoMaintenanceEnabled } from './business_logo_runtime.js';
 import { businessLogoStorage } from './business_logo_storage.js';
 import { geographyConfiguration } from './geography_configuration.js';
 import { runPreparedGeographyMaintenance } from './geography_host_runtime.js';
@@ -17,7 +18,7 @@ export const retentionScheduleOptions = Object.freeze({
 });
 
 export async function runScheduledRetention(db, {
-  moderationQueueEnabled = moderationQueueConfiguration.enabled, logoEnabled = businessLogoConfiguration.enabled,
+  moderationQueueEnabled = moderationQueueConfiguration.enabled, logoEnabled = businessLogoMaintenanceEnabled,
   geographyEnabled = geographyConfiguration.enabled,
   clock = () => new Date(), monotonic = () => performance.now(),
   runRetention = (db, clock) => createRetentionRuntime(db, { enabled: true, clock }).run(),
@@ -28,10 +29,11 @@ export async function runScheduledRetention(db, {
 } = {}) {
   if (typeof moderationQueueEnabled !== 'boolean' || typeof logoEnabled !== 'boolean' || typeof geographyEnabled !== 'boolean' ||
       [clock, monotonic, runRetention, runModeration, runLogo, runGeography].some(f => typeof f !== 'function')) throw new Error('invalid-moderation-queue-cleanup-option');
-  if (db?.projectId !== 'shoutout-dev-46c81' &&
+  if (db?.projectId !== 'shoutout-dev-46c81' && !isProductionRuntimeProject(db?.projectId) &&
       !(db?.projectId === 'shoutout-rules-test' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080')) {
     throw new Error('retention-schedule-dev-target-required');
   }
+  assertProductionDatabase(db);
   // Missing/off control is fail-closed. Never fall back to the old receipt runner.
   const started = monotonic();
   if (!Number.isFinite(started)) throw Error('invalid-retention-elapsed-clock');

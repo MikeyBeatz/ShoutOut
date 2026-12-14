@@ -33,6 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+**Produkční příprava: místní balík je schválený, živé prostředí se nemění.**
+[Profil a výsledky](operations/PRODUCTION_RUNTIME_PROFILE.md): úplné závislosti
+klienta/buildu/serveru a kompatibilní návrat; produkční profil je výchozí `off`.
+Místní klientské/serverové testy prošly, následuje společný push a úplné CI.
+Potom připravit konkrétní čtecí inventuru a instalační návrh; živá konfigurace,
+právní minimum, provoz a první produkční akceptace zůstávají otevřené.
+Ruční blok níže může počkat a neopakuje již přijaté Business/feed piloty.
+
 **MVP-19/20: společný balík je dokončený a nasazený v DEV.**
 [Výsledek a matice](operations/WEB_REGRESSION_2026-12-13.md#dev-result):
 a1e9f49/úplné CI49172092278 success,828 klientských testů a240 nových variant;

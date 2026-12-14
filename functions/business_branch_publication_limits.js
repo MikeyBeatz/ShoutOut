@@ -1,14 +1,15 @@
+import { deploymentPhase, isProductionRuntimeProject } from './production_profile.js';
 // Branch publication quotas reuse the existing private rateLimits account tree.
 import { createHash } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 
 export function branchPublicationProfile(env = process.env) {
-  const phase = env.SHOUTOUT_BUSINESS_BRANCH_PUBLICATION_LIMITS_PHASE ?? 'off';
+  const phase = deploymentPhase(env, 'SHOUTOUT_BUSINESS_BRANCH_PUBLICATION_LIMITS_PHASE', env.SHOUTOUT_BUSINESS_BRANCH_PUBLICATION_LIMITS_PHASE ?? 'off');
   if (!['off', 'compatibility', 'active', 'rollback'].includes(phase)) throw Error('invalid-branch-publication-phase');
   const projects = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
   if (new Set(projects).size > 1) throw Error('ambiguous-branch-publication-project');
-  const target = projects[0] === 'shoutout-dev-46c81' && !env.FIRESTORE_EMULATOR_HOST;
+  const target = (projects[0] === 'shoutout-dev-46c81' || isProductionRuntimeProject(projects[0], env)) && !env.FIRESTORE_EMULATOR_HOST;
   return Object.freeze({ phase, enabled: ['active', 'rollback'].includes(phase) && target,
     capture: phase !== 'off' && target });
 }
