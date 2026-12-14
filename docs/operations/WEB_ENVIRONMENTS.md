@@ -1,5 +1,15 @@
 # Vývojový a produkční web
 
+**Nejnovější DEV14.12.:** [registrační příprava](REGISTRATION_PROTECTION_DEV_ROLLOUT.md),
+zdroj **a12b7c47207dff126f396e64c66a5f16e83c3392** /
+[úplné CI49358324484 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49358324484),
+Hosting **84c28ff7331df646**,68 veřejných hashů. Dva nové klientské přepínače,
+ostatní konfigurace zachovaná; OFF návrat stejného zdroje připravený. Auth
+upgradovaný na IDENTITY_PLATFORM, oba pozorovací režimy OFF. Servisní krok
+se dokončuje po chybě interpretace IAM; žádný audit ani nové Auth účty.
+Všech38 Functions, oba joby a oboje Rules release ověřeně stejné, backend c51fe72.
+Následující web61ed8da je předchozí oprava, nikoli aktuální Hosting.
+
 **Aktuální DEV14.12.:** [oprava hlášení účtů a chybových logů](SECURITY_WRITE_REVIEW_2026-12-14.md#dev-result),
 zdroj **61ed8da31ddb23f19617f59a534be547773bcdb2** /
 [úplné CI49284390688 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49284390688).

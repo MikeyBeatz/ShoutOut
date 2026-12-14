@@ -16,7 +16,7 @@ function artifactPath(path) {
 }
 function options(args) {
   const out={};for(const arg of args){const m=/^--([a-z-]+)(?:=(.+))?$/.exec(arg);if(!m||Object.hasOwn(out,m[1]))throw Error('invalid-option');out[m[1]]=m[2]??true;}
-  for(const key of Object.keys(out))if(!['session','source','ci','manifest','directory','apply','recover','client-ready','step'].includes(key))throw Error('unknown-option');
+  for(const key of Object.keys(out))if(!['session','source','ci','manifest','directory','apply','recover','client-ready','step','prior'].includes(key))throw Error('unknown-option');
   return out;
 }
 function ownFile(name) {if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}\.json$/.test(name??''))throw Error('session-name-required');return resolve(sessionRoot,name);}
@@ -43,9 +43,14 @@ export async function main(args) {
       const release=verifyReleaseGate(request);
       const {cloud,operator}=await openRegistrationCloud({root});
       const baseline=await cloud.snapshot();await cloud.verifyMetricDescriptors();await cloud.appCheckDescriptors();
-      const plan=makeTransitionPlan(baseline,{...release,operator});
+      let priorJournal;
+      if(o.prior) {
+        const prior=openRegistrationJournal(ownFile(o.prior),{allowedRoot:sessionRoot});
+        try{priorJournal=prior.load();if(!priorJournal)throw Error('prior-session-required');}finally{prior.close();}
+      }
+      const plan=makeTransitionPlan(baseline,{...release,operator,priorJournal});
       await store.save({version:1,plan,planDigest:plan.digest,sourceCommit:plan.sourceCommit,ciRun:release.ciRun,
-        manifestPath:request.manifestPath,directory:request.directory,completed:[],pending:null,stopped:false});
+        manifestPath:request.manifestPath,directory:request.directory,completed:plan.predecessor?['upgrade']:[],pending:null,stopped:false});
       console.log(JSON.stringify({planDigest:plan.digest,project:plan.target.project,source:plan.sourceCommit,readOnly:true}));return;
     }
     if(!journal?.plan)throw Error('existing-session-required');
@@ -109,6 +114,7 @@ async function monitor(path) {
             if(journal.lastPollAt&&now-Date.parse(journal.lastPollAt)<60000)throw Error('poll-too-frequent');
             journal.lastPollAt=new Date(now).toISOString();await store.save(journal);
             const snapshot=await cloud.snapshot();invariant(snapshot,journal.plan.baseline,{upgraded:true});
+            if(!snapshot.iam.hasRole)throw Error('service-agent-role-required');
             let key=null;try{key=verifyManagedWebKey(snapshot);}catch(e){if(now-Date.parse(journal.auditStartedAt)>300000)throw e;}
             const metrics=await collectAuditMetrics(cloud.readMetrics,{start:journal.auditStartedAt,end:new Date(now).toISOString()});
             journal.lastMetrics=metrics;journal.managedKey=key;await store.save(journal);

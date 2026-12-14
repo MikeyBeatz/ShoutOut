@@ -66,8 +66,11 @@ další konkrétní DEV přechod musí vymezit změnu služby, náklady a pilot.
 [Celý přechod je schválený](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md):
 jen DEV upgrade/IAM/web,30min AUDIT+UNENFORCED a nejvýše2 dočasné účty,
 návrat pozorovacích režimů OFF. Samotný upgrade a účtování zůstávají;
-operátor a buildový kontrakt procházejí místní regresí před společným pushem
-a úplným CI. Rozšířená inventura je pouze čtecí; upgrade/živé zápisy ještě ne.
+zdroj a12b7c4/úplné CI49358324484 prošly; Hosting84c28ff7331df646 a upgrade
+IDENTITY_PLATFORM ověřené, oba režimy OFF. Servisní role se dokončuje po opravě
+interpretace IAM čtení (37 místních testů), bez opakování upgradu/generování;
+navázané dokončení až po novém úplném CI. Ruční pilot a skutečné verdikty
+zůstávají otevřené.38 Functions/oba joby/oboje Rules zachované, žádné nové Auth účty.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový

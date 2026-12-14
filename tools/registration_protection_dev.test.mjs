@@ -168,6 +168,57 @@ test('service identity polls only returned technical operation and never replays
   }});
   await cloud.createIdentity();assert.equal(creates,1);assert.equal(polls,1);
 });
+test('Google-owned agent can be opaque to project IAM GET; exact generation and role are confirmed',async()=>{
+  const f=fixture();
+  const cloud=createRegistrationCloud({operator:owner,authorizeWrite:async()=>{},clock:f.now,send:async(method,url,body,kind)=>
+    url.includes('/serviceAccounts/')?{status:404,body:{}}:f.send(method,url,body,kind)});
+  const state=await cloud.snapshot();assert.equal(state.identity.exists,null);
+  const plan=makeTransitionPlan(state,{...f.gate,now:f.now()}),journal={planDigest:plan.digest,sourceCommit,completed:[],pending:null,stopped:false};
+  const ctx={plan,journal,store:f.store,cloud,gate:f.gate,now:f.now};await f.store.save(journal);
+  await transitionStep({...ctx,phase:'upgrade'});const confirmed=await transitionStep({...ctx,phase:'identity'});
+  assert.equal(confirmed.identity.exists,null);assert.equal(confirmed.iam.hasRole,true);assert.equal(journal.identityProvision.email,agent);
+  assert.equal(f.calls.filter(c=>c.url.endsWith(':generateServiceIdentity')).length,1);
+});
+test('generator response must identify the exact agent, not merely return HTTP success',async()=>{
+  for(const response of [{}, {email:'foreign@example.test'}]) {
+    const cloud=createRegistrationCloud({operator:owner,authorizeWrite:async()=>{},send:async()=>({status:200,body:{done:true,response}})});
+    await assert.rejects(cloud.createIdentity(),/generated-identity-unproven/);
+  }
+});
+async function continuationFixture() {
+  const f=fixture(),old=await f.setup();await transitionStep({...old,phase:'upgrade'});
+  old.journal.pending='identity';old.journal.plan=old.plan;await f.store.save(old.journal);
+  const prior=clone(old.journal),gate={...f.gate,sourceCommit:'c'.repeat(40),artifactDigest:'d'.repeat(64)};
+  const state=await f.cloud.snapshot(),plan=makeTransitionPlan(state,{...gate,now:f.now(),priorJournal:prior});
+  const journal={planDigest:plan.digest,sourceCommit:gate.sourceCommit,completed:['upgrade'],pending:null,stopped:false};
+  await f.store.save(journal);return {f,prior,ctx:{plan,journal,store:f.store,cloud:f.cloud,gate,now:f.now}};
+}
+test('linked continuation can only bind existing agent; no upgrade/generator replay or lost history',async()=>{
+  const {f,prior,ctx}=await continuationFixture();f.data.identity={email:agent};
+  const before=clone(prior);await transitionStep({...ctx,phase:'identity'});
+  assert.deepEqual(prior,before);assert.equal(ctx.plan.predecessor.checkpointDigest,digest(prior));
+  assert.equal(f.calls.filter(c=>c.url.endsWith(':initializeAuth')).length,1);
+  assert.equal(f.calls.filter(c=>c.url.endsWith(':generateServiceIdentity')).length,0);
+  assert.equal(f.data.policy.bindings.at(-1).role,agentRole);
+  assert.deepEqual(ctx.plan.constraints,prior.plan.constraints);
+});
+test('continuation cannot silently recreate a missing principal after IAM rejects the binding',async()=>{
+  const {f,ctx}=await continuationFixture();
+  const cloud=createRegistrationCloud({operator:owner,authorizeWrite:async()=>{},clock:f.now,send:async(method,url,body,kind)=>
+    kind==='write'&&url.endsWith(':setIamPolicy')?{status:400,body:{}}:f.send(method,url,body,kind)});
+  await assert.rejects(transitionStep({...ctx,cloud,phase:'identity'}),/mutation-http-400/);
+  assert.equal(f.calls.filter(c=>c.url.endsWith(':generateServiceIdentity')).length,0);
+  assert.equal((await f.cloud.snapshot()).iam.hasRole,false);
+});
+test('continuation rejects STOP, old audit, protected drift, unknown prior phase and foreign actor',async()=>{
+  const {f,prior,ctx}=await continuationFixture(),state=await f.cloud.snapshot();
+  assert.throws(()=>makeTransitionPlan(state,{...ctx.gate,now:f.now()}));
+  for(const patch of [{stopped:true},{auditStartedAt:start},{pending:'upgrade'},{completed:[]}]) {
+    assert.throws(()=>makeTransitionPlan(state,{...ctx.gate,now:f.now(),priorJournal:{...prior,...patch}}));
+  }
+  assert.throws(()=>makeTransitionPlan({...state,providersHash:'drift'},{...ctx.gate,now:f.now(),priorJournal:prior}));
+  assert.throws(()=>makeTransitionPlan(state,{...ctx.gate,operator:'0'.repeat(64),now:f.now(),priorJournal:prior}));
+});
 
 function temp(t) {
   const dir=mkdtempSync(join(tmpdir(),'shoutout-registration-'));

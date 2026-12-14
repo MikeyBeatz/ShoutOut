@@ -50,13 +50,24 @@ export function invariant(state,baseline,{upgraded=false}={}) {
   for(const key of baseline.keys??[])if(!state.keys?.some(k=>k.name===key.name&&digest(k)===digest(key)))throw Error('existing-recaptcha-key-drift');
 }
 
-export function makeTransitionPlan(state,{sourceCommit,operator,artifactDigest,now=Date.now()}={}) {
+export function makeTransitionPlan(state,{sourceCommit,operator,artifactDigest,now=Date.now(),priorJournal}={}) {
   if(!/^[a-f0-9]{40}$/.test(sourceCommit??'')||!/^[a-f0-9]{64}$/.test(artifactDigest??'')||!/^[a-f0-9]{64}$/.test(operator??''))throw Error('source-artifact-operator-required');
   if(!Number.isFinite(Date.parse(state.checkedAt))||now-Date.parse(state.checkedAt)>3600000||now<Date.parse(state.checkedAt))throw Error('fresh-inventory-required');
-  if(state.auth.subtype!=='FIREBASE_AUTH'||state.auth.emailMode!=='OFF'||state.appCheckMode!=='OFF'||
+  let predecessor;
+  if(priorJournal) {
+    const prior=priorJournal.plan;
+    if(!prior||prior.predecessor||priorJournal.planDigest!==prior.digest||priorJournal.sourceCommit!==prior.sourceCommit||
+      priorJournal.stopped||priorJournal.auditStartedAt||priorJournal.pending!=='identity'||
+      canonical(priorJournal.completed)!==canonical(['upgrade'])||prior.baseline.auth.subtype!=='FIREBASE_AUTH'||state.auth.subtype!=='IDENTITY_PLATFORM')throw Error('identity-continuation-unproven');
+    validateTransitionPlan(prior,{sourceCommit:prior.sourceCommit,artifactDigest:prior.artifactDigest,operator,now,fresh:false});
+    invariant(state,prior.baseline,{upgraded:true});
+    predecessor={plan:prior,checkpointDigest:digest(priorJournal),mode:'bind-existing-service-agent-only'};
+  }
+  if(state.auth.subtype!==(predecessor?'IDENTITY_PLATFORM':'FIREBASE_AUTH')||state.auth.emailMode!=='OFF'||state.appCheckMode!=='OFF'||
      state.auth.permissions.disabledUserSignup||state.auth.permissions.disabledUserDeletion||!state.auth.emailEnabled||!state.auth.passwordRequired||!state.auth.emailPrivacy||state.identity.disabled)throw Error('baseline-requires-replan');
   invariant(state,state);
   const body={version:2,kind:'registration-dev-transition',target,sourceCommit,operator,artifactDigest,baseline:state,
+    ...(predecessor?{predecessor}:{}),
     constraints:{minutes:30,userSteps:20,observedCountStop:100,monitorIntervalSeconds:60},
     approval:'USER_APPROVED_DEV_2026_12_14',enforcement:false};
   return {...body,digest:digest(body)};
@@ -67,6 +78,12 @@ export function validateTransitionPlan(plan,{sourceCommit,operator,artifactDiges
      plan.operator!==operator||plan.artifactDigest!==artifactDigest||plan.enforcement!==false||plan.version!==2||plan.approval!=='USER_APPROVED_DEV_2026_12_14'||
      canonical(plan.constraints)!==canonical({minutes:30,userSteps:20,observedCountStop:100,monitorIntervalSeconds:60}))throw Error('plan-gate-mismatch');
   if(fresh&&(now-Date.parse(plan.baseline.checkedAt)>3600000||now<Date.parse(plan.baseline.checkedAt)))throw Error('plan-expired');
+  if(plan.baseline.auth.subtype==='IDENTITY_PLATFORM') {
+    const p=plan.predecessor;
+    if(!p||p.mode!=='bind-existing-service-agent-only'||p.plan?.predecessor||p.plan?.baseline?.auth.subtype!=='FIREBASE_AUTH'||!/^[a-f0-9]{64}$/.test(p.checkpointDigest??''))throw Error('identity-continuation-unproven');
+    validateTransitionPlan(p.plan,{sourceCommit:p.plan.sourceCommit,artifactDigest:p.plan.artifactDigest,operator,now,fresh:false});
+    invariant(plan.baseline,p.plan.baseline,{upgraded:true});
+  } else if(plan.predecessor)throw Error('identity-continuation-unproven');
 }
 
 // Store must hold an exclusive lock for the whole call. Persist intent BEFORE
@@ -84,7 +101,7 @@ export async function transitionStep({plan,journal,store,cloud,gate,phase,recove
   invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
   const upgraded=current.auth.subtype==='IDENTITY_PLATFORM';
   if(phase!=='upgrade'&&!upgraded&&!restore)throw Error('upgrade-required');
-  const done=()=>phase==='upgrade'?upgraded:phase==='identity'?current.identity.exists&&!current.identity.disabled&&current.iam.hasRole:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
+  const done=()=>phase==='upgrade'?upgraded:phase==='identity'?current.iam.hasRole&&current.identity.disabled!==true:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
   if(done()) {
     if(phase==='audit'&&!journal.auditStartedAt)throw Error('unowned-audit-state');
     journal.pending=null;journal.completed=[...new Set([...(journal.completed??[]),phase])];
@@ -93,6 +110,7 @@ export async function transitionStep({plan,journal,store,cloud,gate,phase,recove
   }
   if(!restore&&(recover||journal.pending)){journal.stopped=true;await store.save(journal);throw Error('recovery-restore-only');}
   if(phase==='audit'&&(!clientReady||!journal.completed?.includes('identity')||journal.auditStartedAt))throw Error('fresh-client-window-required');
+  if(phase==='audit'&&!current.iam.hasRole)throw Error('service-agent-role-required');
   if(!restore&&(current.auth.emailMode!=='OFF'||current.appCheckMode!=='OFF'))throw Error('unexpected-active-observation');
   journal.pending=phase;
   if(phase==='audit'){journal.auditStartedAt=new Date(now()).toISOString();journal.auditEndsAt=new Date(now()+1800000).toISOString();journal.userSteps=0;}
@@ -100,9 +118,16 @@ export async function transitionStep({plan,journal,store,cloud,gate,phase,recove
   await store.save(journal);
   if(phase==='upgrade')await cloud.upgrade();
   if(phase==='identity') {
-    if(!current.identity.exists)await cloud.createIdentity();
+    // The continuation never repeats the generator or the upgrade. The IAM
+    // server validates the exact existing principal when applying this one
+    // approved role; a missing principal must fail rather than be recreated.
+    if(!plan.predecessor&&!current.identity.exists&&!current.iam.hasRole) {
+      const proof=await cloud.createIdentity();
+      if(proof?.email!==agent)throw Error('generated-identity-unproven');
+      journal.identityProvision=proof;await store.save(journal);
+    }
     current=await cloud.snapshot();invariant(current,plan.baseline,{upgraded:true});
-    if(!current.identity.exists||current.identity.disabled)throw Error('identity-not-ready');
+    if(current.identity.disabled===true)throw Error('identity-not-ready');
     if(!current.iam.hasRole)await cloud.grantRole(plan.baseline.iam.baseHash);
   }
   if(phase==='audit'||restore) {
@@ -111,7 +136,7 @@ export async function transitionStep({plan,journal,store,cloud,gate,phase,recove
     if(current.appCheckMode!==appMode)await cloud.setAppCheckMode(appMode);
   }
   current=await cloud.snapshot();invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
-  const confirmed=phase==='upgrade'?current.auth.subtype==='IDENTITY_PLATFORM':phase==='identity'?current.identity.exists&&current.iam.hasRole:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
+  const confirmed=phase==='upgrade'?current.auth.subtype==='IDENTITY_PLATFORM':phase==='identity'?current.iam.hasRole&&current.identity.disabled!==true:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
   if(!confirmed)throw Error('mutation-not-confirmed');
   journal.pending=null;journal.completed=[...new Set([...(journal.completed??[]),phase])];await store.save(journal);return current;
 }

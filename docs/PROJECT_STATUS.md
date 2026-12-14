@@ -1,41 +1,35 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – místní příprava ověřená, živá ochrana ještě otevřená
+## Registrace – DEV web a upgrade provedené, servisní role se dokončuje
 
-[Inventura14.12. a konkrétní místní návrh](operations/REGISTRATION_SECURITY_2026-12-14.md):
-14 metadatových čtení200 pouze v shoutout-dev-46c81. Auth je FIREBASE_AUTH,
-e-mail/heslo a Google zapnuté; síla hesla min10 a e-mailové soukromí vynucené.
-Auth reCAPTCHA není nakonfigurovaná; App Check pro Auth nemá nastavený režim
-(výchozí OFF). Dosavadní Enterprise klíč slouží webovému App Checku.
-Tři API a billing aktivní, Auth service-agent role v projektové policy chybí.
-Skutečná per-IP signup kvóta není v dostupných9 metrikách; publikovaných100/h/IP
-není naše nové živé ověření. Sedmidenní Auth reCAPTCHA metriky bez sérií.
-Žádné účty, obsah, klíče, upgrade, nastavení nebo nasazení se neměnily.
-Vlastník schválil navazující [společný místní balík](operations/REGISTRATION_SECURITY_2026-12-14.md#local-result):
-klientské chyby/zámek po timeoutu za výchozí false volbou, čistý plán
-AUDIT/UNENFORCED bez cloudového executor a agregace metrik/nákladů.
-26 nových klientských,18 nástrojových a7 skutečných SDK/loopback kontrol
-prošlo; celá kandidátní klientská regrese890/890, všech1019 nástrojových,
-analýza a místní kandidátní webový build prošly. Zdroj
-**159992ff5a73f5c4d560b8878e44b57ff0226fb3** je commitnutý/pushnutý a má
-[úspěšné úplné CI49329418550](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49329418550)
-včetně serverových/emulátorových sad a buildu. První běh překročil nástrojový
-limit kvůli osiřelému SDK testovacímu časovači; po úklidu krok96s, meze zachované.
-SDK stuby nedokazují živý reCAPTCHA verdict. Místní balík je dokončený;
-další brána je konkrétně schválený DEV upgrade, IAM, náklady a auditní pilot.
-[Konkrétní DEV přechod](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md)
-vlastník celý schválil: chráněný operátor/build kontrakt, upgrade,
-jediná servisní identita/role a krátké30min auditní okno s nejvýše2 novými
-dočasnými účty až při dostupném klientu; poté návrat režimů na OFF.
-Upgrade/cenový model se tím nevrátí. Dosavadní celkový rámec5 000 Kč/měsíc
-se nenavyšuje a není garantovaný peněžní strop. Operátor/build kontrakt je
-implementovaný ve feature/registration-protection-dev, dokončuje se regrese
-a revize před společným pushem/úplným CI. Rozšířená čtecí inventura potvrdila
-vlastní signup/deletion povolené, chybějící servisní identitu a metrická schémata
-Auth i App Check Authentication. Žádné cloudové změny, upgrade či účty zatím.
-Živá aktivace, serverové/globální pojistky a registrace jako celek jsou otevřené.
-DEV web zůstává61ed8da/Hosting65562f3983548847, backend c51fe72;
-váhy a dokončovací příznaky beze změny, produkce se nezahajuje.
+[Schválený DEV přechod a důkazy](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md):
+zdroj **a12b7c47207dff126f396e64c66a5f16e83c3392** má
+[úspěšné úplné CI49358324484](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49358324484),
+včetně všech předepsaných sad/buildu; tools96s v původním120s limitu.
+Místně892 klientských a1051 nástrojových testů, analýza a oba release profily
+prošly. Samostatný místní Chrome smoke nedokončil načtení, není úspěšným důkazem.
+DEV Hosting **84c28ff7331df646**,68 veřejných hashů ověřených; pouze dva nové
+registrační přepínače, ostatní konfigurace stejná, návratový OFF web připravený.
+
+Auth je nově **IDENTITY_PLATFORM**, reCAPTCHA i App Check Authentication
+nadále **OFF**. Poskytovatelé, vlastní signup/deletion, hesla, soukromí,
+kvóty, App Check klíč/TTL a ostatní IAM se shodují s původním plánem.
+Žádné dočasné Auth účty nebo obsah nevznikly, audit nebyl zahájený.
+Servisní krok se zastavil po dokončeném generování na chybné interpretaci
+projektového IAM404. Google agent je spravovaný mimo běžné účty projektu;
+absence přímého čtení není důkazem neexistence. Role zatím není přidaná.
+Původní checkpoint zůstává. Úzká místní oprava má37/37 testů a připravuje
+navázané dokončení pouze původního bindingu, bez opakování upgradu či generování;
+živě se použije až po úplném CI přesného opraveného zdroje.
+
+Čtením ověřeno zachování38 Functions, obou jobů a obou Rules release;
+jediný dočasný rozdíl byl prokázaně jen pořadí event filtrů. Backend c51fe72.
+Měna fakturace CZK, původní rámec5 000 Kč/měsíc se nezvyšuje a není tvrdý strop;
+upgrade/MAU model zůstane i po OFF. Skutečné MAU/faktura a společné bezplatné
+pásmo nejsou zjištěné. Čtyři živé metrické dotazy přijaty, zatím bez sérií.
+Po dokončení přípravy zbývá společný pilot nejvýše2 účtů/30 minut a návrat OFF.
+Registrace jako celek, ENFORCE a globální pojistky zůstávají otevřené;
+váhy/příznaky se nemění, produkce se nezahajuje.
 
 ## Bezpečnost – schválená oprava hlášení účtů a chybových logů
 

@@ -7,8 +7,8 @@
 ## Stav návrhu
 
 Připraveno14.12.2026 na pokyn vlastníka pokračovat. **Vlastník celý tento
-balík výslovně schválil; implementace a místní ověření probíhají. Živé změny
-zatím neproběhly.** Podkladem je místní zdroj
+balík výslovně schválil. První DEV fáze je provedená; dokončení servisní role
+se zastavilo na chybné místní interpretaci IAM čtení, oprava se ověřuje.** Podkladem je místní zdroj
 `159992ff5a73f5c4d560b8878e44b57ff0226fb3` s
 [úspěšným úplným CI49329418550](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49329418550).
 Závěrečné podklady jsou v9b14c92 s úspěšným dokumentačním CI49336493236.
@@ -295,3 +295,64 @@ potvrzují výchozí FIREBASE_AUTH/OFF/OFF a schémata metrik. Skutečné MAU,
 společná bezplatná kvóta a faktura nejsou těmito metadata čteními zjištěné
 a nejsou vykazované jako nula. Žádné cloudové změny nebo nové účty zatím;
 DEV web zůstává61ed8da. Váhy a otevřený registrační celek se nemění.
+
+## DEV první fáze a oprava ověření agenta
+
+Zdroj **a12b7c47207dff126f396e64c66a5f16e83c3392** má
+[úspěšné úplné CI49358324484](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49358324484),
+včetně všech předepsaných sad a buildu, nástrojový krok96s v původním120s.
+Místní celá sada1051/1051 a klient892/892 prošly, analýza bez nálezů.
+Kompatibilní web je nasazený v shoutout-dev-46c81 jako Hosting
+**84c28ff7331df646**; všech68 veřejných hashů odpovídá artefaktu.
+Jediný další buildový soubor `.last_build_id` je vyloučený Hosting ignore.
+Ostatní konfigurace je shodná s předchozím webem. Návratový OFF web stejného
+zdroje je připravený. První CI60ed7a2 bylo zrušené po místní opravě propojení.
+
+Upgrade na **IDENTITY_PLATFORM je potvrzený** a původní chráněné Auth nastavení,
+poskytovatelé, kvóty, klíč App Check, API i ostatní IAM bindingy se shodují.
+Oba režimy jsou nadále OFF. Následující generování servisní identity skončilo
+bez API chyby, ale operátor poté chybně vyložil projektové IAM404 jako absenci
+a skončil `identity-not-ready`. **Generování se neopakuje**, role zatím nebyla
+zapsaná, audit nebyl zahájený a dočasné Auth účty nevznikly. Původní journal
+`transition.json`/digest1f161724…a1e8d22 zachovává completed upgrade/pending identity.
+Původní inventurní údaj exists:false se proto nesmí používat jako důkaz
+neexistence Google spravované identity; šlo o nesprávnou interpretaci čtení.
+[Google rozlišuje servisní agenty od účtů vlastněných projektem](https://docs.cloud.google.com/iam/docs/service-account-types).
+Přímé čtení přes wildcard vrátilo403 a není důkazem absence. Pokus přečíst
+úzce vymezená operační auditní metadata skončil429; žádné potvrzení z něj
+neodvozujeme a nezvyšujeme kvóty.
+
+Následné čtení doložilo zachování38 Functions, obou jobů a obou Rules release.
+První odlišný hash jediné eventové Function byl prokazatelně jen jiné pořadí
+stejných event filtrů: jejich permutace reprodukují oba hashe, updateTime,
+zdroj, prostředky a ostatní konfigurace jsou shodné. Žádné takové prostředí
+nebylo tímto úsekem nasazováno. Měna připojené fakturace je CZK; skutečné MAU,
+společná bezplatná kvóta a faktura zůstávají nezjištěné. Čtyři živé metrické
+dotazy byly přijaty, zatím bez sérií; není to důkaz hodnocení uživatelů.
+
+### Úzké dokončení stejného schváleného kroku
+
+Oprava interpretuje neadresovatelný spravovaný účet jako **neznámý**, nikoli
+neexistující. Běžné první provisionování vyžaduje přesný e-mail v úspěšné
+odpovědi Service Usage a po přidání role čtecí potvrzení přesného bindingu;
+nepředstírá čtení privátního stavu Google účtu. Chybějící role před auditním
+oknem či během něj znamená STOP. Pět nových regresí doplňuje nyní37/37 kontrol.
+
+Pro již provedenou první fázi vznikne po úplném CI opraveného zdroje nový
+navázaný plán, odkazující na celý původní plán a digest jeho nezměněného
+checkpointu. Přijme pouze potvrzený upgrade + pending identity, stejného
+operátora, původní chráněná data a režimy OFF, bez jakéhokoli předchozího auditu
+nebo STOP. **Smí pouze doplnit původně schválený binding existujícího agenta;
+žádný upgrade nebo GenerateServiceIdentity nepošle.** Pokud IAM odmítne cílový
+principal, skončí bez jeho znovuvytváření. Nejasný IAM zápis se pouze čte
+a případně potvrdí, neopakuje se naslepo. Původní historie, rozsah identity,
+role,30min/20 kroků/100 záznamů, rozpočet i všechny ostatní meze zůstávají.
+
+```text
+node tools/registration_protection_dev.mjs plan --session=identity-continuation.json --prior=transition.json --source=OPRAVENÉ_SHA --ci=ÚPLNÉ_CI --manifest=OPRAVENÝ_MANIFEST --directory=OPRAVENÝ_WEB
+node tools/registration_protection_dev.mjs identity --session=identity-continuation.json --apply
+```
+
+Toto je dokončení již schválené servisní role po nalezené chybě operátoru,
+nikoli nové oprávnění, tarif, reset kvót nebo nové auditní okno. Před živým
+použitím musí projít nové úplné CI přesného zdroje a kontrola artefaktu.

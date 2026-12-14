@@ -66,7 +66,10 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
     const result={project:target.project,number:target.number,checkedAt:new Date(clock()).toISOString(),
       auth:sanitizeAuth(cfg),providersHash:digest(providers),quotaHash:digest(quota),
       appCheckMode:mode(appCheck.enforcementMode),appCheckOtherHash:digest({replayProtectionEnforcementMode:mode(appCheck.replayProtectionEnforcementMode)}),appCheckKeyHash:digest(key),apiStates,
-      billingEnabled:billing.billingEnabled===true,iam:policyState(iam),identity:{exists:!!identity,disabled:identity?.disabled===true},
+      billingEnabled:billing.billingEnabled===true,iam:policyState(iam),
+      // Google service agents are Google-owned, not ordinary accounts in this
+      // consumer project. A project-scoped 404 does NOT establish absence.
+      identity:{exists:identity?true:null,disabled:identity?identity.disabled===true:null,observation:identity?'direct-iam':'not-directly-addressable'},
       keys:(keys.keys??[]).map(k=>({...pick(k,['name','displayName']),web:pick(k.webSettings,['integrationType','allowedDomains','allowAllDomains'])}))};
     return result;
   };
@@ -85,7 +88,8 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
       }
       if(!completed.done)throw Error('identity-operation-pending-reconcile');
       if(completed.error)throw Error('identity-operation-failed');
-      if(completed.response?.email&&completed.response.email!==agent)throw Error('wrong-generated-identity');
+      if(completed.response?.email!==agent)throw Error('generated-identity-unproven');
+      return {email:agent,...pick(completed.response,['uniqueId'])};
     },
     async grantRole(baseHash) {
       const before=await policy();
