@@ -72,7 +72,11 @@ prošly, navázané doplnění jediné servisní role potvrzené, bez opakován�
 upgradu/generování;37 cílených a1056 místních nástrojových testů prošlo.
 [Samostatná příprava dokončená](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete),
 ruční pilot a skutečné verdikty zůstávají otevřené.38 Functions/oba joby/oboje
-Rules zachované, žádné nové Auth účty. Stávající pokračování se použije jednou.
+Rules zachované. [Pokus22:15–22:17 SEČ](operations/REGISTRATION_AUDIT_METADATA_2026-12-14.md)
+se zastavil na výstupních metadatech před vytvořením účtů; oba režimy jsou
+potvrzeně OFF, původní pokračování STOP a nepoužije se znovu. Místní oprava
+porovnávání a návratu prošla77 registračními testy; společné kontroly/CI se evidují
+v reportu. Nové okno a jeho bezpečná návaznost vyžadují nové konkrétní schválení.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový

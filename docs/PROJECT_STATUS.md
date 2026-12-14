@@ -1,40 +1,32 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – samostatná DEV příprava dokončená, pilot čeká na klienta
+## Registrace – pilot zastavený před registracemi, návrat OFF potvrzený
 
-[Schválený DEV přechod a důkazy](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md):
-zdroj **a12b7c47207dff126f396e64c66a5f16e83c3392** má
-[úspěšné úplné CI49358324484](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49358324484),
-včetně všech předepsaných sad/buildu; tools96s v původním120s limitu.
-Místně892 klientských a1051 nástrojových testů, analýza a oba release profily
-prošly. Samostatný místní Chrome smoke nedokončil načtení, není úspěšným důkazem.
-DEV Hosting **84c28ff7331df646**,68 veřejných hashů ověřených; pouze dva nové
-registrační přepínače, ostatní konfigurace stejná, návratový OFF web připravený.
+[Výsledek pokusu a oprava operátoru](operations/REGISTRATION_AUDIT_METADATA_2026-12-14.md):
+14.12. v22:15:38 SEČ se oba pozorovací režimy zapnuly, ale následná kontrola
+odmítla výstupní metadata Googlu. V22:17:32 SEČ byl potvrzený návrat obou
+režimů **OFF** schválenou cestou změny pouze těchto režimů. Žádné nové účty,
+obsah ani právní souhlasy; obě vymezené adresy jsou stále nepoužité.
+Původní journal je **STOP**, neúspěšný výsledek a původní časy zůstávají.
+Není spuštěný monitor a původní okno se nesmí obnovit či obejít starým plánem.
 
-Auth je nově **IDENTITY_PLATFORM**, reCAPTCHA i App Check Authentication
-nadále **OFF**. Poskytovatelé, vlastní signup/deletion, hesla, soukromí,
-kvóty, App Check klíč/TTL a ostatní IAM se shodují s původním plánem.
-Žádné dočasné Auth účty nebo obsah nevznikly, audit nebyl zahájený.
-První servisní krok se zastavil na chybné interpretaci projektového IAM404.
-Oprava **992900ccd1ea47b631cb44b4e8b27ec5025e94f0** má
-[úspěšné úplné CI49367987580](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49367987580),
-tools85s/120,37 cílených a všech1056 místních nástrojových testů prošlo.
-[Konečný DEV výsledek](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete):
-jediný schválený binding agenta potvrzený, ostatní IAM stejný. Upgrade ani
-generování se neopakovaly; původní checkpoint zachovaný, pokračování má
-completed upgrade/identity, pending null, audit nezahájený. Privátní stav Google
-účtu přes IAM GET není přímo pozorovaný.68 veřejných hashů nového artefaktu
-je totožných s živým a12b7c4, Hosting se proto znovu nenasazoval.
+Místní oprava odděluje výstupní čas heslové politiky od jejích pravidel,
+rozlišuje nenastavenou telefonní ochranu od výslovného OFF a umožňuje
+bezpečný návrat pouze vlastních pozorovacích režimů i při chráněném driftu.
+52 testů operátoru, všech77 registračních kontrol a1071 nástrojových testů
+prošlo; přesné CI se eviduje ve výsledku. Syntaxe, diff, odkazy a metriky prošly.
+Nový pilot vyžaduje konkrétní nové schválení; jeho operátor zatím není doplněný.
+Registrace jako celek a ENFORCE zůstávají otevřené, stupnice se nemění.
 
-Čtením ověřeno zachování38 Functions, obou jobů a obou Rules release;
-jediný dočasný rozdíl byl prokázaně jen pořadí event filtrů. Backend c51fe72.
-Měna fakturace CZK, původní rámec5 000 Kč/měsíc se nezvyšuje a není tvrdý strop;
-upgrade/MAU model zůstane i po OFF. Skutečné MAU/faktura a společné bezplatné
-pásmo nejsou zjištěné. Čtyři živé metrické dotazy přijaty, zatím bez sérií.
-Zbývá společný pilot nejvýše2 účtů/30 minut a návrat OFF; používat existující
-identity-continuation.json a čistý ověřený992900c, nevyrábět další okno.
-Registrace jako celek, ENFORCE a globální pojistky zůstávají otevřené;
-váhy/příznaky se nemění, produkce se nezahajuje.
+DEV Hosting **84c28ff7331df646** zůstává na a12b7c4/úplném CI49358324484,
+68 veřejných hashů znovu ověřených; operátor992900c má úplné CI49367987580.
+[Důkazy přípravy](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete)
+zachovávají celé SHA a výsledky. Auth zůstává IDENTITY_PLATFORM, jediná servisní
+role potvrzená, ostatní IAM stejné; upgrade/generování se neopakovaly.
+38 Functions, oba joby a oboje Rules byly čtením ověřené jako zachované,
+backend c51fe72. Měna CZK, rámec5 000 Kč/měsíc není tvrdý strop a upgrade/MAU
+model přetrvává po OFF; skutečná MAU/faktura a sdílené bezplatné pásmo neznámé.
+Samostatný místní Chrome smoke nebyl dokončený a není úspěšným důkazem.
 
 ## Bezpečnost – schválená oprava hlášení účtů a chybových logů
 

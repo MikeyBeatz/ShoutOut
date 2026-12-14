@@ -149,6 +149,117 @@ test('partial audit can restore modes and cannot start another window after reco
   assert.equal(f.data.cfg.recaptchaConfig.emailPasswordEnforcementState,'OFF');
   assert.equal(f.data.app.enforcementMode??'OFF','OFF');assert.equal(ctx.journal.stopped,true);
 });
+
+test('Auth guards ignore only output policy time and never mutate the input',()=>{
+  const f=fixture(),cfg=f.data.cfg;
+  cfg.passwordPolicyConfig={passwordPolicyEnforcementState:'ENFORCE',forceUpgradeOnSignin:false,
+    passwordPolicyVersions:[{schemaVersion:1,customStrengthOptions:{minPasswordLength:10,maxPasswordLength:4096}}],lastUpdateTime:'2026-12-14T10:00:00Z'};
+  const before=clone(cfg),a=sanitizeAuth(cfg);
+  assert.deepEqual(cfg,before);
+  cfg.passwordPolicyConfig.lastUpdateTime='2026-12-14T11:00:00Z';
+  assert.deepEqual(sanitizeAuth(cfg),a);
+  for(const change of [p=>p.passwordPolicyEnforcementState='OFF',p=>p.forceUpgradeOnSignin=true,
+    p=>p.passwordPolicyVersions[0].customStrengthOptions.minPasswordLength=9,
+    p=>p.passwordPolicyVersions[0].customStrengthOptions.containsNumericCharacter=true,
+    p=>p.passwordPolicyVersions[0].schemaVersion=2,p=>p.futureSetting='retain-this']) {
+    const changed=clone(cfg);change(changed.passwordPolicyConfig);const b=sanitizeAuth(changed);
+    assert.notEqual(b.protectedHash,a.protectedHash);assert.notEqual(b.passwordPolicyHash,a.passwordPolicyHash);
+    assert.notEqual(b.protectedFieldHashes.passwordPolicyConfig,a.protectedFieldHashes.passwordPolicyConfig);
+  }
+});
+
+test('absent phone enforcement equals UNSPECIFIED, never explicit OFF or enforcement',()=>{
+  const cfg=fixture().data.cfg,a=sanitizeAuth(cfg);cfg.recaptchaConfig={phoneEnforcementState:'RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED'};
+  assert.equal(sanitizeAuth(cfg).recapProtectedHash,a.recapProtectedHash);
+  for(const phoneEnforcementState of ['OFF','AUDIT','ENFORCE']) {
+    cfg.recaptchaConfig.phoneEnforcementState=phoneEnforcementState;
+    assert.notEqual(sanitizeAuth(cfg).recapProtectedHash,a.recapProtectedHash);
+  }
+});
+
+async function readyFixture() {
+  const f=fixture(),ctx=await f.setup();
+  await transitionStep({...ctx,phase:'upgrade'});await transitionStep({...ctx,phase:'identity'});
+  return {f,ctx};
+}
+
+test('native PATCH update metadata and materialized phone default allow audit and OFF',async()=>{
+  const {f,ctx}=await readyFixture();
+  const cloud={...ctx.cloud,setEmailMode:async m=>{
+    await ctx.cloud.setEmailMode(m);
+    f.data.cfg.passwordPolicyConfig.lastUpdateTime=new Date(f.now()).toISOString();
+    f.data.cfg.recaptchaConfig.phoneEnforcementState='RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED';
+  }};
+  await transitionStep({...ctx,cloud,phase:'audit',clientReady:true});
+  await transitionStep({...ctx,cloud,phase:'restore'});
+  assert.equal(ctx.journal.modeRestoration.protectedStateMatched,true);assert.equal(ctx.journal.stopped,true);
+  assert.equal(f.data.cfg.recaptchaConfig.emailPasswordEnforcementState,'OFF');assert.equal(f.data.app.enforcementMode,'OFF');
+});
+
+test('genuine drift fails audit but cannot prevent owned mode-only OFF or erase drift',async()=>{
+  const {f,ctx}=await readyFixture();
+  const cloud={...ctx.cloud,setAppCheckMode:async m=>{
+    await ctx.cloud.setAppCheckMode(m);if(m==='UNENFORCED')f.data.cfg.passwordPolicyConfig.forceUpgradeOnSignin=true;
+  }};
+  await assert.rejects(transitionStep({...ctx,cloud,phase:'audit',clientReady:true}),/protected-state-drift/);
+  const before=clone(f.data.cfg),count=f.calls.filter(c=>c.kind==='write').length;
+  await transitionStep({...ctx,phase:'restore'});
+  before.recaptchaConfig.emailPasswordEnforcementState='OFF';assert.deepEqual(f.data.cfg,before);
+  assert.equal(ctx.journal.modeRestoration.protectedStateMatched,false);
+  assert.equal(ctx.journal.modeRestoration.driftReason,'protected-state-drift');
+  assert(!ctx.journal.completed.includes('audit'));assert.equal(ctx.journal.stopped,true);
+  assert.equal(f.calls.filter(c=>c.kind==='write').length-count,2);
+  await assert.rejects(transitionStep({...ctx,phase:'audit',clientReady:true}),/stopped-restore-only/);
+});
+
+test('legacy opaque baseline is not reinterpreted; only OFF recovery may cross schema',async()=>{
+  const {f,ctx}=await readyFixture();
+  delete ctx.plan.baseline.auth.protectedSchemaVersion;delete ctx.plan.baseline.auth.protectedFieldHashes;
+  const {digest:ignored,...body}=ctx.plan;ctx.plan={...body,digest:digest(body)};ctx.journal.planDigest=ctx.plan.digest;
+  await assert.rejects(transitionStep({...ctx,phase:'audit',clientReady:true}),/protected-state-schema-mismatch/);
+  f.data.cfg.recaptchaConfig={emailPasswordEnforcementState:'AUDIT'};f.data.app.enforcementMode='UNENFORCED';
+  ctx.journal.auditStartedAt=new Date(f.now()).toISOString();
+  await transitionStep({...ctx,phase:'restore'});
+  assert.equal(ctx.journal.modeRestoration.driftReason,'protected-state-schema-mismatch');
+  assert.equal(f.data.app.enforcementMode,'OFF');assert.equal(ctx.journal.stopped,true);
+});
+
+for(const [name,change,error] of [
+  ['foreign target',s=>s.number='123','unsafe-restore-state'],
+  ['email enforcement',s=>s.auth.emailMode='ENFORCE','unsafe-restore-state'],
+  ['App Check enforcement',s=>s.appCheckMode='ENFORCED','unsafe-restore-state'],
+  ['unknown email mode',s=>s.auth.emailMode='unknown','unsafe-restore-state'],
+  ['unknown Auth subtype',s=>s.auth.subtype='unknown','unsafe-restore-state'],
+  ['unowned audit',()=>{},'unowned-audit-state'],
+])test(`OFF recovery rejects ${name} without a write`,async()=>{
+  const {f,ctx}=await readyFixture();f.data.cfg.recaptchaConfig={emailPasswordEnforcementState:'AUDIT'};
+  if(name!=='unowned audit')ctx.journal.auditStartedAt=new Date(f.now()).toISOString();
+  const cloud={...ctx.cloud,snapshot:async()=>{const s=await ctx.cloud.snapshot();change(s);return s;}};
+  const count=f.calls.filter(c=>c.kind==='write').length;
+  await assert.rejects(transitionStep({...ctx,cloud,phase:'restore'}),new RegExp(error));
+  assert.equal(f.calls.filter(c=>c.kind==='write').length,count);
+});
+
+test('lost OFF acknowledgement reconciles only the remaining mode and preserves STOP/window',async()=>{
+  const {f,ctx}=await readyFixture();await transitionStep({...ctx,phase:'audit',clientReady:true});
+  const start=ctx.journal.auditStartedAt,end=ctx.journal.auditEndsAt;
+  f.loseAck();await assert.rejects(transitionStep({...ctx,phase:'restore'}),/lost-ack/);
+  assert.equal(ctx.journal.stopped,true);assert.equal(ctx.journal.pending,'restore');
+  const count=f.calls.filter(c=>c.kind==='write').length;
+  await transitionStep({...ctx,phase:'restore',recover:true});
+  assert.equal(f.calls.filter(c=>c.kind==='write').length-count,1);
+  const done=f.calls.filter(c=>c.kind==='write').length;await transitionStep({...ctx,phase:'restore',recover:true});
+  assert.equal(f.calls.filter(c=>c.kind==='write').length,done);
+  assert.equal(ctx.journal.auditStartedAt,start);assert.equal(ctx.journal.auditEndsAt,end);
+  assert.equal(f.data.app.enforcementMode,'OFF');assert.equal(ctx.journal.modeRestoration.modeOnly,true);
+});
+
+for(const key of ['sourceCommit','operator','artifactDigest'])test(`mode-only OFF still requires the exact ${key}`,async()=>{
+  const {f,ctx}=await readyFixture();await transitionStep({...ctx,phase:'audit',clientReady:true});
+  const count=f.calls.filter(c=>c.kind==='write').length;
+  await assert.rejects(transitionStep({...ctx,phase:'restore',gate:{...ctx.gate,[key]:'0'.repeat(key==='sourceCommit'?40:64)}}),/plan-gate-mismatch/);
+  assert.equal(f.calls.filter(c=>c.kind==='write').length,count);
+});
 test('unprivileged factory is read-only and concurrent IAM rejection is not retried',async()=>{
   let writes=0;
   const blocked=createRegistrationCloud({operator:owner,send:async()=>{writes++;}});

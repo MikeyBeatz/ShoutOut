@@ -9,7 +9,10 @@ upgradovaný na IDENTITY_PLATFORM, oba pozorovací režimy OFF. Servisní role
 potvrzená po opravě992900c/úplném CI49367987580; generování/upgrade se neopakovaly.
 Nový artefakt je veřejně byte-shodný s živým a12b7c4, nebyl potřeba další Hosting
 rollout. [Příprava dokončená](REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete),
-žádný audit ani nové Auth účty; živý pilot čeká na klienta.
+tehdy bez auditu či nových Auth účtů. Následný
+[pokus22:15–22:17 SEČ](REGISTRATION_AUDIT_METADATA_2026-12-14.md) se zastavil
+před registracemi na výstupních metadatech; oba režimy jsou opět potvrzeně OFF.
+Původní journal je STOP, žádný monitor neběží a nové okno není schválené.
 Všech38 Functions, oba joby a oboje Rules release ověřeně stejné, backend c51fe72.
 Následující web61ed8da je předchozí oprava, nikoli aktuální Hosting.
 

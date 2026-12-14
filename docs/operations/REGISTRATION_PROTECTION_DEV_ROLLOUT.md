@@ -8,7 +8,9 @@
 
 Připraveno14.12.2026 na pokyn vlastníka pokračovat. **Vlastník celý tento
 balík výslovně schválil. Celá samostatná DEV příprava je dokončená a ověřená;
-společný klientský pilot zatím nebyl zahájený.** [Konečný výsledek](#dev-preparation-complete).
+klientský pokus se následně zastavil před vytvořením účtů a oba režimy jsou
+opět OFF.** [Příprava](#dev-preparation-complete) ·
+[zastavený pokus a oprava](REGISTRATION_AUDIT_METADATA_2026-12-14.md).
 Podkladem původní místní přípravy je zdroj
 `159992ff5a73f5c4d560b8878e44b57ff0226fb3` s
 [úspěšným úplným CI49329418550](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49329418550).
@@ -390,7 +392,12 @@ model zůstává; skutečné MAU, účet a společná bezplatná kvóta se neozn
 První zastavení a všechny původní důkazy jsou zachované. Bez produkce/main,
 nových Functions, Scheduleru, obecných rolí, kvót, klíčů nebo retenčních změn.
 
-### Další krok – pouze společný pilot
+### Tehdejší další krok – již spotřebovaný pokus
+
+**Následující příkazy jsou historické.** Pokus14.12.22:15–22:17 SEČ je STOP,
+režimy OFF a nové okno není schválené. Nepoužívat starý plán ani nevytvářet
+další pokračování z původního předchůdce. Aktuální výsledek a další návrh jsou
+v [reportu opravy](REGISTRATION_AUDIT_METADATA_2026-12-14.md).
 
 Před auditním oknem ověřit dostupnost skutečného klienta, vlastnictví obou
 adres/aliasů, že nejde o původní účty, a dostupný ruční návrat. Vyplnit pouze

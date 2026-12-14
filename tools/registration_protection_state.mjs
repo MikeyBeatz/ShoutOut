@@ -11,16 +11,22 @@ export const mode=v=>v??'OFF';
 export function sanitizeAuth(config) {
   if(config.name!==`projects/${target.number}/config`)throw Error('wrong-auth-project');
   const protectedFields=pick(config,['signIn','notification','quota','monitoring','multiTenant','authorizedDomains','client','mfa','smsRegionConfig','passwordPolicyConfig','emailPrivacyConfig','mobileLinksConfig','defaultHostingSite','blockingFunctions']);
+  // Output-only update metadata changes even on a mode-only Auth PATCH. Keep
+  // every policy setting (including unknown future settings) in the guard.
+  const passwordPolicy=structuredClone(config.passwordPolicyConfig??{});
+  delete passwordPolicy.lastUpdateTime;
+  if(Object.hasOwn(protectedFields,'passwordPolicyConfig'))protectedFields.passwordPolicyConfig=passwordPolicy;
   const recap=config.recaptchaConfig??{};
-  return {subtype:config.subtype,protectedHash:digest(protectedFields),
+  return {subtype:config.subtype,protectedSchemaVersion:2,protectedHash:digest(protectedFields),
+    protectedFieldHashes:Object.fromEntries(Object.entries(protectedFields).map(([k,v])=>[k,digest(v)])),
     permissions:{disabledUserSignup:config.client?.permissions?.disabledUserSignup===true,disabledUserDeletion:config.client?.permissions?.disabledUserDeletion===true},
     emailEnabled:config.signIn?.email?.enabled===true,passwordRequired:config.signIn?.email?.passwordRequired===true,
     emailPrivacy:config.emailPrivacyConfig?.enableImprovedEmailPrivacy===true,
     domains:[...(config.authorizedDomains??[])].sort(),
     passwordPolicy:pick(config.passwordPolicyConfig,['passwordPolicyEnforcementState']),
-    passwordPolicyHash:digest(config.passwordPolicyConfig??{}),
+    passwordPolicyHash:digest(passwordPolicy),
     emailMode:mode(recap.emailPasswordEnforcementState),
-    recapProtectedHash:digest({phoneEnforcementState:mode(recap.phoneEnforcementState),useSmsBotScore:recap.useSmsBotScore===true,useSmsTollFraudProtection:recap.useSmsTollFraudProtection===true,useAccountDefender:recap.useAccountDefender===true,tollFraudManagedRules:recap.tollFraudManagedRules??[]}),
+    recapProtectedHash:digest({phoneEnforcementState:recap.phoneEnforcementState??'RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED',useSmsBotScore:recap.useSmsBotScore===true,useSmsTollFraudProtection:recap.useSmsTollFraudProtection===true,useAccountDefender:recap.useAccountDefender===true,tollFraudManagedRules:recap.tollFraudManagedRules??[]}),
     managedRules:recap.managedRules??[],keys:(recap.recaptchaKeys??[]).map(k=>pick(k,['key','type']))};
 }
 export function policyState(policy) {
@@ -39,6 +45,7 @@ export function addAgentRole(policy,expectedBaseHash) {
 }
 
 export function invariant(state,baseline,{upgraded=false}={}) {
+  if((state.auth.protectedSchemaVersion??1)!==(baseline.auth.protectedSchemaVersion??1))throw Error('protected-state-schema-mismatch');
   if(state.project!==target.project||state.number!==target.number||state.auth.protectedHash!==baseline.auth.protectedHash||
      state.auth.recapProtectedHash!==baseline.auth.recapProtectedHash||state.providersHash!==baseline.providersHash||
      state.appCheckKeyHash!==baseline.appCheckKeyHash||state.quotaHash!==baseline.quotaHash||
@@ -48,6 +55,25 @@ export function invariant(state,baseline,{upgraded=false}={}) {
      !['OFF','AUDIT'].includes(state.auth.emailMode)||!['OFF','UNENFORCED'].includes(state.appCheckMode)||
      state.auth.subtype!==(upgraded?'IDENTITY_PLATFORM':baseline.auth.subtype))throw Error('protected-state-drift');
   for(const key of baseline.keys??[])if(!state.keys?.some(k=>k.name===key.name&&digest(k)===digest(key)))throw Error('existing-recaptcha-key-drift');
+}
+
+// Restoring the two owned observation modes must remain possible when another
+// protected setting drifts. Never copy the baseline config over that change.
+// Source/owner/artifact/plan gates still apply in transitionStep and the cloud
+// adapter; this only separates the OFF safety action from pilot acceptance.
+function restoreGuard(state,plan,journal) {
+  const baseline=plan.baseline;
+  if(state.project!==target.project||state.number!==target.number||baseline.project!==target.project||baseline.number!==target.number||
+     baseline.auth.emailMode!=='OFF'||baseline.appCheckMode!=='OFF'||
+     !['FIREBASE_AUTH','IDENTITY_PLATFORM'].includes(baseline.auth.subtype)||
+     ![baseline.auth.subtype,'IDENTITY_PLATFORM'].includes(state.auth.subtype)||
+     !['OFF','AUDIT'].includes(state.auth.emailMode)||!['OFF','UNENFORCED'].includes(state.appCheckMode))throw Error('unsafe-restore-state');
+  if((state.auth.emailMode!=='OFF'||state.appCheckMode!=='OFF')&&!Number.isFinite(Date.parse(journal.auditStartedAt)))throw Error('unowned-audit-state');
+  try {invariant(state,baseline,{upgraded:state.auth.subtype==='IDENTITY_PLATFORM'});return {protectedStateMatched:true};}
+  catch(error) {
+    if(!['protected-state-drift','protected-state-schema-mismatch','existing-recaptcha-key-drift'].includes(error.message))throw error;
+    return {protectedStateMatched:false,driftReason:error.message};
+  }
 }
 
 export function makeTransitionPlan(state,{sourceCommit,operator,artifactDigest,now=Date.now(),priorJournal}={}) {
@@ -98,14 +124,15 @@ export async function transitionStep({plan,journal,store,cloud,gate,phase,recove
   if(phase==='audit'&&recover){journal.stopped=true;await store.save(journal);throw Error('recovery-restore-only');}
   let current=await cloud.snapshot();
   if(!Number.isFinite(Date.parse(current.checkedAt))||now()-Date.parse(current.checkedAt)>60000||now()<Date.parse(current.checkedAt))throw Error('fresh-observation-required');
-  invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
+  if(restore)restoreGuard(current,plan,journal);
+  else invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
   const upgraded=current.auth.subtype==='IDENTITY_PLATFORM';
   if(phase!=='upgrade'&&!upgraded&&!restore)throw Error('upgrade-required');
   const done=()=>phase==='upgrade'?upgraded:phase==='identity'?current.iam.hasRole&&current.identity.disabled!==true:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
   if(done()) {
     if(phase==='audit'&&!journal.auditStartedAt)throw Error('unowned-audit-state');
     journal.pending=null;journal.completed=[...new Set([...(journal.completed??[]),phase])];
-    if(restore)journal.stopped=true;
+    if(restore){journal.stopped=true;journal.modeRestoration={modeOnly:true,...restoreGuard(current,plan,journal),confirmedAt:current.checkedAt};}
     await store.save(journal);return current;
   }
   if(!restore&&(recover||journal.pending)){journal.stopped=true;await store.save(journal);throw Error('recovery-restore-only');}
@@ -135,8 +162,11 @@ export async function transitionStep({plan,journal,store,cloud,gate,phase,recove
     if(current.auth.emailMode!==emailMode)await cloud.setEmailMode(emailMode);
     if(current.appCheckMode!==appMode)await cloud.setAppCheckMode(appMode);
   }
-  current=await cloud.snapshot();invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
+  current=await cloud.snapshot();
+  if(restore)restoreGuard(current,plan,journal);
+  else invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
   const confirmed=phase==='upgrade'?current.auth.subtype==='IDENTITY_PLATFORM':phase==='identity'?current.iam.hasRole&&current.identity.disabled!==true:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
   if(!confirmed)throw Error('mutation-not-confirmed');
+  if(restore)journal.modeRestoration={modeOnly:true,...restoreGuard(current,plan,journal),confirmedAt:current.checkedAt};
   journal.pending=null;journal.completed=[...new Set([...(journal.completed??[]),phase])];await store.save(journal);return current;
 }
