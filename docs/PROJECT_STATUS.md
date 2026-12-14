@@ -1,5 +1,48 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Bezpečnost – schválená oprava hlášení účtů a chybových logů
+
+[Kontrola14.12. a konkrétní místní návrh](operations/SECURITY_WRITE_REVIEW_2026-12-14.md):
+9 diagnostických kontrol v emulátoru potvrdilo přijetí neexistujícího cíle
+hlášení a zápisy accountReports/clientErrorLogs bez rezervace četnostního limitu.
+Vlastník opravu schválil. [Místní výsledek](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#local-result):
+existující cíl + atomický společný report limit20/24h/1min, oddělené technické
+logy120/h/1s, stabilní ID a zachovaný důvod/chyby dialogu. 33 nových klientských,
+129 souvisejících Rules/emulátorových a63 cílených nástrojových testů prošlo.
+Celková klientská regrese864/864 a analýza bez nálezů prošly; finální dialog
+ověřený na320px/2× písmo. Přesné CI a DEV web/Rules rollout zatím nejsou doložené.
+Žádné nové Functions/Auth/živé fixture, role či lhůty. Registrace zůstává
+otevřená, produkce odložená. Váhy a dokončovací příznaky beze změny.
+
+## Priorita14.12. – nejdřív hotová aplikace a optimalizace v DEV
+
+Vlastník výslovně určil pořadí: dokončit aplikaci v DEV, včetně právních,
+bezpečnostních a funkčních kontrol, optimalizace a závěrečné regrese; teprve
+potom produkční instalace a zveřejnění na vlastní doméně. Produkční instalační
+balík se nyní nezahajuje. Hotový místní profil a inventura zůstávají podkladem
+pro pozdější přechod; neoznačují se za veřejné vydání ani akceptaci.
+Aktuálně navazuje dokončení otevřených aplikačních kritérií a společného
+DEV regresního bloku MVP-19/20, právního minima a závěrečné optimalizace.
+Produkční ověření a startovní brána pak zůstávají povinné před vydáním;
+váhy, dokončovací příznaky a již přijaté piloty se nemění.
+
+## Produkce – čtecí inventura hotová, backend čeká na přípravu
+
+[Inventura14.12. a konkrétní návrh](operations/PRODUCTION_READINESS_2026-12-14.md):
+projekt/SDK/site/domény a připojená fakturace ověřené. Aplikační Hosting nemá
+žádný release; samostatná prezentace funguje. API Firestore/Functions/secrets
+jsou vypnutá, takže jejich prostředky/data nelze označit za prázdné. Auth vrací
+CONFIGURATION_NOT_FOUND, bucketů0, Rules release0, App Check bez poskytovatele;
+alert policies/kanály/uptime checks0. Operátor má owner, runtime IAM ještě chybí
+v přesném instalačním návrhu. Nečetly se obsahové dokumenty ani Auth uživatelé.
+Žádné živé zápisy/nasazení/API/IAM/billing změny. Produkční profil zůstává off.
+Návrh instalačního manifestu/indexů/control/IAM a přechodu/návratu je rozhodnutím
+vlastníka odložen až po dokončení aplikace včetně optimalizace. Živý region,
+prostředky, klíče a provoz se rozhodnou před zřízením; právní minimum se připraví
+v rámci dokončení aplikace.
+DEV zůstává na posledním ověřeném webu a1e9f49/backendu c51fe72; ruční blok
+MVP-19/20 odložený. Produkční úseky a startovní brána zůstávají otevřené.
+
 ## Produkční profil – schválená místní příprava, výchozí vypnutí zachované
 
 Vlastník 14.12. schválil [místní balík](operations/PRODUCTION_RUNTIME_PROFILE.md).
@@ -13,9 +56,9 @@ Místních 831 klientských a 313 serverových jednotkových testů prošlo;
 Také 994 testů nástrojů, analýza/lint a diagnostický prod debug build prošly.
 Zdroj **85285544a50bd52d35a77ffc5d18620647ba20f8** je commitnutý/pushnutý a má
 [úspěšné úplné CI49237307125](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125) včetně emulátorových sad.
-Místní balík je dokončený. Další krok je čtecí inventura
-produkčních služeb a přístupů, potom instalační/provozní/právní rozhodnutí.
-Žádné nasazení, živá inventura, nové Auth/data/klíče nebo IAM/Rules změny.
+Místní balík je dokončený; navazující čtecí inventura je zapsaná výše.
+Samotný místní balík neprováděl nasazení, živou inventuru, nové Auth/data/klíče
+nebo IAM/Rules změny. Instalační/provozní/právní rozhodnutí zůstávají otevřená.
 Skutečný DEV zůstává na webu a1e9f49/backendu c51fe72. Ruční blok MVP-19/20
 zůstává odložený, produkční/startovní podmínky otevřené; váhy beze změny.
 

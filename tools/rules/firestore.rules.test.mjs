@@ -1534,9 +1534,12 @@ describe('technical error log access', () => {
       message: 'Safe diagnostic message', createdAt: serverTimestamp(),
       expiresAt: future(60 * 24 * 60 * 60 * 1000),
     };
-    await assertSucceeds(setDoc(doc(
-      authenticatedDb('error-writer'), 'clientErrorLogs', 'valid-error',
-    ), ownLog));
+    const logDb = authenticatedDb('error-writer'), logBatch = writeBatch(logDb);
+    logBatch.set(doc(logDb, 'rateLimits/error-writer/actions/clientError'), {
+      lastAt: serverTimestamp(), lastEventId: 'valid-error', windowStartedAt: serverTimestamp(), count: 1,
+    });
+    logBatch.set(doc(logDb, 'clientErrorLogs/valid-error'), ownLog);
+    await assertSucceeds(logBatch.commit());
     await assertFails(setDoc(doc(
       authenticatedDb('error-writer'), 'clientErrorLogs', 'forged-error',
     ), { ...ownLog, userId: 'another-user' }));
@@ -1673,10 +1676,13 @@ describe('following profiles', () => {
       reporterId: 'account-reporter', targetUserId: 'reported-account',
       reason: 'Spam profile', status: 'open', createdAt: serverTimestamp(),
     };
-    await assertSucceeds(setDoc(doc(
-      authenticatedDb('account-reporter'), 'accountReports',
-      'account-reporter_reported-account',
-    ), report));
+    const reportDb = authenticatedDb('account-reporter'), reportBatch = writeBatch(reportDb);
+    reportBatch.set(doc(reportDb, 'rateLimits/account-reporter/actions/report'), {
+      lastAt: serverTimestamp(), lastEventId: 'account_account-reporter_reported-account',
+      windowStartedAt: serverTimestamp(), count: 1,
+    });
+    reportBatch.set(doc(reportDb, 'accountReports/account-reporter_reported-account'), report);
+    await assertSucceeds(reportBatch.commit());
     await assertFails(setDoc(doc(
       authenticatedDb('account-reporter'), 'accountReports', 'forged-report',
     ), { ...report, reporterId: 'reported-account' }));

@@ -1,0 +1,238 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shoutout/limited_writes.dart';
+
+class MemoryStore implements LimitedWriteStore, LimitedWriteTransaction {
+  final rows = <String, Map<String, dynamic>>{};
+  final pending = <String, Map<String, dynamic>>{};
+  int ids = 0;
+  DateTime now = DateTime.utc(2026, 12, 14);
+  Future<void> Function(String)? onRead;
+  bool loseAck = false;
+  bool fail = false;
+  @override
+  String newLogId() => 'log-${++ids}';
+  @override
+  Future<Map<String, dynamic>?> read(String path) async {
+    await onRead?.call(path);
+    return rows[path];
+  }
+
+  @override
+  void set(String path, Map<String, dynamic> data) => pending[path] = data;
+  @override
+  Future<void> run(
+    Future<void> Function(LimitedWriteTransaction) action,
+  ) async {
+    pending.clear();
+    await action(this);
+    if (fail ||
+        pending.keys.any(
+          (p) => p.startsWith('accountReports/') && rows.containsKey(p),
+        )) {
+      throw FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'permission-denied',
+      );
+    }
+    for (final entry in pending.entries) {
+      rows[entry.key] = entry.value.map(
+        (k, v) => MapEntry(k, v is FieldValue ? Timestamp.fromDate(now) : v),
+      );
+    }
+    if (loseAck) {
+      loseAck = false;
+      throw TimeoutException('lost ack');
+    }
+  }
+}
+
+void main() {
+  late MemoryStore store;
+  late LimitedWrites writes;
+  String? uid;
+  setUp(() {
+    uid = 'writer';
+    store = MemoryStore()
+      ..rows['publicProfiles/target'] = {'nickname': 'Target'};
+    writes = LimitedWrites(
+      store: store,
+      currentUserId: () => uid,
+      clock: () => store.now,
+    );
+  });
+  Map<String, dynamic> rate({
+    int count = 1,
+    Duration age = const Duration(minutes: 2),
+    Duration start = const Duration(minutes: 3),
+  }) => {
+    'lastAt': Timestamp.fromDate(store.now.subtract(age)),
+    'windowStartedAt': Timestamp.fromDate(store.now.subtract(start)),
+    'count': count,
+    'lastEventId': 'earlier',
+  };
+  Matcher issue(LimitedWriteIssue value) =>
+      isA<LimitedWriteFailure>().having((e) => e.issue, 'issue', value);
+
+  test(
+    'report payload and matching shared reservation use existing deterministic ID',
+    () async {
+      await writes.reportAccount('writer', 'target', '  Spam  ');
+      expect(store.rows['accountReports/writer_target']!['reason'], 'Spam');
+      expect(
+        store.rows['rateLimits/writer/actions/report']!['lastEventId'],
+        'account_writer_target',
+      );
+      expect(store.rows['rateLimits/writer/actions/report']!['count'], 1);
+    },
+  );
+  test(
+    'missing/deleted target and invalid draft never reserve quota',
+    () async {
+      for (final target in ['missing', 'writer', 'bad/path']) {
+        await expectLater(
+          writes.reportAccount('writer', target, 'Reason'),
+          throwsA(isA<LimitedWriteFailure>()),
+        );
+      }
+      store.rows['publicProfiles/target'] = {'accountStatus': 'deleted'};
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'Reason'),
+        throwsA(issue(LimitedWriteIssue.targetUnavailable)),
+      );
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'a'),
+        throwsA(issue(LimitedWriteIssue.invalidReport)),
+      );
+      expect(
+        store.rows.keys.where((k) => k.startsWith('rateLimits/')),
+        isEmpty,
+      );
+    },
+  );
+  test(
+    'shared report cooldown and daily quota preserve the draft and database',
+    () async {
+      store.rows['rateLimits/writer/actions/report'] = rate(
+        age: const Duration(seconds: 59),
+      );
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'Reason'),
+        throwsA(issue(LimitedWriteIssue.reportCooldown)),
+      );
+      store.rows['rateLimits/writer/actions/report'] = rate(count: 20);
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'Reason'),
+        throwsA(issue(LimitedWriteIssue.reportDailyLimit)),
+      );
+      expect(store.rows.containsKey('accountReports/writer_target'), isFalse);
+      expect(store.rows['rateLimits/writer/actions/report']!['count'], 20);
+    },
+  );
+  test('report window resets at 24h and minute boundary is accepted', () async {
+    store.rows['rateLimits/writer/actions/report'] = rate(
+      count: 20,
+      age: const Duration(minutes: 1),
+      start: const Duration(days: 1),
+    );
+    await writes.reportAccount('writer', 'target', 'Reason');
+    expect(store.rows['rateLimits/writer/actions/report']!['count'], 1);
+  });
+  test(
+    'account changes before request and during a read stop writes',
+    () async {
+      uid = 'other';
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'Reason'),
+        throwsA(issue(LimitedWriteIssue.accountChanged)),
+      );
+      uid = 'writer';
+      store.onRead = (_) async {
+        uid = 'other';
+      };
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'Reason'),
+        throwsA(issue(LimitedWriteIssue.accountChanged)),
+      );
+      expect(store.rows.length, 1);
+    },
+  );
+  test(
+    'lost acknowledgement does not mint another report ID or charge another reservation',
+    () async {
+      store.loseAck = true;
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'Original'),
+        throwsA(isA<TimeoutException>()),
+      );
+      store.now = store.now.add(const Duration(minutes: 2));
+      await expectLater(
+        writes.reportAccount('writer', 'target', 'Original'),
+        throwsA(isA<FirebaseException>()),
+      );
+      expect(store.rows.keys.where((k) => k.startsWith('accountReports/')), [
+        'accountReports/writer_target',
+      ]);
+      expect(store.rows['rateLimits/writer/actions/report']!['count'], 1);
+    },
+  );
+  test('malformed rate state fails closed', () async {
+    store.rows['rateLimits/writer/actions/report'] = {'count': 0};
+    await expectLater(
+      writes.reportAccount('writer', 'target', 'Reason'),
+      throwsA(issue(LimitedWriteIssue.invalidRate)),
+    );
+    expect(store.rows.containsKey('accountReports/writer_target'), isFalse);
+  });
+  test(
+    'logs use a separate quota and bounded fields, preserving report exhaustion',
+    () async {
+      store.rows['rateLimits/writer/actions/report'] = rate(count: 20);
+      await writes.recordError('writer', 'x' * 100, StateError('e' * 700));
+      expect(store.rows['clientErrorLogs/log-1']!['action'], 'x' * 80);
+      expect(
+        (store.rows['clientErrorLogs/log-1']!['message'] as String).length,
+        500,
+      );
+      expect(
+        store.rows['rateLimits/writer/actions/clientError']!['lastEventId'],
+        'log-1',
+      );
+      expect(store.rows['rateLimits/writer/actions/report']!['count'], 20);
+    },
+  );
+  test(
+    'logs at quota or cooldown are silently dropped without writes',
+    () async {
+      for (final old in [rate(count: 120), rate(age: Duration.zero)]) {
+        store.rows['rateLimits/writer/actions/clientError'] = old;
+        await writes.recordError('writer', 'action', StateError('original'));
+        expect(
+          store.rows.keys.where((k) => k.startsWith('clientErrorLogs/')),
+          isEmpty,
+        );
+      }
+    },
+  );
+  test(
+    'log hour resets; failed transport and account changes never escape logging',
+    () async {
+      store.rows['rateLimits/writer/actions/clientError'] = rate(
+        count: 120,
+        start: const Duration(hours: 1),
+      );
+      await writes.recordError('writer', 'action', StateError('first'));
+      expect(store.rows['rateLimits/writer/actions/clientError']!['count'], 1);
+      store.fail = true;
+      store.now = store.now.add(const Duration(seconds: 2));
+      await writes.recordError('writer', 'action', StateError('second'));
+      uid = 'other';
+      await writes.recordError('writer', 'action', StateError('third'));
+      expect(
+        store.rows.keys.where((k) => k.startsWith('clientErrorLogs/')).length,
+        1,
+      );
+    },
+  );
+}

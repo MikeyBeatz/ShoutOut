@@ -33,14 +33,28 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-**Produkční příprava: místní balík je schválený, živé prostředí se nemění.**
-[Profil a výsledky](operations/PRODUCTION_RUNTIME_PROFILE.md): úplné závislosti
-klienta/buildu/serveru a kompatibilní návrat; produkční profil je výchozí `off`.
-Místní kontroly i úplné CI 49237307125 zdroje 8528554 prošly; vše commitnuté/pushnuté.
-Místní balík je hotový; neoznačuje se za produkční zprovoznění nebo akceptaci.
-Potom připravit konkrétní čtecí inventuru a instalační návrh; živá konfigurace,
-právní minimum, provoz a první produkční akceptace zůstávají otevřené.
-Ruční blok níže může počkat a neopakuje již přijaté Business/feed piloty.
+**Pořadí výslovně určené vlastníkem14.12.: nejdřív dokončit aplikaci v DEV,
+včetně optimalizace; teprve potom produkce a vlastní doména.** Dokončit otevřená
+aplikační/bezpečnostní/právní kritéria, společné DEV testy a
+[závěrečnou optimalizaci](operations/MVP_FINAL_OPTIMIZATION.md); nad výsledkem
+provést regresi. Produkční instalace a její ověření následují až poté, před
+veřejným vydáním a [startovní bránou](LAUNCH_READINESS.md#application-before-production).
+Ruční blok níže se neopakuje za již přijaté Business/feed piloty.
+
+**Nejbližší bezpečnostní úsek:** [lokální kontrola14.12.](operations/SECURITY_WRITE_REVIEW_2026-12-14.md)
+potvrdila dvě mezery: hlášení neexistujících účtů a chybějící rezervace limitu
+u hlášení účtů/chybových logů. Vlastník schválil [společnou opravu](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#local-fix-proposal);
+[místní kód a cílené regrese](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#local-result)
+jsou připravené. Dokončit celkovou regresi, revizi, společný push/úplné CI,
+potom pouze DEV web/Rules a ověřit zachování serveru. Ruční kontrola se spojí
+s existujícím blokem. Autorita/registrace a produkce se tím neuzavírají.
+
+**Produkční příprava je odložená.** Hotový
+[místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a
+[čtecí inventuru14.12.](operations/PRODUCTION_READINESS_2026-12-14.md) zachovat.
+Další instalační nástroje ani živé zřizování teď nezahajovat. Produkční profil
+zůstává `off`; doména/site/SDK existují, aplikace ještě nebyla vydaná a
+produkční podmínky zůstávají otevřené. Dosavadní váhy a doložený postup se nemění.
 
 **MVP-19/20: společný balík je dokončený a nasazený v DEV.**
 [Výsledek a matice](operations/WEB_REGRESSION_2026-12-13.md#dev-result):

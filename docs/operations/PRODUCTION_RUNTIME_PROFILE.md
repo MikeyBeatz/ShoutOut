@@ -2,6 +2,13 @@
 
 [Priority](../TODO.md) · [Vydávání](RELEASING.md) · [Startovní brána](../LAUNCH_READINESS.md)
 
+Navazující [čtecí inventura14.12. a instalační návrh](PRODUCTION_READINESS_2026-12-14.md)
+jsou dokončené samostatně. Níže je rozsah původního místního balíku;
+produkční profil zůstává off a živá instalace není provedená.
+Vlastník následně14.12. určil nejdřív dokončit aplikaci v DEV včetně
+optimalizace a regrese. Další instalační příprava je do té doby odložená;
+[aktuální pořadí](../LAUNCH_READINESS.md#application-before-production).
+
 ## Schválený rozsah – 14. prosince 2026
 
 Vlastník schválil místní produkční podporu klienta, buildu a serverových
@@ -151,6 +158,7 @@ Auth/App Check/IAM identity, živý návrat a první vydání zůstávají neov�
 Doklad přesného CI je místně v `build/production-profile/ci-proof.json`;
 lokální logy jsou `build/production-profile-*.log`.
 
-Další práce je výše vymezená čtecí inventura a konkrétní instalační návrh,
-se samostatnými novými rozhodnutími před zásahy do produkce. Odložený ruční
-blok MVP-19/20 stále čeká na vlastníka. Dokončovací příznaky a váhy se nemění.
+Navazující čtecí inventura je dokončená; další instalační příprava byla
+následným rozhodnutím vlastníka14.12. odložená až po dokončení aplikace,
+optimalizace a DEV regrese. Ruční blok MVP-19/20 stále čeká na vlastníka.
+Dokončovací příznaky a váhy se nemění; produkční rozhodnutí a brány zůstávají.

@@ -111,7 +111,11 @@ zastavit danou větev a uvést první problém. Není potřeba konzole ani token
 5. **TestModerator → TestAdmin:** pouze dostupnost příslušných částí a navigace
    ve frontě. Nevyřizovat původní hlášení, nedávat postihy, neměnit role ani nároky.
    Adminská přístupnost není náhradou za konkrétní regionální rozhodnutí.
-6. Obnovit vlastní původní preference a připojení **online / No throttling**;
+6. Po [opravě hlášení účtů](SECURITY_WRITE_REVIEW_2026-12-14.md#local-result)
+   otevřít u existujícího cizího profilu „Nahlásit účet“. Ověřit čitelný dialog,
+   pole důvodu, klávesnici a zavření přes Zrušit. **Nic neodesílat**; nevytvářet
+   nové hlášení ani záměrnou chybovou smyčku. Zapisující limity ověřuje emulátor.
+7. Obnovit vlastní původní preference a připojení **online / No throttling**;
    nechat vypnuté blokování požadavků a vrátit případné Sensors na No override.
 
 Tento bezpečný blok má omezený rozsah. Chybějící skutečné reset/ověřovací odkazy,

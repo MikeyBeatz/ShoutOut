@@ -377,46 +377,22 @@ Future<void> _blockProfile(BuildContext context, String targetId) async {
 }
 
 Future<void> _reportProfile(BuildContext context, String targetId) async {
-  final controller = TextEditingController();
-  final reason = await showDialog<String>(
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) return;
+  final writer = LimitedWrites(
+    store: FirestoreLimitedWriteStore(FirebaseFirestore.instance),
+    currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+  );
+  final sent = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(tr(context, 'Nahlásit účet')),
-      content: TextField(
-        controller: controller,
-        maxLength: 300,
-        maxLines: 4,
-        decoration: InputDecoration(labelText: tr(context, 'Důvod')),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(tr(context, 'Zrušit')),
-        ),
-        FilledButton(
-          onPressed: () {
-            final value = controller.text.trim();
-            if (value.isNotEmpty) Navigator.pop(context, value);
-          },
-          child: Text(tr(context, 'Nahlásit')),
-        ),
-      ],
+    barrierDismissible: false,
+    builder: (_) => AccountReportDialog(
+      send: (reason) => writer.reportAccount(uid, targetId, reason),
     ),
   );
-  controller.dispose();
-  if (reason == null) return;
-  final uid = FirebaseAuth.instance.currentUser!.uid;
-  await FirebaseFirestore.instance
-      .collection('accountReports')
-      .doc('${uid}_$targetId')
-      .set({
-        'reporterId': uid,
-        'targetUserId': targetId,
-        'reason': reason,
-        'status': 'open',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-  if (context.mounted) {
+  if (sent == true &&
+      context.mounted &&
+      FirebaseAuth.instance.currentUser?.uid == uid) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(tr(context, 'Hlášení bylo odesláno.'))),
     );

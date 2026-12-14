@@ -23,30 +23,15 @@ Future<void> _recordClientError({
   required String action,
   required Object error,
 }) async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return;
-  final code = error is FirebaseException
-      ? error.code
-      : error is StateError
-      ? error.message.toString()
-      : error.runtimeType.toString();
   try {
-    final expiresAt = Timestamp.fromDate(
-      DateTime.now().toUtc().add(const Duration(days: 60)),
-    );
-    await FirebaseFirestore.instance.collection('clientErrorLogs').add({
-      'userId': user.uid,
-      'action': action,
-      'code': code.substring(0, code.length.clamp(0, 120)),
-      'message': error.toString().substring(
-        0,
-        error.toString().length.clamp(0, 500),
-      ),
-      'createdAt': FieldValue.serverTimestamp(),
-      'expiresAt': expiresAt,
-    });
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    await LimitedWrites(
+      store: FirestoreLimitedWriteStore(FirebaseFirestore.instance),
+      currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+    ).recordError(uid, action, error);
   } catch (_) {
-    // Logging must never replace the original user-facing error.
+    // Even SDK/adapter initialization must not replace the original error.
   }
 }
 

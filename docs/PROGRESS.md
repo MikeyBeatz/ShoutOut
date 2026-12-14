@@ -301,9 +301,9 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | expired-lock-accept: Zámek běžných interakcí po expiraci – živá akceptace DEV | acceptance | ✅ | [1](../docs/plans/feed/FEED_INSTALLATION_AND_ROLLOUT.md#expired-interactions) |
 | environment-isolation-code: Oddělení SDK konfigurací a bezpečné cílení nástrojů – implementace | implementation | ✅ | [1](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125), [2](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md), [3](../docs/operations/WEB_ENVIRONMENTS.md) |
 | environment-isolation-check: Oddělení SDK konfigurací a bezpečné cílení nástrojů – automatické ověření | verification | ✅ | [1](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125), [2](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md), [3](../docs/operations/WEB_ENVIRONMENTS.md) |
-| production-services: Produkční runtime služby, přístupy a tajemství | deployment | ⬜ | [1](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125), [2](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md) |
-| production-accounts: Minimální service accounts a audit oprávnění | verification | ⬜ | — |
-| production-isolation-accept: Živá akceptace oddělení aplikace a prostředí | acceptance | ⬜ | [1](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125), [2](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md) |
+| production-services: Produkční runtime služby, přístupy a tajemství | deployment | ⬜ | [1](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125), [2](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md), [3](../docs/operations/PRODUCTION_READINESS_2026-12-14.md) |
+| production-accounts: Minimální service accounts a audit oprávnění | verification | ⬜ | [1](../docs/operations/PRODUCTION_READINESS_2026-12-14.md) |
+| production-isolation-accept: Živá akceptace oddělení aplikace a prostředí | acceptance | ⬜ | [1](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49237307125), [2](../docs/operations/PRODUCTION_RUNTIME_PROFILE.md), [3](../docs/operations/PRODUCTION_READINESS_2026-12-14.md) |
 | production-web-general: Produkční průchod běžného účtu | acceptance | ⬜ | — |
 | production-web-business: Produkční průchod Business účtu | acceptance | ⬜ | — |
 | production-web-staff: Produkční průchod staff účtu | acceptance | ⬜ | — |
@@ -353,7 +353,7 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | appcheck-content-check: App Check pro DEV obsahové operace – automatické ověření | verification | ✅ | [1](../docs/operations/SETUP_AND_OPERATIONS.md#4-app-check) |
 | appcheck-content-dev: App Check pro DEV obsahové operace – nasazení DEV | deployment | ✅ | [1](../docs/PROJECT_STATUS.md#posledni-overene-nasazeni), [2](../docs/operations/SETUP_AND_OPERATIONS.md#4-app-check) |
 | appcheck-content-accept: App Check pro DEV obsahové operace – živá akceptace DEV | acceptance | ✅ | [1](../docs/operations/SETUP_AND_OPERATIONS.md#4-app-check) |
-| registration-abuse: Ochrana registrace proti zneužití | implementation | ⬜ | — |
+| registration-abuse: Ochrana registrace proti zneužití | implementation | ⬜ | [1](../docs/operations/SECURITY_WRITE_REVIEW_2026-12-14.md) |
 | appcheck-production: Produkční provider a metriky App Check | deployment | ⬜ | — |
 | appcheck-enforcement: Ověřený produkční enforcement | acceptance | ⬜ | — |
 | content-create-shout-code: Tvorba Shoutu – implementace | implementation | ✅ | [1](../docs/PROJECT_STATUS.md#serverova-brana) |
@@ -409,7 +409,7 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | content-private-delete-web-dev: Vlastní soukromé mazání – kompatibilní DEV web | deployment | ✅ | [1](../docs/MVP_SERVER_PLAN.md#private-deletion-dev-results), [2](https://github.com/MikeyBeatz/ShoutOut/actions/runs/45096691292) |
 | content-private-delete-dev: Vlastní soukromé mazání – ověřený DEV Rules cutover | deployment | ✅ | [1](../docs/MVP_SERVER_PLAN.md#private-deletion-dev-complete), [2](https://github.com/MikeyBeatz/ShoutOut/actions/runs/45098775591) |
 | content-private-delete-accept: Vlastní soukromé mazání – živá akceptace DEV | acceptance | ✅ | [1](../docs/MVP_SERVER_PLAN.md#private-deletion-dev-complete) |
-| content-remaining-authority: Zbývající přímé zápisy, čítače, limity a souřadnice | implementation | ⬜ | [1](../docs/MVP_SERVER_PLAN.md#private-deletion-preparation), [2](../docs/operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md), [3](../docs/operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md) |
+| content-remaining-authority: Zbývající přímé zápisy, čítače, limity a souřadnice | implementation | ⬜ | [1](../docs/MVP_SERVER_PLAN.md#private-deletion-preparation), [2](../docs/operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md), [3](../docs/operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md), [4](../docs/operations/SECURITY_WRITE_REVIEW_2026-12-14.md) |
 | content-production-accept: Kompletní produkční akceptace obsahové brány | acceptance | ⬜ | — |
 | moderation-archive-target-code: Auditovaný detail nahlášeného archivovaného komentáře – implementace | implementation | ✅ | [1](../docs/plans/accounts/ACCOUNT_CONTENT_ARCHIVE_PLAN.md) |
 | moderation-archive-target-check: Auditovaný detail nahlášeného archivovaného komentáře – automatické ověření | verification | ✅ | [1](../docs/plans/accounts/ACCOUNT_CONTENT_ARCHIVE_PLAN.md) |
@@ -485,7 +485,7 @@ aplikační/serverová sada s webovým buildem. Tato změna nic nenasazuje.
 | release-ci: CI přesného produkčního release kandidáta | verification | ⬜ | — |
 | release-build: Čistý produkční webový build | verification | ⬜ | — |
 | release-defects: Odstranění blokujících vad release kandidáta | acceptance | ⬜ | — |
-| launch-gate: Kompletní předstartovní checklist a rozhodnutí o rizicích | acceptance | ⬜ | [1](../docs/operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md) |
+| launch-gate: Kompletní předstartovní checklist a rozhodnutí o rizicích | acceptance | ⬜ | [1](../docs/operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md), [2](../docs/LAUNCH_READINESS.md#application-before-production) |
 | launch-release: Schválený main/tag a produkční nasazení | deployment | ⬜ | — |
 | launch-smoke: Živá povydávací kontrola veřejného webu | acceptance | ⬜ | — |
 | technical-ttl-config: Připravená TTL konfigurace technických logů | implementation | ✅ | [1](../firestore.indexes.json) |

@@ -20,9 +20,15 @@ plánech. Změna rozsahu MVP musí být zapsaná současně zde i v `docs/TODO.m
 Checkboxy pod nadpisy **Pozdější mobilní distribuce** a **Pozdější Business
 monetizace** ani produktové metriky v části 7 neblokují webové vydání.
 
-Pořadí práce: produkční webový základ → bezpečnost a právní kontrola → ruční
-testy běžných a Business toků → provozní připravenost → závěrečná optimalizace
-→ regrese výsledného zdroje a startovní brána.
+<a id="application-before-production"></a>
+
+**Pořadí potvrzené vlastníkem14. prosince2026:** nejdřív dokončit aplikaci
+v DEV, její funkční/bezpečnostní/právní části a testy, potom závěrečnou
+optimalizaci a regresi výsledného zdroje. Teprve poté připravit a ověřit
+produkční instalaci, provozní pojistky a vydání aplikace na vlastní doméně.
+Dosavadní místní produkční profil a čtecí inventura se zachovávají; další
+instalační balík je odložený. Produkční ověření ani ostatní podmínky této
+startovní brány se nevynechávají a nepovažují se za splněné dokončením DEV.
 
 <a id="completed-work-review"></a>
 

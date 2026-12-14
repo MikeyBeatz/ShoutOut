@@ -528,7 +528,8 @@ service cloud.firestore {
 
     function validRateDocument(action) {
       return action in [
-          'shout', 'comment', 'privateReply', 'report', 'interaction', 'delete'
+          'shout', 'comment', 'privateReply', 'report', 'interaction', 'delete',
+          'clientError'
         ] &&
         request.resource.data.keys().hasOnly([
           'lastAt', 'lastEventId', 'windowStartedAt', 'count'
@@ -1967,6 +1968,8 @@ service cloud.firestore {
 
     match /accountReports/{reportId} {
       allow create: if eligibleUser() &&
+        exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.targetUserId)) &&
+        consumedRate('report', 'account_' + reportId) &&
         reportId == request.auth.uid + '_' +
           request.resource.data.targetUserId &&
         availableAccountTarget(request.resource.data.targetUserId) &&
@@ -1991,6 +1994,7 @@ service cloud.firestore {
 
     match /clientErrorLogs/{logId} {
       allow create: if eligibleUser() &&
+        consumedRate('clientError', logId) &&
         request.resource.data.keys().hasOnly([
           'userId', 'action', 'code', 'message', 'createdAt', 'expiresAt'
         ]) &&

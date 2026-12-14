@@ -55,12 +55,16 @@ async function fixture() {
   return f;
 }
 
-test('account purge drains branch publication ledgers even under a missing rateLimits parent', { skip: !enabled }, async () => {
+test('account purge drains branch, report and client-error ledgers even under a missing rateLimits parent', { skip: !enabled }, async () => {
   const f=await fixture();
   const branch=await f.add(`rateLimits/${f.uid}/actions/shout_branch_fixture`,{schemaVersion:1,mode:'active',count:50});
+  const log=await f.add(`rateLimits/${f.uid}/actions/clientError`,{count:120});
+  const report=await f.add(`rateLimits/${f.uid}/actions/report`,{count:20});
   assert.equal((await db.doc(`rateLimits/${f.uid}`).get()).exists,false);
   await f.finish();
   assert.equal((await branch.get()).exists,false);
+  assert.equal((await log.get()).exists,false);
+  assert.equal((await report.get()).exists,false);
 });
 test('opted-in queue purge scrubs actor copies, deletes its journal and unlocks only the retained foreign case', { skip: !enabled }, async () => {
   const f = await fixture(), now = Timestamp.now(), foreign = 'foreign_' + f.uid;

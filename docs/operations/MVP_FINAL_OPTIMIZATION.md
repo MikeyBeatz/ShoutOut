@@ -18,8 +18,11 @@ nepoužijí; případná budoucí zátěž by vyžadovala nové samostatné rozh
 1. Dokončit zbývající produktové, serverové, Business, právní a bezpečnostní
    části webového MVP a uzavřít jejich konkrétní piloty.
 2. Na konci MVP provést tento společný optimalizační blok.
-3. Nad výsledným zdrojem dokončit společnou regresi, produkční build a
-   [rozhodovací bránu](../LAUNCH_READINESS.md#final-optimization).
+3. Nad výsledným zdrojem dokončit společnou regresi v DEV.
+4. Teprve potom produkční instalace, ověření služeb, produkční build a
+   [rozhodovací brána](../LAUNCH_READINESS.md#application-before-production),
+   následně veřejné vydání na vlastní doméně. Toto pořadí výslovně potvrdil
+   vlastník14.12.2026; další instalační balík produkce je do té doby odložený.
 
 Optimalizace navazuje na existující mvp-22 a bl-038. Nevzniká další milník ani
 nová váha. Původní nedokončené kapacitní podúseky dostanou tento věcný rozsah;
