@@ -5,8 +5,11 @@ zdroj **a12b7c47207dff126f396e64c66a5f16e83c3392** /
 [úplné CI49358324484 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49358324484),
 Hosting **84c28ff7331df646**,68 veřejných hashů. Dva nové klientské přepínače,
 ostatní konfigurace zachovaná; OFF návrat stejného zdroje připravený. Auth
-upgradovaný na IDENTITY_PLATFORM, oba pozorovací režimy OFF. Servisní krok
-se dokončuje po chybě interpretace IAM; žádný audit ani nové Auth účty.
+upgradovaný na IDENTITY_PLATFORM, oba pozorovací režimy OFF. Servisní role
+potvrzená po opravě992900c/úplném CI49367987580; generování/upgrade se neopakovaly.
+Nový artefakt je veřejně byte-shodný s živým a12b7c4, nebyl potřeba další Hosting
+rollout. [Příprava dokončená](REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete),
+žádný audit ani nové Auth účty; živý pilot čeká na klienta.
 Všech38 Functions, oba joby a oboje Rules release ověřeně stejné, backend c51fe72.
 Následující web61ed8da je předchozí oprava, nikoli aktuální Hosting.
 

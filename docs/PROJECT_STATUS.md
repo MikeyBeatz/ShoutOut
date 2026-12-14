@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – DEV web a upgrade provedené, servisní role se dokončuje
+## Registrace – samostatná DEV příprava dokončená, pilot čeká na klienta
 
 [Schválený DEV přechod a důkazy](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md):
 zdroj **a12b7c47207dff126f396e64c66a5f16e83c3392** má
@@ -15,19 +15,24 @@ Auth je nově **IDENTITY_PLATFORM**, reCAPTCHA i App Check Authentication
 nadále **OFF**. Poskytovatelé, vlastní signup/deletion, hesla, soukromí,
 kvóty, App Check klíč/TTL a ostatní IAM se shodují s původním plánem.
 Žádné dočasné Auth účty nebo obsah nevznikly, audit nebyl zahájený.
-Servisní krok se zastavil po dokončeném generování na chybné interpretaci
-projektového IAM404. Google agent je spravovaný mimo běžné účty projektu;
-absence přímého čtení není důkazem neexistence. Role zatím není přidaná.
-Původní checkpoint zůstává. Úzká místní oprava má37/37 testů a připravuje
-navázané dokončení pouze původního bindingu, bez opakování upgradu či generování;
-živě se použije až po úplném CI přesného opraveného zdroje.
+První servisní krok se zastavil na chybné interpretaci projektového IAM404.
+Oprava **992900ccd1ea47b631cb44b4e8b27ec5025e94f0** má
+[úspěšné úplné CI49367987580](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49367987580),
+tools85s/120,37 cílených a všech1056 místních nástrojových testů prošlo.
+[Konečný DEV výsledek](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete):
+jediný schválený binding agenta potvrzený, ostatní IAM stejný. Upgrade ani
+generování se neopakovaly; původní checkpoint zachovaný, pokračování má
+completed upgrade/identity, pending null, audit nezahájený. Privátní stav Google
+účtu přes IAM GET není přímo pozorovaný.68 veřejných hashů nového artefaktu
+je totožných s živým a12b7c4, Hosting se proto znovu nenasazoval.
 
 Čtením ověřeno zachování38 Functions, obou jobů a obou Rules release;
 jediný dočasný rozdíl byl prokázaně jen pořadí event filtrů. Backend c51fe72.
 Měna fakturace CZK, původní rámec5 000 Kč/měsíc se nezvyšuje a není tvrdý strop;
 upgrade/MAU model zůstane i po OFF. Skutečné MAU/faktura a společné bezplatné
 pásmo nejsou zjištěné. Čtyři živé metrické dotazy přijaty, zatím bez sérií.
-Po dokončení přípravy zbývá společný pilot nejvýše2 účtů/30 minut a návrat OFF.
+Zbývá společný pilot nejvýše2 účtů/30 minut a návrat OFF; používat existující
+identity-continuation.json a čistý ověřený992900c, nevyrábět další okno.
 Registrace jako celek, ENFORCE a globální pojistky zůstávají otevřené;
 váhy/příznaky se nemění, produkce se nezahajuje.
 

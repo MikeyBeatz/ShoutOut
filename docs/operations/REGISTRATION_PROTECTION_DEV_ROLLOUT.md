@@ -7,8 +7,9 @@
 ## Stav návrhu
 
 Připraveno14.12.2026 na pokyn vlastníka pokračovat. **Vlastník celý tento
-balík výslovně schválil. První DEV fáze je provedená; dokončení servisní role
-se zastavilo na chybné místní interpretaci IAM čtení, oprava se ověřuje.** Podkladem je místní zdroj
+balík výslovně schválil. Celá samostatná DEV příprava je dokončená a ověřená;
+společný klientský pilot zatím nebyl zahájený.** [Konečný výsledek](#dev-preparation-complete).
+Podkladem původní místní přípravy je zdroj
 `159992ff5a73f5c4d560b8878e44b57ff0226fb3` s
 [úspěšným úplným CI49329418550](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49329418550).
 Závěrečné podklady jsou v9b14c92 s úspěšným dokumentačním CI49336493236.
@@ -356,3 +357,64 @@ node tools/registration_protection_dev.mjs identity --session=identity-continuat
 Toto je dokončení již schválené servisní role po nalezené chybě operátoru,
 nikoli nové oprávnění, tarif, reset kvót nebo nové auditní okno. Před živým
 použitím musí projít nové úplné CI přesného zdroje a kontrola artefaktu.
+
+<a id="dev-preparation-complete"></a>
+
+## DEV příprava dokončená – živý pilot ještě otevřený
+
+Opravený zdroj **992900ccd1ea47b631cb44b4e8b27ec5025e94f0** má
+[úspěšné úplné CI49367987580](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49367987580),
+včetně všech předepsaných sad/buildu; tools85s v původním120s. Celá místní sada
+1056/1056 a cílených37/37 prošly;892 klientských a analýza zůstávají doložené
+pro nezměněný klientský kód. Kandidátní release byl znovu sestavený z čistého992900c.
+Jeho všech68 veřejných souborů je totožných s nasazeným a12b7c4 a znovu
+ověřených na webu. **Hosting proto zůstává84c28ff7331df646**, zbytečný další
+rollout se neprováděl. Zdroj operátoru992900c a původní frontend nasazení a12b7c4
+se v důkazech nezaměňují. Návratový OFF frontend a původní baseline jsou zachované.
+
+Čerstvý navázaný plán **99b9918e…487700a** zachovává původní plán/checkpoint
+a všechny meze. Proběhlo pouze doplnění přesně jednoho nepodmíněného projektového
+bindingu `roles/identitytoolkit.serviceAgent` přesnému Google agentovi z návrhu.
+**Upgrade ani GenerateServiceIdentity se neopakovaly.** Následné čtení potvrdilo
+binding i nezměněný hash ostatního IAM227105fd…95656, bez dalších rolí agenta.
+To je potvrzení projektového oprávnění; stav privátního Google účtu se nevydává
+za přímo pozorovaný přes IAM GET. Původní checkpoint zůstává beze změny,
+jediné navázané pokračování je `identity-continuation.json`.
+
+[Sanitizovaný konečný důkaz](REGISTRATION_PROTECTION_DEV_RESULT_2026-12-14.md):
+IDENTITY_PLATFORM, email reCAPTCHA **OFF**, App Check Authentication **OFF**,
+původní chráněné Auth nastavení, poskytovatelé, kvóty, klíč/TTL a ostatní IAM
+shodné. Závěrečně znovu ověřeno38 Functions, oba joby a oboje Rules.
+Nové dočasné Auth účty ani obsah nevznikly, audit nebyl zahájený. Upgrade/MAU
+model zůstává; skutečné MAU, účet a společná bezplatná kvóta se neoznačují za0.
+První zastavení a všechny původní důkazy jsou zachované. Bez produkce/main,
+nových Functions, Scheduleru, obecných rolí, kvót, klíčů nebo retenčních změn.
+
+### Další krok – pouze společný pilot
+
+Před auditním oknem ověřit dostupnost skutečného klienta, vlastnictví obou
+adres/aliasů, že nejde o původní účty, a dostupný ruční návrat. Vyplnit pouze
+soukromý manifest; žádná hesla ani automatické právní souhlasy. Kód už není
+nutné měnit. Použít čistou pracovní kopii **992900c**, její původní úplné CI,
+odpovídající artefakt a výhradně existující `identity-continuation.json`:
+
+```text
+node tools/registration_protection_dev.mjs audit --session=identity-continuation.json --client-ready --apply
+node tools/registration_protection_dev.mjs record-step --session=identity-continuation.json --step=1
+node tools/registration_protection_dev.mjs restore --session=identity-continuation.json --apply
+```
+
+Dokumentační commit v HEAD není náhradou ověřeného992900c; před spouštěním
+se musí vybrat příslušná čistá pracovní kopie. Původní `transition.json` už
+slouží pouze historii a **nesmí se použít k výrobě dalšího plánu/okna**.
+Před pilotem operátor čtením ověří jediné navázané pokračování. Tato spotřeba
+předchůdce není globálně automaticky zamknutá napříč novými soubory; procedurální
+kontrola se nesmí vydávat za takovou pojistku. Nový pilot nebo změna obálky by
+vyžadovaly nové konkrétní schválení, ne obnovu počítadel starého běhu.
+
+Nejvýše2 nové účty/20 kroků/30 minut a STOP100 v kterémkoli čítači zůstávají.
+Počkat na skutečný spravovaný Auth klíč a hodnotit skutečné tokeny/verdict/skóre
+i Authentication App Check. Skutečné Google přihlášení jen na doloženém již
+propojeném účtu, jinak pokrytí zůstane otevřené. Potom vlastní smazání přesných
+fixture a potvrzený návrat obou režimů OFF. ENFORCE, globální ochrany a celé
+kritérium registrace zůstávají otevřené; stupnice se touto přípravou nemění.

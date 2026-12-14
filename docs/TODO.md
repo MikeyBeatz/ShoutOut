@@ -67,10 +67,12 @@ další konkrétní DEV přechod musí vymezit změnu služby, náklady a pilot.
 jen DEV upgrade/IAM/web,30min AUDIT+UNENFORCED a nejvýše2 dočasné účty,
 návrat pozorovacích režimů OFF. Samotný upgrade a účtování zůstávají;
 zdroj a12b7c4/úplné CI49358324484 prošly; Hosting84c28ff7331df646 a upgrade
-IDENTITY_PLATFORM ověřené, oba režimy OFF. Servisní role se dokončuje po opravě
-interpretace IAM čtení (37 místních testů), bez opakování upgradu/generování;
-navázané dokončení až po novém úplném CI. Ruční pilot a skutečné verdikty
-zůstávají otevřené.38 Functions/oba joby/oboje Rules zachované, žádné nové Auth účty.
+IDENTITY_PLATFORM ověřené, oba režimy OFF. Oprava992900c/úplné CI49367987580
+prošly, navázané doplnění jediné servisní role potvrzené, bez opakování
+upgradu/generování;37 cílených a1056 místních nástrojových testů prošlo.
+[Samostatná příprava dokončená](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete),
+ruční pilot a skutečné verdikty zůstávají otevřené.38 Functions/oba joby/oboje
+Rules zachované, žádné nové Auth účty. Stávající pokračování se použije jednou.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový
