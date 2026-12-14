@@ -68,8 +68,32 @@ schématu, ztracené OFF odpovědi a opakování bez druhého zápisu. Celá mí
 sada nástrojů **1071/1071** prošla za193,8s, syntaxe obou změněných modulů,
 revize diffu, odkazy a generované metriky také prošly. Váhy a příznaky se nemění
 (MVP66,61 %). Přesné úplné CI se musí doložit samostatně před živým použitím;
-místní výsledek jej nenahrazuje. Klient, Functions, Rules, role, kvóty, retence a prostředky
+místní výsledek jej nenahrazuje. [Konečný výsledek CI](#ci-result) je doložený níže.
+Klient, Functions, Rules, role, kvóty, retence a prostředky
 se touto místní opravou nemění. Žádné nové testovací účty ani okno.
+
+<a id="ci-result"></a>
+
+## Konečný výsledek opravy a čtecí kontroly
+
+Zdroj **5e5f3c5b323bb0c639a9a94a990280143975425f** je commitnutý a pushnutý,
+[úplné CI49399122702](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49399122702)
+má konečný stav **success**. Ověřené přesné SHA a všechny předepsané kroky,
+včetně aplikačních/prohlížečových sad, serveru/Rules/transakcí, archivu,
+retenčního úklidu, Storage a webového buildu. Nástroje98s v původním120s limitu;
+workflow ani limity se neměnily. Nejde pouze o dokumentační CI.
+
+Čtecí kontrola **14.12.22:38:22 SEČ** novým schématem2 opět potvrdila oba
+režimy OFF a stejné ostatní sledované projektové, providerové, App Check,
+kvótové a IAM otisky proti důkazu po návratu. Žádný nový cloudový zápis,
+nasazení, upgrade, generování agenta či auditní okno. Hosting zůstává
+84c28ff7331df646; oprava operátoru se nevydává za nový živý audit.
+
+Jednorázové čtení metrik ve22:39:05 SEČ za skutečné ukončené okno
+21:15:38.201Z–21:17:32.408Z vrátilo tokeny, verdikty, skóre i Authentication
+App Check jako **no-data**. Není to potvrzená nulová spotřeba ani přijetí pilotu.
+Soukromé adresy, raw konfigurace s tajnými hodnotami a hesla nejsou v Gitu.
+Registrace jako celek/ENFORCE zůstávají otevřené, metriky66,61 %/72,21 % stejné.
 
 <a id="bounded-audit-retry-proposal"></a>
 

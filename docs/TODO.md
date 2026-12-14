@@ -75,8 +75,10 @@ ruční pilot a skutečné verdikty zůstávají otevřené.38 Functions/oba job
 Rules zachované. [Pokus22:15–22:17 SEČ](operations/REGISTRATION_AUDIT_METADATA_2026-12-14.md)
 se zastavil na výstupních metadatech před vytvořením účtů; oba režimy jsou
 potvrzeně OFF, původní pokračování STOP a nepoužije se znovu. Místní oprava
-porovnávání a návratu prošla77 registračními testy; společné kontroly/CI se evidují
-v reportu. Nové okno a jeho bezpečná návaznost vyžadují nové konkrétní schválení.
+porovnávání a návratu prošla77 registračními a1071 nástrojovými testy;
+zdroj5e5f3c5 má úplné CI49399122702 success včetně sestavení. Čtení znovu
+potvrdilo OFF; metriky ukončeného okna jsou no-data, nikoli důkaz nuly či
+funkční ochrany. Nové okno a jeho bezpečná návaznost vyžadují nové konkrétní schválení.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový

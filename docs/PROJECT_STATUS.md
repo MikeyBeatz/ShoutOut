@@ -14,7 +14,11 @@ Místní oprava odděluje výstupní čas heslové politiky od jejích pravidel,
 rozlišuje nenastavenou telefonní ochranu od výslovného OFF a umožňuje
 bezpečný návrat pouze vlastních pozorovacích režimů i při chráněném driftu.
 52 testů operátoru, všech77 registračních kontrol a1071 nástrojových testů
-prošlo; přesné CI se eviduje ve výsledku. Syntaxe, diff, odkazy a metriky prošly.
+prošlo; oprava **5e5f3c5b323bb0c639a9a94a990280143975425f** je pushnutá a má
+[úspěšné úplné CI49399122702](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49399122702),
+včetně všech předepsaných sad/buildu; tools98s/120. Syntaxe, diff, odkazy
+a metriky prošly. Čtení ve22:38 SEČ znovu potvrdilo OFF a ostatní sledované
+otisky; následné metriky ukončeného okna jsou no-data, nikoli potvrzená nula.
 Nový pilot vyžaduje konkrétní nové schválení; jeho operátor zatím není doplněný.
 Registrace jako celek a ENFORCE zůstávají otevřené, stupnice se nemění.
 
