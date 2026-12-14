@@ -23,6 +23,16 @@ včetně serverových/emulátorových sad a buildu. První běh překročil nás
 limit kvůli osiřelému SDK testovacímu časovači; po úklidu krok96s, meze zachované.
 SDK stuby nedokazují živý reCAPTCHA verdict. Místní balík je dokončený;
 další brána je konkrétně schválený DEV upgrade, IAM, náklady a auditní pilot.
+[Konkrétní DEV přechod](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md)
+vlastník celý schválil: chráněný operátor/build kontrakt, upgrade,
+jediná servisní identita/role a krátké30min auditní okno s nejvýše2 novými
+dočasnými účty až při dostupném klientu; poté návrat režimů na OFF.
+Upgrade/cenový model se tím nevrátí. Dosavadní celkový rámec5 000 Kč/měsíc
+se nenavyšuje a není garantovaný peněžní strop. Operátor/build kontrakt je
+implementovaný ve feature/registration-protection-dev, dokončuje se regrese
+a revize před společným pushem/úplným CI. Rozšířená čtecí inventura potvrdila
+vlastní signup/deletion povolené, chybějící servisní identitu a metrická schémata
+Auth i App Check Authentication. Žádné cloudové změny, upgrade či účty zatím.
 Živá aktivace, serverové/globální pojistky a registrace jako celek jsou otevřené.
 DEV web zůstává61ed8da/Hosting65562f3983548847, backend c51fe72;
 váhy a dokončovací příznaky beze změny, produkce se nezahajuje.

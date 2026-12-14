@@ -13,6 +13,7 @@ Provedení postupu vyžaduje oprávnění podle RELEASING. Datované staré roll
 - [Oprava autority a čtecích ochran F-01/F-02/F-06](MVP_AUTHORITY_READ_FIX_2026-11-28.md)
 - [Zbývající přímé zápisy a registrace – kontrola14.12.2026](SECURITY_WRITE_REVIEW_2026-12-14.md)
 - [Registrace – skutečné DEV nastavení, náklady a návrh ochrany14.12.2026](REGISTRATION_SECURITY_2026-12-14.md)
+- [Registrace – konkrétní DEV upgrade, auditní okno a návrat](REGISTRATION_PROTECTION_DEV_ROLLOUT.md)
 - [Nákladové pojistky Firebase a Google Cloud](COST_SAFETY.md)
 - [Firebase Storage – Business loga a obrázky k hlášením chyb](FIREBASE_STORAGE_SETUP.md)
 - [Prezentační web ShoutOut](PRESENTATION_SITE.md)

@@ -1,10 +1,20 @@
 import 'dart:async';
+import 'web_environment.dart';
 
 /// Local preparation only. Does not enable server-side CAPTCHA or App Check.
-const useAuthProtectionClient = bool.fromEnvironment(
+const _diagnosticAuthProtectionClient = bool.fromEnvironment(
   'SHOUTOUT_AUTH_PROTECTION_CLIENT',
   defaultValue: false,
 );
+
+bool get useAuthProtectionClient {
+  const raw = String.fromEnvironment('SHOUTOUT_CONFIG');
+  // An isolated test may opt in without a web config. A configured build always
+  // uses its validated, fingerprinted profile, including when a stray define is set.
+  return raw.isEmpty
+      ? _diagnosticAuthProtectionClient
+      : WebEnvironment.current.registrationProtectionClient;
+}
 
 const authThrottledMessage =
     'Příliš mnoho pokusů. Počkej chvíli a zkus to znovu.';

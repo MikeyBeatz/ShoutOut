@@ -1,0 +1,214 @@
+{
+  "checkedAt": "2026-12-14T18:11:47.961Z",
+  "readOnly": true,
+  "project": "shoutout-dev-46c81",
+  "number": "696035472864",
+  "auth": {
+    "subtype": "FIREBASE_AUTH",
+    "permissions": {
+      "disabledUserSignup": false,
+      "disabledUserDeletion": false
+    },
+    "emailMode": "OFF",
+    "protectedHash": "8f2d5c7f88347f6ba9df856b28b11774c04850a6073735c415c49bac3475a1f1"
+  },
+  "appCheckMode": "OFF",
+  "identity": {
+    "exists": false,
+    "disabled": false
+  },
+  "iam": {
+    "baseHash": "227105fd9e16c2572f104d3fd951f1b0298cc47636c1a43720af4b6c8bc95656",
+    "hasRole": false,
+    "agentOtherRoles": []
+  },
+  "billingEnabled": true,
+  "apiStates": {
+    "identitytoolkit.googleapis.com": "ENABLED",
+    "recaptchaenterprise.googleapis.com": "ENABLED",
+    "firebaseappcheck.googleapis.com": "ENABLED"
+  },
+  "descriptors": [
+    {
+      "type": "identitytoolkit.googleapis.com/recaptcha/token_count",
+      "metricKind": "DELTA",
+      "valueType": "INT64",
+      "metadata": {
+        "timeSeriesResourceHierarchyLevel": [
+          "PROJECT"
+        ]
+      },
+      "labels": [
+        {
+          "key": "provider"
+        },
+        {
+          "key": "api_name"
+        },
+        {
+          "key": "client_type"
+        },
+        {
+          "key": "token_state"
+        }
+      ]
+    },
+    {
+      "type": "identitytoolkit.googleapis.com/recaptcha/verdict_count",
+      "metricKind": "DELTA",
+      "valueType": "INT64",
+      "metadata": {
+        "timeSeriesResourceHierarchyLevel": [
+          "PROJECT"
+        ]
+      },
+      "labels": [
+        {
+          "key": "provider"
+        },
+        {
+          "key": "api_name"
+        },
+        {
+          "key": "client_type"
+        },
+        {
+          "key": "verdict_state"
+        }
+      ]
+    },
+    {
+      "type": "identitytoolkit.googleapis.com/recaptcha/risk_scores",
+      "metricKind": "DELTA",
+      "valueType": "DISTRIBUTION",
+      "metadata": {
+        "timeSeriesResourceHierarchyLevel": [
+          "PROJECT"
+        ]
+      },
+      "labels": [
+        {
+          "key": "provider"
+        },
+        {
+          "key": "api_name"
+        },
+        {
+          "key": "client_type"
+        }
+      ]
+    }
+  ],
+  "appCheckDescriptors": {
+    "descriptors": [
+      {
+        "type": "firebaseappcheck.googleapis.com/resources/verification_count",
+        "metricKind": "DELTA",
+        "valueType": "INT64",
+        "monitoredResourceTypes": [
+          "firebaseappcheck.googleapis.com/Resource"
+        ],
+        "labels": [
+          {
+            "key": "result"
+          },
+          {
+            "key": "security"
+          },
+          {
+            "key": "app_id"
+          }
+        ]
+      },
+      {
+        "type": "firebaseappcheck.googleapis.com/services/verdict_count",
+        "metricKind": "DELTA",
+        "valueType": "INT64",
+        "monitoredResourceTypes": [
+          "firebaseappcheck.googleapis.com/Instance"
+        ],
+        "labels": [
+          {
+            "key": "result"
+          },
+          {
+            "key": "security"
+          }
+        ]
+      },
+      {
+        "type": "firebaseappcheck.googleapis.com/services/verification_count",
+        "metricKind": "DELTA",
+        "valueType": "INT64",
+        "monitoredResourceTypes": [
+          "firebaseappcheck.googleapis.com/Service"
+        ],
+        "labels": [
+          {
+            "key": "result"
+          },
+          {
+            "key": "security"
+          },
+          {
+            "key": "app_id"
+          }
+        ]
+      }
+    ],
+    "resources": [
+      {
+        "type": "firebaseappcheck.googleapis.com/Resource",
+        "labels": [
+          {
+            "key": "resource_container"
+          },
+          {
+            "key": "location"
+          },
+          {
+            "key": "service_id"
+          },
+          {
+            "key": "target_resource"
+          }
+        ]
+      },
+      {
+        "type": "firebaseappcheck.googleapis.com/Instance",
+        "labels": [
+          {
+            "key": "resource_container"
+          },
+          {
+            "key": "location"
+          },
+          {
+            "key": "app_id"
+          },
+          {
+            "key": "service_id"
+          }
+        ]
+      },
+      {
+        "type": "firebaseappcheck.googleapis.com/Service",
+        "labels": [
+          {
+            "key": "resource_container"
+          },
+          {
+            "key": "location"
+          },
+          {
+            "key": "service_id"
+          }
+        ]
+      }
+    ]
+  },
+  "liveWrites": 0,
+  "authUsersCreated": 0,
+  "monthlyActiveUsers": "NOT_OBSERVED",
+  "sharedFreeAssessmentsRemaining": "NOT_OBSERVED"
+}

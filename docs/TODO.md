@@ -63,6 +63,12 @@ nová cesta výchozí false,890 klientských a18+7 nástrojových/SDK kontrol pr
 přesného zdroje159992f prošlo včetně serveru/emulátorů a buildu; místní balík
 je uzavřený. Upgrade, IAM, živé účty a aktivace nebyly součástí tohoto balíku;
 další konkrétní DEV přechod musí vymezit změnu služby, náklady a pilot.
+[Celý přechod je schválený](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md):
+jen DEV upgrade/IAM/web,30min AUDIT+UNENFORCED a nejvýše2 dočasné účty,
+návrat pozorovacích režimů OFF. Samotný upgrade a účtování zůstávají;
+operátor a buildový kontrakt procházejí místní regresí před společným pushem
+a úplným CI. Rozšířená inventura je pouze čtecí; upgrade/živé zápisy ještě ne.
+Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a

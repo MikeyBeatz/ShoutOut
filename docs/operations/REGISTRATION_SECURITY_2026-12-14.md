@@ -243,10 +243,14 @@ zapisující pilot neproběhly. Stupnice se kvůli této části nepřeznačuje 
 
 ### Následující brána
 
+[Konkrétní DEV postup a celý navrhovaný balík](REGISTRATION_PROTECTION_DEV_ROLLOUT.md)
+vlastník14.12. celý schválil. Stav nové implementace a skutečného provedení
+je v uvedeném DEV protokolu; tento starší místní výsledek se tím nemění.
+
 Po úplném CI předložit konkrétní DEV změnu služby: upgrade a jeho fakturaci,
 přesnou servisní identitu/roli, pozorovací režimy, ověření skutečně vytvořeného
 spravovaného klíče, aktivační build a měření pokrytí tokenů včetně Google.
 Před živým pilotem určit jeho účetní/datovou obálku, nákladovou reakci a návrat.
-Dosavadní příprava živé výdaje nebo účty nepovoluje. ENFORCE, jeho skóre a
+Původní místní příprava sama živé výdaje nebo účty nepovolovala. ENFORCE, jeho skóre a
 další globální/IP ochrany zůstávají samostatně otevřené; tímto se kritérium
 `registration-abuse` neuzavírá ani nepřiděluje zpětně větší váha.

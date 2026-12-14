@@ -21,6 +21,41 @@ Map<String, dynamic> gatewayFixture() => {
 };
 
 void main() {
+  test('registration release profile is explicit, consistent and DEV only', () {
+    final config = gatewayFixture();
+    expect(WebEnvironment.fromJson(config).registrationProtectionClient, false);
+    for (final phase in ['compatible', 'observe']) {
+      final candidate = {
+        ...config,
+        'registrationProtectionPhase': phase,
+        'registrationProtectionClient': true,
+      };
+      expect(
+        WebEnvironment.fromJson(candidate).registrationProtectionClient,
+        true,
+      );
+      for (final patch in [
+        {'registrationProtectionClient': false},
+        {'registrationProtectionClient': 'true'},
+        {'registrationProtectionPhase': 'ENFORCE'},
+        {'environment': 'prod'},
+        {'appCheckSiteKey': null},
+        {'appCheckSiteKey': ''},
+      ]) {
+        expect(
+          () => WebEnvironment.fromJson({...candidate, ...patch}),
+          throwsStateError,
+        );
+      }
+    }
+    expect(
+      () => WebEnvironment.fromJson({
+        ...config,
+        'registrationProtectionClient': true,
+      }),
+      throwsStateError,
+    );
+  });
   test(
     'compact transport is opt-in DEV only and old configurations remain valid',
     () {

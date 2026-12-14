@@ -44,6 +44,11 @@ export function businessIdentityWebConfig(config, phase = 'off') {
 }
 
 export function validateConfig(config, environment) {
+  const registrationPhase = config.registrationProtectionPhase ?? 'off';
+  if (!['off', 'compatible', 'observe'].includes(registrationPhase) ||
+      config.registrationProtectionClient !== undefined && typeof config.registrationProtectionClient !== 'boolean' ||
+      (config.registrationProtectionClient === true) !== (registrationPhase !== 'off') ||
+      config.registrationProtectionClient === true && (environment !== 'dev' || !config.appCheckSiteKey)) throw Error('invalid-registration-protection-profile');
   const productionManaged = validateProductionWebProfile(config);
   const managedEnvironment = environment === 'dev' || productionManaged;
   const archiveDisclosure = config.archiveDisclosureEnabled === undefined ? false : config.archiveDisclosureEnabled,
@@ -279,6 +284,11 @@ export function loadConfig(environment) {
   if (!existsSync(path)) throw new Error(`Missing config/${environment}.json; configure this environment before building.`);
   return validateConfig(readJson(path), environment);
 }
+
+export function registrationProtectionWebConfig(config, phase) {
+  if (config.environment !== 'dev' || config.firebase?.projectId !== devProject || !['off','compatible','observe'].includes(phase)) throw Error('registration-dev-profile-required');
+  return validateConfig({...config, registrationProtectionPhase:phase, registrationProtectionClient:phase !== 'off'},'dev');
+}
 export function fingerprint(directory) {
   const result = {};
   for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -299,19 +309,24 @@ export function verifyBuild(config, manifest, project, directory) {
   if (manifest.mode !== 'release' || JSON.stringify(manifest.config) !== JSON.stringify(config)) {
     throw new Error('A matching release build is required.');
   }
+  if (config.registrationProtectionClient === true) {
+    const source = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'});
+    const dirty = spawnSync('git',['status','--porcelain','--untracked-files=all'],{cwd:root,encoding:'utf8'});
+    if (source.status !== 0 || dirty.status !== 0 || dirty.stdout.trim() || manifest.dirty !== false || manifest.sourceCommit !== source.stdout.trim()) throw Error('registration-release-source-mismatch');
+  }
   if (JSON.stringify(manifest.files) !== JSON.stringify(fingerprint(directory))) {
     throw new Error('Build files changed; rebuild before deployment.');
   }
 }
 
-export function buildHostingConfig(config, hosting, { archive = false, identityPhase = null } = {}) {
+export function buildHostingConfig(config, hosting, { archive = false, identityPhase = null, registrationPhase = null } = {}) {
   validateConfig(config, config.environment);
   // Never inherit a presentation or development target from another config.
   const { target, ...settings } = hosting;
   return { hosting: {
     ...settings, public: `build/web-${config.environment}`,
     site: config.hostingSite,
-    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}`],
+    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}${registrationPhase === null ? '' : ` --registration-protection=${registrationPhase}`}`],
   } };
 }
 
@@ -339,16 +354,20 @@ export function main(args) {
   const [command, environment, ...flags] = args;
   const identityFlags = flags.filter(flag => flag.startsWith('--business-identity='));
   const identityPhase = identityFlags.length ? identityFlags[0].slice('--business-identity='.length) : null;
+  const registrationFlags = flags.filter(flag => flag.startsWith('--registration-protection='));
+  const registrationPhase = registrationFlags.length ? registrationFlags[0].slice('--registration-protection='.length) : null;
   if (!['prepare', 'build', 'check', 'deploy'].includes(command) ||
-      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag)) ||
+      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag)) ||
+      registrationFlags.length > 1 || registrationPhase !== null && environment !== 'dev' ||
       identityFlags.length > 1 || identityPhase !== null && (environment !== 'dev' || !flags.includes('--archive')) ||
       (flags.includes('--app-check-probe') && (command !== 'build' || environment !== 'dev')) ||
       (command !== 'build' && flags.includes('--debug')) ||
       (command !== 'deploy' && flags.includes('--apply'))) {
-    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--app-check-probe (build dev only)]');
+    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--app-check-probe (build dev only)]');
   }
   const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
-  const config = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
+  const identityConfig = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
+  const config = registrationPhase === null ? identityConfig : registrationProtectionWebConfig(identityConfig, registrationPhase);
   if (command === 'build' && environment === 'prod' && !flags.includes('--debug') && !validateProductionWebProfile(config)) {
     throw Error('production-managed-release-required');
   }
@@ -356,6 +375,10 @@ export function main(args) {
   const manifestPath = join(root, 'build', 'environments', `${environment}.manifest.json`);
   const definesPath = join(root, 'build', 'environments', `${environment}.defines.json`);
   if (command === 'prepare' || command === 'build') {
+    if (command === 'build' && !flags.includes('--debug') && config.registrationProtectionClient) {
+      const state = spawnSync('git',['status','--porcelain','--untracked-files=all'],{cwd:root,encoding:'utf8'});
+      if (state.status !== 0 || state.stdout.trim()) throw Error('registration-release-requires-clean-source');
+    }
     writeJson(definesPath, { SHOUTOUT_CONFIG: JSON.stringify(config) });
     console.log(`Prepared ${environment}: ${config.firebase.projectId} → ${config.appUrl}`);
     if (command === 'prepare') return;
@@ -384,7 +407,11 @@ export function main(args) {
       mkdirSync(join(directory, '__dev'), { recursive: true });
       copyFileSync(join(root, 'tools/app_check_probe.html'), join(directory, '__dev/app-check.html'));
     }
-    writeJson(manifestPath, { mode: debug ? 'debug' : 'release', config, files: fingerprint(directory) });
+    const source = config.registrationProtectionClient ? {
+      sourceCommit: spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),
+      dirty: spawnSync('git',['status','--porcelain','--untracked-files=all'],{cwd:root,encoding:'utf8'}).stdout.trim() !== '',
+    } : {};
+    writeJson(manifestPath, { mode: debug ? 'debug' : 'release', config, ...source, files: fingerprint(directory) });
     return;
   }
   const project = flags.find(flag => flag.startsWith('--project='))?.slice(10) ??
@@ -404,7 +431,7 @@ export function main(args) {
   }
   const hosting = readJson(join(root, 'firebase.json')).hosting;
   const deploymentConfig = join(root, `.firebase-hosting-${environment}.json`);
-  writeJson(deploymentConfig, buildHostingConfig(config, hosting, { archive: flags.includes('--archive'), identityPhase }));
+  writeJson(deploymentConfig, buildHostingConfig(config, hosting, { archive: flags.includes('--archive'), identityPhase, registrationPhase }));
   run('firebase', ['deploy', '--only', 'hosting', '--project', project, '--config', deploymentConfig]);
 }
 

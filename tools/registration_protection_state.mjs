@@ -1,0 +1,117 @@
+import {createHash} from 'node:crypto';
+export const target=Object.freeze({project:'shoutout-dev-46c81',number:'696035472864',app:'1:696035472864:web:744f27eac9135ba91ae785'});
+export const agent=`service-${target.number}@gcp-sa-identitytoolkit.iam.gserviceaccount.com`;
+export const agentRole='roles/identitytoolkit.serviceAgent';
+export const member=`serviceAccount:${agent}`;
+export const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+export const digest=v=>createHash('sha256').update(canonical(v)).digest('hex');
+export const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o?.[k]!==undefined).map(k=>[k,o[k]]));
+export const mode=v=>v??'OFF';
+
+export function sanitizeAuth(config) {
+  if(config.name!==`projects/${target.number}/config`)throw Error('wrong-auth-project');
+  const protectedFields=pick(config,['signIn','notification','quota','monitoring','multiTenant','authorizedDomains','client','mfa','smsRegionConfig','passwordPolicyConfig','emailPrivacyConfig','mobileLinksConfig','defaultHostingSite','blockingFunctions']);
+  const recap=config.recaptchaConfig??{};
+  return {subtype:config.subtype,protectedHash:digest(protectedFields),
+    permissions:{disabledUserSignup:config.client?.permissions?.disabledUserSignup===true,disabledUserDeletion:config.client?.permissions?.disabledUserDeletion===true},
+    emailEnabled:config.signIn?.email?.enabled===true,passwordRequired:config.signIn?.email?.passwordRequired===true,
+    emailPrivacy:config.emailPrivacyConfig?.enableImprovedEmailPrivacy===true,
+    domains:[...(config.authorizedDomains??[])].sort(),
+    passwordPolicy:pick(config.passwordPolicyConfig,['passwordPolicyEnforcementState']),
+    passwordPolicyHash:digest(config.passwordPolicyConfig??{}),
+    emailMode:mode(recap.emailPasswordEnforcementState),
+    recapProtectedHash:digest({phoneEnforcementState:mode(recap.phoneEnforcementState),useSmsBotScore:recap.useSmsBotScore===true,useSmsTollFraudProtection:recap.useSmsTollFraudProtection===true,useAccountDefender:recap.useAccountDefender===true,tollFraudManagedRules:recap.tollFraudManagedRules??[]}),
+    managedRules:recap.managedRules??[],keys:(recap.recaptchaKeys??[]).map(k=>pick(k,['key','type']))};
+}
+export function policyState(policy) {
+  const normalized=(policy.bindings??[]).map(b=>({...b,members:[...(b.members??[])].sort()}));
+  const relevant=normalized.filter(b=>b.members.includes(member));
+  const base=normalized.map(b=>b.role===agentRole&&!b.condition?{...b,members:b.members.filter(m=>m!==member)}:b).filter(b=>b.members.length).sort((a,b)=>canonical(a).localeCompare(canonical(b)));
+  return {baseHash:digest({bindings:base,auditConfigs:policy.auditConfigs??[],version:policy.version??1}),hasRole:relevant.some(b=>b.role===agentRole&&!b.condition),agentOtherRoles:relevant.filter(b=>b.role!==agentRole||b.condition).map(b=>digest(b)).sort()};
+}
+export function addAgentRole(policy,expectedBaseHash) {
+  if(!policy.etag||policyState(policy).baseHash!==expectedBaseHash)throw Error('iam-drift-or-etag');
+  const out=structuredClone(policy);
+  let binding=out.bindings?.find(b=>b.role===agentRole&&!b.condition);
+  if(!binding){binding={role:agentRole,members:[]};(out.bindings??=[]).push(binding);}
+  if(!binding.members.includes(member))binding.members.push(member);
+  return out;
+}
+
+export function invariant(state,baseline,{upgraded=false}={}) {
+  if(state.project!==target.project||state.number!==target.number||state.auth.protectedHash!==baseline.auth.protectedHash||
+     state.auth.recapProtectedHash!==baseline.auth.recapProtectedHash||state.providersHash!==baseline.providersHash||
+     state.appCheckKeyHash!==baseline.appCheckKeyHash||state.quotaHash!==baseline.quotaHash||
+     state.iam.baseHash!==baseline.iam.baseHash||canonical(state.iam.agentOtherRoles)!==canonical(baseline.iam.agentOtherRoles)||
+     !state.billingEnabled||['identitytoolkit.googleapis.com','recaptchaenterprise.googleapis.com','firebaseappcheck.googleapis.com'].some(k=>state.apiStates[k]!=='ENABLED')||
+     state.appCheckOtherHash!==baseline.appCheckOtherHash||
+     !['OFF','AUDIT'].includes(state.auth.emailMode)||!['OFF','UNENFORCED'].includes(state.appCheckMode)||
+     state.auth.subtype!==(upgraded?'IDENTITY_PLATFORM':baseline.auth.subtype))throw Error('protected-state-drift');
+  for(const key of baseline.keys??[])if(!state.keys?.some(k=>k.name===key.name&&digest(k)===digest(key)))throw Error('existing-recaptcha-key-drift');
+}
+
+export function makeTransitionPlan(state,{sourceCommit,operator,artifactDigest,now=Date.now()}={}) {
+  if(!/^[a-f0-9]{40}$/.test(sourceCommit??'')||!/^[a-f0-9]{64}$/.test(artifactDigest??'')||!/^[a-f0-9]{64}$/.test(operator??''))throw Error('source-artifact-operator-required');
+  if(!Number.isFinite(Date.parse(state.checkedAt))||now-Date.parse(state.checkedAt)>3600000||now<Date.parse(state.checkedAt))throw Error('fresh-inventory-required');
+  if(state.auth.subtype!=='FIREBASE_AUTH'||state.auth.emailMode!=='OFF'||state.appCheckMode!=='OFF'||
+     state.auth.permissions.disabledUserSignup||state.auth.permissions.disabledUserDeletion||!state.auth.emailEnabled||!state.auth.passwordRequired||!state.auth.emailPrivacy||state.identity.disabled)throw Error('baseline-requires-replan');
+  invariant(state,state);
+  const body={version:2,kind:'registration-dev-transition',target,sourceCommit,operator,artifactDigest,baseline:state,
+    constraints:{minutes:30,userSteps:20,observedCountStop:100,monitorIntervalSeconds:60},
+    approval:'USER_APPROVED_DEV_2026_12_14',enforcement:false};
+  return {...body,digest:digest(body)};
+}
+export function validateTransitionPlan(plan,{sourceCommit,operator,artifactDigest,now=Date.now(),fresh=true}) {
+  const {digest:expected,...body}=plan;
+  if(digest(body)!==expected||plan.kind!=='registration-dev-transition'||canonical(plan.target)!==canonical(target)||plan.sourceCommit!==sourceCommit||
+     plan.operator!==operator||plan.artifactDigest!==artifactDigest||plan.enforcement!==false||plan.version!==2||plan.approval!=='USER_APPROVED_DEV_2026_12_14'||
+     canonical(plan.constraints)!==canonical({minutes:30,userSteps:20,observedCountStop:100,monitorIntervalSeconds:60}))throw Error('plan-gate-mismatch');
+  if(fresh&&(now-Date.parse(plan.baseline.checkedAt)>3600000||now<Date.parse(plan.baseline.checkedAt)))throw Error('plan-expired');
+}
+
+// Store must hold an exclusive lock for the whole call. Persist intent BEFORE
+// transport. A restart may reconcile/restore, never replay a pending mutation.
+export async function transitionStep({plan,journal,store,cloud,gate,phase,recover=false,clientReady=false,now=Date.now}) {
+  const restore=phase==='restore';
+  validateTransitionPlan(plan,{...gate,now:now(),fresh:!restore&&!recover&&!journal.completed?.includes('upgrade')});
+  if(!['upgrade','identity','audit','restore'].includes(phase))throw Error('invalid-phase');
+  if(journal.planDigest!==plan.digest||journal.sourceCommit!==plan.sourceCommit)throw Error('journal-plan-mismatch');
+  if(journal.pending&&journal.pending!==phase&&!restore)throw Error('pending-phase-requires-reconcile');
+  if(journal.stopped&&!restore)throw Error('stopped-restore-only');
+  if(phase==='audit'&&recover){journal.stopped=true;await store.save(journal);throw Error('recovery-restore-only');}
+  let current=await cloud.snapshot();
+  if(!Number.isFinite(Date.parse(current.checkedAt))||now()-Date.parse(current.checkedAt)>60000||now()<Date.parse(current.checkedAt))throw Error('fresh-observation-required');
+  invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
+  const upgraded=current.auth.subtype==='IDENTITY_PLATFORM';
+  if(phase!=='upgrade'&&!upgraded&&!restore)throw Error('upgrade-required');
+  const done=()=>phase==='upgrade'?upgraded:phase==='identity'?current.identity.exists&&!current.identity.disabled&&current.iam.hasRole:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
+  if(done()) {
+    if(phase==='audit'&&!journal.auditStartedAt)throw Error('unowned-audit-state');
+    journal.pending=null;journal.completed=[...new Set([...(journal.completed??[]),phase])];
+    if(restore)journal.stopped=true;
+    await store.save(journal);return current;
+  }
+  if(!restore&&(recover||journal.pending)){journal.stopped=true;await store.save(journal);throw Error('recovery-restore-only');}
+  if(phase==='audit'&&(!clientReady||!journal.completed?.includes('identity')||journal.auditStartedAt))throw Error('fresh-client-window-required');
+  if(!restore&&(current.auth.emailMode!=='OFF'||current.appCheckMode!=='OFF'))throw Error('unexpected-active-observation');
+  journal.pending=phase;
+  if(phase==='audit'){journal.auditStartedAt=new Date(now()).toISOString();journal.auditEndsAt=new Date(now()+1800000).toISOString();journal.userSteps=0;}
+  if(restore)journal.stopped=true;
+  await store.save(journal);
+  if(phase==='upgrade')await cloud.upgrade();
+  if(phase==='identity') {
+    if(!current.identity.exists)await cloud.createIdentity();
+    current=await cloud.snapshot();invariant(current,plan.baseline,{upgraded:true});
+    if(!current.identity.exists||current.identity.disabled)throw Error('identity-not-ready');
+    if(!current.iam.hasRole)await cloud.grantRole(plan.baseline.iam.baseHash);
+  }
+  if(phase==='audit'||restore) {
+    const emailMode=restore?'OFF':'AUDIT',appMode=restore?'OFF':'UNENFORCED';
+    if(current.auth.emailMode!==emailMode)await cloud.setEmailMode(emailMode);
+    if(current.appCheckMode!==appMode)await cloud.setAppCheckMode(appMode);
+  }
+  current=await cloud.snapshot();invariant(current,plan.baseline,{upgraded:current.auth.subtype==='IDENTITY_PLATFORM'});
+  const confirmed=phase==='upgrade'?current.auth.subtype==='IDENTITY_PLATFORM':phase==='identity'?current.identity.exists&&current.iam.hasRole:phase==='audit'?current.auth.emailMode==='AUDIT'&&current.appCheckMode==='UNENFORCED':current.auth.emailMode==='OFF'&&current.appCheckMode==='OFF';
+  if(!confirmed)throw Error('mutation-not-confirmed');
+  journal.pending=null;journal.completed=[...new Set([...(journal.completed??[]),phase])];await store.save(journal);return current;
+}

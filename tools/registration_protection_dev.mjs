@@ -1,0 +1,136 @@
+import {readFileSync,writeFileSync,mkdirSync,realpathSync} from 'node:fs';
+import {resolve,dirname,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {openRegistrationCloud,verifyReleaseGate} from './registration_protection_cloud.mjs';
+import {makeTransitionPlan,transitionStep,digest,invariant} from './registration_protection_state.mjs';
+import {openRegistrationJournal} from './registration_protection_journal.mjs';
+import {collectAuditMetrics,auditStopReason,verifyManagedWebKey} from './registration_protection_audit.mjs';
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const sessionRoot=resolve(root,'build/registration-protection-dev');
+const json=path=>JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''));
+function artifactPath(path) {
+  const found=realpathSync(resolve(root,path));
+  if(!found.startsWith(realpathSync(resolve(root,'build'))+sep))throw Error('artifact-outside-build');return found;
+}
+function options(args) {
+  const out={};for(const arg of args){const m=/^--([a-z-]+)(?:=(.+))?$/.exec(arg);if(!m||Object.hasOwn(out,m[1]))throw Error('invalid-option');out[m[1]]=m[2]??true;}
+  for(const key of Object.keys(out))if(!['session','source','ci','manifest','directory','apply','recover','client-ready','step'].includes(key))throw Error('unknown-option');
+  return out;
+}
+function ownFile(name) {if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}\.json$/.test(name??''))throw Error('session-name-required');return resolve(sessionRoot,name);}
+
+export async function main(args) {
+  const [command,...rest]=args,o=options(rest);
+  if(!['inventory','plan','status','upgrade','identity','audit','restore','record-step'].includes(command))throw Error('invalid-command');
+  mkdirSync(sessionRoot,{recursive:true});
+  if(command==='inventory') {
+    if(o.apply)throw Error('inventory-is-read-only');
+    const {cloud,operator}=await openRegistrationCloud({root});
+    const snapshot=await cloud.snapshot(),descriptors=await cloud.verifyMetricDescriptors(),appCheckDescriptors=await cloud.appCheckDescriptors();
+    const path=ownFile(o.session??'inventory.json');
+    writeFileSync(path,JSON.stringify({operator,snapshot,descriptors,appCheckDescriptors},null,2)+'\n',{mode:0o600});
+    console.log(JSON.stringify({readOnly:true,project:snapshot.project,subtype:snapshot.auth.subtype,path}));return;
+  }
+  const path=ownFile(o.session),store=openRegistrationJournal(path,{allowedRoot:sessionRoot,recover:o.recover===true});
+  let audit=false;
+  try {
+    let journal=store.load();
+    if(command==='plan') {
+      if(o.apply||journal)throw Error('new-plan-only');
+      const request={root,sourceCommit:o.source,ciRun:o.ci,manifestPath:artifactPath(o.manifest),directory:artifactPath(o.directory)};
+      const release=verifyReleaseGate(request);
+      const {cloud,operator}=await openRegistrationCloud({root});
+      const baseline=await cloud.snapshot();await cloud.verifyMetricDescriptors();await cloud.appCheckDescriptors();
+      const plan=makeTransitionPlan(baseline,{...release,operator});
+      await store.save({version:1,plan,planDigest:plan.digest,sourceCommit:plan.sourceCommit,ciRun:release.ciRun,
+        manifestPath:request.manifestPath,directory:request.directory,completed:[],pending:null,stopped:false});
+      console.log(JSON.stringify({planDigest:plan.digest,project:plan.target.project,source:plan.sourceCommit,readOnly:true}));return;
+    }
+    if(!journal?.plan)throw Error('existing-session-required');
+    if(command==='record-step') {
+      if(!/^([1-9]|1\d|20)$/.test(String(o.step))||!journal.auditStartedAt||journal.stopped||Date.now()>=Date.parse(journal.auditEndsAt))throw Error('invalid-user-step');
+      journal.steps=[...new Set([...(journal.steps??[]),Number(o.step)])];journal.userSteps=journal.steps.length;
+      await store.save(journal);console.log(JSON.stringify({userSteps:journal.userSteps}));return;
+    }
+    if(command==='status') {
+      if(o.apply)throw Error('status-is-read-only');
+      const {cloud}=await openRegistrationCloud({root});const snapshot=await cloud.snapshot();
+      console.log(JSON.stringify({subtype:snapshot.auth.subtype,emailMode:snapshot.auth.emailMode,appCheckMode:snapshot.appCheckMode,
+        identity:snapshot.identity,iam:snapshot.iam,completed:journal.completed,pending:journal.pending,stopped:journal.stopped}));return;
+    }
+    if(o.apply!==true)throw Error('explicit-apply-required');
+    const release=verifyReleaseGate({root,sourceCommit:journal.sourceCommit,ciRun:journal.ciRun,manifestPath:artifactPath(journal.manifestPath),directory:artifactPath(journal.directory)});
+    const {cloud,operator}=await openRegistrationCloud({apply:true,root,gate:{...release,manifestPath:journal.manifestPath,directory:journal.directory}});
+    const gate={...release,operator};
+    if(command==='audit') {
+      if(o['client-ready']!==true)throw Error('client-ready-required');
+      await cloud.verifyMetricDescriptors();
+      await cloud.appCheckDescriptors();
+      journal.auditOwnerPid=process.pid;await store.save(journal);
+    }
+    let snapshot;
+    try {
+      snapshot=await transitionStep({plan:journal.plan,journal,store,cloud,gate,phase:command,recover:o.recover===true,clientReady:o['client-ready']===true});
+    } catch (error) {
+      // A failure between the two audit PATCH requests still needs OFF. The
+      // original error remains a failed pilot, even when restoration succeeds.
+      if(command==='audit'&&journal.auditStartedAt) {
+        try {
+          await transitionStep({plan:journal.plan,journal,store,cloud,gate,phase:'restore'});
+          error.restored=true;
+        } catch {error.manualCheckRequired=true;}
+      }
+      throw error;
+    }
+    console.log(JSON.stringify({phase:command,subtype:snapshot.auth.subtype,emailMode:snapshot.auth.emailMode,appCheckMode:snapshot.appCheckMode}));
+    audit=command==='audit';
+  } finally {store.close();}
+  if(audit)await monitor(path);
+}
+
+async function monitor(path) {
+  let requestedStop=false;
+  const stop=()=>{requestedStop=true;};process.on('SIGINT',stop);process.on('SIGTERM',stop);
+  try {
+    for(;;) {
+      const store=openRegistrationJournal(path,{allowedRoot:sessionRoot});let delay=60000;
+      try {
+        const journal=store.load();
+        if(journal.auditOwnerPid!==process.pid||!journal.auditStartedAt||journal.pending||journal.stopped)throw Error('audit-owner-lost-restore-required');
+        const release=verifyReleaseGate({root,sourceCommit:journal.sourceCommit,ciRun:journal.ciRun,manifestPath:journal.manifestPath,directory:journal.directory});
+        const {cloud,operator}=await openRegistrationCloud({apply:true,root,gate:{...release,manifestPath:journal.manifestPath,directory:journal.directory}});
+        let reason=requestedStop?'operator-stop':null;
+        try {
+          const now=Date.now();
+          if(now>=Date.parse(journal.auditEndsAt)||journal.userSteps>=20)reason=now>=Date.parse(journal.auditEndsAt)?'window-ended':'user-step-limit';
+          if(!reason) {
+            if(journal.lastPollAt&&now-Date.parse(journal.lastPollAt)<60000)throw Error('poll-too-frequent');
+            journal.lastPollAt=new Date(now).toISOString();await store.save(journal);
+            const snapshot=await cloud.snapshot();invariant(snapshot,journal.plan.baseline,{upgraded:true});
+            let key=null;try{key=verifyManagedWebKey(snapshot);}catch(e){if(now-Date.parse(journal.auditStartedAt)>300000)throw e;}
+            const metrics=await collectAuditMetrics(cloud.readMetrics,{start:journal.auditStartedAt,end:new Date(now).toISOString()});
+            journal.lastMetrics=metrics;journal.managedKey=key;await store.save(journal);
+            reason=auditStopReason(journal,metrics,now);
+            console.log(JSON.stringify({observing:true,tokens:metrics.tokens,verdicts:metrics.verdicts,managedKeyReady:!!key}));
+          }
+        } catch {reason='monitor-failed';}
+        if(reason) {
+          journal.stopReason=reason;await store.save(journal);
+          await transitionStep({plan:journal.plan,journal,store,cloud,gate:{...release,operator},phase:'restore'});
+          console.log(JSON.stringify({restored:true,reason,acceptance:'REQUIRES_SEPARATE_EVIDENCE_REVIEW'}));return;
+        }
+        delay=Math.min(60000,Math.max(1,Date.parse(journal.auditEndsAt)-Date.now()));
+      } finally {store.close();}
+      // Short waits allow Ctrl+C/STOP to restore promptly, without more polls.
+      const until=Date.now()+delay;while(!requestedStop&&Date.now()<until)await new Promise(r=>setTimeout(r,Math.min(1000,until-Date.now())));
+    }
+  } finally {process.off('SIGINT',stop);process.off('SIGTERM',stop);}
+}
+
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main(process.argv.slice(2)).catch(e=>{
+  const error=/^[a-z0-9:-]+$/i.test(e.message??'')?e.message:'registration-operation-failed';
+  const mutation=['upgrade','identity','audit','restore'].includes(process.argv[2]);
+  console.error(JSON.stringify({error,success:false,...(mutation?{manualCheckRequired:e.restored!==true,restored:e.restored===true}:{})}));process.exitCode=1;
+});

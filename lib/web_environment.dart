@@ -11,6 +11,20 @@ class WebEnvironment {
       appUrl = json['appUrl'] as String? ?? '',
       hostingSite = json['hostingSite'] as String? ?? '',
       firebase = Map<String, dynamic>.from(json['firebase'] as Map? ?? {}) {
+    final registrationPhase = json['registrationProtectionPhase'] ?? 'off';
+    if (!['off', 'compatible', 'observe'].contains(registrationPhase) ||
+        (json.containsKey('registrationProtectionClient') &&
+            json['registrationProtectionClient'] is! bool)) {
+      throw StateError('Invalid registration protection profile.');
+    }
+    registrationProtectionClient = json['registrationProtectionClient'] == true;
+    if (registrationProtectionClient != (registrationPhase != 'off') ||
+        (registrationProtectionClient &&
+            (name != 'dev' || json['appCheckSiteKey'] == null))) {
+      throw StateError(
+        'Registration protection requires an explicit DEV App Check profile.',
+      );
+    }
     if (!['dev', 'prod'].contains(name)) {
       throw StateError('Choose a configured dev or prod web environment.');
     }
@@ -466,6 +480,7 @@ class WebEnvironment {
   late final bool serverShoutSaves;
   late final bool serverContentReports;
   late final bool serverArchivedReportLookup;
+  late final bool registrationProtectionClient;
   late final bool serverContentLifecycle;
   late final bool serverArchiveIdentity;
   late final LegalPolicy legalPolicy;
