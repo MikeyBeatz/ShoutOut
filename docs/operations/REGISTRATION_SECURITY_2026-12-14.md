@@ -202,6 +202,19 @@ Samostatná větev `feature/registration-security-preparation`, základ7ff6d65.
   prohlížečový Google popup. Emulátorový transport reCAPTCHA záměrně obchází,
   takže tyto testy **neprokazují** cloudové hodnocení ani App Check pokrytí.
   Nové testy jsou součástí dosavadního `test:tools`, workflow se nemění.
+- Místně prošlo také **1019/1019 všech testů nástrojů** a diagnostický JS
+  webový build se zapnutou kandidátní volbou (samostatný `candidate-web/`,
+  žádný release/nasazení). První úplné CI
+  [49327490724](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49327490724)
+  zdroje7f3cf71351d2c7d9121b5b05b827ea200819f028 doběhlo klientské/prohlížečové
+  sady a všech1019 nástrojových testů bez funkční chyby, ale nástrojový krok
+  překročil2min limit (121,1s), takže celé CI **neprošlo** a serverové sady
+  se nespustily. V Node SDK12.16 zůstával po odmítnutém fetch aktivní30s
+  `NetworkTimeout`, který se v jeho catch větvi nečistí. Test nyní sleduje
+  pouze tento SDK časovač a uklidí ho až po dokončení operace/asercí. Jeho
+  dobu ani testovací/CI limity nemění, nezkracuje čekání běžící operace
+  a nevynucuje ukončení procesu. Nových25 cílených Node kontrol pak prošlo
+  za0,26s místo původního30,5s. Produkční SDK ani aplikace se kvůli tomu nemění.
 
 Logy jsou v ignorovaném `build/registration-security-2026-12-14/`.
 Úplné CI přesného zdroje bude doloženo po společném pushi. Nenásleduje žádné

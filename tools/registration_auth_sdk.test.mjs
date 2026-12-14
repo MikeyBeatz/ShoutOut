@@ -71,11 +71,27 @@ test('reset preserves neutral UI contract and Google remains a separate provider
     assert(!seen.some(r=>r.action==='accounts:signUp'));
   } finally { await finish(); }
 });
-for(const [failure,expected] of [['TOO_MANY_ATTEMPTS_TRY_LATER','auth/too-many-requests'],['CAPTCHA_CHECK_FAILED','auth/captcha-check-failed'],['INVALID_LOGIN_CREDENTIALS','auth/invalid-credential'],['drop','auth/network-request-failed']]) test(`SDK propagates ${expected} without repeating signup`,async()=>{
+for(const [failure,expected] of [['TOO_MANY_ATTEMPTS_TRY_LATER','auth/too-many-requests'],['CAPTCHA_CHECK_FAILED','auth/captcha-check-failed'],['INVALID_LOGIN_CREDENTIALS','auth/invalid-credential'],['drop','auth/network-request-failed']]) test(`SDK propagates ${expected} without repeating signup`,async(t)=>{
+  const sdkTimers=[];
+  const originalSetTimeout=globalThis.setTimeout;
+  // The pinned Node SDK clears NetworkTimeout on an HTTP response, but not
+  // after fetch rejects. Keep its real deadline while the test runs and clean
+  // up only that SDK-owned timer AFTER the operation/assertions have settled.
+  // Do not shorten timers, force process exit, or change application/CI limits.
+  if(failure==='drop') t.mock.method(globalThis,'setTimeout',function(...args) {
+    const timer=Reflect.apply(originalSetTimeout,globalThis,args);
+    if(new Error().stack?.includes('new NetworkTimeout')) sdkTimers.push(timer);
+    return timer;
+  });
   try {
     mode=failure;
     await assert.rejects(createUserWithEmailAndPassword(auth,email,'synthetic-password'),e=>e.code===expected);
     assert.equal(seen.length,1);
     assert.equal(auth.currentUser,null);
-  } finally { mode=null; await finish(); }
+    if(failure==='drop') assert.equal(sdkTimers.length,1,'pinned SDK network timer must be tracked');
+  } finally {
+    mode=null; await finish();
+    t.mock.restoreAll();
+    for(const timer of sdkTimers) clearTimeout(timer);
+  }
 });
