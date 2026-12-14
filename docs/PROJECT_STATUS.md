@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – čtecí inventura DEV dokončená, ochrana ještě otevřená
+## Registrace – místní příprava ověřená, živá ochrana ještě otevřená
 
 [Inventura14.12. a konkrétní místní návrh](operations/REGISTRATION_SECURITY_2026-12-14.md):
 14 metadatových čtení200 pouze v shoutout-dev-46c81. Auth je FIREBASE_AUTH,
@@ -15,8 +15,14 @@ Vlastník schválil navazující [společný místní balík](operations/REGISTR
 klientské chyby/zámek po timeoutu za výchozí false volbou, čistý plán
 AUDIT/UNENFORCED bez cloudového executor a agregace metrik/nákladů.
 26 nových klientských,18 nástrojových a7 skutečných SDK/loopback kontrol
-prošlo; celá kandidátní klientská regrese890/890. Společný push/úplné CI
-přesného zdroje následují. SDK stuby nedokazují živý reCAPTCHA verdict.
+prošlo; celá kandidátní klientská regrese890/890, všech1019 nástrojových,
+analýza a místní kandidátní webový build prošly. Zdroj
+**159992ff5a73f5c4d560b8878e44b57ff0226fb3** je commitnutý/pushnutý a má
+[úspěšné úplné CI49329418550](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49329418550)
+včetně serverových/emulátorových sad a buildu. První běh překročil nástrojový
+limit kvůli osiřelému SDK testovacímu časovači; po úklidu krok96s, meze zachované.
+SDK stuby nedokazují živý reCAPTCHA verdict. Místní balík je dokončený;
+další brána je konkrétně schválený DEV upgrade, IAM, náklady a auditní pilot.
 Živá aktivace, serverové/globální pojistky a registrace jako celek jsou otevřené.
 DEV web zůstává61ed8da/Hosting65562f3983548847, backend c51fe72;
 váhy a dokončovací příznaky beze změny, produkce se nezahajuje.

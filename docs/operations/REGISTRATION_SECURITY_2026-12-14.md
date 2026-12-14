@@ -162,7 +162,8 @@ Samostatná větev `feature/registration-security-preparation`, základ7ff6d65.
   drží jeden celý běh vytvoření a uložení žádosti i po40s čekacím timeoutu,
   kontroluje původní UID před zápisem a zavírá jen vlastní aktuální route.
   Při vypnuté volbě zůstávají původní20s limity jednotlivých kroků. Pozdní
-  selhání se nevydává za úspěch a heslo se nikam neukládá.
+  selhání se nevydává za úspěch. Pomocná vrstva heslo nepřidává do vlastního
+  úložiště ani logů; původní browser autofill se nemění.
 - Přihlášení/Google/reset používají stejný zámek, soukromé neutrální odpovědi
   resetu zůstaly zachované. Nezměnily se podmínky, ověření e-mailu, vlastní
   smazání ani odhlášení. Proaktivní načítání reCAPTCHA nebylo přidáno do startu:
@@ -217,10 +218,28 @@ Samostatná větev `feature/registration-security-preparation`, základ7ff6d65.
   za0,26s místo původního30,5s. Produkční SDK ani aplikace se kvůli tomu nemění.
 
 Logy jsou v ignorovaném `build/registration-security-2026-12-14/`.
-Úplné CI přesného zdroje bude doloženo po společném pushi. Nenásleduje žádné
+Úplné CI přesného zdroje je doložené níže. Nenásleduje žádné
 nasazení; živá konfigurace zůstává stavem inventury. Nové účty/klíče, IAM,
 upgrade, hodnocení, quota nebo budget změny se neprováděly. Při revizi se opravila
   jedna analyzátorová připomínka na chybějící blok if; finální analýza je bez nálezů.
+
+<a id="ci-result"></a>
+
+### Úplné CI – místní balík uzavřený
+
+Zdroj **159992ff5a73f5c4d560b8878e44b57ff0226fb3** je commitnutý/pushnutý
+ve větvi `feature/registration-security-preparation` a má
+[úspěšné úplné CI49329418550](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49329418550).
+Klientské/prohlížečové, nástrojové, serverové i předepsané emulátorové sady
+a závěrečný build prošly. Nástrojový krok po úklidu SDK časovače trval96s
+v původním120s limitu. Nepřeskočil se žádný potřebný test a workflow ani
+časové limity se neměnily. `ci-proof.json` v místních podkladech ověřuje
+úspěch přesného SHA i povinných kroků; původní neúspěšný běh zůstává zachovaný.
+
+Výsledkem je **ověřená místní příprava**, nikoli zapnutá ochrana registrace.
+DEV zůstává na webu61ed8da/Hosting65562f3983548847, backendu c51fe72 a původním
+Auth/App Check nastavení inventury. Žádné cloudové změny, nasazení ani živý
+zapisující pilot neproběhly. Stupnice se kvůli této části nepřeznačuje za hotovou.
 
 ### Následující brána
 
