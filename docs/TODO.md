@@ -44,10 +44,13 @@ Ruční blok níže se neopakuje za již přijaté Business/feed piloty.
 **Nejbližší bezpečnostní úsek:** [lokální kontrola14.12.](operations/SECURITY_WRITE_REVIEW_2026-12-14.md)
 potvrdila dvě mezery: hlášení neexistujících účtů a chybějící rezervace limitu
 u hlášení účtů/chybových logů. Vlastník schválil [společnou opravu](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#local-fix-proposal);
-[místní kód a cílené regrese](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#local-result)
-jsou připravené. Dokončit celkovou regresi, revizi, společný push/úplné CI,
-potom pouze DEV web/Rules a ověřit zachování serveru. Ruční kontrola se spojí
-s existujícím blokem. Autorita/registrace a produkce se tím neuzavírají.
+[kód a regrese](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#local-result)
+jsou dokončené. Zdroj61ed8da/úplné CI49284390688 success a
+[DEV web/Rules](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#dev-result)
+ověřené: Hosting65562f3983548847,68+4 veřejných hashů,38 Functions/oba joby/
+Storage Rules a přepínače zachované. Ruční dialog/cancel se spojí s existujícím
+blokem bez nových hlášení. Další otevřenou částí je ochrana registrace a
+dokončení zbývajícího auditu autority; produkce se nezahajuje.
 
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a

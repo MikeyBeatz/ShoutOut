@@ -138,8 +138,8 @@ dosavadní základní Rules a autorizační čtecí ochrany. Dále63 cílených 
 nástrojů prošlo. Cílené sady se nesčítají s budoucím úplným CI jako unikátní testy.
 Celková klientská sada864/864 a analýza bez nálezů prošly. Finální dialog
 znovu prošel ve všech20 variantách také na320px s2× písmem; formát je ověřený.
-Přesné CI a skutečné DEV nasazení se doloží samostatně; pouhé zařazení nových
-testů do CI skriptu není úspěšný běh.
+Přesné CI a skutečné DEV nasazení jsou doložené [níže](#dev-result);
+pouhé zařazení nových testů do CI skriptu není úspěšný běh.
 
 Základní pozitivní Rules fixture nyní rezervují legitimní akce. Rozšířená
 existující purge regrese ověřuje odstranění také clientError/report limiteru
@@ -157,3 +157,53 @@ vyžaduje čistý přesný commit, úspěšné úplné CI a doložené hashe art
 Bezpečná ruční prohlídka dialogu bez odeslání se přidává k odloženému společnému
 bloku; nové živé hlášení, logovací fixture ani Auth účet nejsou tímto plánem
 založené. Kompletní autorita/registrace i živá akceptace zůstávají otevřené.
+
+<a id="dev-result"></a>
+
+## Úplné CI a ověřené DEV nasazení –14. prosince2026
+
+Zdroj **61ed8da31ddb23f19617f59a534be547773bcdb2** je commitnutý/pushnutý ve
+větvi `fix/account-report-log-limits` a má [úspěšné úplné CI49284390688](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49284390688).
+Klientské/prohlížečové, nástrojové, serverové i všechny předepsané emulátorové
+sady a závěrečný build prošly. V CI prošla také rozšířená purge regrese pro
+report/clientError ledger pod neexistujícím rodičem. Lokální864 klientských,
+129 souvisejících Rules a63 cílených nástrojových testů jsou uvedené výše;
+jejich počty se nepřičítají znovu k celkovým CI sadám.
+
+Po ověření čistého přesného zdroje, CI, konfigurace a artefaktů proběhl postup
+**web → veřejné hashe → Firestore Rules → čtecí audit** pouze v
+`shoutout-dev-46c81`. Výsledek ve13:50 SEČ:
+
+- Hosting **65562f3983548847**, konfigurace přesně shodná s původním aktivním
+  webem; všech68 veřejných souborů +4 kontrolní soubory na druhé Firebase
+  doméně odpovídají release manifestu.
+- Firestore Rules **bcb18188-7c87-4343-b495-ede8456d515d**, SHA-256
+  `75b5bbb6fa23ee5566b92786753fc18d1fd235759b922c6034065bfd5a9fb624`.
+  Obrácení přesně tří schválených editací obnoví původní nasazený text s hashem
+  `1bcd7577fe07d040a17f71e980c24faedef40ce7a686813dbd61148bd16f5b74`.
+- Všech38 Functions, oba minutové joby, Storage Rules
+  `012b8e9c-e015-4a63-afac-fe092766a520` a všechny klientské přepínače jsou
+  proti čerstvé přednasazovací inventuře zachované. Backend zůstává c51fe72.
+  Nenasazovaly se Functions, indexy, TTL, Storage Rules, IAM ani nové prostředky.
+- Aktivní i kompatibilní návratový web byly sestavené ze stejného zdroje.
+  Návratový profil vypíná pouze nové opravy Business identity, zachovává novou
+  transakční cestu hlášení/logů. Nebyl živě nasazován ani uživatelsky zkoušen.
+  Staré otevřené karty je před použitím opravy potřeba obnovit; jejich původní
+  zápis bez rezervace nová pravidla odmítnou. Nebyl proveden živý zapisující pilot.
+
+Release fingerprint obsahuje69 lokálních souborů; `.last_build_id` je lokální
+Flutter marker vyloučený dosavadním Hosting pravidlem `**/.*`. První HTTP
+diagnostika tento interní marker mylně požadovala jako veřejný soubor a dostala
+SPA index. Po doložení Hosting ignore a shodného indexového hashe se ověřilo
+všech68 skutečně publikovaných assetů, žádná veřejná neshoda se nepřeskočila.
+Nebylo kvůli tomu měněno zdrojové chování ani Hosting konfigurace.
+
+Doklady jsou v `build/security-review-2026-12-14/`: `ci-proof.json`,
+`rollout-gate.json`, `rules-artifact.json`, `before-cloud.json`,
+`predeploy-cloud.json`, `after-cloud.json`, `public-proof.json`, oba release
+manifesty, zachované `active-web/` a `rollback-web/` a logy nasazení.
+Vypnutá produkce, původní obsah/účty a jejich retenční termíny jsou beze změny;
+žádná nová živá fixture/Auth. Ruční kontrola dialogu bez odeslání zůstává ve
+[společném odloženém bloku](WEB_REGRESSION_2026-12-13.md). Celkový bezpečnostní
+audit, ochrana registrace a produkční akceptace zůstávají otevřené. Váhy a
+dokončovací příznaky se nepřepisují za částečnou opravu.

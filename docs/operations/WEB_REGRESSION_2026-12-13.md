@@ -2,6 +2,12 @@
 
 [Priority](../TODO.md) · [Testovací strategie](TESTING.md) · [Startovní brána](../LAUNCH_READINESS.md)
 
+**Navazující DEV14.12.:** [zdroj61ed8da a úplné CI49284390688](SECURITY_WRITE_REVIEW_2026-12-14.md#dev-result)
+zachovává zdejší opravy a doplňuje bezpečný dialog hlášení účtu. Pro odložený
+ruční blok použít aktuální web, jednou jej obnovit; nic nového neodesílat.
+Hosting65562f3983548847 a backend c51fe72 jsou ověřené. Tím není tento společný
+živý blok dodatečně označený za provedený.
+
 ## Schválený balík a hranice
 
 Vlastník 13. 12. schválil společnou opravu čitelnosti popisků firemní identity,

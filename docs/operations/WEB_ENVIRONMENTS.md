@@ -1,5 +1,17 @@
 # Vývojový a produkční web
 
+**Aktuální DEV14.12.:** [oprava hlášení účtů a chybových logů](SECURITY_WRITE_REVIEW_2026-12-14.md#dev-result),
+zdroj **61ed8da31ddb23f19617f59a534be547773bcdb2** /
+[úplné CI49284390688 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49284390688).
+Hosting **65562f3983548847**,68+4 veřejných hashů a Firestore Rules
+**bcb18188-7c87-4343-b495-ede8456d515d** ověřené. Všech38 Functions, oba joby,
+Storage Rules a všechny přepínače jsou zachované; backend zůstává c51fe72.
+Návratový web stejného opravného zdroje je připravený místně a zachovává novou
+rezervaci limitů. Žádné nové Auth/obsahové fixture nebo změny retence/prostředků.
+Ruční prohlídka dialogu bez odeslání je součástí společného odloženého bloku.
+Produkční instalace je rozhodnutím vlastníka odložená až po dokončení aplikace
+včetně optimalizace a DEV regrese; následující produkční poznámka je místní příprava.
+
 **Místní příprava 14.12.:** [produkční managed profil](PRODUCTION_RUNTIME_PROFILE.md)
 má společné klientské/serverové závislosti a testovaný návrat; skutečná
 produkční konfigurace zůstává `runtimeProfile: off`. Produkční release kontrola
