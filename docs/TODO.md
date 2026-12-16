@@ -93,9 +93,10 @@ obsahují i1 missing token a1 failed_in_audit; ENFORCE se nezapíná.
 [Schválené místní dokončení](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md)
 připravilo neaktivní globální/IP create pojistku a skutečné Chrome testy
 SDK12.19.0, s emulátorovým ověřením transakcí i soukromí kolekcí. Celková
-místní regrese prošla, přesné úplné CI se dokončí před uzavřením balíku.
+místní regrese i [úplné CI49919712261 přesného8df92fd](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49919712261)
+prošly včetně sestavení; tento místní balík je dokončený, bez nasazení.
 Následuje vyřešit zbývající kompatibilitu
-samostatné e-mailové akční stránky a konkrétní DEV profil/aktivaci, včetně
+samostatné e-mailové akční stránky, hlášky blocking Function a konkrétní DEV profil/aktivaci, včetně
 schválených živých limitů/lhůt, skutečného Google/reset pokrytí a ENFORCE.
 Celé kritérium i váhy zůstávají otevřené/beze změny, starý pilot se neopakuje.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.

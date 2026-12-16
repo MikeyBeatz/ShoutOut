@@ -114,6 +114,14 @@ hesla pod Auth enforcement není doložené; před živým zapnutím je nutná k
 jejího skutečného protokolu a případná konkrétní oprava. Samotná absence
 inicializace ještě neprokazuje, které cloudové operace by byly odmítnuté.
 
+Také `BLOCKING_FUNCTION_ERROR_RESPONSE` se v současném Auth SDK mapuje na
+`auth/internal-error`. Samotné `HttpsError('resource-exhausted', ...)` našeho
+kandidáta tedy není důkaz konkrétní klientské hlášky kvóty. Před aktivací je
+nutné ověřit skutečnou obálku odmítnutí a přesné bezpečné rozlišení v osobním,
+Business i Google vstupu. Nezaměňovat všechny interní chyby za vyčerpanou kvótu
+a nevyhodnocovat libovolný text serverové chyby jako potvrzené odmítnutí.
+Tento balík stávající klientské hlášky neměnil.
+
 ## Místní ověření
 
 - 14 jednotkových testů jádra/wrapperu: limity, restart/ztracené potvrzení,
@@ -126,8 +134,25 @@ inicializace ještě neprokazuje, které cloudové operace by byly odmítnuté.
   bez emulátoru správně přeskočených,107,5s. Nejde o1420 vykonaných testů.
 - Celá sada nástrojů1084/1084 prošla za220,8s na místním hostu, potom prošlo
   všech14 Chrome scénářů. Functions lint, dokumentační odkazy a metriky prošly.
-- Přesné úplné CI se doloží před uzavřením balíku. Stávající časové limity ani
-  workflow se nezvyšují; nové testy se přidávají do dosavadních příslušných sad.
+- Stávající časové limity ani workflow se nezvyšují; nové testy jsou přidané
+  do dosavadních příslušných sad.
+
+<a id="ci-result"></a>
+
+## Úplné CI a dokončení místního balíku
+
+Zdroj **8df92fdaf28bdad76aec5dac2cfdcd9048640c90** je commitnutý/pushnutý ve
+větvi `feature/registration-guards-local`. [Úplné CI49919712261](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49919712261)
+skončilo **success**. Ověřená shoda head SHA, dokončený stav a předepsané
+klientské, prohlížečové, nástrojové, serverové, Rules/emulátorové a retenční
+sady i webový build. Nová Chrome sada prošla také v CI; tools86s v původním
+120s limitu. Tento záznam není dokumentační CI vydávané za úplný běh.
+
+**Schválený místní balík je dokončený.** Žádné nasazení, živé účty/data,
+provider hodnocení, secret, IAM či provozní změna. Nové zdrojové cesty
+zůstávají neaktivní a nepřítomné v dosavadních vydávaných artefaktech.
+Původní audit ani jeho doklady se neměnily; žádný nový ruční test se tímto
+balíkem nevytvořil. `registration-abuse` nadále `complete:false`, stejné váhy.
 
 <a id="dev-proposal"></a>
 
@@ -137,6 +162,8 @@ Nejdříve po úplném CI přesného místního zdroje připravit a ověřit sam
 e-mailový akční klient a živý profil/operátor s kontrolou projektu, konfigurace, klíče a odregistrování
 triggeru. Výchozí místní odmítnutí živého projektu se nesmí obejít pouhým
 přepínačem prostředí. Nový přechod musí být samostatně autorizovaný a testovaný.
+Před tím dokončit obálku/chybové hlášky nového blocking handleru; čtecí nález
+výše nepřevádět bez dalšího konkrétního rozsahu na změnu aplikace.
 
 Pro první omezený DEV návrh k diskusi: globálně100 povolených vytvoření za
 pevnou hodinu, nejvýše10 za pevnou hodinu/IP, stáří události15 minut,
@@ -164,3 +191,9 @@ spotřebovaného pilotu. Produkce, role a obsahové retenční lhůty beze změn
 Celé kritérium `registration-abuse` zůstává otevřené. Zvlášť zůstávají nativní
 ENFORCE, globální ochrana zápisů mimo vytvoření účtu, příslušná provozní
 metrika/alarm a produkční startovní brána. Tento balík jim nepřipisuje dokončení.
+
+## Primární podklady pro další aktivaci
+
+- [Blocking Functions: podporované události a7s limit](https://firebase.google.com/docs/auth/extend-with-blocking-functions).
+- [Auth reCAPTCHA: režimy, podporované toky a vlastní score práh](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise).
+- [App Check: ověření dopadů před vynucením](https://firebase.google.com/docs/app-check/enable-enforcement).

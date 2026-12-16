@@ -9,11 +9,14 @@ potvrzení, pauza, bounded úklid a bezpečné odmítnutí poškozeného stavu.
 Prošly14 jednotkové,4 SDK loader,10 emulátorové/Rules a14 Chrome scénářů.
 Chrome používá skutečný webový SDK12.19.0; dosavadní Node stub má12.16.0.
 Celková místní regrese1084 nástrojových a327 provedených Functions testů
-prošla, lint a dokumentační kontroly také. Přesné úplné CI se dokončí před
-uzavřením balíku. Žádné nasazení ani nový účet,
+prošla, lint a dokumentační kontroly také. [Úplné CI49919712261](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49919712261)
+zdroje **8df92fdaf28bdad76aec5dac2cfdcd9048640c90** prošlo včetně předepsaných
+sad/buildu; tools86s/120. Místní balík je uzavřený. Žádné nasazení ani nový účet,
 secret, živý limit či změna lhůt. Registrace/ENFORCE stále otevřené, váhy stejné.
 Před živým přechodem ověřit také samostatnou e-mailovou akční stránku;
 její současný SDK12.0.0 bez inicializace App Check není tímto testem pokrytý.
+Odmítnutí blocking Function SDK mapuje i na internal-error; konkrétní
+klientská hláška nové pojistky se musí ověřit před její aktivací.
 
 ## Registrace – DEV pilot dokončený, oba režimy opět OFF
 
