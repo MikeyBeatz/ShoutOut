@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/auth_protection.dart';
@@ -8,6 +10,77 @@ import 'package:shoutout/l10n/delegates.dart';
 import 'package:shoutout/l10n/text.dart';
 
 void main() {
+  test('guard rejection matches the exact real SDK wire fixtures', () {
+    final fixtures =
+        jsonDecode(
+              File(
+                'test/fixtures/registration_guard_wire.json',
+              ).readAsStringSync(),
+            )
+            as List;
+    for (final fixture in fixtures) {
+      expect(
+        authProtectionMessage(
+          fixture['code'] as String,
+          technicalMessage: fixture['message'] as String,
+        ),
+        fixture['reason'] == 'limited'
+            ? authRegistrationLimitedMessage
+            : authRegistrationUnavailableMessage,
+      );
+      // firebase_auth_web strips this exact SDK framing before exposing it.
+      final normalized = (fixture['message'] as String)
+          .replaceFirst(' (auth/internal-error).', '')
+          .replaceFirst('Firebase: ', '');
+      expect(
+        authProtectionMessage('internal-error', technicalMessage: normalized),
+        fixture['reason'] == 'limited'
+            ? authRegistrationLimitedMessage
+            : authRegistrationUnavailableMessage,
+      );
+    }
+  });
+
+  test(
+    'unknown, oversized and contradictory guard envelopes remain opaque',
+    () {
+      final payload = {
+        'kind': 'shoutout-registration-guard',
+        'version': 1,
+        'reason': 'limited',
+      };
+      for (final message in [
+        'registration-throttled',
+        'Some error ${jsonEncode(payload)}',
+        jsonEncode({...payload, 'version': 2}),
+        jsonEncode({...payload, 'version': 1.0}),
+        jsonEncode({...payload, 'reason': 'other'}),
+        jsonEncode({...payload, 'email': 'private@example.test'}),
+        jsonEncode({
+          'error': {'status': 'UNAVAILABLE', 'message': jsonEncode(payload)},
+        }),
+        jsonEncode({
+          'error': {
+            'status': 'RESOURCE_EXHAUSTED',
+            'message': jsonEncode(payload),
+            'details': 'private',
+          },
+        }),
+        jsonEncode({
+          'error': {'status': 'RESOURCE_EXHAUSTED', 'message': 42},
+        }),
+        'x' * 1025,
+        '[',
+      ]) {
+        expect(registrationGuardMessage('internal-error', message), isNull);
+      }
+      expect(
+        registrationGuardMessage('network-request-failed', jsonEncode(payload)),
+        isNull,
+      );
+      expect(registrationGuardMessage('internal-error', null), isNull);
+    },
+  );
   test('technical errors are classified without exposing identity', () {
     expect(
       authProtectionMessage('auth/too-many-requests'),

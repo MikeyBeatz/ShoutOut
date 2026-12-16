@@ -1,0 +1,30 @@
+[
+  {
+    "name": "limited-direct",
+    "reason": "limited",
+    "serverMessage": "BLOCKING_FUNCTION_ERROR_RESPONSE : {\"kind\":\"shoutout-registration-guard\",\"version\":1,\"reason\":\"limited\"}",
+    "code": "auth/internal-error",
+    "message": "Firebase: {\"kind\":\"shoutout-registration-guard\",\"version\":1,\"reason\":\"limited\"} (auth/internal-error)."
+  },
+  {
+    "name": "limited-wrapped",
+    "reason": "limited",
+    "serverMessage": "BLOCKING_FUNCTION_ERROR_RESPONSE : {\"error\":{\"message\":\"{\\\"kind\\\":\\\"shoutout-registration-guard\\\",\\\"version\\\":1,\\\"reason\\\":\\\"limited\\\"}\",\"status\":\"RESOURCE_EXHAUSTED\"}}",
+    "code": "auth/internal-error",
+    "message": "Firebase: {\"error\":{\"message\":\"{\\\"kind\\\":\\\"shoutout-registration-guard\\\",\\\"version\\\":1,\\\"reason\\\":\\\"limited\\\"}\",\"status\":\"RESOURCE_EXHAUSTED\"}} (auth/internal-error)."
+  },
+  {
+    "name": "unavailable-direct",
+    "reason": "unavailable",
+    "serverMessage": "BLOCKING_FUNCTION_ERROR_RESPONSE : {\"kind\":\"shoutout-registration-guard\",\"version\":1,\"reason\":\"unavailable\"}",
+    "code": "auth/internal-error",
+    "message": "Firebase: {\"kind\":\"shoutout-registration-guard\",\"version\":1,\"reason\":\"unavailable\"} (auth/internal-error)."
+  },
+  {
+    "name": "unavailable-wrapped",
+    "reason": "unavailable",
+    "serverMessage": "BLOCKING_FUNCTION_ERROR_RESPONSE : {\"error\":{\"message\":\"{\\\"kind\\\":\\\"shoutout-registration-guard\\\",\\\"version\\\":1,\\\"reason\\\":\\\"unavailable\\\"}\",\"status\":\"UNAVAILABLE\"}}",
+    "code": "auth/internal-error",
+    "message": "Firebase: {\"error\":{\"message\":\"{\\\"kind\\\":\\\"shoutout-registration-guard\\\",\\\"version\\\":1,\\\"reason\\\":\\\"unavailable\\\"}\",\"status\":\"UNAVAILABLE\"}} (auth/internal-error)."
+  }
+]

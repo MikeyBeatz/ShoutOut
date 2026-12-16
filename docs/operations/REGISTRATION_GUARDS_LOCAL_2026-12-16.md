@@ -107,7 +107,7 @@ identitu, platnost skutečné attestation nebo cloudový risk verdikt. Google
 popup a skutečný reset uvnitř ochrany zůstávají v živé akceptační matici.
 Neutralitu resetového UI již ověřují klientské testy; zde se ověřuje protokol.
 
-Další potvrzená mez: `web/auth-action.html` má samostatný SDK12.0.0 a
+Původní potvrzená mez tohoto balíku: `web/auth-action.html` tehdy měla samostatný SDK12.0.0 a
 neinicializuje App Check. Testy tohoto balíku míří na přihlašovací aplikaci,
 nikoli tuto externí e-mailovou stránku. Její ověření odkazu/uložení nového
 hesla pod Auth enforcement není doložené; před živým zapnutím je nutná kontrola
@@ -120,7 +120,9 @@ kandidáta tedy není důkaz konkrétní klientské hlášky kvóty. Před aktiv
 nutné ověřit skutečnou obálku odmítnutí a přesné bezpečné rozlišení v osobním,
 Business i Google vstupu. Nezaměňovat všechny interní chyby za vyčerpanou kvótu
 a nevyhodnocovat libovolný text serverové chyby jako potvrzené odmítnutí.
-Tento balík stávající klientské hlášky neměnil.
+Tento balík stávající klientské hlášky neměnil. Obě mezery místně řeší
+[navazující schválená kompatibilita17.12.](REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md);
+skutečný cloudový přenos nového handleru tím není doložený.
 
 ## Místní ověření
 
@@ -158,12 +160,13 @@ balíkem nevytvořil. `registration-abuse` nadále `complete:false`, stejné vá
 
 ## Návrh dalšího DEV úseku – zatím neschválený
 
-Nejdříve po úplném CI přesného místního zdroje připravit a ověřit samostatný
-e-mailový akční klient a živý profil/operátor s kontrolou projektu, konfigurace, klíče a odregistrování
+Samostatný e-mailový klient a hlášky mají navazující místní ověření výše.
+Nejdříve po úplném CI přesného místního zdroje připravit a ověřit živý
+profil/operátor s kontrolou projektu, konfigurace, klíče a odregistrování
 triggeru. Výchozí místní odmítnutí živého projektu se nesmí obejít pouhým
 přepínačem prostředí. Nový přechod musí být samostatně autorizovaný a testovaný.
-Před tím dokončit obálku/chybové hlášky nového blocking handleru; čtecí nález
-výše nepřevádět bez dalšího konkrétního rozsahu na změnu aplikace.
+Živou obálku odmítnutí stále ověřit konkrétním autorizovaným pilotem;
+místní podporovaný kontrakt není důkaz cloudového formátu.
 
 Pro první omezený DEV návrh k diskusi: globálně100 povolených vytvoření za
 pevnou hodinu, nejvýše10 za pevnou hodinu/IP, stáří události15 minut,

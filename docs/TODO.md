@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 16. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 17. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -95,8 +95,9 @@ připravilo neaktivní globální/IP create pojistku a skutečné Chrome testy
 SDK12.19.0, s emulátorovým ověřením transakcí i soukromí kolekcí. Celková
 místní regrese i [úplné CI49919712261 přesného8df92fd](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49919712261)
 prošly včetně sestavení; tento místní balík je dokončený, bez nasazení.
-Následuje vyřešit zbývající kompatibilitu
-samostatné e-mailové akční stránky, hlášky blocking Function a konkrétní DEV profil/aktivaci, včetně
+[Kompatibilita e-mailové stránky a hlášky blocking Function](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md)
+jsou místně připravené:894 klientských testů, analýza a19+14 Chrome scénářů
+prošly; úplné CI čeká. Následuje konkrétní DEV profil/aktivace, včetně
 schválených živých limitů/lhůt, skutečného Google/reset pokrytí a ENFORCE.
 Celé kritérium i váhy zůstávají otevřené/beze změny, starý pilot se neopakuje.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.

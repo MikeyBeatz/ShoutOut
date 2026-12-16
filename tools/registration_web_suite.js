@@ -21,6 +21,7 @@ window.registrationWebScenario = async ({name, warm = false}) => {
       else if (name.startsWith('login')) await signInWithEmailAndPassword(auth, 'synthetic@example.test', 'synthetic-password');
       else await createUserWithEmailAndPassword(auth, 'synthetic@example.test', 'synthetic-password');
       return {outcome: 'success', sdk: SDK_VERSION};
-    } catch (error) {return {outcome: 'rejected', code: error.code, sdk: SDK_VERSION};}
+    } catch (error) {return {outcome: 'rejected', code: error.code, sdk: SDK_VERSION,
+      ...(name.includes('guard-') ? {message: error.message} : {})};}
   } finally {await deleteApp(app);}
 };

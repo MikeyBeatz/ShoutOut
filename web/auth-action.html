@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0A6371">
+  <meta name="referrer" content="no-referrer">
   <title>Ověření e-mailu · ShoutOut</title>
   <style>
     :root { color-scheme: light dark; font-family: Arial, sans-serif; }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
       background: #eef8f8; color: #1f2933; }
     main { width: min(100%, 430px); padding: 32px 26px; border-radius: 28px;
@@ -39,7 +41,7 @@
   <main>
     <div class="mark" aria-hidden="true">✉</div>
     <h1 id="title">Ověřuji e-mail…</h1>
-    <p id="message">Chvilku strpení, kontrolujeme ověřovací odkaz.</p>
+    <p id="message" role="status" aria-live="polite">Chvilku strpení, kontrolujeme ověřovací odkaz.</p>
     <div id="spinner" class="spinner" aria-label="Načítání"></div>
     <form id="password-form" hidden>
       <label id="password-label" for="password">Nové heslo</label>
@@ -48,11 +50,13 @@
       <input id="confirmation" type="password" minlength="8" autocomplete="new-password" required>
       <button id="submit-password" type="submit">Uložit nové heslo</button>
     </form>
+    <button id="retry" type="button" hidden>Zkusit znovu</button>
     <a id="continue" href="/" hidden>Pokračovat do ShoutOutu</a>
   </main>
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-    import { applyActionCode, confirmPasswordReset, getAuth, verifyPasswordResetCode } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+    import { applyActionCode, confirmPasswordReset, initializeAuth, inMemoryPersistence, verifyPasswordResetCode } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
 
     const text = {
       cs: {
@@ -60,10 +64,18 @@
         success: ['E-mail je ověřený', 'Můžeš se vrátit do ShoutOutu a pokračovat v registraci.'],
         invalid: ['Odkaz nelze použít', 'Odkaz je neplatný, už byl použit nebo vypršela jeho platnost. V aplikaci si můžeš poslat nový.'],
         request: ['Neplatný požadavek', 'Tato stránka neobsahuje platný odkaz pro ověření e-mailu.'],
+        configuration: ['Nastavení ověřování není dostupné', 'Vrať se do aplikace nebo zkus odkaz otevřít později.'],
         reset: ['Nastav nové heslo', 'Zadej nové heslo k účtu.'],
         mismatch: ['Hesla se neshodují', 'Zadej stejné heslo do obou polí.'],
         resetSuccess: ['Heslo bylo změněno', 'Nyní se můžeš přihlásit novým heslem.'],
         recovered: ['E-mail účtu byl obnoven', 'Nechtěná změna e-mailové adresy byla vrácena zpět.'],
+        temporary: ['Připojení se nepodařilo', 'Zkontroluj internet a zkus to znovu.'],
+        verification: ['Bezpečnostní ověření se nepodařilo', 'Počkej chvíli a zkus to znovu.'],
+        throttled: ['Příliš mnoho pokusů', 'Počkej chvíli a zkus to znovu.'],
+        weak: ['Zvol silnější heslo', 'Heslo nesplňuje požadavky zabezpečení. Odkaz můžeš použít znovu s jiným heslem.'],
+        unknown: ['Výsledek akce není potvrzený', 'Zkontroluj stav v aplikaci. Po změně hesla se zkus přihlásit novým heslem, případně si vyžádej nový odkaz.'],
+        saving: ['Ukládám nové heslo…', 'Počkej prosím na dokončení.'],
+        retry: 'Zkusit znovu',
         button: 'Pokračovat do ShoutOutu',
         password: 'Nové heslo', confirmation: 'Nové heslo znovu', savePassword: 'Uložit nové heslo',
       },
@@ -72,10 +84,18 @@
         success: ['Email verified', 'Return to ShoutOut to continue registration.'],
         invalid: ['This link cannot be used', 'The link is invalid, has already been used, or has expired. You can request a new one in the app.'],
         request: ['Invalid request', 'This page does not contain a valid email verification link.'],
+        configuration: ['Verification configuration is unavailable', 'Return to the app or open the link again later.'],
         reset: ['Set a new password', 'Enter a new password for your account.'],
         mismatch: ['Passwords do not match', 'Enter the same password in both fields.'],
         resetSuccess: ['Password changed', 'You can now sign in with your new password.'],
         recovered: ['Account email recovered', 'The unwanted email address change has been reverted.'],
+        temporary: ['Could not connect', 'Check your internet connection and try again.'],
+        verification: ['Security verification failed', 'Wait a moment and try again.'],
+        throttled: ['Too many attempts', 'Wait a moment and try again.'],
+        weak: ['Choose a stronger password', 'The password does not meet the security requirements. You can use this link again with a different password.'],
+        unknown: ['The outcome is not confirmed', 'Check the account in the app. After changing your password, try signing in with the new password or request a new link.'],
+        saving: ['Saving your password…', 'Please wait until the action finishes.'],
+        retry: 'Try again',
         button: 'Continue to ShoutOut',
         password: 'New password', confirmation: 'Repeat new password', savePassword: 'Save new password',
       },
@@ -88,6 +108,7 @@
     const message = document.querySelector('#message');
     const spinner = document.querySelector('#spinner');
     const button = document.querySelector('#continue');
+    const retry = document.querySelector('#retry');
     const form = document.querySelector('#password-form');
     const password = document.querySelector('#password');
     const confirmation = document.querySelector('#confirmation');
@@ -95,23 +116,29 @@
     document.querySelector('#confirmation-label').textContent = copy.confirmation;
     document.querySelector('#submit-password').textContent = copy.savePassword;
     button.textContent = copy.button;
-    const show = (state) => {
+    retry.textContent = copy.retry;
+    const show = (state, { keepForm = false, canRetry = false } = {}) => {
       [title.textContent, message.textContent] = copy[state];
       spinner.hidden = true;
-      form.hidden = true;
+      form.hidden = !keepForm;
+      retry.hidden = !canRetry;
       button.hidden = false;
     };
-
     const mode = params.get('mode');
     const code = params.get('oobCode');
-    if (!code || !['verifyEmail', 'resetPassword', 'recoverEmail'].includes(mode)) {
-      show('request');
-    } else {
-      let config;
-      try {
+    const validLink = code && code.length <= 2048 && params.getAll('oobCode').length === 1 &&
+      params.getAll('mode').length === 1 && ['verifyEmail', 'resetPassword', 'recoverEmail'].includes(mode);
+    // Keep the original link usable after an explicit browser reload. The
+    // no-referrer policy prevents sending its code to SDK/provider origins.
+    let auth, check, pending = false, resetReady = false, refreshCheck = false;
+    const configurationError = () => Object.assign(new Error('Invalid configuration'), {code: 'local/configuration'});
+    async function configure() {
+      if (!auth) {
         const response = await fetch('/app-config.json', { cache: 'no-store' });
-        if (!response.ok) throw new Error('Missing environment configuration');
-        config = await response.json();
+        if (!response.ok) throw configurationError();
+        const config = await response.json();
+        if (!config || typeof config !== 'object' || !config.firebase || typeof config.firebase !== 'object' ||
+            ('registrationProtectionClient' in config && typeof config.registrationProtectionClient !== 'boolean')) throw configurationError();
         const project = config.firebase?.projectId;
         const expectedUrl = config.environment === 'dev'
           ? 'https://shoutout-dev-46c81.web.app' : 'https://go.shoutout-app.eu';
@@ -121,7 +148,11 @@
         if (!['dev', 'prod'].includes(config.environment) ||
             !allowedHosts.includes(location.hostname) ||
             config.appUrl !== expectedUrl ||
+            typeof config.firebase.apiKey !== 'string' || !config.firebase.apiKey ||
+            typeof config.firebase.appId !== 'string' || !config.firebase.appId ||
             config.firebase.authDomain !== `${project}.firebaseapp.com` ||
+            (config.registrationProtectionClient === true && !config.appCheckSiteKey) ||
+            (config.appCheckSiteKey != null && (typeof config.appCheckSiteKey !== 'string' || !/^[A-Za-z0-9_-]{20,200}$/.test(config.appCheckSiteKey))) ||
             (config.environment === 'prod' &&
               (project !== 'shoutout-production-a1b34' ||
                config.firebase.messagingSenderId === '696035472864' ||
@@ -130,43 +161,89 @@
                ['shoutout-dev-46c81', 'shoutout-production-a1b34'].includes(config.hostingSite))) ||
             (config.environment === 'dev' &&
               config.firebase.projectId !== 'shoutout-dev-46c81')) {
-          throw new Error('Unexpected environment');
+          throw configurationError();
         }
-      } catch (_) {
-        config = null;
-        show('request');
+        const app = initializeApp(config.firebase, 'shoutout-email-action');
+        if (config.appCheckSiteKey) {
+          check = initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider(config.appCheckSiteKey), isTokenAutoRefreshEnabled: false});
+        }
+        // A link does not need to restore or change the main application's session.
+        auth = initializeAuth(app, {persistence: inMemoryPersistence});
       }
-      if (config) {
-        const app = initializeApp(config.firebase);
-        const auth = getAuth(app);
-        if (mode === 'resetPassword') {
-          verifyPasswordResetCode(auth, code).then(() => {
-            [title.textContent, message.textContent] = copy.reset;
-            spinner.hidden = true;
-            form.hidden = false;
-            password.focus();
-          }).catch(() => show('invalid'));
-          form.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (password.value !== confirmation.value) {
-              [title.textContent, message.textContent] = copy.mismatch;
-              return;
-            }
-            form.querySelector('button').disabled = true;
-            try {
-              await confirmPasswordReset(auth, code, password.value);
-              show('resetSuccess');
-            } catch (_) {
-              show('invalid');
-            }
-          });
-        } else {
-          applyActionCode(auth, code)
-            .then(() => show(mode === 'verifyEmail' ? 'success' : 'recovered'))
-            .catch(() => show('invalid'));
-        }
+      if (check) {
+        let timer;
+        try {
+          await Promise.race([getToken(check, refreshCheck), new Promise((_, reject) => {
+            timer = setTimeout(() => reject(Object.assign(new Error('Verification timeout'), {code: 'app-check/request-timeout'})), 20000);
+          })]);
+        } finally { clearTimeout(timer); }
+        refreshCheck = false;
       }
     }
+    function failure(error, mutating, keepForm) {
+      const errorCode = typeof error?.code === 'string' ? error.code : '';
+      if (['auth/expired-action-code', 'auth/invalid-action-code', 'auth/user-disabled', 'auth/user-not-found'].includes(errorCode)) return show('invalid');
+      if (['auth/weak-password', 'auth/password-does-not-meet-requirements'].includes(errorCode)) return show('weak', {keepForm});
+      if (errorCode === 'local/configuration' || errorCode === 'auth/invalid-api-key') return show('configuration', {canRetry: true});
+      if (['auth/too-many-requests', 'auth/quota-exceeded'].includes(errorCode)) return show('throttled', {keepForm, canRetry: !keepForm});
+      if (errorCode.startsWith('appCheck/') || errorCode.startsWith('app-check/') ||
+          ['auth/invalid-app-credential', 'auth/missing-app-credential', 'auth/captcha-check-failed', 'auth/missing-recaptcha-token', 'auth/invalid-recaptcha-token'].includes(errorCode)) {
+        refreshCheck = true;
+        return show('verification', {keepForm, canRetry: !keepForm});
+      }
+      // A transport failure during a write is not evidence that the link is bad.
+      if (mutating) {
+        resetReady = false;
+        password.value = confirmation.value = '';
+        return show('unknown');
+      }
+      show('temporary', {canRetry: true});
+    }
+    function busy(value) {
+      pending = value;
+      retry.disabled = value;
+      form.querySelector('button').disabled = value;
+      password.disabled = confirmation.disabled = value;
+    }
+    async function start() {
+      if (pending) return;
+      if (!validLink) return show('request');
+      busy(true);
+      let mutating = false;
+      try {
+        await configure();
+        if (mode === 'resetPassword') {
+          await verifyPasswordResetCode(auth, code);
+          resetReady = true;
+          show('reset', {keepForm: true});
+        } else {
+          mutating = true;
+          await applyActionCode(auth, code);
+          show(mode === 'verifyEmail' ? 'success' : 'recovered');
+        }
+      } catch (error) { failure(error, mutating, false); }
+      finally { busy(false); }
+    }
+    retry.addEventListener('click', start);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (pending || !resetReady) return;
+      if (password.value !== confirmation.value) return show('mismatch', {keepForm: true});
+      const nextPassword = password.value;
+      busy(true);
+      let mutating = false;
+      try {
+        await configure();
+        show('saving', {keepForm: true});
+        mutating = true;
+        await confirmPasswordReset(auth, code, nextPassword);
+        password.value = confirmation.value = '';
+        resetReady = false;
+        show('resetSuccess');
+      } catch (error) { failure(error, mutating, true); }
+      finally { busy(false); }
+    });
+    await start();
   </script>
 </body>
 </html>

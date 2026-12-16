@@ -1,5 +1,27 @@
 // en, de, pl, sk, uk, vi, it, fr, eo. Never substitute credentials into errors.
 const authProtectionTranslations = <String, List<String>>{
+  'Vytváření účtů je dočasně omezené. Zkus to později.': [
+    'Account creation is temporarily limited. Try again later.',
+    'Die Kontoerstellung ist vorübergehend eingeschränkt. Versuche es später erneut.',
+    'Tworzenie kont jest tymczasowo ograniczone. Spróbuj później.',
+    'Vytváranie účtov je dočasne obmedzené. Skús to neskôr.',
+    'Створення облікових записів тимчасово обмежено. Спробуй пізніше.',
+    'Việc tạo tài khoản tạm thời bị giới hạn. Hãy thử lại sau.',
+    'La creazione degli account è temporaneamente limitata. Riprova più tardi.',
+    'La création de comptes est temporairement limitée. Réessaie plus tard.',
+    'Kreado de kontoj estas provizore limigita. Reprovu poste.',
+  ],
+  'Registrace je dočasně nedostupná. Zkus to později.': [
+    'Registration is temporarily unavailable. Try again later.',
+    'Die Registrierung ist vorübergehend nicht verfügbar. Versuche es später erneut.',
+    'Rejestracja jest tymczasowo niedostępna. Spróbuj później.',
+    'Registrácia je dočasne nedostupná. Skús to neskôr.',
+    'Реєстрація тимчасово недоступна. Спробуй пізніше.',
+    'Tạm thời không thể đăng ký. Hãy thử lại sau.',
+    'La registrazione è temporaneamente non disponibile. Riprova più tardi.',
+    'L’inscription est temporairement indisponible. Réessaie plus tard.',
+    'Registriĝo estas provizore malhavebla. Reprovu poste.',
+  ],
   'Příliš mnoho pokusů. Počkej chvíli a zkus to znovu.': [
     'Too many attempts. Wait a moment and try again.',
     'Zu viele Versuche. Warte kurz und versuche es erneut.',

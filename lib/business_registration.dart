@@ -755,14 +755,17 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
       }
     } on FirebaseAuthException catch (error) {
       RegistrationTiming.cancel(error.code);
+      final protectedMessage = useAuthProtectionClient
+          ? authProtectionMessage(
+              error.code,
+              registration: true,
+              technicalMessage: error.message,
+            )
+          : null;
       if (mounted) {
         _message(
-          useAuthProtectionClient &&
-                  authProtectionMessage(error.code, registration: true) != null
-              ? tr(
-                  context,
-                  authProtectionMessage(error.code, registration: true)!,
-                )
+          protectedMessage != null
+              ? tr(context, protectedMessage)
               : error.code == 'email-already-in-use'
               ? tr(context, 'Tento e-mail už je zaregistrovaný.')
               : businessTr(

@@ -1982,7 +1982,9 @@ class _SignInPageState extends State<SignInPage> {
       }
     } on FirebaseAuthException catch (error) {
       if (_register) RegistrationTiming.cancel(error.code);
-      if (mounted) _message(_authMessage(error.code));
+      if (mounted) {
+        _message(_authMessage(error.code, technicalMessage: error.message));
+      }
     } on AuthActionPending {
       if (mounted) _message(tr(context, authPendingMessage));
     } finally {
@@ -2032,7 +2034,10 @@ class _SignInPageState extends State<SignInPage> {
             tr(
               context,
               (useAuthProtectionClient
-                      ? authProtectionMessage(error.code)
+                      ? authProtectionMessage(
+                          error.code,
+                          technicalMessage: error.message,
+                        )
                       : null) ??
                   'E-mail pro změnu hesla se nepodařilo odeslat.',
             ),
@@ -2089,7 +2094,9 @@ class _SignInPageState extends State<SignInPage> {
         await FirebaseAuth.instance.signInWithProvider(GoogleAuthProvider());
       }
     } on FirebaseAuthException catch (error) {
-      if (mounted) _message(_authMessage(error.code));
+      if (mounted) {
+        _message(_authMessage(error.code, technicalMessage: error.message));
+      }
     } on TimeoutException {
       if (mounted) _message(tr(context, authPendingMessage));
     } finally {
@@ -2113,9 +2120,13 @@ class _SignInPageState extends State<SignInPage> {
     return true;
   }
 
-  String _authMessage(String code) {
+  String _authMessage(String code, {String? technicalMessage}) {
     final message = useAuthProtectionClient
-        ? authProtectionMessage(code, registration: _register)
+        ? authProtectionMessage(
+            code,
+            registration: _register,
+            technicalMessage: technicalMessage,
+          )
         : null;
     if (message != null) return tr(context, message);
     return switch (code) {

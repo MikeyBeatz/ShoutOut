@@ -6,6 +6,7 @@ import {Timestamp} from 'firebase-admin/firestore';
 import {canonicalRegistrationIp, createRegistrationGuard, registrationGuardPolicy, registrationGuardRoot,
   registrationGuardControl, registrationGuardInitialGlobal, cleanupRegistrationGuard} from './registration_guard.js';
 import {registrationGuardHost} from './registration_guard_host.js';
+import {registrationGuardWireMessage} from './registration_guard_error.js';
 import {laboratoryPolicy, laboratoryEvent} from './registration_guard_lab.js';
 
 function memory() {
@@ -151,7 +152,7 @@ test('host deadline rejects promptly, a late durable reservation is never credit
   const handler = registrationGuardHost({enabled: true, db: f.db, policy: f.policy, secret: Buffer.alloc(32, 7), clock: f.now,
     env: {GCLOUD_PROJECT: 'shoutout-rules-test', FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080'}});
   assert.equal(handler.__endpoint.omit, true);
-  await assert.rejects(handler.run(laboratoryEvent()), e => e.code === 'unavailable' && e.message === 'registration-temporarily-unavailable');
+  await assert.rejects(handler.run(laboratoryEvent()), e => e.code === 'unavailable' && e.message === registrationGuardWireMessage('unavailable'));
   release();f.beforeCommit(null);assert.equal((await f.make().reserve(laboratoryEvent())).replay, true);
   assert.equal(f.rows.get(f.root + '/counters/global').count, 1);
 });

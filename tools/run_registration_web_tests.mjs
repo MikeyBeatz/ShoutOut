@@ -40,6 +40,9 @@ const scenarios = [
   {name: 'invalid-appcheck', warm: true, expected: 'auth/invalid-app-credential', attempts: 1},
   {name: 'config-unavailable', expected: 'auth/internal-error', attempts: 1},
 ];
+const guardWire = JSON.parse(readFileSync(new URL('../test/fixtures/registration_guard_wire.json', import.meta.url), 'utf8'));
+for (const fixture of guardWire) scenarios.push({name: 'guard-' + fixture.name, warm: true, expected: fixture.code, attempts: 1, fixture});
+scenarios.push({name: 'google-guard-limited', expected: 'auth/internal-error', attempts: 1, fixture: guardWire[0]});
 const report = [];
 try {
   chrome = await isolatedChrome({executable, outputRoot: resolve(root, 'build', 'registration-web-tests')});
@@ -82,6 +85,7 @@ try {
       calls.push({action, hasToken: !!token, appCheck, requestType: body.requestType});
       const error = message => fulfill({error: {code: 400, message, errors: [{message}]}}, 400);
       if (scenario.name.includes('appcheck')) return error('INVALID_APP_CREDENTIAL');
+      if (scenario.fixture) return error(scenario.fixture.serverMessage);
       if (scenario.name === 'dropped-response') return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
       if (scenario.name === 'missing-after-fallback') return error('MISSING_RECAPTCHA_TOKEN');
       if (scenario.name === 'invalid-token') return error('CAPTCHA_CHECK_FAILED');
@@ -102,6 +106,7 @@ try {
       assert.deepEqual(failures, []);
       const value = result.result.value;assert.equal(value.sdk, registrationWebSdkVersion);
       assert.equal(value.outcome === 'success' ? 'success' : value.code, scenario.expected, JSON.stringify({scenario: scenario.name, calls}));
+      if (scenario.fixture) assert.equal(value.message, scenario.fixture.message);
       assert.equal(calls.length, scenario.attempts);
       if (scenario.name.includes('appcheck-missing')) assert(calls.every(c => !c.appCheck));
       else assert(calls.every(c => c.appCheck), 'App Check must be sent on every actual Auth request');

@@ -471,7 +471,7 @@ test('auth action uses supplied project and rejects missing config or cross-envi
     const initialized = [];
     const applied = [];
     const getElement = key => {
-      if (!elements.has(key)) elements.set(key, { hidden: true });
+      if (!elements.has(key)) elements.set(key, { hidden: true, addEventListener() {}, querySelector: () => ({}), value: '' });
       return elements.get(key);
     };
     await runInNewContext(`(async () => { ${source} })()`, {
@@ -479,15 +479,21 @@ test('auth action uses supplied project and rejects missing config or cross-envi
       navigator: { language: 'en' },
       location: { hostname, search: '?mode=verifyEmail&oobCode=test-only' },
       URLSearchParams,
+      setTimeout,
+      clearTimeout,
       fetch: async () => ({ ok: !!config, json: async () => config }),
       initializeApp: value => { initialized.push(value); return {}; },
-      getAuth: () => ({}),
+      initializeAuth: () => ({}),
+      inMemoryPersistence: {},
+      initializeAppCheck: () => ({}),
+      ReCaptchaEnterpriseProvider: function () {},
+      getToken: async () => ({token: 'synthetic-only'}),
       applyActionCode: async (_, code) => { applied.push(code); },
     });
     assert.equal(initialized.length, allowed ? 1 : 0);
     assert.equal(applied.length, allowed ? 1 : 0);
     if (allowed) assert.equal(initialized[0].projectId, config.firebase.projectId);
-    else assert.equal(getElement('#title').textContent, 'Invalid request');
+    else assert.equal(getElement('#title').textContent, 'Verification configuration is unavailable');
   }
 });
 

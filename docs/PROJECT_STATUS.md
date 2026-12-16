@@ -1,5 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – místní kompatibilita e-mailových akcí dokončená
+
+[Navazující balík17.12.](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md)
+připravil App Check a SDK12.19.0 v samostatné e-mailové stránce, bezpečné
+chybové/opakovací stavy a verzované hlášky neaktivní create pojistky ve všech
+10 jazycích. Prošlo894 klientských testů, analýza bez nálezů,1088 nástrojových
+a následně46 cílených kontrol finální konfigurace;19+14 skutečných Chrome
+scénářů používá simulované RPC, žádné živé Auth/hodnocení. Úplné CI čeká.
+Žádné nasazení/aktivace/nové účty či klíče. Následuje konkrétní DEV profil
+a řízený přechod; autentický cloudový formát odmítnutí a nativní ENFORCE
+zůstávají otevřené. Váhy a celé kritérium registrace se nemění.
+
 ## Registrace – schválené místní dokončení pojistky
 
 [Nové jádro a webové testy](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md)
@@ -13,10 +25,8 @@ prošla, lint a dokumentační kontroly také. [Úplné CI49919712261](https://g
 zdroje **8df92fdaf28bdad76aec5dac2cfdcd9048640c90** prošlo včetně předepsaných
 sad/buildu; tools86s/120. Místní balík je uzavřený. Žádné nasazení ani nový účet,
 secret, živý limit či změna lhůt. Registrace/ENFORCE stále otevřené, váhy stejné.
-Před živým přechodem ověřit také samostatnou e-mailovou akční stránku;
-její současný SDK12.0.0 bez inicializace App Check není tímto testem pokrytý.
-Odmítnutí blocking Function SDK mapuje i na internal-error; konkrétní
-klientská hláška nové pojistky se musí ověřit před její aktivací.
+Původní mez SDK12.0.0 bez App Check a chybové hlášky místně řeší navazující
+balík výše; tento původní výsledek ji sám neověřoval. Živý přenos zůstává otevřený.
 
 ## Registrace – DEV pilot dokončený, oba režimy opět OFF
 

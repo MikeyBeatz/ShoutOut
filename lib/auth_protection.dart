@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'web_environment.dart';
 
 /// Local preparation only. Does not enable server-side CAPTCHA or App Check.
@@ -26,9 +27,63 @@ const authPendingMessage =
     'Předchozí požadavek se ještě zpracovává. Počkej prosím.';
 const authRegistrationUnknownMessage =
     'Výsledek registrace zatím není potvrzený. Zkontroluj přihlášení nebo obnov heslo.';
+const authRegistrationLimitedMessage =
+    'Vytváření účtů je dočasně omezené. Zkus to později.';
+const authRegistrationUnavailableMessage =
+    'Registrace je dočasně nedostupná. Zkus to později.';
+
+/// Accept only our bounded, versioned marker. Unknown gateway text is opaque.
+String? registrationGuardMessage(String code, String? technicalMessage) {
+  if (!['internal-error', 'auth/internal-error'].contains(code) ||
+      technicalMessage == null ||
+      technicalMessage.length > 1024) {
+    return null;
+  }
+  var raw = technicalMessage;
+  const prefix = 'Firebase: ';
+  const suffix = ' (auth/internal-error).';
+  if (raw.startsWith(prefix) && raw.endsWith(suffix)) {
+    raw = raw.substring(prefix.length, raw.length - suffix.length);
+  }
+  try {
+    var value = jsonDecode(raw);
+    String? status;
+    if (value is Map && value.length == 1 && value['error'] is Map) {
+      final error = value['error'] as Map;
+      if (error.length != 2 ||
+          error['message'] is! String ||
+          error['status'] is! String) {
+        return null;
+      }
+      status = error['status'] as String;
+      value = jsonDecode(error['message'] as String);
+    }
+    if (value is! Map ||
+        value.length != 3 ||
+        value['kind'] != 'shoutout-registration-guard' ||
+        value['version'] is! int ||
+        value['version'] != 1) {
+      return null;
+    }
+    return switch (value['reason']) {
+      'limited' when status == null || status == 'RESOURCE_EXHAUSTED' =>
+        authRegistrationLimitedMessage,
+      'unavailable' when status == null || status == 'UNAVAILABLE' =>
+        authRegistrationUnavailableMessage,
+      _ => null,
+    };
+  } on FormatException {
+    return null;
+  }
+}
 
 /// Only classified technical failures; never include email, password or tokens.
-String? authProtectionMessage(String code, {bool registration = false}) =>
+String? authProtectionMessage(
+  String code, {
+  bool registration = false,
+  String? technicalMessage,
+}) =>
+    registrationGuardMessage(code, technicalMessage) ??
     switch (code.startsWith('auth/') ? code.substring(5) : code) {
       'too-many-requests' || 'quota-exceeded' => authThrottledMessage,
       'captcha-check-failed' ||

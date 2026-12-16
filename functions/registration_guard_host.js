@@ -2,6 +2,7 @@
 import { setTimeout, clearTimeout } from 'node:timers';
 import { beforeUserCreated, HttpsError } from 'firebase-functions/v2/identity';
 import { createRegistrationGuard, registrationLaboratoryProject, RegistrationGuardError } from './registration_guard.js';
+import { registrationGuardWireMessage } from './registration_guard_error.js';
 
 export function registrationGuardHost({enabled = false, db, policy, secret, clock, env = process.env}) {
   if (!enabled) return null;
@@ -18,8 +19,8 @@ export function registrationGuardHost({enabled = false, db, policy, secret, cloc
         timer = setTimeout(() => reject(new RegistrationGuardError('deadline')), guard.policy.handlerBudgetMs);
       })]);
     } catch (error) {
-      if (error instanceof RegistrationGuardError && ['throttled', 'paused'].includes(error.reason)) throw new HttpsError('resource-exhausted', 'registration-throttled');
-      throw new HttpsError('unavailable', 'registration-temporarily-unavailable');
+      if (error instanceof RegistrationGuardError && ['throttled', 'paused'].includes(error.reason)) throw new HttpsError('resource-exhausted', registrationGuardWireMessage('limited'));
+      throw new HttpsError('unavailable', registrationGuardWireMessage('unavailable'));
     } finally { clearTimeout(timer); }
   });
 }
