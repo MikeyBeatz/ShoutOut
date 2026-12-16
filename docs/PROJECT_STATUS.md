@@ -1,5 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – schválené místní dokončení pojistky
+
+[Nové jádro a webové testy](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md)
+jsou připravené, pouze pro emulátor a bez exportu do vydávaných artefaktů.
+Atomický globální/IP strop pro password/Google, HMAC vazby, replay po ztraceném
+potvrzení, pauza, bounded úklid a bezpečné odmítnutí poškozeného stavu.
+Prošly14 jednotkové,4 SDK loader,10 emulátorové/Rules a14 Chrome scénářů.
+Chrome používá skutečný webový SDK12.19.0; dosavadní Node stub má12.16.0.
+Celková místní regrese1084 nástrojových a327 provedených Functions testů
+prošla, lint a dokumentační kontroly také. Přesné úplné CI se dokončí před
+uzavřením balíku. Žádné nasazení ani nový účet,
+secret, živý limit či změna lhůt. Registrace/ENFORCE stále otevřené, váhy stejné.
+Před živým přechodem ověřit také samostatnou e-mailovou akční stránku;
+její současný SDK12.0.0 bez inicializace App Check není tímto testem pokrytý.
+
 ## Registrace – DEV pilot dokončený, oba režimy opět OFF
 
 [Výsledek jediného pokračování16.12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result):

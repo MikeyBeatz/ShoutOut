@@ -90,9 +90,14 @@ jinou zadanou adresou. Automatický návrat OFF ve22:14:46 SEČ a závěrečné 
 ve22:50:56 SEČ potvrdily zachování chráněné konfigurace. Monitor neběží,
 rezervace je spotřebovaná a STOP/historie se nepřepisují. Skutečné metriky
 obsahují i1 missing token a1 failed_in_audit; ENFORCE se nezapíná.
-Další práce: vyhodnotit zbývající ochranu registrace, včetně nepokrytých toků
-a globálních/IP pojistek; nová aktivace potřebuje konkrétní návrh. Celé
-kritérium i váhy zůstávají otevřené/beze změny, pilot se znovu neopakuje.
+[Schválené místní dokončení](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md)
+připravilo neaktivní globální/IP create pojistku a skutečné Chrome testy
+SDK12.19.0, s emulátorovým ověřením transakcí i soukromí kolekcí. Celková
+místní regrese prošla, přesné úplné CI se dokončí před uzavřením balíku.
+Následuje vyřešit zbývající kompatibilitu
+samostatné e-mailové akční stránky a konkrétní DEV profil/aktivaci, včetně
+schválených živých limitů/lhůt, skutečného Google/reset pokrytí a ENFORCE.
+Celé kritérium i váhy zůstávají otevřené/beze změny, starý pilot se neopakuje.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový
