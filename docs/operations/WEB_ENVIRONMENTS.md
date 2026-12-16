@@ -15,8 +15,12 @@ před registracemi na výstupních metadatech; oba režimy jsou opět potvrzeně
 Původní journal je STOP, žádný monitor neběží. Vlastník16.12. schválil
 [jediné nové pokračování](REGISTRATION_AUDIT_RETRY_2026-12-16.md); d608640 má
 úplné CI49889529229 success a všech68 veřejných hashů i konfiguraci shodných
-s živým webem. Nový Hosting rollout se neprováděl. Předletová kontrola prošla,
-oba režimy OFF, rezervace/plán nevznikly; nový pilot čeká na připravený klient.
+s živým webem. Nový Hosting rollout se neprováděl.
+[Pilot16.12. dokončený](REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result):
+21:44:32–22:14:46 SEČ AUDIT/UNENFORCED, potom automaticky a závěrečným čtením
+potvrzené OFF/OFF. Dva nové účty prošly registrací/ověřením a vlastním úklidem,
+oba Auth účty již nepřítomné. Osobní reset dokončený po OFF. Žádný monitor
+neběží, jednorázová rezervace spotřebovaná; ENFORCE a celé kritérium otevřené.
 Všech38 Functions, oba joby a oboje Rules release ověřeně stejné, backend c51fe72.
 Následující web61ed8da je předchozí oprava, nikoli aktuální Hosting.
 

@@ -71,7 +71,7 @@ IDENTITY_PLATFORM ověřené, oba režimy OFF. Oprava992900c/úplné CI493679875
 prošly, navázané doplnění jediné servisní role potvrzené, bez opakování
 upgradu/generování;37 cílených a1056 místních nástrojových testů prošlo.
 [Samostatná příprava dokončená](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete),
-ruční pilot a skutečné verdikty zůstávají otevřené.38 Functions/oba joby/oboje
+ruční pilot a skutečné verdikty tehdy zůstávaly otevřené.38 Functions/oba joby/oboje
 Rules zachované. [Pokus22:15–22:17 SEČ](operations/REGISTRATION_AUDIT_METADATA_2026-12-14.md)
 se zastavil na výstupních metadatech před vytvořením účtů; oba režimy jsou
 potvrzeně OFF, původní pokračování STOP a nepoužije se znovu. Místní oprava
@@ -82,9 +82,17 @@ funkční ochrany. [Nové jediné pokračování](operations/REGISTRATION_AUDIT_
 vlastník16.12. schválil: operátor,86 registračních a1080 nástrojových kontrol
 prošly, d608640 má úplné CI49889529229 success včetně sestavení.68 veřejných
 hashů i konfigurace souhlasí s živým webem, další Hosting rollout se neprováděl.
-Příprava a čtecí předletová kontrola jsou hotové; režimy OFF, žádné nové účty,
-rezervace/plán zatím nevznikly. Zbývá společný již schválený pilot po potvrzení
-připraveného klienta. Původní STOP a doklady se nepřepisují.
+[Živý výsledek16.12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result):
+pilot dvou účtů a jejich e-mailové ověření prošly; Business zrušení žádosti
+i osobní reset/přihlášení/vlastní smazání dokončené. Oba nové Auth účty jsou
+nepřítomné. Reset proběhl až po OFF; původní nedoručení vlastník vysvětlil
+jinou zadanou adresou. Automatický návrat OFF ve22:14:46 SEČ a závěrečné čtení
+ve22:50:56 SEČ potvrdily zachování chráněné konfigurace. Monitor neběží,
+rezervace je spotřebovaná a STOP/historie se nepřepisují. Skutečné metriky
+obsahují i1 missing token a1 failed_in_audit; ENFORCE se nezapíná.
+Další práce: vyhodnotit zbývající ochranu registrace, včetně nepokrytých toků
+a globálních/IP pojistek; nová aktivace potřebuje konkrétní návrh. Celé
+kritérium i váhy zůstávají otevřené/beze změny, pilot se znovu neopakuje.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový

@@ -1,33 +1,29 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – pilot zastavený před registracemi, návrat OFF potvrzený
+## Registrace – DEV pilot dokončený, oba režimy opět OFF
 
-[Výsledek pokusu a oprava operátoru](operations/REGISTRATION_AUDIT_METADATA_2026-12-14.md):
-14.12. v22:15:38 SEČ se oba pozorovací režimy zapnuly, ale následná kontrola
-odmítla výstupní metadata Googlu. V22:17:32 SEČ byl potvrzený návrat obou
-režimů **OFF** schválenou cestou změny pouze těchto režimů. Žádné nové účty,
-obsah ani právní souhlasy; obě vymezené adresy jsou stále nepoužité.
-Původní journal je **STOP**, neúspěšný výsledek a původní časy zůstávají.
-Není spuštěný monitor a původní okno se nesmí obnovit či obejít starým plánem.
+[Výsledek jediného pokračování16.12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result):
+AUDIT/UNENFORCED běžel od21:44:32 SEČ, automatický návrat obou režimů
+**OFF** potvrzený ve22:14:46 SEČ. Monitor skončil úspěšně; journal je STOP,
+jednorázová rezervace spotřebovaná a okno se neobnovuje. Vznikly právě dva
+dočasné účty: běžná i Business registrace a ověření e-mailů prošly klientem.
+Business přihlášení/odhlášení a zrušení čekající žádosti prošly; osobní reset,
+přihlášení novým heslem a vlastní smazání byly dokončené po OFF. Vlastník
+potvrdil, že nedoručený reset původně zadal na jiný e-mail; po opravě vše prošlo.
+Oba nové Auth účty jsou závěrečným čtením nepřítomné, Business žádost cancelled;
+osobní žádost o smazání má potvrzené odstranění Auth a původní retenční termín,
+její následný worker zůstává běžnou údržbou. Ve22:50:56 SEČ znovu ověřené OFF
+a zachování chráněné konfigurace. Žádný nový obsah ani další účet.
 
-Místní oprava odděluje výstupní čas heslové politiky od jejích pravidel,
-rozlišuje nenastavenou telefonní ochranu od výslovného OFF a umožňuje
-bezpečný návrat pouze vlastních pozorovacích režimů i při chráněném driftu.
-52 testů operátoru, všech77 registračních kontrol a1071 nástrojových testů
-prošlo; oprava **5e5f3c5b323bb0c639a9a94a990280143975425f** je pushnutá a má
-[úspěšné úplné CI49399122702](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49399122702),
-včetně všech předepsaných sad/buildu; tools98s/120. Syntaxe, diff, odkazy
-a metriky prošly. Čtení ve22:38 SEČ znovu potvrdilo OFF a ostatní sledované
-otisky; následné metriky ukončeného okna jsou no-data, nikoli potvrzená nula.
-[Jedno nové pokračování](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md)
-vlastník16.12. výslovně schválil. Místní operátor,86 registračních kontrol
-a1080 nástrojových testů prošly. Zdroj **d6086404846efe87b4932ddca772ce31b2964a7b**
+Nativní metriky obsahují5 tokenových událostí (4 valid,1 missing),4 verdikty
+(3 passed,1 failed_in_audit),3 body skóre a12 App Check ALLOW/VALID.
+Nejde o úplné pokrytí ani o důkaz připravenosti ENFORCE; Google a reset uvnitř
+auditu nebyly ověřené. [Původní neúspěšný pokus14.12.](operations/REGISTRATION_AUDIT_METADATA_2026-12-14.md)
+a jeho no-data metriky zůstávají zachované, bez zpětné změny výsledku.
+Zdroj **d6086404846efe87b4932ddca772ce31b2964a7b**
 má [úspěšné úplné CI49889529229](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49889529229),
 tools84s/120 a všechny předepsané sady/build prošly. Nový kandidát má stejných
-68 veřejných hashů i konfiguraci jako živý web; Hosting se neměnil. Čtecí
-předletová kontrola potvrdila důkazy, klíč, nepoužité adresy i oba režimy OFF.
-Samostatná příprava je hotová, pilot ještě nezačal a rezervace/plán nevznikly;
-čekáme na potvrzení připravené přihlašovací obrazovky, souhlas už platí.
+68 veřejných hashů i konfiguraci jako živý web; Hosting se neměnil.
 Registrace jako celek a ENFORCE zůstávají otevřené, stupnice se nemění.
 
 DEV Hosting **84c28ff7331df646** zůstává na a12b7c4/úplném CI49358324484,

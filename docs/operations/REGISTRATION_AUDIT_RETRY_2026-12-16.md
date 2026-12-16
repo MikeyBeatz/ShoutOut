@@ -88,7 +88,7 @@ skutečných worktrees. Žádné cloudové zápisy ani nové Auth účty při p�
    Úspěšné UI samo neuzavírá ochranu. Výsledek, meze a další krok zapsat
    odděleně od místního kódu a CI.
 
-## Aktuální výsledek
+## Doložená příprava
 
 Samostatná příprava je dokončená. Zdroj
 **d6086404846efe87b4932ddca772ce31b2964a7b** je pushnutý a má
@@ -106,13 +106,90 @@ dvou slotů a čtecí helper bez hesel/tokenů. Původní manifest/STOP se nemě
 Původní vlastní účet je stále přítomný, propojení Google provideru nebylo
 potvrzené; Google přihlášení se proto v tomto pilotu nepoužije.
 
-**Živý pilot ještě nezačal.** Nová rezervace ani plán nebyly vytvořené, žádný
-monitor neběží a žádný nový Auth účet, obsah, role nebo cloudový zápis nevznikl.
-Vlastník potvrdil dostupnost dnes po přípravě; ještě čekáme na potvrzení
-skutečné anonymní přihlašovací obrazovky. Teprve potom se vybere čistý d608640
-s jeho odpovídajícím artefaktem/úplným CI a založí se jediný čerstvý plán.
-Dokumentační HEAD není náhradou tohoto zdroje pro živé použití.
+Uvedené nepoužité adresy a absence pilotních účtů byly stavem před aktivací;
+následující výsledek je nahrazuje pro aktuální stav. Původní doklady14.12.
+zůstaly beze změny. Dokumentační HEAD nenahrazoval čistý d608640 pro operátor.
 
-Další souhlas pro stejný schválený pilot není potřeba. Zůstává pouze jeho
-společná klientská část, vlastní odstranění přesných nových UID a OFF readback.
-Celá registrace/ENFORCE a stupnice se přípravou neuzavírají.
+<a id="dev-result"></a>
+
+## Živý výsledek16.12. a uzavření pilotu
+
+Jediný nový plán vznikl po potvrzení připraveného anonymního klienta.
+Digest `07b637c7b06a3962309d0276d52d01d66a2b5ad469d4290426a364df0c2ce92a`
+váže zdroj d608640, úplné CI49889529229, odpovídající artefakt, vlastníka
+a dvě skutečně zadané adresy. Společná rezervace byla spotřebovaná právě jednou.
+Soukromé manifesty zůstávají ignorované; adresy, UID, hesla ani e-mailové odkazy
+nejsou součástí tohoto protokolu či Gitu.
+
+| Událost | Doložený výsledek |
+|---|---|
+| Start AUDIT/UNENFORCED | 16.12.2026 21:44:32,790 SEČ |
+| Plánovaný konec30min okna | 22:14:32,790 SEČ |
+| Automaticky potvrzený návrat OFF/OFF | 22:14:46,879 SEČ; úspěšný konec monitoru |
+| Závěrečné nezávislé čtení | 22:50:56 SEČ, OFF/OFF a chráněná konfigurace shodná |
+| Osobní fixture | vytvořená během auditu, e-mail ověřený, profil a běžná aplikace potvrzené uživatelem |
+| Business fixture | vytvořená během auditu, e-mail ověřený, čekající žádost i odhlášení/přihlášení potvrzené uživatelem |
+| Business úklid | vlastní zrušení registrace, Auth nepřítomný, žádost `cancelled` s časem22:14:06 SEČ |
+| Osobní reset a úklid po OFF | uživatel potvrdil reset, přihlášení novým heslem a vlastní smazání; Auth nepřítomný, potvrzení odstranění Auth22:48:53 SEČ |
+
+Osobní žádost o smazání při závěrečném čtení existuje ve stavu `pending`, má
+`authDeletionConfirmedAt` a původní `retainUntil`14.2.2027 22:48:49 SEČ.
+Nepřítomnost Auth tedy neznamená již dokončený účtový worker nebo fyzické
+odstranění všech retenčních metadat. Tato metadata necháváme běžné údržbě;
+žádný ruční purge ani posun lhůt se neprováděl.
+
+Journal je STOP s důvodem `window-ended`, dokončené kroky `audit` a `restore`,
+pending operace žádná. Obsahuje7 včas zaznamenaných explicitních kroků.
+Další3 Business kroky uživatel potvrdil před koncem okna, ale jejich zápis
+proběhl až po něm: jsou samostatně v soukromém manifestu, nikoli doplněné
+zpětně do journalu. Osobní reset/přihlášení/úklid po OFF se nevydávají za
+pokrytí během auditu. Monitor neběží a okno ani rezervace se znovu nepoužijí.
+
+### Doručení resetu a původní hláška
+
+Při prvním pokusu po OFF uživatel hlásil obecnou chybu bezpečnostního ověření;
+přesný technický kód nebyl zachycený. Po novém načtení přišlo neutrální
+potvrzení, ale e-mail nebyl nalezený. Uživatel následně potvrdil zadání jiné
+adresy. Po použití správného úplného aliasu dokončil původní instrukce bez
+chyby a výslovně potvrdil chybný původní přihlašovací e-mail.
+
+Nedoručení na vybranou fixture tím nebylo reprodukované a na tomto základě
+nevznikla změna aplikace. Dříve pozorovaná obecná hláška nemá doložený přesný
+kód; nelze z ní potvrdit konkrétní závadu SDK nebo tvrdit ověřenou opravu cache.
+Reset po OFF nedokládá nativní resetovou ochranu uvnitř AUDIT okna.
+
+### Skutečné metriky a meze výsledku
+
+Opožděný čtecí sběr ve22:27:01 SEČ zahrnuje jen interval od startu do skutečně
+potvrzeného OFF. Žádné body s přesahem hranice; původní metriky14.12. zůstaly
+samostatné no-data, nikoli potvrzená nula.
+
+| Metrika | Pozorování |
+|---|---|
+| Tokeny | 5: registrace2× valid a1× missing; přihlášení2× valid |
+| Verdikty | 4: registrace2× passed a1× failed_in_audit; přihlášení1× passed |
+| Skóre rizika | 3 pozorování ve vysokém histogramovém pásmu; žádné přiřazení konkrétnímu kroku |
+| Authentication App Check | 12× ALLOW/VALID pro cílovou webovou aplikaci |
+
+Čítače nejsou navzájem jeden ku jednomu a neoznačujeme všechny pokusy za validní.
+Připnutý Firebase SDK umí první požadavek bez načtené reCAPTCHA konfigurace
+odeslat bez tokenu a po `missing-recaptcha-token` jej zopakovat s tokenem.
+To je možné vysvětlení missing/failed_in_audit, nikoli prokázaná korelace
+s konkrétní akcí v tomto pilotu. AUDIT neblokuje a nebyla testovaná škodlivá
+registrace; samotný funkční průchod není důkaz účinného vynucení.
+
+**Schválený časově omezený DEV pilot je dokončený.** Vznikly právě2 nové Auth účty,
+oba již odstraněné vlastní cestou; žádný obsah, pobočka, schválení Business,
+automatický právní souhlas nebo třetí účet. Původní účet se neměnil. Kromě
+dočasného AUDIT/UNENFORCED a návratu OFF nevznikla změna konfigurace; žádný
+nový Hosting, Functions, Rules, index, job, IAM či secret. Upgrade Identity
+Platform a jeho účtovací model z dřívější přípravy přetrvávají.
+
+### Další krok
+
+Vyhodnotit zbývající kritérium ochrany registrace: Google nebyl testovaný
+kvůli nedoloženému propojení, reset uvnitř auditu také ne; globální/IP ochrany
+a ENFORCE zůstávají otevřené. Před novou aktivací předložit konkrétní řešení
+nepokrytých toků a vyhodnocení missing tokenu, návrat a nákladové meze.
+Bez nové aktivace lze pokračovat revizí těchto mezer. Celé kritérium
+`registration-abuse` zůstává `complete:false`; váhy a stupnice se nemění.

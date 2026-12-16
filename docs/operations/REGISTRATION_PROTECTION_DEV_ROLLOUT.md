@@ -4,6 +4,10 @@
 [Inventura a místní výsledek](REGISTRATION_SECURITY_2026-12-14.md) ·
 [Nákladové pojistky](COST_SAFETY.md)
 
+**Aktualizace16.12.:** [Jediné nové pokračování je dokončené](REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result),
+oba dočasné Auth účty odstraněné a režimy opět OFF. Níže uvedené přípravné
+příkazy nejsou oprávněním znovu spustit již spotřebovaný pilot.
+
 ## Stav návrhu
 
 Připraveno14.12.2026 na pokyn vlastníka pokračovat. **Vlastník celý tento
