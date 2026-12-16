@@ -97,7 +97,7 @@ Registrace jako celek/ENFORCE zůstávají otevřené, metriky66,61 %/72,21 % st
 
 <a id="bounded-audit-retry-proposal"></a>
 
-## Návrh dalšího úseku – zatím neschválený
+## Návrh dalšího úseku – schválený16.12.
 
 Připravit a otestovat jediné nové auditní pokračování výslovně navázané na
 zastavený pokus, jeho původní časy a ověřený návrat OFF. Starý STOP, doklady
@@ -118,4 +118,5 @@ a nadále není tvrdým stropem; upgrade/MAU model přetrvává i po OFF.
 Nové pokračování a nové okno po STOP vyžadují konkrétní souhlas podle
 [AGENTS.md](../../AGENTS.md), oddíl Práce se změnami: „při podstatném rozšíření
 si vyžádej nový souhlas“. Dosavadní souhlas nepovoluje automatické nové okno.
-Tento návrh není implementovaný ani živě spuštěný.
+Vlastník16.12. tento přesný balík výslovně schválil. [Příprava a výsledek](REGISTRATION_AUDIT_RETRY_2026-12-16.md)
+se evidují samostatně; tento původní neúspěšný pokus zůstává uzavřený.

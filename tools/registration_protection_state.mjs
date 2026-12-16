@@ -11,6 +11,7 @@ export const mode=v=>v??'OFF';
 export function sanitizeAuth(config) {
   if(config.name!==`projects/${target.number}/config`)throw Error('wrong-auth-project');
   const protectedFields=pick(config,['signIn','notification','quota','monitoring','multiTenant','authorizedDomains','client','mfa','smsRegionConfig','passwordPolicyConfig','emailPrivacyConfig','mobileLinksConfig','defaultHostingSite','blockingFunctions']);
+  const legacyProtectedHash=digest(protectedFields);
   // Output-only update metadata changes even on a mode-only Auth PATCH. Keep
   // every policy setting (including unknown future settings) in the guard.
   const passwordPolicy=structuredClone(config.passwordPolicyConfig??{});
@@ -18,6 +19,7 @@ export function sanitizeAuth(config) {
   if(Object.hasOwn(protectedFields,'passwordPolicyConfig'))protectedFields.passwordPolicyConfig=passwordPolicy;
   const recap=config.recaptchaConfig??{};
   return {subtype:config.subtype,protectedSchemaVersion:2,protectedHash:digest(protectedFields),
+    legacyHashes:{protectedHash:legacyProtectedHash,passwordPolicyHash:digest(config.passwordPolicyConfig??{}),recapProtectedHash:digest({phoneEnforcementState:mode(recap.phoneEnforcementState),useSmsBotScore:recap.useSmsBotScore===true,useSmsTollFraudProtection:recap.useSmsTollFraudProtection===true,useAccountDefender:recap.useAccountDefender===true,tollFraudManagedRules:recap.tollFraudManagedRules??[]})},
     protectedFieldHashes:Object.fromEntries(Object.entries(protectedFields).map(([k,v])=>[k,digest(v)])),
     permissions:{disabledUserSignup:config.client?.permissions?.disabledUserSignup===true,disabledUserDeletion:config.client?.permissions?.disabledUserDeletion===true},
     emailEnabled:config.signIn?.email?.enabled===true,passwordRequired:config.signIn?.email?.passwordRequired===true,
@@ -99,6 +101,7 @@ export function makeTransitionPlan(state,{sourceCommit,operator,artifactDigest,n
   return {...body,digest:digest(body)};
 }
 export function validateTransitionPlan(plan,{sourceCommit,operator,artifactDigest,now=Date.now(),fresh=true}) {
+  if(plan.kind==='registration-dev-audit-retry')return validateAuditRetryPlan(plan,{sourceCommit,operator,artifactDigest,now,fresh});
   const {digest:expected,...body}=plan;
   if(digest(body)!==expected||plan.kind!=='registration-dev-transition'||canonical(plan.target)!==canonical(target)||plan.sourceCommit!==sourceCommit||
      plan.operator!==operator||plan.artifactDigest!==artifactDigest||plan.enforcement!==false||plan.version!==2||plan.approval!=='USER_APPROVED_DEV_2026_12_14'||
@@ -112,16 +115,86 @@ export function validateTransitionPlan(plan,{sourceCommit,operator,artifactDiges
   } else if(plan.predecessor)throw Error('identity-continuation-unproven');
 }
 
+export const retryApproval='USER_APPROVED_DEV_2026_12_16';
+export function retryEvidence(prior,restored,manifest,metrics) {
+  const summary={digest:digest(manifest),project:manifest.project,source:manifest.source,planDigest:manifest.planDigest,
+    phase:manifest.phase,approvedMaxNewAccounts:manifest.approvedMaxNewAccounts,ownerConfirmedAddressControl:manifest.ownerConfirmedAddressControl,
+    accountsCreatedByPilot:manifest.accountsCreatedByPilot,userSteps:manifest.userSteps,
+    accounts:manifest.accounts?.map(a=>({kind:a.kind,hasUid:!!a.uid,existedBeforePilot:a.existedBeforePilot}))};
+  return {prior:structuredClone(prior),checkpointDigest:digest(prior),restored:structuredClone(restored),manifest:summary,metrics:structuredClone(metrics)};
+}
+function validateRetryEvidence(e,operator,now) {
+  const p=e?.prior,restore=p?.manualRestore,m=e?.manifest;
+  if(!p?.plan||p.plan.kind!=='registration-dev-transition'||e.checkpointDigest!==digest(p)||p.planDigest!==p.plan.digest||p.sourceCommit!==p.plan.sourceCommit||
+     !p.stopped||p.pending!==null||p.failedPhase!=='audit'||p.stopReason!=='protected-state-drift-manual-mode-restored'||
+     canonical(p.completed)!==canonical(['upgrade','identity','restore'])||p.userSteps!==0||p.steps?.length||
+     !Number.isFinite(Date.parse(p.auditStartedAt))||!Number.isFinite(Date.parse(e.restored?.checkedAt))||
+     Date.parse(p.auditEndsAt)-Date.parse(p.auditStartedAt)!==1800000||
+     restore?.modeEmail!=='OFF'||restore.modeAppCheck!=='OFF'||restore.postStateDigest!==digest(e.restored)||
+     !Number.isFinite(Date.parse(restore.confirmedAt))||Date.parse(restore.confirmedAt)<Date.parse(p.auditStartedAt)||Date.parse(restore.confirmedAt)>now||
+     Math.abs(Date.parse(restore.confirmedAt)-Date.parse(e.restored.checkedAt))>60000||
+     e.restored.project!==target.project||e.restored.number!==target.number||e.restored.auth.subtype!=='IDENTITY_PLATFORM'||
+     e.restored.auth.emailMode!=='OFF'||e.restored.appCheckMode!=='OFF'||
+     m?.project!==target.project||m.source!==p.sourceCommit||m.planDigest!==p.planDigest||m.phase!=='AUDIT_STOPPED'||
+     m.approvedMaxNewAccounts!==2||m.ownerConfirmedAddressControl!==true||m.accountsCreatedByPilot!==0||m.userSteps?.length!==0||
+     canonical(m.accounts?.map(a=>a.kind))!==canonical(['personal','business'])||m.accounts.some(a=>a.hasUid||a.existedBeforePilot!==false)||
+     !/^[a-f0-9]{64}$/.test(m.digest??''))throw Error('retry-history-unproven');
+  validateTransitionPlan(p.plan,{sourceCommit:p.sourceCommit,artifactDigest:p.plan.artifactDigest,operator,now,fresh:false});
+  if(e.metrics?.readOnly!==true||e.metrics.start!==p.auditStartedAt||e.metrics.end!==restore.confirmedAt||
+     !Number.isFinite(Date.parse(e.metrics.checkedAt))||Date.parse(e.metrics.checkedAt)<Date.parse(e.metrics.end)||Date.parse(e.metrics.checkedAt)>now)throw Error('retry-metrics-unproven');
+  for(const name of ['tokens','verdicts']) {
+    const c=e.metrics.metrics?.[name];
+    if(!['no-data','observed'].includes(c?.status)||!/^\d+$/.test(c?.count??'')||BigInt(c.count)>=100n||!Number.isSafeInteger(c.points)||c.points<0||
+       c.status==='no-data'&&(c.count!=='0'||c.points!==0)||c.status==='observed'&&c.points===0)throw Error('retry-counter-unproven');
+  }
+}
+function validateRetryBridge(state,old) {
+  // Both hash schemes come from the SAME fresh raw config read. Exact legacy
+  // equality proves continuity; opaque historical hashes are never guessed.
+  if(state.auth.protectedSchemaVersion!==2||state.auth.legacyHashes?.protectedHash!==old.auth.protectedHash||
+     state.auth.legacyHashes?.recapProtectedHash!==old.auth.recapProtectedHash||state.auth.legacyHashes?.passwordPolicyHash!==old.auth.passwordPolicyHash||
+     canonical(state.auth.managedRules)!==canonical(old.auth.managedRules))throw Error('retry-legacy-bridge-mismatch');
+  const bridge={...old,auth:{...old.auth,protectedSchemaVersion:2,protectedHash:state.auth.protectedHash,recapProtectedHash:state.auth.recapProtectedHash}};
+  invariant(state,bridge,{upgraded:true});
+  if(state.auth.emailMode!=='OFF'||state.appCheckMode!=='OFF'||!state.iam.hasRole||state.identity.disabled===true||
+     state.auth.permissions.disabledUserSignup||state.auth.permissions.disabledUserDeletion||!state.auth.emailEnabled||!state.auth.passwordRequired||!state.auth.emailPrivacy)throw Error('retry-baseline-not-ready');
+}
+export function makeAuditRetryPlan(state,{sourceCommit,artifactDigest,operator,evidence,addresses,now=Date.now()}={}) {
+  verifyRetryContinuity(state,evidence,operator,now);
+  const body={version:1,kind:'registration-dev-audit-retry',target,sourceCommit,artifactDigest,operator,baseline:state,evidence,
+    addresses,approval:retryApproval,enforcement:false,constraints:{minutes:30,userSteps:20,observedCountStop:100,monitorIntervalSeconds:60,maxNewAccounts:2}};
+  const plan={...body,digest:digest(body)};validateAuditRetryPlan(plan,{sourceCommit,artifactDigest,operator,now});return plan;
+}
+export function validateAuditRetryPlan(plan,{sourceCommit,artifactDigest,operator,now=Date.now(),fresh=true}) {
+  const {digest:expected,...body}=plan;
+  if(expected!==digest(body)||plan.kind!=='registration-dev-audit-retry'||plan.version!==1||plan.approval!==retryApproval||plan.enforcement!==false||
+     canonical(plan.target)!==canonical(target)||plan.sourceCommit!==sourceCommit||plan.operator!==operator||plan.artifactDigest!==artifactDigest||
+     !/^[a-f0-9]{40}$/.test(sourceCommit??'')||!/^[a-f0-9]{64}$/.test(operator??'')||!/^[a-f0-9]{64}$/.test(artifactDigest??'')||
+     canonical(plan.constraints)!==canonical({minutes:30,userSteps:20,observedCountStop:100,monitorIntervalSeconds:60,maxNewAccounts:2})||
+     plan.baseline.auth.protectedSchemaVersion!==2||plan.baseline.auth.subtype!=='IDENTITY_PLATFORM'||!plan.baseline.iam.hasRole||
+     plan.baseline.auth.emailMode!=='OFF'||plan.baseline.appCheckMode!=='OFF'||
+     !/^[a-f0-9]{64}$/.test(plan.addresses?.digest??'')||plan.addresses?.controlled!==true||
+     canonical(plan.addresses?.accounts)!==canonical([{kind:'personal',present:false},{kind:'business',present:false}]))throw Error('retry-plan-gate-mismatch');
+  if(!Number.isFinite(Date.parse(plan.baseline.checkedAt))||fresh&&(now-Date.parse(plan.baseline.checkedAt)>3600000||now<Date.parse(plan.baseline.checkedAt)))throw Error('plan-expired');
+  verifyRetryContinuity(plan.baseline,plan.evidence,operator,now);
+}
+export function verifyRetryContinuity(state,evidence,operator,now=Date.now()) {
+  validateRetryEvidence(evidence,operator,now);validateRetryBridge(state,evidence.restored);
+}
+
 // Store must hold an exclusive lock for the whole call. Persist intent BEFORE
 // transport. A restart may reconcile/restore, never replay a pending mutation.
 export async function transitionStep({plan,journal,store,cloud,gate,phase,recover=false,clientReady=false,now=Date.now}) {
   const restore=phase==='restore';
-  validateTransitionPlan(plan,{...gate,now:now(),fresh:!restore&&!recover&&!journal.completed?.includes('upgrade')});
+  const retry=plan.kind==='registration-dev-audit-retry';
+  validateTransitionPlan(plan,{...gate,now:now(),fresh:!restore&&!recover&&(retry?!journal.auditStartedAt:!journal.completed?.includes('upgrade'))});
   if(!['upgrade','identity','audit','restore'].includes(phase))throw Error('invalid-phase');
+  if(retry&&!['audit','restore'].includes(phase))throw Error('retry-audit-only');
   if(journal.planDigest!==plan.digest||journal.sourceCommit!==plan.sourceCommit)throw Error('journal-plan-mismatch');
   if(journal.pending&&journal.pending!==phase&&!restore)throw Error('pending-phase-requires-reconcile');
   if(journal.stopped&&!restore)throw Error('stopped-restore-only');
   if(phase==='audit'&&recover){journal.stopped=true;await store.save(journal);throw Error('recovery-restore-only');}
+  if(retry&&phase==='audit'&&!Number.isFinite(Date.parse(journal.retryClaimConsumedAt)))throw Error('retry-claim-required');
   let current=await cloud.snapshot();
   if(!Number.isFinite(Date.parse(current.checkedAt))||now()-Date.parse(current.checkedAt)>60000||now()<Date.parse(current.checkedAt))throw Error('fresh-observation-required');
   if(restore)restoreGuard(current,plan,journal);
@@ -136,7 +209,7 @@ export async function transitionStep({plan,journal,store,cloud,gate,phase,recove
     await store.save(journal);return current;
   }
   if(!restore&&(recover||journal.pending)){journal.stopped=true;await store.save(journal);throw Error('recovery-restore-only');}
-  if(phase==='audit'&&(!clientReady||!journal.completed?.includes('identity')||journal.auditStartedAt))throw Error('fresh-client-window-required');
+  if(phase==='audit'&&(!clientReady||!retry&&!journal.completed?.includes('identity')||journal.auditStartedAt))throw Error('fresh-client-window-required');
   if(phase==='audit'&&!current.iam.hasRole)throw Error('service-agent-role-required');
   if(!restore&&(current.auth.emailMode!=='OFF'||current.appCheckMode!=='OFF'))throw Error('unexpected-active-observation');
   journal.pending=phase;

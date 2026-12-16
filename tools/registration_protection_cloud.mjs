@@ -74,6 +74,17 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
     return result;
   };
   return {snapshot,
+    async inspectPilotAddresses(addresses) {
+      if(!Array.isArray(addresses)||addresses.length!==2||addresses.some(e=>typeof e!=='string'||e.length>=256||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))||addresses[0].toLowerCase()===addresses[1].toLowerCase())throw Error('two-private-addresses-required');
+      const result=[];
+      for(let i=0;i<addresses.length;i++) {
+        const url=`https://identitytoolkit.googleapis.com/v1/projects/${target.project}/accounts:lookup?fields=users(localId)`;
+        const r=await send('POST',url,{email:[addresses[i]]},'read');
+        if(r.status!==200||r.body.error||r.body.users&&(!Array.isArray(r.body.users)||r.body.users.length>1))throw Error('pilot-address-lookup-unproven');
+        result.push({kind:i===0?'personal':'business',present:!!r.body.users?.length});
+      }
+      return result;
+    },
     upgrade:()=>write('POST',`https://identitytoolkit.googleapis.com/v2/projects/${target.project}/identityPlatform:initializeAuth`),
     async createIdentity() {
       const op=await write('POST',`https://serviceusage.googleapis.com/v1beta1/projects/${target.number}/services/identitytoolkit.googleapis.com:generateServiceIdentity`);
@@ -168,7 +179,8 @@ export async function openRegistrationCloud({apply=false,gate,root}) {
     const ownOperation=method==='GET'&&u.hostname==='serviceusage.googleapis.com'&&ownedOperations.has(u.pathname.slice('/v1beta1/'.length))&&u.pathname.startsWith('/v1beta1/operations/');
     if(u.protocol!=='https:'||u.username||u.password||u.hash||!hosts.includes(u.hostname)||(!belongs&&!billing&&!ownOperation))throw Error('cloud-target-rejected');
     if(kind==='write'&&!apply)throw Error('read-only-session');
-    if(kind==='read'&&!(method==='GET'||(method==='POST'&&url===endpoints.policy)))throw Error('read-method-rejected');
+    const pilotLookup=method==='POST'&&url===`https://identitytoolkit.googleapis.com/v1/projects/${target.project}/accounts:lookup?fields=users(localId)`;
+    if(kind==='read'&&!(method==='GET'||(method==='POST'&&url===endpoints.policy)||pilotLookup))throw Error('read-method-rejected');
     const response=await fetch(url,{method,redirect:'error',headers:{Authorization:`Bearer ${(await token()).access_token}`,...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
     const at=Date.parse(response.headers.get('date')??'');
     if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000)throw Error('server-clock-unproven');

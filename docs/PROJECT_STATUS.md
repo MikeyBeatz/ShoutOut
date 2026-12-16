@@ -19,7 +19,10 @@ prošlo; oprava **5e5f3c5b323bb0c639a9a94a990280143975425f** je pushnutá a má
 včetně všech předepsaných sad/buildu; tools98s/120. Syntaxe, diff, odkazy
 a metriky prošly. Čtení ve22:38 SEČ znovu potvrdilo OFF a ostatní sledované
 otisky; následné metriky ukončeného okna jsou no-data, nikoli potvrzená nula.
-Nový pilot vyžaduje konkrétní nové schválení; jeho operátor zatím není doplněný.
+[Jedno nové pokračování](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md)
+vlastník16.12. výslovně schválil. Místní operátor,86 registračních kontrol
+a1080 nástrojových testů prošly; přesné úplné CI se musí dokončit před použitím.
+Pilot ještě nezačal, dvě adresy byly16.12. čtením ověřené jako nepoužité.
 Registrace jako celek a ENFORCE zůstávají otevřené, stupnice se nemění.
 
 DEV Hosting **84c28ff7331df646** zůstává na a12b7c4/úplném CI49358324484,

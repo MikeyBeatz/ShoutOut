@@ -6,9 +6,11 @@ export function auditStopReason(journal,{tokens,verdicts},now=Date.now()) {
   if(!Number.isFinite(start)||!Number.isFinite(end)||end-start!==1800000||now<start||!Number.isSafeInteger(journal.userSteps)||journal.userSteps<0)throw Error('invalid-audit-window');
   if(now>=end)return 'window-ended';
   if(journal.userSteps>=20)return 'user-step-limit';
-  for(const counter of [tokens,verdicts]) {
+  for(const [name,counter] of [['tokens',tokens],['verdicts',verdicts]]) {
     if(!counter||!['no-data','observed'].includes(counter.status)||!/^\d+$/.test(counter.count))throw Error('invalid-audit-counter');
-    if(BigInt(counter.count)>=100n)return 'unexpected-volume';
+    const carried=journal.plan?.kind==='registration-dev-audit-retry'?journal.plan.evidence.metrics.metrics[name].count:'0';
+    if(!/^\d+$/.test(carried))throw Error('invalid-carried-counter');
+    if(BigInt(counter.count)+BigInt(carried)>=100n)return 'unexpected-volume';
   }
   return null;
 }

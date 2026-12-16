@@ -4,9 +4,11 @@ import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve,dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {target,agent,agentRole,member,digest,sanitizeAuth,policyState,addAgentRole,invariant,makeTransitionPlan,validateTransitionPlan,transitionStep} from './registration_protection_state.mjs';
+import {target,agent,agentRole,member,digest,sanitizeAuth,policyState,addAgentRole,invariant,makeTransitionPlan,makeAuditRetryPlan,retryEvidence,validateTransitionPlan,transitionStep} from './registration_protection_state.mjs';
 import {createRegistrationCloud,verifyReleaseGate} from './registration_protection_cloud.mjs';
 import {openRegistrationJournal} from './registration_protection_journal.mjs';
+import {reserveRetryClaim,checkRetryClaim,retryClaimName} from './registration_protection_retry_claim.mjs';
+import {readPilotAddresses} from './registration_protection_dev.mjs';
 import {collectAuditMetrics,auditStopReason,verifyManagedWebKey} from './registration_protection_audit.mjs';
 import {loadConfig,archiveWebConfig,businessIdentityWebConfig,registrationProtectionWebConfig,fingerprint,buildHostingConfig,validateConfig} from './web_environment.mjs';
 
@@ -35,6 +37,7 @@ function fixture() {
       return {status:200,body:{}};
     }
     if(p.endsWith(':getIamPolicy'))return {status:200,body:clone(data.policy)};
+    if(p.endsWith('/accounts:lookup'))return {status:200,body:{}};
     if(p.includes('/metricDescriptors/')){assert(!p.includes('%2F'));const suffix=p.split('/').at(-1);return {status:200,body:{type:`identitytoolkit.googleapis.com/recaptcha/${suffix}`,metricKind:'DELTA',valueType:suffix==='risk_scores'?'DISTRIBUTION':'INT64'}};}
     if(p.endsWith('/config'))return {status:200,body:clone(data.cfg)};
     if(p.endsWith('/defaultSupportedIdpConfigs'))return {status:200,body:{defaultSupportedIdpConfigs:[{enabled:true,name:'google.com',clientSecret:'NEVER_PERSIST_THIS'}]}};
@@ -157,7 +160,8 @@ test('Auth guards ignore only output policy time and never mutate the input',()=
   const before=clone(cfg),a=sanitizeAuth(cfg);
   assert.deepEqual(cfg,before);
   cfg.passwordPolicyConfig.lastUpdateTime='2026-12-14T11:00:00Z';
-  assert.deepEqual(sanitizeAuth(cfg),a);
+  const b=sanitizeAuth(cfg),{legacyHashes:oldLegacy,...oldSemantic}=a,{legacyHashes:newLegacy,...newSemantic}=b;
+  assert.deepEqual(newSemantic,oldSemantic);assert.notEqual(newLegacy.protectedHash,oldLegacy.protectedHash);
   for(const change of [p=>p.passwordPolicyEnforcementState='OFF',p=>p.forceUpgradeOnSignin=true,
     p=>p.passwordPolicyVersions[0].customStrengthOptions.minPasswordLength=9,
     p=>p.passwordPolicyVersions[0].customStrengthOptions.containsNumericCharacter=true,
@@ -335,6 +339,123 @@ function temp(t) {
   const dir=mkdtempSync(join(tmpdir(),'shoutout-registration-'));
   t.after(()=>{assert.equal(dirname(resolve(dir)),resolve(tmpdir()));assert(resolve(dir).split(/[\\/]/).at(-1).startsWith('shoutout-registration-'));rmSync(dir,{recursive:true,force:true});});return dir;
 }
+
+function legacySnapshot(state) {
+  const s=clone(state);Object.assign(s.auth,s.auth.legacyHashes);
+  delete s.auth.legacyHashes;delete s.auth.protectedSchemaVersion;delete s.auth.protectedFieldHashes;return s;
+}
+async function retryFixture() {
+  const {f,ctx:old}=await readyFixture();await transitionStep({...old,phase:'audit',clientReady:true});
+  await transitionStep({...old,phase:'restore'});
+  const restored=legacySnapshot(await f.cloud.snapshot()),prior=clone(old.journal),oldPlan=clone(old.plan);
+  oldPlan.baseline=legacySnapshot(oldPlan.baseline);const {digest:ignored,...body}=oldPlan;
+  prior.plan={...body,digest:digest(body)};prior.planDigest=prior.plan.digest;prior.completed=['upgrade','identity','restore'];
+  prior.failedPhase='audit';prior.stopReason='protected-state-drift-manual-mode-restored';delete prior.modeRestoration;
+  prior.manualRestore={confirmedAt:restored.checkedAt,modeEmail:'OFF',modeAppCheck:'OFF',postStateDigest:digest(restored)};
+  const manifest={project:target.project,source:prior.sourceCommit,planDigest:prior.planDigest,phase:'AUDIT_STOPPED',approvedMaxNewAccounts:2,
+    ownerConfirmedAddressControl:true,accountsCreatedByPilot:0,userSteps:[],accounts:['personal','business'].map(kind=>({kind,uid:null,existedBeforePilot:false}))};
+  const metrics={readOnly:true,checkedAt:restored.checkedAt,start:prior.auditStartedAt,end:restored.checkedAt,
+    metrics:{tokens:{status:'no-data',count:'0',points:0},verdicts:{status:'no-data',count:'0',points:0}}};
+  f.advance(2*86400000);
+  const gate={...f.gate,sourceCommit:'d'.repeat(40),artifactDigest:'e'.repeat(64)},state=await f.cloud.snapshot();
+  const evidence=retryEvidence(prior,restored,manifest,metrics),addresses={digest:'f'.repeat(64),controlled:true,accounts:[{kind:'personal',present:false},{kind:'business',present:false}]};
+  const plan=makeAuditRetryPlan(state,{...gate,evidence,addresses,now:f.now()}),journal={planDigest:plan.digest,sourceCommit:gate.sourceCommit,completed:[],pending:null,stopped:false,retryClaimConsumedAt:new Date(f.now()).toISOString()};
+  await f.store.save(journal);
+  return {f,prior,manifest,metrics,state,evidence,addresses,gate,ctx:{plan,journal,store:f.store,cloud:f.cloud,gate,now:f.now}};
+}
+
+test('one audit-only retry preserves stopped history and never repeats setup',async()=>{
+  const {f,prior,ctx}=await retryFixture(),history=clone(prior),before=f.calls.filter(c=>c.kind==='write').length;
+  const cloud={...ctx.cloud,setEmailMode:async m=>{await ctx.cloud.setEmailMode(m);f.data.cfg.passwordPolicyConfig.lastUpdateTime=new Date(f.now()).toISOString();}};
+  await transitionStep({...ctx,cloud,phase:'audit',clientReady:true});
+  assert.equal(Date.parse(ctx.journal.auditEndsAt)-Date.parse(ctx.journal.auditStartedAt),1800000);
+  await transitionStep({...ctx,cloud,phase:'restore'});assert.deepEqual(prior,history);
+  assert.deepEqual(ctx.journal.completed,['audit','restore']);assert(ctx.journal.stopped);
+  const writes=f.calls.filter(c=>c.kind==='write').slice(before);assert.equal(writes.length,4);assert(writes.every(c=>c.method==='PATCH'));
+  await assert.rejects(transitionStep({...ctx,phase:'audit',clientReady:true}),/stopped-restore-only/);
+});
+
+test('retry refuses setup, missing consumption, foreign gates and expired baseline before transport',async()=>{
+  const {f,ctx}=await retryFixture(),before=f.calls.filter(c=>c.kind==='write').length;
+  for(const phase of ['upgrade','identity'])await assert.rejects(transitionStep({...ctx,phase}),/retry-audit-only/);
+  delete ctx.journal.retryClaimConsumedAt;await assert.rejects(transitionStep({...ctx,phase:'audit',clientReady:true}),/retry-claim-required/);
+  ctx.journal.retryClaimConsumedAt=new Date(f.now()).toISOString();
+  for(const key of ['sourceCommit','operator','artifactDigest'])await assert.rejects(transitionStep({...ctx,phase:'audit',clientReady:true,gate:{...ctx.gate,[key]:'0'.repeat(key==='sourceCommit'?40:64)}}),/retry-plan-gate-mismatch/);
+  f.advance(3600001);await assert.rejects(transitionStep({...ctx,phase:'audit',clientReady:true}),/plan-expired/);
+  assert.equal(f.calls.filter(c=>c.kind==='write').length,before);
+});
+
+test('retry proves historical hashes with the same fresh config and refuses unproven rebasing',async()=>{
+  const {f,state,gate,evidence,addresses}=await retryFixture();
+  const history=JSON.stringify(evidence);
+  f.data.cfg.passwordPolicyConfig.lastUpdateTime='changed-output-time';
+  await assert.rejects(async()=>makeAuditRetryPlan(await f.cloud.snapshot(),{...gate,evidence,addresses,now:f.now()}),/retry-legacy-bridge-mismatch/);
+  const drift=clone(state);drift.iam.baseHash='different';assert.throws(()=>makeAuditRetryPlan(drift,{...gate,evidence,addresses,now:f.now()}),/protected-state-drift/);
+  assert.equal(JSON.stringify(evidence),history);
+  for(const edit of [e=>e.prior.stopped=false,e=>e.prior.userSteps=1,e=>e.manifest.accounts[0].hasUid=true,
+    e=>e.manifest.accountsCreatedByPilot=1,e=>e.restored.auth.protectedHash='changed',e=>e.prior.manualRestore.modeEmail='AUDIT',
+    e=>e.metrics.metrics.tokens={status:'observed',count:'100',points:1}]) {
+    const invalid=clone(evidence);edit(invalid);
+    assert.throws(()=>makeAuditRetryPlan(state,{...gate,evidence:invalid,addresses,now:f.now()}));
+  }
+});
+
+test('retry retains unknown old observations and adds known old counts to STOP',async()=>{
+  const {f,ctx,gate,state,evidence,addresses}=await retryFixture();
+  assert.equal(ctx.plan.evidence.metrics.metrics.tokens.status,'no-data');
+  evidence.metrics.metrics.tokens={status:'observed',count:'7',points:1};
+  const plan=makeAuditRetryPlan(state,{...gate,evidence,addresses,now:f.now()});
+  const j={plan,auditStartedAt:new Date(f.now()).toISOString(),auditEndsAt:new Date(f.now()+1800000).toISOString(),userSteps:0};
+  assert.equal(auditStopReason(j,{tokens:{status:'observed',count:'93'},verdicts:{status:'no-data',count:'0'}},f.now()),'unexpected-volume');
+  assert.equal(auditStopReason(j,{tokens:{status:'observed',count:'92'},verdicts:{status:'no-data',count:'0'}},f.now()),null);
+});
+
+test('retry lost audit acknowledgement permits only OFF and keeps original clock',async()=>{
+  const {f,ctx}=await retryFixture();f.loseAck();
+  await assert.rejects(transitionStep({...ctx,phase:'audit',clientReady:true}),/lost-ack/);
+  const start=ctx.journal.auditStartedAt;
+  await assert.rejects(transitionStep({...ctx,phase:'audit',recover:true,clientReady:true}),/recovery-restore-only/);
+  await transitionStep({...ctx,phase:'restore',recover:true});
+  assert.equal(ctx.journal.auditStartedAt,start);assert.equal(f.data.cfg.recaptchaConfig.emailPasswordEnforcementState,'OFF');
+});
+
+test('single durable retry reservation wins concurrency across different child names',async t=>{
+  const root=temp(t),{ctx}=await retryFixture();let children=0;
+  const results=await Promise.allSettled(['first.json','second.json'].map(child=>reserveRetryClaim({root,child,plan:ctx.plan,saveChild:async()=>{children++;}})));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);assert.equal(children,1);
+  const claim=JSON.parse(readFileSync(join(root,retryClaimName),'utf8'));
+  await assert.rejects(reserveRetryClaim({root,child:'third.json',plan:ctx.plan,saveChild:async()=>{children++;}}),/retry-already-reserved/);
+  await checkRetryClaim({root,child:claim.child,plan:ctx.plan,consume:true});
+  await assert.rejects(checkRetryClaim({root,child:claim.child,plan:ctx.plan,consume:true}),/retry-already-consumed/);
+  await checkRetryClaim({root,child:claim.child,plan:ctx.plan});
+  await assert.rejects(checkRetryClaim({root,child:'foreign.json',plan:ctx.plan}),/retry-claim-mismatch/);
+  assert.equal(children,1);
+});
+
+test('failed child write burns reservation and lost consumption ACK cannot reopen it',async t=>{
+  const root=temp(t),{ctx}=await retryFixture();
+  await assert.rejects(reserveRetryClaim({root,child:'first.json',plan:ctx.plan,saveChild:async()=>{throw Error('disk-failed');}}),/disk-failed/);
+  await assert.rejects(reserveRetryClaim({root,child:'first.json',plan:ctx.plan,saveChild:async()=>{}}),/retry-already-reserved/);
+  await checkRetryClaim({root,child:'first.json',plan:ctx.plan,consume:true});
+  // Caller lost this result: persisted consumption is authoritative on restart.
+  await assert.rejects(checkRetryClaim({root,child:'first.json',plan:ctx.plan,consume:true}),/retry-already-consumed/);
+});
+
+test('private address lookup reads exactly two selected accounts and refuses malformed data',async()=>{
+  const f=fixture(),before=f.calls.length;
+  assert.deepEqual(await f.cloud.inspectPilotAddresses(['personal@example.test','business@example.test']),[{kind:'personal',present:false},{kind:'business',present:false}]);
+  const reads=f.calls.slice(before);assert.equal(reads.length,2);assert(reads.every(c=>c.kind==='read'&&c.url.endsWith('accounts:lookup?fields=users(localId)')));
+  await assert.rejects(f.cloud.inspectPilotAddresses(['same@example.test','SAME@example.test']),/two-private-addresses-required/);
+  const cloud=createRegistrationCloud({operator:owner,send:async()=>({status:200,body:{users:[{localId:'a'},{localId:'b'}]}})});
+  await assert.rejects(cloud.inspectPilotAddresses(['a@example.test','b@example.test']),/pilot-address-lookup-unproven/);
+});
+
+test('private input parser keeps comments and casing harmless but rejects duplicate/unknown fields',t=>{
+  const root=temp(t),file=join(root,'input.txt');writeFileSync(file,'# private\npersonalEmail=A@example.test\nbusinessEmail=B@example.test\n');
+  assert.deepEqual(readPilotAddresses(file),{personalEmail:'a@example.test',businessEmail:'b@example.test'});
+  writeFileSync(file,'personalEmail=a@example.test\npersonalEmail=b@example.test\n');assert.throws(()=>readPilotAddresses(file));
+  writeFileSync(file,'personalEmail=a@example.test\npassword=b@example.test\n');assert.throws(()=>readPilotAddresses(file));
+});
 test('durable journal holds exclusive ownership, atomic snapshots and safe paths',async(t)=>{
   const dir=temp(t),path=join(dir,'session.json');
   const store=openRegistrationJournal(path,{allowedRoot:dir});

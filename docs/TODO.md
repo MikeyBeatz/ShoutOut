@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 14. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 16. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -78,7 +78,10 @@ potvrzeně OFF, původní pokračování STOP a nepoužije se znovu. Místní op
 porovnávání a návratu prošla77 registračními a1071 nástrojovými testy;
 zdroj5e5f3c5 má úplné CI49399122702 success včetně sestavení. Čtení znovu
 potvrdilo OFF; metriky ukončeného okna jsou no-data, nikoli důkaz nuly či
-funkční ochrany. Nové okno a jeho bezpečná návaznost vyžadují nové konkrétní schválení.
+funkční ochrany. [Nové jediné pokračování](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md)
+vlastník16.12. schválil: operátor,86 registračních a1080 nástrojových kontrol
+prošly, přesné úplné CI ještě k doložení. Oba režimy zůstávají OFF; pilot až po přesném
+CI a při připraveném klientu. Původní STOP a doklady se nepřepisují.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový

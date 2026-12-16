@@ -12,7 +12,9 @@ rollout. [Příprava dokončená](REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-pre
 tehdy bez auditu či nových Auth účtů. Následný
 [pokus22:15–22:17 SEČ](REGISTRATION_AUDIT_METADATA_2026-12-14.md) se zastavil
 před registracemi na výstupních metadatech; oba režimy jsou opět potvrzeně OFF.
-Původní journal je STOP, žádný monitor neběží a nové okno není schválené.
+Původní journal je STOP, žádný monitor neběží. Vlastník16.12. schválil
+[jediné nové pokračování](REGISTRATION_AUDIT_RETRY_2026-12-16.md); místní příprava
+a CI předcházejí aktivaci při dostupném klientu. Nový pilot ještě nezačal.
 Všech38 Functions, oba joby a oboje Rules release ověřeně stejné, backend c51fe72.
 Následující web61ed8da je předchozí oprava, nikoli aktuální Hosting.
 
