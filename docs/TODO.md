@@ -80,8 +80,11 @@ zdroj5e5f3c5 má úplné CI49399122702 success včetně sestavení. Čtení znov
 potvrdilo OFF; metriky ukončeného okna jsou no-data, nikoli důkaz nuly či
 funkční ochrany. [Nové jediné pokračování](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md)
 vlastník16.12. schválil: operátor,86 registračních a1080 nástrojových kontrol
-prošly, přesné úplné CI ještě k doložení. Oba režimy zůstávají OFF; pilot až po přesném
-CI a při připraveném klientu. Původní STOP a doklady se nepřepisují.
+prošly, d608640 má úplné CI49889529229 success včetně sestavení.68 veřejných
+hashů i konfigurace souhlasí s živým webem, další Hosting rollout se neprováděl.
+Příprava a čtecí předletová kontrola jsou hotové; režimy OFF, žádné nové účty,
+rezervace/plán zatím nevznikly. Zbývá společný již schválený pilot po potvrzení
+připraveného klienta. Původní STOP a doklady se nepřepisují.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
 **Produkční příprava je odložená.** Hotový

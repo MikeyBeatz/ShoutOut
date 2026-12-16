@@ -21,8 +21,13 @@ a metriky prošly. Čtení ve22:38 SEČ znovu potvrdilo OFF a ostatní sledovan�
 otisky; následné metriky ukončeného okna jsou no-data, nikoli potvrzená nula.
 [Jedno nové pokračování](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md)
 vlastník16.12. výslovně schválil. Místní operátor,86 registračních kontrol
-a1080 nástrojových testů prošly; přesné úplné CI se musí dokončit před použitím.
-Pilot ještě nezačal, dvě adresy byly16.12. čtením ověřené jako nepoužité.
+a1080 nástrojových testů prošly. Zdroj **d6086404846efe87b4932ddca772ce31b2964a7b**
+má [úspěšné úplné CI49889529229](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49889529229),
+tools84s/120 a všechny předepsané sady/build prošly. Nový kandidát má stejných
+68 veřejných hashů i konfiguraci jako živý web; Hosting se neměnil. Čtecí
+předletová kontrola potvrdila důkazy, klíč, nepoužité adresy i oba režimy OFF.
+Samostatná příprava je hotová, pilot ještě nezačal a rezervace/plán nevznikly;
+čekáme na potvrzení připravené přihlašovací obrazovky, souhlas už platí.
 Registrace jako celek a ENFORCE zůstávají otevřené, stupnice se nemění.
 
 DEV Hosting **84c28ff7331df646** zůstává na a12b7c4/úplném CI49358324484,
