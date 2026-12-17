@@ -29,6 +29,22 @@ export async function inspectRegistrationInstallation({db, policy: input, proof,
     return {ready: true, mode: control.data().mode, retired: manifest.data().retiredAt !== undefined};
   }, {maxAttempts: 2});
 }
+// Optional inspection is for the operator's fresh-scope preflight, not a way
+// to authorize overwriting orphaned children. All observations share one tx.
+export async function inspectOptionalRegistrationInstallation({db, policy: input, proof, now = Date.now()}) {
+  const {policy, root} = binding(db, input, proof);
+  return db.runTransaction(async tx => {
+    const [manifest, controls, counters, ips, receipts] = await Promise.all([
+      tx.get(db.doc(root)), tx.get(db.collection(root + '/control').limit(2)), tx.get(db.collection(root + '/counters').limit(2)),
+      tx.get(db.collection(root + '/ips').limit(1)), tx.get(db.collection(root + '/receipts').limit(1))]);
+    if (!manifest.exists && controls.empty && counters.empty && ips.empty && receipts.empty) return null;
+    const control = controls.docs.find(row => row.id === 'current'), counter = counters.docs.find(row => row.id === 'global');
+    if (!manifestMatches(manifest.data(), policy, proof) || controls.size !== 1 || counters.size !== 1 ||
+        !control || !counter || !controlMatches(control.data(), policy)) throw Error('registration-install-drift');
+    validateRegistrationGuardCounter(input, counter.data(), now);
+    return {proof: {...proof}, mode: control.data().mode, retired: manifest.data().retiredAt !== undefined};
+  }, {maxAttempts: 2});
+}
 export async function installRegistrationGuard({db, policy: input, proof, now = Date.now()}) {
   const {policy, root} = binding(db, input, proof);
   // SDK/admin callers cannot turn a missing parent into permission to overwrite

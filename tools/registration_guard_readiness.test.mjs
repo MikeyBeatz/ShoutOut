@@ -79,12 +79,13 @@ test('non-JSON provider errors never expose their raw response through a parser 
 function repo(t, window = false) {
   const root = mkdtempSync(join(tmpdir(), 'registration-release-'));t.after(() => rmSync(root, {recursive: true, force: true}));
   mkdirSync(join(root, 'functions'));mkdirSync(join(root, '.github', 'workflows'), {recursive: true});
-  const files = [...functionDependencyClosure('registration_guard_dev_host.js', name => readFileSync(join(repository, 'functions', name), 'utf8')), 'package.json', 'package-lock.json'];
+  const files = [...functionDependencyClosure('registration_guard_entry.js', name => readFileSync(join(repository, 'functions', name), 'utf8')), 'package.json', 'package-lock.json'];
   for (const file of files) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));
   if (window) {
     mkdirSync(join(root, 'tools'));
     for (const file of ['registration_guard_window.mjs', 'registration_guard_auth_write.mjs', 'registration_guard_auth_read.mjs',
-      'registration_guard_transition.mjs', 'registration_guard_release.mjs', 'registration_protection_journal.mjs', 'registration_protection_state.mjs', 'function_artifact.mjs']) {
+      'registration_guard_transition.mjs', 'registration_guard_release.mjs', 'registration_protection_journal.mjs', 'registration_protection_state.mjs', 'function_artifact.mjs',
+      'registration_guard_cloud.mjs', 'registration_guard_cloud_transport.mjs', 'registration_guard_deployment.mjs', 'registration_protection_cloud.mjs']) {
       writeFileSync(join(root, 'tools', file), readFileSync(join(repository, 'tools', file)));
     }
     for (const file of ['registration_guard_maintenance.js', 'shout_expiration.js', 'account_deletion_dev.js']) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));

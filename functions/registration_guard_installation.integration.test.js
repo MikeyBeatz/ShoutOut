@@ -5,9 +5,12 @@ import {initializeApp, deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {laboratoryPolicy, laboratoryEvent} from './registration_guard_lab.js';
 import {registrationGuardRoot, createRegistrationGuard} from './registration_guard.js';
-import {installRegistrationGuard, inspectRegistrationInstallation, setRegistrationGuardMode,
+import {installRegistrationGuard, inspectRegistrationInstallation, inspectOptionalRegistrationInstallation, setRegistrationGuardMode,
   sealRegistrationInstallation, registrationGuardMaintenance} from './registration_guard_installation.js';
 import {Buffer} from 'node:buffer';
+import {registrationDevPolicy, registrationDevTarget} from './registration_guard_profile.js';
+import {createRegistrationGuardInstallationPort} from '../tools/registration_guard_cloud.mjs';
+import {makeRegistrationGuardTransitionPlan, registrationInstallationProof} from '../tools/registration_guard_transition.mjs';
 
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';let app, db;
 before(() => {if (enabled) {app = initializeApp({projectId: 'shoutout-rules-test'}, 'registration-installation');db = getFirestore(app);}});
@@ -18,6 +21,39 @@ function fixture(t) {
   t.after(() => db.recursiveDelete(db.doc(root)));
   return {policy, root, proof, now, options: {db, policy, proof, now}};
 }
+test('optional cloud preflight distinguishes a fresh scope, proven installation and orphaned state', {skip: !enabled}, async t => {
+  const f = fixture(t);assert.equal(await inspectOptionalRegistrationInstallation(f.options), null);
+  await installRegistrationGuard(f.options);
+  assert.deepEqual(await inspectOptionalRegistrationInstallation(f.options), {proof: f.proof, mode: 'paused', retired: false});
+  await sealRegistrationInstallation(f.options);
+  assert.equal((await inspectOptionalRegistrationInstallation(f.options)).retired, true);
+  await assert.rejects(inspectOptionalRegistrationInstallation({...f.options, proof: {...f.proof, artifactDigest: 'f'.repeat(64)}}), /drift/);
+  const orphan = fixture(t);await db.doc(orphan.root + '/ips/old').set({legacy: true});
+  await assert.rejects(inspectOptionalRegistrationInstallation(orphan.options), /drift/);
+  assert(!(await db.doc(orphan.root).get()).exists);
+});
+test('real cloud installation port uses emulator transactions and reconciles a committed lost ACK without resetting counters', {skip: !enabled}, async t => {
+  const devApp = initializeApp({projectId: registrationDevTarget.projectId}, 'registration-cloud-port'), devDb = getFirestore(devApp);
+  const f = fixture(t), policy = registrationDevPolicy({scopeId: 'dev-' + randomUUID().replaceAll('-', ''), keyFingerprint: 'e'.repeat(64)});
+  const plan = makeRegistrationGuardTransitionPlan({snapshot: {projectId: registrationDevTarget.projectId, number: registrationDevTarget.number,
+    observedAt: f.now, emailMode: 'OFF', appCheckMode: 'OFF', protectedDigest: 'f'.repeat(64), providers: ['password'], hook: null, endpoint: null, installation: null},
+  release: {sourceCommit: f.proof.sourceCommit, artifactDigest: f.proof.artifactDigest, operatorDigest: 'e'.repeat(64),
+    ci: {headSha: f.proof.sourceCommit, status: 'completed', conclusion: 'success', full: true, runId: '123'}},
+  scopeId: policy.scopeId, keyFingerprint: policy.keyFingerprint, now: f.now, exclusiveAdministration: true});
+  t.after(async () => {await devDb.recursiveDelete(devDb.doc(registrationGuardRoot(policy)));await devDb.terminate();await deleteApp(devApp);});
+  let once = true, writes = 0;
+  const wrapped = new Proxy(devDb, {get(target, prop) {
+    if (prop === 'runTransaction') return async (...args) => {const result = await devDb.runTransaction(...args);if (once) {once = false;throw Error('lost-ack');}return result;};
+    const value = target[prop];return typeof value === 'function' ? value.bind(target) : value;
+  }});
+  const port = createRegistrationGuardInstallationPort({db: wrapped, apply: true, authorize: async () => writes++, clock: () => f.now});
+  // The initial read must not consume the simulated post-commit loss.
+  const fresh = createRegistrationGuardInstallationPort({db: devDb, clock: () => f.now});assert.equal(await fresh.inspect(plan), null);
+  await assert.rejects(port.mutate('install', plan), /lost-ack/);
+  assert.deepEqual(await port.inspect(plan), {proof: registrationInstallationProof(plan), mode: 'paused', retired: false});
+  await port.mutate('arm', plan);await port.mutate('pause', plan);await port.mutate('seal', plan);
+  assert.equal((await port.inspect(plan)).retired, true);assert.equal(writes, 4);
+});
 test('installation is one atomic paused scope, concurrent replay never resets admitted counters', {skip: !enabled}, async t => {
   const f = fixture(t), results = await Promise.all([installRegistrationGuard(f.options), installRegistrationGuard(f.options)]);
   assert.equal(results.filter(r => !r.replay).length, 1);

@@ -2,9 +2,10 @@
 import {registrationGuardMaintenance} from './registration_guard_installation.js';
 import {registrationGuardPolicy} from './registration_guard.js';
 import {matchesRegistrationDevPolicy} from './registration_guard_profile.js';
+import {readRegistrationRuntimeConfiguration} from './registration_guard_configuration.js';
 
 export const registrationGuardMaintenanceConfiguration = Object.freeze({enabled: false, policy: null, proof: null});
-export function createRegistrationGuardMaintenance(db, configuration = registrationGuardMaintenanceConfiguration,
+export function createRegistrationGuardMaintenance(db, configuration = readRegistrationRuntimeConfiguration(process.env, {maintenance: true}),
     {clock = () => new Date(), maintenance = registrationGuardMaintenance} = {}) {
   if (typeof configuration?.enabled !== 'boolean') throw Error('registration-maintenance-enabled');
   if (!configuration.enabled) return null;

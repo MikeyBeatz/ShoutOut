@@ -16,6 +16,9 @@ const safety = ['stop', 'detach', 'pause', 'seal', 'remove-endpoint'];
 const operatorFiles = ['tools/registration_guard_window.mjs', 'tools/registration_guard_auth_write.mjs',
   'tools/registration_guard_auth_read.mjs', 'tools/registration_guard_transition.mjs', 'tools/registration_guard_release.mjs',
   'tools/registration_protection_journal.mjs', 'tools/registration_protection_state.mjs', 'tools/function_artifact.mjs',
+  'tools/registration_guard_cloud.mjs', 'tools/registration_guard_cloud_transport.mjs', 'tools/registration_guard_deployment.mjs',
+  'tools/registration_protection_cloud.mjs',
+  'functions/registration_guard_configuration.js', 'functions/registration_guard_entry.js', 'functions/registration_guard_runtime.js',
   'functions/registration_guard_maintenance.js', 'functions/shout_expiration.js', 'functions/account_deletion_dev.js'];
 function operator(root, sourceCommit, exec) {
   return registrationTransitionDigest(Object.fromEntries(operatorFiles.map(file => [file,
@@ -47,8 +50,8 @@ export function createRegistrationGuardWindowAdapter({plan: input, inspectOther,
   if (plan.schemaVersion !== 2 || typeof inspectOther !== 'function' || typeof mutateOther !== 'function' || typeof authorize !== 'function') fail('adapter');
   const writer = createRegistrationGuardAuthWriter({send, authorize, clock});
   const reader = createRegistrationGuardAuthReader({send, clock});
-  const inspect = async (_, {restoring = false} = {}) => {
-    const [auth, other] = await Promise.all([reader.inspect({restoring}), inspectOther(plan)]), now = clock();
+  const inspect = async (_, {restoring = false, command} = {}) => {
+    const [auth, other] = await Promise.all([reader.inspect({restoring}), inspectOther(plan, {restoring, command})]), now = clock();
     if (!other || Object.keys(other).sort().join(',') !== 'appCheckMode,endpoint,installation,number,observedAt,projectId' ||
         other.projectId !== plan.target.projectId || other.number !== plan.target.number || !Number.isSafeInteger(other.observedAt) ||
         !Number.isSafeInteger(now) || other.observedAt > now || now - other.observedAt > 60000 ||
@@ -59,7 +62,7 @@ export function createRegistrationGuardWindowAdapter({plan: input, inspectOther,
     async mutate(command, _, {expectedDigest}) {
       let current;
       try {
-        current = await inspect(plan, {restoring: safety.includes(command)});
+        current = await inspect(plan, {restoring: safety.includes(command), command});
         if (registrationSnapshotDigest(current) !== expectedDigest) fail('snapshot-drift');
         await authorize(command, plan);
       } catch (error) {throw new RegistrationGuardNotSent(error.message);}

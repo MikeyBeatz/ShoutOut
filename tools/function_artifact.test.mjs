@@ -18,8 +18,8 @@ test('both real artifacts include runtime dependency closure and exclude all lab
     // The scheduled content cleanup needs the block codec, never the callable host.
     assert(!actual.includes('read_sync.js'));
     for (const name of ['registration_guard_host.js', 'registration_guard_lab.js', 'registration_guard_error.js',
-      'registration_guard_dev_host.js']) assert(!actual.includes(name), 'Registration request hosts must not enter existing release artifacts.');
-    for (const name of ['registration_guard.js', 'registration_guard_profile.js', 'registration_guard_installation.js', 'registration_guard_maintenance.js']) {
+      'registration_guard_dev_host.js', 'registration_guard_entry.js', 'registration_guard_runtime.js']) assert(!actual.includes(name), 'Registration request hosts must not enter existing release artifacts.');
+    for (const name of ['registration_guard.js', 'registration_guard_profile.js', 'registration_guard_installation.js', 'registration_guard_maintenance.js', 'registration_guard_configuration.js']) {
       assert.equal(actual.includes(name), entry === 'account_deletion_dev.js', 'Only disabled maintenance belongs to the existing account worker.');
     }
     assert.equal(actual.includes('read_sync_blocks.js'), entry === 'content.js');

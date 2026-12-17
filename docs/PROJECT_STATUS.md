@@ -1,5 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – schválená cloudová kompletace
+
+[Nový balík17.12.](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md) připravil
+samostatný výchozí vypnutý vstup, skutečné cloudové/instalační adaptéry,
+zdrojový ZIP audit, selektivní CLI a připnutou verzi klíče. Návrat vlastního
+Auth hooku nevyžaduje dostupný zdrojový ZIP/DB/secret metadata a neoznačuje je za
+ověřená. Prošlo91 cílených,16 emulátorových a344 provedených Functions
+testů,1172 nástrojových před posledními dvěma regresemi, lint a19+14 Chrome scénářů.
+Následuje společné úplné CI přesného zdroje a schválená **čtecí** DEV inventura.
+Žádné živé zápisy, klíče, IAM, účty nebo nasazení. Registrace/ENFORCE otevřené;
+Google/Apple po MVP. Konkrétní živý přechod se teprve navrhne.
+
 ## Registrace – místní operátor výhradního okna
 
 [Schválený navazující balík17.12.](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md)

@@ -8,7 +8,8 @@ import {prepareFunctionArtifact, functionDependencyClosure} from './function_art
 import {registrationDevTarget, registrationDevResources} from '../functions/registration_guard_profile.js';
 import {digest} from './registration_protection_state.mjs';
 
-const entry = 'registration_guard_dev_host.js', directory = 'registration-guard-candidate';
+export const registrationGuardCandidateEntry = 'registration_guard_entry.js';
+const entry = registrationGuardCandidateEntry, directory = 'registration-guard-candidate';
 const fail = reason => {throw Error('registration-release-' + reason);};
 const hash = data => createHash('sha256').update(data).digest('hex');
 const lf = text => text.replace(/\r\n/g, '\n');

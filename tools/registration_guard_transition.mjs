@@ -80,8 +80,10 @@ function owned(snapshot, plan, command, now) {
   if (!safety.includes(command) && !equal(snapshot.providers, plan.baseline.providers)) fail('provider-drift');
   if (!safety.includes(command) && snapshot.protectedDigest !== plan.baseline.protectedDigest) fail('protected-drift');
   if (snapshot.hook !== null && snapshot.hook !== plan.endpointUri) fail('foreign-hook');
-  if (snapshot.endpoint !== null && !endpointMatches(snapshot.endpoint, plan)) fail('endpoint-drift');
-  if (snapshot.installation !== null && (!equal(snapshot.installation.proof, registrationInstallationProof(plan)) ||
+  const authOnly = plan.schemaVersion === 2 && command === 'detach' && snapshot.providerInventoryComplete === false &&
+    equal(snapshot.endpoint, {observation: 'not-read-for-auth-detach'}) && equal(snapshot.installation, {observation: 'not-read-for-auth-detach'});
+  if (!authOnly && snapshot.endpoint !== null && !endpointMatches(snapshot.endpoint, plan)) fail('endpoint-drift');
+  if (!authOnly && snapshot.installation !== null && (!equal(snapshot.installation.proof, registrationInstallationProof(plan)) ||
       !['paused', 'enforce'].includes(snapshot.installation.mode) || typeof snapshot.installation.retired !== 'boolean')) fail('installation-drift');
 }
 function stateJournal(value, plan) {
@@ -153,6 +155,9 @@ export async function stepRegistrationGuardTransition({plan: input, store, adapt
   }
   const pending = journal.pending;
   if (pending) {
+    // Unknown resource observations never settle a pending DB/deployment action.
+    // They are usable only to remove this exact owned Auth URI.
+    if (snapshot.endpoint?.observation === 'not-read-for-auth-detach' && !['attach', 'detach'].includes(pending.command)) fail('pending-resource-unverified');
     if (pending.command !== command && command !== 'detach') fail('pending-other-command');
     if (pending.command === command) {
       if (!achieved(command, snapshot)) fail('uncertain-operation');
