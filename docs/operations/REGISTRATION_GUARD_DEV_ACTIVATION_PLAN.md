@@ -32,9 +32,14 @@ zápisový protokol a vypnuté údržbové zapojení; zdroj cf79ee2 má
 [úplné CI50160674159 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50160674159)
 a skutečnou zdrojovou/operátorskou kontrolu. Pouze syntetická inventura,
 žádný uložený živý plán nebo otevřené Auth okno.
-Cloudová kompletace a IAM/secret stále chybí. Autoritativní verzi Auth
-PATCH je nutné doložit: veřejný updateMask sám nesplňuje modelový předpoklad
-podmíněného zápisu. Živý přechod se bez vyřešení tohoto bodu nespustí.
+[Cloudová kompletace17.–18.12.](REGISTRATION_GUARD_CLOUD_2026-12-17.md#ci-result)
+má zdroj5366e9a/úplné CI50174444231 success a skutečný zdrojový důkaz.
+Následné čtení potvrdilo38 aktivních Functions, chybějící endpoint/klíč/hook
+a OFF/OFF. Sběrače i oddělený vstup jsou připravené, živé IAM/secret/pilot
+dosud neprovedené. V2 řeší původní nedoložený CAS výslovně výhradním
+administrativním oknem, nikoli tvrzením, že updateMask je podmíněný zápis.
+Místní zámek stále nevylučuje konzoli. Konkrétní další rozsah je
+[nový DEV návrh](REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal).
 
 - Dosavadní `registration_protection_cloud.mjs` umožňuje pouze
   `OFF/AUDIT` a `OFF/UNENFORCED`. ENFORCE zde implementovaný není.

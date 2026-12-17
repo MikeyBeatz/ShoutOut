@@ -88,18 +88,121 @@ simulovanými RPC, bez živého Auth/assessment. První sandboxový pokus Chrome
 skončil před výsledkem; izolované spuštění poté prošlo. Emulátor používá
 oddělenou místní konfiguraci CLI; běžný CLI config se neměnil.
 
-Úplné CI přesného uloženého zdroje a následná skutečná čtecí inventura zatím
-čekají. Není provedeno živé připojení, studený cloudový start ani skutečná
+Úplné CI a skutečná čtecí inventura jsou doložené níže. Není provedeno
+živé připojení, studený cloudový start ani skutečná
 Identity Platform chybová obálka. Dokončení kódu není živá akceptace;
 celé kritérium registrace/ENFORCE a jeho váhy zůstávají otevřené.
 
-## Další výstup balíku
+<a id="ci-result"></a>
 
-Po úplném CI doložit skutečný DEV počet/verze Functions, runtime identity,
-Auth/App Check a přítomnost/nepřítomnost kandidátního klíče. Z těchto čtení
-teprve odvodit konkrétní nový živý návrh: nový scope/okno, přesné IAM a klíč,
-nasazovací selektory, údržba, návrat a malý pilot. Nic z toho se tímto
-dokumentem živě nezapíná.
+## Úplné CI a skutečný zdrojový důkaz
+
+Zdroj **5366e9a23331bc8c294f2f7c704b2d9ebbec70b3** je commitnutý/pushnutý ve
+větvi `feature/registration-guard-cloud`.
+[Úplné CI50174444231](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50174444231)
+skončilo **success**, bez opakování. Skutečná release brána znovu ověřila
+head SHA, workflow a všech29 předepsaných kontrol včetně buildu. Finální
+tools sada1174 testů a19+14 Chrome scénářů prošla; tools111s v původním120s.
+CI limity ani workflow se neměnily.
+
+Potom brána na čistém přesném zdroji ověřila9 statických souborů kandidáta,
+18 operátorských zdrojů a shodný offline návratový otisk. Skutečný CLI
+packager ověřil všech10 souborů odvozeného ZIPu. Otisk artefaktu:
+`eed42711263838a0b6fb855bf2e2506f1ed43e3d5853455105a07ec61e4881c6`.
+Otisk operátora:
+`6fc3a6084fffab428986412ee4a03891512ac40dbd62953541fb04e1b1a6ab2e`.
+Privátní důkaz je `build/registration-cloud-real-release-proof.json`.
+Inventurní vstup i runtime kontext tohoto zdrojového testu byly výslovně
+syntetické; plán se neuložil, okno nevzniklo a nebyl proveden cloudový zápis.
+
+<a id="read-only-dev"></a>
+
+## Skutečná čtecí inventura DEV
+
+Po výše uvedeném CI a zdrojové kontrole proběhlo18.12.2026 v **00:06:39 SEČ**
+(17.12.23:06:39 UTC) skutečné čtení přes schválenou CLI identitu:
+
+- Přesný projekt `shoutout-dev-46c81` / `696035472864`,38 Functions, všechny
+  ACTIVE. Registrační endpoint ani `SHOUTOUT_REGISTRATION_GUARD_KEY` neexistují.
+- IAM list obsahuje3 běžné servisní účty, všechny aktivní. Navrhovaný
+  samostatný registrační runtime účet dosud neexistuje.
+- Oba účtové workery jsou Node22/CPU1/256Mi/min0/max1/concurrency1/60s,
+  pod původní compute identitou. Revize jsou `accountdeletionrequestcreateddev-00027-xeg`
+  a `resumeaccountdeletionjobsdev-00032-niy`. Nový runtime účet se na ně nepřevádí.
+- Auth je IDENTITY_PLATFORM, email režim OFF, App Check Auth OFF, beforeCreate
+  hook chybí. Aktivní poskytovatelé jsou password/Google; seznam je úplný.
+  Tenant stav je doložené `disabled-unlisted`, počet **neznámý**, nikoli nula.
+
+Privátní omezená metadata: `build/registration-cloud-readiness-2026-12-18.json`.
+Nečetly se hodnoty secretů ani seznam/údaje Auth uživatelů. Žádné vytvoření
+klíče, IAM změna, instalace scope, Auth PATCH, nasazení nebo nový účet.
+Schválený přípravný balík je tím uzavřený; živý přechod není provedený.
+
+<a id="dev-pilot-proposal"></a>
+
+## Další společný DEV balík – návrh ke schválení
+
+Výsledkem má být ověřená a po živé akceptaci aktivní ochrana vytváření
+účtů v DEV. Nativní reCAPTCHA/App Check Auth zůstanou OFF/OFF; jejich ENFORCE
+ani noví OAuth poskytovatelé nejsou součástí tohoto návrhu.
+
+1. Doplnit řízené založení nových prostředků, skutečné CLI/SDK vazby operátoru,
+   dohled nad30minutovým administrativním oknem a výslovné předání do běžného
+   aktivního režimu pouze po doloženém pilotu. Toto předání v dosavadním
+   operátoru ještě není implementované. Neúspěch/časový konec vede k návratu
+   vlastního Auth hooku; nejisté zápisy se neopakují. Staré STOP a claimy zůstanou.
+2. Založit jediný účet
+   `shoutout-registration-guard@shoutout-dev-46c81.iam.gserviceaccount.com`.
+   Navrhovaná vlastní Cloud IAM role `shoutoutRegistrationGuardRuntime`
+   obsahuje jen `datastore.databases.get`, `datastore.entities.get`,
+   `datastore.entities.create`, `datastore.entities.update`, potřebné pro
+   použité dokumentové transakce. Bez delete/list/index/admin oprávnění.
+   Vazba se omezí podmínkou na výchozí databázi tohoto projektu. Jde o
+   Cloud IAM, nikoli novou aplikační roli. Podmínka omezuje databázi, nikoli
+   jednotlivou kolekci; cestu scope vynucuje kód.
+   [Metody a oprávnění](https://docs.cloud.google.com/firestore/native/docs/security/iam),
+   [databázová IAM podmínka](https://firebase.google.com/docs/firestore/manage-databases#configure-per-database-access-permissions).
+3. Vytvořit jediný `SHOUTOUT_REGISTRATION_GUARD_KEY`, novou32B náhodnou hodnotu
+   uloženou jako base64, s replikou v europe-west3 a připnutou verzí.
+   `secretAccessor` jen novému runtime účtu na tomto secretu. Případné chybějící
+   `serviceAccountUser` pro nasazujícího aktéra jen na tomto novém účtu.
+   Žádný privátní JSON klíč, kopie jiných DEV secrets ani záznam hodnoty v Git/logu.
+4. Po cílených testech, revizi, společném commitu/pushi a úplném CI přesných
+   zdrojů jen v DEV nasadit jednu novou `registrationCreateGuardDev`
+   (Node22/europe-west3/CPU1/min0/max1/concurrency1/256MiB/7s), aktualizovat
+   `accountDeletionRequestCreatedDev` a `resumeAccountDeletionJobsDev` se
+   zachováním jejich60s/prostředků, identit a plánovačů a kompatibilní DEV web.
+   HTTPS invoker bude veřejný jen na novém endpointu; přístup k operaci nadále
+   ověřuje podepsaná SDK obálka. Před připojením doložit zdroj/prostředky,
+   doběhnutí starých workerů a zapojení omezeného čištění.
+5. Použít kandidátní pravidla:100 nových create rezervací za pevnou UTC hodinu
+   společně,10 za hodinu/IP, sdílené pro password/Google; běžné přihlášení
+   tato create kvóta neomezuje. NAT sdílí IP strop. HMAC/IP a receipt doklady
+   jsou způsobilé k úklidu po2h, událost nejvýše15min, skew30s, vnitřní
+   rozpočet4s. Nový scope se instaluje atomicky; žádné resetování starých kvót.
+   Zdravá první rezervace používá4 dokumentová čtení a3 zápisy před případným
+   transakčním opakováním; nejde o měření účtu ani tvrdý finanční strop.
+6. Živý pilot až při dostupném klientu: nejvýše2 nové dočasné účty skutečnou
+   registrací (osobní/Business), ověření e-mailů, reset osobního hesla,
+   přihlášení/odhlášení a vlastní smazání/zrušení žádosti. Jedno odmítnutí při
+   pauze nevytvoří účet a ověří skutečnou limitní obálku bez výroby dalších
+   identit. Žádné Shouty, umělé naplnění či nulování kvóty, automatická právní
+   potvrzení nebo administrátorské ověření e-mailu. Plný IP/globální strop
+   zůstává doložený emulátorem, nikoli záměrnou výrobou11 živých účtů.
+7. Při úspěchu a akceptaci předat ověřený scope do aktivního DEV režimu,
+   s doloženým běžným minutovým čištěním a připraveným bezpečným odpojením.
+   Při neúspěchu obnovit původní Auth konfiguraci a uklidit pouze nové
+   prostředky podle plánu. Testovací účty se odstraní vlastní cestou;
+   jejich běžné právní/účtové termíny a technická potvrzení se nezkracují.
+
+Přípravu, testy a zřizovací část provést autonomně; čerstvý časovaný plán
+a připojení hooku až při připraveném klientu. Ruční průchod seskupit na konec.
+Žádné změny původních uživatelů/obsahu, Rules, indexů/TTL, nového Scheduleru,
+ostatních Functions, aplikačních rolí, produkce, main nebo tagů. Zachovat
+dosavadní provozní rozpočet; rozpočtové upozornění není tvrdý strop.
+
+Tento celý navazující balík **zatím není schválený**. Dosavadní souhlas
+výslovně vylučoval živé zápisy, IAM, secrets, účty a nasazení.
 
 Podklady: [Function/BuildConfig/ServiceConfig API](https://docs.cloud.google.com/functions/docs/reference/rest/v2/projects.locations.functions)
 pro pole ověřovaná sběračem;

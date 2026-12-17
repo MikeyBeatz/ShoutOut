@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 17. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 18. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -136,9 +136,11 @@ cílené/emulátorové, Functions i celkové nástrojové kontroly a
 zdroje cf79ee2 prošly. Skutečná brána poté ověřila artefakt/operátorský zdroj;
 inventurní vstup zůstal syntetický a živé okno nevzniklo. Místní balík uzavřený.
 [Schválená cloudová kompletace](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md)
-má připravené adaptéry, samostatný vypnutý vstup a cílené/emulátorové regrese.
-Dokončit společné úplné CI přesného zdroje, potom pouze čtecí DEV inventuru
-a přesný živý návrh. Teprve samostatně autorizovaný DEV přechod/pilot.
+je uzavřená: zdroj5366e9a/úplné CI50174444231 success, skutečný Git/ZIP důkaz
+a čtení DEV18.12.00:06 SEČ.38 aktivních Functions, nový endpoint/klíč/hook
+chybějí, nativní režimy OFF/OFF. Žádné živé zápisy či nasazení.
+Následuje [konkrétní DEV přechod/pilot](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal)
+se samostatným omezeným runtime, klíčem a nejvýše2 účty; zatím neschválený.
 Nové OAuth funkce jsou nadále po MVP; celé registrační kritérium otevřené.
 
 **Produkční příprava je odložená.** Hotový

@@ -2,15 +2,23 @@
 
 ## Registrace – schválená cloudová kompletace
 
-[Nový balík17.12.](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md) připravil
+[Balík17.–18.12.](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md) dokončil
 samostatný výchozí vypnutý vstup, skutečné cloudové/instalační adaptéry,
 zdrojový ZIP audit, selektivní CLI a připnutou verzi klíče. Návrat vlastního
 Auth hooku nevyžaduje dostupný zdrojový ZIP/DB/secret metadata a neoznačuje je za
 ověřená. Prošlo91 cílených,16 emulátorových a344 provedených Functions
-testů,1172 nástrojových před posledními dvěma regresemi, lint a19+14 Chrome scénářů.
-Následuje společné úplné CI přesného zdroje a schválená **čtecí** DEV inventura.
-Žádné živé zápisy, klíče, IAM, účty nebo nasazení. Registrace/ENFORCE otevřené;
-Google/Apple po MVP. Konkrétní živý přechod se teprve navrhne.
+testů, lint a19+14 Chrome scénářů. Zdroj **5366e9a23331bc8c294f2f7c704b2d9ebbec70b3** /
+[úplné CI50174444231 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50174444231)
+prošel všech29 kontrol/build, finální1174 tools/111s ze120. Skutečná brána
+ověřila9 statických souborů,18 operátorských zdrojů,10 souborů CLI ZIPu
+a offline návrat; její inventurní vstup zůstal syntetický, bez živého okna.
+[Čtení DEV18.12.00:06 SEČ](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#read-only-dev)
+potvrdilo38 aktivních Functions/3 runtime účty, chybějící nový endpoint,
+secret i Auth hook, IDENTITY_PLATFORM a OFF/OFF. Tenant počet neznámý,
+stav disabled-unlisted. Žádné živé zápisy, klíče, IAM, účty nebo nasazení.
+Přípravný balík uzavřený; registrace/ENFORCE otevřené, Google/Apple po MVP.
+[Další konkrétní DEV návrh](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal)
+obsahuje nový omezený runtime/klíč a nejvýše2 dočasné účty, zatím neschválený.
 
 ## Registrace – místní operátor výhradního okna
 
