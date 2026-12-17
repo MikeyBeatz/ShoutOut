@@ -5,9 +5,12 @@
 [Navazující balík17.12.](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md)
 připravil App Check a SDK12.19.0 v samostatné e-mailové stránce, bezpečné
 chybové/opakovací stavy a verzované hlášky neaktivní create pojistky ve všech
-10 jazycích. Prošlo894 klientských testů, analýza bez nálezů,1088 nástrojových
-a následně46 cílených kontrol finální konfigurace;19+14 skutečných Chrome
-scénářů používá simulované RPC, žádné živé Auth/hodnocení. Úplné CI čeká.
+10 jazycích. Prošlo894 klientských testů, analýza bez nálezů a finální1089
+nástrojových testů;19+14 skutečných Chrome scénářů používá simulované RPC,
+žádné živé Auth/hodnocení. [Úplné CI49930666241](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49930666241)
+zdroje **7cf40d445b22b544eff5062f2f9cbbdfd083df20** prošlo včetně všech
+předepsaných sad/buildu; tools91s/120. První časové překročení je zachované,
+opakování stejného zdroje úspěšné bez změny limitů. Místní balík uzavřený.
 Žádné nasazení/aktivace/nové účty či klíče. Následuje konkrétní DEV profil
 a řízený přechod; autentický cloudový formát odmítnutí a nativní ENFORCE
 zůstávají otevřené. Váhy a celé kritérium registrace se nemění.

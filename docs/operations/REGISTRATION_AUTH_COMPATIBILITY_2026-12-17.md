@@ -66,9 +66,28 @@ Nový helper i wrapper zůstávají mimo závislostní uzávěry vydávaných Fu
 - 22 cílených kontrol jádra/SDK loaderu a vynechání z artefaktů prošlo;
   Functions lint také. Nová logika nemění Firestore transakce ani Rules.
 
-## CI
+<a id="ci-result"></a>
 
-Úplné CI finálního zdroje zatím čeká; místní výsledky je nenahrazují.
+## Úplné CI a dokončení
+
+Zdroj **7cf40d445b22b544eff5062f2f9cbbdfd083df20** je commitnutý/pushnutý ve
+větvi `fix/auth-protection-compatibility`.
+[Úplné CI49930666241](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49930666241)
+skončilo **success**, pokus2 stejného zdroje. Ověřená shoda head SHA,
+dokončený stav a všech29 předepsaných testovacích/analytických/build kontrol.
+Finální sada má1089 nástrojových testů a19+14 Chrome scénářů; všechny prošly.
+Nástrojový krok91s v původním120s limitu. Klientské, serverové, Rules,
+emulátorové, retenční a prohlížečové sady i sestavení webu úspěšné.
+
+První pokus je zachovaný jako neúspěšný: všech1089 Node testů prošlo, ale
+sada překročila dvouminutovou mez při závěrečných Chrome scénářích. Samotná
+Node část tehdy vykázala125,5s, nejpomalejší byly dosavadní místní testy
+měřicích nástrojů. Opakování proběhlo bez změny zdrojů, workflow či limitů;
+neúspěch se nevymazal ani nevydává za úspěšné ověření.
+
+**Místní balík je dokončený.** Žádné nasazení ani aktivace neproběhly;
+autentické provider hodnocení a cloudové odmítnutí nového handleru nejsou
+doložené. Dokumentační uzavření nemění ověřený aplikační zdroj.
 
 ## Nejbližší další krok
 

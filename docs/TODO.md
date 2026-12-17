@@ -96,8 +96,10 @@ SDK12.19.0, s emulátorovým ověřením transakcí i soukromí kolekcí. Celkov
 místní regrese i [úplné CI49919712261 přesného8df92fd](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49919712261)
 prošly včetně sestavení; tento místní balík je dokončený, bez nasazení.
 [Kompatibilita e-mailové stránky a hlášky blocking Function](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md)
-jsou místně připravené:894 klientských testů, analýza a19+14 Chrome scénářů
-prošly; úplné CI čeká. Následuje konkrétní DEV profil/aktivace, včetně
+jsou místně dokončené:894 klientských/1089 nástrojových testů, analýza a19+14
+Chrome scénářů prošly; zdroj7cf40d4 má
+[úplné CI49930666241 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49930666241),
+včetně sestavení. Následuje konkrétní DEV profil/aktivace, včetně
 schválených živých limitů/lhůt, skutečného Google/reset pokrytí a ENFORCE.
 Celé kritérium i váhy zůstávají otevřené/beze změny, starý pilot se neopakuje.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
