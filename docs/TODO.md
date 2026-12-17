@@ -100,7 +100,8 @@ jsou místně dokončené:894 klientských/1089 nástrojových testů, analýza 
 Chrome scénářů prošly; zdroj7cf40d4 má
 [úplné CI49930666241 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49930666241),
 včetně sestavení. Následuje konkrétní DEV profil/aktivace, včetně
-schválených živých limitů/lhůt, skutečného Google/reset pokrytí a ENFORCE.
+schválených živých limitů/lhůt, resetu pod ochranou, kompatibility již
+zapnutých cest a ENFORCE. Plné dokončení Google/Apple je odložené po MVP.
 Celé kritérium i váhy zůstávají otevřené/beze změny, starý pilot se neopakuje.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
@@ -108,10 +109,11 @@ Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 [řízená DEV aktivace registrační pojistky](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 vymezuje chybějící operátor, nový živý profil, návrat a malý pilot. Není to
 provedené nasazení ani souhlas s kandidátními limity/secretem/IAM či novými
-účty. Nativní ENFORCE je oddělený krok. Do stejného přihlašovacího pořadí
-patří [Google a Apple](plans/SOCIAL_SIGN_IN.md): Google již má kód, potřebuje
-úplné ověření; Apple zatím implementovaný není a jeho fáze čeká na odpověď
-vlastníka. Plánování nemění váhy ani nezavírá otevřená kritéria.
+účty. Nativní ENFORCE je oddělený krok.
+[Dokončení Google a rozšíření o Apple](plans/SOCIAL_SIGN_IN.md) vlastník
+výslovně odložil **po MVP**; nepatří do této implementační priority.
+Ochrana již zapnutých přihlašovacích cest se zachová. Plánování nemění váhy
+ani nezavírá otevřená kritéria.
 
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a
@@ -477,6 +479,11 @@ provozní minimum v `docs/LAUNCH_READINESS.md`.
     přijmout nebo odstranit zbývající rizika.
 
 ### Práce po MVP
+
+Dokončení a rozšíření registrace/přihlášení přes **Google a Apple** patří
+podle rozhodnutí vlastníka17.12. výslovně sem:
+[plán poskytovatelů a propojení identit](plans/SOCIAL_SIGN_IN.md).
+Současná ochrana registrace tím není odložená.
 
 Po MVP patří vydání Androidu a iOS, kompletní placená Business monetizace,
 interaktivní tutorial, telefonní ověření, FCM push a fan-out sledujícím a

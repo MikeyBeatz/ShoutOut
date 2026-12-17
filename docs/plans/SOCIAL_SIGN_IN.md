@@ -1,4 +1,4 @@
-# Registrace a přihlášení přes Google a Apple
+# Registrace a přihlášení přes Google a Apple – po MVP
 
 [Priority](../TODO.md) · [Zadání](../BACKLOG.md#external-sign-in) ·
 [Ochrana registrace](../MVP_SERVER_PLAN.md#app-check)
@@ -7,11 +7,14 @@
 
 Vlastník17.12.2026 požádal zařadit registraci i přihlášení přes Google a Apple.
 Jde zatím o plán, nikoli schválení nových provider secrets, placeného účtu,
-propojení skutečných identit nebo implementace Apple. Google navazuje na
-současné dokončení přihlašování před závěrečnou regresí webového MVP.
-O zařazení Apple do webového MVP, nebo mobilní etapy po MVP, čekáme na
-upřesnění vlastníka. Do té doby zůstává otevřeným požadavkem, ne hotovou
-funkcí ani automaticky přidanou startovní podmínkou. Váhy se nyní nemění.
+propojení skutečných identit nebo implementace Apple. Vlastník následně
+výslovně určil dokončení/rozšíření přihlašování **po MVP**, pro oba
+poskytovatele. Tento plán se proto neimplementuje v nynějším MVP úseku a
+není jeho novou startovní podmínkou. Nečekáme na další rozhodnutí o fázi.
+Dosavadní kód se tímto plánovacím přesunem nevypíná ani nemění.
+Ochrana současné registrace a bezpečná kompatibilita již zapnutých cest
+zůstávají v MVP; plný Google/Apple funkční pilot patří do tohoto pozdějšího
+balíku. Váhy a dosavadní důkazy dokončení se nyní nemění.
 
 ## Ověřený stav kódu17.12.
 
@@ -30,7 +33,7 @@ funkcí ani automaticky přidanou startovní podmínkou. Váhy se nyní nemění
   získání Business profilu přes externí identitu musí zachovat žádost,
   administrátorské schválení a současné role; provider sám Business neudělí.
 
-## Pořadí práce
+## Pořadí práce po MVP
 
 1. **Google – dokončit existující tok.** Prověřit první registraci i opakované
    přihlášení, mobilní prohlížeč, zrušené/zablokované okno, návrat do správného

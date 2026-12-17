@@ -191,6 +191,12 @@ odmítnutí chybějící ochrany a návrat otevřeného klienta. Předem vymezit
 původní účet se bez souhlasu nepropojuje. Nové okno/účty nepřebírají oprávnění
 spotřebovaného pilotu. Produkce, role a obsahové retenční lhůty beze změny.
 
+Následné rozhodnutí vlastníka17.12. odložilo dokončení Google i rozšíření
+o Apple po MVP. Původní návrh plného Google pilotu výše proto není současnou
+MVP implementační prioritou; aktuální sekvenci a potřebnou bezpečnostní
+kompatibilitu již zapnutých cest určuje
+[navazující DEV plán](REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md).
+
 Celé kritérium `registration-abuse` zůstává otevřené. Zvlášť zůstávají nativní
 ENFORCE, globální ochrana zápisů mimo vytvoření účtu, příslušná provozní
 metrika/alarm a produkční startovní brána. Tento balík jim nepřipisuje dokončení.

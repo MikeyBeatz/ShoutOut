@@ -228,8 +228,9 @@ následující kritéria nejsou samotným auditem nebo emulátorem uzavřená.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)
-navazuje na přihlašovací úsek; Google má klientskou cestu, Apple je zatím
-plánovaný a jeho zařazení do MVP čeká na upřesnění. Před zapnutím kteréhokoli
+je podle výslovného rozhodnutí vlastníka17.12. **po MVP**: dokončení Google
+a rozšíření o Apple nepřidáváme do současného rozsahu. Ochrana již aktivních
+cest zůstává součástí tohoto milníku. Před zapnutím kteréhokoli nového
 provideru musí create ochrana bezpečně podporovat jeho kontext. Dokumentační
 doplnění samo nemění váhy ani nepotvrzuje implementaci/živý průchod.
 

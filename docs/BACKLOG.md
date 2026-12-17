@@ -365,14 +365,15 @@ odložené nápady až za hlavními uživatelskými cestami.
 
 <a id="external-sign-in"></a>
 
-**Naplánováno 17.12. – registrace a přihlášení Google/Apple**
+**Po MVP – dokončení registrace a přihlášení Google/Apple (17.12.)**
 
 [Samostatný plán](plans/SOCIAL_SIGN_IN.md): dokončit existující Google tok
 včetně skutečné registrace/opakovaného přihlášení, ochrany a bezpečného
 propojení účtu. Doplnit Apple po ověření Developer konfigurace, skrytého
-e-mailu, doručování a podpory v create pojistce. Google navazuje na současný
-přihlašovací úsek před závěrečnou webovou regresí; fáze Apple čeká na
-upřesnění vlastníka. Jde o otevřený plánovací požadavek bez připsání hotových
+e-mailu, doručování a podpory v create pojistce. Vlastník výslovně odložil
+dokončení/rozšíření obou poskytovatelů po MVP. Ochrana současné registrace
+a kompatibilita již aktivních cest zůstávají v MVP. Jde o otevřený
+plánovací požadavek bez připsání hotových
 bodů nebo změny pevných vah; konkrétní implementace a živé konfigurace budou
 vymezené zvlášť. Dosavadní dokončené e-mailové testy se tím nepřepisují.
 

@@ -29,6 +29,12 @@ mít novou identitu plánu/okna a čerstvě ověřený skutečný výchozí stav
   nového handleru přes Identity Platform. Stejně chybí Google a reset pod
   skutečnou ochranou. Apple je nově naplánovaný a dosud neimplementovaný.
 
+**Upřesnění vlastníka17.12.:** dokončení Google a rozšíření o Apple jsou
+odložené po MVP. Tento návrh není jejich implementačním/pilotním úsekem.
+Bezpečnostní kompatibilita již zapnutých providerů se při zásahu do Auth
+musí ověřit, ale plný nový Google/Apple onboarding a funkční pilot se tím
+do MVP nevracejí. Žádný nový provider se tímto návrhem nezapíná.
+
 ## Jeden navazující implementační balík – návrh ke schválení
 
 1. Připravit explicitní DEV profil pro `shoutout-dev-46c81` / `696035472864`,
@@ -71,10 +77,11 @@ souhlas před implementací živého profilu a jeho použitím.
    odmítnutí musí mít vlastní manifest a obnovu původního control; stávající
    klientské přihlášení/reset/odhlášení/vlastní smazání zachovat.
 4. Ruční blok až při dostupném klientu: password registrace a ověření,
-   přihlášení, reset, skutečný provider tok a odmítnutí s konkrétní hláškou.
-   Navrhovaný strop2 nové identity celkem; Google pouze s výslovně zvoleným
-   vhodným účtem. Původní skutečnou identitu nepropojovat ani nemazat.
-   Apple pilot není pokrytý tímto návrhem, dokud není implementovaný.
+   přihlášení, reset a odmítnutí s konkrétní hláškou. Prověřit kompatibilitu
+   providerů, které čerstvá inventura doloží jako zapnuté, v rozsahu této
+   bezpečnostní změny. Navrhovaný strop2 nové identity celkem; původní
+   skutečnou identitu nepropojovat ani nemazat. Plný Google/Apple funkční
+   pilot je po MVP a není pokrytý tímto návrhem.
 5. Odregistrovat právě náš create hook, ověřit původní Auth konfiguraci a
    klienta; teprve potom případně odstavit Function. Pouhé smazání Function
    nebo chybějící control je vadný návrat. Zachovat klíč/doklady po jejich

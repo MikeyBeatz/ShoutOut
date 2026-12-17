@@ -5,8 +5,10 @@
 Vlastník17.12. souhlasil s další přípravou a požádal zařadit Google/Apple.
 [Plán přihlášení](plans/SOCIAL_SIGN_IN.md) doložil existující Google tok,
 chybějící Apple a nutnost rozšířit explicitní create provider seznam před
-jeho aktivací. Google navazuje na nynější přihlašovací úsek; fáze Apple
-(webové MVP / pozdější mobilní etapa) čeká na upřesnění. Žádné body hotovo navíc.
+jeho aktivací. Následné výslovné rozhodnutí vlastníka přesouvá dokončení
+Google i rozšíření o Apple **po MVP**. Fáze již není otevřená; současný
+kód se nemění. Ochrana stávající registrace/aktivních cest zůstává v MVP,
+nikoli nové dokončování OAuth poskytovatelů. Žádné body hotovo navíc.
 [Konkrétní DEV návrh](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje živý profil/operátor od nasazení/připojení hooku a nativního ENFORCE.
 Jde pouze o dokumentační přípravu: žádná nová cloudová inventura, zápis,

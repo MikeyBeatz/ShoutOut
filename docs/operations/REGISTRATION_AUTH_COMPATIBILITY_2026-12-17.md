@@ -95,8 +95,10 @@ Připravit konkrétní autorizovaný DEV přechod podle
 [dosud neschváleného návrhu](REGISTRATION_GUARDS_LOCAL_2026-12-16.md#dev-proposal):
 živý profil, řízená registrace/odregistrace triggeru, klíč a minimální IAM,
 úklid, rozpočet, rollback a malý pilot. Kandidátní limity/lhůty dosud nejsou
-schválené provozní hodnoty. Nativní ENFORCE, Google a reset pod skutečnou
-ochranou i autentická obálka blocking odmítnutí potřebují živý důkaz.
+schválené provozní hodnoty. Nativní ENFORCE, reset pod skutečnou ochranou
+a autentická obálka blocking odmítnutí potřebují živý důkaz. Následné
+rozhodnutí vlastníka17.12. odložilo plné dokončení Google/Apple po MVP;
+v bezpečnostním přechodu zůstává kompatibilita již zapnutých cest.
 Ruční průchod se seskupí na konec; již přijatý auditní pilot se neopakuje.
 
 Podklady: [vlastní e-mailový handler](https://firebase.google.com/docs/auth/custom-email-handler),
