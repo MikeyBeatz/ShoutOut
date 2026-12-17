@@ -123,8 +123,11 @@ přesného99dd1a8 prošly včetně finální1112 nástrojové sady a sestavení.
 Místní jádro uzavřené; nejde o zapnutý živý profil.
 [Navazující příprava](operations/REGISTRATION_GUARD_READINESS_2026-12-17.md)
 doplnila skutečnou Git/artefakt/CI bránu, čtecí transport a podepsaný SDK test;
-nová celková místní regrese prošla, úplné CI zatím čeká. Živé čtení potvrdilo OFF/OFF,
-tenant dotaz ale selhává a není vydáván za úplnou inventuru. Další krok musí
+nová celková místní regrese i [úplné CI50058041279](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50058041279)
+zdroje cdb8331 prošly. Skutečná brána poté ověřila kandidáta proti Git/CI,
+stále neaktivního; místní balík uzavřený. Živé čtení potvrdilo OFF/OFF,
+tenant dotaz ale selhává pravděpodobně kvůli vypnuté multi-tenancy a není
+vydáván za úplnou inventuru. Další krok musí
 vyřešit tuto mezeru, výslovně projednat výhradní administrativní okno místo
 nedoloženého Auth CAS a napojit omezenou údržbu; pak teprve konkrétní
 autorizovaný DEV pilot. Nové OAuth funkce jsou nadále po MVP.

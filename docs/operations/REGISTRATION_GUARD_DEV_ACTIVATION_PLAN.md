@@ -24,7 +24,9 @@ HTTPS továrnu a diskový přechodový model s testy. Dosavadní laboratorní
 wrapper stále odmítá živý účel a má `omit:true`; žádný dnešní nasazovaný
 entry point neimportuje nové továrny. [Navazující příprava](REGISTRATION_GUARD_READINESS_2026-12-17.md)
 doplnila GET transport a nezávislou Git/artefakt/CI bránu; místní regrese
-prošla, nové úplné CI zatím čeká. Živý tenant dotaz selhává a úplná inventura není doložená.
+prošla i [úplné CI50058041279](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50058041279)
+zdroje cdb8331, poté skutečná release brána ověřila kandidáta proti Git/CI.
+Živý tenant dotaz selhává pravděpodobně kvůli vypnuté funkci a úplná inventura není doložená.
 Zápisový transport, IAM/secret a zapojená údržba stále chybí. Autoritativní verzi Auth
 PATCH je nutné doložit: veřejný updateMask sám nesplňuje modelový předpoklad
 podmíněného zápisu. Živý přechod se bez vyřešení tohoto bodu nespustí.

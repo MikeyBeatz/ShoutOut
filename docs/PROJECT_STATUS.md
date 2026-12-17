@@ -7,8 +7,14 @@ doplnila nezávislé porovnání Git/artefaktu/úplného GitHub CI a pětidotazo
 čtecí adaptér. Podepsaný RSA test přes skutečný Firebase SDK odhalil a opravil
 chybějící přesnou vazbu audience na endpoint; kandidát dál není vydávaný.
 Prošly52 finální cílené kontroly,1137 nástrojových,334 provedených Functions
-testů, lint a19+14 Chrome scénářů. Nové úplné CI zatím čeká. Živé čtení potvrdilo OFF/OFF,
+testů, lint a19+14 Chrome scénářů. Zdroj **cdb83310cc2c750f4dc800a3f95203e81f75f5ab** /
+[úplné CI50058041279 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50058041279)
+prošel všech29 předepsaných kontrol i build; tools88s/120. Potom skutečná
+brána ověřila šest kandidátních souborů proti Gitu a živému CI, stále
+`deployable:false`. Místní balík uzavřený. Živé čtení potvrdilo OFF/OFF,
 ale tenant seznam vrací400 INVALID_PROJECT_ID, takže úplná inventura chybí.
+Dokumentace i čtecí příznak podporují vypnutou multi-tenancy jako pravděpodobnou
+příčinu; adaptér nevydává chybu za prázdný seznam.
 Žádný cloudový zápis/účet/klíč/IAM/nasazení. Před živým writerem je třeba
 vyřešit inventuru a výslovně schválit provozní okno: Auth API nedokládá
 atomickou podmínku verze, samotné GET + PATCH ji nenahrazuje. Nové OAuth po MVP.
@@ -28,8 +34,9 @@ sad/buildu; tools112s/120. Místní jádro uzavřené. Zrušený starší zdroj 
 časové překročení prvního pokusu jsou rozlišené v důkazech; opravený přesný
 zdroj prošel opakováním bez změny limitů. Klient se neměnil.
 Žádné cloudové RPC/účty/klíče/IAM/nasazení; lokální model není živý operátor.
-Chybí transport a nezávislá release/inventurní brána, vynucení očekávaného
-stavu při Auth zápisu, skutečný podepsaný pilot a napojení údržby.
+V tomto předchozím balíku chyběl transport a nezávislá release/inventurní
+brána; čtecí a release část doplnil navazující výsledek výše. Zůstává živý
+Auth writer/provozní dohoda, skutečný podepsaný pilot a napojení údržby.
 Nativní ENFORCE stále zvlášť, Google/Apple po MVP. Váhy a celé kritérium stejné.
 
 ## Registrace – navazující plán aktivace a externích poskytovatelů

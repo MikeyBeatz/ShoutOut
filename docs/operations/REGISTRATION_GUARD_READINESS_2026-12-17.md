@@ -56,6 +56,16 @@ počtu tenantů a není obcházena. Příčina odmítnutí správné trasy není
 prokázaná. Ostatní odpovědi nesmí tuto chybějící část nahradit.
 Neplatné ne-JSON chybové tělo se nově nevypisuje v parserové výjimce.
 
+Doplněná primární [dokumentace chyb správy tenantů](https://docs.cloud.google.com/identity-platform/docs/multi-tenancy-managing-tenants)
+uvádí stejný kód také pro projekt bez povolené multi-tenancy. Další GET
+konfigurace úspěšně ověřil správný projekt/Identity Platform a přítomné
+`multiTenant` bez zapnutého `allowTenants`. Vypnutá funkce je tedy doložené
+pravděpodobné vysvětlení, nikoli nově zjištěná neexistence projektu.
+Současný konzervativní adaptér přesto takovou odpověď nepřekládá na seznam
+o nule položkách. Navazující operátor musí výslovně rozlišit doložený
+vypnutý stav a úspěšně inventarizovaný prázdný seznam. Funkci nezapínat jen
+kvůli seznamu; další IAM ani credentials kvůli této chybě nevznikly.
+
 [projects.tenants.list](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/projects.tenants/list),
 [OIDC seznam](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/projects.oauthIdpConfigs/list),
 [SAML seznam](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/projects.inboundSamlConfigs/list).
@@ -72,7 +82,10 @@ hotový bezpečný cloudový zápis a GET + PATCH za atomické porovnání a vý
 CAS použít krátké výhradní administrativní okno DEV. Během něj vlastník
 ani další správce nebude měnit Auth/blocking konfiguraci. Jediný operátor
 zamkne své běhy, před každou operací znovu ověří úplný stav a mění pouze
-vlastní pole create hooku přes úzký updateMask. Po odpovědi znovu ověří
+vlastní create hook při zachování ostatních triggerů a credential forwarding.
+Použije nejmenší doloženou podporovanou masku; dnešní Firebase CLI15.31.0
+zapisuje celé `blockingFunctions`, nikoli doložené CAS jednoho mapového klíče.
+Po odpovědi znovu ověří
 skutečný stav; nejasný výsledek zastaví a smíří čtením. Pause/detach/uzavření
 zachovají původní postup a nezávisle připravený návrat.
 
@@ -84,6 +97,15 @@ plán, zapojení omezeného úklidu a nový malý pilot. Dokud to není splněn�
 neexistuje živý writer ani aktivace. Nové OAuth poskytovatele návrh nezapíná.
 Nativní reCAPTCHA/App Check ENFORCE nadále vyžaduje vlastní doloženou volbu.
 
+**Navazující společný místní balík – dosud neschválený provozní předpoklad:**
+po souhlasu s výhradním oknem připravit skutečný Auth writer a jeho vazbu na
+zamčený journal/release bránu, rozlišit vypnutou multi-tenancy bez smyšleného
+seznamu, doplnit omezené údržbové zapojení za vypnutou volbou. Ověřit dva
+operátory, ztracenou odpověď, cizí změnu, restart, pause/detach/uzavření a
+úklid. Spojit revizi, dokumentaci, commit/push a úplné CI. Stále pouze
+místně/emulátor; žádné nové secrets/IAM/účty, živé zápisy ani nasazení.
+Potom předložit přesný živý plán se samostatnou autorizací jeho zdrojů/pilotu.
+
 ## Ověření tohoto balíku
 
 Místně prošlo52 finálních cílených testů čtení/release/artefaktu/přechodu,
@@ -93,8 +115,30 @@ musí ověřit ve svém prostředí. Celková sada1137 nástrojových testů a19
 skutečných Chrome scénářů prošla. Po posledním zpřesnění identity CI workflow
 prošly znovu všechny52 cílené kontroly. Dokumentace/odkazy/metriky prošly.
 
-Výsledky úplného CI přesného zdroje a skutečné ověření kandidáta release
-bránou se doplní až po dokončení; předchozí zelené CI není důkazem nového zdroje.
+<a id="ci-result"></a>
+
+## Úplné CI a skutečná release brána
+
+Zdroj **cdb83310cc2c750f4dc800a3f95203e81f75f5ab** je commitnutý/pushnutý ve
+větvi `feature/registration-guard-readiness`.
+[Úplné CI50058041279](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50058041279)
+skončilo **success**, bez opakování. Ověřená shoda head SHA, skutečná cesta
+workflow `.github/workflows/flutter.yml` a všech29 předepsaných úspěšných
+kontrol včetně klienta, Functions, Rules/emulátorů, úklidu a buildu.
+Nástrojový krok88s v původním120s limitu; workflow ani limity se neměnily.
+
+Poté skutečný `prepareRegistrationGuardCandidate` a
+`verifyRegistrationGuardCandidateRelease` na čistém přesném zdroji ověřily
+šest kandidátních souborů proti Git blobům a živým GitHub metadatům.
+Výsledek `candidateVerified:true`, stále `deployable:false`.
+Otisk manifestu: `8e7fb9d004df78ddb9143415cf8d1bf99fb4614bf3d0106ca684222758b084f9`.
+Privátní místní důkaz je `build/registration-guard-readiness-release-proof.json`.
+Jde o skutečné provedení nové brány, nikoli pouze její fixture test.
+
+**Tento místní balík je dokončený.** Zápisový transport/provozní dohoda,
+kompletní použitelná inventura a údržbové zapojení jsou další úsek; podpisový
+cloudový pilot a nativní ENFORCE se za dokončené nepovažují. Dokumentační
+uzavření nemění ověřený aplikační zdroj ani nenasazuje kandidáta.
 
 MVP registrace zůstává otevřené, váhy ani procenta se nemění. Podepsaný místní
 SDK test neověřuje Google certifikát, živou registraci hooku, skutečnou Auth
