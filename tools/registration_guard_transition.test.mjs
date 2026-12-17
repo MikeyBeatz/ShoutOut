@@ -138,6 +138,27 @@ test('STOP during an in-flight write survives its late completion and only permi
   assert.equal(f.journal().stopped, true);assert.equal(f.journal().pending.command, 'attach');
   await f.step('detach');await f.step('pause');await f.step('seal');assert.equal(f.journal().stopped, true);
 });
+test('ordinary asynchronous inspection latency uses the completion clock, not the pre-request clock', async () => {
+  const f = fixture();
+  const adapter = {inspect: async () => {f.advance(25);return f.adapter.inspect();}, mutate: f.adapter.mutate};
+  for (const command of ['install', 'stage', 'arm', 'attach']) {
+    await stepRegistrationGuardTransition({plan: f.plan, store: f.store, adapter, command, clock: f.clock});
+  }
+  assert.equal(f.snapshot.hook, f.plan.endpointUri);assert.equal(f.journal().pending, null);
+});
+test('once observed, expiry is durable and clock rollback cannot reopen activation', async () => {
+  const f = fixture();await f.step('install');f.advance(1800000);
+  await assert.rejects(f.step('stage'), /stopped/);assert.equal(f.journal().stopped, true);
+  f.advance(-1799999);await assert.rejects(f.step('stage'), /stopped/);assert.equal(f.snapshot.endpoint, null);
+});
+test('expiry while persisting a checkpoint cancels the unsent mutation and permits safe cleanup', async () => {
+  const f = fixture();for (const c of ['install', 'stage', 'arm']) await f.step(c);
+  f.beforeSave(value => {if (value.pending?.command === 'attach') f.advance(1800000);});
+  await assert.rejects(f.step('attach'), /expired-before-mutation/);f.beforeSave(null);
+  assert.equal(f.writes.includes('attach'), false);assert.equal(f.journal().pending, null);
+  assert.equal(f.journal().receipts.at(-1).cancelledBeforeSend, true);
+  await f.step('detach');await f.step('pause');await f.step('seal');
+});
 test('the real journal excludes concurrent operators and reopening reconciles its pending result', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'registration-transition-'));t.after(() => rmSync(dir, {recursive: true, force: true}));
   const f = fixture(), file = join(dir, 'transition.json');let release, entered;

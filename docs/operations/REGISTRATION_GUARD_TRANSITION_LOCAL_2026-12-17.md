@@ -60,18 +60,20 @@ neprokazuje autentický cloudový podpis, audience nebo splnění7s v cloudu.
 
 ## Ověření a jeho hranice
 
-- 24 nových místních testů:4 profil/HTTP/default továrny a20 přechodových,
+- 27 nových místních testů:4 profil/HTTP/default továrny a23 přechodových,
   včetně skutečného zamčeného diskového journalu, ztracených potvrzení každé
   operace, STOP, expirace, nechtěného automatického hooku, změny cíle/zdroje,
-  prostředků a souběžné cizí změny před zápisem. Spolu s původním jádrem38
+  prostředků, souběžné cizí změny a postupujícího času při asynchronním
+  čtení/persistenci. Jednou pozorovaná expirace je trvalý STOP i při návratu
+  hodin. Spolu s původním jádrem41
   cílených testů prošlo;4 kontroly artefaktů také.
 - 14 emulátorových/Rules testů prošlo ve finální verzi:5 původních guard,
   4 nové transakční instalace/marker/úklid a5 rolí s rozšířenými kontrolami
   manifestu. Projekt pouze `shoutout-rules-test`, loopback127.0.0.1:8080.
 - Úplná místní Functions regrese331 provedených/1097 přeskočených testů
   prošla (integrace bez spuštěného emulátoru jsou výslovně přeskočené).
-  Nástrojová regrese1107 prošla před posledními dvěma přechodovými regresemi;
-  ty následně prošly cíleně. Finální společná sada má mít1109 a ověří ji CI.
+  Nástrojová regrese1107 prošla před posledními pěti přechodovými regresemi;
+  ty následně prošly cíleně. Finální společná sada má mít1112 a ověří ji CI.
   19+14 skutečných Chrome scénářů prošlo bez živých Auth/assessment RPC.
 - Functions lint prošel. Klientský zdroj, pravidla, právní verze a obsahová
   retence se neměnily; celé kritérium registrace/ENFORCE zůstává otevřené.
@@ -103,3 +105,6 @@ je stále zvláštní úsek; Google/Apple po MVP se nevracejí do tohoto balíku
 ## CI
 
 Úplné CI finálního zdroje zatím čeká. Dosavadní místní výsledky je nenahrazují.
+Původní běh50042435629 zdroje9276ad4 byl zrušený po potvrzení chyby porovnání
+času před/po asynchronním čtení. Není úspěšným důkazem; oprava a její regrese
+potřebují úplné CI nového přesného zdroje.

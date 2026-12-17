@@ -127,10 +127,15 @@ export async function stepRegistrationGuardTransition({plan: input, store, adapt
   const plan = validateRegistrationGuardTransitionPlan(input);
   if (!commands.includes(command)) fail('command');
   let journal = stateJournal(await store.load(), plan);
-  const now = clock();
-  if (!Number.isSafeInteger(now) || now < plan.createdAt) fail('clock');
+  const begun = clock();
+  if (!Number.isSafeInteger(begun) || begun < plan.createdAt) fail('clock');
   const snapshot = await adapter.inspect(plan);
+  const now = clock();
+  if (!Number.isSafeInteger(now) || now < begun) fail('clock');
   owned(snapshot, plan, command, now);
+  if (now >= plan.expiresAt && !journal.stopped) {
+    journal = {...journal, stopped: true};await store.save(journal);
+  }
   const pending = journal.pending;
   if (pending) {
     if (pending.command !== command && command !== 'detach') fail('pending-other-command');
@@ -156,13 +161,19 @@ export async function stepRegistrationGuardTransition({plan: input, store, adapt
   await store.save(journal); // Required before any external/database mutation.
   let latest = stateJournal(await store.load(), plan);
   if (!equal(latest.pending, journal.pending) || !equal(latest.receipts, journal.receipts)) fail('checkpoint-drift');
-  if (latest.stopped && !safety.includes(command)) fail('stopped-before-mutation');
+  const sentAt = clock();
+  if (!Number.isSafeInteger(sentAt) || sentAt < now) fail('clock');
+  if (!safety.includes(command) && (latest.stopped || sentAt >= plan.expiresAt)) {
+    await store.save({...latest, stopped: true, pending: null,
+      receipts: [...latest.receipts, {sequence: journal.pending.sequence, command, at: sentAt, cancelledBeforeSend: true}]});
+    fail(latest.stopped ? 'stopped-before-mutation' : 'expired-before-mutation');
+  }
   // The transport must enforce this comparison atomically with its write.
   // A read-then-unconditional PATCH is not a conforming live adapter.
   await adapter.mutate(command, plan, {expectedDigest: registrationSnapshotDigest(snapshot)});
   const after = await adapter.inspect(plan);
   const ended = clock();
-  if (!Number.isSafeInteger(ended) || ended < now) fail('clock');
+  if (!Number.isSafeInteger(ended) || ended < sentAt) fail('clock');
   owned(after, plan, command, ended);
   if (!achieved(command, after)) fail('unconfirmed-poststate');
   if (ended >= plan.expiresAt && !safety.includes(command)) fail('expired-after-mutation');

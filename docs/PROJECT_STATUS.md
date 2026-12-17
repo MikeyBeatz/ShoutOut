@@ -7,9 +7,11 @@ přesný neaktivní DEV profil, atomická pozastavená instalace, trvalé uzavř
 scope, bounded adaptér údržby a diskový přechod s bezpečným opakováním/STOP.
 Samostatná HTTPS továrna zachovává podepsané ověření SDK bez automatického
 Auth hooku v discovery. Default null, vše mimo dnešní vydávané entry pointy.
-Prošly38 cílené/4 artefaktové,14 emulátorových/Rules a331 provedených
-Functions kontrol;1107 nástrojových před posledními dvěma regresními testy,
-ty prošly následně cíleně. Finální1109 a úplné CI čekají. Klient se neměnil.
+Prošly41 cílené/4 artefaktové,14 emulátorových/Rules a331 provedených
+Functions kontrol;1107 nástrojových před posledními pěti regresními testy,
+ty prošly následně cíleně. Finální1112 a úplné CI čekají. První běh50042435629
+byl zrušený kvůli nalezené a opravené kontrole asynchronního času, není
+úspěšným důkazem. Klient se neměnil.
 Žádné cloudové RPC/účty/klíče/IAM/nasazení; lokální model není živý operátor.
 Chybí transport a nezávislá release/inventurní brána, vynucení očekávaného
 stavu při Auth zápisu, skutečný podepsaný pilot a napojení údržby.
