@@ -17,7 +17,8 @@ test('both real artifacts include runtime dependency closure and exclude all lab
     const actual = readdirSync(artifact.target).filter(file => file.endsWith('.js')).sort();
     // The scheduled content cleanup needs the block codec, never the callable host.
     assert(!actual.includes('read_sync.js'));
-    for (const name of ['registration_guard.js', 'registration_guard_host.js', 'registration_guard_lab.js', 'registration_guard_error.js']) assert(!actual.includes(name), 'Inactive registration preparation must not enter existing release artifacts.');
+    for (const name of ['registration_guard.js', 'registration_guard_host.js', 'registration_guard_lab.js', 'registration_guard_error.js',
+      'registration_guard_profile.js', 'registration_guard_dev_host.js', 'registration_guard_installation.js']) assert(!actual.includes(name), 'Inactive registration preparation must not enter existing release artifacts.');
     assert.equal(actual.includes('read_sync_blocks.js'), entry === 'content.js');
     assert(!actual.includes('read_sync_host.js'));
     assert(!actual.includes('read_sync_runtime.js'));

@@ -91,6 +91,11 @@ doložené. Dokumentační uzavření nemění ověřený aplikační zdroj.
 
 ## Nejbližší další krok
 
+Místní profil a přechodové jádro následně doplnil
+[navazující balík17.12.](REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md).
+Níže uvedená živá aktivace tím není provedena; konkrétní další integrační
+mez určuje jeho část „Co není dokončený živý operátor“.
+
 Připravit konkrétní autorizovaný DEV přechod podle
 [dosud neschváleného návrhu](REGISTRATION_GUARDS_LOCAL_2026-12-16.md#dev-proposal):
 živý profil, řízená registrace/odregistrace triggeru, klíč a minimální IAM,

@@ -14,6 +14,7 @@ before(async () => {
       await setDoc(doc(context.firestore(), 'accountRoles/' + uid), {level, accountStatus: 'active'});
     }
     await setDoc(doc(context.firestore(), 'registrationGuardScopes/synthetic/control/current'), {schemaVersion: 1, mode: 'enforce'});
+    await setDoc(doc(context.firestore(), 'registrationGuardScopes/synthetic'), {schemaVersion: 1, retiredAt: 'synthetic'});
     await setDoc(doc(context.firestore(), 'registrationGuardScopes/synthetic/ips/synthetic'), {count: 1});
   });
 });
@@ -21,6 +22,8 @@ after(async () => {if (env) {await env.clearFirestore();await env.cleanup();}});
 for (const uid of [null, 'normal', 'moderator', 'admin', 'owner']) test(`registration bookkeeping is inaccessible to ${uid ?? 'unauthenticated'} client`, async () => {
   const db = uid ? env.authenticatedContext(uid, {email_verified: true}).firestore() : env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db, 'registrationGuardScopes/synthetic/control/current')));
+  await assertFails(getDoc(doc(db, 'registrationGuardScopes/synthetic')));
+  await assertFails(setDoc(doc(db, 'registrationGuardScopes/synthetic'), {schemaVersion: 1}));
   await assertFails(getDocs(collection(db, 'registrationGuardScopes/synthetic/ips')));
   await assertFails(setDoc(doc(db, 'registrationGuardScopes/synthetic/counters/global'), {count: 0}));
   await assertFails(deleteDoc(doc(db, 'registrationGuardScopes/synthetic/ips/synthetic')));

@@ -51,7 +51,7 @@ test('no deployed entry imports the candidate and the default wrapper is absent'
   assert.throws(() => registrationGuardHost({enabled: true, db: f.db, policy: f.policy, secret: Buffer.alloc(32), env: {GCLOUD_PROJECT: 'shoutout-dev-46c81'}}), /laboratory-only/);
 });
 
-test('only explicit laboratory policy is accepted; no implicit live limits or retention', () => {
+test('laboratory inputs cannot impersonate a DEV policy; no implicit live limits or retention', () => {
   for (const patch of [{projectId: 'shoutout-dev-46c81'}, {purpose: 'active'}, {handlerBudgetMs: 7000}, {receiptRetentionMs: 60000},
     {ipRetentionMs: 0}, {global: {limit: NaN, windowMs: 60000}}, {eventMaxAgeMs: 0}, {extra: true}]) {
     assert.throws(() => registrationGuardPolicy(laboratoryPolicy(patch)), reason('policy'));

@@ -115,6 +115,14 @@ výslovně odložil **po MVP**; nepatří do této implementační priority.
 Ochrana již zapnutých přihlašovacích cest se zachová. Plánování nemění váhy
 ani nezavírá otevřená kritéria.
 
+[Místní jádro přechodu](operations/REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md)
+je nyní připravené: pozastavená transakční instalace, marker ukončení,
+oddělená HTTPS továrna a zamčený operátor/model s kontrolami restartu/STOP.
+Lokální regrese prošly; finální úplné CI čeká. Nejde o zapnutý živý profil.
+Další integrační krok musí doložit bezpečný cloudový zápis očekávaného Auth
+stavu, skutečnou release/inventurní bránu a napojení údržby; pak teprve
+konkrétní autorizovaný DEV pilot. Nové OAuth funkce jsou nadále po MVP.
+
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a
 [čtecí inventuru14.12.](operations/PRODUCTION_READINESS_2026-12-14.md) zachovat.

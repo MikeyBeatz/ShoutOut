@@ -7,6 +7,7 @@ import { registrationGuardWireMessage } from './registration_guard_error.js';
 export function registrationGuardHost({enabled = false, db, policy, secret, clock, env = process.env}) {
   if (!enabled) return null;
   if (env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080' ||
+      policy?.purpose !== 'laboratory-only' || policy?.projectId !== registrationLaboratoryProject ||
       env.GCLOUD_PROJECT !== registrationLaboratoryProject || env.GOOGLE_CLOUD_PROJECT && env.GOOGLE_CLOUD_PROJECT !== registrationLaboratoryProject) throw Error('registration-guard-laboratory-only');
   const guard = createRegistrationGuard({db, policy, secret, clock});
   return beforeUserCreated({omit: true, region: 'europe-west3', minInstances: 0, maxInstances: 1,

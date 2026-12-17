@@ -18,13 +18,19 @@ mít novou identitu plánu/okna a čerstvě ověřený skutečný výchozí stav
 
 ## Co skutečně chybí
 
-- Jádro `registration_guard.js` a wrapper odmítají živé projekty; wrapper má
-  `omit:true` a není v žádném vydávaném entry pointu. To se nesmí obejít
-  dosazením falešného emulátorového prostředí.
+[Navazující místní jádro17.12.](REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md)
+má přesný neaktivní DEV profil, transakční instalaci/uzavření, kandidátní
+HTTPS továrnu a diskový přechodový model s testy. Dosavadní laboratorní
+wrapper stále odmítá živý účel a má `omit:true`; žádný dnešní nasazovaný
+entry point neimportuje nové továrny. Zatím chybí skutečný cloudový transport
+a brána nezávislého ověření CI/artefaktu/identity. Autoritativní verzi Auth
+PATCH je nutné doložit: veřejný updateMask sám nesplňuje modelový předpoklad
+podmíněného zápisu. Živý přechod se bez vyřešení tohoto bodu nespustí.
+
 - Dosavadní `registration_protection_cloud.mjs` umožňuje pouze
   `OFF/AUDIT` a `OFF/UNENFORCED`. ENFORCE zde implementovaný není.
-- Chybí živý profil, samostatný klíč, řízená instalace control/čítače,
-  registrace/odregistrace create hooku a zapojený bounded úklid.
+- Chybí schválené použití kandidátního profilu, skutečný samostatný klíč,
+  cloudové provedení instalace/registrace/odregistrace a zapojený bounded úklid.
 - Místní testy potvrzují známé obálky odmítnutí, nikoli skutečnou odpověď
   nového handleru přes Identity Platform. Stejně chybí Google a reset pod
   skutečnou ochranou. Apple je nově naplánovaný a dosud neimplementovaný.

@@ -1,5 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – místní jádro řízeného přechodu připravené
+
+[Výsledek17.12.](operations/REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md):
+přesný neaktivní DEV profil, atomická pozastavená instalace, trvalé uzavření
+scope, bounded adaptér údržby a diskový přechod s bezpečným opakováním/STOP.
+Samostatná HTTPS továrna zachovává podepsané ověření SDK bez automatického
+Auth hooku v discovery. Default null, vše mimo dnešní vydávané entry pointy.
+Prošly38 cílené/4 artefaktové,14 emulátorových/Rules a331 provedených
+Functions kontrol;1107 nástrojových před posledními dvěma regresními testy,
+ty prošly následně cíleně. Finální1109 a úplné CI čekají. Klient se neměnil.
+Žádné cloudové RPC/účty/klíče/IAM/nasazení; lokální model není živý operátor.
+Chybí transport a nezávislá release/inventurní brána, vynucení očekávaného
+stavu při Auth zápisu, skutečný podepsaný pilot a napojení údržby.
+Nativní ENFORCE stále zvlášť, Google/Apple po MVP. Váhy a celé kritérium stejné.
+
 ## Registrace – navazující plán aktivace a externích poskytovatelů
 
 Vlastník17.12. souhlasil s další přípravou a požádal zařadit Google/Apple.
@@ -11,7 +26,7 @@ kód se nemění. Ochrana stávající registrace/aktivních cest zůstává v M
 nikoli nové dokončování OAuth poskytovatelů. Žádné body hotovo navíc.
 [Konkrétní DEV návrh](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje živý profil/operátor od nasazení/připojení hooku a nativního ENFORCE.
-Jde pouze o dokumentační přípravu: žádná nová cloudová inventura, zápis,
+Tato předchozí příprava byla pouze dokumentační: žádná nová cloudová inventura, zápis,
 provider, klíč, Auth účet, nasazení ani změna aplikace. Hodnoty živého profilu
 a implementace přechodu potřebují konkrétní schválení; staré STOP zůstává.
 

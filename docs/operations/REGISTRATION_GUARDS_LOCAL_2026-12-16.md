@@ -15,6 +15,12 @@ Staré auditní okno a rezervace zůstávají spotřebované. Žádné zátěžo
 
 ## Implementovaný kontrakt
 
+Následující část popisuje původní balík16.12. Navazující
+[místní přechod17.12.](REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md)
+přidal přesný neaktivní DEV kandidát k validaci jádra; laboratorní host
+zůstal výhradně laboratorní. Nová HTTPS továrna nemá nasazovaný export.
+Původní důkazy a chování při tehdejším ověření se nepřepisují.
+
 - `functions/registration_guard.js` přijímá pouze výslovnou laboratorní
   politiku pro `shoutout-rules-test`. Limity, délky oken, lhůty, časová nejistota
   i rozpočet handleru jsou povinné. Živý DEV/produkční profil zatím odmítá.

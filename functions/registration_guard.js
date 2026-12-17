@@ -1,8 +1,9 @@
-// Inactive laboratory preparation. No live policy, secret or deployment export.
+// Inactive preparation. No Firebase initialization, secret or deployment export.
 import { createHash, createHmac } from 'node:crypto';
 import { isIP } from 'node:net';
 import { Buffer } from 'node:buffer';
 import { Timestamp } from 'firebase-admin/firestore';
+import {matchesRegistrationDevPolicy} from './registration_guard_profile.js';
 
 export const registrationLaboratoryProject = 'shoutout-rules-test';
 const fail = reason => { throw new RegistrationGuardError(reason); };
@@ -16,8 +17,9 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const fields = ['schemaVersion', 'purpose', 'projectId', 'scopeId', 'keyFingerprint', 'global', 'ip', 'receiptRetentionMs', 'ipRetentionMs', 'eventMaxAgeMs', 'clockSkewMs', 'handlerBudgetMs'];
 
 export function registrationGuardPolicy(input) {
-  if (!exact(input, fields) || input.schemaVersion !== 1 || input.purpose !== 'laboratory-only' ||
-      input.projectId !== registrationLaboratoryProject || !/^[a-zA-Z0-9_-]{1,64}$/.test(input.scopeId ?? '') ||
+  if (!exact(input, fields) || input.schemaVersion !== 1 ||
+      !(input.purpose === 'laboratory-only' && input.projectId === registrationLaboratoryProject || matchesRegistrationDevPolicy(input)) ||
+      !/^[a-zA-Z0-9_-]{1,64}$/.test(input.scopeId ?? '') ||
       !/^[a-f0-9]{64}$/.test(input.keyFingerprint ?? '')) fail('policy');
   for (const bucket of [input.global, input.ip]) if (!exact(bucket, ['limit', 'windowMs']) ||
       !integer(bucket.limit) || !integer(bucket.windowMs) || bucket.limit > 1000000 || bucket.windowMs > 86400000) fail('policy');
@@ -58,12 +60,23 @@ function normalizedEvent(event, policy, now) {
   return {provider, time, uid, eventId: event.eventId, ip: canonicalRegistrationIp(event.ipAddress)};
 }
 
-function nextCounter(saved, bucket, policy, now, retentionMs) {
+function validateCounter(saved, bucket, policy, now, retentionMs) {
   const start = Math.floor(now / bucket.windowMs) * bucket.windowMs;
   if (saved !== undefined && (!exact(saved, ['schemaVersion', 'policyDigest', 'windowStartMs', 'count', 'expiresAt']) ||
       saved.schemaVersion !== 1 || saved.policyDigest !== policy.digest || !integer(saved.windowStartMs, 0) ||
       saved.windowStartMs % bucket.windowMs !== 0 || saved.windowStartMs > start || !integer(saved.count, 0) ||
       saved.count > bucket.limit || millis(saved.expiresAt) !== saved.windowStartMs + bucket.windowMs + retentionMs)) fail('state');
+}
+
+export function validateRegistrationGuardCounter(input, saved, now, kind = 'global') {
+  const policy = registrationGuardPolicy(input);
+  if (saved === undefined || !integer(now, 0) || !['global', 'ip'].includes(kind)) fail('state');
+  validateCounter(saved, kind === 'global' ? policy.global : policy.ip, policy, now, policy.ipRetentionMs);
+}
+
+function nextCounter(saved, bucket, policy, now, retentionMs) {
+  validateCounter(saved, bucket, policy, now, retentionMs);
+  const start = Math.floor(now / bucket.windowMs) * bucket.windowMs;
   const count = saved?.windowStartMs === start ? saved.count : 0;
   if (count >= bucket.limit) fail('throttled');
   return {schemaVersion: 1, policyDigest: policy.digest, windowStartMs: start, count: count + 1,
@@ -79,7 +92,7 @@ export function registrationGuardInitialGlobal(input, now) {
 }
 
 // Every caller must use the same validated policy and namespace. This factory
-// intentionally rejects live projects: live limits/retentions need approval.
+// accepts only the laboratory policy or the exact inactive DEV candidate.
 export function createRegistrationGuard({db, policy: input, secret, clock = Date.now}) {
   const policy = registrationGuardPolicy(input);
   if (db.projectId !== policy.projectId || !Buffer.isBuffer(secret) || secret.length !== 32 || hash(secret) !== policy.keyFingerprint) fail('configuration');
