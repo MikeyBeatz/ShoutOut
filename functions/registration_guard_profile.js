@@ -1,5 +1,6 @@
 // Candidate only. This module does not initialize Firebase or enable a hook.
 export const registrationDevTarget = Object.freeze({projectId: 'shoutout-dev-46c81', number: '696035472864', region: 'europe-west3'});
+export const registrationDevEndpointUri = 'https://europe-west3-shoutout-dev-46c81.cloudfunctions.net/registrationCreateGuardDev';
 export const registrationDevResources = Object.freeze({region: 'europe-west3', minInstances: 0, maxInstances: 1,
   concurrency: 1, memory: '256MiB', timeoutSeconds: 7});
 

@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {target,agent,agentRole,member,digest,sanitizeAuth,policyState,addAgentRole,pick,mode} from './registration_protection_state.mjs';
 import {fingerprint,validateConfig} from './web_environment.mjs';
+import {createRegistrationGuardAuthReader} from './registration_guard_auth_read.mjs';
 
 const endpoints={
   config:`https://identitytoolkit.googleapis.com/admin/v2/projects/${target.project}/config`,
@@ -16,6 +17,14 @@ const endpoints={
   identity:`https://iam.googleapis.com/v1/projects/${target.project}/serviceAccounts/${agent}`,
 };
 export const permissions=Object.freeze(['firebaseauth.configs.get','firebaseauth.configs.create','firebaseauth.configs.update','resourcemanager.projects.getIamPolicy','resourcemanager.projects.setIamPolicy','firebaseappcheck.services.get','firebaseappcheck.services.update','iam.serviceAccounts.get']);
+
+export function registrationCloudResponseBody(text,status) {
+  if(!text)return {};
+  try{return JSON.parse(text);}catch {
+    if(status<200||status>=300)return {};
+    throw Error('metadata-invalid-json');
+  }
+}
 
 export function verifyReleaseGate({root,sourceCommit,ciRun,manifestPath,directory,exec=execFileSync}) {
   const git=args=>exec('git',args,{cwd:root,encoding:'utf8',windowsHide:true}).trim();
@@ -74,6 +83,7 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
     return result;
   };
   return {snapshot,
+    guardAuthInventory: () => createRegistrationGuardAuthReader({send, clock}).inspect(),
     async inspectPilotAddresses(addresses) {
       if(!Array.isArray(addresses)||addresses.length!==2||addresses.some(e=>typeof e!=='string'||e.length>=256||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))||addresses[0].toLowerCase()===addresses[1].toLowerCase())throw Error('two-private-addresses-required');
       const result=[];
@@ -185,7 +195,7 @@ export async function openRegistrationCloud({apply=false,gate,root}) {
     const at=Date.parse(response.headers.get('date')??'');
     if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000)throw Error('server-clock-unproven');
     const text=await response.text();
-    const value=text?JSON.parse(text):{};
+    const value=registrationCloudResponseBody(text,response.status);
     if(kind==='write'&&response.ok&&url===`https://serviceusage.googleapis.com/v1beta1/projects/${target.number}/services/identitytoolkit.googleapis.com:generateServiceIdentity`&&/^operations\/[a-zA-Z0-9._-]+$/.test(value.name??''))ownedOperations.add(value.name);
     return {status:response.status,body:value};
   };

@@ -1,10 +1,11 @@
 // Private SDK identity handler nested inside an ordinary HTTPS endpoint.
 // No exported deployed Function: a future authorized entry point must opt in.
 import {setTimeout, clearTimeout} from 'node:timers';
+import {Buffer} from 'node:buffer';
 import {beforeUserCreated, HttpsError} from 'firebase-functions/v2/identity';
 import {onRequest} from 'firebase-functions/v2/https';
 import {createRegistrationGuard, RegistrationGuardError} from './registration_guard.js';
-import {registrationDevTarget, registrationDevResources, matchesRegistrationDevPolicy} from './registration_guard_profile.js';
+import {registrationDevTarget, registrationDevResources, registrationDevEndpointUri, matchesRegistrationDevPolicy} from './registration_guard_profile.js';
 import {registrationGuardWireMessage} from './registration_guard_error.js';
 
 export function registrationGuardDevHttpHost({enabled = false, db, policy, secret, clock, env = process.env}) {
@@ -32,5 +33,18 @@ export function registrationGuardDevHttpHost({enabled = false, db, policy, secre
   });
   // Only this HTTPS metadata reaches discovery. The nested handler retains the
   // SDK's signed blocking-token verification; never call its .run() over HTTP.
-  return onRequest({...registrationDevResources, cors: false}, signed);
+  return onRequest({...registrationDevResources, cors: false}, (req, res) => {
+    let audience;
+    try {
+      const jwt = req.body?.data?.jwt;
+      if (typeof jwt === 'string' && jwt.split('.').length === 3) audience = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString('utf8')).aud;
+    } catch { /* An untrusted claim can only reject, never authorize. */ }
+    if (audience !== registrationDevEndpointUri) {
+      const error = new HttpsError('unauthenticated', 'registration-verification-failed');
+      res.setHeader('Content-Type', 'application/json');return res.status(error.httpErrorCode.status).send({error: error.toJSON()});
+    }
+    // The exact audience check above is only an additional restriction.
+    // Signature, issuer, algorithm, expiry and claims still belong to the SDK.
+    return signed(req, res);
+  });
 }

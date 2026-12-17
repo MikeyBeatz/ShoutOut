@@ -22,8 +22,10 @@ mít novou identitu plánu/okna a čerstvě ověřený skutečný výchozí stav
 má přesný neaktivní DEV profil, transakční instalaci/uzavření, kandidátní
 HTTPS továrnu a diskový přechodový model s testy. Dosavadní laboratorní
 wrapper stále odmítá živý účel a má `omit:true`; žádný dnešní nasazovaný
-entry point neimportuje nové továrny. Zatím chybí skutečný cloudový transport
-a brána nezávislého ověření CI/artefaktu/identity. Autoritativní verzi Auth
+entry point neimportuje nové továrny. [Navazující příprava](REGISTRATION_GUARD_READINESS_2026-12-17.md)
+doplnila GET transport a nezávislou Git/artefakt/CI bránu; místní regrese
+prošla, nové úplné CI zatím čeká. Živý tenant dotaz selhává a úplná inventura není doložená.
+Zápisový transport, IAM/secret a zapojená údržba stále chybí. Autoritativní verzi Auth
 PATCH je nutné doložit: veřejný updateMask sám nesplňuje modelový předpoklad
 podmíněného zápisu. Živý přechod se bez vyřešení tohoto bodu nespustí.
 

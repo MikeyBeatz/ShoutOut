@@ -34,7 +34,7 @@ test('DEV host refuses emulator routing and SDK debug-token bypass configuration
     assert.throws(() => registrationGuardDevHttpHost({enabled: true, policy, secret, db: {projectId: registrationDevTarget.projectId}, env}));
   }
 });
-test('actual nested identity SDK rejects unsigned HTTP without invoking a database transaction', async () => {
+test('HTTP audience envelope rejects unsigned requests without invoking a database transaction', async () => {
   let calls = 0;
   const fn = registrationGuardDevHttpHost({enabled: true, policy, secret,
     db: {projectId: registrationDevTarget.projectId, runTransaction: () => {calls++;throw Error('not-allowed');}},

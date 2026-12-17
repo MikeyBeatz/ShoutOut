@@ -1,7 +1,7 @@
 // Inactive transition kernel. No credentials, subprocesses, SDK initialization,
 // network transport, deployment entry point, or live CLI is supplied here.
 import {createHash} from 'node:crypto';
-import {registrationDevPolicy, registrationDevTarget, registrationDevResources} from '../functions/registration_guard_profile.js';
+import {registrationDevPolicy, registrationDevTarget, registrationDevResources, registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
 import {openRegistrationJournal} from './registration_protection_journal.mjs';
 
 const canonical = value => JSON.stringify(value, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -16,7 +16,7 @@ const sha = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) && equal(Object.keys(value).sort(), [...keys].sort());
 const target = registrationDevTarget;
 const resources = registrationDevResources;
-const endpointUri = `https://${target.region}-${target.projectId}.cloudfunctions.net/registrationCreateGuardDev`;
+const endpointUri = registrationDevEndpointUri;
 const commands = ['install', 'stage', 'arm', 'attach', 'pause', 'detach', 'seal', 'remove-endpoint'];
 const safety = ['detach', 'pause', 'seal', 'remove-endpoint'];
 const fail = reason => {throw Error('registration-transition-' + reason);};

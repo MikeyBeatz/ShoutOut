@@ -121,9 +121,13 @@ oddělená HTTPS továrna a zamčený operátor/model s kontrolami restartu/STOP
 Lokální regrese i [úplné CI50043009320](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50043009320)
 přesného99dd1a8 prošly včetně finální1112 nástrojové sady a sestavení.
 Místní jádro uzavřené; nejde o zapnutý živý profil.
-Další integrační krok musí doložit bezpečný cloudový zápis očekávaného Auth
-stavu, skutečnou release/inventurní bránu a napojení údržby; pak teprve
-konkrétní autorizovaný DEV pilot. Nové OAuth funkce jsou nadále po MVP.
+[Navazující příprava](operations/REGISTRATION_GUARD_READINESS_2026-12-17.md)
+doplnila skutečnou Git/artefakt/CI bránu, čtecí transport a podepsaný SDK test;
+nová celková místní regrese prošla, úplné CI zatím čeká. Živé čtení potvrdilo OFF/OFF,
+tenant dotaz ale selhává a není vydáván za úplnou inventuru. Další krok musí
+vyřešit tuto mezeru, výslovně projednat výhradní administrativní okno místo
+nedoloženého Auth CAS a napojit omezenou údržbu; pak teprve konkrétní
+autorizovaný DEV pilot. Nové OAuth funkce jsou nadále po MVP.
 
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a

@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – ověření kandidáta a čtecí transport
+
+[Navazující příprava17.12.](operations/REGISTRATION_GUARD_READINESS_2026-12-17.md)
+doplnila nezávislé porovnání Git/artefaktu/úplného GitHub CI a pětidotazový
+čtecí adaptér. Podepsaný RSA test přes skutečný Firebase SDK odhalil a opravil
+chybějící přesnou vazbu audience na endpoint; kandidát dál není vydávaný.
+Prošly52 finální cílené kontroly,1137 nástrojových,334 provedených Functions
+testů, lint a19+14 Chrome scénářů. Nové úplné CI zatím čeká. Živé čtení potvrdilo OFF/OFF,
+ale tenant seznam vrací400 INVALID_PROJECT_ID, takže úplná inventura chybí.
+Žádný cloudový zápis/účet/klíč/IAM/nasazení. Před živým writerem je třeba
+vyřešit inventuru a výslovně schválit provozní okno: Auth API nedokládá
+atomickou podmínku verze, samotné GET + PATCH ji nenahrazuje. Nové OAuth po MVP.
+
 ## Registrace – místní jádro řízeného přechodu připravené
 
 [Výsledek17.12.](operations/REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md):
