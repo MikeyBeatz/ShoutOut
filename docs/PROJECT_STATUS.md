@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – místní operátor výhradního okna
+
+[Schválený navazující balík17.12.](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md)
+připravil v2 plán, skutečný Auth GET/PATCH protokol, společný diskový zámek,
+nezávislé ověřování CI/zdroje i bezpečný offline návrat. Prokazatelně neodeslaná
+mutace zapíše STOP; ztracené potvrzení se neopakuje. Vypnutá multi-tenancy
+má vlastní stav s neznámým počtem. Omezená údržba je zapojená výchozí vypnutá
+ve stávajícím workeru, bez nového plánovače. Prošly68 finální cílené a26 emulátorové
+kontroly,1152 nástrojových testů a19+14 Chrome scénářů,338 provedených Functions
+testů a lint. Nové úplné CI zatím čeká. Žádné cloudové RPC, klíče, IAM, účty či nasazení.
+Zůstává přesná cloudová kompletace/živý plán a pilot; konzolový zápis místní
+zámek technicky nevylučuje. Nové OAuth poskytovatele ani ENFORCE nezapíná.
+
 ## Registrace – ověření kandidáta a čtecí transport
 
 [Navazující příprava17.12.](operations/REGISTRATION_GUARD_READINESS_2026-12-17.md)

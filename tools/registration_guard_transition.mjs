@@ -20,14 +20,19 @@ const endpointUri = registrationDevEndpointUri;
 const commands = ['install', 'stage', 'arm', 'attach', 'pause', 'detach', 'seal', 'remove-endpoint'];
 const safety = ['detach', 'pause', 'seal', 'remove-endpoint'];
 const fail = reason => {throw Error('registration-transition-' + reason);};
+// Only trusted in-process adapters construct this before invoking any mutation.
+export class RegistrationGuardNotSent extends Error {
+  constructor(reason = 'preflight') {super('registration-not-sent-' + (/^[a-z0-9-]{1,140}$/.test(reason) ? reason : 'preflight'));}
+}
 
-function inventory(snapshot, now, restoring = false) {
+function inventory(snapshot, now, restoring = false, window = false) {
+  const partial = restoring && window && snapshot?.providerInventoryComplete === false && snapshot.providers === null;
   if (!snapshot || snapshot.projectId !== target.projectId || snapshot.number !== target.number ||
       !Number.isSafeInteger(snapshot.observedAt) || snapshot.observedAt > now || now - snapshot.observedAt > 60000 ||
       !hash(snapshot.protectedDigest) || !restoring && (snapshot.emailMode !== 'OFF' || snapshot.appCheckMode !== 'OFF') ||
-      !Array.isArray(snapshot.providers) || !snapshot.providers.includes('password') ||
+      !partial && (!Array.isArray(snapshot.providers) || !snapshot.providers.includes('password') ||
       !equal(snapshot.providers, [...new Set(snapshot.providers)].sort()) ||
-      !restoring && snapshot.providers.some(p => !['password', 'google.com'].includes(p))) fail('inventory');
+      !restoring && snapshot.providers.some(p => !['password', 'google.com'].includes(p)))) fail('inventory');
 }
 function release(proof) {
   if (!exact(proof, ['sourceCommit', 'artifactDigest', 'operatorDigest', 'ci']) ||
@@ -36,22 +41,28 @@ function release(proof) {
       proof.ci?.headSha !== proof.sourceCommit || proof.ci?.status !== 'completed' || proof.ci?.conclusion !== 'success' ||
       proof.ci?.full !== true || !/^[1-9][0-9]{0,19}$/.test(String(proof.ci?.runId))) fail('release');
 }
-export function makeRegistrationGuardTransitionPlan({snapshot, release: proof, scopeId, keyFingerprint, now = Date.now()}) {
+export function makeRegistrationGuardTransitionPlan({snapshot, release: proof, scopeId, keyFingerprint, exclusiveAdministration = false, now = Date.now()}) {
   inventory(snapshot, now);release(proof);
   if (snapshot.hook !== null || snapshot.endpoint !== null || snapshot.installation !== null) fail('baseline-not-empty');
   const policy = registrationDevPolicy({scopeId, keyFingerprint});
-  const plan = {schemaVersion: 1, kind: 'registration-guard-dev-candidate', target, policy, release: proof,
+  if (typeof exclusiveAdministration !== 'boolean') fail('administration-ack');
+  const plan = {schemaVersion: exclusiveAdministration ? 2 : 1, kind: 'registration-guard-dev-candidate', target, policy, release: proof,
     baseline: {protectedDigest: snapshot.protectedDigest, providers: snapshot.providers},
-    endpointUri, resources, createdAt: now, expiresAt: now + 1800000};
+    endpointUri, resources, createdAt: now, expiresAt: now + 1800000,
+    ...(exclusiveAdministration ? {administrativeWindow: {mode: 'exclusive-admin-window', operatorDigest: proof.operatorDigest, acknowledgedAt: now}} : {})};
   return validateRegistrationGuardTransitionPlan(JSON.parse(canonical({...plan, digest: registrationTransitionDigest(plan)})));
 }
 export function validateRegistrationGuardTransitionPlan(plan) {
-  if (!exact(plan, ['schemaVersion', 'kind', 'target', 'policy', 'release', 'baseline', 'endpointUri', 'resources', 'createdAt', 'expiresAt', 'digest']) ||
-      !exact(plan.baseline, ['protectedDigest', 'providers']) || plan.schemaVersion !== 1 || plan.kind !== 'registration-guard-dev-candidate' ||
+  const window = plan?.schemaVersion === 2;
+  if (!exact(plan, ['schemaVersion', 'kind', 'target', 'policy', 'release', 'baseline', 'endpointUri', 'resources', 'createdAt', 'expiresAt', 'digest', ...(window ? ['administrativeWindow'] : [])]) ||
+      !exact(plan.baseline, ['protectedDigest', 'providers']) || ![1, 2].includes(plan.schemaVersion) || plan.kind !== 'registration-guard-dev-candidate' ||
       !equal(plan.target, target) || plan.endpointUri !== endpointUri || !equal(plan.resources, resources) ||
       !Number.isSafeInteger(plan.createdAt) || plan.createdAt < 0 || plan.expiresAt !== plan.createdAt + 1800000 ||
       !equal(plan.policy, registrationDevPolicy(plan.policy))) fail('plan');
   release(plan.release);
+  if (window && (!exact(plan.administrativeWindow, ['mode', 'operatorDigest', 'acknowledgedAt']) ||
+      plan.administrativeWindow.mode !== 'exclusive-admin-window' || plan.administrativeWindow.operatorDigest !== plan.release.operatorDigest ||
+      plan.administrativeWindow.acknowledgedAt !== plan.createdAt)) fail('administration-ack');
   inventory({...target, ...plan.baseline, observedAt: plan.createdAt, emailMode: 'OFF', appCheckMode: 'OFF'}, plan.createdAt);
   const {digest, ...body} = plan;
   if (digest !== registrationTransitionDigest(body)) fail('plan-digest');
@@ -61,10 +72,11 @@ export const registrationInstallationProof = plan => ({planDigest: validateRegis
   sourceCommit: plan.release.sourceCommit, artifactDigest: plan.release.artifactDigest});
 function endpointMatches(endpoint, plan) {
   return endpoint && equal(endpoint, {uri: plan.endpointUri, artifactDigest: plan.release.artifactDigest,
-    keyFingerprint: plan.policy.keyFingerprint, resources: plan.resources, transport: 'https-with-sdk-blocking-verifier'});
+    keyFingerprint: plan.policy.keyFingerprint, resources: plan.resources, transport: 'https-with-sdk-blocking-verifier',
+    ...(plan.schemaVersion === 2 ? {policy: plan.policy} : {})});
 }
 function owned(snapshot, plan, command, now) {
-  inventory(snapshot, now, safety.includes(command));
+  inventory(snapshot, now, safety.includes(command), plan.schemaVersion === 2);
   if (!safety.includes(command) && !equal(snapshot.providers, plan.baseline.providers)) fail('provider-drift');
   if (!safety.includes(command) && snapshot.protectedDigest !== plan.baseline.protectedDigest) fail('protected-drift');
   if (snapshot.hook !== null && snapshot.hook !== plan.endpointUri) fail('foreign-hook');
@@ -125,11 +137,14 @@ function prerequisites(command, s, journal) {
 // step. Reopening never replays an uncertain mutation: reconcile its poststate.
 export async function stepRegistrationGuardTransition({plan: input, store, adapter, command, clock = Date.now}) {
   const plan = validateRegistrationGuardTransitionPlan(input);
+  if (plan.schemaVersion === 2 && (adapter.consistency !== 'exclusive-admin-window' || adapter.windowDigest !== plan.digest) ||
+      plan.schemaVersion === 1 && adapter.consistency === 'exclusive-admin-window') fail('write-consistency');
   if (!commands.includes(command)) fail('command');
   let journal = stateJournal(await store.load(), plan);
   const begun = clock();
   if (!Number.isSafeInteger(begun) || begun < plan.createdAt) fail('clock');
-  const snapshot = await adapter.inspect(plan);
+  const context = {command, restoring: safety.includes(command)};
+  const snapshot = await adapter.inspect(plan, context);
   const now = clock();
   if (!Number.isSafeInteger(now) || now < begun) fail('clock');
   owned(snapshot, plan, command, now);
@@ -154,6 +169,10 @@ export async function stepRegistrationGuardTransition({plan: input, store, adapt
   }
   if ((journal.stopped || now >= plan.expiresAt) && !safety.includes(command)) fail('stopped-or-expired');
   if (command === 'pause' && snapshot.hook !== null && (journal.stopped || now >= plan.expiresAt)) fail('detach-before-pause');
+  if (plan.schemaVersion === 2 && command === 'remove-endpoint' && snapshot.hook === null && snapshot.endpoint === null && snapshot.installation === null) {
+    if (journal.receipts.some(receipt => receipt.cancelledBeforeSend !== true)) fail('empty-state-unproven');
+    await store.save({...journal, stopped: true, closed: true});return {emptyClosed: true, command};
+  }
   prerequisites(command, snapshot, journal);
   if (achieved(command, snapshot)) return {unchanged: true, command};
   if (journal.receipts.length >= 32) fail('journal-limit');
@@ -168,10 +187,19 @@ export async function stepRegistrationGuardTransition({plan: input, store, adapt
       receipts: [...latest.receipts, {sequence: journal.pending.sequence, command, at: sentAt, cancelledBeforeSend: true}]});
     fail(latest.stopped ? 'stopped-before-mutation' : 'expired-before-mutation');
   }
-  // The transport must enforce this comparison atomically with its write.
-  // A read-then-unconditional PATCH is not a conforming live adapter.
-  await adapter.mutate(command, plan, {expectedDigest: registrationSnapshotDigest(snapshot)});
-  const after = await adapter.inspect(plan);
+  // v1 retains its atomic model. v2 explicitly uses a human-exclusive Auth
+  // window with locked local operators and fresh pre/post checks, not CAS.
+  try {await adapter.mutate(command, plan, {expectedDigest: registrationSnapshotDigest(snapshot)});} catch (error) {
+    if (plan.schemaVersion === 2 && error instanceof RegistrationGuardNotSent) {
+      latest = stateJournal(await store.load(), plan);
+      if (!equal(latest.pending, journal.pending) || !equal(latest.receipts, journal.receipts)) fail('checkpoint-drift');
+      const at = clock();if (!Number.isSafeInteger(at) || at < sentAt) fail('clock');
+      await store.save({...latest, stopped: true, pending: null,
+        receipts: [...latest.receipts, {sequence: journal.pending.sequence, command, at, cancelledBeforeSend: true}]});
+    }
+    throw error;
+  }
+  const after = await adapter.inspect(plan, context);
   const ended = clock();
   if (!Number.isSafeInteger(ended) || ended < sentAt) fail('clock');
   owned(after, plan, command, ended);

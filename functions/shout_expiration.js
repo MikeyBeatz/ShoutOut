@@ -40,6 +40,18 @@ export async function expireDueShouts(db, { maxCandidates, clock = () => new Dat
 // existing page allowance; it never adds two full source pages. Its work units
 // include journal steps, unlike actual SDK reads/writes measured separately.
 export async function runAccountMaintenanceTick(db, auth, options) {
+  if (options.registrationMaintenance == null) return runAccountMaintenanceSources(db, auth, options);
+  if (typeof options.registrationMaintenance !== 'function' || !Number.isInteger(options.pageSize) ||
+      options.pageSize < 3 || options.pageSize > 50 || options.maxJobs !== 1) throw Error('invalid-registration-maintenance');
+  const budget = Math.floor(options.pageSize / 3);
+  let source, registration, error;
+  try {source = await runAccountMaintenanceSources(db, auth, {...options, pageSize: options.pageSize - budget});} catch (failure) {error = failure;}
+  try {registration = await options.registrationMaintenance({maxWork: budget});} catch (failure) {error ??= failure;}
+  if (error) throw error;
+  return {...source, ...registration, registrationWorkBudget: budget};
+}
+
+async function runAccountMaintenanceSources(db, auth, options) {
   if (options.indexMaintenance != null && typeof options.indexMaintenance !== 'function') throw new Error('invalid-index-maintenance');
   if (options.contentMaintenance != null && (typeof options.contentMaintenance !== 'function' ||
       !Number.isInteger(options.pageSize) || options.pageSize < 2 || options.pageSize > 50 || options.maxJobs !== 1)) {

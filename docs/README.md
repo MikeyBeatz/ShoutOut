@@ -117,6 +117,7 @@ Celé A0–A3/B1–B4 mají od 23. listopadu [uzavřenou finální DEV akceptaci
 - [Registrace – návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 - [Registrace – místní instalační a přechodové jádro17.12.](operations/REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md)
 - [Registrace – čtecí transport, release brána a podepsané SDK ověření17.12.](operations/REGISTRATION_GUARD_READINESS_2026-12-17.md)
+- [Registrace – místní operátor výhradního okna a vypnutá údržba17.12.](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md)
 - [Po MVP: Google a Apple – registrace, přihlášení a návaznost ochrany](plans/SOCIAL_SIGN_IN.md)
 - [Firebase Storage – Business loga a obrázky k hlášením chyb](operations/FIREBASE_STORAGE_SETUP.md)
 - [Prezentační web ShoutOut](operations/PRESENTATION_SITE.md)

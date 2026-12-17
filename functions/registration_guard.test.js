@@ -41,11 +41,12 @@ function fixture(overrides = {}) {
 }
 const reason = expected => e => e.reason === expected;
 
-test('no deployed entry imports the candidate and the default wrapper is absent', () => {
+test('existing entries admit only disabled worker maintenance; request hosts stay absent', () => {
   assert.equal(registrationGuardHost({}), null);
   for (const name of ['index.js', 'content.js', 'account_deletion_dev.js', 'read_sync_host.js', 'geography_host.js']) {
     const text = readFileSync(new URL(name, import.meta.url), 'utf8');
-    assert(!text.includes('./registration_guard'));
+    const imports = [...text.matchAll(/from\s+['"](.\/registration_guard[^'"]+)['"]/g)].map(match => match[1]);
+    assert.deepEqual(imports, name === 'account_deletion_dev.js' ? ['./registration_guard_maintenance.js'] : []);
   }
   const f = fixture();
   assert.throws(() => registrationGuardHost({enabled: true, db: f.db, policy: f.policy, secret: Buffer.alloc(32), env: {GCLOUD_PROJECT: 'shoutout-dev-46c81'}}), /laboratory-only/);

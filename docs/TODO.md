@@ -127,9 +127,12 @@ nová celková místní regrese i [úplné CI50058041279](https://github.com/Mik
 zdroje cdb8331 prošly. Skutečná brána poté ověřila kandidáta proti Git/CI,
 stále neaktivního; místní balík uzavřený. Živé čtení potvrdilo OFF/OFF,
 tenant dotaz ale selhává pravděpodobně kvůli vypnuté multi-tenancy a není
-vydáván za úplnou inventuru. Další krok musí
-vyřešit tuto mezeru, výslovně projednat výhradní administrativní okno místo
-nedoloženého Auth CAS a napojit omezenou údržbu; pak teprve konkrétní
+vydáván za úplnou inventuru. Vlastník následně schválil místní pokračování
+pro výhradní administrativní okno místo nedoloženého Auth CAS.
+[Nový balík](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md) má
+v2 operátor, wire writer, explicitně vypnuté tenanty a vypnutou údržbu;
+cílené/emulátorové, Functions i celkové nástrojové kontroly prošly, nové úplné CI
+zatím čeká. Potom přesná cloudová kompletace/živý návrh a teprve
 autorizovaný DEV pilot. Nové OAuth funkce jsou nadále po MVP.
 
 **Produkční příprava je odložená.** Hotový

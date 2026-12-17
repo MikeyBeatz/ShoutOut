@@ -27,7 +27,9 @@ doplnila GET transport a nezávislou Git/artefakt/CI bránu; místní regrese
 prošla i [úplné CI50058041279](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50058041279)
 zdroje cdb8331, poté skutečná release brána ověřila kandidáta proti Git/CI.
 Živý tenant dotaz selhává pravděpodobně kvůli vypnuté funkci a úplná inventura není doložená.
-Zápisový transport, IAM/secret a zapojená údržba stále chybí. Autoritativní verzi Auth
+[Místní v2 balík](REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md) následně doplnil
+zápisový protokol a vypnuté údržbové zapojení; nové úplné CI zatím probíhá.
+Cloudová kompletace a IAM/secret stále chybí. Autoritativní verzi Auth
 PATCH je nutné doložit: veřejný updateMask sám nesplňuje modelový předpoklad
 podmíněného zápisu. Živý přechod se bez vyřešení tohoto bodu nespustí.
 

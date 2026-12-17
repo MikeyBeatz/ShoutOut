@@ -97,7 +97,7 @@ plán, zapojení omezeného úklidu a nový malý pilot. Dokud to není splněn�
 neexistuje živý writer ani aktivace. Nové OAuth poskytovatele návrh nezapíná.
 Nativní reCAPTCHA/App Check ENFORCE nadále vyžaduje vlastní doloženou volbu.
 
-**Navazující společný místní balík – dosud neschválený provozní předpoklad:**
+**Navazující společný místní balík – následně schválený vlastníkem17.12.:**
 po souhlasu s výhradním oknem připravit skutečný Auth writer a jeho vazbu na
 zamčený journal/release bránu, rozlišit vypnutou multi-tenancy bez smyšleného
 seznamu, doplnit omezené údržbové zapojení za vypnutou volbou. Ověřit dva
@@ -105,6 +105,8 @@ operátory, ztracenou odpověď, cizí změnu, restart, pause/detach/uzavření 
 úklid. Spojit revizi, dokumentaci, commit/push a úplné CI. Stále pouze
 místně/emulátor; žádné nové secrets/IAM/účty, živé zápisy ani nasazení.
 Potom předložit přesný živý plán se samostatnou autorizací jeho zdrojů/pilotu.
+[Implementace a ověření](REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md) tento
+místní rozsah plní; samotné živé okno tím ještě neproběhlo.
 
 ## Ověření tohoto balíku
 

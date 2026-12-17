@@ -10,6 +10,7 @@ import {normalizeRegistrationGuardAuth, createRegistrationGuardAuthReader} from 
 import {prepareRegistrationGuardCandidate, verifyRegistrationGuardCandidateRelease} from './registration_guard_release.mjs';
 import {functionDependencyClosure} from './function_artifact.mjs';
 import {registrationCloudResponseBody} from './registration_protection_cloud.mjs';
+import {prepareRegistrationGuardWindowPlan, verifyRegistrationGuardWindowRelease, runRegistrationGuardWindow} from './registration_guard_window.mjs';
 
 const projectId = 'shoutout-dev-46c81', number = '696035472864', repository = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const clone = value => structuredClone(value);
@@ -75,13 +76,21 @@ test('non-JSON provider errors never expose their raw response through a parser 
   assert.throws(() => registrationCloudResponseBody('synthetic-sensitive-body', 200), error => error.message === 'metadata-invalid-json');
 });
 
-function repo(t) {
+function repo(t, window = false) {
   const root = mkdtempSync(join(tmpdir(), 'registration-release-'));t.after(() => rmSync(root, {recursive: true, force: true}));
   mkdirSync(join(root, 'functions'));mkdirSync(join(root, '.github', 'workflows'), {recursive: true});
   const files = [...functionDependencyClosure('registration_guard_dev_host.js', name => readFileSync(join(repository, 'functions', name), 'utf8')), 'package.json', 'package-lock.json'];
   for (const file of files) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));
+  if (window) {
+    mkdirSync(join(root, 'tools'));
+    for (const file of ['registration_guard_window.mjs', 'registration_guard_auth_write.mjs', 'registration_guard_auth_read.mjs',
+      'registration_guard_transition.mjs', 'registration_guard_release.mjs', 'registration_protection_journal.mjs', 'registration_protection_state.mjs', 'function_artifact.mjs']) {
+      writeFileSync(join(root, 'tools', file), readFileSync(join(repository, 'tools', file)));
+    }
+    for (const file of ['registration_guard_maintenance.js', 'shout_expiration.js', 'account_deletion_dev.js']) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));
+  }
   const workflow = readFileSync(join(repository, '.github', 'workflows', 'flutter.yml'), 'utf8');writeFileSync(join(root, '.github', 'workflows', 'flutter.yml'), workflow);
-  writeFileSync(join(root, '.gitignore'), 'build/\n');
+  writeFileSync(join(root, '.gitignore'), 'build/\ndocs/local/\n');
   const git = args => execFileSync('git', args, {cwd: root, encoding: 'utf8', windowsHide: true});
   git(['init', '-q']);git(['add', '.']);git(['-c', 'user.name=Local test', '-c', 'user.email=synthetic@example.test', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture']);
   const head = git(['rev-parse', 'HEAD']).trim(), required = [...workflow.matchAll(/^      - name: (.+)\r?$/gm)].map(m => m[1].trim())
@@ -94,8 +103,32 @@ function repo(t) {
   const bundle = prepareRegistrationGuardCandidate({root, exec});
   const verify = () => verifyRegistrationGuardCandidateRelease({root, sourceCommit: head, ciRun: '123', artifactDirectory: bundle.directory,
     manifestPath: bundle.manifestPath, exec, gh: 'synthetic-gh'});
-  return {root, head, ci, run, verify, bundle, duringCi: fn => duringCi = fn};
+  return {root, head, ci, run, verify, bundle, exec, duringCi: fn => duringCi = fn};
 }
+
+test('window preparation derives release/operator proof from real clean Git files and full CI, with an explicit human acknowledgement', async t => {
+  const f = repo(t, true), inventory = normalizeRegistrationGuardAuth(metadata());
+  const options = {root: f.root, exec: f.exec, gh: 'synthetic-gh', sourceCommit: f.head, ciRun: '123',
+    artifactDirectory: f.bundle.directory, manifestPath: f.bundle.manifestPath, clock: () => 1000,
+    inspect: async () => ({...inventory, appCheckMode: 'OFF', endpoint: null, installation: null}),
+    scopeId: 'dev-' + 'f'.repeat(32), keyFingerprint: 'd'.repeat(64)};
+  await assert.rejects(prepareRegistrationGuardWindowPlan(options), /ack-required/);
+  const plan = await prepareRegistrationGuardWindowPlan({...options, exclusiveAdministration: true});
+  assert.equal(plan.schemaVersion, 2);assert.equal(plan.release.sourceCommit, f.head);assert.equal(plan.release.ci.full, true);
+  assert.match(plan.release.operatorDigest, /^[a-f0-9]{64}$/);
+  const offline = verifyRegistrationGuardWindowRelease({root: f.root, plan, offline: true,
+    exec: (command, args, options) => {assert.equal(command, 'git', 'Emergency source verification cannot depend on GitHub');return f.exec(command, args, options);}});
+  assert.equal(offline.full, false);assert.equal(offline.operatorDigest, plan.release.operatorDigest);
+  const altered = structuredClone(plan);altered.release.operatorDigest = 'e'.repeat(64);altered.administrativeWindow.operatorDigest = 'e'.repeat(64);
+  const {digest: _, ...body} = altered;altered.digest = (await import('./registration_guard_transition.mjs')).registrationTransitionDigest(body);
+  let factoryCalls = 0;
+  await assert.rejects(runRegistrationGuardWindow({root: f.root, plan: altered, command: 'install', clock: () => 1000,
+    createAdapter: async () => {factoryCalls++;return {};},
+    verifyRelease: args => verifyRegistrationGuardWindowRelease({...args, exec: f.exec, gh: 'synthetic-gh'})}), /release-drift/);
+  assert.equal(factoryCalls, 0);
+  writeFileSync(join(f.root, 'tools', 'registration_guard_window.mjs'), 'changed');
+  await assert.rejects(prepareRegistrationGuardWindowPlan({...options, exclusiveAdministration: true}), /clean-exact-source/);
+});
 test('gate compares real Git source and every actual dependency byte, and requires complete CI', t => {
   const f = repo(t), result = f.verify();assert.equal(result.sourceCommit, f.head);assert.equal(result.requiredChecks, 29);
   assert.equal(result.candidateVerified, true);assert.equal(result.deployable, false);

@@ -14,6 +14,14 @@ const app = enabled ? initializeApp({ projectId: 'shoutout-rules-test' }, 'feed-
 const db = app ? getFirestore(app) : null, roots = [];
 const point = { latitude: 50.08, longitude: 14.44 };
 const missing = { async getUser() { throw Object.assign(new Error('absent'), { code: 'auth/user-not-found' }); } };
+
+test('optional registration cleanup shares the original source/archive page budget instead of adding another page', {skip: !enabled}, async () => {
+  const f = await fixture(), calls = [];
+  const result = await f.tick({contentMaintenance: async ({maxWork}) => {calls.push(['content', maxWork]);return {};},
+    registrationMaintenance: async ({maxWork}) => {calls.push(['registration', maxWork]);return {registrationScanned: 0, registrationRemoved: 0};}});
+  assert.deepEqual(calls, [['content', 17], ['registration', 16]]);
+  assert.equal(result.sourcePageBudget + result.lifecycleWorkBudget + result.registrationWorkBudget, 50);
+});
 after(async () => {
   if (!app) return;
   for (const root of roots) await db.recursiveDelete(root);

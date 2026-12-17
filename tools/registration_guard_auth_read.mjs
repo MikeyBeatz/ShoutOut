@@ -18,7 +18,33 @@ function page(body, field) {
 function projectName(name, suffix) {
   return [target.projectId, target.number].some(id => name === `projects/${id}/${suffix}`);
 }
-export function normalizeRegistrationGuardAuth({config, defaults, oidc, saml, tenants, observedAt}) {
+function configuration(config, observedAt) {
+  if (!Number.isSafeInteger(observedAt) || observedAt < 0 || !object(config) || !projectName(config.name, 'config') ||
+      config.subtype !== 'IDENTITY_PLATFORM') fail('unsupported-project-state');
+  const blocking = config.blockingFunctions ?? {}, triggers = blocking.triggers ?? {};
+  if (!object(blocking) || !object(triggers)) fail('blocking-schema');
+  const create = triggers.beforeCreate;
+  if (create !== undefined && (!object(create) || typeof create.functionUri !== 'string' || !create.functionUri)) fail('blocking-schema');
+  if (create) {
+    let uri;try {uri = new URL(create.functionUri);} catch {fail('blocking-uri');}
+    if (uri.protocol !== 'https:' || uri.username || uri.password || uri.hash || uri.search) fail('blocking-uri');
+  }
+  const protectedConfig = structuredClone(config);
+  protectedConfig.name = `projects/${target.number}/config`;
+  const normalized = structuredClone(blocking), rest = {...triggers};delete rest.beforeCreate;
+  const createOther = {...create};delete createOther.functionUri;delete createOther.updateTime;
+  if (Object.keys(createOther).length) rest.beforeCreate = createOther;
+  normalized.triggers = rest;
+  if (!Object.keys(rest).length) delete normalized.triggers;
+  if (!Object.keys(normalized).length) delete protectedConfig.blockingFunctions;
+  else protectedConfig.blockingFunctions = normalized;
+  if (object(protectedConfig.passwordPolicyConfig)) delete protectedConfig.passwordPolicyConfig.lastUpdateTime;
+  return {version: 1, readOnly: true, projectId: target.projectId, number: target.number, observedAt,
+    subtype: config.subtype, hook: create?.functionUri ?? null,
+    emailMode: config.recaptchaConfig?.emailPasswordEnforcementState ?? 'OFF', protectedDigest: digest(protectedConfig),
+    hookObservedUpdateTime: create?.updateTime ?? null};
+}
+export function normalizeRegistrationGuardAuth({config, defaults, oidc, saml, tenants, tenantStatus = 200, tenantError, observedAt}) {
   if (!Number.isSafeInteger(observedAt) || observedAt < 0 || !object(config) || !projectName(config.name, 'config') ||
       config.subtype !== 'IDENTITY_PLATFORM' || config.signIn?.email?.enabled !== true ||
       config.signIn.email.passwordRequired !== true || config.client?.permissions?.disabledUserSignup === true ||
@@ -38,36 +64,17 @@ export function normalizeRegistrationGuardAuth({config, defaults, oidc, saml, te
     }
   }
   if (new Set(providers).size !== providers.length) fail('duplicate-provider');
-  if (page(tenants, 'tenants').length || config.multiTenant?.allowTenants === true) fail('unsupported-tenants');
-  const blocking = config.blockingFunctions ?? {}, triggers = blocking.triggers ?? {};
-  if (!object(blocking) || !object(triggers)) fail('blocking-schema');
-  const create = triggers.beforeCreate;
-  if (create !== undefined && (!object(create) || typeof create.functionUri !== 'string' || !create.functionUri)) fail('blocking-schema');
-  if (create) {
-    let uri;try {uri = new URL(create.functionUri);} catch {fail('blocking-uri');}
-    if (uri.protocol !== 'https:' || uri.username || uri.password || uri.hash || uri.search) fail('blocking-uri');
-  }
-  const protectedConfig = structuredClone(config);
-  protectedConfig.name = `projects/${target.number}/config`;
-  const normalized = structuredClone(blocking), rest = {...triggers};delete rest.beforeCreate;
-  // Only the intended create-hook URI and its output timestamp are excluded.
-  // Unknown create settings, other hooks and forwarding options stay guarded.
-  const createOther = {...create};delete createOther.functionUri;delete createOther.updateTime;
-  if (Object.keys(createOther).length) rest.beforeCreate = createOther;
-  normalized.triggers = rest;
-  if (!Object.keys(rest).length) delete normalized.triggers;
-  if (!Object.keys(normalized).length) delete protectedConfig.blockingFunctions;
-  else protectedConfig.blockingFunctions = normalized;
-  if (object(protectedConfig.passwordPolicyConfig)) delete protectedConfig.passwordPolicyConfig.lastUpdateTime;
-  return {version: 1, readOnly: true, projectId: target.projectId, number: target.number, observedAt,
-    subtype: config.subtype, providers: providers.sort(), hook: create?.functionUri ?? null,
-    emailMode: config.recaptchaConfig?.emailPasswordEnforcementState ?? 'OFF', protectedDigest: digest(protectedConfig),
-    // updateTime is evidence only. It is not an etag or a writable precondition.
-    hookObservedUpdateTime: create?.updateTime ?? null, providerInventoryComplete: true, tenantCount: 0};
+  if (config.multiTenant?.allowTenants === true) fail('unsupported-tenants');
+  const disabled = tenantStatus === 400 && tenantError === 'INVALID_PROJECT_ID' && object(config.multiTenant) &&
+    [false, undefined].includes(config.multiTenant.allowTenants);
+  if (tenantStatus !== 200 && !disabled) fail('tenant-inventory-unproven');
+  if (!disabled && page(tenants, 'tenants').length) fail('unsupported-tenants');
+  return {...configuration(config, observedAt), providers: providers.sort(), providerInventoryComplete: true,
+    tenantState: disabled ? 'disabled-unlisted' : 'listed-empty', tenantCount: disabled ? null : 0};
 }
 export function createRegistrationGuardAuthReader({send, clock = Date.now}) {
   if (typeof send !== 'function') fail('read-transport-required');
-  return {async inspect() {
+  const readForMutation = async ({restoring = false} = {}) => {
     const begun = clock();
     const read = async url => {
       const response = await send('GET', url);
@@ -79,9 +86,20 @@ export function createRegistrationGuardAuthReader({send, clock = Date.now}) {
       }
       return response.body;
     };
-    const [config, defaults, oidc, saml, tenants] = await Promise.all(Object.values(routes).map(read));
+    if (restoring) {
+      const config = await read(routes.config), ended = clock();
+      if (!Number.isSafeInteger(begun) || !Number.isSafeInteger(ended) || ended < begun || ended - begun > 60000) fail('clock-or-stale-read');
+      return {config, inventory: {...configuration(config, ended), providers: null, providerInventoryComplete: false,
+        tenantState: 'not-read-for-restoration', tenantCount: null}};
+    }
+    const [config, defaults, oidc, saml, tenantResponse] = await Promise.all(Object.entries(routes).map(([name, url]) =>
+      name === 'tenants' ? send('GET', url) : read(url)));
     const ended = clock();
     if (!Number.isSafeInteger(begun) || !Number.isSafeInteger(ended) || ended < begun || ended - begun > 60000) fail('clock-or-stale-read');
-    return normalizeRegistrationGuardAuth({config, defaults, oidc, saml, tenants, observedAt: ended});
-  }};
+    const inventory = normalizeRegistrationGuardAuth({config, defaults, oidc, saml, tenants: tenantResponse.body,
+      tenantStatus: tenantResponse.status, tenantError: tenantResponse.body?.error?.message, observedAt: ended});
+    // Raw config is confined to the trusted writer. Never log or persist it.
+    return {inventory, config};
+  };
+  return {readForMutation, async inspect(options) {return (await readForMutation(options)).inventory;}};
 }

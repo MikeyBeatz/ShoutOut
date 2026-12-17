@@ -14,6 +14,7 @@ import { runAccountMaintenanceTick } from './shout_expiration.js';
 import { moderationEvidenceRetentionEnabled } from './moderation_retention.js';
 import { archiveIdentityConfiguration } from './archive_identity.js';
 import { businessIdentityConfiguration } from './business_identity_runtime.js';
+import { createRegistrationGuardMaintenance } from './registration_guard_maintenance.js';
 
 if (getApps().length === 0) initializeApp();
 
@@ -46,6 +47,7 @@ function database() {
 function workerOptions(db, runtime) {
   return { ...accountDeletionDevProposal, indexWriter: runtime.indexWriter, indexErasureCoordinator: runtime.indexErasureCoordinator,
     indexMaintenance: runtime.indexMaintenance, contentMaintenance: runtime.contentMaintenance,
+    registrationMaintenance: createRegistrationGuardMaintenance(db),
     logoBucket: getStorage().bucket(`${db.projectId}.firebasestorage.app`),
     bucket: getStorage().bucket(`${db.projectId}.firebasestorage.app`) };
 }

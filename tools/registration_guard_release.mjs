@@ -69,9 +69,8 @@ export function prepareRegistrationGuardCandidate({root, exec = execFileSync}) {
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', {mode: 0o600});
   return {manifestPath, directory: path, manifest};
 }
-export function verifyRegistrationGuardCandidateRelease({root, manifestPath, artifactDirectory, sourceCommit, ciRun,
-  exec = execFileSync, gh = process.env.GH_BIN ?? 'gh'}) {
-  if (!/^[a-f0-9]{40}$/.test(sourceCommit ?? '') || !/^[1-9][0-9]{0,19}$/.test(String(ciRun))) fail('source-ci');
+function candidate({root, manifestPath, artifactDirectory, sourceCommit, exec}) {
+  if (!/^[a-f0-9]{40}$/.test(sourceCommit ?? '')) fail('source-ci');
   source(root, sourceCommit, exec);
   underBuild(root, manifestPath);const path = underBuild(root, artifactDirectory);
   let manifest;try {manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));} catch {fail('manifest-format');}
@@ -80,11 +79,22 @@ export function verifyRegistrationGuardCandidateRelease({root, manifestPath, art
       manifest.version !== 1 || manifest.mode !== 'inactive-candidate' || manifest.deployable !== false ||
       manifest.entry !== entry || manifest.projectId !== registrationDevTarget.projectId || manifest.sourceCommit !== sourceCommit ||
       digest(manifest.resources) !== digest(registrationDevResources) || digest(verifyBytes(root, sourceCommit, path, exec, expected)) !== digest(manifest.files)) fail('candidate-manifest');
+  return {manifest, expected, path};
+}
+export function verifyRegistrationGuardCandidateSource({exec = execFileSync, ...options}) {
+  const {manifest} = candidate({...options, exec});
+  source(options.root, options.sourceCommit, exec);
+  return {sourceCommit: options.sourceCommit, artifactDigest: digest(manifest), candidateSourceVerified: true, deployable: false};
+}
+export function verifyRegistrationGuardCandidateRelease({root, manifestPath, artifactDirectory, sourceCommit, ciRun,
+  exec = execFileSync, gh = process.env.GH_BIN ?? 'gh'}) {
+  if (!/^[1-9][0-9]{0,19}$/.test(String(ciRun))) fail('source-ci');
+  const {manifest, expected, path} = candidate({root, manifestPath, artifactDirectory, sourceCommit, exec});
   let ci, run;
   try {ci = JSON.parse(exec(gh, ['run', 'view', String(ciRun), '--repo', 'MikeyBeatz/ShoutOut', '--json', 'headSha,status,conclusion,jobs,url'],
-    {cwd: root, encoding: 'utf8', windowsHide: true}));
+    {cwd: root, encoding: 'utf8', windowsHide: true, timeout: 30000}));
   run = JSON.parse(exec(gh, ['api', `repos/MikeyBeatz/ShoutOut/actions/runs/${ciRun}`, '--jq', '{path: .path, headSha: .head_sha}'],
-    {cwd: root, encoding: 'utf8', windowsHide: true}));} catch {fail('ci-unavailable');}
+    {cwd: root, encoding: 'utf8', windowsHide: true, timeout: 30000}));} catch {fail('ci-unavailable');}
   const workflow = git(root, ['show', `${sourceCommit}:.github/workflows/flutter.yml`], exec);
   const required = [...workflow.matchAll(/^      - name: (.+)\r?$/gm)].map(match => match[1].trim()).filter(name =>
     name.startsWith('Test') || ['Analyze', 'Verify formatting', 'Lint Cloud Functions', 'Build web'].includes(name));
