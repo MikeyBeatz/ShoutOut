@@ -104,6 +104,15 @@ schválených živých limitů/lhůt, skutečného Google/reset pokrytí a ENFOR
 Celé kritérium i váhy zůstávají otevřené/beze změny, starý pilot se neopakuje.
 Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
 
+**Navazující příprava17.12. je zapsaná:**
+[řízená DEV aktivace registrační pojistky](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
+vymezuje chybějící operátor, nový živý profil, návrat a malý pilot. Není to
+provedené nasazení ani souhlas s kandidátními limity/secretem/IAM či novými
+účty. Nativní ENFORCE je oddělený krok. Do stejného přihlašovacího pořadí
+patří [Google a Apple](plans/SOCIAL_SIGN_IN.md): Google již má kód, potřebuje
+úplné ověření; Apple zatím implementovaný není a jeho fáze čeká na odpověď
+vlastníka. Plánování nemění váhy ani nezavírá otevřená kritéria.
+
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a
 [čtecí inventuru14.12.](operations/PRODUCTION_READINESS_2026-12-14.md) zachovat.

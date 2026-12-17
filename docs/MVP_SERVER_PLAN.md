@@ -226,6 +226,13 @@ už doložil auditní metriky a návrat OFF. [Navazující místní pojistka a w
 testy](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md) zůstávají neaktivní;
 následující kritéria nejsou samotným auditem nebo emulátorem uzavřená.
 
+[Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
+odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)
+navazuje na přihlašovací úsek; Google má klientskou cestu, Apple je zatím
+plánovaný a jeho zařazení do MVP čeká na upřesnění. Před zapnutím kteréhokoli
+provideru musí create ochrana bezpečně podporovat jeho kontext. Dokumentační
+doplnění samo nemění váhy ani nepotvrzuje implementaci/živý průchod.
+
 - ověřit metriky platných/neplatných App Check požadavků a teprve potom
   postupně zapnout vynucení pro Firestore a podporované Authentication toky,
 - webový App Check provider a klíč reCAPTCHA Enterprise jsou ve vývoji

@@ -362,6 +362,20 @@ odložené nápady až za hlavními uživatelskými cestami.
     na připravený `/auth/action`. Handler už bezpečně obsluhuje ověření e-mailu,
     reset hesla i obnovení změněné adresy; výchozí domény projektu Firebase při
     ukládání vlastní Action URL odmítá. Prezentační projekt není cílem této změny.
+
+<a id="external-sign-in"></a>
+
+**Naplánováno 17.12. – registrace a přihlášení Google/Apple**
+
+[Samostatný plán](plans/SOCIAL_SIGN_IN.md): dokončit existující Google tok
+včetně skutečné registrace/opakovaného přihlášení, ochrany a bezpečného
+propojení účtu. Doplnit Apple po ověření Developer konfigurace, skrytého
+e-mailu, doručování a podpory v create pojistce. Google navazuje na současný
+přihlašovací úsek před závěrečnou webovou regresí; fáze Apple čeká na
+upřesnění vlastníka. Jde o otevřený plánovací požadavek bez připsání hotových
+bodů nebo změny pevných vah; konkrétní implementace a živé konfigurace budou
+vymezené zvlášť. Dosavadní dokončené e-mailové testy se tím nepřepisují.
+
 - [x] <a id="bl-060"></a> **Zachovat filtr při přepínání karet.**
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#etapa-1--stabilita-poloha-a-základní-chování).
 

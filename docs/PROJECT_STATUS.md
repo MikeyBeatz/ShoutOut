@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – navazující plán aktivace a externích poskytovatelů
+
+Vlastník17.12. souhlasil s další přípravou a požádal zařadit Google/Apple.
+[Plán přihlášení](plans/SOCIAL_SIGN_IN.md) doložil existující Google tok,
+chybějící Apple a nutnost rozšířit explicitní create provider seznam před
+jeho aktivací. Google navazuje na nynější přihlašovací úsek; fáze Apple
+(webové MVP / pozdější mobilní etapa) čeká na upřesnění. Žádné body hotovo navíc.
+[Konkrétní DEV návrh](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
+odděluje živý profil/operátor od nasazení/připojení hooku a nativního ENFORCE.
+Jde pouze o dokumentační přípravu: žádná nová cloudová inventura, zápis,
+provider, klíč, Auth účet, nasazení ani změna aplikace. Hodnoty živého profilu
+a implementace přechodu potřebují konkrétní schválení; staré STOP zůstává.
+
 ## Registrace – místní kompatibilita e-mailových akcí dokončená
 
 [Navazující balík17.12.](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md)
