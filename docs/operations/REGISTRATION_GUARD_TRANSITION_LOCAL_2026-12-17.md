@@ -73,7 +73,7 @@ neprokazuje autentický cloudový podpis, audience nebo splnění7s v cloudu.
 - Úplná místní Functions regrese331 provedených/1097 přeskočených testů
   prošla (integrace bez spuštěného emulátoru jsou výslovně přeskočené).
   Nástrojová regrese1107 prošla před posledními pěti přechodovými regresemi;
-  ty následně prošly cíleně. Finální společná sada má mít1112 a ověří ji CI.
+  ty následně prošly cíleně. Finální společnou sadu1112 poté ověřilo CI níže.
   19+14 skutečných Chrome scénářů prošlo bez živých Auth/assessment RPC.
 - Functions lint prošel. Klientský zdroj, pravidla, právní verze a obsahová
   retence se neměnily; celé kritérium registrace/ENFORCE zůstává otevřené.
@@ -102,9 +102,29 @@ Není připojený Scheduler/worker ani zavedené nezávislé cloudové odstaven�
 řízené ověření podepsaného požadavku, rollback a potom pilot. Nativní ENFORCE
 je stále zvláštní úsek; Google/Apple po MVP se nevracejí do tohoto balíku.
 
-## CI
+<a id="ci-result"></a>
 
-Úplné CI finálního zdroje zatím čeká. Dosavadní místní výsledky je nenahrazují.
+## Úplné CI a dokončení místního jádra
+
+Zdroj **99dd1a8006a566ca062e82948356d64ad86a64fd** je commitnutý/pushnutý ve
+větvi `feature/registration-guard-transition`.
+[Úplné CI50043009320](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50043009320)
+skončilo **success**, pokus2 stejného zdroje. Ověřená shoda head SHA,
+dokončený stav a všech29 předepsaných testovacích/analytických/build kontrol.
+Finální1112 nástrojových testů a19+14 skutečných Chrome scénářů prošly;
+nástrojový krok112s v původním120s limitu. Prošly klientské, serverové,
+Rules/emulátorové, prohlížečové a retenční sady i sestavení webu.
+
+První pokus stejného zdroje zůstává neúspěšný: všech1112 Node testů i oba
+Chrome bloky prošly, ale nástrojový krok překročil2min limit. Node část
+vykázala117,55s; opakování proběhlo bez změny zdrojů, workflow nebo limitů.
 Původní běh50042435629 zdroje9276ad4 byl zrušený po potvrzení chyby porovnání
-času před/po asynchronním čtení. Není úspěšným důkazem; oprava a její regrese
-potřebují úplné CI nového přesného zdroje.
+času před/po asynchronním čtení a také není úspěšným důkazem. Opravu a
+její regrese ověřil až finální zdroj výše. Žádné cloudové zátěžové testování
+se neobnovilo a časový rozptyl CI není výsledek kapacitního měření aplikace.
+
+**Místní instalační/přechodové jádro je dokončené a ověřené.** Nezaměňovat
+za dokončenou živou integraci: výše uvedený cloudový transport, brána,
+údržbové zapojení, skutečný podepsaný pilot a nativní ENFORCE jsou otevřené.
+Žádné nasazení nebo živá změna neproběhly. Dokumentační uzavření nemění
+ověřený aplikační zdroj ani váhy MVP.

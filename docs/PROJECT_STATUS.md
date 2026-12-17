@@ -8,10 +8,12 @@ scope, bounded adaptér údržby a diskový přechod s bezpečným opakováním/
 Samostatná HTTPS továrna zachovává podepsané ověření SDK bez automatického
 Auth hooku v discovery. Default null, vše mimo dnešní vydávané entry pointy.
 Prošly41 cílené/4 artefaktové,14 emulátorových/Rules a331 provedených
-Functions kontrol;1107 nástrojových před posledními pěti regresními testy,
-ty prošly následně cíleně. Finální1112 a úplné CI čekají. První běh50042435629
-byl zrušený kvůli nalezené a opravené kontrole asynchronního času, není
-úspěšným důkazem. Klient se neměnil.
+Functions kontrol. Finální1112 nástrojových a19+14 Chrome scénářů mají
+[úplné CI50043009320 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50043009320)
+zdroje **99dd1a8006a566ca062e82948356d64ad86a64fd**, včetně všech předepsaných
+sad/buildu; tools112s/120. Místní jádro uzavřené. Zrušený starší zdroj a
+časové překročení prvního pokusu jsou rozlišené v důkazech; opravený přesný
+zdroj prošel opakováním bez změny limitů. Klient se neměnil.
 Žádné cloudové RPC/účty/klíče/IAM/nasazení; lokální model není živý operátor.
 Chybí transport a nezávislá release/inventurní brána, vynucení očekávaného
 stavu při Auth zápisu, skutečný podepsaný pilot a napojení údržby.
