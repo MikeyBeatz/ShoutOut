@@ -106,15 +106,61 @@ ztracené ACK, souběh dvou operátorů a uchování historie.
 Celková nástrojová sada1152 testů a19+14 skutečných Chrome scénářů prošla;
 poté finální cílená68 pokryla i dodatečnou scope kontrolu a trvalé umístění
 journalů. Prošlo338 provedených Functions testů a lint;1098 případů bylo
-bez emulátoru výslovně přeskočených. Nové úplné CI zatím čeká. Původní test zákazu
+bez emulátoru výslovně přeskočených. Původní test zákazu
 všech guard importů byl zpřesněný pouze na schválenou vypnutou údržbu účtového
 workeru; request hosty zůstávají zakázané. Předchozí neúspěšný místní výsledek
 tohoto starého očekávání se nepovažuje za úspěšný finální důkaz.
 
-Po společném úplném CI přesného zdroje doplnit skutečné ověření zdrojové a
-operátorské brány. Zůstávají neprovedené cloudové sběrače/kompletní nasazovací
+Zůstávají neprovedené cloudové sběrače/kompletní nasazovací
 entry point, secret/IAM a přesný živý plán/pilot. `mutateOther` a metadata
 endpointu/instalace jsou injektované schopnosti; testovací imitace se nesmí
 vydat za nasazený cloudový prostředek. Podepsané SDK testy nenahrazují skutečný
 Identity Platform callback, studený start ani přijetí reálné chybové obálky.
 MVP registrace/ENFORCE zůstává otevřené; váhy a procenta se nemění.
+
+<a id="ci-result"></a>
+
+## Úplné CI a skutečná zdrojová/operátorská brána
+
+Zdroj **cf79ee2fe59defabdf85b008a1b930444e6fed66** je commitnutý/pushnutý ve
+větvi `feature/registration-guard-window`.
+[Úplné CI50160674159](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50160674159)
+skončilo **success**, bez opakování. Ověřená shoda head SHA, skutečné workflow
+a všech29 předepsaných testovacích/analytických/build kontrol. Finální
+nástrojová sada obsahuje1153 testů; nástrojový krok92s v původním120s limitu.
+Klientské, Functions, Rules/emulátorové, retenční sady a build prošly.
+
+Potom skutečné `prepareRegistrationGuardWindowPlan` a
+`verifyRegistrationGuardWindowRelease` na čistém přesném zdroji ověřily
+šest kandidátních souborů a jedenáct operátorských zdrojů proti Git/živému CI.
+Zdrojová návratová brána ověřila shodný operátorský otisk bez volání GitHubu.
+Otisk artefaktu: `ea46a3c450a6b65e306f8942e464bce8a67c3ed06b23f1dd91fdcfcdb9445b83`.
+Otisk operátora: `36bed110f8bd3f673023147fded2fef845de9e8359306d97bb340600148a4fdb`.
+Privátní důkaz: `build/registration-window-real-release-proof.json`.
+
+Inventurní vstup tohoto posledního ověření byl **syntetický**. Plán se
+neuložil, journal/okno nevznikly, žádný transport do Auth nebo Firestore se
+nevolal. Nejde o nový živý plán ani oprávnění k aktivaci. Příprava nad
+skutečným zdrojem/CI je doložená; živá konfigurace a nasazení tím doložené nejsou.
+**Místní balík je dokončený.** Dokumentační uzavření nemění ověřený aplikační
+zdroj, nenasazuje kandidáta a nemění váhy či uzavření registrace.
+
+## Navazující společná cloudová kompletace – návrh
+
+1. Připravit skutečné sběrače endpointu/runtime, App Check a instalačního
+   stavu namísto testovacích `inspectOther`/`mutateOther`. Endpoint má doložit
+   zdroj, celou politiku/scope a prostředky, nikoli pouze opsané štítky.
+   Databázové změny použijí již ověřené transakční jádro.
+2. Doplnit samostatný výchozí vypnutý nasazovací vstup s líným načtením
+   tajného klíče, bez `.value()` při SDK discovery a bez automatického Auth
+   hooku. Runtime politika/proof se navážou až na ověřený plán; nebudou
+   cyklicky zakompilované jako plánový digest závislý na vlastním commitu.
+3. Znovu použít stávající deploy/source-audit postupy, připravit přesné
+   selektory a metadata, ověřit cold/discovery start, cizí projekt/zdroj,
+   nejasné výsledky, návrat a úklid. Spojit revizi, dokumentaci, commit/push
+   a úplné CI. Potom pouze čtecí inventura DEV Functions, runtime identit
+   a konfigurace pro konkrétní návrh živých zdrojů a malého pilotu.
+
+V tomto navazujícím návrhu zatím žádné živé zápisy, secret hodnoty, nové
+Auth účty, IAM změny, nasazení ani ENFORCE. Jde o další konkrétní implementační
+rozsah nad hotovým wire operátorem, nikoli o schválení jeho živého zapnutí.

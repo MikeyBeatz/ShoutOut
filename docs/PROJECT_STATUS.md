@@ -4,53 +4,20 @@
 
 [Schválený navazující balík17.12.](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md)
 připravil v2 plán, skutečný Auth GET/PATCH protokol, společný diskový zámek,
-nezávislé ověřování CI/zdroje i bezpečný offline návrat. Prokazatelně neodeslaná
+nezávislé ověřování CI/zdroje i návrat bez závislosti na GitHubu. Prokazatelně neodeslaná
 mutace zapíše STOP; ztracené potvrzení se neopakuje. Vypnutá multi-tenancy
 má vlastní stav s neznámým počtem. Omezená údržba je zapojená výchozí vypnutá
 ve stávajícím workeru, bez nového plánovače. Prošly68 finální cílené a26 emulátorové
 kontroly,1152 nástrojových testů a19+14 Chrome scénářů,338 provedených Functions
-testů a lint. Nové úplné CI zatím čeká. Žádné cloudové RPC, klíče, IAM, účty či nasazení.
+testů a lint. Zdroj **cf79ee2fe59defabdf85b008a1b930444e6fed66** /
+[úplné CI50160674159 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50160674159)
+prošel všech29 předepsaných kontrol a build, finální1153 tools/92s ze120.
+Potom skutečná brána ověřila artefakt i jedenáct operátorských zdrojů proti
+Git/CI a shodný návratový otisk bez GitHubu. Inventurní vstup byl syntetický,
+plán se neuložil a Auth okno nevzniklo. Místní balík uzavřený.
+Žádné živé Firebase/Google Cloud RPC, klíče, IAM, účty či nasazení.
 Zůstává přesná cloudová kompletace/živý plán a pilot; konzolový zápis místní
 zámek technicky nevylučuje. Nové OAuth poskytovatele ani ENFORCE nezapíná.
-
-## Registrace – ověření kandidáta a čtecí transport
-
-[Navazující příprava17.12.](operations/REGISTRATION_GUARD_READINESS_2026-12-17.md)
-doplnila nezávislé porovnání Git/artefaktu/úplného GitHub CI a pětidotazový
-čtecí adaptér. Podepsaný RSA test přes skutečný Firebase SDK odhalil a opravil
-chybějící přesnou vazbu audience na endpoint; kandidát dál není vydávaný.
-Prošly52 finální cílené kontroly,1137 nástrojových,334 provedených Functions
-testů, lint a19+14 Chrome scénářů. Zdroj **cdb83310cc2c750f4dc800a3f95203e81f75f5ab** /
-[úplné CI50058041279 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50058041279)
-prošel všech29 předepsaných kontrol i build; tools88s/120. Potom skutečná
-brána ověřila šest kandidátních souborů proti Gitu a živému CI, stále
-`deployable:false`. Místní balík uzavřený. Živé čtení potvrdilo OFF/OFF,
-ale tenant seznam vrací400 INVALID_PROJECT_ID, takže úplná inventura chybí.
-Dokumentace i čtecí příznak podporují vypnutou multi-tenancy jako pravděpodobnou
-příčinu; adaptér nevydává chybu za prázdný seznam.
-Žádný cloudový zápis/účet/klíč/IAM/nasazení. Před živým writerem je třeba
-vyřešit inventuru a výslovně schválit provozní okno: Auth API nedokládá
-atomickou podmínku verze, samotné GET + PATCH ji nenahrazuje. Nové OAuth po MVP.
-
-## Registrace – místní jádro řízeného přechodu připravené
-
-[Výsledek17.12.](operations/REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md):
-přesný neaktivní DEV profil, atomická pozastavená instalace, trvalé uzavření
-scope, bounded adaptér údržby a diskový přechod s bezpečným opakováním/STOP.
-Samostatná HTTPS továrna zachovává podepsané ověření SDK bez automatického
-Auth hooku v discovery. Default null, vše mimo dnešní vydávané entry pointy.
-Prošly41 cílené/4 artefaktové,14 emulátorových/Rules a331 provedených
-Functions kontrol. Finální1112 nástrojových a19+14 Chrome scénářů mají
-[úplné CI50043009320 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50043009320)
-zdroje **99dd1a8006a566ca062e82948356d64ad86a64fd**, včetně všech předepsaných
-sad/buildu; tools112s/120. Místní jádro uzavřené. Zrušený starší zdroj a
-časové překročení prvního pokusu jsou rozlišené v důkazech; opravený přesný
-zdroj prošel opakováním bez změny limitů. Klient se neměnil.
-Žádné cloudové RPC/účty/klíče/IAM/nasazení; lokální model není živý operátor.
-V tomto předchozím balíku chyběl transport a nezávislá release/inventurní
-brána; čtecí a release část doplnil navazující výsledek výše. Zůstává živý
-Auth writer/provozní dohoda, skutečný podepsaný pilot a napojení údržby.
-Nativní ENFORCE stále zvlášť, Google/Apple po MVP. Váhy a celé kritérium stejné.
 
 ## Registrace – navazující plán aktivace a externích poskytovatelů
 

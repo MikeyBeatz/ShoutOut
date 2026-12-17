@@ -131,8 +131,12 @@ vydáván za úplnou inventuru. Vlastník následně schválil místní pokračo
 pro výhradní administrativní okno místo nedoloženého Auth CAS.
 [Nový balík](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md) má
 v2 operátor, wire writer, explicitně vypnuté tenanty a vypnutou údržbu;
-cílené/emulátorové, Functions i celkové nástrojové kontroly prošly, nové úplné CI
-zatím čeká. Potom přesná cloudová kompletace/živý návrh a teprve
+cílené/emulátorové, Functions i celkové nástrojové kontroly a
+[úplné CI50160674159](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50160674159)
+zdroje cf79ee2 prošly. Skutečná brána poté ověřila artefakt/operátorský zdroj;
+inventurní vstup zůstal syntetický a živé okno nevzniklo. Místní balík uzavřený.
+Dále samostatně vymezit [cloudovou kompletaci](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md#navazující-společná-cloudová-kompletace--návrh),
+čtecí inventuru a přesný živý návrh, teprve potom
 autorizovaný DEV pilot. Nové OAuth funkce jsou nadále po MVP.
 
 **Produkční příprava je odložená.** Hotový
