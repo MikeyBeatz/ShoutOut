@@ -5,6 +5,10 @@
 
 ## Hranice a aktuální výsledek
 
+**Nejnovější výsledek:** [pokus18.12.20:54–21:08 SEČ](#pilot-stopped-before-client)
+se zastavil před klientskými registracemi. Scope je retired, okno uzavřené,
+hook ani endpoint nevznikly. Níže uvedená dokončená příprava není živá akceptace.
+
 Vlastník18.12. schválil celý DEV přechod: přípravu/testy, commit/push a úplné CI,
 jediný nový runtime účet, omezenou Cloud IAM roli a32B secret, novou Function,
 dva existující workery, kompatibilní web a nejvýše2 skutečně klientem založené
@@ -314,3 +318,81 @@ skutečné klientské registrace se společným e-mail/reset/přihlášení/vlas
 úklidovým průchodem. Teprve po živém přijetí vlastníkem předat do běžného
 aktivního DEV režimu; při neúspěchu návrat původní Auth konfigurace.
 Příprava je uzavřená, aktivace/pilot a celé registrační kritérium zůstávají otevřené.
+
+<a id="pilot-stopped-before-client"></a>
+
+## Pilot18.12. – zastavení před klientským průchodem
+
+Vlastník potvrdil připravený anonymní prohlížeč. Původní čistá kopie ba97cff /
+úplné CI50233753792, artefakt i operátor prošly skutečnou release bránou.
+První pokusy o čtecí přípravu zastavila oddělená konfigurace CLI bez přihlášení;
+po použití původních přihlášení čtení potvrdilo38 ACTIVE Functions, nepřipojený
+hook, OFF/OFF a původní secret. Nic se kvůli přihlášení znovu nezřizovalo.
+
+Nové30min okno mělo digest
+`b029f05a94e55e309591bf7b825a2464d4a9535a02ce025a1a27781112d97a84`,
+scope `dev-4d12db7700dc7d5145cc763bd99d23c2`, plánovaný konec21:24:01 SEČ.
+Skrytý dohled byl spuštěný před první mutací. `install` vytvořil pozastavený
+scope; stage uložil nejistý worker checkpoint a skončil `registration-dev-unconfirmed`.
+Nové nasazení se neopakovalo. Obnova z checkpointu pouze ověřovala skutečný
+poststate a skončila `registration-workers-worker-environment`.
+
+Potvrzená fakta:
+
+- Oba workery zůstaly ACTIVE na původních revizích, chybí nové maintenance/config
+  položky. Celá jejich metadata odpovídají výchozímu stavu. Ostatní Functions,
+  Rules, Hosting a oba Scheduler joby zůstaly zachované.
+- Pouze validační CLI dry-run stejných dvou selektorů prošel včetně načtení
+  `.env` a zdroje. Nevydává se za nasazení ani za opravu prvního pokusu.
+- Čtení historie Functions operations pro období od20:50 SEČ vrátilo prázdný
+  úplný výsledek bez další stránky. To neprokazuje konkrétní příčinu prvního
+  zastavení; původní operátor nezachoval stdout/stderr dílčího CLI volání.
+- Obě přesně plánované adresy jsou bez Auth účtu. Nový endpoint ani hook
+  nevznikly, klient se k pokusu o registraci nedostal. Žádné automatické souhlasy,
+  nové účty, e-maily nebo obsah.
+
+Ukončení proběhlo původním operátorem: detach a pause již odpovídaly stavu,
+seal dokončený, remove-endpoint potvrdil nepřítomnost endpointu a uzavřel okno.
+Závěrečné čtení **18.12.21:06:10 SEČ** potvrdilo38 původních ACTIVE Functions,
+oba workery s nezměněnými úplnými metadaty, OFF/OFF, chybějící hook a
+scope paused/retired. Až poté byl zastaven konkrétní vlastní dohled.
+Další potvrzení21:08:33 SEČ výslovně porovnalo i Hosting4649c83d389dd72d
+a zachovaná úplná metadata obou workerů.
+Nejistý worker checkpoint, původní potvrzení, klíč, IAM a technické doklady
+zůstaly zachované; jejich historie ani lhůty se nepřepisovaly.
+
+Místní podklady jsou v ignorovaných `build/registration-guard-pilot-final-proof.json`,
+`build/registration-guard-pilot-final-confirmation.json`,
+`build/registration-guard-pilot-worker-readonly-proof.json`,
+`build/registration-guard-pilot-operations-proof.json`,
+`build/registration-guard-worker-diagnostic.log` a durable scope souborech
+`docs/local/registration-guard-window/`. Nezveřejňují se adresy ani tokeny.
+
+**Další postup:** nejprve místně rozlišit selhání před spuštěním CLI, chybu
+spuštěného procesu a úspěšný CLI návrat bez očekávaných cloudových metadat;
+zachovat bezpečný diagnostický doklad a přidat regrese těchto tří větví.
+Neměnit zákaz opakování nejistého nasazení ani znovuotevření tohoto okna.
+Teprve po doložené příčině/opravě a přesném úplném CI připravit konkrétní
+jednorázový návrh nového živého okna. Aktuální výsledek je zastavení, nikoli
+živé přijetí ochrany; registrace/MVP-16 zůstávají otevřené.
+
+<a id="worker-diagnostics-local-proposal"></a>
+
+### Konkrétní místní návrh před dalším zdrojovým zásahem
+
+- Doplnit do operátoru bezpečný doklad fází před CLI / proces spuštěn / proces
+  dokončen a jeho exit statusu, se zachováním omezeného diagnostického výstupu
+  bez přihlašovacích tokenů či obsahu secretů. Nekrátit první chybu jen na
+  obecné unconfirmed; samotný úspěšný exit nenahrazuje cloudový worker proof.
+- Automaticky ověřit preflight selhání, chybu spuštěného CLI, ztracené
+  potvrzení a návrat0 s původní revizí. Zachovat checkpoint před mutací,
+  zákaz slepého retry, původní30min okno i jeho uzavřenou historii.
+- Připravit místní diagnostiku doloženého worker nesouladu, revizi,
+  dokumentaci/evidenci, společný commit/push a úplné CI přesného zdroje.
+  Příčinu bez podkladu neoznačovat za potvrzenou opravu.
+
+Pouze místně/mock: žádné nové živé okno, nasazení, Firebase/provider volání,
+Auth účty, IAM/secrets či změna prostředků/limitů/retence. Návrh neumožňuje
+přepsat nejistý worker checkpoint a nový živý pokus se předloží zvlášť až
+po doložené příčině. Jde o zpřesnění diagnostického kontraktu po tomto
+zastaveném pilotu; zdrojová změna se zde ještě neprovádí.

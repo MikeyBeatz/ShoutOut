@@ -1,5 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrační pilot18.12. – zastavený před klientskými registracemi
+
+Po připravenosti vlastníka se otevřelo původní30min okno z čistého ba97cff /
+CI50233753792. Instalace pozastaveného scope prošla, stage workerů skončil
+bez prokázaného nového prostředí; smíření hlásí `registration-workers-worker-environment`.
+Obě revize i jejich úplná metadata zůstaly původní, údržbové přepínače chybí.
+Příčina prvního ukončení CLI není doložená; následný dry-run prošel.
+Nejde o úspěšný pilot ani důkaz funkční nové ochrany.
+
+[Uzavření a další postup](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#pilot-stopped-before-client):
+detach/pause beze změny, seal dokončený, endpoint nepřítomný, okno uzavřené.
+Čtení18.12.21:08 SEČ potvrdilo38 ACTIVE Functions, oba původní workery,
+Hosting/oboje Rules/oba joby, OFF/OFF a chybějící hook. Scope paused/retired;
+jeho doklady se nemažou ani neresetují. Obě testovací adresy nepoužité,
+žádný nový Auth/obsah. Dohled zastavený až po ověřeném uzavření.
+Další krok je zpřesnit diagnostiku nasazovacího procesu a určit příčinu;
+nejistý worker krok se neopakuje a toto uzavřené okno se znovu nepoužije.
+
 ## Nedokončená registrace – místní balík dokončený s úplným CI
 
 [Schválený navazující balík](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace)

@@ -1,5 +1,11 @@
 # Vývojový a produkční web
 
+**Pilot18.12.21:08 SEČ:** [zastavený před registracemi](REGISTRATION_GUARD_DEV_2026-12-18.md#pilot-stopped-before-client).
+Nový scope byl pozastaveně založený a poté retired; okno uzavřené.38 původních
+ACTIVE Functions včetně přesných obou workerů, Hosting4649c83d389dd72d, oboje
+Rules a oba joby zůstaly zachované; hook/nový endpoint nepřítomné, OFF/OFF.
+Žádné nové Auth účty. Před novým pilotem zbývá vyřešit nasazovací diagnostiku.
+
 **Aktuální DEV18.12.:** [kompatibilní registrační web](REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result),
 zdroj **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
 [úplné CI50196273109 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109).

@@ -33,6 +33,13 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Registrační pilot18.12. – zastavený před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#pilot-stopped-before-client):
+pozastavený scope vznikl, ale nové prostředí workerů nebylo doložené. Okno je
+uzavřené, scope retired, hook/endpoint nevznikly, původní38 Functions a obě
+testovací adresy zachované. Ruční průchod se nezapočítává jako úspěšný.
+Nejdřív doložit příčinu první chyby a zpřesnit diagnostiku operátoru;
+neopakovat nejistý worker krok ani znovuotevřít uzavřené okno.
+
 [Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
 celý místní balík včetně Git/CI dokončený. Připravený doklad absence identity,
 interní job6, zachování60d/7d a klientské smazání před profilem jsou ve větvi
