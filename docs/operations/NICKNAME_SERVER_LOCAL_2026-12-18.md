@@ -270,7 +270,7 @@ dokumentace, commit/push a úplného CI. Výsledek implementace je oddělený n�
 
 ## Propojení nedokončené registrace s retencí – místní implementace
 
-Větev `fix/incomplete-registration-retention` připravuje následující kontrakt;
+Větev `fix/incomplete-registration-retention` má dokončený následující místní kontrakt;
 žádná z těchto změn zatím není nasazená a přijímací přepínač zůstává vypnutý.
 
 - Zrušení ve stejné transakci uloží původní sedmidenní technické potvrzení,
@@ -338,7 +338,7 @@ měly26/26 retenčních/Rules,15/15 klientských a11/11 kontraktových testů.
 Finální cílený běh posledních změn prošel40/40 (13 přezdívkových transakcí,
 14 retenčních a13 Rules kontrol;75s), včetně dosud neuklizeného prošlého
 potvrzení, vypnuté údržby a přijímací capability. Lint a finální3 unit testy
-dokladu/jobu jsou čisté. Přesné úplné CI se doplní zvlášť;
+dokladu/jobu jsou čisté. Přesné úplné CI je doložené níže;
 připravený kód ani místní úspěch nejsou živá akceptace. Workflow/timeouty se
 nemění a žádný test nebyl odstraněn.
 
@@ -351,3 +351,25 @@ Diagnostika také ukázala rozdíl SERVER_TIMESTAMP pole a systémového commit
 zdroje vůči potvrzenému commit času control; původní `legacyRevision >=1`
 assert zůstává. Runtime archivace se kvůli tomu nemění a test se nevynechává.
 Původní logy jsou v ignorovaných `build/incomplete-registration-*.log`.
+
+<a id="incomplete-retention-local-complete"></a>
+
+### Dokončení místního balíku
+
+Zdroj **122beb42944d06214c778edb42a3ba45b720ee99** je pushnutý a má
+[úplné CI50368799595 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50368799595).
+Kontrola přesného SHA, workflow `.github/workflows/flutter.yml` a všech29
+povinných kontrol/build prošla. Zahrnuje staré i nové purge scénáře;
+workflow, jeho časové meze ani původní scénáře se nevynechávaly.
+Místní strojový důkaz je v ignorovaném
+`build/authority-review-2026-12-18/incomplete-registration-retention-ci-proof.json`.
+Dokumentační uzavření nepředstavuje další nasazovaný zdroj.
+
+Žádné živé údaje/Auth účty, Rules, Functions, Hosting, IAM/secrets ani
+prostředky se v tomto balíku neměnily; nový příjem zůstává vypnutý. Původní
+pilotní kopie `docs/local/releases/registration-guard-ba97cff` a její setup
+zůstaly zachované:7 potvrzení, pending/window null. Nejbližší krok s pomocí
+vlastníka je původní odložený registrační pilot. Tím není zaměněná jeho živá
+akceptace za nové přezdívkové/retenční testy. Audit starých rezervací a řízený
+DEV přechod přezdívek zůstávají samostatným navazujícím rozsahem; AU-01,
+MVP-16 ani celé MVP se tímto místním výsledkem neuzavírají.

@@ -34,10 +34,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 ## Nejbližší práce
 
 [Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
-celý místní balík včetně Git/CI schválený. Připravený doklad absence identity,
+celý místní balík včetně Git/CI dokončený. Připravený doklad absence identity,
 interní job6, zachování60d/7d a klientské smazání před profilem jsou ve větvi
 `fix/incomplete-registration-retention`; místní purge174/174, Flutter909/909 a
-finální cílené transakce/Rules40/40 prošly. Dokončit společný push a přesné CI.
+finální cílené transakce/Rules40/40 prošly. Zdroj122beb4 je pushnutý a má
+[úplné CI50368799595 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50368799595),
+všech29 kontrol/build proti přesnému SHA. Nejbližší ruční krok je původní
+společný registrační pilot až při dostupném vlastníkovi; před živým zapojením
+přezdívek ještě namespace audit a konkrétní kompatibilní přechod.
 Bez živého přechodu, nové Auth fixture nebo změny původního registračního pilotu.
 
 [Souběh registrace a profilu](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu):

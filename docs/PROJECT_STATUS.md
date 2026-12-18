@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Nedokončená registrace – schválené místní propojení s účtovým úklidem
+## Nedokončená registrace – místní balík dokončený s úplným CI
 
 [Schválený navazující balík](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace)
 je ve větvi `fix/incomplete-registration-retention`. Připravený server zachovává
@@ -10,10 +10,15 @@ nepřevádějí. Právní obrazovka má vypnuté zapojení vlastního smazání 
 Celý místní purge174/174 a Flutter909/909 prošly. Finální cílený běh posledních
 změn má40/40 transakčních/Rules testů; analyzátor/lint čisté. Známá schválená
 firma bez osobního profilu je v dokladu vázaná na obě Business inkarnace a
-použije dosavadní firemní purge. Implementace/revize jsou místně dokončené;
-následuje společný push a přesné úplné CI. Žádné nasazení, živé
+použije dosavadní firemní purge. Implementace/revize i společný push jsou
+dokončené. Zdroj **122beb42944d06214c778edb42a3ba45b720ee99** má
+[úplné CI50368799595 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50368799595),
+všech29 povinných kontrol/build ověřených proti přesnému SHA. Žádné nasazení, živé
 zápisy/účty, Rules, nové prostředky, role či lhůty. Původní registrační pilot
-zůstává připravený; celé AU-01/MVP-16 tím zatím není uzavřené.
+zůstává připravený (7 potvrzení, pending/window null). Nejbližší krok s pomocí
+vlastníka je tento původní společný registrační pilot; před živým zapojením
+přezdívek nadále zbývá namespace audit a konkrétní kompatibilní přechod.
+Celé AU-01/MVP-16 tím zatím není uzavřené.
 
 ## Souběh registrace/profilu – navazující místní oprava
 
