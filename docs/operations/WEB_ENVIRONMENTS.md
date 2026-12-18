@@ -1,5 +1,14 @@
 # Vývojový a produkční web
 
+**Skutečný DEV18.12.23:51 SEČ:** [nový pilot uzavřený před klientem](REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof).
+Oba workery nasazené z dae2480 /úplného CI50397093344 success; jejich zdroj,
+prostředky/IAM a drain potvrzené. Maintenance log query dostal400 kvůli
+výběru polí `jsonPayload`, endpoint/hook nevznikly.38 ACTIVE Functions,
+Hosting4649c83d389dd72d, oboje Rules/oba joby a OFF/OFF zachované; nový scope
+paused/retired/nepoužitý, okno uzavřené, dohled zastavený,0 nových Auth.
+Nové worker revize: accountdeletionrequestcreateddev-00028-hop a
+resumeaccountdeletionjobsdev-00033-voj. Následující příprava je před tímto pokusem.
+
 **Příprava18.12.23:35 SEČ:** [nový oddělený registrační pokus](REGISTRATION_GUARD_DEV_2026-12-18.md#followup-preparation-complete)
 zdroje dae2480 /[úplného CI50397093344 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50397093344)
 má ověřený artefakt/operátor, čtecí inventuru a3 místní instalační balíčky.

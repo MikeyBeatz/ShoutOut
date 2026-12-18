@@ -5,13 +5,18 @@
 
 ## Hranice a aktuální výsledek
 
-**Poslední živý pokus:** [pokus18.12.20:54–21:08 SEČ](#pilot-stopped-before-client)
+**Poslední živý pokus:** [nový pokus18.12.23:43–23:51 SEČ](#followup-stopped-log-proof)
+potvrdil nasazení obou workerů, ale zastavil se na neplatném výběru polí
+Logging API. Je uzavřený, bez hooku/endpointu a bez registrací.
+
+**Předchozí pokus:** [pokus18.12.20:54–21:08 SEČ](#pilot-stopped-before-client)
 se zastavil před klientskými registracemi. Scope je retired, okno uzavřené,
 hook ani endpoint nevznikly. Níže uvedená dokončená příprava není živá akceptace.
 
 **Navazující příprava:** [samostatný nový pokus připravený](#followup-preparation-complete),
 zdrojdae2480/úplné CI50397093344 success a čtecí inventura prošly. Všechny3
-instalační balíčky jsou připravené; živé okno čeká na novou připravenost vlastníka.
+instalační balíčky byly připravené. Následný nový pokus je uzavřený výše;
+tato příprava sama není oprávnění k dalšímu automatickému pokusu.
 
 Vlastník18.12. schválil celý DEV přechod: přípravu/testy, commit/push a úplné CI,
 jediný nový runtime účet, omezenou Cloud IAM roli a32B secret, novou Function,
@@ -605,3 +610,94 @@ schválené install/stage/source/drain/minutový proof/endpoint/arm/attach a
 ruční pilot na původních2 adresách. Předání do běžného DEV až po výslovné
 živé akceptaci; při neúspěchu původní postup odpojení/pauzy/uzavření.
 Další pokus se automaticky nezakládá. MVP-15/16 nadále otevřené, váhy beze změny.
+
+<a id="followup-stopped-log-proof"></a>
+
+### Nový pokus zastavený na log proof –18.12.23:43–23:51 SEČ
+
+Po výslovné připravenosti vlastníka vznikl nový plán
+`9f0611fe8e2795dff57d62267ed266325bd78031233105915a0207682c215939`,
+scope `dev-f54836857a9c63dd77394f7686aa3aab`, původní30min mez zachovaná.
+Čistý zdroj dae2480 /úplné CI50397093344 byl znovu ověřený. Samostatný skrytý
+dohled byl připravený před instalací. Instalace paused scope dokončená.
+
+Worker diagnostika prokazuje skutečný spawn, CLI exit0 s deploy-complete,
+stderr0 bajtů a potvrzenou společnou skupinu obou workerů. Ledger má1 skutečné
+potvrzení, pending null. Revize:
+
+- `accountdeletionrequestcreateddev-00028-hop`
+- `resumeaccountdeletionjobsdev-00033-voj`
+
+Otisk zdroje obou je
+`3d97a7903f307ab977e87520b383efea887f7ee2fbf3a74e40b5825ce4c83ab7`.
+Následné čtení znovu potvrdilo zdroj, přesné prostředky/IAM, původní ostatní
+přepínače a drain. První příčina starého neúspěšného CLI zůstává neznámá;
+nový potvrzený deployment ji zpětně nepřepisuje.
+
+Společná maintenance kontrola ale skončila `registration-workers-maintenance-log`.
+Logging API vrátilo400 INVALID_ARGUMENT. Pozdější čtecí diagnóza23:52:30 SEČ
+potvrdila BadRequest s neplatným výběrem polí uvnitř `jsonPayload` v URL
+`guardWorkerLogUrl`; není to důkaz chybné worker údržby ani jejího úspěchu.
+Mezi tím jedno diagnostické čtení vrátilo429 RESOURCE_EXHAUSTED; přesná
+kvóta nebyla zjištěná. Žádné takové odmítnutí nebylo vydané za prázdný log
+nebo maintenance proof. Raw API zprávy/logy, tokeny ani přihlašovací údaje
+se neukládaly; uchovaly se bezpečné statusy/kategorie a původní neúspěšné logy.
+
+Endpoint stage se vůbec neodeslal; arm/attach ani klientské registrace se
+nezahájily. Dle schváleného postupu byl pokus ukončen bez automatického retry:
+detach/pause beze změny, seal dokončený, remove-endpoint beze změny/okno uzavřené.
+Poslední čtení23:51:33 SEČ prokázalo38 ACTIVE Functions, dvě uvedené nové revize,
+stejný Hosting4649c83d389dd72d, oboje Rules a oba joby, OFF/OFF, žádný hook/endpoint,
+nový scope paused/retired s uloženým počtem0 bez IP/receipt a2 nepoužité adresy.
+Teprve poté byl zastaven konkrétní vlastní dohled PID10724 po ověření
+executable a času vzniku; znovupoužitý PID prvního pokusu se neukončoval.
+
+Původní setup/7 potvrzení a první nejistý worker pending zůstaly zachované.
+Nový uzavřený plán a skutečné potvrzení workerů se nemažou ani nepřepisují.
+Žádné nové Auth účty, e-maily či obsah. Dva nové worker releasy zůstaly
+nasazené, nepravdivý návrat na původní worker revize se netvrdí. Nový
+přezdívkový příjem/capability stále vypnuté. Současný přípravný operátor
+nedovoluje třetí okno ani přepsání již přítomné guard konfigurace workerů.
+
+Doklady (ignorované): `build/registration-followup-stage.log`, společný
+scope worker ledger/worker-diagnostics, `build/registration-followup-stop-*.log`,
+`build/registration-followup-closeout-proof.json`,
+`build/registration-followup-maintenance-readonly.log`,
+`build/registration-followup-maintenance-readonly-details.log` a
+`build/registration-followup-maintenance-readonly-final.log`.
+Nejde o živou akceptaci; MVP-15/16 zůstávají otevřené.
+
+<a id="log-proof-recovery-proposal"></a>
+
+### Navazující konkrétní návrh – oprava log proof a známých workerů
+
+Zatím návrh, bez schválení a bez dalšího okna:
+
+1. Opravit pouze čtecí projekci Logging API: vyžádat `jsonPayload` jako celek,
+   dál vybírat jen známé technické počty v paměti. Zachovat přesný projekt,
+   service/revision/message/časový filtr,5 záznamů a2MiB transportní mez.
+   Žádné procházení cizích logů ani ukládání raw payloadů.400/429 zůstanou
+   neúspěchem; rozlišit jejich bezpečný kód bez automatického retry mutací,
+   resetování kvót či prodloužení30min okna.
+2. Přidat regrese skutečně odmítnutého field selectoru, úspěšného čtení,
+   prázdného/opožděného logu,400/429, cizí revize a chybných počtů. Potvrdit
+   opravený dotaz pouze čtením DEV, se zachováním případné rate-limit pauzy.
+3. Připravit právě jeden další oddělený plán nad nyní potvrzenými workery:
+   převzít pouze přesný známý source/config/IAM a retired/nepoužitý scope
+   tohoto uzavřeného pokusu, zachovat oba dosavadní plány i všechny pending/
+   receipt doklady. Neznámá guard konfigurace dál odmítnutá. Aktualizovat
+   pouze vlastní prokázané scope vazby, žádné implicitní znovupoužití kvóty.
+   Testy souběhu, restartu, ztraceného ACK, záměny plánu a bezpečného odpojení.
+4. Společná dokumentace/evidence, commit/push a úplné CI přesných zdrojů.
+   Po fresh čtecí inventuře a nové připravenosti vlastníka jen jeden další
+   DEV pilot v shoutout-dev-46c81 /696035472864: stejné2 workery a nový guard,
+   původní prostředky/pořadí/proof/dohled/30min mez, nejvýše původní2 klientské
+   účty na stále nepoužitých adresách. Bez nové role/IAM/secretu, Rules,
+   indexů, Scheduleru, obsahových fixture, automatických právních potvrzení,
+   změn retence nebo produkce/main. Nativní OFF/OFF a100/h +10/h/IP zachovat.
+5. Handover až po skutečných ručních průchodech a výslovné akceptaci;
+   při dalším neúspěchu znovu pouze bezpečné uzavření, ne automatický další pokus.
+
+Nový souhlas vyžaduje nový jednorázový pokus po uzavření i kompatibilní
+převzetí již nasazených workerů. AGENTS.md: „při podstatném rozšíření si
+vyžádej nový souhlas“. Diagnóza sama tento další rozsah neaktivuje.

@@ -1,6 +1,24 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Nový registrační pokus – příprava a čtecí inventura dokončené, čeká společný pilot
+## Registrační pilot18.12. – workery ověřené, pokus uzavřený před klientem
+
+[Nový pokus](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof)
+po připravenosti vlastníka nasadil oba workery zdroje dae2480 /úplné
+CI50397093344 success. CLI exit0, nové revize, zdroj, zachované prostředky/IAM
+a doběhnutí jsou doložené. Pokračování se zastavilo na
+`registration-workers-maintenance-log`: Logging API400 INVALID_ARGUMENT.
+Čtecí diagnóza potvrdila neplatný výběr polí uvnitř `jsonPayload`; mezi tím
+jedno čtení dostalo429, jeho přesná kvóta se nezjišťovala. Endpoint/hook nevznikly.
+Detach/pause beze změny, seal dokončený, remove-endpoint potvrdil uzavření.
+Čtení18.12.23:51 SEČ:38 ACTIVE Functions, obě nové worker revize, stejný
+Hosting/Rules/job, OFF/OFF, scope paused/retired/nepoužitý a obě adresy volné.
+Dohled byl zastavený až po tomto potvrzení.0 nových Auth účtů/ručních registrací.
+Původní setup/7 potvrzení i první nejistý worker pending zůstaly zachované;
+nový worker ledger má skutečné potvrzení skupiny a pending null.
+Nové okno se automaticky neotvírá. Připravený [navazující konkrétní návrh](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-proof-recovery-proposal)
+vyžaduje souhlas; MVP-15/16 zůstávají otevřené. Níže je předchozí příprava.
+
+## Nový registrační pokus – předchozí dokončená příprava
 
 [Navazující balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-local-result)
 je ve větvi `fix/registration-guard-followup`. Pevný nový `followup.json`

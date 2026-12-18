@@ -33,6 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Nový registrační pokus skončil před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof):
+oba workery jsou nasazené a zdroj/revize/doběhnutí potvrzené. Logging API
+odmítlo výběr polí `jsonPayload`; maintenance proof chybí, endpoint/hook
+nevznikly a žádný ruční test se nezapočítává. Okno je uzavřené, scope retired,
+dohled zastavený,2 adresy nepoužité. Další je schválit a dokončit
+[opravu čtení logu a bezpečnou návaznost](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-proof-recovery-proposal).
+Uzavřený pokus se neopakuje; níže je jeho předchozí příprava.
+
 [Nový oddělený registrační pokus](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-local-result):
 celý navazující rozsah je schválený. Místní operátor zachovává původní
 uzavřenou historii a připravil právě jeden nový záznam bez časového okna.
