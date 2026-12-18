@@ -234,6 +234,11 @@ Tokenové URL vyžadují samostatnou revokaci, samotná SDK Rules je neodvolají
 Změna přezdívky musí atomicky odstranit starou rezervaci, vytvořit novou a
 aktualizovat soukromý i veřejný profil. Avatar se obdobně zapisuje do obou
 profilů, aby se bez přepisování historie změnil všude, kde se autor zobrazuje.
+Normalizovaný klíč odpovídá klientskému Unicode převodu na malá písmena.
+[Audit18.12.](../operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md) rozlišuje
+dosavadní klientský kontrakt od skutečného vynucení: atomické uvolnění má místní
+Rules opravu, přesná vazba Unicode klíče ještě potřebuje serverové uzavření.
+Živá data se neopravovala a nové Rules nebyly nasazené.
 
 ## Business účet a provozovny
 

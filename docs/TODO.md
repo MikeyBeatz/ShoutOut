@@ -33,6 +33,13 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Přezdívky – audit18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md):
+AU-02 místně vyžaduje atomické uvolnění staré rezervace; prošlo245 regresí
+(81 nových), úplné CI se doplní do výsledku. AU-01 otevřený kvůli přesnému Unicode klíči, navazující serverový
+zápis má konkrétní návrh ke schválení. Nasazení není součástí místního balíku;
+odložený registrační pilot a jeho přesné připravené prostředí se nemění.
+Celkový audit autority tím ještě uzavřený není.
+
 **Pořadí výslovně určené vlastníkem14.12.: nejdřív dokončit aplikaci v DEV,
 včetně optimalizace; teprve potom produkce a vlastní doména.** Dokončit otevřená
 aplikační/bezpečnostní/právní kritéria, společné DEV testy a

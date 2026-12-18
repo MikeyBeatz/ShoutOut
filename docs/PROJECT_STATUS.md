@@ -1,5 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Přezdívky – místní oprava rezervací, Unicode autorita zůstává otevřená
+
+[Audit18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md) potvrdil
+dvě mezery. AU-02 má místní Rules opravu atomického uvolnění původní rezervace
+a novou regresní sadu. AU-01 zatím otevřený: jednoduchý Rules `lower()`
+neprošel podporovanými Unicode jmény, proto byl odstraněn. Úplné řešení
+potřebuje [samostatně schválený serverový zápis](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md#následující-konkrétní-návrh-k-samostatnému-schválení).
+Prošlo245 místních Rules regresí, z toho81 nových; dokumentace/metriky čisté.
+Úplné CI se doplní do výsledku; žádné nové Rules ani web se nenasazují,
+živá data/účty zůstávají beze změny. Registrační pilot níže je dál odložený.
+MVP-16/content-remaining-authority zůstává otevřený, váhy se nemění.
+
 ## Registrace – příprava dokončená, živá aktivace čeká na společný pilot
 
 [Dokončení přípravy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-preparation-complete):

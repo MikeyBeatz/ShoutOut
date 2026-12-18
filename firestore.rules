@@ -465,7 +465,8 @@ service cloud.firestore {
     }
 
     function validNicknameChange() {
-      return request.resource.data.diff(resource.data).affectedKeys()
+      let previousKey = resource.data.get('nicknameLower', null);
+      return previousKey is string && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
             'nickname',
             'nicknameLower',
@@ -483,6 +484,9 @@ service cloud.firestore {
         getAfter(
           /databases/$(database)/documents/nicknames/$(request.resource.data.nicknameLower)
         ).data.uid == request.auth.uid &&
+        // A rename must release its previous reservation in the same commit.
+        (previousKey == request.resource.data.nicknameLower ||
+          !existsAfter(/databases/$(database)/documents/nicknames/$(previousKey))) &&
         (
           (!resource.data.keys().hasAll(['nicknameChangeCount']) &&
             request.resource.data.nicknameChangeCount == 1) ||

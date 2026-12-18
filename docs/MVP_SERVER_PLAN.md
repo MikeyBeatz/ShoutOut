@@ -275,6 +275,12 @@ limit ani vytvořit více obsahů jedním oprávněným zápisem.
 
 <a id="authority-audit"></a>
 
+Aktuální navazující [audit přezdívek18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
+potvrdil AU-01 (nesouvisející normalizovaný klíč) a AU-02 (ponechání staré
+rezervace). AU-02 má místní kandidát a regresní sadu; AU-01 vyžaduje samostatně
+schválenou serverovou cestu, protože jednoduché Rules lower odmítá platná
+Unicode jména. Žádné živé nasazení ani migrační zápisy; celkový audit dál otevřený.
+
 ### Zbývající přímé zápisy – audit a DEV cutover 22. listopadu
 
 Zbývající content-remaining-authority ani celkový audit bezpečnosti nejsou
