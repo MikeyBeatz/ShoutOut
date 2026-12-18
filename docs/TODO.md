@@ -35,8 +35,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 [Diagnostika registračního nasazení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result):
 vlastníkem schválená místní oprava je připravená, cílená sada92/92, celý
-nástrojový unit běh1231/1231 a samostatné Chrome19+14 prošly. Dokončit společný
-push a přesné úplné CI; první ukončený Chrome proces zůstává doložený v reportu.
+nástrojový unit běh1231/1231 a samostatné Chrome19+14 prošly. Zdrojc93cd98
+je pushnutý, [úplné CI50382813516 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50382813516)
+má všech29 kontrol/build. Místní balík dokončený; první ukončený Chrome proces
+zůstává doložený v reportu. Další je [samostatný návrh nového pilotního okna](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#next-pilot-after-diagnostics-proposal).
 Bez Firebase volání, živého okna, nových účtů či změny původního pending.
 
 [Registrační pilot18.12. – zastavený před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#pilot-stopped-before-client):

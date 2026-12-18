@@ -441,7 +441,7 @@ první složený příkaz proto není vykazovaný jako úspěšný. Samostatný 
 Chrome sad mimo omezený sandbox prošel19/19 a14/14, se skutečným SDK12.19.0
 a0 živými Auth/assessment požadavky. Finální worker sada22/22 prošla také po
 zjednodušení klasifikačních regexů na hledání pevných výrazů. Workflow, jeho
-limity ani povinné testy se nemění. Přesné úplné CI se doplní po dokončení.
+limity ani povinné testy se nemění. Přesné úplné CI je doložené níže.
 
 Původní důvod prvního zastavení18.12. nelze zpětně určit z neuchovaného
 CLI výstupu; tento výsledek jej nevydává za opravený deployment. Nové zdrojové
@@ -449,3 +449,53 @@ soubory jsou zahrnuté do otisku operátoru a Git/CI brány. Zde se nedělají
 žádná Firebase/provider volání, živé zápisy, nasazení ani další testovací
 účty. Před novým živým pokusem je nadále nutný konkrétní schválený plán,
 který zachová původní uzavřenou historii a výslovně přizná tuto nejistotu.
+
+Zdroj **c93cd98993d40aa2a4d7bc0d5680ecccd3b10068** je pushnutý a má
+[úplné CI50382813516 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50382813516).
+Skutečná release brána ověřila přesný čistý Git zdroj, všech29 povinných
+kontrol/build, neaktivní backendový artefakt a nový otisk operátoru.
+Artefakt: `28f004f76842bc3bb7483d910701492ec872b2caf7a9c5b55b0b470afd03ee27`;
+operátor: `d1bf674e7e85d602092a22ccb070608527c0fa953559fe8097891a22175cfff6`.
+Místní důkaz je v ignorovaném `build/registration-worker-diagnostics-ci-proof.json`.
+Dokumentační uzavření není další nasazovaný zdroj. Žádné cloudové změny,
+Firebase/provider požadavky ani nové okno se v tomto místním balíku neprovedly.
+
+<a id="next-pilot-after-diagnostics-proposal"></a>
+
+### Navazující společný návrh – samostatný nový pilot po diagnostice
+
+Tento další rozsah zatím není provedený ani schválený samotným místním balíkem:
+
+1. Připravit řízené jednorázové pokračování po doloženě uzavřeném pokusu:
+   zachovat původní setup/plán, všech7 potvrzení, nejistý worker checkpoint
+   i retired scope. Nový pokus dostane vlastní scope, digest a30min okno;
+   staré záznamy se nepřepíšou na úspěch a jejich příkazy se neodešlou znovu.
+   Znovu použít jen doložené původní runtime identity a jedinou verzi klíče.
+2. Doplnit testy souběhu, restartu a uzavření, dokumentaci/evidenci, společný
+   commit/push a úplné CI přesných přípravných/aktivačních zdrojů. Potom nová
+   pouze čtecí inventura přesného DEV cíle, původních zdrojů a obou nepoužitých
+   adres. Při nesouladu neotevírat okno ani nemanipulovat s původním stavem.
+3. Jen `shoutout-dev-46c81 /696035472864`: v novém hlídaném okně dva původní
+   workery a jeden nový registrationCreateGuardDev, podle původního pořadí
+   install paused → worker/source/drain/minutový cleanup proof → endpoint →
+   arm/attach. Node22/europe-west3/CPU1/min0/max1/concurrency1/256MiB;
+   endpoint7s a workery60s. Žádné nové IAM/secrets, indexy, Rules, plánovače
+   či změna prostředků. Dříve připravený job6 může být ve společném worker
+   zdroji, ale nový přezdívkový příjem i jeho capability zůstanou vypnuté.
+4. Zachovat100 create rezervací/hod společně,10/hod/IP a původní2h technické
+   lhůty, nativní OFF/OFF. Bez resetování kvót. Test předem neprohlašovat za
+   opravu neznámé první chyby: pokud nasazení znovu selže, uložit nové důkazy,
+   ukončit pokus a neopakovat jej automaticky.
+5. Okno otevřít až s připraveným vlastníkem. Nejvýše původní2 klientské účty
+   na již připravených adresách, jeden odmítnutý pokus při pauze bez Auth,
+   osobní/Business registrace, skutečné e-mailové ověření, reset/přihlášení/
+   odhlášení a vlastní smazání/zrušení žádosti. Bez obsahových fixture,
+   automatických právních souhlasů, admin ověřování e-mailu nebo dalších účtů.
+   Předání do běžného DEV až po výslovné živé akceptaci; při neúspěchu
+   detach/pause/seal a ověřené uzavření, se zachováním původní historie.
+
+Nový souhlas je potřeba kvůli novému řízenému pokračování a živému oknu po
+uzavřeném pokusu; dosavadní poslední souhlas byl výslovně pouze místní,
+bez dalšího živého pokusu. Nový návrh nepovoluje produkci, main, nové role,
+další prostředky ani změny obecných retenčních lhůt. Ruční kroky až na konec
+přípravy; vlastník nyní nemusí nechávat otevřený prohlížeč.

@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Diagnostika registračního nasazení – schválená místní oprava
+## Diagnostika registračního nasazení – místní balík má úplné CI
 
 [Místní balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result)
 je ve větvi `fix/registration-guard-worker-diagnostics`. Přidává oddělené
@@ -9,9 +9,14 @@ Původní pending/historie ani30min mez se nemění; exit0 bez nové revize stá
 zastaví pokračování. Cílené místní testy92/92, celý nástrojový unit běh1231/1231,
 finální worker sada22/22 a samostatné Chrome19+14 prošly. První složený
 tools příkaz skončil až na ukončeném Chrome procesu; jeho unit úspěch a
-následné samostatné Chrome ověření jsou doložené zvlášť. Zbývá společný push
-a přesné úplné CI. Příčina prvního zastavení zůstává nedoložená, žádný nový živý
-pokus se neotevírá. Níže uvedené uzavření původního pilotu dál platí.
+následné samostatné Chrome ověření jsou doložené zvlášť. Zdroj
+**c93cd98993d40aa2a4d7bc0d5680ecccd3b10068** je pushnutý a má
+[úplné CI50382813516 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50382813516),
+všech29 povinných kontrol/build. Skutečná místní release brána znovu ověřila
+čistý přesný zdroj, nový artefakt i otisk operátoru. Příčina prvního zastavení
+zůstává nedoložená; nový živý pokus se neotevírá. Pro ruční test je nutné
+nejprve připravit [nové oddělené okno](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#next-pilot-after-diagnostics-proposal),
+nikoli znovupoužít uzavřené. Níže uvedené uzavření původního pilotu dál platí.
 
 ## Registrační pilot18.12. – zastavený před klientskými registracemi
 
