@@ -192,6 +192,187 @@ void main() {
     ]) {
       expect(nicknamePendingText(language), isNotEmpty);
       expect(nicknameReloadText(language), isNotEmpty);
+      expect(
+        registrationCancellationText(language, completed: true),
+        isNotEmpty,
+      );
+      expect(
+        registrationCancellationText(language, completed: false),
+        isNotEmpty,
+      );
     }
   });
+
+  test(
+    'unclear cancellation never deletes Auth; confirmed retry uses the same request first',
+    () async {
+      final calls = <Map<String, dynamic>>[];
+      var lost = true, deleted = 0;
+      final g = NicknameGateway(
+        currentUserId: () => 'owner',
+        issuedAt: (_) async => DateTime.utc(2026, 12, 18),
+        send: (p) async {
+          calls.add(p);
+          if (lost) {
+            throw FirebaseFunctionsException(
+              code: 'unavailable',
+              message: 'lost',
+            );
+          }
+          return {
+            'mode': 'cancel-registration',
+            'ready': true,
+            'authCreatedAtMillis': 123,
+          };
+        },
+      );
+      Future<void> cancel() => cancelNicknameRegistration(
+        gateway: g,
+        uid: 'owner',
+        authCreatedAtMillis: 123,
+        stillSameAccount: () => true,
+        deleteAuth: () async {
+          deleted++;
+        },
+      );
+      await expectLater(cancel(), throwsA(isA<FirebaseFunctionsException>()));
+      expect(deleted, 0);
+      expect(g.pending('owner', 'cancel-registration'), isNotNull);
+      lost = false;
+      await cancel();
+      expect(deleted, 1);
+      expect(calls[0], calls[1]);
+      expect(
+        calls[0].keys,
+        unorderedEquals([
+          'mode',
+          'expectedAuthCreatedAtMillis',
+          'expectedUserId',
+          'idempotencyKey',
+        ]),
+      );
+      expect(g.pending('owner', 'cancel-registration'), isNull);
+    },
+  );
+
+  test(
+    'bad cancellation acknowledgement and changed account both stop Auth deletion',
+    () async {
+      for (final result in [
+        <String, dynamic>{},
+        {
+          'mode': 'cancel-registration',
+          'ready': true,
+          'authCreatedAtMillis': 456,
+        },
+      ]) {
+        var deleted = false;
+        final g = NicknameGateway(
+          currentUserId: () => 'owner',
+          issuedAt: (_) async => DateTime.utc(2026, 12, 18),
+          send: (_) async => result,
+        );
+        await expectLater(
+          cancelNicknameRegistration(
+            gateway: g,
+            uid: 'owner',
+            authCreatedAtMillis: 123,
+            stillSameAccount: () => true,
+            deleteAuth: () async {
+              deleted = true;
+            },
+          ),
+          throwsA(isA<FirebaseFunctionsException>()),
+        );
+        expect(deleted, false);
+      }
+      var deleted = false;
+      final g = NicknameGateway(
+        currentUserId: () => 'owner',
+        issuedAt: (_) async => DateTime.utc(2026, 12, 18),
+        send: (_) async => {
+          'mode': 'cancel-registration',
+          'ready': true,
+          'authCreatedAtMillis': 123,
+        },
+      );
+      await expectLater(
+        cancelNicknameRegistration(
+          gateway: g,
+          uid: 'owner',
+          authCreatedAtMillis: 123,
+          stillSameAccount: () => false,
+          deleteAuth: () async {
+            deleted = true;
+          },
+        ),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      expect(deleted, false);
+    },
+  );
+
+  test(
+    'completed registration rejection never calls Auth deletion or direct fallback',
+    () async {
+      var deleted = false;
+      final g = NicknameGateway(
+        currentUserId: () => 'owner',
+        issuedAt: (_) async => DateTime.utc(2026, 12, 18),
+        send: (_) async {
+          throw FirebaseFunctionsException(
+            code: 'failed-precondition',
+            message: 'nickname-registration-already-completed',
+          );
+        },
+      );
+      await expectLater(
+        cancelNicknameRegistration(
+          gateway: g,
+          uid: 'owner',
+          authCreatedAtMillis: 123,
+          stillSameAccount: () => true,
+          deleteAuth: () async {
+            deleted = true;
+          },
+        ),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      expect(deleted, false);
+      expect(g.pending('owner', 'cancel-registration'), isNull);
+    },
+  );
+
+  test(
+    'failed Auth deletion can prepare again; preparation success is required on every retry',
+    () async {
+      var prepared = 0, deletes = 0;
+      final g = NicknameGateway(
+        currentUserId: () => 'owner',
+        issuedAt: (_) async => DateTime.utc(2026, 12, 18),
+        send: (_) async {
+          prepared++;
+          return {
+            'mode': 'cancel-registration',
+            'ready': true,
+            'authCreatedAtMillis': 123,
+          };
+        },
+      );
+      Future<void> cancel() => cancelNicknameRegistration(
+        gateway: g,
+        uid: 'owner',
+        authCreatedAtMillis: 123,
+        stillSameAccount: () => true,
+        deleteAuth: () async {
+          expect(prepared, deletes + 1);
+          if (++deletes == 1) throw StateError('Auth transport lost');
+        },
+      );
+      await expectLater(cancel(), throwsStateError);
+      await cancel();
+      expect(prepared, 2);
+      expect(deletes, 2);
+    },
+  );
 }

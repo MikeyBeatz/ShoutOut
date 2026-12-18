@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { requireCallableIdentity, accountDocumentRefs } from './callable_security.js';
+import { accountDocumentRefs } from './callable_security.js';
 import { receiptRetentionFields } from './operation_retention.js';
 import { normalizeNickname, nicknameNormalizationVersion } from './nickname_normalization.js';
+import { currentNicknameIdentity, nicknameCancellationRef } from './nickname_identity.js';
+import { prepareNicknameCancellation } from './nickname_cancellation.js';
 export { normalizeNickname, nicknameNormalizationVersion } from './nickname_normalization.js';
 
 const fail = (code, message) => { throw new HttpsError(code, message); };
@@ -45,29 +47,23 @@ function existingIdentity(profile, publicProfile, uid) {
   return p;
 }
 export async function setNicknameOperation(request, db, { auth, clock = () => new Date() } = {}) {
-  const identity = requireCallableIdentity(request), input = validateNicknameRequest(request.data);
-  if (identity.uid !== input.expectedUserId) fail('unauthenticated', 'The signed-in account changed.');
-  const uid = identity.uid;
-  let record;
-  try { record = await auth.getUser(uid); }
-  catch (error) { if (error.code === 'auth/user-not-found') fail('unauthenticated', 'nickname-account-incarnation-changed'); throw error; }
-  const observedAt = Timestamp.fromDate(clock());
-  const born = Date.parse(record?.metadata?.creationTime), tokenAuth = request.auth.token.auth_time;
-  if (record?.uid !== uid || record.disabled || record.emailVerified !== true || record.email !== identity.email ||
-      !Number.isSafeInteger(born) || born < 0 || born > observedAt.toMillis() || !Number.isSafeInteger(tokenAuth) ||
-      tokenAuth < Math.floor(born / 1000)) fail('unauthenticated', 'nickname-account-incarnation-changed');
+  if (request?.data?.mode === 'cancel-registration') return prepareNicknameCancellation(request, db, { auth, clock });
+  const input = validateNicknameRequest(request?.data);
+  const { uid, born } = await currentNicknameIdentity(request, auth, clock);
   const fingerprint = hash(JSON.stringify([input.mode, input.nickname, input.initialProfile?.language ?? null,
     ...avatarFields.map(field => input.initialProfile?.[field] ?? null)]));
   const receiptRef = db.doc(`serverOperations/${hash(`${uid}\nsetNickname\n${input.idempotencyKey}`)}`);
   const refs = accountDocumentRefs(db, uid), pubRef = db.doc(`publicProfiles/${uid}`), claimRef = db.doc(`nicknames/${input.nicknameLower}`);
   return db.runTransaction(async tx => {
     const now = Timestamp.fromDate(clock());
-    const [profile, pub, legal, ban, deletion, role, receipt, claim, control] = await tx.getAll(refs.profile, pubRef, refs.legal,
-      refs.ban, refs.deletion, db.doc(`accountRoles/${uid}`), receiptRef, claimRef, db.doc('nicknameAuthorityControl/current'));
+    const [profile, pub, legal, ban, deletion, role, receipt, claim, control, cancellation] = await tx.getAll(refs.profile, pubRef, refs.legal,
+      refs.ban, refs.deletion, db.doc(`accountRoles/${uid}`), receiptRef, claimRef, db.doc('nicknameAuthorityControl/current'),
+      nicknameCancellationRef(db, uid, born));
     // Future activation requires a complete namespace audit AFTER direct writers
     // are closed. No guessed legacy key, automatic bootstrap, or implicit migration.
     if (control.get('schemaVersion') !== 1 || control.get('mode') !== 'ready' ||
         control.get('normalizationVersion') !== nicknameNormalizationVersion) fail('failed-precondition', 'nickname-authority-not-ready');
+    if (cancellation.exists) fail('failed-precondition', 'nickname-registration-cancellation-pending');
     if (!legal.exists) fail('failed-precondition', 'Current legal terms must be accepted.');
     const expires = ban.get('expiresAt');
     if (ban.exists && (expires == null || !(expires instanceof Timestamp) || expires.toMillis() > now.toMillis())) fail('permission-denied', 'nickname-account-blocked');

@@ -58,8 +58,11 @@ class NicknameGateway {
     retainViewer(currentUserId());
     if (uid != _viewer) return Future.error(_changed());
     final mode = body['mode'];
-    if (!['create', 'rename'].contains(mode) ||
-        body['nickname'] is! String ||
+    final cancellation = mode == 'cancel-registration';
+    if (!['create', 'rename', 'cancel-registration'].contains(mode) ||
+        (cancellation
+            ? body.length != 2 || body['expectedAuthCreatedAtMillis'] is! int
+            : body['nickname'] is! String) ||
         body.containsKey('idempotencyKey') ||
         body.containsKey('expectedUserId')) {
       return Future.error(
@@ -101,14 +104,24 @@ class NicknameGateway {
           if (currentUserId() != request.uid || generation != _generation) {
             throw _changed();
           }
-          if (result.length != 4 ||
-              result['mode'] != request.body['mode'] ||
-              result['nickname'] != request.body['nickname'] ||
-              result['normalizationVersion'] != nicknameNormalizationVersion ||
-              result['nicknameLower'] is! String ||
-              (result['nicknameLower'] as String).isEmpty ||
-              (result['nicknameLower'] as String).length > 96 ||
-              (result['nicknameLower'] as String).contains('/')) {
+          final cancellation = request.body['mode'] == 'cancel-registration';
+          final validCancellation =
+              result.length == 3 &&
+              result['mode'] == 'cancel-registration' &&
+              result['ready'] == true &&
+              result['authCreatedAtMillis'] ==
+                  request.body['expectedAuthCreatedAtMillis'];
+          if (cancellation
+              ? !validCancellation
+              : (result.length != 4 ||
+                    result['mode'] != request.body['mode'] ||
+                    result['nickname'] != request.body['nickname'] ||
+                    result['normalizationVersion'] !=
+                        nicknameNormalizationVersion ||
+                    result['nicknameLower'] is! String ||
+                    (result['nicknameLower'] as String).isEmpty ||
+                    (result['nicknameLower'] as String).length > 96 ||
+                    (result['nicknameLower'] as String).contains('/'))) {
             throw FirebaseFunctionsException(
               code: 'data-loss',
               message: 'nickname-response-invalid',
@@ -139,4 +152,20 @@ class NicknameGateway {
     code: 'unauthenticated',
     message: 'The signed-in account changed.',
   );
+}
+
+/// No Auth deletion follows an unconfirmed preparation or an account change.
+Future<void> cancelNicknameRegistration({
+  required NicknameGateway gateway,
+  required String uid,
+  required int authCreatedAtMillis,
+  required bool Function() stillSameAccount,
+  required Future<void> Function() deleteAuth,
+}) async {
+  await gateway.save(uid, {
+    'mode': 'cancel-registration',
+    'expectedAuthCreatedAtMillis': authCreatedAtMillis,
+  });
+  if (!stillSameAccount()) throw NicknameGateway._changed();
+  await deleteAuth();
 }

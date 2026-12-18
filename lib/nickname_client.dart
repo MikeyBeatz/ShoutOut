@@ -40,6 +40,27 @@ final nicknameGateway = NicknameGateway(
   },
 );
 
+Future<void> cancelServerNicknameRegistration(User user) async {
+  final birth = user.metadata.creationTime?.millisecondsSinceEpoch;
+  if (birth == null) {
+    throw FirebaseFunctionsException(
+      code: 'failed-precondition',
+      message: 'nickname-account-incarnation-changed',
+    );
+  }
+  await cancelNicknameRegistration(
+    gateway: nicknameGateway,
+    uid: user.uid,
+    authCreatedAtMillis: birth,
+    stillSameAccount: () {
+      final current = FirebaseAuth.instance.currentUser;
+      return current?.uid == user.uid &&
+          current?.metadata.creationTime?.millisecondsSinceEpoch == birth;
+    },
+    deleteAuth: user.delete,
+  );
+}
+
 String? nicknameFailureReason(Object error) {
   if (error is! FirebaseFunctionsException) return null;
   return error.message?.replaceFirst(

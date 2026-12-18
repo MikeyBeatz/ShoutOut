@@ -33,6 +33,13 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Souběh registrace a profilu](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu):
+vlastník schválil navazující místní opravu. Vypnutá cesta a cílené regrese jsou
+připravené (29 emulátorových/28 cílených klientských/8 kontraktových), širší
+Flutter905/905 a základní Functions349 provedených/0 chyb prošly. Dokončit
+přesné CI. Před DEV vyřešit kompatibilitu starých klientů a doložit
+úklid nedokončených registrací; odložený registrační pilot zachovat.
+
 [Serverové přezdívky](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md): navazující
 místní balík je schválený a připravený, nové cesty zůstávají vypnuté. Kontrola
 po výpadku potvrdila uložené soubory;901 klientských,147 emulátorových a finální

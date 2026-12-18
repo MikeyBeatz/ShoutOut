@@ -6,6 +6,9 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { setNicknameOperation, nicknameNormalizationVersion } from './nickname.js';
 import { legalAcceptanceId } from './callable_security.js';
 import { accountPurgeStages } from './account_purge_policy.js';
+import { nicknameCancellationRef } from './nickname_identity.js';
+import { cleanupExpiredOperationReceipts, receiptMayBePurged } from './cleanup_operation_receipts.js';
+import { Timestamp } from 'firebase-admin/firestore';
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const app = enabled ? getApps()[0] ?? initializeApp({ projectId: 'shoutout-rules-test' }) : null;
 const db = app ? getFirestore(app) : null;
@@ -14,7 +17,7 @@ const avatar = { avatarId: 'fox', avatarBackgroundStart: 'teal', avatarBackgroun
 const code = wanted => e => e.code === wanted;
 async function fixture(t) {
   const uid = 'nick_' + randomUUID().replaceAll('-', ''), now = new Date('2026-12-18T12:00:00Z');
-  const born = now.getTime() - 86400000, paths = new Set([`users/${uid}`, `publicProfiles/${uid}`, `bans/${uid}`, `accountDeletionRequests/${uid}`, `accountRoles/${uid}`]);
+  const born = now.getTime() - 86400000, paths = new Set([`users/${uid}`, `publicProfiles/${uid}`, `bans/${uid}`, `accountDeletionRequests/${uid}`, `accountRoles/${uid}`, `businessApplications/${uid}`, `businessProfiles/${uid}`]);
   await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion });
   await db.doc(`users/${uid}/legal/${legalAcceptanceId}`).set({ accepted: true });
   let serial = 0;
@@ -35,6 +38,112 @@ async function fixture(t) {
   });
   return { uid, now, name, request, run, authRecord, options, paths };
 }
+
+const cancellation = f => {
+  const req = f.request();
+  req.data = { expectedUserId: f.uid, idempotencyKey: req.data.idempotencyKey, mode: 'cancel-registration',
+    expectedAuthCreatedAtMillis: Date.parse(f.authRecord.metadata.creationTime) };
+  return req;
+};
+function pausedTransaction() {
+  let arrived, release;
+  const ready = new Promise(r => arrived = r), gate = new Promise(r => release = r);
+  let once = false;
+  const database = new Proxy(db, { get(target, key) {
+    if (key === 'runTransaction') return fn => db.runTransaction(async tx => {
+      if (!once) { once = true; arrived(); await gate; }
+      return fn(tx);
+    });
+    const value = target[key]; return typeof value === 'function' ? value.bind(target) : value;
+  } });
+  return { database, ready, release: () => release() };
+}
+
+test('cancellation wins after profile writer Auth lookup: no orphan profile, claim or creation receipt', { skip: !enabled }, async t => {
+  const f = await fixture(t), pause = pausedTransaction(), create = f.request(), cancel = cancellation(f);
+  const flight = f.run(create, pause.database).then(() => null, error => error);
+  await pause.ready;
+  await f.run(cancel); // This must precede the client's Auth delete.
+  pause.release();
+  assert.equal((await flight).message, 'nickname-registration-cancellation-pending');
+  for (const path of [`users/${f.uid}`, `publicProfiles/${f.uid}`, `nicknames/${f.name.toLowerCase()}`]) assert.equal((await db.doc(path).get()).exists, false);
+  assert.equal((await db.collection('serverOperations').where('userId', '==', f.uid).get()).size, 1);
+});
+
+test('profile creation wins: delayed cancellation refuses and leaves Auth and Business application untouched', { skip: !enabled }, async t => {
+  const f = await fixture(t), pause = pausedTransaction();
+  await db.doc(`businessApplications/${f.uid}`).set({ userId: f.uid, status: 'checking' });
+  const flight = f.run(cancellation(f), pause.database).then(() => null, error => error);
+  await pause.ready; await f.run(f.request()); pause.release();
+  assert.equal((await flight).message, 'nickname-registration-already-completed');
+  assert.equal((await db.doc(`businessApplications/${f.uid}`).get()).get('status'), 'checking');
+  assert.equal((await nicknameCancellationRef(db, f.uid, Date.parse(f.authRecord.metadata.creationTime)).get()).exists, false);
+  assert.equal((await db.doc(`users/${f.uid}`).get()).exists, true);
+});
+
+test('overlapping creation and cancellation transactions have exactly one winner', { skip: !enabled }, async t => {
+  for (let i = 0; i < 4; i++) {
+    const f = await fixture(t), requests = [f.request(), cancellation(f)];
+    if (i % 2) requests.reverse();
+    const results = await Promise.allSettled(requests.map(r => f.run(r)));
+    assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+    const profile = await db.doc(`users/${f.uid}`).get(), fence = await nicknameCancellationRef(db, f.uid, Date.parse(f.authRecord.metadata.creationTime)).get();
+    assert.notEqual(profile.exists, fence.exists);
+  }
+});
+
+test('unverified cancellation needs no legal acceptance, works while paused, and preserves one immutable seven-day receipt across restarts', { skip: !enabled }, async t => {
+  const f = await fixture(t), req = cancellation(f);
+  req.auth.token.email_verified = false; f.authRecord.emailVerified = false;
+  await db.doc(`users/${f.uid}/legal/${legalAcceptanceId}`).delete();
+  await db.doc('nicknameAuthorityControl/current').update({ mode: 'paused' });
+  await db.doc(`businessApplications/${f.uid}`).set({ userId: f.uid, status: 'pending_email' });
+  const result = await f.run(req), ref = nicknameCancellationRef(db, f.uid, req.data.expectedAuthCreatedAtMillis), first = await ref.get();
+  assert.equal(result.ready, true); assert.equal((await db.doc(`businessApplications/${f.uid}`).get()).get('status'), 'cancelled');
+  f.now.setTime(f.now.getTime() + 3600000);
+  await setNicknameOperation(cancellation(f), db, f.options); // New process / op1, same registration.
+  assert(first.updateTime.isEqual((await ref.get()).updateTime));
+  assert.equal(first.get('expiresAt').toMillis(), first.get('createdAt').toMillis() + 7 * 86400000);
+  assert.equal((await db.collection('serverOperations').where('userId', '==', f.uid).get()).size, 1);
+  assert.equal(receiptMayBePurged(first.data(), Timestamp.fromMillis(first.get('expiresAt').toMillis() - 1)), false);
+  f.now.setTime(first.get('expiresAt').toMillis());
+  await assert.rejects(f.run(req), e => e.message === 'operation-expired');
+  assert.equal(receiptMayBePurged(first.data(), Timestamp.fromDate(f.now)), true);
+  await cleanupExpiredOperationReceipts(db, { clock: () => f.now });
+  assert.equal((await ref.get()).exists, false);
+  f.options.auth = { getUser: async () => { throw Object.assign(Error('deleted'), { code: 'auth/user-not-found' }); } };
+  await assert.rejects(setNicknameOperation(f.request(), db, f.options), code('unauthenticated'));
+});
+
+test('cancellation refuses incomplete identity, forged fields and completed or retained account states without writes', { skip: !enabled }, async t => {
+  const f = await fixture(t), req = cancellation(f);
+  for (const patch of [{ auth: null }, { app: null }, { data: { ...req.data, expectedUserId: 'foreign' } },
+    { data: { ...req.data, expectedAuthCreatedAtMillis: req.data.expectedAuthCreatedAtMillis + 1 } }, { data: { ...req.data, extra: true } }]) {
+    await assert.rejects(f.run({ ...req, ...patch }));
+  }
+  await db.doc('nicknameAuthorityControl/current').delete(); await assert.rejects(f.run(req), code('failed-precondition'));
+  await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion });
+  for (const [path, data] of [[`users/${f.uid}`, {}], [`publicProfiles/${f.uid}`, {}], [`accountRoles/${f.uid}`, { role: 'owner', level: 6 }],
+    [`businessProfiles/${f.uid}`, { status: 'active' }], [`accountDeletionRequests/${f.uid}`, { userId: f.uid }],
+    [`businessApplications/${f.uid}`, { userId: f.uid, status: 'approved' }]]) {
+    await db.doc(path).set(data);
+    await assert.rejects(f.run(req), e => e.message === 'nickname-registration-already-completed');
+    await db.doc(path).delete();
+  }
+  assert.equal((await db.collection('serverOperations').where('userId', '==', f.uid).get()).size, 0);
+});
+
+test('cancellation fence is bound to the Auth incarnation and rejects corrupt replay', { skip: !enabled }, async t => {
+  const f = await fixture(t), req = cancellation(f); await f.run(req);
+  const ref = nicknameCancellationRef(db, f.uid, req.data.expectedAuthCreatedAtMillis);
+  await ref.update({ userId: 'foreign' }); await assert.rejects(f.run(req), e => e.message === 'nickname-cancellation-invalid');
+  await ref.update({ userId: f.uid });
+  f.authRecord.metadata.creationTime = new Date(f.now.getTime() - 1000).toISOString();
+  await assert.rejects(f.run(req), code('unauthenticated'));
+  const fresh = f.request(); fresh.auth.token.auth_time = Math.floor(Date.parse(f.authRecord.metadata.creationTime) / 1000);
+  await f.run(fresh); // An old cancelled incarnation cannot fence a new one.
+  assert.equal((await db.doc(`users/${f.uid}`).get()).exists, true);
+});
 test('atomic create and rename, preserved server role/logo/preferences, durable replay after subsequent change', { skip: !enabled }, async t => {
   const f = await fixture(t), first = f.request();
   const created = await f.run(first); assert.equal(created.nicknameLower, f.name.toLowerCase());

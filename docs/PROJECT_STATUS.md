@@ -1,5 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Souběh registrace/profilu – navazující místní oprava
+
+[První schválený navazující bod](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu)
+je ve větvi `fix/registration-profile-cancellation`. Připravené zrušení nejprve
+transakčně uzavře vznik profilu, teprve potvrzený klient smaže vlastní Auth.
+Pokud vznik profilu vyhraje, rušící cesta dokončený účet nesmaže. Neověřený
+uživatel může zrušení použít bez právního souhlasu; nároky na tvorbu se nemění.
+Prošlo29 emulátorových,28 cílených klientských a8 kontraktových testů; analyzátor
+a lint jsou čisté. Celý Flutter905/905 a základní Functions349 provedených/0 chyb,
+1117 bez emulátoru vynechaných. Přesné úplné CI nového zdroje zatím není doložené.
+Žádné živé zápisy/nasazení/nové účty; přepínač vypnutý. Před DEV dále ověřit
+staré klienty a retenční dočištění nedokončené registrace. Registrační pilot
+zůstává v původní připravené kopii, AU-01/MVP-16 nadále otevřené.
+
 ## Serverové přezdívky – místní balík má úspěšné úplné CI
 
 [Nový balík](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md) je schválený a

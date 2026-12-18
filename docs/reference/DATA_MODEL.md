@@ -251,6 +251,12 @@ Legacy záznamy bez verze se neodhadují ani nepřepisují. Neveřejný technick
 drží přímé writery uzavřené při kompatibilním návratu; živě zatím nevznikl.
 `serverOperations` akce `setNickname` má stávající7d retenci, fingerprint,
 inkarnaci Auth/profilu a výsledek; neukládá tokeny ani kontaktní e-mail.
+Navazující vypnutý režim `cancel-registration` používá ve stejné kolekci akci
+`cancelNicknameRegistration`: hash UID/akce/čas vzniku Auth, `userId`,
+`authCreatedAtMillis`, `createdAt`, `expiresAt`, `keyVersion:1` a potvrzený
+výsledek. Záznam je zároveň transakční překážkou vytvoření profilu. Opakování
+ani nové op1 neprodlouží původních7 dní; tentýž úklid technických potvrzení ho
+odstraní. Nejde o nový běžný účtový retenční požadavek ani kopii právního souhlasu.
 
 ## Business účet a provozovny
 

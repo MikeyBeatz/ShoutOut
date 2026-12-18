@@ -7,6 +7,7 @@ const actions = new Set(['setBusinessPremium', 'updateBusinessLogo', 'cleanupLeg
 actions.add('correctBusinessIdentity');
 actions.add('adoptBusinessIdentity');
 actions.add('setNickname');
+actions.add('cancelNicknameRegistration');
 
 export function receiptMayBePurged(data, now) {
   if (!data || !actions.has(data.action) || typeof data.userId !== 'string' || !data.userId ||

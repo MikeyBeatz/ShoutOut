@@ -146,10 +146,74 @@ Unicode17, uzavření starých writerů a úplnost namespace, poté teprve přip
 nové zápisy. Doklad/audit, řízená aktivace a pilot nejsou tímto balíkem provedené.
 Připravený registrační pilot se nyní nenarušuje novým Rules rolloutem.
 
-Před živým zapojením také výslovně ověřit souběh vytvoření prvního profilu
-s rušením nedokončené registrace ve druhé kartě. Dnešní
+Při revizi byl samostatně vymezen souběh vytvoření prvního profilu
+s rušením nedokončené registrace ve druhé kartě. Dosavadní
 `_cancelIncompleteRegistration` maže Auth přímo, bez Firestore deletion markeru;
 ověření Auth před transakcí samo není atomické s následným Auth delete.
 Tento mezislužbový souběh není vydávaný za ověřený testem běžného účtového
-mazání s markerem. Místní callable zůstává uzavřená, neproběhlo živé zapojení.
-Případnou úpravu této samostatné rušící cesty vymezit před její implementací.
+mazání s markerem. Vlastník schválil navazující místní opravu níže.
+
+## Navazující místní souběh registrace a profilu
+
+Po úspěšném CI původního balíku vlastník schválil první navržený navazující bod:
+dořešit souběh vytvoření profilu a zrušení nedokončené registrace. Samostatná
+větev `fix/registration-profile-cancellation` zachovává výchozí vypnutý přepínač
+a žádný živý rollout, Auth účet, novou Function ani změnu Rules neprovádí.
+
+### Implementace
+
+- Připravená callable `setNickname` má další přesně vymezený režim
+  `cancel-registration`. Zná jen vlastní UID, očekávaný čas vzniku Auth účtu
+  a op1; nepřijímá text, roli, heslo ani souhlas. Aktuální Auth i App Check
+  se kontrolují; pro vlastní zrušení není vyžadován ověřený e-mail/právní souhlas.
+  To neoslabuje podmínky vytváření/přejmenování profilu.
+- Jediný soukromý záznam v dosavadní `serverOperations` je vázaný na UID + Auth
+  inkarnaci. Akce `cancelNicknameRegistration` má původní sedmidenní technickou
+  lhůtu. Nové op1 ani restart záznam a termín nepřepisují. Stejný dokument čte
+  writer profilu ve své transakci, takže po potvrzení zrušení profil nevznikne.
+- Pokud profil nebo veřejný profil vznikne první, zrušení se odmítne. Stejně
+  se chrání role, Business profil a již běžící účtové mazání. Zrušení pending
+  Business žádosti se uloží ve stejné transakci; aktivovanou žádost nelze touto
+  cestou smazat. Běžné smazání dokončeného účtu zůstává samostatné.
+- Heslo zůstává pouze u dosavadního klientského reauthentication. Auth SDK
+  delete následuje až po platném serverovém potvrzení a kontrole stejného
+  UID/inkarnace. Nejasný výsledek vede k opakování původní žádosti, bez fallbacku
+  na přímé smazání. Server nikdy nemaže Auth administrátorským UID delete.
+- Oba dosavadní rušící vstupy jsou napojené jen při zapnuté nové cestě. Pokud
+  potvrzené zrušení v jiné kartě zastaví uložení přezdívky, zobrazí se také
+  bezpečné pokračování zrušení na této obrazovce. Hlášky jsou v10 jazycích.
+- Normální transakce profilu přidává jedno čtení potvrzení (celkem10 úvodních
+  dokumentů); zrušení čte8 dokumentů a zapisuje1 potvrzení, případně1 aktualizaci
+  žádosti. Jde o počty v kódu jednoho pokusu, nikoli cloudově naměřenou cenu;
+  Firestore retry je další pokus. Žádný nový index nebo plánovač není potřeba.
+
+### Ověření a hranice
+
+Prošlo13 transakčních scénářů včetně obou vynucených pořadí po Auth lookup,
+čtyř skutečně souběžných dvojic, neověřeného účtu, pauzy, ztracené odpovědi,
+restartu s novým op1, odmítnutí cizí inkarnace a skutečného úklidu potvrzení po7d.
+Společná emulátorová regrese má29/29 (včetně soukromí potvrzení a úklidu),
+klientská28/28, serverové/nástrojové kontrakty8/8. Aktuální nové testy zůstávají
+v již povinných souborech/sadách; workflow ani limity se nemění.
+
+První analyzátor našel3 stylové chybějící bloky; jsou opravené. První příkaz
+klientské regrese použil neexistující `legal_exit_test.dart`, následný běh
+se správným `legal_account_exit_test.dart` prošel28/28. Původní logy jsou zachované
+v ignorovaném `build/registration-cancellation-*.log`. Nešlo o chybu aplikace.
+Závěrečný širší běh prošel905/905 Flutter testy (125s) a349 provedenými
+základními Functions testy/0 chyb (1117 integračních bez emulátoru vynechaných,
+nikoli započítaných za úspěšné). Finální analyzátor, lint, formát a odkazy/metriky
+jsou čisté. Přesné úplné CI navazujícího zdroje zatím není doložené; starší
+CI50336969645 dokládá předchozí balík, nikoli tyto nové změny.
+
+Ověření se týká připravené klientské/serverové cesty. Neznamená atomický commit
+mezi Auth a Firestore, zpětnou opravu již vydaných klientů ani ochranu proti
+přímému ručnímu Auth delete mimo tuto cestu. Budoucí DEV přechod musí výslovně
+řešit kompatibilitu starých klientů. Dříve připravený registrační pilot a jeho
+kopie se nyní nemění a nejprve se dokončí v původním ověřeném prostředí.
+
+Nemění se historický úklid údajů nedokončené registrace: původní rušící cesta
+nevytváří standardní `accountDeletionRequests`. Úplné retenční dočištění
+případných souhlasů či Business žádosti proto tímto testem nelze prohlásit za
+doložené. Před živým zapojením je potřeba tento bod samostatně prověřit spolu
+s namespace auditem; obsahovou/účtovou retenci tento místní balík neprodlužuje.

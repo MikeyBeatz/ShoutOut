@@ -1,3 +1,56 @@
+String registrationCancellationText(
+  String language, {
+  required bool completed,
+}) =>
+    (completed
+        ? const {
+            'cs':
+                'Účet už není nedokončenou registrací. Obnov aplikaci a použij běžné smazání účtu.',
+            'en':
+                'The account is no longer an incomplete registration. Reload the app and use regular account deletion.',
+            'de':
+                'Das Konto ist keine unvollständige Registrierung mehr. Lade die App neu und nutze die reguläre Kontolöschung.',
+            'pl':
+                'Konto nie jest już niedokończoną rejestracją. Odśwież aplikację i użyj zwykłego usuwania konta.',
+            'sk':
+                'Účet už nie je nedokončenou registráciou. Obnov aplikáciu a použi bežné zmazanie účtu.',
+            'uk':
+                'Обліковий запис уже не є незавершеною реєстрацією. Оновіть застосунок і скористайтеся звичайним видаленням.',
+            'vi':
+                'Tài khoản không còn là đăng ký chưa hoàn tất. Hãy tải lại ứng dụng và dùng chức năng xóa tài khoản thông thường.',
+            'it':
+                'L’account non è più una registrazione incompleta. Ricarica l’app e usa la normale eliminazione dell’account.',
+            'fr':
+                'Le compte n’est plus une inscription incomplète. Recharge l’application et utilise la suppression habituelle du compte.',
+            'eo':
+                'La konto ne plu estas nefinita registriĝo. Reŝargu la aplikaĵon kaj uzu la ordinaran kontoforigon.',
+          }
+        : const {
+            'cs':
+                'Zrušení registrace není potvrzené. Zkus zrušení znovu; účet zatím nemažeme.',
+            'en':
+                'Registration cancellation is unconfirmed. Retry cancellation; the account has not been deleted.',
+            'de':
+                'Der Registrierungsabbruch ist nicht bestätigt. Versuche ihn erneut; das Konto wurde nicht gelöscht.',
+            'pl':
+                'Anulowanie rejestracji nie zostało potwierdzone. Spróbuj ponownie; konto nie zostało usunięte.',
+            'sk':
+                'Zrušenie registrácie nie je potvrdené. Skús ho znova; účet zatiaľ nemažeme.',
+            'uk':
+                'Скасування реєстрації не підтверджено. Повторіть спробу; обліковий запис не видалено.',
+            'vi':
+                'Việc hủy đăng ký chưa được xác nhận. Hãy thử hủy lại; tài khoản chưa bị xóa.',
+            'it':
+                'L’annullamento della registrazione non è confermato. Riprova; l’account non è stato eliminato.',
+            'fr':
+                'L’annulation de l’inscription n’est pas confirmée. Réessaie ; le compte n’a pas été supprimé.',
+            'eo':
+                'La nuligo de registriĝo ne estas konfirmita. Provu denove; la konto ne estis forigita.',
+          })[language] ??
+    (completed
+        ? 'Reload the app and use regular account deletion.'
+        : 'Cancellation is unconfirmed. Retry cancellation.');
+
 String nicknamePendingText(String language) =>
     const {
       'cs':

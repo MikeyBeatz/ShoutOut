@@ -7,7 +7,18 @@ import { receiptMayBePurged } from './cleanup_operation_receipts.js';
 import { Timestamp } from 'firebase-admin/firestore';
 import { secureCallableOptions } from './callable_security.js';
 import { validNicknameReservationKey, validStoredNicknameIdentity } from './nickname_normalization.js';
+import { setNicknameOperation } from './nickname.js';
 const fixture = JSON.parse(readFileSync(new URL('../test/fixtures/nickname_unicode.json', import.meta.url)));
+
+test('cancellation mode rejects caller profile, ownership and legacy-key fields before database or Auth access', async () => {
+  const valid = { mode: 'cancel-registration', expectedUserId: 'owner', expectedAuthCreatedAtMillis: 1000,
+    idempotencyKey: 'op1_1800000000_' + 'b'.repeat(32) };
+  const db = new Proxy({}, { get: () => { throw Error('unexpected-database'); } });
+  for (const patch of [{ nickname: 'Reader' }, { initialProfile: {} }, { expectedUserId: 'foreign/user' },
+    { expectedAuthCreatedAtMillis: '1000' }, { idempotencyKey: 'legacy' }]) {
+    await assert.rejects(setNicknameOperation({ data: { ...valid, ...patch } }, db), e => e.code === 'invalid-argument');
+  }
+});
 test('one pinned Unicode contract includes all ten language samples, contextual casing and supplementary letters', () => {
   assert.equal(fixture.version, nicknameNormalizationVersion);
   for (const [name, key] of fixture.cases) assert.equal(normalizeNickname(name), key);

@@ -55,9 +55,12 @@ for (const enabled of [false, true]) describe(`nickname cutover ${enabled ? 'act
   test('private readiness is neither readable nor writable by users or administrators', async () => {
     await owner(); await seed([['accountRoles/owner', { role: 'administrator', level: 5 }]]);
     for (const store of [db(), env.unauthenticatedContext().firestore()]) {
-      const ref = doc(store, 'nicknameAuthorityControl/current');
-      await assertFails(getDoc(ref));
-      await assertFails(setDoc(ref, { schemaVersion: 1, mode: 'ready', normalizationVersion: 'web-u17-v1' }));
+      for (const path of ['nicknameAuthorityControl/current', 'serverOperations/' + 'c'.repeat(64)]) {
+        const ref = doc(store, path);
+        await assertFails(getDoc(ref));
+        await assertFails(setDoc(ref, { schemaVersion: 1, mode: 'ready', normalizationVersion: 'web-u17-v1' }));
+        await assertFails(deleteDoc(ref));
+      }
     }
   });
   test('retained control keeps a compatible rollback closed even with its source switch off', async () => {

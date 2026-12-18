@@ -11,6 +11,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -656,6 +657,21 @@ class _BusinessApplicationStatusPageState
           SnackBar(
             content: Text(
               tr(context, 'Registraci se nepodařilo zrušit. Zkontroluj heslo.'),
+            ),
+          ),
+        );
+      }
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              registrationCancellationText(
+                Localizations.localeOf(context).languageCode,
+                completed:
+                    nicknameFailureReason(error) ==
+                    'nickname-registration-already-completed',
+              ),
             ),
           ),
         );
@@ -2330,6 +2346,21 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
           ),
         );
       }
+    } on FirebaseFunctionsException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              registrationCancellationText(
+                Localizations.localeOf(context).languageCode,
+                completed:
+                    nicknameFailureReason(error) ==
+                    'nickname-registration-already-completed',
+              ),
+            ),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -2384,6 +2415,10 @@ Future<void> _cancelIncompleteRegistration(User user, String password) async {
   await user.reauthenticateWithCredential(
     EmailAuthProvider.credential(email: user.email!, password: password),
   );
+  if (useServerNickname) {
+    await cancelServerNicknameRegistration(user);
+    return;
+  }
   // An incomplete registration cannot create Shouts. Querying them here would
   // fail for an unverified account because Shout reads require an eligible
   // profile, preventing the Authentication account from being deleted.
@@ -2409,6 +2444,7 @@ class NicknamePage extends StatefulWidget {
 
 class _NicknamePageState extends State<NicknamePage> {
   final _nickname = TextEditingController();
+  bool _registrationCancellationPending = false;
   bool _busy = false;
   bool? _isAvailable;
   bool _hasNicknameInput = false;
@@ -2706,6 +2742,11 @@ class _NicknamePageState extends State<NicknamePage> {
                   onPressed: _busy ? null : _save,
                   child: Text(tr(context, 'Pokračovat')),
                 ),
+                if (useServerNickname && _registrationCancellationPending)
+                  TextButton(
+                    onPressed: _busy ? null : _cancelRegistration,
+                    child: Text(tr(context, 'Zrušit registraci a začít znovu')),
+                  ),
               ],
             ),
           ),
@@ -2713,6 +2754,33 @@ class _NicknamePageState extends State<NicknamePage> {
       ),
     ),
   );
+
+  Future<void> _cancelRegistration() async {
+    final password = await _requestRegistrationPassword(context);
+    if (password == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await _cancelIncompleteRegistration(widget.user, password);
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } on FirebaseException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              registrationCancellationText(
+                Localizations.localeOf(context).languageCode,
+                completed:
+                    nicknameFailureReason(error) ==
+                    'nickname-registration-already-completed',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _selectAvatar() async {
     final selected = await showModalBottomSheet<AvatarStyle>(
@@ -2808,11 +2876,21 @@ class _NicknamePageState extends State<NicknamePage> {
       }
     } catch (error) {
       if (mounted) {
+        if (nicknameFailureReason(error) ==
+            'nickname-registration-cancellation-pending') {
+          setState(() => _registrationCancellationPending = true);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               nicknameFailureReason(error) == 'nickname-taken'
                   ? tr(context, 'Tato přezdívka už je obsazená.')
+                  : nicknameFailureReason(error) ==
+                        'nickname-registration-cancellation-pending'
+                  ? registrationCancellationText(
+                      initialLanguage,
+                      completed: false,
+                    )
                   : _nicknamePending
                   ? nicknamePendingText(initialLanguage)
                   : error is FirebaseException &&
