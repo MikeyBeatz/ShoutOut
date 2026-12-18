@@ -87,6 +87,21 @@ export async function openRegistrationGuardTransport({root}) {
     return value.access_token;
   }});
 }
+// Reuse the repository's server Firestore constructor with an OAuth2 client.
+// Admin getFirestore(app) does not accept a generic getAccessToken credential.
+// Refreshes stay in memory and use the same verified CLI principal.
+export function createRegistrationGuardDatabase({getToken, clock = Date.now}) {
+  if (typeof getToken !== 'function' || typeof clock !== 'function' || process.env.FIRESTORE_EMULATOR_HOST) fail('database-credential');
+  const sdk = createRequire(new URL('../functions/package.json', import.meta.url));
+  const {Firestore} = sdk('firebase-admin/firestore'), {OAuth2Client} = sdk('google-auth-library');
+  const client = new OAuth2Client({eagerRefreshThresholdMillis: 30000});
+  client.refreshHandler = async () => {
+    const value = await getToken();
+    if (typeof value?.access_token !== 'string' || !value.access_token || !Number.isSafeInteger(value.expires_at) || value.expires_at <= clock()) fail('expired-token');
+    return {access_token: value.access_token, expiry_date: value.expires_at};
+  };
+  return new Firestore({projectId: target.projectId, databaseId: '(default)', authClient: client});
+}
 // Mutating capability is separate from the public read-only factory. Both
 // transport and SDK writes are default off and require supplied authorization.
 export async function openRegistrationGuardSession({root, apply = false, authorizeWrite, authorizeSetup, authorizeDatabase}) {
@@ -98,16 +113,11 @@ export async function openRegistrationGuardSession({root, apply = false, authori
   const info = await new (sdk('google-auth-library').OAuth2Client)().getTokenInfo((await getToken()).access_token);
   if (!info.email || registrationTransitionDigest(info.email) !== operator) fail('operator-drift');
   const token = async () => (await getToken()).access_token;
-  const {initializeApp, deleteApp} = sdk('firebase-admin/app'), {getFirestore} = sdk('firebase-admin/firestore');
-  const app = initializeApp({projectId: target.projectId, credential: {getAccessToken: async () => {
-    const value = await getToken(), remaining = Math.floor((value.expires_at - Date.now()) / 1000);
-    if (!Number.isFinite(remaining) || remaining < 1) fail('expired-token');return {access_token: value.access_token, expires_in: remaining};
-  }}}, 'registration-guard-operator-' + Date.now());
-  const db = getFirestore(app);
+  const db = createRegistrationGuardDatabase({getToken});
   return {operatorMember: `user:${info.email}`, verifyOperator: () => cloud.verifyOperator(), send: createRegistrationGuardTransport({token, apply, authorizeWrite}),
     setupSend: createRegistrationGuardTransport({token, apply, setup: true, authorizeSetup}),
     installation: createRegistrationGuardInstallationPort({db, apply, authorize: authorizeDatabase}),
-    async close() {await db.terminate();await deleteApp(app);}};
+    async close() {await db.terminate();}};
 }
 export async function collectRegistrationGuardReadiness(send, clock = Date.now) {
   const read = async url => {const result = await send('GET', url);if (result.status !== 200 || result.body.nextPageToken || result.body.unreachable?.length) fail('inventory-incomplete');return result.body;};

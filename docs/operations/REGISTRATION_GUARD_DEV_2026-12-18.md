@@ -90,6 +90,17 @@ obálka, studený start a živé čištění tím nejsou potvrzené. Výsledky �
 a následujícího zřízení se doplní až po provedení; celé registrační kritérium
 zůstává otevřené, váhy se nemění.
 
+Skutečná čtecí zkouška následně odhalila odmítnutí obecného tokenového
+credentialu metodou Admin getFirestore(app). Adaptér nyní používá stejný
+serverový Firestore/OAuth2 vzor jako existující feedový operátor, s obnovením
+krátkodobého CLI tokenu pouze v RAM. Nový test pracuje se skutečnými SDK
+konstruktory a ověřuje i cache/obnovu/expiraci; všech11 setup kontrol prošlo.
+Skutečné čtení nepřítomného syntetického technického scope pak prošlo,
+bez zápisu či instalace. Nová inventura znovu potvrdila38 ACTIVE Functions,
+3 servisní účty,2 joby, OFF/OFF a chybějící hook/secret/endpoint. CI50192653385
+původního6083edb bylo zastavené před použitím zdroje; navazující přesný zdroj
+potřebuje nové úplné CI. Žádné prostředky se kvůli této chybě nevytvořily.
+
 API podklady: [vlastní role](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.roles/create),
 [servisní účet](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/create),
 [Secret metadata](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets),

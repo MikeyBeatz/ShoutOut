@@ -7,7 +7,9 @@ Vlastník18.12. schválil [celý navazující DEV přechod](operations/REGISTRAT
 zřízení IAM/klíče, skutečný SDK/CLI, samostatné potvrzování obou workerů,
 dohled a obnovitelné předání do běžného režimu. Místní1207 nástrojových testů,
 19+14 izolovaných Chrome scénářů a lint prošly; finální45+7 cílených kontrol
-také. Společné úplné CI, zřízení a živá akceptace ještě neproběhly.
+také. Následná čtecí zkouška odhalila a opravila SDK konstruktor Firestore;
+33 finálních kontrol a skutečné technické čtení bez zápisu prošly. Úspěšné
+úplné CI nového přesného zdroje, zřízení a živá akceptace ještě neproběhly.
 Žádný nový živý zápis, IAM, secret, nasazení ani Auth účet v tomto balíku.
 Časované30minutové okno a hook až při připraveném klientu. Nativní režimy
 OFF/OFF, celé kritérium a stupnice beze změny. Níže je předchozí ověřený stav.

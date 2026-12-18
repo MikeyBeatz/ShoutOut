@@ -3,9 +3,21 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {makeRegistrationGuardSetupPlan, createRegistrationGuardSetup, guardSetupUrls as urls,
   guardRole, guardRuntimeAccount, guardPermissions, registrationGuardSetupRoute, guardDatabaseCondition} from './registration_guard_setup.mjs';
-import {createRegistrationGuardTransport} from './registration_guard_cloud_transport.mjs';
+import {createRegistrationGuardTransport, createRegistrationGuardDatabase} from './registration_guard_cloud_transport.mjs';
 import {RegistrationGuardNotSent} from './registration_guard_transition.mjs';
 const clone = structuredClone, now = 1797552000000;
+test('real Firestore/OAuth SDK accepts the CLI adapter, caches/refreshes only in RAM and rejects expired tokens', async () => {
+  let count = 0;const at = Date.now();
+  const db = createRegistrationGuardDatabase({clock: () => at, getToken: async () => ({access_token: 'synthetic-' + ++count, expires_at: at + 3600000})});
+  try {
+    assert.equal(db.projectId, 'shoutout-dev-46c81');assert.equal(db.databaseId, '(default)');assert.equal(count, 0);
+    const client = db._settings.authClient;
+    assert.equal((await client.getAccessToken()).token, 'synthetic-1');assert.equal((await client.getAccessToken()).token, 'synthetic-1');
+    client.credentials.expiry_date = Date.now() - 1;assert.equal((await client.getAccessToken()).token, 'synthetic-2');
+  } finally {await db.terminate();}
+  const expired = createRegistrationGuardDatabase({getToken: async () => ({access_token: 'synthetic-expired', expires_at: Date.now() - 1})});
+  try {await assert.rejects(expired._settings.authClient.getAccessToken(), /expired-token/);} finally {await expired.terminate();}
+});
 function fixture() {
   const plan = makeRegistrationGuardSetupPlan({release: {sourceCommit: 'a'.repeat(40), artifactDigest: 'b'.repeat(64), operatorDigest: 'c'.repeat(64), ciRun: '123'}, baselineDigest: 'f'.repeat(64), nonce: 'd'.repeat(32), now});
   const resources = new Map(), policies = new Map([urls.projectPolicy, urls.account, urls.secret].map(url => [url, {etag: '1', version: 3,
