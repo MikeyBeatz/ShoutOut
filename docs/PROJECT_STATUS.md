@@ -1,13 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Serverové přezdívky – schválený místní balík rozpracovaný
+## Serverové přezdívky – místní kandidát ověřený, čeká na úplné CI
 
 [Nový balík](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md) je schválený a
 probíhá ve větvi `fix/nickname-server-authority`. Vypnuté serverové jádro,
 izolovaný wrapper, klient a Rules kandidát jsou uložené; kontrola po výpadku
-nenašla poškození ani chybějící původní soubor. Prošly3 serverové,6 emulátorových
-a36 cílených klientských/config testů, cílený lint a přímá analýza. Finální
-Rules/config regrese, revize a společný push/úplné CI nového balíku zbývají.
+nenašla poškození ani chybějící původní soubor. Kontrolní commit f3f64f5 chrání WIP.
+Prošlo901 klientských testů,147 společných emulátorových,7 finálních kontraktových
+a7 finálních transakčních scénářů; upravené verze klíčů prošly6 cílenými retenčními
+scénáři včetně restartu po smazání profilu. Základní Functions:348 provedených
+success/1111 bez emulátoru vynechaných, lint/analyzátor čisté. Povinné přezdívkové
+sady jsou v existujícím účtovém CI kroku; workflow/limity se nemění. Finální revize,
+společný push a úplné CI přesného zdroje zbývají.
 Nic nebylo nasazené a žádná živá data/účty nebyly změněné. Registrační pilot
 zůstává odložený; celé AU-01/MVP-16 zatím neuzavírat. Níže je předchozí dokončená etapa.
 

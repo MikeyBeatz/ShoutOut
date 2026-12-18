@@ -14,11 +14,10 @@ import { prepareSanctionCopyScrub } from './moderation_retention.js';
 import { lifecycleEnabled, validateLifecycleArchive } from './content_lifecycle.js';
 import { moderationQueueBinding } from './moderation_queue.js';
 import { prepareBusinessIdentityPurge } from './business_identity.js';
+import { validNicknameReservationKey } from './nickname_normalization.js';
 export { purgedShoutContext } from './shout_context.js';
 
 const marker = { schemaVersion: 1, accountStatus: 'deleted' };
-const keyValid = key => typeof key === 'string' && key.length >= 3 && key.length <= 24 && key === key.toLowerCase() &&
-  /^[\p{L}0-9]+([-_][\p{L}0-9]+)*$/u.test(key);
 
 export async function runAccountPurgeJob(identity, db, auth, {
   pageSize, leaseMillis, retryDelayMillis, clock = () => new Date(),
@@ -54,8 +53,13 @@ export async function runAccountPurgeJob(identity, db, auth, {
     if (job.retainUntil.toMillis() > time.toMillis() || job.nextAttemptAt?.toMillis() > time.toMillis()) return 'deferred';
     if (['needs-review', 'obsolete'].includes(job.phase)) return job.phase;
     const key = job.reservationKey ?? main.get('reservationKey') ?? user.get('nicknameLower');
-    if (!keyValid(key)) throw new AccountPurgeNeedsReview('purge-reservation-identity-unavailable');
+    // Keep the key and its version from the same retained source; never borrow
+    // a newer version to reinterpret a malformed historical checkpoint.
+    const normalizationVersion = job.reservationKey != null ? job.reservationNormalizationVersion :
+      main.get('reservationKey') != null ? main.get('reservationNormalizationVersion') : user.get('nicknameNormalizationVersion');
+    if (!validNicknameReservationKey(key, normalizationVersion)) throw new AccountPurgeNeedsReview('purge-reservation-identity-unavailable');
     transaction.update(jobRef, { phase: 'purging', reservationKey: key, leaseToken: token,
+      ...(normalizationVersion !== undefined ? { reservationNormalizationVersion: normalizationVersion } : {}),
       leaseUntil: Timestamp.fromMillis(time.toMillis() + leaseMillis), updatedAt: time,
       deletedCount: job.deletedCount + (job.ingressClosedAt === null && user.exists ? 1 : 0),
       ...(job.ingressClosedAt === null ? { ingressClosedAt: time } : {}) });

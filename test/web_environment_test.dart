@@ -21,6 +21,29 @@ Map<String, dynamic> gatewayFixture() => {
 };
 
 void main() {
+  test(
+    'nickname authority defaults off and requires an explicit DEV App Check boolean',
+    () {
+      final config = gatewayFixture();
+      expect(WebEnvironment.fromJson(config).serverNickname, false);
+      expect(
+        WebEnvironment.fromJson({
+          ...config,
+          'serverNickname': true,
+        }).serverNickname,
+        true,
+      );
+      for (final value in ['true', 1, null]) {
+        expect(
+          () => WebEnvironment.fromJson({...config, 'serverNickname': value}),
+          throwsStateError,
+        );
+      }
+      final noKey = {...config, 'serverNickname': true}
+        ..remove('appCheckSiteKey');
+      expect(() => WebEnvironment.fromJson(noKey), throwsStateError);
+    },
+  );
   test('registration release profile is explicit, consistent and DEV only', () {
     final config = gatewayFixture();
     expect(WebEnvironment.fromJson(config).registrationProtectionClient, false);

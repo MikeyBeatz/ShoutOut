@@ -64,6 +64,16 @@ test('two competing claim transactions have one winner and no partial profiles o
   assert.equal((await db.doc(`publicProfiles/${loser}`).get()).exists, false);
   assert.equal((await db.collection('serverOperations').where('userId', '==', loser).get()).size, 0);
 });
+test('approved Business profile receives only its trusted public role; the caller cannot supply one', { skip: !enabled }, async t => {
+  const f = await fixture(t);
+  await db.doc(`accountRoles/${f.uid}`).set({ role: 'business', level: 2 });
+  const request = f.request();
+  await assert.rejects(f.run({ ...request, data: { ...request.data, publicRole: 'owner' } }), code('invalid-argument'));
+  assert.equal((await db.doc(`users/${f.uid}`).get()).exists, false);
+  await f.run(request);
+  assert.equal((await db.doc(`publicProfiles/${f.uid}`).get()).get('publicRole'), 'business');
+  assert.equal((await db.doc(`accountRoles/${f.uid}`).get()).get('level'), 2);
+});
 test('lost response and process restart replay exactly once; edited payload and expired receipt are refused', { skip: !enabled }, async t => {
   const f = await fixture(t); await f.run(f.request());
   const rename = f.request('rename', f.name + '2');
@@ -91,6 +101,11 @@ test('identity, legal acceptance, readiness, ban, deletion and current Auth inca
   f.authRecord.metadata.creationTime = new Date(f.now.getTime() - 1000).toISOString();
   await assert.rejects(f.run(req), code('unauthenticated'));
   assert.equal((await db.doc(`users/${f.uid}`).get()).get('nicknameChangeCount'), 0);
+  f.now.setTime(f.now.getTime() + 2000);
+  f.authRecord.metadata.creationTime = new Date(f.now.getTime() - 500).toISOString();
+  const fresh = f.request('rename', f.name + '2');
+  fresh.auth.token.auth_time = Math.floor(Date.parse(f.authRecord.metadata.creationTime) / 1000);
+  await assert.rejects(f.run(fresh), code('unauthenticated'));
 });
 test('unknown legacy keys, foreign old reservations and broken public identity are never guessed or repaired', { skip: !enabled }, async t => {
   const f = await fixture(t); await f.run(f.request());
@@ -100,6 +115,11 @@ test('unknown legacy keys, foreign old reservations and broken public identity a
   await assert.rejects(f.run(change), code('failed-precondition'));
   assert.equal((await old.get()).get('uid'), f.uid);
   assert.equal((await db.doc(`nicknames/${(f.name + '2').toLowerCase()}`).get()).exists, false);
+  await db.doc(`users/${f.uid}`).update({ nicknameLower: f.name.toLowerCase(), nicknameNormalizationVersion: 'unknown-version' });
+  await assert.rejects(f.run(change), code('failed-precondition'));
+  await db.doc(`users/${f.uid}`).update({ nicknameNormalizationVersion });
+  await old.update({ normalizationVersion: 'unknown-version' });
+  await assert.rejects(f.run(change), code('failed-precondition'));
   assert(accountPurgeStages(f.uid).some(s => s.collection === 'serverOperations' && s.field === 'userId'));
 });
 test('account-deletion marker committed during an in-flight write wins before profile publication', { skip: !enabled }, async t => {

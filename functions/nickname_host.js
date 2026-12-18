@@ -15,9 +15,12 @@ export function nicknameDeploymentProfile(env = process.env) {
     !env.FIRESTORE_EMULATOR_HOST && !env.FIREBASE_AUTH_EMULATOR_HOST });
 }
 export const nicknameConfiguration = nicknameDeploymentProfile();
+export async function handleNickname(request, { configuration = nicknameConfiguration, database, auth } = {}) {
+  if (!configuration.enabled) throw new HttpsError('failed-precondition', 'nickname-authority-disabled');
+  const db = database ?? getFirestore();
+  if (db.projectId !== 'shoutout-dev-46c81') throw new HttpsError('failed-precondition', 'nickname-database-project-mismatch');
+  return setNicknameOperation(request, db, { auth: auth ?? getAuth() });
+}
 if (getApps().length === 0) initializeApp();
 export const setNickname = onCall({ ...secureCallableOptions, minInstances: 0, maxInstances: 1,
-  concurrency: 1, memory: '256MiB', timeoutSeconds: 15 }, request => {
-  if (!nicknameConfiguration.enabled) throw new HttpsError('failed-precondition', 'nickname-authority-disabled');
-  return setNicknameOperation(request, getFirestore(), { auth: getAuth() });
-});
+  concurrency: 1, memory: '256MiB', timeoutSeconds: 15 }, request => handleNickname(request));

@@ -3,15 +3,15 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { maskDeletedAccountPublicIdentity } from './account_public_identity.js';
 import { listDeletedAccountLogos, revokeDeletedAccountLogo } from './account_logo_revocation.js';
 import { AccountDeletionRequestUnavailable } from './account_shout_hiding.js';
+import { validNicknameReservationKey } from './nickname_normalization.js';
 
 export class AccountIdentityJobNeedsReview extends Error {}
 export class AccountIdentityJobLeaseLost extends Error {}
-const keyValid = key => typeof key === 'string' && key.length >= 3 && key.length <= 24 && key === key.toLowerCase() &&
-  /^[\p{L}0-9]+([-_][\p{L}0-9]+)*$/u.test(key);
 const pathValid = (uid, path) => typeof path === 'string' && new RegExp(`^businessLogos/${uid}/logo-[0-9]+\\.png$`).test(path);
 
 export function identityJobFields(job) {
   return { publicIdentityMaskedAt: job?.publicIdentityMaskedAt ?? null, reservationKey: job?.reservationKey ?? null,
+    ...(job?.reservationNormalizationVersion !== undefined ? { reservationNormalizationVersion: job.reservationNormalizationVersion } : {}),
     logosRevokedAt: job?.logosRevokedAt ?? null, logoCursor: job?.logoCursor ?? null,
     logoNextCursor: job?.logoNextCursor ?? null, logoPageLoaded: job?.logoPageLoaded ?? false,
     pendingLogoPaths: job?.pendingLogoPaths ?? [], logoProcessedCount: job?.logoProcessedCount ?? 0 };
@@ -30,7 +30,7 @@ export function validateIdentityJob(job) {
         job.logoCursor !== null || job.logoPageLoaded || job.logoProcessedCount !== 0 ||
         !['waiting-auth', 'masking-identity', 'retry', 'obsolete', 'needs-review'].includes(job.phase)) invalid();
   } else {
-    if (!(job.publicIdentityMaskedAt instanceof Timestamp) || !keyValid(job.reservationKey)) invalid();
+    if (!(job.publicIdentityMaskedAt instanceof Timestamp) || !validNicknameReservationKey(job.reservationKey, job.reservationNormalizationVersion)) invalid();
     if (job.publicIdentityMaskedAt.toMillis() < job.requestCreateTime.toMillis() ||
         job.publicIdentityMaskedAt.toMillis() > job.updatedAt.toMillis()) invalid();
     if (job.workStage === 'logos') {
@@ -66,6 +66,7 @@ export async function runAccountIdentitySlice(identity, db, auth, {
     return maskDeletedAccountPublicIdentity(identity, db, auth, { clock, transactionGuard: async (transaction, change) => {
       const { now } = await read(transaction, 'identity');
       return () => transaction.update(jobRef, { publicIdentityMaskedAt: now, reservationKey: change.reservationKey,
+        ...(change.reservationNormalizationVersion !== undefined ? { reservationNormalizationVersion: change.reservationNormalizationVersion } : {}),
         workStage: 'logos', phase: 'revoking-logos', updatedAt: now });
     } });
   }

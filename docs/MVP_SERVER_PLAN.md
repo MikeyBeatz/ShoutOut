@@ -275,6 +275,12 @@ limit ani vytvořit více obsahů jedním oprávněným zápisem.
 
 <a id="authority-audit"></a>
 
+[Schválený místní serverový balík přezdívek18.12.](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md)
+připravil autoritativní verzi Unicode, transakční writer, klienta a Rules bránu,
+včetně návaznosti maskování a purge na nový označený klíč. Vše zůstává vypnuté,
+bez živé inventury/migrace či nasazení. Konečné CI a provozní cutover jsou oddělené
+podmínky; AU-01 ani celý audit autority tím ještě uzavřené nejsou.
+
 Aktuální navazující [audit přezdívek18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
 potvrdil AU-01 (nesouvisející normalizovaný klíč) a AU-02 (ponechání staré
 rezervace). AU-02 má místní kandidát a regresní sadu; AU-01 vyžaduje samostatně

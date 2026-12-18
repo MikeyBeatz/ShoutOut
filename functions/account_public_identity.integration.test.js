@@ -8,6 +8,18 @@ const enabled=process.env.FIRESTORE_EMULATOR_HOST==='127.0.0.1:8080';
 const app=enabled?initializeApp({projectId:'shoutout-rules-test'},'public-identity-tests'):null;
 const db=app?getFirestore(app):null,roots=[];
 const missing={getUser(){throw Object.assign(new Error('missing'),{code:'auth/user-not-found'});}};
+
+test('versioned expanded Unicode identities mask at the unchanged deadline and keep their owned reservation',{skip:!enabled},async()=>{
+ for(const nickname of ['İ'.repeat(24),'𐐀'.repeat(24)]){
+  const f=await fixture(),key=nickname.toLowerCase(),reservation=db.doc('nicknames/'+key);roots.push(reservation);
+  await f.name.delete();await f.user.update({nickname,nicknameLower:key,nicknameNormalizationVersion:'web-u17-v1'});
+  await f.profile.update({nickname});await reservation.set({uid:f.uid,nickname,nicknameLower:key,normalizationVersion:'web-u17-v1',createdAt:Timestamp.now()});
+  const result=await mask(f.identity,db,missing,f.options);
+  assert.equal(result.reservationKey,key);assert.equal(result.reservationNormalizationVersion,'web-u17-v1');
+  assert.equal(result.retainUntil.toMillis(),f.identity.requestCreateTime.toMillis()+60*86400000);
+  assert.equal((await reservation.get()).get('uid'),f.uid);assert.deepEqual((await f.profile.get()).data(),{schemaVersion:1,accountStatus:'deleted'});
+ }
+});
 after(async()=>{if(!app)return;for(const root of roots)await db.recursiveDelete(root);await db.terminate();await deleteApp(app);});
 async function fixture(){
  const uid=randomUUID(),key='user_'+uid.replaceAll('-','').slice(0,12);

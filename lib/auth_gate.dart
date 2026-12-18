@@ -2607,11 +2607,15 @@ class _NicknamePageState extends State<NicknamePage> {
                     errorMaxLines: 5,
                     labelText: tr(context, 'Přezdívka'),
                     border: OutlineInputBorder(),
-                    helperText: tr(
-                      context,
-                      '3–24 znaků · písmena a čísla · mezery nahraď _ nebo -',
-                    ),
-                    helperMaxLines: 2,
+                    helperText: _nicknamePending
+                        ? nicknamePendingText(
+                            Localizations.localeOf(context).languageCode,
+                          )
+                        : tr(
+                            context,
+                            '3–24 znaků · písmena a čísla · mezery nahraď _ nebo -',
+                          ),
+                    helperMaxLines: _nicknamePending ? 5 : 2,
                     helperStyle: Theme.of(
                       context,
                     ).textTheme.bodySmall?.copyWith(fontSize: 11),
@@ -2811,6 +2815,10 @@ class _NicknamePageState extends State<NicknamePage> {
                   ? tr(context, 'Tato přezdívka už je obsazená.')
                   : _nicknamePending
                   ? nicknamePendingText(initialLanguage)
+                  : error is FirebaseException &&
+                        error.code == 'permission-denied' &&
+                        !useServerNickname
+                  ? nicknameReloadText(initialLanguage)
                   : tr(context, 'Přezdívku se nepodařilo uložit.'),
             ),
           ),

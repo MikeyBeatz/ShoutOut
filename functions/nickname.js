@@ -3,8 +3,9 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { requireCallableIdentity, accountDocumentRefs } from './callable_security.js';
 import { receiptRetentionFields } from './operation_retention.js';
+import { normalizeNickname, nicknameNormalizationVersion } from './nickname_normalization.js';
+export { normalizeNickname, nicknameNormalizationVersion } from './nickname_normalization.js';
 
-export const nicknameNormalizationVersion = 'web-u17-v1';
 const fail = (code, message) => { throw new HttpsError(code, message); };
 const hash = value => createHash('sha256').update(value).digest('hex');
 const exact = (data, fields) => data && typeof data === 'object' && !Array.isArray(data) &&
@@ -17,17 +18,10 @@ const roles = { user: 1, business: 2, moderator: 3, seniorModerator: 4, administ
 const avatarValid = value => avatars.includes(value.avatarId) && colors.includes(value.avatarBackgroundStart) &&
   colors.includes(value.avatarBackgroundEnd) && ['horizontal', 'diagonal', 'vertical'].includes(value.avatarGradientDirection);
 
-export function normalizeNickname(name) {
-  if (process.versions.unicode !== '17.0') fail('failed-precondition', 'nickname-normalization-runtime-changed');
-  if (typeof name !== 'string' || [...name].length < 3 || [...name].length > 24 ||
-      !/^[\p{L}0-9]+([-_][\p{L}0-9]+)*$/u.test(name)) fail('invalid-argument', 'nickname-format');
-  // Deliberately no trim, locale case conversion, accent removal, or NFC rewrite.
-  return name.toLowerCase();
-}
 export function validateNicknameRequest(data) {
   const fields = ['expectedUserId', 'idempotencyKey', 'mode', 'nickname', ...(data?.mode === 'create' ? ['initialProfile'] : [])];
   if (!exact(data, fields) || !['create', 'rename'].includes(data.mode) ||
-      typeof data.expectedUserId !== 'string' || !data.expectedUserId || data.expectedUserId.includes('/') ||
+      typeof data.expectedUserId !== 'string' || !data.expectedUserId || data.expectedUserId.length > 128 || data.expectedUserId.includes('/') ||
       typeof data.idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(data.idempotencyKey)) fail('invalid-argument', 'nickname-request-invalid');
   const key = normalizeNickname(data.nickname);
   if (data.mode === 'create') {
@@ -44,6 +38,7 @@ function existingIdentity(profile, publicProfile, uid) {
   catch { fail('failed-precondition', 'nickname-legacy-state-unresolved'); }
   if (!profile.exists || !publicProfile.exists || p.accountStatus === 'deleted' || pub.accountStatus === 'deleted' ||
       p.nicknameLower !== canonical || pub.nickname !== p.nickname ||
+      ![undefined, nicknameNormalizationVersion].includes(p.nicknameNormalizationVersion) ||
       !avatarValid(p) || avatarFields.some(field => p[field] !== pub[field]) || !(p.createdAt instanceof Timestamp) ||
       !Number.isSafeInteger(p.nicknameChangeCount ?? 0) || (p.nicknameChangeCount ?? 0) < 0 ||
       !uid) fail('failed-precondition', 'nickname-legacy-state-unresolved');
@@ -58,7 +53,7 @@ export async function setNicknameOperation(request, db, { auth, clock = () => ne
   catch (error) { if (error.code === 'auth/user-not-found') fail('unauthenticated', 'nickname-account-incarnation-changed'); throw error; }
   const observedAt = Timestamp.fromDate(clock());
   const born = Date.parse(record?.metadata?.creationTime), tokenAuth = request.auth.token.auth_time;
-  if (record?.uid !== uid || record.disabled || !record.emailVerified || record.email !== identity.email ||
+  if (record?.uid !== uid || record.disabled || record.emailVerified !== true || record.email !== identity.email ||
       !Number.isSafeInteger(born) || born < 0 || born > observedAt.toMillis() || !Number.isSafeInteger(tokenAuth) ||
       tokenAuth < Math.floor(born / 1000)) fail('unauthenticated', 'nickname-account-incarnation-changed');
   const fingerprint = hash(JSON.stringify([input.mode, input.nickname, input.initialProfile?.language ?? null,
@@ -78,6 +73,10 @@ export async function setNicknameOperation(request, db, { auth, clock = () => ne
     if (ban.exists && (expires == null || !(expires instanceof Timestamp) || expires.toMillis() > now.toMillis())) fail('permission-denied', 'nickname-account-blocked');
     if (deletion.exists || role.get('accountStatus') === 'deleted' || profile.get('accountStatus') === 'deleted' || pub.get('accountStatus') === 'deleted') {
       fail('failed-precondition', 'Account deletion is pending.');
+    }
+    if (profile.exists && (!(profile.get('createdAt') instanceof Timestamp) ||
+        profile.get('createdAt').toMillis() < born || profile.createTime.toMillis() < born)) {
+      fail('unauthenticated', 'nickname-account-incarnation-changed');
     }
     const retention = receiptRetentionFields(input.idempotencyKey, now, receipt.data());
     if (receipt.exists) {
@@ -107,7 +106,8 @@ export async function setNicknameOperation(request, db, { auth, clock = () => ne
       if (previousKey === input.nicknameLower) fail('invalid-argument', 'nickname-unchanged');
       const previousClaim = await tx.get(db.doc(`nicknames/${previousKey}`));
       if (previousClaim.get('uid') !== uid || previousClaim.get('nickname') !== current.nickname ||
-          previousClaim.get('nicknameLower') !== previousKey || !(previousClaim.get('createdAt') instanceof Timestamp)) {
+          previousClaim.get('nicknameLower') !== previousKey || !(previousClaim.get('createdAt') instanceof Timestamp) ||
+          previousClaim.get('normalizationVersion') !== current.nicknameNormalizationVersion) {
         fail('failed-precondition', 'nickname-legacy-state-unresolved');
       }
       if (claim.exists) fail('already-exists', 'nickname-taken');

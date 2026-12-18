@@ -191,6 +191,7 @@ void main() {
       'eo',
     ]) {
       expect(nicknamePendingText(language), isNotEmpty);
+      expect(nicknameReloadText(language), isNotEmpty);
     }
   });
 }

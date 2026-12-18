@@ -34,9 +34,9 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 ## Nejbližší práce
 
 [Serverové přezdívky](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md): navazující
-místní balík je schválený a rozpracovaný, nové cesty zůstávají vypnuté. Kontrola
-po výpadku potvrdila uložené soubory a předběžné cílené kontroly; dokončit finální
-Rules/config/client regrese, revizi, dokumentaci a jeden společný push/úplné CI.
+místní balík je schválený a připravený, nové cesty zůstávají vypnuté. Kontrola
+po výpadku potvrdila uložené soubory;901 klientských,147 emulátorových a finální
+kontraktové/retenční kontroly prošly. Dokončit společný push a úplné CI přesného zdroje.
 Bez nasazení nebo živé migrace; AU-01 a společný audit zatím otevřené.
 
 [Přezdívky – audit18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md):

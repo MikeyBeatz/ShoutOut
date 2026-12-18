@@ -1,6 +1,7 @@
 // Internal identity phase helper; no standalone Function export.
 import { Timestamp } from 'firebase-admin/firestore';
 import { AccountDeletionRequestUnavailable } from './account_shout_hiding.js';
+import { validStoredNicknameIdentity } from './nickname_normalization.js';
 
 export class AccountPublicIdentityNeedsReview extends Error {}
 export const deletedPublicIdentity = Object.freeze({ schemaVersion: 1, accountStatus: 'deleted' });
@@ -34,12 +35,12 @@ export async function maskDeletedAccountPublicIdentity(identity, db, auth, {
     const [request, user, current] = await transaction.getAll(requestRef, userRef, publicRef);
     checkRequest(request);
     const key = user.data()?.nicknameLower, nickname = user.data()?.nickname;
-    if (!user.exists || typeof key !== 'string' || key.length < 3 || key.length > 24 || key !== key.toLowerCase() ||
-        !/^[\p{L}0-9]+([-_][\p{L}0-9]+)*$/u.test(key) || typeof nickname !== 'string' || nickname.toLowerCase() !== key) {
+    if (!user.exists || !validStoredNicknameIdentity(user.data())) {
       throw new AccountPublicIdentityNeedsReview('nickname-identity-unavailable');
     }
     const reservation = await transaction.get(db.collection('nicknames').doc(key));
-    if (!reservation.exists || reservation.data()?.uid !== identity.userId || reservation.data()?.nicknameLower !== key) {
+    if (!reservation.exists || reservation.data()?.uid !== identity.userId || reservation.data()?.nicknameLower !== key ||
+        user.get('nicknameNormalizationVersion') !== undefined && reservation.get('normalizationVersion') !== user.get('nicknameNormalizationVersion')) {
       throw new AccountPublicIdentityNeedsReview('nickname-reservation-not-owned');
     }
     const data = current.data();
@@ -50,7 +51,8 @@ export async function maskDeletedAccountPublicIdentity(identity, db, auth, {
       throw new AccountPublicIdentityNeedsReview('unexpected-public-profile');
     }
     const result = { state: 'public-identity-masked', changed: !alreadyMasked,
-      reservationKey: key, retainUntil };
+      reservationKey: key, retainUntil, ...(user.get('nicknameNormalizationVersion') !== undefined ?
+        { reservationNormalizationVersion: user.get('nicknameNormalizationVersion') } : {}) };
     const record = await transactionGuard(transaction, result);
     if (typeof record !== 'function') throw new Error('public-identity-guard-required');
     if (!alreadyMasked) transaction.set(publicRef, deletedPublicIdentity);

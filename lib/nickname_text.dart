@@ -20,3 +20,24 @@ String nicknamePendingText(String language) =>
           'La rezulto ne estas konfirmita. Ripetu la saman peton per Konservi.',
     }[language] ??
     'The result is unconfirmed. Retry the same request with Save.';
+
+String nicknameReloadText(String language) =>
+    const {
+      'cs': 'Změnu teď nelze uložit. Obnov aplikaci a zkus to znovu.',
+      'en': 'The change cannot be saved now. Reload the app and try again.',
+      'de':
+          'Die Änderung kann jetzt nicht gespeichert werden. Lade die App neu und versuche es erneut.',
+      'pl':
+          'Nie można teraz zapisać zmiany. Odśwież aplikację i spróbuj ponownie.',
+      'sk': 'Zmenu teraz nemožno uložiť. Obnov aplikáciu a skús to znova.',
+      'uk':
+          'Зараз не вдається зберегти зміну. Оновіть застосунок і спробуйте ще раз.',
+      'vi': 'Hiện chưa thể lưu thay đổi. Hãy tải lại ứng dụng rồi thử lại.',
+      'it':
+          'Ora non è possibile salvare la modifica. Ricarica l’app e riprova.',
+      'fr':
+          'Impossible d’enregistrer la modification pour le moment. Recharge l’application et réessaie.',
+      'eo':
+          'La ŝanĝo nun ne povas esti konservita. Reŝargu la aplikaĵon kaj reprovu.',
+    }[language] ??
+    'The change cannot be saved now. Reload the app and try again.';

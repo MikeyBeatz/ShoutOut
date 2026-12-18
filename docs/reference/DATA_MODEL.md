@@ -240,6 +240,18 @@ dosavadní klientský kontrakt od skutečného vynucení: atomické uvolnění m
 Rules opravu, přesná vazba Unicode klíče ještě potřebuje serverové uzavření.
 Živá data se neopravovala a nové Rules nebyly nasazené.
 
+[Místní serverový kandidát](../operations/NICKNAME_SERVER_LOCAL_2026-12-18.md)
+přidává pouze za vypnutou volbou `users.nicknameNormalizationVersion` a
+`nicknames.normalizationVersion` = `web-u17-v1`. Klíč určuje serverový Unicode17
+lowercase; na rozdíl od zobrazeného jména může obsahovat kombinující znak a být
+delší než24 UTF-16 jednotek. Maskovací/purge checkpoint nese případnou
+`reservationNormalizationVersion` společně s klíčem, i po smazání profilu.
+Legacy záznamy bez verze se neodhadují ani nepřepisují. Neveřejný technický
+`nicknameAuthorityControl/current` není klientsky přístupný a jeho zachování
+drží přímé writery uzavřené při kompatibilním návratu; živě zatím nevznikl.
+`serverOperations` akce `setNickname` má stávající7d retenci, fingerprint,
+inkarnaci Auth/profilu a výsledek; neukládá tokeny ani kontaktní e-mail.
+
 ## Business účet a provozovny
 
 Tabulka níže popisuje DEV tok. Nasazené

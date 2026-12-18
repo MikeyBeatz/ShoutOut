@@ -9,6 +9,9 @@ commit/push a úplné CI. Nezahrnuje nasazení, skutečné účty, přepis star�
 migraci ani změnu intervalů, rolí nebo retence. Registrační pilot zůstává odložený.
 
 Výsledek je částečný: **AU-02 má místní opravu; AU-01 zůstává otevřený**.
+Navazující serverový balík byl následně schválen a jeho místní realizace je
+oddělená v [novém výsledku](NICKNAME_SERVER_LOCAL_2026-12-18.md); tento dokument
+zachovává původní audit a hranici tehdejší opravy. Živý AU-01 se dosud neuzavírá.
 Pokus o jednoduché úplné řešení odhalil neslučitelný Unicode převod v emulátoru.
 Tato varianta byla odstraněna, aby neblokovala běžné přezdívky.
 MVP-16/content-remaining-authority proto zůstává otevřený a váhy se nemění.

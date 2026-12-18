@@ -496,8 +496,9 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
     super.initState();
     if (useServerNickname) {
       final pending = nicknameGateway.pending(widget.userId, 'rename');
-      if (pending != null)
+      if (pending != null) {
         _controller.text = pending.body['nickname'] as String;
+      }
     }
   }
 
@@ -525,11 +526,15 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
             errorMaxLines: 5,
             labelText: tr(context, 'Přezdívka'),
             border: const OutlineInputBorder(),
-            helperText: tr(
-              context,
-              '3–24 znaků · písmena a čísla · mezery nahraď _ nebo -',
-            ),
-            helperMaxLines: 2,
+            helperText: _nicknamePending
+                ? nicknamePendingText(
+                    Localizations.localeOf(context).languageCode,
+                  )
+                : tr(
+                    context,
+                    '3–24 znaků · písmena a čísla · mezery nahraď _ nebo -',
+                  ),
+            helperMaxLines: _nicknamePending ? 5 : 2,
             helperStyle: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(fontSize: 11),
@@ -695,6 +700,10 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
             ? tr(context, 'Zadej jinou přezdívku.')
             : reason == 'nickname-change-too-soon'
             ? AppLocalizations.of(context)!.nicknameChangeHint
+            : error is FirebaseException &&
+                  error.code == 'permission-denied' &&
+                  !useServerNickname
+            ? nicknameReloadText(Localizations.localeOf(context).languageCode)
             : tr(context, 'Přezdívku se nepodařilo změnit.'),
       );
     } finally {

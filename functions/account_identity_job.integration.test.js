@@ -8,6 +8,20 @@ const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const app = enabled ? initializeApp({ projectId: 'shoutout-rules-test' }, 'identity-worker-tests') : null;
 const db = app ? getFirestore(app) : null, roots = [], owners = [];
 const missing = { getUser() { throw Object.assign(new Error('absent'), { code: 'auth/user-not-found' }); } };
+
+test('versioned Unicode reservation survives persisted identity/logo stages and restart without a new deadline', { skip: !enabled }, async () => {
+  const f = await fixture(0), nickname = 'İ' + f.uid.replaceAll('-', '').slice(-12), key = nickname.toLowerCase();
+  const reservation = db.doc('nicknames/' + key); roots.push(reservation);
+  await f.reservation.delete(); await f.user.update({ nickname, nicknameLower: key, nicknameNormalizationVersion: 'web-u17-v1' });
+  await f.profile.update({ nickname });
+  await reservation.set({ uid: f.uid, nickname, nicknameLower: key, normalizationVersion: 'web-u17-v1', createdAt: Timestamp.now() });
+  await f.finish();
+  const saved = await f.jobRef.get();
+  assert.equal(saved.get('reservationKey'), key); assert.equal(saved.get('reservationNormalizationVersion'), 'web-u17-v1');
+  assert.equal(saved.get('retainUntil').toMillis(), f.identity.requestCreateTime.toMillis() + 60 * 86400000);
+  const again = await f.run(); assert.equal(again.state, 'content-archived');
+  assert.equal((await reservation.get()).get('uid'), f.uid);
+});
 after(async () => {
   if (!db) return;
   for (const uid of owners) for (const row of (await db.collection('accountContentArchive').where('retentionOwnerId', '==', uid).get()).docs) await db.recursiveDelete(row.ref);

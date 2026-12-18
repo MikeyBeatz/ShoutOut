@@ -17,6 +17,29 @@ const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const app = enabled ? initializeApp({ projectId: 'shoutout-rules-test' }, 'account-purge-tests') : null;
 const db = app ? getFirestore(app) : null, roots = [];
 const missing = { async getUser() { throw Object.assign(new Error('absent'), { code: 'auth/user-not-found' }); } };
+
+test('versioned expanded nickname purge resumes after deleting the private profile, with its original deadline', { skip: !enabled }, async () => {
+  const f = await fixture(), nickname = 'İ'.repeat(24), key = nickname.toLowerCase();
+  const reservation = await f.add(`nicknames/${key}`, { uid: f.uid, nickname, nicknameLower: key, normalizationVersion: 'web-u17-v1' });
+  await f.reservation.delete(); await f.user.update({ nickname, nicknameLower: key, nicknameNormalizationVersion: 'web-u17-v1' });
+  await f.mainRef.update({ reservationKey: key, reservationNormalizationVersion: 'web-u17-v1' });
+  const result = await f.run(missing, { ...f.options, pageSize: 1 });
+  assert.equal(result.state, 'purging'); assert.equal((await f.user.get()).exists, false);
+  const saved = await f.jobRef.get();
+  assert.equal(saved.get('reservationNormalizationVersion'), 'web-u17-v1');
+  assert.equal(saved.get('retainUntil').toMillis(), f.identity.requestCreateTime.toMillis() + accountRetentionMillis);
+  f.advance(f.options.retryDelayMillis);
+  await f.finish(); assert.equal((await reservation.get()).exists, false);
+});
+test('versioned purge never borrows a new version for an unversioned expanded checkpoint', { skip: !enabled }, async () => {
+  const f = await fixture(), key = 'i̇'.repeat(24);
+  await f.jobRef.update({ reservationKey: key });
+  await f.mainRef.update({ reservationKey: key, reservationNormalizationVersion: 'web-u17-v1' });
+  await assert.rejects(f.run(), /purge-reservation-identity-unavailable/);
+  assert.equal((await f.user.get()).exists, true);
+  // Keep the deliberately malformed fixture out of the later global scheduler test.
+  await f.jobRef.update({ phase: 'needs-review' });
+});
 after(async () => { if (db) { for (const root of roots) await db.recursiveDelete(root); await db.terminate(); await deleteApp(app); } });
 
 async function fixture() {
