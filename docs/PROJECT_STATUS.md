@@ -7,8 +7,12 @@ dvě mezery. AU-02 má místní Rules opravu atomického uvolnění původní re
 a novou regresní sadu. AU-01 zatím otevřený: jednoduchý Rules `lower()`
 neprošel podporovanými Unicode jmény, proto byl odstraněn. Úplné řešení
 potřebuje [samostatně schválený serverový zápis](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md#následující-konkrétní-návrh-k-samostatnému-schválení).
-Prošlo245 místních Rules regresí, z toho81 nových; dokumentace/metriky čisté.
-Úplné CI se doplní do výsledku; žádné nové Rules ani web se nenasazují,
+Prošlo 245 místních Rules regresí, z toho 81 nových, a 22 testů metrik/výběru CI.
+Zdroj **cf0b62ae7a901c709f6cb3301949692ec4b2f084** má
+[úplné CI 50307081002 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50307081002),
+všech 29 povinných kontrol/build ověřených proti přesnému SHA. Zdroj je pushnutý,
+závěrečný dokumentační commit doplňuje Unicode analýzu a tento výsledek.
+Žádné nové Rules ani web se nenasazují,
 živá data/účty zůstávají beze změny. Registrační pilot níže je dál odložený.
 MVP-16/content-remaining-authority zůstává otevřený, váhy se nemění.
 

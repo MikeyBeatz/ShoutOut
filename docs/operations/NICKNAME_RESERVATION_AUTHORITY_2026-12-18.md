@@ -63,7 +63,7 @@ podmínku; nejde o automatickou opravu historických dat.
 Nová sada [nickname_reservations.integration.test.mjs](../../tools/rules/nickname_reservations.integration.test.mjs)
 je zapojená do existujícího `test:rules`; workflow ani jeho časové meze se nemění.
 Ověřuje deset jazykových vzorků, běžné přejmenování a převzetí uvolněného jména,
-neúplné batch zápisy, souběh dvou skutečných SDK transakcí, ztracené potvrzení
+neúplné batch zápisy, souběh dvou skutečných SDK transakcí, simulovaně ztracené potvrzení
 a odmítnuté opakování bez druhého zvýšení počtu, role a blokace účtu, legacy stav,
 typy/délky a preference. Tři profily: aktivní branch-premium, archivní rollback,
 root šablona. Branch-premium rollback používá tentýž aktivní Rules kandidát.
@@ -74,7 +74,15 @@ Společná místní regrese: **245/245, 0 vynechaných**, 72,7 s.
 Z toho nová sada **81/81** (27 scénářů ve třech profilech), dosavadní root Rules,
 jazykové preference, čtecí hranice, omezené zápisy a managed-content cutover.
 Podklad `build/authority-review-2026-12-18/release-regressions.log`.
-Kontrola dokumentace a metrik prošla; úplné CI přesného zdroje bude doplněné.
+Kontrola dokumentace a metrik a 22 testů výběru CI/metrik prošly.
+Zdroj **cf0b62ae7a901c709f6cb3301949692ec4b2f084** má
+[úplné CI 50307081002 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50307081002).
+Nezávislé čtení metadat přes GitHub CLI potvrdilo přesné SHA, správný workflow
+a **všech 29 povinných kontrol/build success**, bez vynechané požadované kontroly.
+Podklad `build/authority-review-2026-12-18/ci-proof.json`.
+Navazující dokumentační commit doplňuje Unicode analýzu a výsledek;
+nenahrazuje tento úplný zdrojový CI běh. AU-02 je místně ověřený kandidát,
+AU-01 a celý audit autority nejsou dokončené. Žádné nasazení.
 Žádné cloudové zápisy ani
 skutečné Auth účty. Testovací SDK je 12.16.0 a emulátor má projekt
 `shoutout-rules-test`, host `127.0.0.1:8080`; nejde o živý klientský průchod.
@@ -105,13 +113,35 @@ Izolovaný důkaz `unicode-probe-results.json` obsahuje všech 14 výsledků,
 včetně obou řeckých variant. Závěr je prokázaný v testovaném emulátoru;
 neověřoval se pokusným zápisem do živých dat.
 
+Dodatečné místní srovnání nativního Dart SDK 3.12.2 s Node 22.23.4 nad 15 vzorky potvrdilo
+13 shod a 2 rozdíly: `TestΣ` → Dart `testσ` / JS `testς`, `İstanbul` → Dart
+`istanbul` / JS `i̇stanbul` (i + kombinující tečka). Běžné vzorky všech deseti
+jazyků se shodují. Podklad `case-compatibility.json` obsahuje obě hodnoty;
+nešlo o běh na skutečném Android/iOS zařízení. Nezávislé přeložení stejného
+Dart vzorku do JavaScriptu a jeho spuštění potvrdilo tytéž dva rozdíly
+(`dart-platform-compatibility.json`, úspěšný `dart compile js -O1`).
+Server proto nesmí pouze
+předpokládat, že nativní a webový převod jsou ve všech případech stejné.
+Samostatné porovnání všech 1 112 064 Unicode scalar hodnot našlo 1 023 změn
+v nativním převodu a 466 jednotlivých znaků s odlišným výsledkem vůči Node 22
+(`case-table-comparison.json`). Tento počet nezahrnuje kontext celého slova,
+například koncové sigma. Vycházet automaticky ze starší nativní tabulky by
+proto nebylo bezpečné doporučení pro plnou Unicode shodu. Provozní data se
+kvůli této analýze nečetla a nic se nepřevádělo.
+
 ## Následující konkrétní návrh k samostatnému schválení
 
 AU-01 vyžaduje rozšíření původního lokálního Rules balíku o serverové zápisy:
 
 1. Připravit jednu callable cestu pro dokončení prvního profilu a změnu
-   přezdívky. Server spočítá klíč stejným Unicode převodem jako dnešní klient,
-   nikoli z hodnoty dodané klientem. Zachová přesně dnešní povolené znaky,
+   přezdívky. Server i oba klientské vstupy použijí společný verzovaný Unicode
+   převod, nikoli libovolný klíč dodaný klientem. Doporučený základ je dnešní
+   webový/serverový převod Unicode v Node 22; oba klienti předávají zobrazené
+   jméno a převezmou autoritativní klíč od serveru. Místní předkontrola obsazení
+   nesmí rozhodovat podle jiné nativní tabulky. Tuto konkrétní volbu musí zahrnout
+   nový souhlas.
+   Dosavadní uložené klíče se nepřepíšou a nejednoznačné kolize se neodhadnou.
+   Zachová přesně dnešní povolené znaky,
    délku a 30denní pravidlo, ověření e-mailu, přijetí podmínek, ban a mazání účtu.
 2. V jedné transakci rezervovat jméno, uvolnit předchozí claim a zapsat oba
    profily. Stávající serverová pole role/loga se nesmějí přepsat. Nejasný starý
@@ -132,7 +162,7 @@ bez nasazení, nových živých účtů, migrace, služeb nebo prostředků. Př
 ## Zachované odložení registrace
 
 [Připravená registrace](REGISTRATION_GUARD_DEV_2026-12-18.md#dev-preparation-complete)
-zůstává v přesné kopii `docs/local/releases/registration-guard-ba97cff`, setup7/7,
+zůstává v přesné kopii `docs/local/releases/registration-guard-ba97cff`, setup 7/7,
 bez Auth hooku a bez časovaného okna. Nové Rules se nyní **nenasazují**: změnily
 by doložený výchozí stav odloženého registračního pilotu. Jeho provozní
 podklady, IAM, secrets a nepoužité adresy se tímto úsekem nemění.
