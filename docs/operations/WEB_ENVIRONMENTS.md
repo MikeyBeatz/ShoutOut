@@ -1,5 +1,15 @@
 # Vývojový a produkční web
 
+**Příprava19.12.00:40 SEČ:** [oprava log proof a nové oddělené pokračování](REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-preparation-complete)
+zdroje2d3ed8a má [úplné CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
+ověřený release a3 místní balíčky. Pouze čtecí inventura potvrdila stejný
+DEV38 ACTIVE Functions, dvě přesné níže uvedené worker revize zdroje dae2480,
+Hosting4649c83d389dd72d, Rules/job a OFF/OFF, bez hooku/endpointu. Opravený
+dotaz prokázal skutečnou maintenance; oba staré scope retired/nepoužité,
+2 adresy volné. Vznikl jen místní log-recovery.json, původních10 souborů
+beze změny.0 cloudových zápisů, nasazení, nových účtů či časového okna;
+další pilot až s nově připraveným vlastníkem. Níže je poslední skutečné nasazení.
+
 **Skutečný DEV18.12.23:51 SEČ:** [nový pilot uzavřený před klientem](REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof).
 Oba workery nasazené z dae2480 /úplného CI50397093344 success; jejich zdroj,
 prostředky/IAM a drain potvrzené. Maintenance log query dostal400 kvůli

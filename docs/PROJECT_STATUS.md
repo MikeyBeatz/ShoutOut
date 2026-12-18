@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrační log proof – schválená oprava, skutečné čtení200
+## Registrační log proof – oprava a nová příprava dokončené, čeká společný pilot
 
 [Navazující balík19.12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-local-result)
 je ve větvi `fix/registration-guard-log-recovery`. Opravená projekce Logging
@@ -11,9 +11,17 @@ a2 adresy. Převzetí známé worker konfigurace je přesné, první odeslání 
 kontroluje aktuální metadata/IAM. Cílené testy80/80, dev/journal14/14 a další
 adoption regrese prošly. Celá unit sada1270/1270 a samostatné Chrome19+14
 prošly; původní složený příkaz skončil až na Chrome v sandboxu a zůstává
-doložený jako neúspěšný. Následuje společný push/úplné CI,
-potom čtecí příprava; žádné nové okno/nasazení/účty zatím nevznikly.
-Ruční pilot až při nové připravenosti vlastníka. Níže je poslední skutečné nasazení.
+doložený jako neúspěšný. Zdroj **2d3ed8af16b93393d492df310e8ddba9d1faa8f7** je
+pushnutý a má [úplné CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
+všech29 povinných kontrol/build; přesný čistý zdroj/artefakt/operátor ověřené.
+[Čtecí příprava19.12.00:38–00:40 SEČ](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-preparation-complete)
+prošla: přesné známé workery/source/IAM/drain, maintenance, oba retired/nepoužité
+scope, stejné2 volné adresy a prostředí. Nový místní log-recovery.json a3
+instalační balíčky připravené. Všech10 původních souborů byte-identických,
+window null,0 cloudových zápisů/nasazení/nových účtů. Další krok až s nově
+připraveným vlastníkem: begin/watch/step s `--log-recovery`, schválené DEV
+zapojení a ruční pilot. Žádné další schválení téhož rozsahu netřeba.
+MVP-15/16 otevřené. Níže je poslední skutečné nasazení.
 
 ## Registrační pilot18.12. – workery ověřené, pokus uzavřený před klientem
 

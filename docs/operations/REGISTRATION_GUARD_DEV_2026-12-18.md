@@ -18,6 +18,10 @@ zdrojdae2480/úplné CI50397093344 success a čtecí inventura prošly. Všechny
 instalační balíčky byly připravené. Následný nový pokus je uzavřený výše;
 tato příprava sama není oprávnění k dalšímu automatickému pokusu.
 
+**Nejnovější příprava19.12.:** [oprava log proof a další oddělený pokus](#log-recovery-preparation-complete)
+má úspěšné přesné úplné CI, skutečnou čtecí inventuru a3 připravené balíčky.
+Nové okno zatím neběží; potřebuje čerstvou připravenost vlastníka.
+
 Vlastník18.12. schválil celý DEV přechod: přípravu/testy, commit/push a úplné CI,
 jediný nový runtime účet, omezenou Cloud IAM roli a32B secret, novou Function,
 dva existující workery, kompatibilní web a nejvýše2 skutečně klientem založené
@@ -764,3 +768,45 @@ Zatím žádné nové okno, scope, Auth účty ani nasazení tohoto balíku. Dal
 společný commit/push a úplné CI přesného zdroje, potom
 čtecí příprava z čisté zmrazené kopie. Nový ruční pilot až s nově připraveným
 vlastníkem; dřívější „připraven“ se po uzavření nepřenáší. MVP-15/16 otevřené.
+
+<a id="log-recovery-preparation-complete"></a>
+
+### Oprava log proof a další příprava dokončené –19.12.00:40 SEČ
+
+Zdroj **2d3ed8af16b93393d492df310e8ddba9d1faa8f7** je pushnutý a má
+[úplné CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
+všech29 povinných kontrol/build ověřených skutečnou release bránou. Čistá
+zmrazená kopie: `docs/local/releases/registration-log-recovery-2d3ed8a`.
+Artefakt `37b923033c595ee3f8336b4ca3614152cb5941bcb702646c218e73c9ab2dce1b`;
+operátor `bd866effcb9a12d6d38be241b293630bafbc38fcc2851d4844a12ce7e80598b4`.
+Doklad: ignorovaný `build/registration-log-recovery-ci-proof.json`.
+
+Pouze čtecí `prepare-log-recovery` prošlo bez replaye, freshReadOnly:true.
+Ověřilo původní setup/7 potvrzení, oba uzavřené retired/nepoužité scope,
+skutečný zdroj/IAM/config/drain obou přesných worker revizí,38 ACTIVE
+Functions, nezměněný web/Rules/oba joby, OFF/OFF, žádný hook/endpoint a2
+původní nepoužité adresy. Opravené čtení prokázalo skutečný maintenance běh.
+Žádné změny IAM, secretu, kvót, účtů nebo prostředí se tímto čtením neprovedly.
+
+Vznikl pouze místní `docs/local/registration-guard-window/log-recovery.json`,
+digest `3d1a0d04a124f1d1c831893d0a6a8c3da04cb0b1bd1ae58692115765c013209f`,
+window null. `dependencies --log-recovery` čtecí kontroly zopakovalo a
+připravilo všechny3 místní instalační balíčky s uzamčenými závislostmi.
+Závěrečný doklad00:40:11 SEČ potvrdil čistý release,10 původních souborů
+byte-identických proti snapshotu před přípravou, zachovaný první pending
+a druhé skutečné worker potvrzení. Oba staré plány zůstávají uzavřené;
+nový scope ani jeho instalace/endpoint/hook dosud nevznikly.
+
+Doklady (ignorované): `build/registration-log-recovery-prepare.log`,
+`build/registration-log-recovery-dependencies.log`,
+`build/registration-log-recovery-parent-file-hashes.json` a
+`build/registration-log-recovery-readiness-proof.json`.
+Místní změny dokumentace po tomto zdroji nejsou další nasazovaný release.
+
+**Další krok až po novém „připraven“ vlastníka:** z uvedené čisté kopie
+`begin --log-recovery --client-ready --exclusive-admin`, nový samostatný
+skrytý `watch --log-recovery --apply`, potom schválené install/stage/proof/
+arm/attach a paused odmítnutí, obě klientské registrace a vlastní úklid.
+Vše s původním setup digestem; bez dalších účtů/fixture,30min mez a původní
+prostředky. Handover až po výslovném živém přijetí. Zatím0 cloudových zápisů,
+nasazení a nových Auth účtů tohoto balíku; ruční pilot/MVP-15/16 zůstávají otevřené.

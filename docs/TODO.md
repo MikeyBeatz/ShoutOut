@@ -36,9 +36,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 [Schválená oprava Logging proof a převzetí známých workerů](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-local-result):
 skutečné čtecí ověření200/maintenance proof prošlo. Místní návaznost zachovává
 oba uzavřené pokusy a kvóty, neznámou konfiguraci odmítá. Cílené testy,
-unit1270/1270 a samostatné Chrome19+14 prošly. Dokončit společný
-push/úplné CI a čtecí přípravu.
-Další živé okno až při nové připravenosti vlastníka. MVP-15/16 zůstávají otevřené.
+unit1270/1270 a samostatné Chrome19+14 prošly. Zdroj2d3ed8a má
+[úplné CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
+všech29 kontrol/build. [Nová čtecí příprava a3 balíčky](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-preparation-complete)
+dokončené bez cloudových zápisů/nového okna. Další je fresh připravenost
+vlastníka → `--log-recovery` DEV zapojení a ruční pilot. MVP-15/16 otevřené.
 
 [Nový registrační pokus skončil před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof):
 oba workery jsou nasazené a zdroj/revize/doběhnutí potvrzené. Logging API
