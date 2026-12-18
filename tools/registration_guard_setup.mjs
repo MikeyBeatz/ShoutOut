@@ -21,7 +21,10 @@ const equal = (a, b) => digest(a) === digest(b);
 const exact = (row, keys) => row && equal(Object.keys(row).sort(), [...keys].sort());
 const actions = ['role', 'account', 'secret', 'version', 'data-access', 'secret-access', 'actor-access'];
 const policyBody = policy => {const result = structuredClone(policy);delete result.etag;
-  result.bindings = (result.bindings ?? []).map(row => ({...row, members: [...row.members ?? []].sort()})).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));return result;};
+  result.bindings = (result.bindings ?? []).map(row => ({...row, members: [...row.members ?? []].sort()})).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  // getIamPolicy returns v1 for unconditional policies even when v3 was
+  // requested/written. Compare their permissions, not this presentation field.
+  result.version = result.bindings.some(row => row.condition) ? 3 : 1;return result;};
 const marker = plan => `ShoutOut registration guard ${plan.digest}`;
 const runtimeMember = `serviceAccount:${guardRuntimeAccount}`;
 export const guardDatabaseCondition = Object.freeze({title: 'shoutout-registration-default-db',
@@ -77,6 +80,7 @@ export function createRegistrationGuardSetup({send, apply = false, authorize, op
     const response = url === urls.projectPolicy ? await send('POST', url + ':getIamPolicy', {options: {requestedPolicyVersion: 3}})
       : await send('GET', url + ':getIamPolicy?options.requestedPolicyVersion=3');
     if (response.status !== 200 || !response.body?.etag || !Array.isArray(response.body.bindings ?? [])) fail('iam-inventory');
+    if (![undefined, 0, 1, 3].includes(response.body.version) || response.body.bindings?.some(row => row.condition) && response.body.version !== 3) fail('iam-version');
     return {...response.body, bindings: response.body.bindings ?? []};
   };
   async function version(plan, fingerprint, verifyValue) {

@@ -138,12 +138,13 @@ test('gate compares real Git source and every actual dependency byte, and requir
   assert(f.bundle.manifest.files['registration_guard_profile.js']);assert(!f.bundle.manifest.files['registration_guard_lab.js']);
 });
 test('a green documentation job, a different source or skipped full step cannot pass', t => {
+  const f = repo(t), original = clone(f.ci);
   for (const change of [ci => ci.headSha = 'a'.repeat(40), ci => ci.status = 'in_progress', ci => ci.conclusion = 'failure',
     ci => ci.jobs[0].steps.find(s => s.name === 'Test').conclusion = 'skipped', ci => ci.jobs[0].steps = []]) {
-    const f = repo(t);change(f.ci);assert.throws(f.verify, /complete-exact-ci/);
+    Object.assign(f.ci, clone(original));change(f.ci);assert.throws(f.verify, /complete-exact-ci/);
   }
-  const wrongWorkflow = repo(t);wrongWorkflow.run.path = '.github/workflows/other.yml';
-  assert.throws(wrongWorkflow.verify, /complete-exact-ci/);
+  Object.assign(f.ci, clone(original));f.run.path = '.github/workflows/other.yml';
+  assert.throws(f.verify, /complete-exact-ci/);
 });
 test('manifest tampering, extra files and changed module or dependency bytes refuse the candidate', t => {
   for (const change of [f => writeFileSync(join(f.bundle.directory, 'unexpected.js'), 'export{}'),

@@ -22,13 +22,14 @@ function fixture() {
   const plan = makeRegistrationGuardSetupPlan({release: {sourceCommit: 'a'.repeat(40), artifactDigest: 'b'.repeat(64), operatorDigest: 'c'.repeat(64), ciRun: '123'}, baselineDigest: 'f'.repeat(64), nonce: 'd'.repeat(32), now});
   const resources = new Map(), policies = new Map([urls.projectPolicy, urls.account, urls.secret].map(url => [url, {etag: '1', version: 3,
     bindings: url === urls.projectPolicy ? [{role: 'roles/viewer', members: ['user:preserve@example.test']}] : []}]));
+  const observedPolicy = policy => ({...clone(policy), version: policy.bindings.some(row => row.condition) ? 3 : 1});
   let state = null, loss, interference, calls = [], key, entropy = 0;
   const store = {load: async () => clone(state), save: async row => state = clone(row)};
   const send = async (method, url, body) => {
     assert(registrationGuardSetupRoute(method, url, body), 'request must match a concrete setup route');
     calls.push({method, url});
-    if (method === 'GET' && url.endsWith(':getIamPolicy?options.requestedPolicyVersion=3')) return {status: 200, body: clone(policies.get(url.split(':getIamPolicy')[0]))};
-    if (url === urls.projectPolicy + ':getIamPolicy') return {status: 200, body: clone(policies.get(url.split(':getIamPolicy')[0]))};
+    if (method === 'GET' && url.endsWith(':getIamPolicy?options.requestedPolicyVersion=3')) return {status: 200, body: observedPolicy(policies.get(url.split(':getIamPolicy')[0]))};
+    if (url === urls.projectPolicy + ':getIamPolicy') return {status: 200, body: observedPolicy(policies.get(url.split(':getIamPolicy')[0]))};
     if (url.endsWith(':testIamPermissions')) return {status: 200, body: {permissions: []}};
     if (method === 'GET' && url.endsWith('/versions/1:access')) return {status: 200, body: {payload: {data: key}}};
     if (method === 'GET') return resources.has(url) ? {status: 200, body: clone(resources.get(url))} : {status: 404, body: {}};

@@ -78,8 +78,10 @@ export function registrationGuardJournalDirectory(root) {
   let project = realpathSync(root);
   // All worktrees of this repository share the durable primary-workspace
   // journal, including a frozen release checkout inside disposable build/.
-  try {const common = execFileSync('git', ['rev-parse', '--git-common-dir'], {cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']}).trim();
+  try {const common = existsSync(resolve(root, '.git')) ? execFileSync('git', ['rev-parse', '--git-common-dir'], {cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']}).trim() : null;
+    if (common !== null) {
     const gitDir = realpathSync(resolve(root, common));if (!gitDir.endsWith(sep + '.git')) fail('repository-layout');project = realpathSync(resolve(gitDir, '..'));
+    }
   } catch (error) {if (existsSync(resolve(root, '.git')) || error.message === 'registration-window-repository-layout') throw Error('registration-window-repository-layout');}
   let path = project;
   // Keep durable receipts outside Flutter's disposable build directory.

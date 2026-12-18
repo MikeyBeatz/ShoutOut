@@ -101,6 +101,16 @@ bez zápisu či instalace. Nová inventura znovu potvrdila38 ACTIVE Functions,
 původního6083edb bylo zastavené před použitím zdroje; navazující přesný zdroj
 potřebuje nové úplné CI. Žádné prostředky se kvůli této chybě nevytvořily.
 
+[CI50193312589 zdrojece83bf9](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50193312589)
+provedlo1208/1208 nástrojových testů za117,9s, ale celý krok překročil120s
+před dokončením navazujícího Chrome bloku. Celé CI je **neúspěšné**, žádné
+nasazení/zřízení. Odstraněné opakované spouštění Gitu v ne-Git testovacích
+adresářích a opakované zakládání stejné read-only Git fixture nemění kontroly,
+workflow ani časové limity. Současná oprava IAM porovnává v1/v3 bezpodmínkových
+odpovědí podle skutečných vazeb, s povinnou v3 pro podmínky a zachováním etagu;
+[Google dokumentuje návrat v1 bez podmínek](https://docs.cloud.google.com/resource-manager/reference/rest/Shared.Types/GetIamPolicyRequest).
+Zřizovací fixture nyní tento skutečný protokol napodobuje.
+
 API podklady: [vlastní role](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.roles/create),
 [servisní účet](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/create),
 [Secret metadata](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets),
