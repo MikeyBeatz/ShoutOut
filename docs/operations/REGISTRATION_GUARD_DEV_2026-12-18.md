@@ -12,10 +12,10 @@ dočasné účty. Přesný cíl je pouze `shoutout-dev-46c81` / `696035472864`.
 Nativní reCAPTCHA/App Check Auth zůstávají OFF/OFF. Google/Apple po MVP,
 žádné jiné Functions, Rules, indexy, TTL, Scheduler, produkce/main/tagy.
 
-Připravený operátor není důkaz cloudového nasazení. Dosud v tomto balíku
-neproběhl živý zápis, IAM/secret, nový Auth účet ani aktivace. Aktuální
-ověřený cloudový výchozí stav je [čtení18.12.00:06 SEČ](REGISTRATION_GUARD_CLOUD_2026-12-17.md#read-only-dev).
-Další fáze se zapíší až podle skutečných výsledků.
+Připravený operátor není důkaz dokončené aktivace. [Skutečný DEV výsledek](#dev-result)
+níže odděluje již zřízené prostředky/web od dosud nepřipojeného hooku.
+[Čtení18.12.00:06 SEČ](REGISTRATION_GUARD_CLOUD_2026-12-17.md#read-only-dev)
+zůstává původním výchozím stavem, nikoli současnou inventurou.
 
 ## Místní operátor
 
@@ -117,6 +117,52 @@ Test všech6 pozdějších ztracených potvrzení dokládá jediný původní z�
 žádný druhý POST a dokončených7 potvrzení.12 setup kontrol prošlo.
 CI50195089374 kandidáta608e4ad bylo před použitím zdroje zastavené; živé
 prostředky stále nevznikly. Finální zdroj vyžaduje nové úplné CI.
+
+<a id="dev-result"></a>
+
+## Ověřené CI a skutečný DEV výsledek
+
+Zdroj **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
+[úplné CI50196273109](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109)
+prošel všemi29 předepsanými kontrolami/buildu.1209/1209 tools,19+14 Chrome
+scénářů, celý krok87s/120;344 provedených Functions testů,1100 případů této
+prosté sady přeskočených bez emulátoru, navazující předepsané emulátorové sady
+prošly samostatně. Skutečná release brána zřizovacího plánu ověřila přesné CI
+i Git zdroj. Artefakt `5b1f85c5908c697f81d6291dc196949385cafddf0c5dfb4bc53b0c4597d5164e`,
+operátor `938abce2615597af73c4769d58412bea724bcaba00c7082411070155a8185bb0`.
+
+V DEV vznikly vlastní role se4 schválenými oprávněními, jediný servisní účet
+s uniqueId `107157699547034465625`, nový secret/verze1 a přesná databázová
+podmíněná vazba a secretAccessor. Hodnota klíče se nevypisovala ani neuložila
+do Git/logu. Původní IAM vazby se zachovaly. Po prvním nejistém potvrzení účtu
+GET doložil přesně označený účet; pokračování jej pouze smířilo, nevytvářelo
+znovu. Plán `9dde69e2699b0930561104d056cb67d9e745d8603ee3d94727fac9195942eb9d`
+má6/7 potvrzení, pending null, žádné časované okno. Privátní durable stav
+je `docs/local/registration-guard-window/setup.json`.
+
+Poslední krok narazil na GET404 čtení IAM účtu. Dokumentované správné
+[POST getIamPolicy](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/getIamPolicy)
+vrátilo200 a etag prázdné politiky; testIamPermissions200 potvrdil již existující
+actAs operátora. Další grant není potřeba. Opravený operátor nejdřív ověřuje
+existující actAs a IAM účet čte správnou metodou jen při potřebě nového grantu.
+Pouze čtecí dokončení po vlastním úplném CI zachová původní plán/markery,
+šest potvrzení, jediný klíč i jeho verzi. Samostatný lokální `readyRelease`
+váže opravený zdroj/CI na původní zřizovací doklad; nejde o další běh ani
+novou kvótu. Povolí se jen před jakýmkoli pilotním oknem, po prokázaném
+potomkovi zdroje1fc57b0 a kompletním opětovném čtení vlastních prostředků;
+cloudové zápisy jsou v této větvi zakázané. Chybějící actAs skončí bez grantu.
+Místních57 cílených kontrol transportu, dokončení, workerů a návratu prošlo;
+zahrnují etag-only odpověď prázdné IAM politiky, odmítnutí nesprávného GET,
+žádný grant při chybějícím actAs v čtecí větvi a nezměněný původní plán.
+
+Kompatibilní web téhož1fc57b0 je nasazený: Hosting
+**4649c83d389dd72d**, všech68 veřejných hashů včetně herní MP3 odpovídá
+artefaktu. `.last_build_id` zůstává podle Hosting ignore jen místním markerem.
+Ve **02:35:58 SEČ** bylo ověřeno38 původních ACTIVE Functions,4 servisní
+účty, nový secret,2 joby a nezměněné oboje Rules/prostředky. Konfigurace webu
+je shodná s předchozí; nativní OFF/OFF, beforeCreate null. Ověření:
+`build/registration-dev-hosting-proof.json`. Žádný nový Auth účet nebo obsah,
+žádný guard endpoint či jeho připojení. Functions/časovaný pilot až s klientem.
 
 API podklady: [vlastní role](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.roles/create),
 [servisní účet](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/create),

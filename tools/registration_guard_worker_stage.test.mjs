@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRegistrationGuardTransitionPlan, registrationTransitionDigest as digest} from './registration_guard_transition.mjs';
 import {stageRegistrationGuardWorkers} from './registration_guard_worker_stage.mjs';
-import {parseRegistrationGuardDevArguments, prepareRegistrationGuardDevWindow} from './registration_guard_dev.mjs';
+import {parseRegistrationGuardDevArguments, prepareRegistrationGuardDevWindow, effectiveRegistrationGuardSetupRelease} from './registration_guard_dev.mjs';
+import {makeRegistrationGuardSetupPlan} from './registration_guard_setup.mjs';
 
 function fixture(joint = false) {
   const now = 1700000000000, sourceCommit = 'a'.repeat(40);
@@ -55,4 +56,20 @@ test('DEV controller has explicit command-specific switches, no arbitrary projec
   for (const args of [['setup', '--setup=' + 'a'.repeat(64), '--project=production'], ['begin', '--setup=' + 'a'.repeat(64), '--apply'],
     ['setup', '--setup=' + 'a'.repeat(64), '--apply=false'], ['watch', '--setup=' + 'a'.repeat(64), '--apply', '--apply']]) assert.throws(() => parseRegistrationGuardDevArguments(args));
   await assert.rejects(prepareRegistrationGuardDevWindow({setupDigest: 'a'.repeat(64)}), /client-and-exclusive-administration-required/);
+  assert.throws(() => parseRegistrationGuardDevArguments(['complete-setup-readonly', '--setup=' + 'a'.repeat(64), '--source=' + 'b'.repeat(40), '--ci=123', '--apply']));
+});
+
+test('a later read-only completion binds the original resource plan without changing its release, nonce or markers', () => {
+  const release = {sourceCommit: 'a'.repeat(40), artifactDigest: 'b'.repeat(64), operatorDigest: 'c'.repeat(64), ciRun: '123'};
+  const plan = makeRegistrationGuardSetupPlan({release, baselineDigest: 'd'.repeat(64)}), original = structuredClone(plan);
+  const next = {...release, sourceCommit: 'e'.repeat(40), ciRun: '456'};
+  const body = {version: 1, setupDigest: plan.digest, previousReleaseDigest: digest(release), release: next, checkedAt: Date.now()};
+  const readyRelease = {...body, digest: digest(body)};
+  assert.deepEqual(effectiveRegistrationGuardSetupRelease({plan, readyRelease}), next);assert.deepEqual(plan, original);
+  assert.deepEqual(effectiveRegistrationGuardSetupRelease({plan}), release);
+  for (const change of [r => r.setupDigest = 'f'.repeat(64), r => r.previousReleaseDigest = 'f'.repeat(64), r => r.checkedAt += 3600000,
+    r => r.release.extra = true, r => r.release.sourceCommit = 'foreign']) {
+    const r = structuredClone(readyRelease);change(r);const {digest: ignored, ...b} = r;r.digest = digest(b);
+    assert.throws(() => effectiveRegistrationGuardSetupRelease({plan, readyRelease: r}), /setup-release-binding/);
+  }
 });

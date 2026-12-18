@@ -46,9 +46,10 @@ export function validateRegistrationGuardSetupPlan(plan) {
 // setup core separately checks fresh ownership and the complete IAM delta.
 export function registrationGuardSetupRoute(method, url, body) {
   const reads = [urls.role, urls.account, urls.secret, urls.secret + '/versions/1', urls.secret + '/versions/1:access',
-    urls.secret + ':getIamPolicy?options.requestedPolicyVersion=3', urls.account + ':getIamPolicy?options.requestedPolicyVersion=3'];
+    urls.secret + ':getIamPolicy?options.requestedPolicyVersion=3'];
   if (method === 'GET' && body === undefined && reads.includes(url)) return 'read';
   if (method !== 'POST') return null;
+  if (url === urls.account + ':getIamPolicy?options.requestedPolicyVersion=3' && body === undefined) return 'read';
   if (url === urls.projectPolicy + ':getIamPolicy' && equal(body, {options: {requestedPolicyVersion: 3}}) ||
       url === urls.account + ':testIamPermissions' && equal(body, {permissions: ['iam.serviceAccounts.actAs']})) return 'read';
   if (url === urls.roles && body?.roleId === guardRoleId && equal(body.role?.includedPermissions, guardPermissions) ||
@@ -85,7 +86,7 @@ export function createRegistrationGuardSetup({send, apply = false, authorize, op
   }
   const getPolicy = async url => {
     const response = url === urls.projectPolicy ? await send('POST', url + ':getIamPolicy', {options: {requestedPolicyVersion: 3}})
-      : await send('GET', url + ':getIamPolicy?options.requestedPolicyVersion=3');
+      : await send(url === urls.account ? 'POST' : 'GET', url + ':getIamPolicy?options.requestedPolicyVersion=3');
     if (response.status !== 200 || !response.body?.etag || !Array.isArray(response.body.bindings ?? [])) fail('iam-inventory');
     if (![undefined, 0, 1, 3].includes(response.body.version) || response.body.bindings?.some(row => row.condition) && response.body.version !== 3) fail('iam-version');
     return {...response.body, bindings: response.body.bindings ?? []};
@@ -121,14 +122,14 @@ export function createRegistrationGuardSetup({send, apply = false, authorize, op
       return {url: urls.secret + ':addVersion', body: {payload: {data: Buffer.from(encoded).toString('base64')}}, keyFingerprint};
     }
     if (!await owned('account', plan) || !await owned('role', plan) || !await owned('secret', plan)) fail('resources-incomplete');
-    const url = action === 'data-access' ? urls.projectPolicy : action === 'secret-access' ? urls.secret : urls.account;
-    const before = await getPolicy(url), binding = action === 'data-access' ? {role: guardRole, members: [runtimeMember], condition: guardDatabaseCondition} :
-      action === 'secret-access' ? {role: 'roles/secretmanager.secretAccessor', members: [runtimeMember]} : {role: 'roles/iam.serviceAccountUser', members: [operatorMember]};
     if (action === 'actor-access') {
       const tested = await send('POST', urls.account + ':testIamPermissions', {permissions: ['iam.serviceAccounts.actAs']});
       if (tested.status !== 200) fail('actor-permission-read');
-      if (tested.body.permissions?.includes('iam.serviceAccounts.actAs')) return {ready: {policyDigest: digest(policyBody(before)), inheritedActAs: true}};
+      if (tested.body.permissions?.includes('iam.serviceAccounts.actAs')) return {ready: {inheritedActAs: true}};
     }
+    const url = action === 'data-access' ? urls.projectPolicy : action === 'secret-access' ? urls.secret : urls.account;
+    const before = await getPolicy(url), binding = action === 'data-access' ? {role: guardRole, members: [runtimeMember], condition: guardDatabaseCondition} :
+      action === 'secret-access' ? {role: 'roles/secretmanager.secretAccessor', members: [runtimeMember]} : {role: 'roles/iam.serviceAccountUser', members: [operatorMember]};
     const matching = before.bindings.filter(row => row.members?.includes(action === 'actor-access' ? operatorMember : runtimeMember));
     if (matching.some(row => !equal(row, binding))) fail('iam-unexpected-grant');
     if (matching.length === 1) return {ready: {policyDigest: digest(policyBody(before))}};
@@ -158,7 +159,7 @@ export function createRegistrationGuardSetup({send, apply = false, authorize, op
     }
     const completed = state.receipts.find(row => row.action === action);
     if (completed) {
-      if (action === 'version') return version(plan, completed.proof.keyFingerprint, false);
+      if (action === 'version') {const current = await version(plan, completed.proof.keyFingerprint, false);if (!current) fail('receipt-drift');return current;}
       const current = await prepare(action, plan);if (!current.ready) fail('receipt-drift');return current.ready;
     }
     let request;try {request = await prepare(action, plan);

@@ -22,15 +22,15 @@ function fixture() {
   const plan = makeRegistrationGuardSetupPlan({release: {sourceCommit: 'a'.repeat(40), artifactDigest: 'b'.repeat(64), operatorDigest: 'c'.repeat(64), ciRun: '123'}, baselineDigest: 'f'.repeat(64), nonce: 'd'.repeat(32), now});
   const resources = new Map(), policies = new Map([urls.projectPolicy, urls.account, urls.secret].map(url => [url, {etag: '1', version: 3,
     bindings: url === urls.projectPolicy ? [{role: 'roles/viewer', members: ['user:preserve@example.test']}] : []}]));
-  const observedPolicy = policy => ({...clone(policy), version: policy.bindings.some(row => row.condition) ? 3 : 1});
-  let state = null, loss, interference, calls = [], key, entropy = 0;
+  const observedPolicy = policy => policy.bindings.length ? ({...clone(policy), version: policy.bindings.some(row => row.condition) ? 3 : 1}) : {etag: policy.etag};
+  let state = null, loss, interference, calls = [], key, entropy = 0, inheritedActAs = false;
   const store = {load: async () => clone(state), save: async row => state = clone(row)};
   const send = async (method, url, body) => {
     assert(registrationGuardSetupRoute(method, url, body), 'request must match a concrete setup route');
     calls.push({method, url});
-    if (method === 'GET' && url.endsWith(':getIamPolicy?options.requestedPolicyVersion=3')) return {status: 200, body: observedPolicy(policies.get(url.split(':getIamPolicy')[0]))};
+    if (url.endsWith(':getIamPolicy?options.requestedPolicyVersion=3')) {assert.equal(method, url.startsWith(urls.account) ? 'POST' : 'GET');return {status: 200, body: observedPolicy(policies.get(url.split(':getIamPolicy')[0]))};}
     if (url === urls.projectPolicy + ':getIamPolicy') return {status: 200, body: observedPolicy(policies.get(url.split(':getIamPolicy')[0]))};
-    if (url.endsWith(':testIamPermissions')) return {status: 200, body: {permissions: []}};
+    if (url.endsWith(':testIamPermissions')) return {status: 200, body: {permissions: inheritedActAs ? ['iam.serviceAccounts.actAs'] : []}};
     if (method === 'GET' && url.endsWith('/versions/1:access')) return {status: 200, body: {payload: {data: key}}};
     if (method === 'GET') return resources.has(url) ? {status: 200, body: clone(resources.get(url))} : {status: 404, body: {}};
     assert.equal(method, 'POST');assert(state?.pending, 'checkpoint must precede every mutation');
@@ -50,9 +50,26 @@ function fixture() {
     entropy: () => {entropy++;return Buffer.alloc(32, 7);}});
   return {plan, resources, policies, store, send, setup, step: action => setup.step({plan, store, action}),
     journal: () => clone(state), calls: () => calls, key: () => key, entropy: () => entropy,
-    lose: url => loss = url, interfere: () => interference = true};
+    lose: url => loss = url, interfere: () => interference = true, inheritActAs: () => inheritedActAs = true};
 }
 async function base(f) {for (const action of ['role', 'account', 'secret', 'version']) await f.step(action);}
+
+test('the last step can be completed read-only when actAs already exists; no account policy write or secret recreation', async () => {
+  const f = fixture();await base(f);await f.step('data-access');await f.step('secret-access');f.inheritActAs();
+  const before = f.calls().filter(row => row.method === 'POST' && !row.url.endsWith(':testIamPermissions') && !row.url.endsWith(':getIamPolicy')).length;
+  const port = createRegistrationGuardSetup({send: f.send, operatorMember: 'user:owner@example.test', clock: () => now});
+  await completeRegistrationGuardSetup({plan: f.plan, store: f.store, port});
+  assert.equal(f.journal().receipts.length, 7);assert.equal(f.journal().receipts.at(-1).proof.inheritedActAs, true);
+  assert.equal(f.calls().filter(row => row.method === 'POST' && !row.url.endsWith(':testIamPermissions') && !row.url.endsWith(':getIamPolicy')).length, before);
+  assert(!f.calls().some(row => row.url === urls.account + ':setIamPolicy'));
+});
+
+test('read-only completion cannot add an actAs grant if the current operator lacks it', async () => {
+  const f = fixture();await base(f);await f.step('data-access');await f.step('secret-access');
+  const port = createRegistrationGuardSetup({send: f.send, operatorMember: 'user:owner@example.test', clock: () => now});
+  await assert.rejects(completeRegistrationGuardSetup({plan: f.plan, store: f.store, port}), RegistrationGuardNotSent);
+  assert.equal(f.journal().receipts.length, 6);assert(!f.calls().some(row => row.url === urls.account + ':setIamPolicy'));
+});
 
 test('whole setup resumes its actual pending step after a lost later acknowledgement, without resending any mutation', async () => {
   for (const url of [urls.accounts, urls.secrets, urls.secret + ':addVersion', urls.projectPolicy + ':setIamPolicy', urls.secret + ':setIamPolicy', urls.account + ':setIamPolicy']) {
@@ -106,4 +123,6 @@ test('setup routes are separate/default off, reject foreign targets, and require
   await assert.rejects(off('GET', urls.secret.replace('shoutout-dev-46c81', 'foreign') + '/versions/1'), /route/);assert.equal(calls, 0);
   const ordinary = createRegistrationGuardTransport({token: async () => '', clock: () => now, request});
   await assert.rejects(ordinary('GET', urls.role), /route/);assert.equal(calls, 0);
+  assert.equal(registrationGuardSetupRoute('GET', urls.account + ':getIamPolicy?options.requestedPolicyVersion=3'), null);
+  assert.equal(registrationGuardSetupRoute('POST', urls.account + ':getIamPolicy?options.requestedPolicyVersion=3'), 'read');
 });

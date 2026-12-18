@@ -143,7 +143,10 @@ Následuje [konkrétní DEV přechod/pilot](operations/REGISTRATION_GUARD_CLOUD_
 se samostatným omezeným runtime, klíčem a nejvýše2 účty; vlastník18.12.
 schválil celý rozsah. [Implementace operátoru a aktuální důkazy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)
 oddělují přípravu/CI, zřízení a aktivaci. Časované okno až při připraveném
-klientu; žádné nové živé účty ani hook nyní nevznikly.
+klientu; žádné nové živé Auth účty ani hook nyní nevznikly.
+[DEV1fc57b0/CI50196273109](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result)
+má ověřený kompatibilní web a6/7 zřizovacích potvrzení; opravené pouze čtecí
+dokončení posledního kroku zachová již vytvořené zdroje/klíč a potřebuje přesné CI.
 Nové OAuth funkce jsou nadále po MVP; celé registrační kritérium otevřené.
 
 **Produkční příprava je odložená.** Hotový

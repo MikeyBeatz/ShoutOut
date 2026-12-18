@@ -1,5 +1,15 @@
 # Vývojový a produkční web
 
+**Aktuální DEV18.12.:** [kompatibilní registrační web](REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result),
+zdroj **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
+[úplné CI50196273109 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109).
+Hosting **4649c83d389dd72d**,68 veřejných hashů včetně hudby ověřených,
+stejná konfigurace.38 Functions/oba joby/oboje Rules a prostředky zachované.
+Nový servisní účet/klíč existují, ale guard endpoint ani Auth hook nejsou
+zapnuté; nativní OFF/OFF. Poslední pouze čtecí zřizovací krok potřebuje
+opravený operátor a přesné CI; žádný nový Auth účet ani časované okno.
+Následující14.12. je předchozí Hosting.
+
 **Nejnovější DEV14.12.:** [registrační příprava](REGISTRATION_PROTECTION_DEV_ROLLOUT.md),
 zdroj **a12b7c47207dff126f396e64c66a5f16e83c3392** /
 [úplné CI49358324484 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49358324484),
