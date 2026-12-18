@@ -125,7 +125,7 @@ test('capture-only preserves a legacy purge journal and its original deadline wh
     createdAt: Timestamp.fromMillis(f.identity.requestCreateTime.toMillis() - 1000), title: 'Old account content', text: 'Old body', commentsCount: 1 });
   const foreign = await f.add(`${root.path}/comments/foreign`, { authorId: 'foreign-author', text: 'Keep foreign conversation', createdAt: Timestamp.now() });
   const control = await f.add('contentLifecycleControl/current', { schemaVersion: 1, mode: 'active', revision: 1, legacyRevision: 0, captureFenceAt: FieldValue.serverTimestamp() });
-  // Emulator SERVER_TIMESTAMP and commit metadata can use different clocks.
+  // Emulator SERVER_TIMESTAMP may precede committed document metadata.
   // Prove the intended pre-fence source using committed server metadata; keep
   // the inventory-revision assertion below unchanged.
   const fence = (await control.get()).createTime, sourceBirth = (await root.get()).createTime;

@@ -231,6 +231,9 @@ staré joby1–5. Sdílí původní60d termín od systémového vzniku požadavk
 technický receipt nadále7d. Dvoupoložkový veřejný tombstone není osobní profil.
 Purge stále projde soukromé potomky i při neexistujícím rodičovském dokumentu.
 Klientská tvorba dokladu je zakázaná. Tato nová větev zatím není nasazená.
+Nový příjem vyžaduje také soukromý control údaj
+`registrationCancellationVersion:1`, který potvrzuje připravené kompatibilní
+workery. Jeho výchozí nepřítomnost neodstavuje úklid již přijatých požadavků.
 
 Nasazená DEV vrstva [smazané veřejné identity](../plans/accounts/ACCOUNT_PUBLIC_IDENTITY_PLAN.md) přidává
 serverový tvar publicProfiles přesně `{schemaVersion: 1, accountStatus: deleted}`,

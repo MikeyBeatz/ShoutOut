@@ -7,10 +7,11 @@ je ve větvi `fix/incomplete-registration-retention`. Připravený server zachov
 60d účtový požadavek a7d potvrzení; job6 výslovně pracuje bez dosud nevzniklé
 profilové identity a dokončení sdílí existující purge. Původní joby1–5 se
 nepřevádějí. Právní obrazovka má vypnuté zapojení vlastního smazání před profilem.
-Nové retenční/Rules scénáře26/26, cílený klient15/15 a kontrakty11/11 prošly;
-analyzátor/lint čisté. Známá schválená firma bez osobního profilu je v dokladu
-vázaná na obě Business inkarnace a použije dosavadní firemní purge. Probíhá
-závěrečná regrese, výsledky nejsou zatím úplné. Žádné nasazení, živé
+Celý místní purge174/174 a Flutter909/909 prošly. Finální cílený běh posledních
+změn má40/40 transakčních/Rules testů; analyzátor/lint čisté. Známá schválená
+firma bez osobního profilu je v dokladu vázaná na obě Business inkarnace a
+použije dosavadní firemní purge. Implementace/revize jsou místně dokončené;
+následuje společný push a přesné úplné CI. Žádné nasazení, živé
 zápisy/účty, Rules, nové prostředky, role či lhůty. Původní registrační pilot
 zůstává připravený; celé AU-01/MVP-16 tím zatím není uzavřené.
 
@@ -23,7 +24,9 @@ Pokud vznik profilu vyhraje, rušící cesta dokončený účet nesmaže. Neově
 uživatel může zrušení použít bez právního souhlasu; nároky na tvorbu se nemění.
 Prošlo29 emulátorových,28 cílených klientských a8 kontraktových testů; analyzátor
 a lint jsou čisté. Celý Flutter905/905 a základní Functions349 provedených/0 chyb,
-1117 bez emulátoru vynechaných. Přesné úplné CI nového zdroje zatím není doložené.
+1117 bez emulátoru vynechaných. Zdroj b61f14a má
+[úplné CI50351377484 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50351377484),
+všech29 povinných kontrol/build ověřených proti přesnému SHA.
 Žádné živé zápisy/nasazení/nové účty; přepínač vypnutý. Před DEV dále ověřit
 staré klienty a retenční dočištění nedokončené registrace. Registrační pilot
 zůstává v původní připravené kopii, AU-01/MVP-16 nadále otevřené.

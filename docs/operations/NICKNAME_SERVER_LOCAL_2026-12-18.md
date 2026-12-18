@@ -203,8 +203,10 @@ v ignorovaném `build/registration-cancellation-*.log`. Nešlo o chybu aplikace.
 Závěrečný širší běh prošel905/905 Flutter testy (125s) a349 provedenými
 základními Functions testy/0 chyb (1117 integračních bez emulátoru vynechaných,
 nikoli započítaných za úspěšné). Finální analyzátor, lint, formát a odkazy/metriky
-jsou čisté. Přesné úplné CI navazujícího zdroje zatím není doložené; starší
-CI50336969645 dokládá předchozí balík, nikoli tyto nové změny.
+jsou čisté. Zdroj **b61f14a5fee25fa3c4765d951897e87906ab8df7** má
+[úplné CI50351377484 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50351377484),
+všech29 povinných kontrol/build ověřených proti přesnému SHA. To dokládá tento
+první souběhový balík, nikoli níže uvedenou novější retenční implementaci.
 
 Ověření se týká připravené klientské/serverové cesty. Neznamená atomický commit
 mezi Auth a Firestore, zpětnou opravu již vydaných klientů ani ochranu proti
@@ -280,14 +282,17 @@ Větev `fix/incomplete-registration-retention` připravuje následující kontra
   Server ověří aktuální Auth a nepřítomnost osobního profilu, veřejné identity,
   přezdívkové rezervace a vlastního obsahu/archivu. Známou Business roli2 a profil
   váže na systémové časy; neznámé/moderační oprávnění odmítá. Výběry mají limit1.
-- Opakování nepřepisuje žádost ani její vznik. Po úklidu7d potvrzení je možné
-  znovu potvrdit tentýž původní účtový požadavek bez obnovy starého potvrzení.
+- Opakování nepřepisuje žádost ani její vznik. Nové platné op1 může znovu
+  potvrdit tentýž původní účtový požadavek i při opožděném fyzickém úklidu již
+  prošlého7d potvrzení; potvrzení se nepřepisuje ani znovu nevytváří.
   Autoritativním koncem zůstává `request.createTime +60d`. Starý technický
   receipt bez účtového požadavku se tiše nemigruje ani nedostane nový počátek.
 - Stávající účtový vstup podle explicitního dokladu směruje na interní job6.
   Joby1–5 se nepřevádějí a jejich stavové stroje se nemění. Job6 nemá
   `reservationKey`; nelze do něj podstrčit chybějící či vymyšlenou přezdívku.
-  Bez zapnuté existující podpory Auth potvrzení a purge se zpracování zastaví.
+  Bez zapnuté existující podpory Auth potvrzení a purge vzniknou jen trvalé
+  čekající main/purge checkpointy. Auth ani soukromá data se nezpracují; po
+  obnovení podpory původní job pokračuje se stejnou konečnou lhůtou.
 - Po potvrzeném `auth/user-not-found` vznikne jen dosavadní dvoupoložkový
   tombstone nedostupného účtu (`schemaVersion/accountStatus`), nikoli osobní
   profil. Stávající bounded private cleanup vypne oznámení a odčerpá soukromé
@@ -315,9 +320,27 @@ Rules se nemění; test navíc ověřuje, že uživatel/admin přes SDK nemůže
 serverový doklad absence identity. Aktuální automatické výsledky a přesné CI
 se doplní až po dokončení závěrečné regrese; předchozí CI je jiný zdroj.
 
-Průběžná nová regrese:26/26 retenčních/Rules scénářů,15/15 cílených klientských,
-11/11 kontraktových unit testů, čistý analyzátor a lint. Celé starší účtové sady
-se před pushem ověřují samostatně; připravený kód není živá akceptace.
+Přijetí nového zrušení navíc vyžaduje soukromé
+`nicknameAuthorityControl/current.registrationCancellationVersion:1`.
+Samotné původní ready/paused bez tohoto dokladu nestačí. Živý operátor jej smí
+nastavit až po ověření kompatibilního writeru/workerů a doběhnutí starých volání;
+přechodový mode nepodporovaný starým writerem musí příjem nejprve uzavřít.
+Zde se tento údaj nikde živě nezakládá. Jeho odebrání zakáže nové příjmy;
+samotný režim `paused` přezdívek vlastní zrušení registrace neblokuje.
+Již přijaté požadavky dál uklízí kompatibilní workery. Návrat musí tyto
+readery zachovat; starý worker neznající job6 není provozní rollback.
+
+Širší místní regrese prošla174/174 testy celé povinné purge sady (712s na
+místním hostu) a909/909 Flutter testy (134s). Základní Functions měly352
+provedených/0 chyb,1130 integračních bez emulátoru vynechaných; tento běh
+předcházel poslednímu testu přijímací capability. Průběžné cílené kontroly
+měly26/26 retenčních/Rules,15/15 klientských a11/11 kontraktových testů.
+Finální cílený běh posledních změn prošel40/40 (13 přezdívkových transakcí,
+14 retenčních a13 Rules kontrol;75s), včetně dosud neuklizeného prošlého
+potvrzení, vypnuté údržby a přijímací capability. Lint a finální3 unit testy
+dokladu/jobu jsou čisté. Přesné úplné CI se doplní zvlášť;
+připravený kód ani místní úspěch nejsou živá akceptace. Workflow/timeouty se
+nemění a žádný test nebyl odstraněn.
 
 První kombinovaný běh měl71/72: selhala kontrola `legacyRevision` ve starém
 capture-only purge testu. Srovnání obnovilo tytéž moduly z e81bcb3 do ignorované

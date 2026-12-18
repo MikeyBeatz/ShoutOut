@@ -33,7 +33,7 @@ export async function scanDueAccountDeletionJobs(db, auth, { maxJobs, ...options
       result.privateDeleted += item.deleted ?? 0;
       for (const field of ['archivedMessages', 'archivedComments', 'archivedReactions']) result[field] += item[field] ?? 0;
       result.hidden += item.hidden ?? 0; result.examined += item.examined ?? 0;
-      const counter = { 'reaction-removal-disabled': 'reactionRemovalDisabled', 'identity-disabled': 'identityDisabled', 'content-archived': 'contentArchived', 'content-disabled': 'contentDisabled', 'private-leaves-cleaned': 'privateCleaned', 'private-disabled': 'privateDisabled', 'shouts-hidden': 'shoutsHidden', 'needs-review': 'needsReview',
+      const counter = { 'registration-cancellation-disabled': 'identityDisabled', 'reaction-removal-disabled': 'reactionRemovalDisabled', 'identity-disabled': 'identityDisabled', 'content-archived': 'contentArchived', 'content-disabled': 'contentDisabled', 'private-leaves-cleaned': 'privateCleaned', 'private-disabled': 'privateDisabled', 'shouts-hidden': 'shoutsHidden', 'needs-review': 'needsReview',
         ignored: 'ignored', busy: 'busy', deferred: 'deferred', 'lease-lost': 'leaseLost' }[item.state];
       if (counter) result[counter]++;
     } catch {

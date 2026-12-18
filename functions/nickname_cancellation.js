@@ -24,16 +24,26 @@ export async function prepareNicknameCancellation(request, db, { auth, clock = (
       db.doc(`accountRoles/${uid}`), db.doc(`businessProfiles/${uid}`), application, db.doc(`accountDeletionRequests/${uid}`), fence,
       db.doc('nicknameAuthorityControl/current'));
     if (control.get('schemaVersion') !== 1 || !['ready', 'paused'].includes(control.get('mode')) ||
-        control.get('normalizationVersion') !== nicknameNormalizationVersion) throw new HttpsError('failed-precondition', 'nickname-authority-not-ready');
-    // Never use incomplete-registration cancellation to delete a completed,
-    // privileged or already retained account. Its regular deletion path stays.
+        control.get('normalizationVersion') !== nicknameNormalizationVersion || control.get('registrationCancellationVersion') !== 1) {
+      throw new HttpsError('failed-precondition', 'nickname-authority-not-ready');
+    }
+    // A personal profile still uses regular deletion. A known Business account
+    // before that profile is captured explicitly; unexpected privilege stops.
     const businessCandidate = role.get('role') === 'business' && role.get('level') === 2 && ['active', 'suspended'].includes(business.get('status')) &&
       app.get('userId') === uid && ['active', 'suspended'].includes(app.get('status'));
     if (profile.exists || pub.exists || (role.exists || business.exists) && !businessCandidate || app.exists && (app.get('userId') !== uid ||
         !['pending_email', 'checking', 'cancelled', ...(businessCandidate ? ['active', 'suspended'] : [])].includes(app.get('status')))) {
       throw new HttpsError('failed-precondition', 'nickname-registration-already-completed');
     }
-    const retention = receiptRetentionFields(input.idempotencyKey, now, stored.data());
+    let retention;
+    try { retention = receiptRetentionFields(input.idempotencyKey, now, stored.data()); }
+    catch (error) {
+      // Physical receipt GC can lag expiry. A fresh request may still resume
+      // the original retained intent, without renewing/recreating its receipt.
+      if (error.message !== 'operation-expired' || !deletion.exists) throw error;
+      receiptRetentionFields(input.idempotencyKey, now, undefined);
+      retention = {};
+    }
     const result = { mode: 'cancel-registration', ready: true, authCreatedAtMillis: born };
     let proof;
     try { proof = registrationCancellationProof(deletion.get('registrationCancellation')); }

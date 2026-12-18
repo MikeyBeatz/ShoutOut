@@ -18,7 +18,7 @@ const code = wanted => e => e.code === wanted;
 async function fixture(t) {
   const uid = 'nick_' + randomUUID().replaceAll('-', ''), now = new Date('2026-12-18T12:00:00Z');
   const born = now.getTime() - 86400000, paths = new Set([`users/${uid}`, `publicProfiles/${uid}`, `bans/${uid}`, `accountDeletionRequests/${uid}`, `accountRoles/${uid}`, `businessApplications/${uid}`, `businessProfiles/${uid}`]);
-  await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion });
+  await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion, registrationCancellationVersion: 1 });
   await db.doc(`users/${uid}/legal/${legalAcceptanceId}`).set({ accepted: true });
   let serial = 0;
   const name = 'Name_' + uid.slice(-15);
@@ -122,7 +122,7 @@ test('cancellation refuses incomplete identity, forged fields and completed or r
     await assert.rejects(f.run({ ...req, ...patch }));
   }
   await db.doc('nicknameAuthorityControl/current').delete(); await assert.rejects(f.run(req), code('failed-precondition'));
-  await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion });
+  await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion, registrationCancellationVersion: 1 });
   for (const [path, data] of [[`users/${f.uid}`, {}], [`publicProfiles/${f.uid}`, {}], [`accountRoles/${f.uid}`, { role: 'owner', level: 6 }],
     [`businessProfiles/${f.uid}`, { status: 'active' }], [`accountDeletionRequests/${f.uid}`, { userId: f.uid }],
     [`businessApplications/${f.uid}`, { userId: f.uid, status: 'approved' }]]) {

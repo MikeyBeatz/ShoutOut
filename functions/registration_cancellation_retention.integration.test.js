@@ -30,7 +30,7 @@ async function fixture(t) {
   const options = { leaseMillis: 120000, retryDelayMillis: 10, authWaitMillis: 86400000, pageSize: 2, clock: () => new Date(millis),
     privateCleanupEnabled: true, readSyncEnabled: true, contentArchiveEnabled: true, confirmAuthDeletionEnabled: true,
     publicIdentityEnabled: true, reactionRemovalEnabled: true, retentionPurgeEnabled: true, logoBucket: bucket, bucket };
-  await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion });
+  await db.doc('nicknameAuthorityControl/current').set({ schemaVersion: 1, mode: 'ready', normalizationVersion: nicknameNormalizationVersion, registrationCancellationVersion: 1 });
   await legal.set({ accepted: true }); await business.set({ userId: uid, status: 'checking' });
   const request = () => ({ auth: { uid, token: { email: authRecord.email, email_verified: authRecord.emailVerified, auth_time: Math.floor(born / 1000) } },
     app: { appId: 'local-only' }, data: { mode: 'cancel-registration', expectedUserId: uid, expectedAuthCreatedAtMillis: born,
@@ -89,7 +89,11 @@ test('lost cancellation response and receipt cleanup never renew the existing si
   const original = await f.requestRef.get(), fence = nicknameCancellationRef(db, f.uid, f.born), first = await fence.get();
   f.advance(1000); await f.cancel(req); assert(original.updateTime.isEqual((await f.requestRef.get()).updateTime));
   assert(first.updateTime.isEqual((await fence.get()).updateTime));
-  f.advance(8 * 86400000); await cleanupExpiredOperationReceipts(db, { clock: f.options.clock });
+  f.advance(8 * 86400000);
+  await assert.rejects(f.cancel(req), e => e.message === 'operation-expired');
+  await f.cancel(); assert(first.updateTime.isEqual((await fence.get()).updateTime));
+  assert(original.updateTime.isEqual((await f.requestRef.get()).updateTime));
+  await cleanupExpiredOperationReceipts(db, { clock: f.options.clock });
   assert.equal((await fence.get()).exists, false);
   await f.cancel(); assert.equal((await fence.get()).exists, false); assert(original.updateTime.isEqual((await f.requestRef.get()).updateTime));
   f.state.alive = false; await f.close();
@@ -125,8 +129,9 @@ test('unexpected profile, role or owned content stops registration cleanup and r
     const f = await fixture(t); await f.cancel(); f.state.alive = false;
     const ref = db.doc(`${collection}/${f.uid}`); f.paths.push(ref);
     await ref.set({ ...data, ...(collection === 'shouts' ? { authorId: f.uid } : {}), ...(collection === 'nicknames' ? { uid: f.uid } : {}) });
+    const original = await ref.get();
     assert.equal((await f.run()).state, 'needs-review');
-    assert.equal((await ref.get()).exists, true); assert.equal((await f.legal.get()).exists, true);
+    assert(original.updateTime.isEqual((await ref.get()).updateTime)); assert.equal((await f.legal.get()).exists, true);
   }
 });
 
@@ -174,10 +179,25 @@ test('missing checkpoint evidence is never inferred from a missing nickname or c
 
 test('a worker without required retention support refuses the new job rather than selecting a legacy identity phase', { skip: !enabled }, async t => {
   const f = await fixture(t); await f.cancel(); f.state.alive = false;
+  f.state.authFailure = Error('disabled worker must not contact Auth');
   const result = await runAccountShoutHidingJob(f.identity, db, f.auth, { ...f.options, retentionPurgeEnabled: false });
   assert.equal(result.state, 'registration-cancellation-disabled');
-  assert.equal((await f.jobRef.get()).exists, false); assert.equal((await f.purgeRef.get()).exists, false);
+  assert.equal((await f.jobRef.get()).get('schemaVersion'), 6); assert.equal((await f.purgeRef.get()).exists, true);
   assert.equal((await f.legal.get()).exists, true);
+  const original = (await f.purgeRef.get()).get('retainUntil');
+  f.state.authFailure = null; f.advance(100); await f.close();
+  assert(original.isEqual((await f.purgeRef.get()).get('retainUntil')));
+});
+
+test('admission requires the explicit retention capability; withdrawal does not abandon an already admitted cleanup', { skip: !enabled }, async t => {
+  const f = await fixture(t), control = db.doc('nicknameAuthorityControl/current');
+  await control.update({ registrationCancellationVersion: FieldValue.delete() });
+  await assert.rejects(f.cancel(), e => e.message === 'nickname-authority-not-ready');
+  assert.equal((await f.requestRef.get()).exists, false);
+  await control.update({ registrationCancellationVersion: 1 }); await f.cancel();
+  await control.update({ registrationCancellationVersion: FieldValue.delete(), mode: 'paused' });
+  f.state.alive = false; await f.close();
+  assert.equal((await f.jobRef.get()).get('phase'), 'registration-closed');
 });
 
 test('Business approval and registration cancellation use the actual shared transactional guards in both orders and concurrently', { skip: !enabled }, async t => {

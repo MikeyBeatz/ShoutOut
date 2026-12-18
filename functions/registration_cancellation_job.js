@@ -31,7 +31,6 @@ export function validateRegistrationCancellationJob(job, identity) {
 const terminal = phase => ['registration-closed', 'needs-review', 'obsolete'].includes(phase);
 export async function runRegistrationCancellationJob(identity, db, auth, { jobRef, enabled,
   leaseMillis, retryDelayMillis, authWaitMillis, clock, pageSize, readSyncEnabled, beforePrivateCommit } = {}) {
-  if (!enabled) return { state: 'registration-cancellation-disabled' };
   const requestRef = db.doc(`accountDeletionRequests/${identity.userId}`), purgeRef = accountPurgeJobRef(db, identity), token = randomUUID();
   let privateDeletedBefore = 0;
   const now = () => Timestamp.fromDate(clock());
@@ -62,6 +61,7 @@ export async function runRegistrationCancellationJob(identity, db, auth, { jobRe
       if (terminal(job.phase)) return job.phase;
       if (job.leaseUntil?.toMillis() > time.toMillis()) return 'busy';
       if (job.nextAttemptAt?.toMillis() > time.toMillis()) return 'deferred';
+      if (!enabled) return 'registration-cancellation-disabled';
     }
     if (!snapshot.exists && purge.exists) throw new RegistrationCancellationNeedsReview('unexpected-registration-purge-job');
     privateDeletedBefore = job?.privateDeletedCount ?? 0;
@@ -71,9 +71,9 @@ export async function runRegistrationCancellationJob(identity, db, auth, { jobRe
       retentionPurgeEnabled: true, phase: job?.phase ?? 'waiting-auth', attempts: (job?.attempts ?? 0) + 1,
       createdAt: job?.createdAt ?? time, updatedAt: time, registrationClosedAt: job?.registrationClosedAt ?? null,
       privatePreferencesDisabled: job?.privatePreferencesDisabled ?? false, privateDeletedCount: job?.privateDeletedCount ?? 0,
-      leaseToken: token, leaseUntil: Timestamp.fromMillis(time.toMillis() + leaseMillis),
-      nextAttemptAt: Timestamp.fromMillis(time.toMillis() + leaseMillis), lastErrorCode: null });
-    return 'claimed';
+      leaseToken: enabled ? token : null, leaseUntil: enabled ? Timestamp.fromMillis(time.toMillis() + leaseMillis) : null,
+      nextAttemptAt: Timestamp.fromMillis(time.toMillis() + (enabled ? leaseMillis : retryDelayMillis)), lastErrorCode: null });
+    return enabled ? 'claimed' : 'registration-cancellation-disabled';
   });
   if (claim !== 'claimed') return { state: claim };
   const guard = async tx => {
