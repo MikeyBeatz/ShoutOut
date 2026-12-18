@@ -33,11 +33,17 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Serverové přezdívky](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md): navazující
+místní balík je schválený a rozpracovaný, nové cesty zůstávají vypnuté. Kontrola
+po výpadku potvrdila uložené soubory a předběžné cílené kontroly; dokončit finální
+Rules/config/client regrese, revizi, dokumentaci a jeden společný push/úplné CI.
+Bez nasazení nebo živé migrace; AU-01 a společný audit zatím otevřené.
+
 [Přezdívky – audit18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md):
 AU-02 místně vyžaduje atomické uvolnění staré rezervace; prošlo 245 regresí
 (81 nových), zdroj cf0b62a má [úplné CI 50307081002 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50307081002).
-AU-01 otevřený kvůli přesnému Unicode klíči, navazující serverový
-zápis má konkrétní návrh ke schválení. Nasazení není součástí místního balíku;
+AU-01 otevřený kvůli přesnému Unicode klíči, schválený navazující serverový
+zápis probíhá podle nového balíku výše. Nasazení není součástí místního balíku;
 odložený registrační pilot a jeho přesné připravené prostředí se nemění.
 Celkový audit autority tím ještě uzavřený není.
 

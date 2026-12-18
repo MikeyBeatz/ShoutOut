@@ -31,6 +31,8 @@ import 'archive_identity_observation.dart';
 import 'l10n/business_text.dart';
 import 'l10n/text.dart';
 import 'nickname_validation.dart';
+import 'nickname_client.dart';
+import 'nickname_text.dart';
 import 'registration_timing.dart';
 import 'auth_protection.dart';
 
@@ -43,6 +45,7 @@ class AuthGate extends StatelessWidget {
     stream: liveStreams.watch(
       ('auth', FirebaseAuth.instance),
       () => FirebaseAuth.instance.userChanges().map((user) {
+        nicknameGateway.retainViewer(user?.uid);
         if (useServerBusinessReview) {
           businessReviewClient.retainViewer(user?.uid);
           businessIdentityCorrectionClient.retainViewer(user?.uid);
@@ -2412,6 +2415,23 @@ class _NicknamePageState extends State<NicknamePage> {
   bool _hasValidNicknameFormat = false;
   Timer? _availabilityTimer;
   AvatarStyle _avatarStyle = AvatarStyle.random();
+  bool get _nicknamePending =>
+      useServerNickname &&
+      nicknameGateway.pending(widget.user.uid, 'create') != null;
+  @override
+  void initState() {
+    super.initState();
+    if (useServerNickname) {
+      final pending = nicknameGateway.pending(widget.user.uid, 'create');
+      if (pending != null) {
+        _nickname.text = pending.body['nickname'] as String;
+        _avatarStyle = AvatarStyle.fromProfile(
+          pending.body['initialProfile'] as Map<String, dynamic>,
+        );
+      }
+    }
+  }
+
   static const _adjectives = [
     'Amber',
     'Bright',
@@ -2579,6 +2599,7 @@ class _NicknamePageState extends State<NicknamePage> {
                 const SizedBox(height: 20),
                 TextField(
                   controller: _nickname,
+                  enabled: !_busy && !_nicknamePending,
                   maxLength: 24,
                   onChanged: _scheduleAvailabilityCheck,
                   decoration: InputDecoration(
@@ -2633,7 +2654,9 @@ class _NicknamePageState extends State<NicknamePage> {
                   ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: _busy ? null : _generateNickname,
+                  onPressed: _busy || _nicknamePending
+                      ? null
+                      : _generateNickname,
                   icon: const Icon(Icons.casino_outlined),
                   label: Text(tr(context, 'Vygenerovat přezdívku')),
                 ),
@@ -2657,12 +2680,14 @@ class _NicknamePageState extends State<NicknamePage> {
                   runSpacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _busy ? null : _selectAvatar,
+                      onPressed: _busy || _nicknamePending
+                          ? null
+                          : _selectAvatar,
                       icon: const Icon(Icons.palette_outlined),
                       label: Text(tr(context, 'Upravit avatar')),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _busy
+                      onPressed: _busy || _nicknamePending
                           ? null
                           : () => setState(
                               () => _avatarStyle = AvatarStyle.random(),
@@ -2714,6 +2739,23 @@ class _NicknamePageState extends State<NicknamePage> {
     final initialLanguage = Localizations.localeOf(context).languageCode;
     setState(() => _busy = true);
     try {
+      if (useServerNickname) {
+        final pending = nicknameGateway.pending(widget.user.uid, 'create');
+        await nicknameGateway.save(
+          widget.user.uid,
+          pending?.body ??
+              {
+                'mode': 'create',
+                'nickname': name,
+                'initialProfile': {
+                  'language': initialLanguage,
+                  ..._avatarStyle.toFirestore(),
+                },
+              },
+        );
+        RegistrationTiming.checkpoint('save-profile');
+        return;
+      }
       final normalized = name.toLowerCase();
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final nicknameRef = FirebaseFirestore.instance
@@ -2760,11 +2802,17 @@ class _NicknamePageState extends State<NicknamePage> {
           ),
         );
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(tr(context, 'Přezdívku se nepodařilo uložit.')),
+            content: Text(
+              nicknameFailureReason(error) == 'nickname-taken'
+                  ? tr(context, 'Tato přezdívka už je obsazená.')
+                  : _nicknamePending
+                  ? nicknamePendingText(initialLanguage)
+                  : tr(context, 'Přezdívku se nepodařilo uložit.'),
+            ),
           ),
         );
       }
@@ -2785,6 +2833,9 @@ class _NicknamePageState extends State<NicknamePage> {
     });
     if (!isValid) {
       return;
+    }
+    if (useServerNickname) {
+      return; // Server determines the key; no native lowercase precheck.
     }
     _availabilityTimer = Timer(const Duration(milliseconds: 350), () async {
       final exists =

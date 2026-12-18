@@ -1,5 +1,16 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Serverové přezdívky – schválený místní balík rozpracovaný
+
+[Nový balík](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md) je schválený a
+probíhá ve větvi `fix/nickname-server-authority`. Vypnuté serverové jádro,
+izolovaný wrapper, klient a Rules kandidát jsou uložené; kontrola po výpadku
+nenašla poškození ani chybějící původní soubor. Prošly3 serverové,6 emulátorových
+a36 cílených klientských/config testů, cílený lint a přímá analýza. Finální
+Rules/config regrese, revize a společný push/úplné CI nového balíku zbývají.
+Nic nebylo nasazené a žádná živá data/účty nebyly změněné. Registrační pilot
+zůstává odložený; celé AU-01/MVP-16 zatím neuzavírat. Níže je předchozí dokončená etapa.
+
 ## Přezdívky – místní oprava rezervací, Unicode autorita zůstává otevřená
 
 [Audit18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md) potvrdil

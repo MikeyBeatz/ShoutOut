@@ -31,6 +31,15 @@ class WebEnvironment {
     final productionManaged = validateProductionWebProfile(json);
     final managedEnvironment = name == 'dev' || productionManaged;
     final key = json['appCheckSiteKey'];
+    if (json.containsKey('serverNickname') && json['serverNickname'] is! bool) {
+      throw StateError('serverNickname must be a boolean.');
+    }
+    serverNickname = json['serverNickname'] == true;
+    if (serverNickname && (name != 'dev' || key == null)) {
+      throw StateError(
+        'Nickname authority requires an explicit DEV App Check profile.',
+      );
+    }
     if (json.containsKey('serverBusinessLogo') &&
         json['serverBusinessLogo'] is! bool) {
       throw StateError('serverBusinessLogo must be a boolean.');
@@ -464,6 +473,7 @@ class WebEnvironment {
   final String hostingSite;
   final Map<String, dynamic> firebase;
   late final String? appCheckSiteKey;
+  late final bool serverNickname;
   late final bool localReadTracking;
   late final bool serverShoutCreation;
   late final bool serverReadSynchronization;

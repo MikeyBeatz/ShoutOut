@@ -44,6 +44,8 @@ export function businessIdentityWebConfig(config, phase = 'off') {
 }
 
 export function validateConfig(config, environment) {
+  if (config.serverNickname !== undefined && typeof config.serverNickname !== 'boolean') throw Error('serverNickname must be a boolean.');
+  if (config.serverNickname === true && (environment !== 'dev' || !config.appCheckSiteKey)) throw Error('Nickname authority requires an explicit DEV App Check profile.');
   const registrationPhase = config.registrationProtectionPhase ?? 'off';
   if (!['off', 'compatible', 'observe'].includes(registrationPhase) ||
       config.registrationProtectionClient !== undefined && typeof config.registrationProtectionClient !== 'boolean' ||

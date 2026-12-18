@@ -25,6 +25,14 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function managedNicknameAuthority() {
+      // The retained private marker also pins compatible rollback closed.
+      return exists(/databases/$(database)/documents/nicknameAuthorityControl/current) ||
+        false; // nickname-authority-gate: local preparation only
+    }
+    match /nicknameAuthorityControl/{controlId} {
+      allow read, write: if false;
+    }
     function signedIn() {
       return request.auth != null;
     }
@@ -1205,7 +1213,7 @@ service cloud.firestore {
 
     match /nicknames/{nicknameLower} {
       allow get: if verifiedIdentity() && hasAcceptedLegal();
-      allow create: if verifiedIdentity() &&
+      allow create: if !managedNicknameAuthority() && verifiedIdentity() &&
         hasAcceptedLegal() &&
         request.resource.data.keys().hasOnly([
           'uid', 'nickname', 'nicknameLower', 'createdAt'
@@ -1229,7 +1237,7 @@ service cloud.firestore {
         getAfter(
           /databases/$(database)/documents/users/$(request.auth.uid)
         ).data.nicknameLower == nicknameLower;
-      allow delete: if eligibleUser() &&
+      allow delete: if !managedNicknameAuthority() && eligibleUser() &&
         resource.data.uid == request.auth.uid &&
         existsAfter(
           /databases/$(database)/documents/users/$(request.auth.uid)
@@ -1242,7 +1250,7 @@ service cloud.firestore {
 
     match /publicProfiles/{userId} {
       allow get: if eligibleUser();
-      allow create: if clientLogoCreate(request.resource.data) && verifiedIdentity() &&
+      allow create: if !managedNicknameAuthority() && clientLogoCreate(request.resource.data) && verifiedIdentity() &&
         hasAcceptedLegal() &&
         !hasActiveBan() &&
         !deletionPending() &&
@@ -1257,7 +1265,7 @@ service cloud.firestore {
             ).data.role
           )
         );
-      allow update: if clientLogoUpdate() && eligibleUser() &&
+      allow update: if (!managedNicknameAuthority() || request.resource.data.nickname == resource.data.nickname) && clientLogoUpdate() && eligibleUser() &&
         request.auth.uid == userId &&
         resource.data.get('accountStatus', 'active') != 'deleted' &&
         validPublicProfile(userId, request.resource.data) &&
@@ -1269,7 +1277,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if verifiedIdentity() &&
         (request.auth.uid == userId || eligibleModerator());
-      allow create: if clientLogoCreate(request.resource.data) && verifiedIdentity() &&
+      allow create: if !managedNicknameAuthority() && clientLogoCreate(request.resource.data) && verifiedIdentity() &&
         hasAcceptedLegal() &&
         !hasActiveBan() &&
         !deletionPending() &&
@@ -1290,7 +1298,9 @@ service cloud.firestore {
         getAfter(
           /databases/$(database)/documents/nicknames/$(request.resource.data.nicknameLower)
         ).data.uid == request.auth.uid;
-      allow update: if clientLogoUpdate() && eligibleUser() &&
+      allow update: if (!managedNicknameAuthority() || !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'nickname', 'nicknameLower', 'nicknameChangedAt', 'nicknameChangeCount', 'nicknameNormalizationVersion'
+        ])) && clientLogoUpdate() && eligibleUser() &&
         request.auth.uid == userId &&
         (
           (

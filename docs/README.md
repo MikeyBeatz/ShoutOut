@@ -19,6 +19,8 @@ odděluje schválené zřízení prostředků od časovaného pilotu a skutečn�
 
 [Audit rezervací přezdívek18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
 odděluje místní opravu uvolnění jména od otevřené serverové Unicode autority.
+[Schválený serverový balík a kontrola po výpadku](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md)
+popisují rozpracovaný místní stav bez nasazení.
 
 ## Údržba a uspořádání
 

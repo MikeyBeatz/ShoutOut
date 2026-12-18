@@ -488,6 +488,18 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
   bool _hasNicknameInput = false;
   bool _hasValidNicknameFormat = false;
   bool _saving = false;
+  bool get _nicknamePending =>
+      useServerNickname &&
+      nicknameGateway.pending(widget.userId, 'rename') != null;
+  @override
+  void initState() {
+    super.initState();
+    if (useServerNickname) {
+      final pending = nicknameGateway.pending(widget.userId, 'rename');
+      if (pending != null)
+        _controller.text = pending.body['nickname'] as String;
+    }
+  }
 
   @override
   void dispose() {
@@ -504,6 +516,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
       children: [
         TextField(
           controller: _controller,
+          enabled: !_saving && !_nicknamePending,
           autofocus: true,
           maxLength: 24,
           onChanged: _checkAvailabilityLater,
@@ -583,6 +596,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
     if (!isValid || normalized == widget.currentNickname.toLowerCase()) {
       return;
     }
+    if (useServerNickname) return;
     _availabilityTimer = Timer(const Duration(milliseconds: 350), () async {
       final exists = await FirebaseFirestore.instance
           .collection('nicknames')
@@ -606,13 +620,22 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
       return;
     }
     final nicknameLower = nickname.toLowerCase();
-    if (nicknameLower == widget.currentNickname.toLowerCase()) {
+    if (!useServerNickname &&
+        nicknameLower == widget.currentNickname.toLowerCase()) {
       _showError(tr(context, 'Zadej jinou přezdívku.'));
       return;
     }
 
     setState(() => _saving = true);
     try {
+      if (useServerNickname) {
+        await nicknameGateway.save(widget.userId, {
+          'mode': 'rename',
+          'nickname': nickname,
+        });
+        if (mounted) Navigator.pop(context);
+        return;
+      }
       await FirebaseFirestore.instance.runTransaction((transaction) async {
         final db = FirebaseFirestore.instance;
         final userRef = db.collection('users').doc(widget.userId);
@@ -660,9 +683,20 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
       } else {
         _showError(tr(context, 'Přezdívku se nepodařilo změnit.'));
       }
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      _showError(tr(context, 'Přezdívku se nepodařilo změnit.'));
+      final reason = nicknameFailureReason(error);
+      _showError(
+        _nicknamePending
+            ? nicknamePendingText(Localizations.localeOf(context).languageCode)
+            : reason == 'nickname-taken'
+            ? tr(context, 'Tato přezdívka už je obsazená.')
+            : reason == 'nickname-unchanged'
+            ? tr(context, 'Zadej jinou přezdívku.')
+            : reason == 'nickname-change-too-soon'
+            ? AppLocalizations.of(context)!.nicknameChangeHint
+            : tr(context, 'Přezdívku se nepodařilo změnit.'),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

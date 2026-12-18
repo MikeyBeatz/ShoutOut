@@ -1,0 +1,10 @@
+{
+  "version": "web-u17-v1",
+  "cases": [
+    ["Žluťoučký", "žluťoučký"], ["Reader_123", "reader_123"], ["Äußerst", "äußerst"],
+    ["Łukasz", "łukasz"], ["Ľuboš", "ľuboš"], ["Українська_Зірка", "українська_зірка"],
+    ["Đặng", "đặng"], ["Città", "città"], ["Étoile", "étoile"], ["Ŝaŭmo", "ŝaŭmo"],
+    ["TestΣ", "testς"], ["TestΣA", "testσa"], ["İstanbul", "i̇stanbul"],
+    ["ẞtraße", "ßtraße"], ["Kelvin", "kelvin"], ["𐐀𐐁𐐂", "𐐨𐐩𐐪"]
+  ]
+}

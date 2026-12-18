@@ -56,6 +56,8 @@ import 'l10n/business_text.dart';
 import 'l10n/bug_report_text.dart';
 import 'l10n/operation_text.dart';
 import 'nickname_validation.dart';
+import 'nickname_client.dart';
+import 'nickname_text.dart';
 import 'registration_timing.dart';
 import 'publication_attempt.dart';
 import 'published_feed.dart';
