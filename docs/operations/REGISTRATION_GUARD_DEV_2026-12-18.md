@@ -238,7 +238,7 @@ zůstal byte-shodný, cloudové zápisy byly zakázané.
 
 <a id="ci-time-budget-proposal"></a>
 
-### Přesný návrh odstranění CI překážky – dosud neschválený
+### Přesný návrh odstranění CI překážky – schválený
 
 Změnit jedinou hodnotu v `.github/workflows/flutter.yml`: krok
 **Test development tools**, `timeout-minutes: 2` → **5**. Příkaz
@@ -247,7 +247,8 @@ Změnit jedinou hodnotu v `.github/workflows/flutter.yml`: krok
 Jde o maximální čas čekání kontrolního kroku, nikoli změnu aplikačních limitů.
 V testech se nic nevynechá a původní neúspěchy se zachovají.
 
-Po konkrétním schválení: provést tuto úzkou úpravu, ověřit dosavadní kontroly
+Vlastník výslovně schválil tento přesný rozsah. Provést tuto úzkou úpravu,
+ověřit dosavadní kontroly
 workflow/CI výběru a dokumentace, společně commit/push a nové úplné CI přesného
 zdroje. Teprve při zeleném výsledku pouze čtením ověřit původní prostředky,
 svázat nový ověřený zdroj se stejným zřizovacím plánem a připravit závislosti.
@@ -257,5 +258,9 @@ Scheduler, rozpočet, produkce/main/tagy se tím nerozšiřují.
 
 [RELEASING, pravidla kontrolních bodů](RELEASING.md#development-checkpoints)
 požadují: „Změnu workflow připravit a schválit jako konkrétní samostatný úsek“.
-Proto dosavadní schválení registrační implementace nevyužíváme k automatické
-změně limitu CI. Samotný workflow je dosud nezměněný.
+Proto jsme tuto změnu předložili zvlášť. Po souhlasu je upravená právě jedna
+hodnota workflow; dosavadní neúspěchy a všechna testovací pokrytí zůstávají.
+Všech **22 kontrol výběru CI a metrik** prošlo, kontrola dokumentace je bez
+chyb a diff workflow obsahuje jen tuto jedinou hodnotu. Nové úplné CI
+přesného zdroje se vykáže samostatně po provedení; aktivace ochrany ještě
+neproběhla.

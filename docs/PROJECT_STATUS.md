@@ -22,8 +22,9 @@ se v obou pokusech zastavil na dvouminutovém limitu nástrojového kroku:
 všech 1 214 testů prošlo, samotná sada trvala 119,6 / 125,7 s a navazují
 prohlížečové scénáře. Úplné CI není úspěšné; zdroj se nepoužil pro aktivaci.
 [Konkrétní návrh](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#ci-time-budget-proposal)
-mění pouze limit tohoto CI kroku ze 2 na 5 minut a čeká na souhlas s workflow.
-Žádný další retry, vynechání testu nebo přepis původních dokladů.
+mění pouze limit tohoto CI kroku ze 2 na 5 minut; vlastník změnu výslovně schválil.
+Úprava je připravená, nové úplné CI přesného zdroje ještě zbývá.
+Žádné vynechání testu nebo přepis původních dokladů.
 Původních 38 Functions, oba joby, oboje Rules a prostředky zůstávají zachované.
 Žádný nový Auth účet, guard endpoint, časované okno nebo Auth hook;
 nativní režimy OFF/OFF. Po přesném úspěšném CI dokončit závislosti;

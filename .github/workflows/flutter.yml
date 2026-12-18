@@ -116,7 +116,7 @@ jobs:
 
       - name: Test development tools
         if: steps.scope.outputs.full != 'false'
-        timeout-minutes: 2
+        timeout-minutes: 5
         working-directory: tools
         run: npm run test:tools
 

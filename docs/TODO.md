@@ -149,8 +149,9 @@ jsou potvrzené: web 1fc57b0/CI 50196273109, čtecí dokončení 3088344/
 CI 50203286640 (druhý pokus success), všech 7 potvrzení původního plánu.
 Oprava porovnání pořadí spouštěcích filtrů 9404fe8 je místně ověřená;
 CI 50210497438 se dvakrát zastavilo na limitu kroku, všech 1 214 testů prošlo.
-[Návrh jediné změny CI limitu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#ci-time-budget-proposal)
-čeká na souhlas s workflow; potom přesné úplné CI a příprava závislostí.
+[Jedinou změnu CI limitu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#ci-time-budget-proposal)
+vlastník schválil: krok nyní dovoluje 5 minut, všechny testy zachované.
+Následuje nové přesné úplné CI a příprava závislostí.
 Žádné nové Auth účty,
 endpoint, hook nebo časované okno; původní prostředky i klíč zachované.
 Malý pilot a živé přijetí až při připraveném klientu. Google/Apple po MVP,

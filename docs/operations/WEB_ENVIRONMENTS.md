@@ -11,7 +11,8 @@ zapnuté; nativní OFF/OFF. Čtecí dokončení zdroje 3088344/úplné CI
 bez nového grantu či klíče. Oprava pořadí spouštěcích filtrů 9404fe8 čeká na
 úspěšné přesné CI: oba pokusy 50210497438 skončily časovým limitem kroku,
 nikoli selháním některého z 1 214 nástrojových testů. Návrh změny limitu
-čeká na souhlas; žádný nový Auth účet ani časované okno.
+vlastník schválil, změna je připravená pro nové přesné CI; žádný nový Auth
+účet ani časované okno.
 Následující14.12. je předchozí Hosting.
 
 **Nejnovější DEV14.12.:** [registrační příprava](REGISTRATION_PROTECTION_DEV_ROLLOUT.md),
