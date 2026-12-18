@@ -1,10 +1,14 @@
-// Existing CLI OAuth only; no private JSON key or secret-value endpoint.
+// Existing CLI OAuth only; no private JSON key. Ordinary reads never access
+// secret values; explicit setup recovery is limited to the newly owned key.
 import {createRequire} from 'node:module';
 import {registrationDevTarget as target} from '../functions/registration_guard_profile.js';
 import {registrationGuardSecretName} from '../functions/registration_guard_configuration.js';
 import {openRegistrationCloud, registrationCloudResponseBody} from './registration_protection_cloud.mjs';
 import {createRegistrationGuardAuthReader} from './registration_guard_auth_read.mjs';
 import {registrationTransitionDigest} from './registration_guard_transition.mjs';
+import {registrationGuardSetupRoute} from './registration_guard_setup.mjs';
+import {createRegistrationGuardInstallationPort} from './registration_guard_cloud.mjs';
+import {guardEnvironmentReadRoutes, registrationGuardWorkerLogRoute} from './registration_guard_workers.mjs';
 
 const location = `projects/${target.projectId}/locations/${target.region}`;
 const functions = `https://cloudfunctions.googleapis.com/v2/${location}/functions`;
@@ -12,20 +16,23 @@ const auth = `https://identitytoolkit.googleapis.com/admin/v2/projects/${target.
 const app = `https://firebaseappcheck.googleapis.com/v1/projects/${target.number}/services/identitytoolkit.googleapis.com`;
 const secret = `https://secretmanager.googleapis.com/v1/projects/${target.projectId}/secrets/${registrationGuardSecretName}`;
 const fail = reason => {throw Error('registration-transport-' + reason);};
-export function createRegistrationGuardTransport({token, request = fetch, clock = Date.now, apply = false, authorizeWrite}) {
-  if (typeof token !== 'function' || typeof request !== 'function' || typeof apply !== 'boolean') fail('capability');
+export function createRegistrationGuardTransport({token, request = fetch, clock = Date.now, apply = false, authorizeWrite, setup = false, authorizeSetup}) {
+  if (typeof token !== 'function' || typeof request !== 'function' || typeof apply !== 'boolean' || typeof setup !== 'boolean') fail('capability');
   const learned = new Set();
   const allowed = url => url === functions + '?pageSize=100' || url.startsWith(functions + '/') && /^[A-Za-z][A-Za-z0-9]{0,62}$/.test(url.slice(functions.length + 1)) ||
     [auth + '/config', ...['defaultSupportedIdpConfigs', 'oauthIdpConfigs', 'inboundSamlConfigs'].map(s => auth + '/' + s + '?pageSize=100'),
       `https://identitytoolkit.googleapis.com/v2/projects/${target.projectId}/tenants?pageSize=100`, app, secret,
-      `https://iam.googleapis.com/v1/projects/${target.projectId}/serviceAccounts?pageSize=100`].includes(url) ||
+      `https://iam.googleapis.com/v1/projects/${target.projectId}/serviceAccounts?pageSize=100`, ...guardEnvironmentReadRoutes()].includes(url) ||
     url.startsWith(secret + '/versions/') && /^[1-9][0-9]{0,19}$/.test(url.slice((secret + '/versions/').length)) ||
     url.startsWith(`https://iam.googleapis.com/v1/projects/${target.projectId}/serviceAccounts/`) &&
       new RegExp(`^[a-z][a-z0-9-]{4,28}[a-z0-9]@${target.projectId}\\.iam\\.gserviceaccount\\.com$`).test(decodeURIComponent(url.split('/').at(-1))) || learned.has(url);
   function learn(fn) {
     if (!fn?.name?.startsWith(location + '/functions/')) return;
     const service = fn.serviceConfig?.service;
-    if (new RegExp(`^projects/(${target.projectId}|${target.number})/locations/${target.region}/services/[a-z][a-z0-9-]{0,62}$`).test(service ?? '')) learned.add(`https://run.googleapis.com/v2/${service}:getIamPolicy`);
+    if (new RegExp(`^projects/(${target.projectId}|${target.number})/locations/${target.region}/services/[a-z][a-z0-9-]{0,62}$`).test(service ?? '')) {
+      learned.add(`https://run.googleapis.com/v2/${service}:getIamPolicy`);learned.add(`https://run.googleapis.com/v2/${service}`);
+      learned.add(`https://run.googleapis.com/v2/${service}/revisions?pageSize=100`);
+    }
     const source = fn.buildConfig?.sourceProvenance?.resolvedStorageSource ?? fn.buildConfig?.source?.storageSource;
     if (source && new RegExp(`^gcf-v2-sources-${target.number}-${target.region}(?:-[a-z0-9-]+)?$`).test(source.bucket ?? '') &&
         typeof source.object === 'string' && source.object.endsWith('.zip') && /^[1-9][0-9]*$/.test(String(source.generation))) {
@@ -35,14 +42,21 @@ export function createRegistrationGuardTransport({token, request = fetch, clock 
   return async (method, url, body) => {
     let parsed;try {parsed = new URL(url);} catch {fail('url');}
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash || parsed.port || parsed.href !== url) fail('url');
-    const write = method === 'PATCH' && url === auth + '/config?updateMask=blockingFunctions';
-    if (write) {
+    const setupKind = setup && registrationGuardSetupRoute(method, url, body);
+    const authWrite = method === 'PATCH' && url === auth + '/config?updateMask=blockingFunctions';
+    const write = authWrite || setupKind === 'write';
+    if (setupKind) {
+      if (setupKind === 'write' || url.endsWith(':access')) {
+        if (!apply || typeof authorizeSetup !== 'function') fail('setup-read-only');
+        await authorizeSetup({method, url, sensitive: url.endsWith(':access')});
+      }
+    } else if (authWrite) {
       if (!apply || typeof authorizeWrite !== 'function' || !body || Object.keys(body).join(',') !== 'blockingFunctions') fail('read-only');
       await authorizeWrite();
-    } else if (method !== 'GET' || body !== undefined || !allowed(url)) fail('route');
+    } else if (!registrationGuardWorkerLogRoute(method, url, body) && (method !== 'GET' || body !== undefined || !allowed(url))) fail('route');
     let response;
     try {response = await request(url, {method, redirect: 'error', headers: {Authorization: `Bearer ${await token()}`,
-      ...(write ? {'content-type': 'application/json'} : {})}, ...(write ? {body: JSON.stringify(body)} : {}), signal: AbortSignal.timeout(30000)});}
+      ...(body === undefined ? {} : {'content-type': 'application/json'})}, ...(body === undefined ? {} : {body: JSON.stringify(body)}), signal: AbortSignal.timeout(30000)});}
     catch {fail(write ? 'mutation-unconfirmed' : 'request-failed');}
     const at = Date.parse(response.headers.get('date') ?? '');
     if (!Number.isFinite(at) || Math.abs(clock() - at) > 60000) fail('server-clock');
@@ -72,6 +86,28 @@ export async function openRegistrationGuardTransport({root}) {
     const value = await login.getAccessToken(account.tokens.refresh_token, ['https://www.googleapis.com/auth/cloud-platform', 'email', 'openid']);
     return value.access_token;
   }});
+}
+// Mutating capability is separate from the public read-only factory. Both
+// transport and SDK writes are default off and require supplied authorization.
+export async function openRegistrationGuardSession({root, apply = false, authorizeWrite, authorizeSetup, authorizeDatabase}) {
+  const {cloud, operator} = await openRegistrationCloud({root, apply: false});
+  const cli = createRequire(new URL('./package.json', import.meta.url)), sdk = createRequire(new URL('../functions/package.json', import.meta.url));
+  const login = cli('firebase-tools/lib/auth.js'), account = login.getGlobalDefaultAccount();
+  if (!account?.tokens?.refresh_token) fail('cli-login');
+  const getToken = () => login.getAccessToken(account.tokens.refresh_token, ['https://www.googleapis.com/auth/cloud-platform', 'email', 'openid']);
+  const info = await new (sdk('google-auth-library').OAuth2Client)().getTokenInfo((await getToken()).access_token);
+  if (!info.email || registrationTransitionDigest(info.email) !== operator) fail('operator-drift');
+  const token = async () => (await getToken()).access_token;
+  const {initializeApp, deleteApp} = sdk('firebase-admin/app'), {getFirestore} = sdk('firebase-admin/firestore');
+  const app = initializeApp({projectId: target.projectId, credential: {getAccessToken: async () => {
+    const value = await getToken(), remaining = Math.floor((value.expires_at - Date.now()) / 1000);
+    if (!Number.isFinite(remaining) || remaining < 1) fail('expired-token');return {access_token: value.access_token, expires_in: remaining};
+  }}}, 'registration-guard-operator-' + Date.now());
+  const db = getFirestore(app);
+  return {operatorMember: `user:${info.email}`, verifyOperator: () => cloud.verifyOperator(), send: createRegistrationGuardTransport({token, apply, authorizeWrite}),
+    setupSend: createRegistrationGuardTransport({token, apply, setup: true, authorizeSetup}),
+    installation: createRegistrationGuardInstallationPort({db, apply, authorize: authorizeDatabase}),
+    async close() {await db.terminate();await deleteApp(app);}};
 }
 export async function collectRegistrationGuardReadiness(send, clock = Date.now) {
   const read = async url => {const result = await send('GET', url);if (result.status !== 200 || result.body.nextPageToken || result.body.unreachable?.length) fail('inventory-incomplete');return result.body;};

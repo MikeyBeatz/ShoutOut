@@ -3,7 +3,7 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync, writeFileSync, mkdirSync, lstatSync, realpathSync, readdirSync} from 'node:fs';
 import {resolve, sep} from 'node:path';
-import {prepareFunctionArtifact} from './function_artifact.mjs';
+import {prepareFunctionArtifact, functionDependencyClosure} from './function_artifact.mjs';
 import {registrationGuardCandidateEntry} from './registration_guard_release.mjs';
 import {registrationDevTarget as target} from '../functions/registration_guard_profile.js';
 import {registrationGuardFunction as name, registrationGuardCodebase as codebase, guardBytesHash,
@@ -89,8 +89,10 @@ export function prepareRegistrationGuardMaintenanceArtifacts({root, plan, contex
         !s.environmentVariables?.SHOUTOUT_ARCHIVE_RELEASE_PHASE) fail('worker-resources');
     const directory = 'registration-maintenance-' + worker.name.toLowerCase(), path = resolve(root, 'build', directory), config = path + '.firebase.json';
     safeBuild(root, path);safeBuild(root, config);
+    const allowedFiles = new Set([...functionDependencyClosure('account_deletion_dev.js', file => readFileSync(resolve(root, 'functions', file), 'utf8')),
+      'package.json', 'package-lock.json', `.env.${target.projectId}`]);
     try {for (const row of readdirSync(path, {withFileTypes: true})) {
-      if (row.isSymbolicLink() || !(row.isFile() || row.isDirectory() && row.name === 'node_modules')) fail('worker-directory-entry');
+      if (row.isSymbolicLink() || !(row.isFile() && allowedFiles.has(row.name) || row.isDirectory() && row.name === 'node_modules')) fail('worker-directory-entry');
     }} catch (error) {if (error.code !== 'ENOENT') throw error;}
     const artifact = prepareFunctionArtifact(root, directory, 'account_deletion_dev.js');
     if (artifact.files.includes(registrationGuardCandidateEntry)) fail('worker-entry');

@@ -1,5 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrace – schválené dokončení DEV se připravuje
+
+Vlastník18.12. schválil [celý navazující DEV přechod](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal).
+[Nový operátor](operations/REGISTRATION_GUARD_DEV_2026-12-18.md) propojuje omezené
+zřízení IAM/klíče, skutečný SDK/CLI, samostatné potvrzování obou workerů,
+dohled a obnovitelné předání do běžného režimu. Místní1207 nástrojových testů,
+19+14 izolovaných Chrome scénářů a lint prošly; finální45+7 cílených kontrol
+také. Společné úplné CI, zřízení a živá akceptace ještě neproběhly.
+Žádný nový živý zápis, IAM, secret, nasazení ani Auth účet v tomto balíku.
+Časované30minutové okno a hook až při připraveném klientu. Nativní režimy
+OFF/OFF, celé kritérium a stupnice beze změny. Níže je předchozí ověřený stav.
+
 ## Registrace – schválená cloudová kompletace
 
 [Balík17.–18.12.](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md) dokončil
@@ -18,7 +30,8 @@ secret i Auth hook, IDENTITY_PLATFORM a OFF/OFF. Tenant počet neznámý,
 stav disabled-unlisted. Žádné živé zápisy, klíče, IAM, účty nebo nasazení.
 Přípravný balík uzavřený; registrace/ENFORCE otevřené, Google/Apple po MVP.
 [Další konkrétní DEV návrh](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal)
-obsahuje nový omezený runtime/klíč a nejvýše2 dočasné účty, zatím neschválený.
+obsahuje nový omezený runtime/klíč a nejvýše2 dočasné účty; nyní schválený,
+provedení a nové důkazy jsou oddělené výše.
 
 ## Registrace – místní operátor výhradního okna
 

@@ -69,6 +69,7 @@ for (const [label, change] of [
   ['source', f => f.hashes['index.js'] = 'f'.repeat(64)], ['extra module', f => f.hashes['extra.js'] = 'f'.repeat(64)],
   ['policy', f => {const env = f.state.fn.serviceConfig.environmentVariables;const cfg = JSON.parse(env.SHOUTOUT_REGISTRATION_GUARD_CONFIG);cfg.policy.scopeId = 'dev-' + 'f'.repeat(32);env.SHOUTOUT_REGISTRATION_GUARD_CONFIG = JSON.stringify(cfg);}],
   ['preload', f => f.state.fn.serviceConfig.environmentVariables.NODE_OPTIONS = '--import=extra.js'],
+  ['Firebase project config', f => f.state.fn.serviceConfig.environmentVariables.FIREBASE_CONFIG = '{"projectId":"foreign"}'],
   ['malformed config', f => f.state.fn.serviceConfig.environmentVariables.SHOUTOUT_REGISTRATION_GUARD_CONFIG = 'synthetic-private-invalid'],
   ['foreign target', f => f.state.fn.name = 'projects/foreign/locations/europe-west3/functions/registrationCreateGuardDev'],
   ['runtime', f => f.state.fn.serviceConfig.maxInstanceCount = 2], ['secret version', f => f.state.fn.serviceConfig.secretEnvironmentVariables[0].version = 'latest'],
@@ -177,6 +178,9 @@ test('maintenance preparation preserves existing switches, selectors and resourc
   workers[0].serviceConfig.secretEnvironmentVariables = [{key: 'SHOUTOUT_ARCHIVE_IDENTITY_KEY', secret: 'SHOUTOUT_ARCHIVE_IDENTITY_KEY', projectId: target.projectId, version: '2'}];
   const pinned = prepareRegistrationGuardMaintenanceArtifacts({root, plan: f.plan, context, workers});
   assert(readFileSync(join(pinned[0].source, `.env.${target.projectId}`), 'utf8').includes("FIREBASE_SECRET_REF_SHOUTOUT_ARCHIVE_IDENTITY_KEY='SHOUTOUT_ARCHIVE_IDENTITY_KEY:2'"));
+  writeFileSync(join(pinned[0].source, '.env.local'), 'SHOUTOUT_ARCHIVE_RELEASE_PHASE=off');
+  assert.throws(() => prepareRegistrationGuardMaintenanceArtifacts({root, plan: f.plan, context, workers}), /worker-directory-entry/);
+  rmSync(join(pinned[0].source, '.env.local'));
   workers[0].serviceConfig.timeoutSeconds = 15;
   assert.throws(() => prepareRegistrationGuardMaintenanceArtifacts({root, plan: f.plan, context, workers}), /worker-resources/);
 });

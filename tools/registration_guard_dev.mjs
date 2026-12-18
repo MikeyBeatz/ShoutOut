@@ -1,0 +1,256 @@
+// Approved DEV controller. Explicit commands, durable common-repository state,
+// exact source/full CI gates and no automatic fixture or legal acceptance.
+import {execFileSync} from 'node:child_process';
+import {readFileSync, existsSync, lstatSync} from 'node:fs';
+import {resolve, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {randomBytes, createHash} from 'node:crypto';
+import {prepareRegistrationGuardCandidate, verifyRegistrationGuardCandidateRelease} from './registration_guard_release.mjs';
+import {registrationGuardOperatorDigest, registrationGuardJournalDirectory, prepareRegistrationGuardWindowPlan,
+  runRegistrationGuardWindow} from './registration_guard_window.mjs';
+import {makeRegistrationGuardTransitionPlan, registrationTransitionDigest as digest, RegistrationGuardNotSent} from './registration_guard_transition.mjs';
+import {makeRegistrationGuardSetupPlan, validateRegistrationGuardSetupPlan, createRegistrationGuardSetup, guardRuntimeAccount} from './registration_guard_setup.mjs';
+import {openRegistrationGuardSession, collectRegistrationGuardReadiness} from './registration_guard_cloud_transport.mjs';
+import {collectRegistrationGuardEnvironment, bindRegistrationGuardWorkerIam, assertRegistrationGuardEnvironment,
+  collectRegistrationGuardWorkerProof, observeRegistrationGuardMaintenance} from './registration_guard_workers.mjs';
+import {prepareRegistrationGuardDeployment, prepareRegistrationGuardMaintenanceArtifacts, createRegistrationGuardDeployment} from './registration_guard_deployment.mjs';
+import {createRegistrationGuardCloudAdapter} from './registration_guard_cloud.mjs';
+import {openRegistrationJournal} from './registration_protection_journal.mjs';
+import {handoverRegistrationGuard, watchRegistrationGuard} from './registration_guard_lifecycle.mjs';
+import {stageRegistrationGuardWorkers} from './registration_guard_worker_stage.mjs';
+
+const rootDefault = fileURLToPath(new URL('..', import.meta.url));
+const fail = reason => {throw Error('registration-dev-' + reason);};
+const equal = (a, b) => digest(a) === digest(b);
+const git = (root, args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', windowsHide: true}).trim();
+function exactSource(root, source) {if (git(root, ['rev-parse', 'HEAD']) !== source || git(root, ['status', '--porcelain', '--untracked-files=all'])) fail('source-drift');}
+function stateStore(root, recover = false) {const directory = registrationGuardJournalDirectory(root);return openRegistrationJournal(resolve(directory, 'setup.json'), {allowedRoot: directory, recover});}
+function validateEnvelope(row) {
+  if (!row || row.version !== 1 || !row.plan || !row.before || row.plan.baselineDigest !== row.before.digest) fail('setup-state');
+  validateRegistrationGuardSetupPlan(row.plan);const {digest: hash, ...body} = row.before;if (hash !== digest(body)) fail('baseline-drift');return row;
+}
+export function verifyRegistrationGuardSetupRelease({root, plan}) {
+  validateRegistrationGuardSetupPlan(plan);
+  const result = verifyRegistrationGuardCandidateRelease({root, sourceCommit: plan.release.sourceCommit, ciRun: plan.release.ciRun,
+    manifestPath: resolve(root, 'build/registration-guard-candidate.manifest.json'), artifactDirectory: resolve(root, 'build/registration-guard-candidate')});
+  if (result.artifactDigest !== plan.release.artifactDigest || registrationGuardOperatorDigest(root, result.sourceCommit) !== plan.release.operatorDigest) fail('release-drift');
+  return result;
+}
+export async function prepareRegistrationGuardDevSetup({root = rootDefault, sourceCommit, ciRun}) {
+  exactSource(root, sourceCommit);const artifact = prepareRegistrationGuardCandidate({root});
+  const release = verifyRegistrationGuardCandidateRelease({root, sourceCommit, ciRun, manifestPath: artifact.manifestPath, artifactDirectory: artifact.directory});
+  const store = stateStore(root);let session;
+  try {
+    if (await store.load()) fail('setup-already-exists');session = await openRegistrationGuardSession({root});
+    const readiness = await collectRegistrationGuardReadiness(session.send);
+    if (readiness.functions.some(row => row.name === 'registrationCreateGuardDev') || readiness.guardSecretPresent ||
+        readiness.runtimeAccounts.some(row => row.email === guardRuntimeAccount) || readiness.auth.hook || readiness.auth.emailMode !== 'OFF' || readiness.appCheckMode !== 'OFF') fail('baseline-not-empty');
+    const before = await bindRegistrationGuardWorkerIam(session.send, await collectRegistrationGuardEnvironment(session.send));
+    if (before.functions.length !== 38) fail('baseline-function-count');
+    const plan = makeRegistrationGuardSetupPlan({baselineDigest: before.digest, release: {sourceCommit, artifactDigest: release.artifactDigest,
+      operatorDigest: registrationGuardOperatorDigest(root, sourceCommit), ciRun: String(ciRun)}});
+    exactSource(root, sourceCommit);await store.save({version: 1, plan, before, steps: null, window: null});
+    return {setupDigest: plan.digest, baselineDigest: before.digest, sourceCommit};
+  } finally {await session?.close();store.close();}
+}
+export async function runRegistrationGuardDevSetup({root = rootDefault, setupDigest, apply = false, recover = false}) {
+  if (apply !== true) throw new RegistrationGuardNotSent('setup-disabled');const store = stateStore(root, recover);let session;
+  try {
+    let envelope = validateEnvelope(await store.load());if (envelope.plan.digest !== setupDigest) fail('setup-digest');
+    verifyRegistrationGuardSetupRelease({root, plan: envelope.plan});
+    const authorize = async () => {exactSource(root, envelope.plan.release.sourceCommit);await session.verifyOperator();};
+    session = await openRegistrationGuardSession({root, apply, authorizeSetup: async ({sensitive}) => {
+      await authorize();if (sensitive && envelope.steps?.pending?.action !== 'version') fail('key-recovery-without-pending');
+    }});
+    const port = createRegistrationGuardSetup({send: session.setupSend, apply, authorize, operatorMember: session.operatorMember});
+    const inner = {load: async () => envelope.steps, save: async steps => {envelope = {...envelope, steps};await store.save(envelope);}};
+    for (const action of ['role', 'account', 'secret', 'version', 'data-access', 'secret-access', 'actor-access']) await port.step({plan: envelope.plan, store: inner, action});
+    const account = envelope.steps.receipts.find(row => row.action === 'account').proof, version = envelope.steps.receipts.find(row => row.action === 'version').proof;
+    return {setupDigest, runtimeAccount: account.runtimeAccount, runtimeUniqueId: account.runtimeUniqueId, secretVersion: version.secretVersion, keyFingerprint: version.keyFingerprint};
+  } finally {await session?.close();store.close();}
+}
+function runtimeContext(envelope) {
+  const rows = envelope.steps?.receipts ?? [], account = rows.find(row => row.action === 'account')?.proof, version = rows.find(row => row.action === 'version')?.proof;
+  if (rows.length !== 7 || !account || !version) fail('setup-incomplete');
+  return {context: {runtimeAccount: account.runtimeAccount, runtimeUniqueId: account.runtimeUniqueId, secretVersion: version.secretVersion}, keyFingerprint: version.keyFingerprint};
+}
+async function verifySetupState(session, envelope) {
+  const port = createRegistrationGuardSetup({send: session.setupSend, operatorMember: session.operatorMember});
+  const store = {load: async () => envelope.steps, save: async () => fail('setup-incomplete')};
+  runtimeContext(envelope);
+  for (const action of ['role', 'account', 'secret', 'version', 'data-access', 'secret-access', 'actor-access']) await port.step({plan: envelope.plan, store, action});
+}
+function watcherFile(root, plan) {return resolve(registrationGuardJournalDirectory(root), plan.policy.scopeId + '-watch.json');}
+function assertWatcher(root, plan) {
+  const file = watcherFile(root, plan);if (lstatSync(file).isSymbolicLink()) fail('watch-symlink');const row = JSON.parse(readFileSync(file, 'utf8')), now = Date.now();
+  if (row.planDigest !== plan.digest || row.status !== 'watching' || !Number.isSafeInteger(row.pid) || row.pid <= 0 ||
+      !Number.isSafeInteger(row.lastObservedAt) || row.lastObservedAt > now || now - row.lastObservedAt > 15000) fail('watch-not-ready');
+  try {process.kill(row.pid, 0);} catch {fail('watch-owner-unproven');}
+}
+async function saveWatcher(root, plan, status) {
+  const allowedRoot = registrationGuardJournalDirectory(root), store = openRegistrationJournal(watcherFile(root, plan), {allowedRoot});
+  try {const old = await store.load();if (old && old.planDigest !== plan.digest) fail('watch-plan');
+    if (old?.pid !== process.pid && old?.status === 'watching') {try {process.kill(old.pid, 0);fail('watch-already-running');} catch (error) {if (error.code !== 'ESRCH') throw error;}}
+    await store.save({version: 1, planDigest: plan.digest, pid: process.pid, status, startedAt: old?.startedAt ?? Date.now(), lastObservedAt: Date.now()});
+  } finally {store.close();}
+}
+function dependencyInstall(root, source) {
+  let npm = process.env.npm_execpath;
+  if (!npm && process.platform === 'win32') {const found = execFileSync('where.exe', ['npm.cmd'], {encoding: 'utf8', windowsHide: true}).trim().split(/\r?\n/)[0];npm = resolve(dirname(found), 'node_modules/npm/bin/npm-cli.js');}
+  if (!npm) npm = resolve(dirname(process.execPath), '../lib/node_modules/npm/bin/npm-cli.js');
+  if (!lstatSync(npm).isFile()) fail('npm-cli');
+  execFileSync(process.execPath, [npm, 'ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', source],
+    {cwd: root, windowsHide: true, timeout: 300000, maxBuffer: 8 * 1024 * 1024, stdio: 'pipe'});
+}
+async function localWindowArtifacts({root, envelope, session, installDependencies = false}) {
+  await verifySetupState(session, envelope);
+  const {context, keyFingerprint} = runtimeContext(envelope), manifest = JSON.parse(readFileSync(resolve(root, 'build/registration-guard-candidate.manifest.json'), 'utf8'));
+  const readiness = await collectRegistrationGuardReadiness(session.send), before = await bindRegistrationGuardWorkerIam(session.send, await collectRegistrationGuardEnvironment(session.send));
+  assertRegistrationGuardEnvironment(envelope.before, before, {webMayChange: true, guardPresent: false});
+  if (readiness.auth.hook || readiness.guardSecretPresent !== true) fail('window-baseline');
+  const scopeId = 'dev-' + randomBytes(16).toString('hex'), release = {...envelope.plan.release,
+    ci: {headSha: envelope.plan.release.sourceCommit, status: 'completed', conclusion: 'success', full: true, runId: envelope.plan.release.ciRun}};
+  delete release.ciRun;
+  const draft = makeRegistrationGuardTransitionPlan({snapshot: {...readiness.auth, appCheckMode: readiness.appCheckMode, endpoint: null, installation: null},
+    scopeId, keyFingerprint, release, exclusiveAdministration: true});
+  const guard = prepareRegistrationGuardDeployment({root, plan: draft, manifest, context});
+  const bundles = prepareRegistrationGuardMaintenanceArtifacts({root, plan: draft, context, workers: before.workers});
+  if (installDependencies) for (const source of [guard.source, ...bundles.map(row => row.source)]) dependencyInstall(root, source);
+  return {draft, context, keyFingerprint, manifest, before, bundles};
+}
+export async function prepareRegistrationGuardDevDependencies({root = rootDefault, setupDigest}) {
+  const store = stateStore(root);let session;
+  try {const envelope = validateEnvelope(await store.load());if (envelope.plan.digest !== setupDigest || envelope.window) fail('setup-binding');
+    verifyRegistrationGuardSetupRelease({root, plan: envelope.plan});session = await openRegistrationGuardSession({root});
+    await localWindowArtifacts({root, envelope, session, installDependencies: true});return {prepared: true, timedWindowStarted: false};
+  } finally {await session?.close();store.close();}
+}
+export async function prepareRegistrationGuardDevWindow({root = rootDefault, setupDigest, clientReady = false, exclusiveAdministration = false}) {
+  if (clientReady !== true || exclusiveAdministration !== true) fail('client-and-exclusive-administration-required');const store = stateStore(root);let session;
+  try {let envelope = validateEnvelope(await store.load());if (envelope.plan.digest !== setupDigest || envelope.window) fail('setup-binding');
+    verifyRegistrationGuardSetupRelease({root, plan: envelope.plan});session = await openRegistrationGuardSession({root});
+    const prepared = await localWindowArtifacts({root, envelope, session}), {draft, context, manifest, before} = prepared;
+    const probe = createRegistrationGuardCloudAdapter({plan: draft, send: session.send, installation: session.installation, deployment: {}, manifest, context, authorize: async () => fail('read-only-probe')});
+    const plan = await prepareRegistrationGuardWindowPlan({root, sourceCommit: envelope.plan.release.sourceCommit, ciRun: envelope.plan.release.ciRun,
+      artifactDirectory: resolve(root, 'build/registration-guard-candidate'), manifestPath: resolve(root, 'build/registration-guard-candidate.manifest.json'),
+      inspect: () => probe.inspect(draft), scopeId: draft.policy.scopeId, keyFingerprint: prepared.keyFingerprint, exclusiveAdministration: true});
+    prepareRegistrationGuardDeployment({root, plan, manifest, context});
+    const bundles = prepareRegistrationGuardMaintenanceArtifacts({root, plan, context, workers: before.workers});
+    envelope = {...envelope, window: {plan, context, before, bundles}};await store.save(envelope);
+    return {planDigest: plan.digest, scopeId: plan.policy.scopeId, expiresAt: plan.expiresAt};
+  } finally {await session?.close();store.close();}
+}
+async function loadWindow(root, setupDigest) {
+  const store = stateStore(root);try {
+    const row = validateEnvelope(await store.load());if (row.plan.digest !== setupDigest || !row.window) fail('window-missing');
+    const {plan, context, before} = row.window, expected = runtimeContext(row);
+    if (!equal(context, expected.context) || plan.policy.keyFingerprint !== expected.keyFingerprint ||
+        !['sourceCommit', 'artifactDigest', 'operatorDigest'].every(key => plan.release[key] === row.plan.release[key]) ||
+        String(plan.release.ci.runId) !== row.plan.release.ciRun) fail('window-binding');
+    assertRegistrationGuardEnvironment(row.before, before, {webMayChange: true, guardPresent: false});return row;
+  } finally {store.close();}
+}
+async function workerProof(session, window, guardPresent = true, names, maintenance = true) {
+  const result = await collectRegistrationGuardWorkerProof({send: session.send, plan: window.plan, before: window.before, context: window.context, bundles: window.bundles, guardPresent, names});
+  if (!maintenance) return result;
+  const revision = result.workers.find(row => row.name === 'resumeAccountDeletionJobsDev').revision;
+  const tick = await observeRegistrationGuardMaintenance({send: session.send, plan: window.plan, revision});
+  if (!tick.observed) fail('maintenance-tick-pending');return result;
+}
+export async function openRegistrationGuardDevAdapter({root, window, authorize, command}) {
+  const {plan, context, before, bundles} = window;
+  const check = async () => {await authorize(command, plan);exactSource(root, plan.release.sourceCommit);
+    if (['install', 'stage', 'arm', 'attach'].includes(command)) assertWatcher(root, plan);};
+  const session = await openRegistrationGuardSession({root, apply: true, authorizeWrite: check, authorizeDatabase: async (operation, active) => {await authorize(operation, active);await check();}});
+  const manifest = JSON.parse(readFileSync(resolve(root, 'build/registration-guard-candidate.manifest.json'), 'utf8'));
+  const base = createRegistrationGuardDeployment({root, context, manifest, apply: true, authorize});
+  const deployment = {mutate: (operation, active) => base.mutate(operation, active)};
+  const prepare = async operation => {
+    if (operation !== 'stage') return;
+    const directory = registrationGuardJournalDirectory(root);
+    const store = openRegistrationJournal(resolve(directory, plan.policy.scopeId + '-workers.json'), {allowedRoot: directory, recover: true});
+    try {
+      const current = await collectRegistrationGuardEnvironment(session.send);assertRegistrationGuardEnvironment(before, current, {webMayChange: true, guardPresent: false});
+      // Reconstruct both exact CLI configs/selectors from the verified source
+      // and original worker metadata, rather than trusting editable build files.
+      const rebuilt = prepareRegistrationGuardMaintenanceArtifacts({root, plan, context, workers: before.workers});
+      if (!equal(rebuilt, bundles)) fail('worker-artifact-binding');
+      for (const bundle of bundles) {
+        for (const [file, hash] of Object.entries(bundle.hashes)) {
+          const bytes = readFileSync(resolve(bundle.source, file));if (createHash('sha256').update(bytes).digest('hex') !== hash) fail('worker-artifact-drift');
+        }
+        if (!existsSync(resolve(bundle.source, 'node_modules/firebase-functions/package.json'))) fail('worker-dependencies');
+      }
+      const observed = async (names, maintenance) => {
+        for (;;) {try {return await workerProof(session, window, false, names, maintenance);} catch (error) {
+          if (!/b4-drain|maintenance-tick-pending/.test(error.message) || Date.now() >= plan.expiresAt) throw error;
+          await new Promise(r => setTimeout(r, 5000));
+        }}
+      };
+      await stageRegistrationGuardWorkers({plan, bundles, store, authorize: check,
+        verifyGroup: names => observed(names, false), verifyAll: () => observed(undefined, true), run: async bundle => {
+        await check();
+        execFileSync(process.execPath, [resolve(root, 'tools/node_modules/firebase-tools/lib/bin/firebase.js'), 'deploy', '--only', bundle.selector,
+          '--config', bundle.config, '--project', plan.target.projectId, '--non-interactive'],
+        {cwd: root, windowsHide: true, timeout: Math.max(1, plan.expiresAt - Date.now()), maxBuffer: 8 * 1024 * 1024, stdio: 'pipe'});
+      }});
+    } finally {store.close();}
+  };
+  const adapter = createRegistrationGuardCloudAdapter({plan, send: session.send, installation: session.installation, deployment, manifest, context,
+    authorize: async (operation, active) => {await authorize(operation, active);await check();if (operation === 'arm' || operation === 'attach') await workerProof(session, window);}});
+  return {adapter: {...adapter, prepare}, session};
+}
+export async function runRegistrationGuardDevStep({root = rootDefault, setupDigest, command, apply = false, recover = false}) {
+  if (apply !== true) throw new RegistrationGuardNotSent('window-disabled');const envelope = await loadWindow(root, setupDigest);let opened;
+  if (['install', 'stage', 'arm', 'attach'].includes(command)) assertWatcher(root, envelope.window.plan);
+  try {return await runRegistrationGuardWindow({root, plan: envelope.window.plan, command, recover,
+    createAdapter: async ({authorize}) => {opened = await openRegistrationGuardDevAdapter({root, window: envelope.window, authorize, command});return opened.adapter;}});
+  } finally {await opened?.session.close();}
+}
+export function parseRegistrationGuardDevArguments(argv) {
+  const [command, ...args] = argv, options = {};
+  if (!['plan-setup', 'setup', 'dependencies', 'begin', 'step', 'watch', 'handover'].includes(command)) fail('command');
+  for (const row of args) {const match = /^--(source|ci|setup|step|apply|client-ready|exclusive-admin|recover)(?:=(.+))?$/.exec(row);
+    if (!match || Object.hasOwn(options, match[1])) fail('arguments');options[match[1]] = match[2] ?? true;}
+  const allowed = { 'plan-setup': ['source', 'ci'], setup: ['setup', 'apply', 'recover'], dependencies: ['setup'], begin: ['setup', 'client-ready', 'exclusive-admin'],
+    step: ['setup', 'step', 'apply', 'recover'], watch: ['setup', 'apply'], handover: ['setup', 'apply'] };
+  if (Object.keys(options).some(key => !allowed[command].includes(key)) ||
+      ['apply', 'client-ready', 'exclusive-admin', 'recover'].some(key => options[key] !== undefined && options[key] !== true) ||
+      command === 'plan-setup' && (!/^[a-f0-9]{40}$/.test(options.source ?? '') || !/^[1-9][0-9]*$/.test(String(options.ci))) ||
+      command !== 'plan-setup' && !/^[a-f0-9]{64}$/.test(options.setup ?? '')) fail('arguments');
+  return {command, options};
+}
+export async function registrationGuardDevMain(argv) {
+  const {command, options: o} = parseRegistrationGuardDevArguments(argv), root = rootDefault;
+  if (command === 'plan-setup') return prepareRegistrationGuardDevSetup({root, sourceCommit: o.source, ciRun: o.ci});
+  if (command === 'setup') return runRegistrationGuardDevSetup({root, setupDigest: o.setup, apply: o.apply, recover: o.recover});
+  if (command === 'dependencies') return prepareRegistrationGuardDevDependencies({root, setupDigest: o.setup});
+  if (command === 'begin') return prepareRegistrationGuardDevWindow({root, setupDigest: o.setup, clientReady: o['client-ready'], exclusiveAdministration: o['exclusive-admin']});
+  if (command === 'step') return runRegistrationGuardDevStep({root, setupDigest: o.setup, command: o.step, apply: o.apply, recover: o.recover});
+  const envelope = await loadWindow(root, o.setup), window = envelope.window, plan = window.plan;
+  if (o.apply !== true) throw new RegistrationGuardNotSent('lifecycle-disabled');
+  const open = async ({authorize}) => openRegistrationGuardDevAdapter({root, window, authorize, command: 'detach'});
+  const active = [];
+  const createAdapter = async input => {const row = await open(input);active.push(row.session);return row.adapter;};
+  try {
+    if (command === 'watch') {
+      await saveWatcher(root, plan, 'watching');
+      const control = new AbortController();const stop = () => control.abort();process.on('SIGINT', stop);process.on('SIGTERM', stop);
+      try {const result = await watchRegistrationGuard({root, plan, createAdapter, signal: control.signal,
+        observe: async row => saveWatcher(root, plan, row.event === 'watching' ? 'watching' : row.event)});
+        await saveWatcher(root, plan, result.reason === 'handover' ? 'handed-over' : 'detached');return result;
+      } catch (error) {await saveWatcher(root, plan, 'unconfirmed');throw error;}
+      finally {process.off('SIGINT', stop);process.off('SIGTERM', stop);}
+    }
+    const directory = registrationGuardJournalDirectory(root), path = resolve(directory, plan.policy.scopeId + '-pilot.json');
+    if (lstatSync(path).isSymbolicLink()) fail('pilot-symlink');const acceptance = JSON.parse(readFileSync(path, 'utf8'));
+    return await handoverRegistrationGuard({root, plan, acceptance, createAdapter: async ({authorize}) => {
+      const row = await openRegistrationGuardDevAdapter({root, window, authorize, command: 'attach'});active.push(row.session);return row.adapter;
+    }, inspectWorkers: async () => {const session = await openRegistrationGuardSession({root});try {return await workerProof(session, window);} finally {await session.close();}}});
+  } finally {for (const session of active) await session.close();}
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  registrationGuardDevMain(process.argv.slice(2)).then(result => process.stdout.write(JSON.stringify(result) + '\n')).catch(error => {
+    process.stderr.write((/^registration-(?:dev|setup|window|transition|lifecycle)-[a-z0-9-]+$/.test(error.message) ? error.message : 'registration-dev-unconfirmed') + '\n');process.exitCode = 1;
+  });
+}

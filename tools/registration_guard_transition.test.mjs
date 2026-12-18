@@ -44,6 +44,21 @@ function fixture() {
 }
 async function active(f) {for (const command of ['install', 'stage', 'arm', 'attach']) await f.step(command);}
 
+test('failed worker preparation leaves the guard unsent and Auth withdrawal available', async () => {
+  const f = fixture();await f.step('install');
+  f.adapter.prepare = async () => {assert.equal(f.journal().pending, null);throw Error('worker-unconfirmed');};
+  await assert.rejects(f.step('stage'), /worker-unconfirmed/);
+  assert.equal(f.journal().pending, null);assert.deepEqual(f.writes, ['install']);
+  assert.equal((await f.step('detach')).unchanged, true);
+  delete f.adapter.prepare;await f.step('stage');assert.ok(f.snapshot.endpoint);
+});
+
+test('expired worker preparation cannot send the subsequent guard deployment', async () => {
+  const f = fixture();await f.step('install');f.adapter.prepare = async () => f.advance(1800000);
+  await assert.rejects(f.step('stage'), /expired-before-mutation/);
+  assert.equal(f.journal().pending, null);assert.equal(f.journal().stopped, true);assert.deepEqual(f.writes, ['install']);
+});
+
 test('candidate binds exact DEV, complete CI, policy, source, artifact and fresh provider inventory', () => {
   const f = fixture();assert.equal(validateRegistrationGuardTransitionPlan(f.plan).digest, f.plan.digest);
   for (const change of [p => p.target.projectId = 'production', p => p.release.ci.full = false,

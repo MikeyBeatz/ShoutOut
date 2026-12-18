@@ -14,6 +14,9 @@ co bylo ověřené; samotná existence plánu není implementace ani nasazení.
 Při rozporu opravovat souhrn podle podkladů, nikoli opačně. Historické piloty
 platí pro uvedenou etapu, současné revize jsou pouze v PROJECT_STATUS.
 
+[Probíhající dokončení registrační ochrany v DEV18.12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)
+odděluje schválené zřízení prostředků od časovaného pilotu a skutečné aktivace.
+
 ## Údržba a uspořádání
 
 - [Pravidla údržby a kontrola](DOCUMENTATION_MAINTENANCE.md) – role dokumentů, workflow a kontrolní příkaz.

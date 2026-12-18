@@ -85,10 +85,12 @@ function repo(t, window = false) {
     mkdirSync(join(root, 'tools'));
     for (const file of ['registration_guard_window.mjs', 'registration_guard_auth_write.mjs', 'registration_guard_auth_read.mjs',
       'registration_guard_transition.mjs', 'registration_guard_release.mjs', 'registration_protection_journal.mjs', 'registration_protection_state.mjs', 'function_artifact.mjs',
-      'registration_guard_cloud.mjs', 'registration_guard_cloud_transport.mjs', 'registration_guard_deployment.mjs', 'registration_protection_cloud.mjs']) {
+      'registration_guard_cloud.mjs', 'registration_guard_cloud_transport.mjs', 'registration_guard_deployment.mjs', 'registration_protection_cloud.mjs',
+      'registration_guard_setup.mjs', 'registration_guard_lifecycle.mjs', 'registration_guard_workers.mjs',
+      'registration_guard_dev.mjs', 'registration_guard_worker_stage.mjs', 'feed_revision_drain.mjs']) {
       writeFileSync(join(root, 'tools', file), readFileSync(join(repository, 'tools', file)));
     }
-    for (const file of ['registration_guard_maintenance.js', 'shout_expiration.js', 'account_deletion_dev.js']) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));
+    for (const file of ['registration_guard_maintenance.js', 'registration_guard_installation.js', 'shout_expiration.js', 'account_deletion_dev.js']) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));
   }
   const workflow = readFileSync(join(repository, '.github', 'workflows', 'flutter.yml'), 'utf8');writeFileSync(join(root, '.github', 'workflows', 'flutter.yml'), workflow);
   writeFileSync(join(root, '.gitignore'), 'build/\ndocs/local/\n');

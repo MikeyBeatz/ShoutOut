@@ -140,7 +140,7 @@ Schválený přípravný balík je tím uzavřený; živý přechod není proved
 
 <a id="dev-pilot-proposal"></a>
 
-## Další společný DEV balík – návrh ke schválení
+## Další společný DEV balík – schválený rozsah
 
 Výsledkem má být ověřená a po živé akceptaci aktivní ochrana vytváření
 účtů v DEV. Nativní reCAPTCHA/App Check Auth zůstanou OFF/OFF; jejich ENFORCE
@@ -201,8 +201,10 @@ a připojení hooku až při připraveném klientu. Ruční průchod seskupit na
 ostatních Functions, aplikačních rolí, produkce, main nebo tagů. Zachovat
 dosavadní provozní rozpočet; rozpočtové upozornění není tvrdý strop.
 
-Tento celý navazující balík **zatím není schválený**. Dosavadní souhlas
-výslovně vylučoval živé zápisy, IAM, secrets, účty a nasazení.
+Vlastník18.12.2026 celý navazující balík výslovně schválil a následně potvrdil
+pokračování. [Provedení a důkazy](REGISTRATION_GUARD_DEV_2026-12-18.md) oddělují
+místní přípravu, zřízení prostředků a skutečnou aktivaci. Časované okno ani
+Auth hook se neotevírají bez připraveného klientu.
 
 Podklady: [Function/BuildConfig/ServiceConfig API](https://docs.cloud.google.com/functions/docs/reference/rest/v2/projects.locations.functions)
 pro pole ověřovaná sběračem;

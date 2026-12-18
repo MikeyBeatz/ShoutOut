@@ -70,6 +70,15 @@ export function validateRegistrationGuardTransitionPlan(plan) {
 }
 export const registrationInstallationProof = plan => ({planDigest: validateRegistrationGuardTransitionPlan(plan).digest,
   sourceCommit: plan.release.sourceCommit, artifactDigest: plan.release.artifactDigest});
+export function validateRegistrationGuardSteady(value, plan) {
+  if (!exact(value, ['version', 'planDigest', 'releaseDigest', 'phase', 'preparedAt', 'completedAt', 'pilotDigest', 'workerDigest']) ||
+      value.version !== 1 || value.planDigest !== plan.digest || value.releaseDigest !== registrationTransitionDigest(plan.release) ||
+      !['prepared', 'active', 'withdrawn'].includes(value.phase) || !Number.isSafeInteger(value.preparedAt) || value.preparedAt < plan.createdAt || value.preparedAt >= plan.expiresAt ||
+      !hash(value.pilotDigest) || !hash(value.workerDigest) || value.completedAt !== null && (!Number.isSafeInteger(value.completedAt) || value.completedAt < value.preparedAt) ||
+      value.phase === 'prepared' && value.completedAt !== null ||
+      value.phase !== 'prepared' && value.completedAt === null) fail('steady-state');
+  return value;
+}
 function endpointMatches(endpoint, plan) {
   return endpoint && equal(endpoint, {uri: plan.endpointUri, artifactDigest: plan.release.artifactDigest,
     keyFingerprint: plan.policy.keyFingerprint, resources: plan.resources, transport: 'https-with-sdk-blocking-verifier',
@@ -134,6 +143,10 @@ function prerequisites(command, s, journal) {
     case 'remove-endpoint': if (s.hook || !s.installation?.retired) fail('remove-order');break;
   }
 }
+export function assertRegistrationGuardActiveSnapshot(snapshot, input, now) {
+  const plan = validateRegistrationGuardTransitionPlan(input);owned(snapshot, plan, 'attach', now);
+  if (!achieved('attach', snapshot)) fail('active-state-required');return true;
+}
 
 // Callers must hold the existing process-locked, fsynced journal for the entire
 // step. Reopening never replays an uncertain mutation: reconcile its poststate.
@@ -180,6 +193,9 @@ export async function stepRegistrationGuardTransition({plan: input, store, adapt
   }
   prerequisites(command, snapshot, journal);
   if (achieved(command, snapshot)) return {unchanged: true, command};
+  // Prerequisite deployments have a separate durable ledger. In particular,
+  // a worker failure must not mark the still-unsent guard as pending.
+  if (command === 'stage' && adapter.prepare) await adapter.prepare(command, plan);
   if (journal.receipts.length >= 32) fail('journal-limit');
   journal = {...journal, pending: {sequence: journal.receipts.length + 1, command, startedAt: now}};
   await store.save(journal); // Required before any external/database mutation.

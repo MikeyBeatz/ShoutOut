@@ -140,7 +140,10 @@ je uzavřená: zdroj5366e9a/úplné CI50174444231 success, skutečný Git/ZIP d�
 a čtení DEV18.12.00:06 SEČ.38 aktivních Functions, nový endpoint/klíč/hook
 chybějí, nativní režimy OFF/OFF. Žádné živé zápisy či nasazení.
 Následuje [konkrétní DEV přechod/pilot](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal)
-se samostatným omezeným runtime, klíčem a nejvýše2 účty; zatím neschválený.
+se samostatným omezeným runtime, klíčem a nejvýše2 účty; vlastník18.12.
+schválil celý rozsah. [Implementace operátoru a aktuální důkazy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)
+oddělují přípravu/CI, zřízení a aktivaci. Časované okno až při připraveném
+klientu; žádné nové živé účty ani hook nyní nevznikly.
 Nové OAuth funkce jsou nadále po MVP; celé registrační kritérium otevřené.
 
 **Produkční příprava je odložená.** Hotový

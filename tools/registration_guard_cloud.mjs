@@ -79,6 +79,10 @@ export async function collectRegistrationGuardEndpoint({send, plan, manifest, co
       !new RegExp(`^projects/(${target.projectId}|${target.number})/locations/${target.region}/services/[a-z][a-z0-9-]{0,62}$`).test(s.service ?? '')) fail('endpoint-runtime');
   const environment = registrationGuardRuntimeEnvironment(plan, context), observed = s.environmentVariables ?? {};
   let actualConfiguration;try {actualConfiguration = JSON.parse(observed[fields.config] ?? 'null');} catch {fail('endpoint-environment');}
+  if (observed.FIREBASE_CONFIG) {
+    let firebase;try {firebase = JSON.parse(observed.FIREBASE_CONFIG);} catch {fail('endpoint-project-config');}
+    if (firebase?.projectId !== target.projectId || firebase.credential) fail('endpoint-project-config');
+  }
   if (!equal(actualConfiguration, configuration) || observed[fields.enabled] !== 'true') fail('endpoint-environment');
   const platformFields = ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'FIREBASE_CONFIG', 'FUNCTION_TARGET', 'FUNCTION_SIGNATURE_TYPE', 'LOG_EXECUTION_ID'];
   if (Object.keys(observed).some(key => !Object.hasOwn(environment, key) && !platformFields.includes(key)) ||
