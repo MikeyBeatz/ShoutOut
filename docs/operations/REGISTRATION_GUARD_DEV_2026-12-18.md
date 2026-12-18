@@ -111,6 +111,13 @@ odpovědí podle skutečných vazeb, s povinnou v3 pro podmínky a zachováním 
 [Google dokumentuje návrat v1 bez podmínek](https://docs.cloud.google.com/resource-manager/reference/rest/Shared.Types/GetIamPolicyRequest).
 Zřizovací fixture nyní tento skutečný protokol napodobuje.
 
+Závěrečná kontrola orchestrace doplnila obnovu celého setup příkazu: nejdřív
+se čtením vyřeší skutečný čekající krok, až pak se znovu ověří starší zdroje.
+Test všech6 pozdějších ztracených potvrzení dokládá jediný původní zápis,
+žádný druhý POST a dokončených7 potvrzení.12 setup kontrol prošlo.
+CI50195089374 kandidáta608e4ad bylo před použitím zdroje zastavené; živé
+prostředky stále nevznikly. Finální zdroj vyžaduje nové úplné CI.
+
 API podklady: [vlastní role](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.roles/create),
 [servisní účet](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/create),
 [Secret metadata](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets),

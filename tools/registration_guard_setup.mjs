@@ -64,6 +64,13 @@ function stateJournal(value, plan) {
       value.pending !== null && (!actions.includes(value.pending?.action) || !Number.isSafeInteger(value.pending.startedAt))) fail('journal');
   return value;
 }
+export async function completeRegistrationGuardSetup({plan: input, store, port}) {
+  const plan = validateRegistrationGuardSetupPlan(input), state = stateJournal(await store.load(), plan);
+  // Resolve a lost acknowledgement at its actual step before visiting earlier
+  // completed resources. Never restart the sequence by resending that step.
+  if (state.pending) await port.step({plan, store, action: state.pending.action});
+  for (const action of actions) await port.step({plan, store, action});
+}
 export function createRegistrationGuardSetup({send, apply = false, authorize, operatorMember, clock = Date.now, entropy = randomBytes}) {
   if (typeof send !== 'function' || typeof apply !== 'boolean' || !/^user:[^\s@]+@[^\s@]+$/.test(operatorMember ?? '')) fail('capability');
   const read = async url => {const result = await send('GET', url);if (result.status === 404) return null;if (result.status !== 200 || result.body?.nextPageToken) fail('metadata-http-' + result.status);return result.body;};

@@ -9,7 +9,7 @@ import {prepareRegistrationGuardCandidate, verifyRegistrationGuardCandidateRelea
 import {registrationGuardOperatorDigest, registrationGuardJournalDirectory, prepareRegistrationGuardWindowPlan,
   runRegistrationGuardWindow} from './registration_guard_window.mjs';
 import {makeRegistrationGuardTransitionPlan, registrationTransitionDigest as digest, RegistrationGuardNotSent} from './registration_guard_transition.mjs';
-import {makeRegistrationGuardSetupPlan, validateRegistrationGuardSetupPlan, createRegistrationGuardSetup, guardRuntimeAccount} from './registration_guard_setup.mjs';
+import {makeRegistrationGuardSetupPlan, validateRegistrationGuardSetupPlan, createRegistrationGuardSetup, completeRegistrationGuardSetup, guardRuntimeAccount} from './registration_guard_setup.mjs';
 import {openRegistrationGuardSession, collectRegistrationGuardReadiness} from './registration_guard_cloud_transport.mjs';
 import {collectRegistrationGuardEnvironment, bindRegistrationGuardWorkerIam, assertRegistrationGuardEnvironment,
   collectRegistrationGuardWorkerProof, observeRegistrationGuardMaintenance} from './registration_guard_workers.mjs';
@@ -64,7 +64,7 @@ export async function runRegistrationGuardDevSetup({root = rootDefault, setupDig
     }});
     const port = createRegistrationGuardSetup({send: session.setupSend, apply, authorize, operatorMember: session.operatorMember});
     const inner = {load: async () => envelope.steps, save: async steps => {envelope = {...envelope, steps};await store.save(envelope);}};
-    for (const action of ['role', 'account', 'secret', 'version', 'data-access', 'secret-access', 'actor-access']) await port.step({plan: envelope.plan, store: inner, action});
+    await completeRegistrationGuardSetup({plan: envelope.plan, store: inner, port});
     const account = envelope.steps.receipts.find(row => row.action === 'account').proof, version = envelope.steps.receipts.find(row => row.action === 'version').proof;
     return {setupDigest, runtimeAccount: account.runtimeAccount, runtimeUniqueId: account.runtimeUniqueId, secretVersion: version.secretVersion, keyFingerprint: version.keyFingerprint};
   } finally {await session?.close();store.close();}

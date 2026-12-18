@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {makeRegistrationGuardSetupPlan, createRegistrationGuardSetup, guardSetupUrls as urls,
+import {makeRegistrationGuardSetupPlan, createRegistrationGuardSetup, completeRegistrationGuardSetup, guardSetupUrls as urls,
   guardRole, guardRuntimeAccount, guardPermissions, registrationGuardSetupRoute, guardDatabaseCondition} from './registration_guard_setup.mjs';
 import {createRegistrationGuardTransport, createRegistrationGuardDatabase} from './registration_guard_cloud_transport.mjs';
 import {RegistrationGuardNotSent} from './registration_guard_transition.mjs';
@@ -53,6 +53,15 @@ function fixture() {
     lose: url => loss = url, interfere: () => interference = true};
 }
 async function base(f) {for (const action of ['role', 'account', 'secret', 'version']) await f.step(action);}
+
+test('whole setup resumes its actual pending step after a lost later acknowledgement, without resending any mutation', async () => {
+  for (const url of [urls.accounts, urls.secrets, urls.secret + ':addVersion', urls.projectPolicy + ':setIamPolicy', urls.secret + ':setIamPolicy', urls.account + ':setIamPolicy']) {
+    const f = fixture(), options = {plan: f.plan, store: f.store, port: f.setup};f.lose(url);
+    await assert.rejects(completeRegistrationGuardSetup(options), /lost-ack/);assert.ok(f.journal().pending);
+    await completeRegistrationGuardSetup(options);assert.equal(f.journal().pending, null);assert.equal(f.journal().receipts.length, 7);
+    assert.equal(f.calls().filter(row => row.method === 'POST' && row.url === url).length, 1);
+  }
+});
 test('whole setup uses only the approved resources and exact minimal bindings, preserving unrelated IAM', async () => {
   const f = fixture();await base(f);for (const action of ['data-access', 'secret-access', 'actor-access']) await f.step(action);
   assert.deepEqual(f.resources.get(urls.role).includedPermissions, guardPermissions);
