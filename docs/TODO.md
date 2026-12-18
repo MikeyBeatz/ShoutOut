@@ -36,7 +36,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 [Serverové přezdívky](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md): navazující
 místní balík je schválený a připravený, nové cesty zůstávají vypnuté. Kontrola
 po výpadku potvrdila uložené soubory;901 klientských,147 emulátorových a finální
-kontraktové/retenční kontroly prošly. Dokončit společný push a úplné CI přesného zdroje.
+kontraktové/retenční kontroly prošly. Zdroj60ed042 je pushnutý a má
+[úplné CI 50336969645 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50336969645),
+všech29 povinných kontrol/build. Další krok je konkrétní návrh DEV přechodu,
+audit namespace a souběh vytvoření profilu/rušení registrace před aktivací.
 Bez nasazení nebo živé migrace; AU-01 a společný audit zatím otevřené.
 
 [Přezdívky – audit18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md):

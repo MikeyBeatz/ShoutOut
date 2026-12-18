@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Serverové přezdívky – místní kandidát ověřený, čeká na úplné CI
+## Serverové přezdívky – místní balík má úspěšné úplné CI
 
 [Nový balík](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md) je schválený a
 probíhá ve větvi `fix/nickname-server-authority`. Vypnuté serverové jádro,
@@ -10,8 +10,12 @@ Prošlo901 klientských testů,147 společných emulátorových,7 finálních ko
 a7 finálních transakčních scénářů; upravené verze klíčů prošly6 cílenými retenčními
 scénáři včetně restartu po smazání profilu. Základní Functions:348 provedených
 success/1111 bez emulátoru vynechaných, lint/analyzátor čisté. Povinné přezdívkové
-sady jsou v existujícím účtovém CI kroku; workflow/limity se nemění. Finální revize,
-společný push a úplné CI přesného zdroje zbývají.
+sady jsou v existujícím účtovém CI kroku; workflow/limity se nemění. Finální revize
+a společný push jsou hotové. Zdroj **60ed042a979f4766faea9bc710d04af9efa3183c** má
+[úplné CI 50336969645 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50336969645),
+všech 29 povinných kontrol/build ověřených proti přesnému SHA.
+Další krok: konkrétní návrh DEV přechodu, audit starých rezervací a ověření
+souběhu s rušením nedokončené registrace před aktivací.
 Nic nebylo nasazené a žádná živá data/účty nebyly změněné. Registrační pilot
 zůstává odložený; celé AU-01/MVP-16 zatím neuzavírat. Níže je předchozí dokončená etapa.
 

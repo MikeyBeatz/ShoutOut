@@ -77,7 +77,7 @@ s odpovídajícím oprávněním rovněž dokončily běh. Testy a logy jsou v i
 - [x] Dokončit klientské chybové stavy a kontrolu návratu staršího klienta.
 - [x] Dokončit místní Rules/config matici a návaznost účtového úklidu.
 - [x] Zapojit nové sady do existujícího CI kroku, bez změny workflow/časových mezí.
-- [ ] Finální dokumentace/evidence, společný push a úplné CI přesného zdroje.
+- [x] Finální dokumentace/evidence, společný push a úplné CI přesného zdroje.
 
 Předběžná spuštění během vývoje nejsou úspěšným úplným ověřením konečného balíku.
 Žádné živé nasazení ani ruční test se tímto zápisem neprohlašují za provedené.
@@ -86,7 +86,12 @@ Předběžná spuštění během vývoje nejsou úspěšným úplným ověření
 
 Předběžná kontrola po výpadku je zachovaná výše; kontrolní commit
 `f3f64f5f9b3edf840059bc4bfd953621e3f86c47` chrání uložený WIP stav. Novější změny
-dokončují jeho schválený rozsah. Celý kandidát ještě čeká na přesné úplné CI.
+dokončují jeho schválený rozsah. Zdroj
+**60ed042a979f4766faea9bc710d04af9efa3183c** je pushnutý a má
+[úplné CI 50336969645 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50336969645).
+Přesné SHA/workflow a všech29 povinných kontrol/build byly samostatně ověřené;
+žádný povinný krok nebyl vynechaný. Místní doklad je v ignorovaném
+`build/authority-review-2026-12-18/nickname-server-ci-proof.json`.
 
 Finální základní Functions běh:348 provedených/0 chyb,1111 integračních testů
 bez emulátoru vynechaných (nikoli vydávaných za úspěšné). Jejich relevantní
@@ -128,7 +133,8 @@ krok1m33s ze4min. Všechny tři přezdívkové emulátorové soubory (včetně p
 81 kontrol) jsou proto společně v povinném `test:business-review`, nikoli navíc
 v již téměř naplněném Rules kroku. Nic se nevynechává a `.github/workflows/flutter.yml`
 se nemění. Místní společný účtový běh trval294,6s na tomto hostu; nelze jej vydávat
-za čas GitHub runneru ani za potvrzení limitu4min. Konečný běh CI musí limit splnit.
+za čas GitHub runneru ani za potvrzení limitu4min. Konečné úplné CI50336969645
+prošlo se stejnými workflow i časovými limity.
 Retenční regrese zůstávají ve svých dosavadních povinných krocích.
 
 ### Co zůstává před živou aktivací
