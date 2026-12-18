@@ -4,12 +4,12 @@ import {collectRegistrationGuardEnvironment, bindRegistrationGuardWorkerIam, col
   observeRegistrationGuardMaintenance, guardEnvironmentReadRoutes, guardWorkerNames, registrationGuardWorkerLogRoute,
   registrationGuardLogRequest, guardWorkerLogUrl} from './registration_guard_workers.mjs';
 import {registrationGuardRuntimeConfiguration} from './registration_guard_cloud.mjs';
-import {makeRegistrationGuardTransitionPlan} from './registration_guard_transition.mjs';
+import {makeRegistrationGuardTransitionPlan, registrationTransitionDigest as digest} from './registration_guard_transition.mjs';
 
 const projectId = 'shoutout-dev-46c81', number = '696035472864', region = 'europe-west3';
 const location = `projects/${projectId}/locations/${region}`, now = 1700000000000;
 const clone = value => structuredClone(value);
-async function fixture() {
+async function fixture({unrelated = false} = {}) {
   const plan = makeRegistrationGuardTransitionPlan({now, snapshot: {projectId, number, observedAt: now, emailMode: 'OFF', appCheckMode: 'OFF',
     protectedDigest: 'a'.repeat(64), providers: ['google.com', 'password'], hook: null, endpoint: null, installation: null},
   release: {sourceCommit: 'b'.repeat(40), artifactDigest: 'c'.repeat(64), operatorDigest: 'd'.repeat(64), ci: {headSha: 'b'.repeat(40), status: 'completed', conclusion: 'success', full: true, runId: '123'}},
@@ -20,6 +20,10 @@ async function fixture() {
     serviceConfig: {service: location + '/services/' + name.toLowerCase(), revision: name.toLowerCase() + '-00001-old', availableCpu: '1', availableMemory: '256Mi',
       minInstanceCount: 0, maxInstanceCount: 1, maxInstanceRequestConcurrency: 1, timeoutSeconds: 60, serviceAccountEmail: number + '-compute@developer.gserviceaccount.com',
       environmentVariables: {SHOUTOUT_ARCHIVE_RELEASE_PHASE: 'active'}, secretEnvironmentVariables: []}}));
+  for (const fn of functions) fn.eventTrigger = {triggerRegion: region, eventType: 'google.cloud.firestore.document.v1.created',
+    eventFilters: [{attribute: 'database', value: '(default)'}, {attribute: 'namespace', value: '(default)'},
+      {attribute: 'document', value: 'requests/{id}', operator: 'match-path-pattern'}]};
+  if (unrelated) functions.push({...clone(functions[0]), name: location + '/functions/enrichShoutGeography'});
   const metadata = {jobs: [{name: location + '/jobs/preserve', schedule: '* * * * *', timeZone: 'UTC', scheduleTime: 'dynamic'}],
     hosting: {releases: [{version: {name: `sites/${projectId}/versions/preserve`}}], nextPageToken: 'older-release'},
     rules: {rulesetName: `projects/${projectId}/rulesets/preserve`}};
@@ -40,7 +44,7 @@ async function fixture() {
   };
   const before = await bindRegistrationGuardWorkerIam(send, await collectRegistrationGuardEnvironment(send));
   const bundles = guardWorkerNames.map(name => ({name, hashes: {'index.js': '1'.repeat(64)}}));
-  for (const fn of functions) {
+  for (const fn of functions.filter(row => guardWorkerNames.includes(row.name.split('/').at(-1)))) {
     const s = fn.serviceConfig, old = s.revision, service = s.service.split('/').at(-1);s.revision = service + '-00002-new';
     s.environmentVariables.SHOUTOUT_REGISTRATION_GUARD_MAINTENANCE_ENABLED = 'true';
     s.environmentVariables.SHOUTOUT_REGISTRATION_GUARD_CONFIG = JSON.stringify(registrationGuardRuntimeConfiguration(plan, context));
@@ -54,6 +58,29 @@ async function fixture() {
 test('worker proof binds both source archives, original resources and IAM, unchanged jobs/rules and retired revisions', async () => {
   const f = await fixture(), result = await f.proof();assert.equal(result.ready, true);assert.equal(result.workers.length, 2);
   assert.equal(result.drain.validated, true);assert.equal(result.planDigest, f.options.plan.digest);
+});
+test('all trigger-filter orders preserve the exact legacy metadata proof without rebasing its source', async () => {
+  const f = await fixture({unrelated: true}), before = f.options.before;
+  // This is the existing durable baseline format, recorded before order-aware reads.
+  for (const row of before.functions) delete row.equivalentMetadataDigests;
+  const {digest: ignored, ...body} = before;before.digest = digest(body);
+  const original = JSON.stringify(before), filters = clone(f.functions[2].eventTrigger.eventFilters);
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    f.functions[2].eventTrigger.eventFilters = order.map(i => filters[i]);
+    f.functions[0].eventTrigger.eventFilters.reverse();
+    assert.equal((await f.proof()).ready, true);assert.equal(JSON.stringify(before), original);
+  }
+});
+test('filter reordering never hides a changed filter, operator, source, resource or other metadata', async () => {
+  for (const change of [fn => {fn.eventTrigger.eventFilters[0].value = 'other';},
+    fn => {fn.eventTrigger.eventFilters[2].operator = 'other';}, fn => {fn.buildConfig.source.storageSource.generation = '2';},
+    fn => {fn.serviceConfig.maxInstanceCount = 2;}, fn => {fn.updateTime = 'changed';}]) {
+    const f = await fixture({unrelated: true});f.functions[2].eventTrigger.eventFilters.reverse();change(f.functions[2]);
+    await assert.rejects(f.proof(), /unrelated-function-change/);
+  }
+  const f = await fixture();f.functions[0].eventTrigger.eventFilters.reverse();
+  f.functions[0].eventTrigger.eventFilters[0].value = 'other';
+  await assert.rejects(f.proof(), /worker-trigger-or-secret-drift/);
 });
 test('a different archive, resource, preserved switch, invoker or job cannot pass worker readiness', async () => {
   for (const change of [f => f.functions[0].serviceConfig.timeoutSeconds++, f => f.functions[0].serviceConfig.environmentVariables.SHOUTOUT_ARCHIVE_RELEASE_PHASE = 'off',

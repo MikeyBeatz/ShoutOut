@@ -1,37 +1,28 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – DEV web ověřený, zřízení6/7 potvrzené
+## Registrace – prostředky a DEV web připravené, aktivace čeká na pilot
 
-Zdroj **1fc57b08635bf40306115bfafeca9dc2216b3fcd** má
-[úplné CI50196273109 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109):
-všech29 povinných kontrol/build,1209 nástrojových testů a33 Chrome scénářů
-(celý tools krok87s/120),344 provedených Functions testů a všechny navazující
-emulátorové sady. [DEV výsledek](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result):
-Hosting **4649c83d389dd72d**,68 veřejných hashů včetně hudby ověřených,
-konfigurace shodná s předchozím webem.38 původních Functions, oba joby,
-oboje Rules a jejich prostředky zachované. Nová vlastní role, servisní účet,
-secret/verze1 a dvě minimální IAM vazby vznikly; zřizovací plán má6/7 potvrzení,
-bez čekající mutace. První nejisté potvrzení účtu bylo vyřešené pouze čtením.
-Poslední krok se zastavil na chybné metodě čtení IAM účtu; správný POST200
-a existující actAs operátora jsou čtením potvrzené. Oprava a pouze čtecí
-dokončení původního plánu jsou místně připravené, potřebují vlastní přesné CI.
-Původní zdroje, klíč ani doklady se nepřevytvářejí. Žádné nové Auth účty,
-guard endpoint, časované okno nebo Auth hook; nativní OFF/OFF. Detail níže
-zachovává předchozí etapy, aktuální živý stav je v tomto odstavci.
+[DEV výsledek](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result):
+kompatibilní web zdroje **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
+[úplného CI 50196273109](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109)
+je na Hostingu **4649c83d389dd72d**; všech 68 veřejných hashů včetně hudby ověřených.
+Nová omezená role, servisní účet a jediný secret/verze 1 jsou zřízené.
+Zdroj **30883447fb007edfa59d2e249c4585f54d2b1076** /
+[úplné CI 50203286640, druhý pokus success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50203286640)
+dokončil pouze čtením původní plán: **7/7 potvrzení**, pending null,
+bez dalšího grantu nebo nového klíče. První pokus CI překročil čas kroku,
+ačkoli všech 1 212 nástrojových testů prošlo; druhý prošel všemi 29 kontrolami.
 
-## Registrace – schválené dokončení DEV se připravuje
-
-Vlastník18.12. schválil [celý navazující DEV přechod](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal).
-[Nový operátor](operations/REGISTRATION_GUARD_DEV_2026-12-18.md) propojuje omezené
-zřízení IAM/klíče, skutečný SDK/CLI, samostatné potvrzování obou workerů,
-dohled a obnovitelné předání do běžného režimu. Místní1207 nástrojových testů,
-19+14 izolovaných Chrome scénářů a lint prošly; finální45+7 cílených kontrol
-také. Následná čtecí zkouška odhalila a opravila SDK konstruktor Firestore;
-33 finálních kontrol a skutečné technické čtení bez zápisu prošly. Úspěšné
-úplné CI nového přesného zdroje, zřízení a živá akceptace ještě neproběhly.
-Žádný nový živý zápis, IAM, secret, nasazení ani Auth účet v tomto balíku.
-Časované30minutové okno a hook až při připraveném klientu. Nativní režimy
-OFF/OFF, celé kritérium a stupnice beze změny. Níže je předchozí ověřený stav.
+Příprava závislostí následně odhalila náhodné pořadí eventTrigger.eventFilters
+v odpovědi Googlu. Místní oprava zachová původní metadata hash a toleruje jen
+prokazatelně stejné filtry v jiném pořadí; 59 cílených kontrol prošlo.
+Její vlastní úplné CI a závěrečné čtecí ověření ještě zbývají.
+Původních 38 Functions, oba joby, oboje Rules a prostředky zůstávají zachované.
+Žádný nový Auth účet, guard endpoint, časované okno nebo Auth hook;
+nativní režimy OFF/OFF. Aktivace a malý pilot až po připraveném klientu,
+potom výslovná živá akceptace a předání do běžného režimu.
+Celé registrační kritérium je otevřené; produkce a Google/Apple se nezahajují.
+Následující odstavce zachovávají předchozí etapy, nikoli novější živý stav.
 
 ## Registrace – schválená cloudová kompletace
 

@@ -144,10 +144,14 @@ se samostatným omezeným runtime, klíčem a nejvýše2 účty; vlastník18.12.
 schválil celý rozsah. [Implementace operátoru a aktuální důkazy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)
 oddělují přípravu/CI, zřízení a aktivaci. Časované okno až při připraveném
 klientu; žádné nové živé Auth účty ani hook nyní nevznikly.
-[DEV1fc57b0/CI50196273109](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result)
-má ověřený kompatibilní web a6/7 zřizovacích potvrzení; opravené pouze čtecí
-dokončení posledního kroku zachová již vytvořené zdroje/klíč a potřebuje přesné CI.
-Nové OAuth funkce jsou nadále po MVP; celé registrační kritérium otevřené.
+[DEV web a zřízení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result)
+jsou potvrzené: web 1fc57b0/CI 50196273109, čtecí dokončení 3088344/
+CI 50203286640 (druhý pokus success), všech 7 potvrzení původního plánu.
+Před aktivací ještě dokončit opravu porovnání náhodného pořadí spouštěcích
+filtrů, její přesné CI a přípravu závislostí. Žádné nové Auth účty,
+endpoint, hook nebo časované okno; původní prostředky i klíč zachované.
+Malý pilot a živé přijetí až při připraveném klientu. Google/Apple po MVP,
+celé registrační kritérium nadále otevřené.
 
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a

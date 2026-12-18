@@ -168,3 +168,40 @@ API podklady: [vlastní role](https://docs.cloud.google.com/iam/docs/reference/r
 [servisní účet](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/create),
 [Secret metadata](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets),
 [přidání verze](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets/addVersion).
+
+### Čtecí dokončení a nalezené pořadí filtrů
+
+Zdroj **30883447fb007edfa59d2e249c4585f54d2b1076** má
+[úplné CI 50203286640](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50203286640),
+druhý pokus **success**, všech 29 předepsaných kontrol včetně sestavení.
+První pokus provedl všech 1 212 nástrojových testů, ale celý krok překročil
+120 sekund; zůstává zaznamenaný jako neúspěch. Druhý pokus stejného zdroje
+prošel i s Chrome blokem za 118 sekund; workflow ani limity se neměnily.
+
+Ve **03:25:17 SEČ** skutečný příkaz `complete-setup-readonly` dokončil
+**7/7** potvrzení původního plánu, pending null, window null. Všechny cloudové
+operace této větve byly pouze čtecí. Lokální readyRelease váže zdroj 3088344,
+CI 50203286640 a původní plán; původní markery, šest starších potvrzení,
+jediný klíč/verze a IAM vazby zůstaly zachované. Artefakt
+`8e4f1000fa96357de9db944ddef5d0847c6ac4583ca61e465b41da96236f35c2`,
+operátor `337cbd8399f7f04196a9d5f8a8ad0a82063bf249d3e3a2085b927edfdf6774b2`.
+
+Příkaz dependencies následně správně zastavil nesoulad kontrolních metadat
+před instalací nebo jakýmkoli cloudovým zápisem. Pět omezených čtení doložilo,
+že API vrací stejné tři eventTrigger.eventFilters v různém pořadí; konkrétní
+nepracovní Function enrichShoutGeography neměla žádnou jinou změnu. Původní
+snapshot se nepřepsal. Oprava vypočte nejvýše šest přesných hashů permutací
+stávajících tří filtrů a porovná je s původním hashem. Všechny ostatní bajty
+metadat musí souhlasit; větší stará pole zůstávají porovnávaná přesně podle
+pořadí. Při kontrole obou aktualizovaných workerů se rovněž normalizuje jen
+pořadí filtrů. Nejde o nové oprávnění ani změnu spouštěče či baseline.
+
+**59 cílených testů prošlo**, včetně všech šesti pořadí nad nezměněným starým
+snapshotem a odmítnutí jiné hodnoty, operátoru, zdroje, prostředků i ostatních
+metadat. Následných pět skutečných čtecích inventur s opravou prošlo proti
+původnímu nezměněnému journalu, bez cloudových zápisů. Doklad je
+`build/registration-dev-filter-order-readonly-proof.json`.
+Oprava potřebuje vlastní úplné CI před použitím pro aktivaci.
+Čtecí vzorky jsou v ignorovaném `build/registration-dev-environment-samples.json`;
+nejsou dokladem nasazení nebo živého pilotu. Web a všech 38 Functions zůstávají
+stejné, žádný nový Auth účet, endpoint, hook nebo časované okno nevznikly.

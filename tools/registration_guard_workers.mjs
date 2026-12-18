@@ -19,11 +19,25 @@ const get = async (send, url, partial = false) => {const result = await send('GE
 const iamHash = row => {const {etag: ignored, ...policy} = row;return digest({...policy, version: policy.version ?? 1,
   bindings: (policy.bindings ?? []).map(b => ({...b, members: [...b.members ?? []].sort()})).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))});};
 function normalizedSecrets(rows = []) {return rows.map(row => ({...row, projectId: target.projectId, version: String(row.version)})).sort((a, b) => a.key.localeCompare(b.key));}
+function normalizedTrigger(row) {
+  if (!Array.isArray(row?.eventFilters)) return row;
+  return {...row, eventFilters: [...row.eventFilters].sort((a, b) => digest(a).localeCompare(digest(b)))};
+}
+// Cloud Functions returns eventFilters in arbitrary order. Preserve the old
+// byte-bound baseline: accept only hashes of permutations of these SAME filters,
+// with every other metadata byte unchanged. Existing DEV triggers have 3 filters;
+// larger legacy arrays remain exact-order/fail-closed rather than factorial work.
+function equivalentMetadataDigests(row) {
+  const filters = row.eventTrigger?.eventFilters;
+  if (!Array.isArray(filters) || filters.length > 3) return [digest(row)];
+  const permutations = rows => rows.length ? rows.flatMap((item, i) => permutations(rows.filter((_, n) => n !== i)).map(rest => [item, ...rest])) : [[]];
+  return [...new Set(permutations(filters).map(eventFilters => digest({...row, eventTrigger: {...row.eventTrigger, eventFilters}})))].sort();
+}
 function normalizedFunction(row) {
   const s = row.serviceConfig;if (!row.name?.startsWith(location + '/functions/') || !s) fail('function-target');
   return {name: row.name.split('/').at(-1), state: row.state, runtime: row.buildConfig?.runtime, revision: s.revision, service: s.service,
     cpu: s.availableCpu, memory: s.availableMemory, min: s.minInstanceCount ?? 0, max: s.maxInstanceCount, concurrency: s.maxInstanceRequestConcurrency, timeout: s.timeoutSeconds,
-    metadataDigest: digest(row)};
+    metadataDigest: digest(row), equivalentMetadataDigests: equivalentMetadataDigests(row)};
 }
 export async function collectRegistrationGuardEnvironment(send) {
   const functions = await get(send, `https://cloudfunctions.googleapis.com/v2/${location}/functions?pageSize=100`);
@@ -42,7 +56,13 @@ export function assertRegistrationGuardEnvironment(before, after, {webMayChange 
   if (!equal(before.rules, after.rules) || !equal(before.jobs, after.jobs) || !webMayChange && before.hosting !== after.hosting) fail('unrelated-environment-change');
   const selected = [...guardWorkerNames, 'registrationCreateGuardDev'];
   const unchanged = rows => rows.filter(row => !selected.includes(row.name));
-  if (!equal(unchanged(before.functions), unchanged(after.functions)) ||
+  const oldRows = unchanged(before.functions), newRows = unchanged(after.functions);
+  const sameFunction = (old, current) => {
+    const {metadataDigest: oldHash, equivalentMetadataDigests: ignoredOld, ...oldFields} = old;
+    const {metadataDigest: currentHash, equivalentMetadataDigests: alternatives, ...currentFields} = current;
+    return equal(oldFields, currentFields) && (oldHash === currentHash || alternatives?.includes(oldHash));
+  };
+  if (oldRows.length !== newRows.length || oldRows.some((row, i) => !sameFunction(row, newRows[i])) ||
       after.functions.length !== before.functions.length + (guardPresent ? 1 : 0)) fail('unrelated-function-change');
   return true;
 }
@@ -63,7 +83,7 @@ export async function collectRegistrationGuardWorkerProof({send, plan, before, b
     for (const key of ['availableCpu', 'availableMemory', 'minInstanceCount', 'maxInstanceCount', 'maxInstanceRequestConcurrency', 'timeoutSeconds', 'serviceAccountEmail', 'ingressSettings', 'vpcConnector', 'secretVolumes']) {
       if (!equal(s[key] ?? null, previous[key] ?? null)) fail('worker-resource-drift');
     }
-    if (!equal(normalizedSecrets(s.secretEnvironmentVariables), normalizedSecrets(previous.secretEnvironmentVariables)) || !equal(fn.eventTrigger ?? null, old.eventTrigger ?? null)) fail('worker-trigger-or-secret-drift');
+    if (!equal(normalizedSecrets(s.secretEnvironmentVariables), normalizedSecrets(previous.secretEnvironmentVariables)) || !equal(normalizedTrigger(fn.eventTrigger ?? null), normalizedTrigger(old.eventTrigger ?? null))) fail('worker-trigger-or-secret-drift');
     let runtime;try {runtime = JSON.parse(s.environmentVariables?.[fields.config] ?? 'null');} catch {fail('worker-environment');}
     if (s.environmentVariables?.[fields.maintenance] !== 'true' || !equal(runtime, registrationGuardRuntimeConfiguration(plan, context))) fail('worker-environment');
     const expected = Object.fromEntries(Object.entries(previous.environmentVariables ?? {}).filter(([key]) => key.startsWith('SHOUTOUT_')));
