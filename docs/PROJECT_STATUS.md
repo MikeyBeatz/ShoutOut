@@ -1,18 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Nový registrační pokus – schválená příprava, živé okno zatím zavřené
+## Nový registrační pokus – příprava a čtecí inventura dokončené, čeká společný pilot
 
 [Navazující balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-local-result)
 je ve větvi `fix/registration-guard-followup`. Pevný nový `followup.json`
-zachová původní setup/7 potvrzení, retired scope a nevyřešený worker pending;
+zachovává původní setup/7 potvrzení, retired scope a nevyřešený worker pending;
 nic z původního pokusu se nepřepíše na úspěch. Cílené sady60/60 a56/56,
 emulátorové instalační/Rules12/12, unit1243/1243 a lint prošly. Po selhání
 Chrome v sandboxu prošly samostatné izolované Chrome sady19+14; původní
-složený příkaz zůstává neúspěšný. Společné přesné CI ještě zbývá. Před novým oknem musí čtecí inventura
-prokázat nezměněný DEV, nulovou použitou kvótu starého scope a dvě nepoužité
-adresy. Zatím0 cloudových požadavků/zápisů tohoto balíku, žádné nové okno,
-nasazení ani účty. Ruční průchod až po dokončené přípravě a novém potvrzení
-připravenosti vlastníka; nejde o další schválení již autorizovaného rozsahu.
+složený příkaz zůstává neúspěšný. Zdroj **dae2480c9b5c927b4fde584337b31122a6d64e7a**
+je pushnutý a má [úplné CI50397093344 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50397093344),
+všech29 povinných kontrol/build. Release brána potvrdila čistý přesný zdroj,
+artefakt a operátor. Čtecí inventura18.12.23:32–23:35 SEČ prokázala nezměněný
+DEV, paused/retired starý scope s počtem0 bez IP/receipt a dvě nepoužité adresy.
+Místní `followup.json` je připravený; všechny3 instalační balíčky mají závislosti.
+Původní JSON doklady zůstaly zachované, nová window null,0 cloudových zápisů,
+nasazení i nových účtů. Další krok až s nově připraveným vlastníkem:
+`begin --followup`, dohled a již schválený DEV přechod s ručním pilotem.
+Nejde o další schválení autorizovaného rozsahu. MVP-15/16 zůstávají otevřené.
 Níže jsou předchozí dokončené etapy a poslední ověřený skutečný DEV stav.
 
 ## Diagnostika registračního nasazení – místní balík má úplné CI

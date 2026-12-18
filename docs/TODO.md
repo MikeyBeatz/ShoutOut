@@ -35,10 +35,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 [Nový oddělený registrační pokus](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-local-result):
 celý navazující rozsah je schválený. Místní operátor zachovává původní
-uzavřenou historii a připravuje právě jeden nový záznam bez časového okna.
+uzavřenou historii a připravil právě jeden nový záznam bez časového okna.
 Cílené testy60/60 a56/56, emulátor12/12, unit1243/1243, samostatné
-Chrome19+14 a lint prošly. Dokončit společný push/úplné CI a čtecí přípravu závislostí; teprve při
-nově připraveném vlastníkovi otevřít okno a společný ruční pilot.
+Chrome19+14 a lint prošly. Zdrojdae2480 má [úplné CI50397093344 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50397093344),
+všech29 kontrol/build. Čtecí inventura a3 místní instalační balíčky jsou hotové.
+Nově připravený vlastník → otevřít `--followup` okno a společný ruční pilot.
 Zatím žádné nasazení/živé zápisy/účty. Registrační kritérium zůstává otevřené.
 
 [Diagnostika registračního nasazení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result):

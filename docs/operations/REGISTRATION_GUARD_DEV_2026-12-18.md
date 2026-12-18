@@ -5,9 +5,13 @@
 
 ## Hranice a aktuální výsledek
 
-**Nejnovější výsledek:** [pokus18.12.20:54–21:08 SEČ](#pilot-stopped-before-client)
+**Poslední živý pokus:** [pokus18.12.20:54–21:08 SEČ](#pilot-stopped-before-client)
 se zastavil před klientskými registracemi. Scope je retired, okno uzavřené,
 hook ani endpoint nevznikly. Níže uvedená dokončená příprava není živá akceptace.
+
+**Navazující příprava:** [samostatný nový pokus připravený](#followup-preparation-complete),
+zdrojdae2480/úplné CI50397093344 success a čtecí inventura prošly. Všechny3
+instalační balíčky jsou připravené; živé okno čeká na novou připravenost vlastníka.
 
 Vlastník18.12. schválil celý DEV přechod: přípravu/testy, commit/push a úplné CI,
 jediný nový runtime účet, omezenou Cloud IAM roli a32B secret, novou Function,
@@ -554,3 +558,50 @@ brána. Zatím žádné nasazení, nové okno, Auth účet, změna kvóty nebo D
 Další krok: dokončit společné kontroly a Git/CI, potom pouze čtecí příprava
 odděleného pokusu a jeho závislostí. Živé okno až po čerstvém potvrzení
 připraveného vlastníka; celé AU-01/MVP-15/16 zůstává otevřené.
+
+<a id="followup-preparation-complete"></a>
+
+### Dokončená příprava nového pokusu –23:35 SEČ18.12.
+
+Zdroj **dae2480c9b5c927b4fde584337b31122a6d64e7a** je pushnutý a má
+[úplné CI50397093344 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50397093344),
+všech29 povinných kontrol/build. Skutečná release brána znovu ověřila přesný
+čistý zdroj, artefakt `fad5a06887cd9e4a415eb4abfbcdf0944fce7ba5ae69f4f9fae54b5f75e9a593`
+a operátor `8c7deb0fa8ef1cb3dd2d420b1b7300ced025fc9886f24756129feed99e255d2f`.
+Doklad: ignorovaný `build/registration-followup-ci-proof.json`.
+
+Pouze čtecí `prepare-followup` z čisté zmrazené kopie
+`docs/local/releases/registration-guard-dae2480` prošel bez replaye.
+Ověřil všech7 původních prostředků a nezměněný DEV:38 ACTIVE Functions
+včetně původních worker metadat/IAM, Hosting4649c83d389dd72d, oboje Rules,
+oba joby, OFF/OFF a chybějící hook/endpoint. Starý scope je paused/retired,
+uložený počet0 a žádné IP/receipt dokumenty. Obě původní pilotní adresy
+stále nepatří žádnému Auth účtu; žádná nová adresa nebyla přidána.
+
+Vznikl pouze místní `docs/local/registration-guard-window/followup.json`:
+digest `63d9b53267b361b0b1c93d3ffb5bb73613b4483dc44a9929e8d6d8e864ab98c8`,
+window null. Původní setup/7 potvrzení, worker pending i uzavřený scope
+zůstaly zachované. Původní malý stav společného `window.json` je navíc
+uložený v původu nového záznamu; společný aktivní slot bude existující
+protokol moci použít pro nový plán teprve po otevření nového okna.
+Staré uzavřené příkazy se tím znovu nezpřístupňují.
+
+`dependencies --followup` zopakovalo čtecí kontroly a připravilo všechny3
+místní instalační balíčky s uzamčenými závislostmi, mimo časované okno.
+Finální místní ověření23:35:20 SEČ potvrzuje čistý přesný release zdroj,
+vazby všech původních souborů, zachovaný pending,3 připravené balíčky a
+dosud neotevřené okno. Doklady: `build/registration-followup-readonly.log`,
+`build/registration-followup-dependencies.log` a
+`build/registration-followup-readiness-proof.json` (vše ignorované).
+
+**Skutečný dopad tohoto balíku:** čtení DEV a místní příprava,0 cloudových
+zápisů,0 nových Auth účtů, žádné nasazení ani nový scope/hook/časové okno.
+První původní příčina nasazovacího selhání zůstává neznámá; příprava ji
+nevydává za opravenou ani za úspěšný pilot. Předchozí neúspěšné logy zůstaly.
+
+Další krok až po čerstvé připravenosti vlastníka: z téže čisté kopie
+`begin --followup --client-ready --exclusive-admin`, nový samostatný dohled,
+schválené install/stage/source/drain/minutový proof/endpoint/arm/attach a
+ruční pilot na původních2 adresách. Předání do běžného DEV až po výslovné
+živé akceptaci; při neúspěchu původní postup odpojení/pauzy/uzavření.
+Další pokus se automaticky nezakládá. MVP-15/16 nadále otevřené, váhy beze změny.

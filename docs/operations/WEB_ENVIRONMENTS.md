@@ -1,10 +1,19 @@
 # Vývojový a produkční web
 
+**Příprava18.12.23:35 SEČ:** [nový oddělený registrační pokus](REGISTRATION_GUARD_DEV_2026-12-18.md#followup-preparation-complete)
+zdroje dae2480 /[úplného CI50397093344 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50397093344)
+má ověřený artefakt/operátor, čtecí inventuru a3 místní instalační balíčky.
+DEV zůstává beze změny:38 ACTIVE Functions, Hosting4649c83d389dd72d, stejné
+Rules/job, OFF/OFF a bez hooku/endpointu. Starý scope paused/retired/nepoužitý,
+obě původní adresy volné. Místní followup nemá časové okno;0 cloudových zápisů
+a nových Auth. Aktivace a pilot až s nově připraveným vlastníkem.
+
 **Pilot18.12.21:08 SEČ:** [zastavený před registracemi](REGISTRATION_GUARD_DEV_2026-12-18.md#pilot-stopped-before-client).
 Nový scope byl pozastaveně založený a poté retired; okno uzavřené.38 původních
 ACTIVE Functions včetně přesných obou workerů, Hosting4649c83d389dd72d, oboje
 Rules a oba joby zůstaly zachované; hook/nový endpoint nepřítomné, OFF/OFF.
-Žádné nové Auth účty. Před novým pilotem zbývá vyřešit nasazovací diagnostiku.
+Žádné nové Auth účty. Následná diagnostika a příprava jsou dokončené výše;
+původní příčina prvního ukončení CLI nadále není doložená.
 
 **Aktuální DEV18.12.:** [kompatibilní registrační web](REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result),
 zdroj **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
