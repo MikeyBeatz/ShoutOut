@@ -15,6 +15,7 @@ import { lifecycleEnabled, validateLifecycleArchive } from './content_lifecycle.
 import { moderationQueueBinding } from './moderation_queue.js';
 import { prepareBusinessIdentityPurge } from './business_identity.js';
 import { validNicknameReservationKey } from './nickname_normalization.js';
+import { registrationCancellationProof, registrationCancellationAt, sameRegistrationCancellation, assertRegistrationIdentityAbsent } from './registration_cancellation_proof.js';
 export { purgedShoutContext } from './shout_context.js';
 
 const marker = { schemaVersion: 1, accountStatus: 'deleted' };
@@ -52,12 +53,24 @@ export async function runAccountPurgeJob(identity, db, auth, {
     if (job.leaseUntil?.toMillis() > time.toMillis() || main.get('leaseUntil')?.toMillis() > time.toMillis()) return 'busy';
     if (job.retainUntil.toMillis() > time.toMillis() || job.nextAttemptAt?.toMillis() > time.toMillis()) return 'deferred';
     if (['needs-review', 'obsolete'].includes(job.phase)) return job.phase;
-    const key = job.reservationKey ?? main.get('reservationKey') ?? user.get('nicknameLower');
+    let incomplete;
+    try {
+      incomplete = registrationCancellationProof(job.registrationCancellation);
+      if (!sameRegistrationCancellation(job.registrationCancellation, request.get('registrationCancellation')) || main.exists &&
+          !sameRegistrationCancellation(job.registrationCancellation, main.get('registrationCancellation'))) throw new Error('proof-mismatch');
+      if (incomplete) {
+        if (!main.exists) throw new Error('main-proof-missing');
+        registrationCancellationAt(incomplete, identity.requestCreateTime);
+        await assertRegistrationIdentityAbsent(transaction, db, identity.userId, {
+          allowTombstone: true, proof: incomplete, allowRetiredBusiness: true, allowBusinessDraining: job.ingressClosedAt !== null });
+      }
+    } catch { throw new AccountPurgeNeedsReview('purge-registration-cancellation-proof-unavailable'); }
+    const key = incomplete ? null : job.reservationKey ?? main.get('reservationKey') ?? user.get('nicknameLower');
     // Keep the key and its version from the same retained source; never borrow
     // a newer version to reinterpret a malformed historical checkpoint.
     const normalizationVersion = job.reservationKey != null ? job.reservationNormalizationVersion :
       main.get('reservationKey') != null ? main.get('reservationNormalizationVersion') : user.get('nicknameNormalizationVersion');
-    if (!validNicknameReservationKey(key, normalizationVersion)) throw new AccountPurgeNeedsReview('purge-reservation-identity-unavailable');
+    if (!incomplete && !validNicknameReservationKey(key, normalizationVersion)) throw new AccountPurgeNeedsReview('purge-reservation-identity-unavailable');
     transaction.update(jobRef, { phase: 'purging', reservationKey: key, leaseToken: token,
       ...(normalizationVersion !== undefined ? { reservationNormalizationVersion: normalizationVersion } : {}),
       leaseUntil: Timestamp.fromMillis(time.toMillis() + leaseMillis), updatedAt: time,
@@ -117,19 +130,32 @@ export async function runAccountPurgeJob(identity, db, auth, {
           const erased = await indexWriter.purgeAccountIndex(identity, { clock, guard }); examined++;
           if (erased.state !== 'complete') break;
         }
-        const nicknameRef = db.doc(`nicknames/${job.reservationKey}`);
-        for (const ref of [jobRef, requestRef, mainRef, profileRef, nicknameRef, userRef]) {
+        const incomplete = registrationCancellationProof(job.registrationCancellation);
+        const nicknameRef = incomplete ? null : db.doc(`nicknames/${job.reservationKey}`);
+        for (const ref of [jobRef, requestRef, mainRef, profileRef, ...(nicknameRef ? [nicknameRef] : []), userRef]) {
           if ((await ref.listCollections()).length) throw new AccountPurgeNeedsReview('unexpected-final-purge-descendants');
         }
         await db.runTransaction(async transaction => {
-          const current = await guard(transaction), [reservation, main, user] = await transaction.getAll(nicknameRef, mainRef, userRef);
+          const current = await guard(transaction);
+          let main, user, reservation;
+          if (nicknameRef) [reservation, main, user] = await transaction.getAll(nicknameRef, mainRef, userRef);
+          else [main, user] = await transaction.getAll(mainRef, userRef);
+          if (incomplete) {
+            if (!main.exists || !sameRegistrationCancellation(job.registrationCancellation, current.request.get('registrationCancellation')) ||
+                !sameRegistrationCancellation(job.registrationCancellation, main.get('registrationCancellation'))) {
+              throw new AccountPurgeNeedsReview('purge-registration-cancellation-proof-changed');
+            }
+            try { await assertRegistrationIdentityAbsent(transaction, db, identity.userId, {
+              allowTombstone: true, proof: incomplete, requireBusinessDrained: true }); }
+            catch { throw new AccountPurgeNeedsReview('purge-registration-cancellation-state-changed'); }
+          }
           if (current.job.version !== job.version || current.job.selected || current.job.pendingFile) throw new AccountPurgeLeaseLost();
           if (user.exists) throw new AccountPurgeNeedsReview('private-profile-recreated-during-purge');
           const indexPlan = indexErasureCoordinator ? await indexErasureCoordinator.prepareFinish(transaction, identity, { guard }) :
             indexWriter?.purgeAccountIndex ? await indexWriter.prepareAccountIndexFinish(transaction, identity, { clock, guard }) : null;
           if ((indexErasureCoordinator || indexWriter?.purgeAccountIndex) && typeof indexPlan?.apply !== 'function') throw new Error('invalid-account-index-finish-plan');
           indexPlan?.apply();
-          if (reservation.get('uid') === identity.userId) transaction.delete(nicknameRef, { lastUpdateTime: reservation.updateTime });
+          if (reservation?.get('uid') === identity.userId) transaction.delete(nicknameRef, { lastUpdateTime: reservation.updateTime });
           if (main.exists) transaction.delete(mainRef, { lastUpdateTime: main.updateTime });
           transaction.delete(requestRef, { lastUpdateTime: current.request.updateTime });
           transaction.delete(jobRef);

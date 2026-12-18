@@ -221,6 +221,17 @@ nasazení a ochrany starých tokenů jsou v [kontraktu rolí a exspirace](../pla
 | `users/{uid}/legal/acceptance_{version}` | `termsVersion`, `privacyVersion`, `communityRulesVersion`, `ageConfirmed`, `acceptedAt`, `acceptedLanguage` | Neměnný důkaz souhlasu. Aktivní DEV používá `acceptance_2026_11_27` / verzi `2026-11-27`; základní Rules šablona zachovává starší `2026-07-25`. Rozhoduje konkrétní materializovaný profil. [Aktuální DEV podklad](../operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-preparation-complete). |
 | `accountDeletionRequests/{uid}` | `userId`, `email`, `requestedAt`, `retainUntil`, `status: pending` | V DEV žádost atomicky zakládá finalizeAccountDeletion po kontrole vlastních aktivních Shoutů; klient po reauth a serverovém potvrzení odstraňuje Auth. Existující žádost se nepřepisuje. Autoritativní retence se odvozuje z createTime +60 dní. Konečný purge nových DEV jobů je implementovaný. Nasazené DEV Rules od 7ab60c8 zakazují všechny klientské zápisy žádosti včetně rollbacku; vlastní čtení pro pokračování zůstává. Závěrečný UI/serverový průchod a úklid po cutoveru dokončené 5. listopadu. |
 
+Místně připravené zrušení nedokončené registrace přidává serverový
+`registrationCancellation: {schemaVersion:1, profileAbsent:true, authCreatedAtMillis}`.
+U známé schválené firmy před osobním profilem obsahuje také systémové
+`businessProfileCreateTime/businessRoleCreateTime`, zachycené před požadavkem.
+Stejný explicitní doklad je v interním `accountDeletionJobs` verze6 a jeho
+`accountPurgeJobs` checkpointu. Verze6 nemá rezervaci přezdívky a nepřevádí
+staré joby1–5. Sdílí původní60d termín od systémového vzniku požadavku;
+technický receipt nadále7d. Dvoupoložkový veřejný tombstone není osobní profil.
+Purge stále projde soukromé potomky i při neexistujícím rodičovském dokumentu.
+Klientská tvorba dokladu je zakázaná. Tato nová větev zatím není nasazená.
+
 Nasazená DEV vrstva [smazané veřejné identity](../plans/accounts/ACCOUNT_PUBLIC_IDENTITY_PLAN.md) přidává
 serverový tvar publicProfiles přesně `{schemaVersion: 1, accountStatus: deleted}`,
 bez původních veřejných polí. Klient jej nemůže vytvořit ani přepsat zpět.

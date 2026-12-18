@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
+import { registrationCancellationProof, registrationCancellationAt, sameRegistrationCancellation } from './registration_cancellation_proof.js';
 
 export const accountRetentionMillis = 60 * 86400000;
 export class AccountPurgeNeedsReview extends Error {}
@@ -27,6 +28,9 @@ export function initialAccountPurgeJob(identity, time) {
 
 export function validateAccountPurgeJob(job, identity, stageCount) {
   const invalid = () => { throw new AccountPurgeNeedsReview('invalid-purge-job'); };
+  try {
+    if (registrationCancellationProof(job?.registrationCancellation) && (job.reservationKey !== null || job.reservationNormalizationVersion !== undefined)) invalid();
+  } catch { invalid(); }
   if (!job || job.schemaVersion !== 1 || job.userId !== identity.userId ||
       !samePurgeTime(job.requestCreateTime, identity.requestCreateTime) ||
       !samePurgeTime(job.retainUntil, Timestamp.fromMillis(identity.requestCreateTime.toMillis() + accountRetentionMillis)) ||
@@ -59,6 +63,14 @@ export async function readAccountPurgeGuard(transaction, db, identity, jobRef, t
   if (job.phase !== 'purging' || !token || job.leaseToken !== token || job.leaseUntil?.toMillis() <= now.toMillis()) throw new AccountPurgeLeaseLost();
   if (!request.exists || request.get('userId') !== identity.userId || request.get('status') !== 'pending' ||
       !samePurgeTime(request.createTime, identity.requestCreateTime)) throw new AccountPurgeRequestChanged();
+  try {
+    if (!sameRegistrationCancellation(job.registrationCancellation, request.get('registrationCancellation'))) throw new Error('proof-mismatch');
+    if (registrationCancellationProof(job.registrationCancellation)) {
+      registrationCancellationAt(job.registrationCancellation, identity.requestCreateTime);
+      const main = await transaction.get(db.doc(`accountDeletionJobs/${jobRef.id}`));
+      if (!main.exists || !sameRegistrationCancellation(job.registrationCancellation, main.get('registrationCancellation'))) throw new Error('main-proof-mismatch');
+    }
+  } catch { throw new AccountPurgeNeedsReview('purge-registration-cancellation-proof-changed'); }
   if (now.toMillis() < job.retainUntil.toMillis()) throw new AccountPurgeNeedsReview('purge-before-deadline');
   if (!(job.ingressClosedAt instanceof Timestamp) || job.ingressClosedAt.toMillis() > now.toMillis()) {
     throw new AccountPurgeNeedsReview('purge-ingress-not-closed');

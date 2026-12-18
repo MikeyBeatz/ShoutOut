@@ -33,6 +33,12 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
+celý místní balík včetně Git/CI schválený. Připravený doklad absence identity,
+interní job6, zachování60d/7d a klientské smazání před profilem jsou ve větvi
+`fix/incomplete-registration-retention`; dokončit regresi a přesné CI.
+Bez živého přechodu, nové Auth fixture nebo změny původního registračního pilotu.
+
 [Souběh registrace a profilu](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu):
 vlastník schválil navazující místní opravu. Vypnutá cesta a cílené regrese jsou
 připravené (29 emulátorových/28 cílených klientských/8 kontraktových), širší
@@ -41,7 +47,7 @@ přesné CI. Před DEV vyřešit kompatibilitu starých klientů a doložit
 úklid nedokončených registrací; odložený registrační pilot zachovat.
 Kontrola potvrzuje chybějící naplánování tohoto úklidu a odmítnutí obecného
 smazání před prvním profilem. [Společný místní návrh](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#incomplete-retention-local-proposal)
-je připravený ke schválení, datové writery/purge se zatím dál nemění.
+byl schválený; aktuální místní výsledek je oddělený výše.
 
 [Serverové přezdívky](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md): navazující
 místní balík je schválený a připravený, nové cesty zůstávají vypnuté. Kontrola

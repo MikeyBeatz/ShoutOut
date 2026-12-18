@@ -127,7 +127,7 @@ test('cancellation refuses incomplete identity, forged fields and completed or r
     [`businessProfiles/${f.uid}`, { status: 'active' }], [`accountDeletionRequests/${f.uid}`, { userId: f.uid }],
     [`businessApplications/${f.uid}`, { userId: f.uid, status: 'approved' }]]) {
     await db.doc(path).set(data);
-    await assert.rejects(f.run(req), e => e.message === 'nickname-registration-already-completed');
+    await assert.rejects(f.run(req), e => e.message === (path.startsWith('accountDeletionRequests/') ? 'nickname-cancellation-retention-invalid' : 'nickname-registration-already-completed'));
     await db.doc(path).delete();
   }
   assert.equal((await db.collection('serverOperations').where('userId', '==', f.uid).get()).size, 0);
@@ -141,8 +141,10 @@ test('cancellation fence is bound to the Auth incarnation and rejects corrupt re
   f.authRecord.metadata.creationTime = new Date(f.now.getTime() - 1000).toISOString();
   await assert.rejects(f.run(req), code('unauthenticated'));
   const fresh = f.request(); fresh.auth.token.auth_time = Math.floor(Date.parse(f.authRecord.metadata.creationTime) / 1000);
-  await f.run(fresh); // An old cancelled incarnation cannot fence a new one.
-  assert.equal((await db.doc(`users/${f.uid}`).get()).exists, true);
+  // The new durable deletion intent also protects the retained UID. A reused
+  // Auth UID must not silently adopt or overwrite that old account's data.
+  await assert.rejects(f.run(fresh), e => e.message === 'nickname-registration-cancellation-pending');
+  assert.equal((await db.doc(`users/${f.uid}`).get()).exists, false);
 });
 test('atomic create and rename, preserved server role/logo/preferences, durable replay after subsequent change', { skip: !enabled }, async t => {
   const f = await fixture(t), first = f.request();

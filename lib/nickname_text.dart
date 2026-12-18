@@ -26,26 +26,21 @@ String registrationCancellationText(
                 'La konto ne plu estas nefinita registriĝo. Reŝargu la aplikaĵon kaj uzu la ordinaran kontoforigon.',
           }
         : const {
-            'cs':
-                'Zrušení registrace není potvrzené. Zkus zrušení znovu; účet zatím nemažeme.',
+            'cs': 'Zrušení registrace není potvrzené. Zkus zrušení znovu.',
             'en':
-                'Registration cancellation is unconfirmed. Retry cancellation; the account has not been deleted.',
+                'Registration cancellation is unconfirmed. Retry cancellation.',
             'de':
-                'Der Registrierungsabbruch ist nicht bestätigt. Versuche ihn erneut; das Konto wurde nicht gelöscht.',
+                'Der Registrierungsabbruch ist nicht bestätigt. Versuche ihn erneut.',
             'pl':
-                'Anulowanie rejestracji nie zostało potwierdzone. Spróbuj ponownie; konto nie zostało usunięte.',
-            'sk':
-                'Zrušenie registrácie nie je potvrdené. Skús ho znova; účet zatiaľ nemažeme.',
-            'uk':
-                'Скасування реєстрації не підтверджено. Повторіть спробу; обліковий запис не видалено.',
-            'vi':
-                'Việc hủy đăng ký chưa được xác nhận. Hãy thử hủy lại; tài khoản chưa bị xóa.',
+                'Anulowanie rejestracji nie zostało potwierdzone. Spróbuj ponownie.',
+            'sk': 'Zrušenie registrácie nie je potvrdené. Skús ho znova.',
+            'uk': 'Скасування реєстрації не підтверджено. Повторіть спробу.',
+            'vi': 'Việc hủy đăng ký chưa được xác nhận. Hãy thử hủy lại.',
             'it':
-                'L’annullamento della registrazione non è confermato. Riprova; l’account non è stato eliminato.',
+                'L’annullamento della registrazione non è confermato. Riprova.',
             'fr':
-                'L’annulation de l’inscription n’est pas confirmée. Réessaie ; le compte n’a pas été supprimé.',
-            'eo':
-                'La nuligo de registriĝo ne estas konfirmita. Provu denove; la konto ne estis forigita.',
+                'L’annulation de l’inscription n’est pas confirmée. Réessaie.',
+            'eo': 'La nuligo de registriĝo ne estas konfirmita. Provu denove.',
           })[language] ??
     (completed
         ? 'Reload the app and use regular account deletion.'

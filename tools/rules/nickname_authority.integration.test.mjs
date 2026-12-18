@@ -63,6 +63,16 @@ for (const enabled of [false, true]) describe(`nickname cutover ${enabled ? 'act
       }
     }
   });
+  test('clients cannot fabricate absence evidence on an account deletion request', async () => {
+    await owner();
+    const ref = doc(db(), 'accountDeletionRequests/owner');
+    const payload = { userId: 'owner', email: 'owner@example.test', status: 'pending', requestedAt: serverTimestamp(),
+      retainUntil: Timestamp.fromMillis(Date.now() + 60 * 86400000),
+      registrationCancellation: { schemaVersion: 1, profileAbsent: true, authCreatedAtMillis: Date.now() - 86400000 } };
+    await assertFails(setDoc(ref, payload));
+    await seed([['accountRoles/owner', { role: 'administrator', level: 5 }]]);
+    await assertFails(setDoc(ref, payload));
+  });
   test('retained control keeps a compatible rollback closed even with its source switch off', async () => {
     await owner(); await seed([['nicknameAuthorityControl/current', { schemaVersion: 1, mode: 'paused', normalizationVersion: 'web-u17-v1' }]]);
     await assertFails(updateDoc(doc(db(), 'users/owner'), { nickname: 'ForgedName' }));

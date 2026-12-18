@@ -7,6 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'archive_identity_disclosure.dart';
 import 'account_deletion.dart';
+import 'legal_account_deletion.dart';
+import 'nickname_client.dart';
+import 'nickname_text.dart';
 
 import 'l10n/legal_translations.dart';
 import 'l10n/text.dart';
@@ -242,7 +245,52 @@ class _LegalAcceptancePageState extends State<LegalAcceptancePage> {
     if (_saving || user == null || user.uid != widget.userId) return;
     setState(() => _saving = true);
     try {
-      await requestAccountDeletion(context, user);
+      await runLegalAccountDeletion(
+        userId: user.uid,
+        serverNickname: useServerNickname,
+        currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+        profileExists: () async =>
+            (await FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(user.uid)
+                    .get(const GetOptions(source: Source.server))
+                    .timeout(const Duration(seconds: 20)))
+                .exists,
+        regular: () async {
+          if (mounted) await requestAccountDeletion(context, user);
+        },
+        incomplete: () async {
+          if (!mounted) return;
+          final password = await confirmAccountDeletionPassword(context);
+          if (password == null ||
+              !mounted ||
+              FirebaseAuth.instance.currentUser?.uid != user.uid) {
+            return;
+          }
+          await user.reauthenticateWithCredential(
+            EmailAuthProvider.credential(
+              email: user.email!,
+              password: password,
+            ),
+          );
+          await cancelServerNicknameRegistration(user);
+        },
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              registrationCancellationText(
+                Localizations.localeOf(context).languageCode,
+                completed:
+                    nicknameFailureReason(error) ==
+                    'nickname-registration-already-completed',
+              ),
+            ),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

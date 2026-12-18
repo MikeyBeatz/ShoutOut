@@ -12,6 +12,7 @@ import { AccountIdentityJobNeedsReview, AccountIdentityJobLeaseLost, identityJob
 import { actorReactionJobFields, validateActorReactionJob, runActorReactionsSlice } from './account_actor_reactions_job.js';
 import { AccountReactionRemovalNeedsReview } from './account_reaction_removal.js';
 import { accountPurgeJobRef, initialAccountPurgeJob } from './account_purge_guard.js';
+import { runRegistrationCancellationJob } from './registration_cancellation_job.js';
 
 const retentionMillis = 60 * 24 * 60 * 60 * 1000;
 const phases = new Set(['waiting-auth', 'hiding-shouts', 'retry', 'shouts-hidden', 'cleaning-private',
@@ -115,6 +116,7 @@ export async function runAccountShoutHidingJob(identity, db, auth, {
   const claim = await db.runTransaction(async transaction => {
     const [request, snapshot] = await transaction.getAll(requestRef, jobRef);
     const time = now(), job = snapshot.exists ? snapshot.data() : null;
+    if (request.get('registrationCancellation') !== undefined || job?.schemaVersion === 6) return { state: 'registration-cancellation' };
     if (job) validateJob(job, identity);
     if (job?.retentionPurgeStartedAt) return { state: 'retention-purge-in-progress' };
     if (job?.schemaVersion === 5 && !reactionRemovalEnabled) return { state: 'reaction-removal-disabled' };
@@ -162,6 +164,10 @@ export async function runAccountShoutHidingJob(identity, db, auth, {
       actor: privateData.workStage === 'actor-reactions',
       identity: schemaVersion >= 4 && ['identity', 'logos'].includes(privateData.workStage),
       pendingArchiveId: contentData.pendingArchiveId, content: ['messages', 'comments', 'reactions'].includes(privateData.workStage) };
+  });
+  if (claim.state === 'registration-cancellation') return runRegistrationCancellationJob(identity, db, auth, {
+    jobRef, enabled: confirmAuthDeletionEnabled && retentionPurgeEnabled, leaseMillis, retryDelayMillis, authWaitMillis,
+    clock, pageSize, readSyncEnabled, beforePrivateCommit,
   });
   if (claim.state !== 'claimed') return claim;
 

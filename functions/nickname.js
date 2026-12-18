@@ -63,7 +63,7 @@ export async function setNicknameOperation(request, db, { auth, clock = () => ne
     // are closed. No guessed legacy key, automatic bootstrap, or implicit migration.
     if (control.get('schemaVersion') !== 1 || control.get('mode') !== 'ready' ||
         control.get('normalizationVersion') !== nicknameNormalizationVersion) fail('failed-precondition', 'nickname-authority-not-ready');
-    if (cancellation.exists) fail('failed-precondition', 'nickname-registration-cancellation-pending');
+    if (cancellation.exists || deletion.get('registrationCancellation') !== undefined) fail('failed-precondition', 'nickname-registration-cancellation-pending');
     if (!legal.exists) fail('failed-precondition', 'Current legal terms must be accepted.');
     const expires = ban.get('expiresAt');
     if (ban.exists && (expires == null || !(expires instanceof Timestamp) || expires.toMillis() > now.toMillis())) fail('permission-denied', 'nickname-account-blocked');

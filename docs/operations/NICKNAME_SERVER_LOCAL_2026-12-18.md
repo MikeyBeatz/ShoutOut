@@ -263,4 +263,68 @@ Pouze místně/mock/emulátor: žádné nasazení, živé údaje/Auth účty, IA
 nový plánovač, změna rolí, provozních prostředků či schválených lhůt. Původní
 registrační pilot zůstává připravený. Jde o rozšíření do účtového purge a nového
 dokladu absence identity, nikoli rutinní dokončení již otestovaného souběhu.
-Do výslovného souhlasu je tento oddíl návrh, ne implementace.
+Vlastník následně výslovně schválil celý tento místní balík včetně testů,
+dokumentace, commit/push a úplného CI. Výsledek implementace je oddělený níže.
+
+## Propojení nedokončené registrace s retencí – místní implementace
+
+Větev `fix/incomplete-registration-retention` připravuje následující kontrakt;
+žádná z těchto změn zatím není nasazená a přijímací přepínač zůstává vypnutý.
+
+- Zrušení ve stejné transakci uloží původní sedmidenní technické potvrzení,
+  případné zrušení Business žádosti a standardní `accountDeletionRequests`.
+  Nový soukromý doklad `registrationCancellation` má přesný tvar
+  `{schemaVersion:1, profileAbsent:true, authCreatedAtMillis}`. U již schválené
+  firmy bez osobního profilu obsahuje navíc `businessProfileCreateTime` a
+  `businessRoleCreateTime`; obě inkarnace musí předcházet původnímu požadavku.
+  Server ověří aktuální Auth a nepřítomnost osobního profilu, veřejné identity,
+  přezdívkové rezervace a vlastního obsahu/archivu. Známou Business roli2 a profil
+  váže na systémové časy; neznámé/moderační oprávnění odmítá. Výběry mají limit1.
+- Opakování nepřepisuje žádost ani její vznik. Po úklidu7d potvrzení je možné
+  znovu potvrdit tentýž původní účtový požadavek bez obnovy starého potvrzení.
+  Autoritativním koncem zůstává `request.createTime +60d`. Starý technický
+  receipt bez účtového požadavku se tiše nemigruje ani nedostane nový počátek.
+- Stávající účtový vstup podle explicitního dokladu směruje na interní job6.
+  Joby1–5 se nepřevádějí a jejich stavové stroje se nemění. Job6 nemá
+  `reservationKey`; nelze do něj podstrčit chybějící či vymyšlenou přezdívku.
+  Bez zapnuté existující podpory Auth potvrzení a purge se zpracování zastaví.
+- Po potvrzeném `auth/user-not-found` vznikne jen dosavadní dvoupoložkový
+  tombstone nedostupného účtu (`schemaVersion/accountStatus`), nikoli osobní
+  profil. Stávající bounded private cleanup vypne oznámení a odčerpá soukromé
+  položky. Právní podklady a původní žádost zůstanou do účtového termínu.
+  Zachycená Business role se vyřadí dosavadním Auth-confirmation postupem;
+  firma/pobočky/unikátní firemní claim zůstanou do původních60d a sdílený purge
+  je odstraní bez vytváření přezdívky. Tuto variantu ověřuje skutečné schválení
+  i firemní identity writer, nejen ručně podstrčený profil.
+- Týž trigger/minutový reaper plánuje standardní purge. Explicitní doklad musí
+  souhlasit v žádosti, main jobu a purge checkpointu. Jen tato doložená větev
+  smí skončit bez rezervace přezdívky; chybějící důkaz se z jiného dokumentu
+  nedovozuje. Neočekávaný profil, privilegia či obsah zpracování zastaví.
+- Lease a `nextAttemptAt` se uloží před zpracováním, takže restart po pádu
+  znovu najde rozpracovanou úlohu. Výpadek Auth není důkaz smazání. Změněná
+  inkarnace požadavku původní úlohu neobnovuje nad novou žádostí.
+- Právní obrazovka s novým přijímacím přepínačem zjistí existenci profilu ze
+  serveru. Bez profilu vede po potvrzení hesla na vlastní serverové zrušení,
+  bez přijetí podmínek; s profilem na původní běžné smazání. Výpadek čtení,
+  změna účtu nebo souběžné dokončení nikdy nevyberou náhradní destruktivní cestu.
+  Vypnutá cesta neprovádí nové čtení a zachovává původní chování.
+
+Nové interní soubory neexportují Function a neprovisionují plánovač či index.
+Meze50 zdrojů/450 zápisů, existující role a retenční lhůty zůstávají. Kandidátní
+Rules se nemění; test navíc ověřuje, že uživatel/admin přes SDK nemůže podvrhnout
+serverový doklad absence identity. Aktuální automatické výsledky a přesné CI
+se doplní až po dokončení závěrečné regrese; předchozí CI je jiný zdroj.
+
+Průběžná nová regrese:26/26 retenčních/Rules scénářů,15/15 cílených klientských,
+11/11 kontraktových unit testů, čistý analyzátor a lint. Celé starší účtové sady
+se před pushem ověřují samostatně; připravený kód není živá akceptace.
+
+První kombinovaný běh měl71/72: selhala kontrola `legacyRevision` ve starém
+capture-only purge testu. Srovnání obnovilo tytéž moduly z e81bcb3 do ignorované
+kopie: samostatný test prošel na obou zdrojích, s pěti předcházejícími scénáři
+se nesoulad reprodukoval i na původním zdroji (4/5), aktuální prošel5/5.
+Diagnostika také ukázala rozdíl SERVER_TIMESTAMP pole a systémového commit
+času kontrolního dokumentu. Fixture nyní výslovně dokládá předchozí vznik
+zdroje vůči potvrzenému commit času control; původní `legacyRevision >=1`
+assert zůstává. Runtime archivace se kvůli tomu nemění a test se nevynechává.
+Původní logy jsou v ignorovaných `build/incomplete-registration-*.log`.

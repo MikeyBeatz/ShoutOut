@@ -1,5 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Nedokončená registrace – schválené místní propojení s účtovým úklidem
+
+[Schválený navazující balík](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace)
+je ve větvi `fix/incomplete-registration-retention`. Připravený server zachovává
+60d účtový požadavek a7d potvrzení; job6 výslovně pracuje bez dosud nevzniklé
+profilové identity a dokončení sdílí existující purge. Původní joby1–5 se
+nepřevádějí. Právní obrazovka má vypnuté zapojení vlastního smazání před profilem.
+Nové retenční/Rules scénáře26/26, cílený klient15/15 a kontrakty11/11 prošly;
+analyzátor/lint čisté. Známá schválená firma bez osobního profilu je v dokladu
+vázaná na obě Business inkarnace a použije dosavadní firemní purge. Probíhá
+závěrečná regrese, výsledky nejsou zatím úplné. Žádné nasazení, živé
+zápisy/účty, Rules, nové prostředky, role či lhůty. Původní registrační pilot
+zůstává připravený; celé AU-01/MVP-16 tím zatím není uzavřené.
+
 ## Souběh registrace/profilu – navazující místní oprava
 
 [První schválený navazující bod](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu)
@@ -16,8 +30,8 @@ zůstává v původní připravené kopii, AU-01/MVP-16 nadále otevřené.
 Navazující kontrola potvrdila, že technické zrušení neplánuje běžný účtový
 úklid a obecné smazání odmítá účet před vytvořením profilu. Je připravený
 [konkrétní místní návrh](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#incomplete-retention-local-proposal)
-propojení s původní60d lhůtou a výslovné absence přezdívky. Zatím návrh bez
-implementace této další větve; nezbývají pouze ruční testy.
+propojení s původní60d lhůtou a výslovné absence přezdívky. Vlastník tento návrh
+schválil; místní implementace a její ověření jsou oddělené výše.
 
 ## Serverové přezdívky – místní balík má úspěšné úplné CI
 
