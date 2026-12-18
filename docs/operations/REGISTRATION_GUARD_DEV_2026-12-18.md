@@ -464,7 +464,8 @@ Firebase/provider požadavky ani nové okno se v tomto místním balíku neprove
 
 ### Navazující společný návrh – samostatný nový pilot po diagnostice
 
-Tento další rozsah zatím není provedený ani schválený samotným místním balíkem:
+Vlastník tento celý navazující rozsah18.12. výslovně schválil. Jeho provedení
+se eviduje samostatně [níže](#followup-local-result); schválení samo neotevírá okno:
 
 1. Připravit řízené jednorázové pokračování po doloženě uzavřeném pokusu:
    zachovat původní setup/plán, všech7 potvrzení, nejistý worker checkpoint
@@ -494,8 +495,62 @@ Tento další rozsah zatím není provedený ani schválený samotným místním
    Předání do běžného DEV až po výslovné živé akceptaci; při neúspěchu
    detach/pause/seal a ověřené uzavření, se zachováním původní historie.
 
-Nový souhlas je potřeba kvůli novému řízenému pokračování a živému oknu po
-uzavřeném pokusu; dosavadní poslední souhlas byl výslovně pouze místní,
-bez dalšího živého pokusu. Nový návrh nepovoluje produkci, main, nové role,
+Nový souhlas byl potřeba kvůli novému řízenému pokračování a živému oknu po
+uzavřeném pokusu; předchozí diagnostický souhlas byl výslovně pouze místní,
+bez dalšího živého pokusu. Schválený návrh nepovoluje produkci, main, nové role,
 další prostředky ani změny obecných retenčních lhůt. Ruční kroky až na konec
 přípravy; vlastník nyní nemusí nechávat otevřený prohlížeč.
+
+<a id="followup-local-result"></a>
+
+### Nový oddělený pokus – místní příprava
+
+Větev `fix/registration-guard-followup` přidává jediný pevně vymezený
+`followup.json`. Původní `setup.json`, jeho7 potvrzení, uzavřený scope a
+nepotvrzený společný worker pending zůstávají beze změny. Pokračování není
+zpětné potvrzení nasazení ani opakování starého příkazu. Příčina prvního
+ukončení CLI dál není doložená; nová diagnostika ji má zachytit při případném
+dalším selhání.
+
+- `prepare-followup` vyžaduje čistý přesný zdroj s úplným CI, původní
+  setup/digest, ukončený původní dohled a neměnné původní záznamy. Při prvním
+  uložení čtecí inventura ověří všech7 původních prostředků, přesné workery,
+  IAM, Hosting/Rules/job, OFF/OFF, chybějící hook/endpoint a obě nepoužité adresy.
+- Transakční čtení starého scope vyžaduje paused/retired, uložený počet0
+  a žádný IP ani receipt dokument. Ani změna hodinového okna nesmí skrýt
+  starý nenulový počet; tato kontrola nic nemaže ani nenuluje.
+- Nový místní záznam váže původní doklady, zdroje, pilotní vstup a nový
+  release jejich otisky. Zámky a bezpečný replay po ztraceném místním ACK
+  zachovají tentýž pokus; nevznikne třetí pokus ani nové časové okno.
+- Navazující `dependencies`, `begin`, `step`, `watch` a `handover` musí
+  výslovně vybrat `--followup`. Libovolný soubor/target vybrat nelze.
+  Před otevřením okna proběhne znovu čerstvá inventura. `begin` navíc vyžaduje
+  aktuálně připraveného vlastníka a výlučnou administraci.
+- Dopředné kroky vyžadují nezměněné původní doklady. Nouzové odpojení,
+  pauza/uzavření/odstranění endpointu a dohled nejsou závislé na jejich
+  dostupnosti; dál ověřují vlastní plán a původní bezpečnostní brány.
+- Windows již znovupoužil PID původního Node dohledu pro jiný proces.
+  Čtecí ověření obrazu a času vzniku procesu rozlišuje tuto situaci;
+  žádný cizí proces se neukončuje. Neprokazatelná inkarnace pokračování zastaví.
+
+Nová sada má12 cílených testů skutečných místních journalů, souběhu,
+ztraceného ACK, změny dokladů/aliasů, nouzového návratu a PID reuse.
+Společná cílená sada60/60 a finální cloud/worker sada56/56 prošly.
+Emulátorové instalační/Rules ověření prošlo12/12 bez vynechání; kontroluje
+i nezměněný updateTime po čtecím odmítnutí použitého scope. První běh
+narazil na přístup k výchozí CLI konfiguraci v sandboxu, druhý odhalil
+chybu použití `updateTime` v novém testu. Obě selhání jsou zachovaná
+v místních logách; finální izolovaný běh je samostatný důkaz.
+Lint Functions je čistý. Celá nástrojová unit sada prošla1243/1243 (215s).
+Složený příkaz poté skončil na ukončeném Chrome procesu v sandboxu; jeho
+neúspěšný výsledek se zachovává. Samostatné izolované Chrome běhy mimo
+sandbox prošly19/19 a14/14, SDK12.19.0,0 živých Auth/assessment požadavků.
+Povinné testy a limity workflow se nemění. Přesné úplné CI ještě zbývá.
+
+Místní ověření skutečných původních souborů potvrdilo nezměněné bajty a
+platnost převzetí; použilo syntetický nový release pouze v paměti,0 cloud
+požadavků, bez uložení `followup.json`. Není to živá inventura ani release
+brána. Zatím žádné nasazení, nové okno, Auth účet, změna kvóty nebo DEV dat.
+Další krok: dokončit společné kontroly a Git/CI, potom pouze čtecí příprava
+odděleného pokusu a jeho závislostí. Živé okno až po čerstvém potvrzení
+připraveného vlastníka; celé AU-01/MVP-15/16 zůstává otevřené.

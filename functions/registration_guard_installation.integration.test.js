@@ -32,6 +32,22 @@ test('optional cloud preflight distinguishes a fresh scope, proven installation 
   await assert.rejects(inspectOptionalRegistrationInstallation(orphan.options), /drift/);
   assert(!(await db.doc(orphan.root).get()).exists);
 });
+test('follow-up inspection proves an untouched zero counter and no IP/receipt without resetting an older quota', {skip: !enabled}, async t => {
+  const f = fixture(t);await installRegistrationGuard(f.options);await sealRegistrationInstallation(f.options);
+  const args = {...f.options, requireUnused: true};
+  assert.equal((await inspectOptionalRegistrationInstallation(args)).unused, true);
+  const ref = db.doc(f.root + '/counters/global'), original = await ref.get();
+  await ref.update({count: 1});const used = await ref.get();
+  await assert.rejects(inspectOptionalRegistrationInstallation({...args, now: f.now + 3600000}), /registration-install-used/);
+  assert(used.updateTime.isEqual((await ref.get()).updateTime));
+  await ref.set(original.data());
+  for (const collection of ['ips', 'receipts']) {
+    const child = db.doc(f.root + '/' + collection + '/synthetic');await child.set({synthetic: true});
+    const saved = await child.get();await assert.rejects(inspectOptionalRegistrationInstallation(args), /registration-install-used/);
+    assert(saved.updateTime.isEqual((await child.get()).updateTime));await child.delete();
+  }
+  await assert.rejects(inspectOptionalRegistrationInstallation({...args, requireUnused: 'true'}), /unused-option/);
+});
 test('real cloud installation port uses emulator transactions and reconciles a committed lost ACK without resetting counters', {skip: !enabled}, async t => {
   const devApp = initializeApp({projectId: registrationDevTarget.projectId}, 'registration-cloud-port'), devDb = getFirestore(devApp);
   const f = fixture(t), policy = registrationDevPolicy({scopeId: 'dev-' + randomUUID().replaceAll('-', ''), keyFingerprint: 'e'.repeat(64)});

@@ -33,6 +33,14 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Nový oddělený registrační pokus](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-local-result):
+celý navazující rozsah je schválený. Místní operátor zachovává původní
+uzavřenou historii a připravuje právě jeden nový záznam bez časového okna.
+Cílené testy60/60 a56/56, emulátor12/12, unit1243/1243, samostatné
+Chrome19+14 a lint prošly. Dokončit společný push/úplné CI a čtecí přípravu závislostí; teprve při
+nově připraveném vlastníkovi otevřít okno a společný ruční pilot.
+Zatím žádné nasazení/živé zápisy/účty. Registrační kritérium zůstává otevřené.
+
 [Diagnostika registračního nasazení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result):
 vlastníkem schválená místní oprava je připravená, cílená sada92/92, celý
 nástrojový unit běh1231/1231 a samostatné Chrome19+14 prošly. Zdrojc93cd98

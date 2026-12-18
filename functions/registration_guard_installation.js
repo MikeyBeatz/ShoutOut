@@ -31,7 +31,8 @@ export async function inspectRegistrationInstallation({db, policy: input, proof,
 }
 // Optional inspection is for the operator's fresh-scope preflight, not a way
 // to authorize overwriting orphaned children. All observations share one tx.
-export async function inspectOptionalRegistrationInstallation({db, policy: input, proof, now = Date.now()}) {
+export async function inspectOptionalRegistrationInstallation({db, policy: input, proof, now = Date.now(), requireUnused = false}) {
+  if (typeof requireUnused !== 'boolean') throw Error('registration-install-unused-option');
   const {policy, root} = binding(db, input, proof);
   return db.runTransaction(async tx => {
     const [manifest, controls, counters, ips, receipts] = await Promise.all([
@@ -42,7 +43,8 @@ export async function inspectOptionalRegistrationInstallation({db, policy: input
     if (!manifestMatches(manifest.data(), policy, proof) || controls.size !== 1 || counters.size !== 1 ||
         !control || !counter || !controlMatches(control.data(), policy)) throw Error('registration-install-drift');
     validateRegistrationGuardCounter(input, counter.data(), now);
-    return {proof: {...proof}, mode: control.data().mode, retired: manifest.data().retiredAt !== undefined};
+    if (requireUnused && (counter.get('count') !== 0 || !ips.empty || !receipts.empty)) throw Error('registration-install-used');
+    return {proof: {...proof}, mode: control.data().mode, retired: manifest.data().retiredAt !== undefined, ...(requireUnused ? {unused: true} : {})};
   }, {maxAttempts: 2});
 }
 export async function installRegistrationGuard({db, policy: input, proof, now = Date.now()}) {

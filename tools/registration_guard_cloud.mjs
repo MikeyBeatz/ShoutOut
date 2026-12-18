@@ -116,6 +116,8 @@ export function createRegistrationGuardInstallationPort({db, apply = false, auth
   if (db?.projectId !== target.projectId || typeof apply !== 'boolean') fail('database-target');
   return {async inspect(plan) {
     return inspectOptionalRegistrationInstallation({db, policy: plan.policy, proof: registrationInstallationProof(plan), now: clock()});
+  }, async inspectUnused(plan) {
+    return inspectOptionalRegistrationInstallation({db, policy: plan.policy, proof: registrationInstallationProof(plan), now: clock(), requireUnused: true});
   }, async mutate(command, plan) {
     if (!apply || typeof authorize !== 'function') throw new RegistrationGuardNotSent('database-disabled');
     let args;

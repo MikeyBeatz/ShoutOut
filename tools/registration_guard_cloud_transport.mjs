@@ -114,7 +114,7 @@ export async function openRegistrationGuardSession({root, apply = false, authori
   if (!info.email || registrationTransitionDigest(info.email) !== operator) fail('operator-drift');
   const token = async () => (await getToken()).access_token;
   const db = createRegistrationGuardDatabase({getToken});
-  return {operatorMember: `user:${info.email}`, verifyOperator: () => cloud.verifyOperator(), send: createRegistrationGuardTransport({token, apply, authorizeWrite}),
+  return {operatorMember: `user:${info.email}`, verifyOperator: () => cloud.verifyOperator(), inspectPilotAddresses: addresses => cloud.inspectPilotAddresses(addresses), send: createRegistrationGuardTransport({token, apply, authorizeWrite}),
     setupSend: createRegistrationGuardTransport({token, apply, setup: true, authorizeSetup}),
     installation: createRegistrationGuardInstallationPort({db, apply, authorize: authorizeDatabase}),
     async close() {await db.terminate();}};

@@ -1,5 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Nový registrační pokus – schválená příprava, živé okno zatím zavřené
+
+[Navazující balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-local-result)
+je ve větvi `fix/registration-guard-followup`. Pevný nový `followup.json`
+zachová původní setup/7 potvrzení, retired scope a nevyřešený worker pending;
+nic z původního pokusu se nepřepíše na úspěch. Cílené sady60/60 a56/56,
+emulátorové instalační/Rules12/12, unit1243/1243 a lint prošly. Po selhání
+Chrome v sandboxu prošly samostatné izolované Chrome sady19+14; původní
+složený příkaz zůstává neúspěšný. Společné přesné CI ještě zbývá. Před novým oknem musí čtecí inventura
+prokázat nezměněný DEV, nulovou použitou kvótu starého scope a dvě nepoužité
+adresy. Zatím0 cloudových požadavků/zápisů tohoto balíku, žádné nové okno,
+nasazení ani účty. Ruční průchod až po dokončené přípravě a novém potvrzení
+připravenosti vlastníka; nejde o další schválení již autorizovaného rozsahu.
+Níže jsou předchozí dokončené etapy a poslední ověřený skutečný DEV stav.
+
 ## Diagnostika registračního nasazení – místní balík má úplné CI
 
 [Místní balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result)
