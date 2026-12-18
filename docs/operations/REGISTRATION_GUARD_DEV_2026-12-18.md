@@ -205,3 +205,57 @@ Oprava potřebuje vlastní úplné CI před použitím pro aktivaci.
 Čtecí vzorky jsou v ignorovaném `build/registration-dev-environment-samples.json`;
 nejsou dokladem nasazení nebo živého pilotu. Web a všech 38 Functions zůstávají
 stejné, žádný nový Auth účet, endpoint, hook nebo časované okno nevznikly.
+
+### Výsledek CI opravy pořadí filtrů
+
+Zdroj **9404fe884c38a4d30fd7e831b97e1a0ad836bdcc** /
+[CI 50210497438](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50210497438)
+je **neúspěšný v obou pokusech**. Žádný zdroj tohoto opraveného operátoru
+se nepoužil pro zřizovací mutaci, nové lokální release potvrzení ani aktivaci.
+Původní zřízení 7/7 a readyRelease 3088344 zůstávají zachované.
+
+- První pokus: všech **1 214/1 214** nástrojových testů prošlo za 119,6 s;
+  dále prošlo 19 registračních a 14 auth-action Chrome scénářů. Celý krok
+  přesto překročil předepsaný limit 120 s, CI proto neuspělo.
+- Jediné opakování stejného zdroje: všech **1 214/1 214** prošlo za 125,7 s;
+  19 registračních Chrome scénářů prošlo, auth-action blok byl přerušený
+  timeoutem před svým dokončením. Následující integrační kroky se nespustily.
+- Logy: `build/registration-dev-ci-9404fe8-failed.log` a
+  `build/registration-dev-ci-9404fe8-attempt2-failed.log`. Časová diagnóza
+  prvního pokusu je v `build/registration-dev-tools-timing-diagnostic.json`.
+  Nejdelší jednotlivá lokální HTTP fixture trvala 52,7 s; nevznikl tím živý
+  zátěžový provoz. Nová chyba v testované funkčnosti se v těchto sadách neprojevila.
+
+Další opakování se nespouští. Stav není živě přijatý ani vydávaný za zelené CI.
+Nativní režimy OFF/OFF, beforeCreate null, původních 38 Functions a prostředky
+zůstávají zachované. Žádné nové Auth účty, e-maily nebo časované okno.
+Závěrečná skutečná čtecí inventura **18.12.03:53:21 SEČ** znovu ověřila
+všech 7 zřizovacích potvrzení, pending null, původní readyRelease 3088344,
+38 ACTIVE Functions, oba joby, stejné Rules/prostředky i Hosting
+4649c83d389dd72d. Žádný nový endpoint/hook nebo okno. Doklad:
+`build/registration-dev-final-preparation-inventory.json`. Původní journal
+zůstal byte-shodný, cloudové zápisy byly zakázané.
+
+<a id="ci-time-budget-proposal"></a>
+
+### Přesný návrh odstranění CI překážky – dosud neschválený
+
+Změnit jedinou hodnotu v `.github/workflows/flutter.yml`: krok
+**Test development tools**, `timeout-minutes: 2` → **5**. Příkaz
+`npm run test:tools`, všechny testy, prohlížečové bloky, pořadí kroků,
+úplná integrační sada, host i celkový 45minutový limit jobu zůstanou stejné.
+Jde o maximální čas čekání kontrolního kroku, nikoli změnu aplikačních limitů.
+V testech se nic nevynechá a původní neúspěchy se zachovají.
+
+Po konkrétním schválení: provést tuto úzkou úpravu, ověřit dosavadní kontroly
+workflow/CI výběru a dokumentace, společně commit/push a nové úplné CI přesného
+zdroje. Teprve při zeleném výsledku pouze čtením ověřit původní prostředky,
+svázat nový ověřený zdroj se stejným zřizovacím plánem a připravit závislosti.
+Potom pokračovat původním již schváleným DEV pilotem při připraveném klientu.
+Další cloudové prostředky, účty nad původní dva, IAM, secrets, Rules, retence,
+Scheduler, rozpočet, produkce/main/tagy se tím nerozšiřují.
+
+[RELEASING, pravidla kontrolních bodů](RELEASING.md#development-checkpoints)
+požadují: „Změnu workflow připravit a schválit jako konkrétní samostatný úsek“.
+Proto dosavadní schválení registrační implementace nevyužíváme k automatické
+změně limitu CI. Samotný workflow je dosud nezměněný.

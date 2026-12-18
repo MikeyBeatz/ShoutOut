@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – prostředky a DEV web připravené, aktivace čeká na pilot
+## Registrace – prostředky a DEV web připravené, aktivace čeká na CI a pilot
 
 [DEV výsledek](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result):
 kompatibilní web zdroje **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
@@ -16,10 +16,18 @@ ačkoli všech 1 212 nástrojových testů prošlo; druhý prošel všemi 29 kon
 Příprava závislostí následně odhalila náhodné pořadí eventTrigger.eventFilters
 v odpovědi Googlu. Místní oprava zachová původní metadata hash a toleruje jen
 prokazatelně stejné filtry v jiném pořadí; 59 cílených kontrol prošlo.
-Její vlastní úplné CI a závěrečné čtecí ověření ještě zbývají.
+Zdroj **9404fe884c38a4d30fd7e831b97e1a0ad836bdcc** /
+[CI 50210497438](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50210497438)
+se v obou pokusech zastavil na dvouminutovém limitu nástrojového kroku:
+všech 1 214 testů prošlo, samotná sada trvala 119,6 / 125,7 s a navazují
+prohlížečové scénáře. Úplné CI není úspěšné; zdroj se nepoužil pro aktivaci.
+[Konkrétní návrh](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#ci-time-budget-proposal)
+mění pouze limit tohoto CI kroku ze 2 na 5 minut a čeká na souhlas s workflow.
+Žádný další retry, vynechání testu nebo přepis původních dokladů.
 Původních 38 Functions, oba joby, oboje Rules a prostředky zůstávají zachované.
 Žádný nový Auth účet, guard endpoint, časované okno nebo Auth hook;
-nativní režimy OFF/OFF. Aktivace a malý pilot až po připraveném klientu,
+nativní režimy OFF/OFF. Po přesném úspěšném CI dokončit závislosti;
+aktivace a malý pilot až po připraveném klientu,
 potom výslovná živá akceptace a předání do běžného režimu.
 Celé registrační kritérium je otevřené; produkce a Google/Apple se nezahajují.
 Následující odstavce zachovávají předchozí etapy, nikoli novější živý stav.
