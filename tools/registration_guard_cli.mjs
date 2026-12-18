@@ -12,7 +12,8 @@ const reasons = ['registration-dev-source-drift', 'registration-dev-watch-not-re
   'registration-window-ownership-or-clock', 'registration-workers-worker-environment', 'registration-workers-worker-state',
   'registration-workers-worker-resource-drift', 'registration-workers-worker-build-drift', 'registration-workers-worker-trigger-or-secret-drift',
   'registration-workers-worker-preserved-environment', 'registration-workers-worker-invoker-drift', 'registration-workers-source-bytes',
-  'registration-workers-source-files', 'registration-workers-maintenance-tick-pending', 'registration-worker-stage-expired', 'registration-cli-failed'];
+  'registration-workers-source-files', 'registration-workers-maintenance-tick-pending', 'registration-workers-maintenance-log-http-400',
+  'registration-workers-maintenance-log-http-429', 'registration-worker-stage-expired', 'registration-cli-failed'];
 const outputPatterns = [
   ['firebase-auth-required', /not yet authenticated|firebase login|auth login|login required|authentication error/i],
   ['permission-denied', /permission.denied|does not have permission|missing permissions?|insufficient permissions?/i],

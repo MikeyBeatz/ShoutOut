@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 18. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 19. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -32,6 +32,13 @@ Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podús
 pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+[Schválená oprava Logging proof a převzetí známých workerů](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-local-result):
+skutečné čtecí ověření200/maintenance proof prošlo. Místní návaznost zachovává
+oba uzavřené pokusy a kvóty, neznámou konfiguraci odmítá. Cílené testy,
+unit1270/1270 a samostatné Chrome19+14 prošly. Dokončit společný
+push/úplné CI a čtecí přípravu.
+Další živé okno až při nové připravenosti vlastníka. MVP-15/16 zůstávají otevřené.
 
 [Nový registrační pokus skončil před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof):
 oba workery jsou nasazené a zdroj/revize/doběhnutí potvrzené. Logging API

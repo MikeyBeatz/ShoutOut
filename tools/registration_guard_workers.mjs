@@ -3,10 +3,14 @@ import {registrationDevTarget as target} from '../functions/registration_guard_p
 import {registrationGuardEnvironment as fields} from '../functions/registration_guard_configuration.js';
 import {registrationTransitionDigest as digest} from './registration_guard_transition.mjs';
 import {registrationGuardArchiveHashes, registrationGuardRuntimeConfiguration} from './registration_guard_cloud.mjs';
+import {registrationGuardPreservedWorkerEnvironment} from './registration_guard_deployment.mjs';
 import {verifyRevisionDrain} from './feed_revision_drain.mjs';
 export const guardWorkerNames = Object.freeze(['accountDeletionRequestCreatedDev', 'resumeAccountDeletionJobsDev']);
 const location = `projects/${target.projectId}/locations/${target.region}`;
-export const guardWorkerLogUrl = 'https://logging.googleapis.com/v2/entries:list?fields=entries(timestamp,resource,jsonPayload(message,registrationWorkBudget,registrationScanned,registrationRemoved)),nextPageToken';
+// jsonPayload is google.protobuf.Struct. Logging's partial-response selector
+// can select the Struct itself, not its dynamic message/count child names.
+// The bounded payload stays in memory; the proof below exposes known counts only.
+export const guardWorkerLogUrl = 'https://logging.googleapis.com/v2/entries:list?fields=entries(timestamp,resource,jsonPayload),nextPageToken';
 const fail = reason => {throw Error('registration-workers-' + reason);};
 const equal = (a, b) => digest(a) === digest(b);
 export function guardEnvironmentReadRoutes() {return [
@@ -67,7 +71,7 @@ export function assertRegistrationGuardEnvironment(before, after, {webMayChange 
   return true;
 }
 function sourceOf(row) {return row.buildConfig?.sourceProvenance?.resolvedStorageSource ?? row.buildConfig?.source?.storageSource;}
-export async function collectRegistrationGuardWorkerProof({send, plan, before, bundles, context, names = guardWorkerNames, guardPresent = true, archiveHashes = registrationGuardArchiveHashes}) {
+export async function collectRegistrationGuardWorkerProof({send, plan, before, bundles, context, previousRegistration, names = guardWorkerNames, guardPresent = true, archiveHashes = registrationGuardArchiveHashes}) {
   if (!Array.isArray(bundles) || bundles.length !== 2) fail('bundles');
   if (!Array.isArray(names) || !names.length || names.length > 2 || new Set(names).size !== names.length || names.some(name => !guardWorkerNames.includes(name))) fail('worker-selection');
   const after = await collectRegistrationGuardEnvironment(send);
@@ -86,7 +90,7 @@ export async function collectRegistrationGuardWorkerProof({send, plan, before, b
     if (!equal(normalizedSecrets(s.secretEnvironmentVariables), normalizedSecrets(previous.secretEnvironmentVariables)) || !equal(normalizedTrigger(fn.eventTrigger ?? null), normalizedTrigger(old.eventTrigger ?? null))) fail('worker-trigger-or-secret-drift');
     let runtime;try {runtime = JSON.parse(s.environmentVariables?.[fields.config] ?? 'null');} catch {fail('worker-environment');}
     if (s.environmentVariables?.[fields.maintenance] !== 'true' || !equal(runtime, registrationGuardRuntimeConfiguration(plan, context))) fail('worker-environment');
-    const expected = Object.fromEntries(Object.entries(previous.environmentVariables ?? {}).filter(([key]) => key.startsWith('SHOUTOUT_')));
+    const expected = registrationGuardPreservedWorkerEnvironment({environment: previous.environmentVariables, previousRegistration, plan, context});
     const observed = Object.fromEntries(Object.entries(s.environmentVariables).filter(([key]) => key.startsWith('SHOUTOUT_') && ![fields.config, fields.maintenance].includes(key)));
     if (!equal(expected, observed)) fail('worker-preserved-environment');
     const source = sourceOf(fn);
@@ -117,8 +121,13 @@ export function registrationGuardWorkerLogRoute(method, url, body) {
 }
 export async function observeRegistrationGuardMaintenance({send, plan, revision}) {
   const response = await send('POST', guardWorkerLogUrl, registrationGuardLogRequest(plan, revision));
-  if (response.status !== 200 || !Array.isArray(response.body.entries ?? [])) fail('maintenance-log');
-  const matching = (response.body.entries ?? []).find(row => row.resource?.labels?.revision_name === revision &&
+  // Keep bad selectors and quota rejection distinguishable without passing
+  // through provider text, details, raw payloads or creating implicit retries.
+  if ([400, 429].includes(response?.status)) fail('maintenance-log-http-' + response.status);
+  if (response?.status !== 200 || !response.body || typeof response.body !== 'object' || Array.isArray(response.body) ||
+      response.body.error !== undefined || !Array.isArray(response.body.entries === undefined ? [] : response.body.entries) ||
+      (response.body.entries?.length ?? 0) > 5) fail('maintenance-log');
+  const matching = (response.body.entries ?? []).find(row => row?.resource?.labels?.revision_name === revision &&
     row.resource.labels.service_name === 'resumeaccountdeletionjobsdev' && Date.parse(row.timestamp) >= plan.createdAt &&
     row.jsonPayload?.message === 'account-deletion-job-recovery' && row.jsonPayload.registrationWorkBudget === 16 &&
     ['registrationScanned', 'registrationRemoved'].every(key => Number.isSafeInteger(row.jsonPayload[key]) && row.jsonPayload[key] >= 0 && row.jsonPayload[key] <= 16) &&

@@ -97,6 +97,30 @@ test('separate worker deployment can reconcile one source without claiming the s
   const f = await fixture();f.functions[1].serviceConfig.environmentVariables.SHOUTOUT_REGISTRATION_GUARD_MAINTENANCE_ENABLED = 'false';
   assert.equal((await f.proof({names: [guardWorkerNames[0]]})).workers.length, 1);await assert.rejects(f.proof(), /environment/);
 });
+
+test('known previous registration config can be replaced only through its explicit proof binding', async () => {
+  const f = await fixture(), at = now - 3600000;
+  const oldPlan = makeRegistrationGuardTransitionPlan({now: at, exclusiveAdministration: true,
+    snapshot: {projectId, number, observedAt: at, emailMode: 'OFF', appCheckMode: 'OFF', protectedDigest: 'a'.repeat(64),
+      providers: ['google.com', 'password'], hook: null, endpoint: null, installation: null},
+    release: {sourceCommit: '7'.repeat(40), artifactDigest: '8'.repeat(64), operatorDigest: '9'.repeat(64),
+      ci: {headSha: '7'.repeat(40), status: 'completed', conclusion: 'success', full: true, runId: '456'}},
+    scopeId: 'dev-' + '1'.repeat(32), keyFingerprint: f.options.plan.policy.keyFingerprint});
+  const previousRegistration = {plan: oldPlan, context: clone(f.options.context)};
+  for (const worker of f.options.before.workers) {
+    worker.serviceConfig.environmentVariables.SHOUTOUT_REGISTRATION_GUARD_MAINTENANCE_ENABLED = 'true';
+    worker.serviceConfig.environmentVariables.SHOUTOUT_REGISTRATION_GUARD_CONFIG = JSON.stringify(registrationGuardRuntimeConfiguration(oldPlan, f.options.context));
+  }
+  const rebind = () => {const {digest: ignored, ...body} = f.options.before;f.options.before.digest = digest(body);};
+  rebind();const original = JSON.stringify(f.options.before);
+  await assert.rejects(f.proof(), /registration-deployment-/);
+  assert.equal((await f.proof({previousRegistration})).ready, true);
+  assert.equal(JSON.stringify(f.options.before), original);
+  const changed = clone(previousRegistration);changed.context.secretVersion = '2';
+  await assert.rejects(f.proof({previousRegistration: changed}), /registration-deployment-/);
+  f.options.before.workers[0].serviceConfig.environmentVariables.SHOUTOUT_REGISTRATION_GUARD_UNKNOWN = 'foreign';rebind();
+  await assert.rejects(f.proof({previousRegistration}), /registration-deployment-/);
+});
 test('ordinary minute maintenance requires an actual matching new-revision log with bounded counts', async () => {
   const f = await fixture(), revision = f.functions[1].serviceConfig.revision;
   const check = () => observeRegistrationGuardMaintenance({send: f.options.send, plan: f.options.plan, revision});
@@ -106,6 +130,61 @@ test('ordinary minute maintenance requires an actual matching new-revision log w
   f.setLogs([{...row, timestamp: new Date(now - 1).toISOString()}]);assert.equal((await check()).observed, false);
   f.setLogs([{...row, jsonPayload: {...row.jsonPayload, registrationRemoved: 1}}]);assert.equal((await check()).observed, false);
   f.setLogs([row]);assert.equal((await check()).observed, true);
+});
+
+test('Logging partial response selects the Struct itself; the rejected dynamic-field selector never authorizes log access', async () => {
+  const f = await fixture(), revision = f.functions[1].serviceConfig.revision;
+  const oldUrl = 'https://logging.googleapis.com/v2/entries:list?fields=entries(timestamp,resource,jsonPayload(message,registrationWorkBudget,registrationScanned,registrationRemoved)),nextPageToken';
+  // The actual BadRequest from DEV refers to dynamic jsonPayload children.
+  // This provider boundary is independent of the operator's URL equality rule.
+  const structSelectorRejected = url => /\bjsonPayload\s*\(/.test(new URL(url).searchParams.get('fields'));
+  assert.equal(structSelectorRejected(oldUrl), true);
+  assert.equal(structSelectorRejected(guardWorkerLogUrl), false);
+  assert.equal(new URL(guardWorkerLogUrl).searchParams.get('fields'), 'entries(timestamp,resource,jsonPayload),nextPageToken');
+  assert.equal(registrationGuardWorkerLogRoute('POST', oldUrl, registrationGuardLogRequest(f.options.plan, revision)), false);
+  let requests = 0;
+  const result = await observeRegistrationGuardMaintenance({plan: f.options.plan, revision,
+    send: async (method, url, body) => {
+      requests++;assert(registrationGuardWorkerLogRoute(method, url, body));
+      assert.equal(body.pageSize, 5);assert.deepEqual(body.resourceNames, ['projects/' + projectId]);
+      return structSelectorRejected(url) ? {status: 400, body: {error: {status: 'INVALID_ARGUMENT'}}} : {status: 200, body: {}};
+    }});
+  assert.deepEqual(result, {observed: false});assert.equal(requests, 1);
+});
+
+test('HTTP400 and429 are bounded failures, never empty/successful evidence, retried requests or provider text', async () => {
+  const f = await fixture(), revision = f.functions[1].serviceConfig.revision;
+  const secret = 'MUST-NOT-EXPORT-RAW-PROVIDER-TEXT';
+  for (const status of [400, 429]) {
+    let requests = 0;
+    await assert.rejects(observeRegistrationGuardMaintenance({plan: f.options.plan, revision,
+      send: async () => {requests++;return {status, body: {error: {code: status, message: secret, details: [{secret}]}}};}}), error => {
+      assert.equal(error.message, 'registration-workers-maintenance-log-http-' + status);
+      assert(!JSON.stringify(error).includes(secret));return true;
+    });
+    assert.equal(requests, 1);
+  }
+  for (const body of [null, [], {entries: null}, {entries: {}}, {entries: 'untrusted'}, {entries: Array(6).fill(null)}, {error: {message: secret}}]) {
+    await assert.rejects(observeRegistrationGuardMaintenance({plan: f.options.plan, revision, send: async () => ({status: 200, body})}), /maintenance-log$/);
+  }
+});
+
+test('log proof waits for a valid current-revision record and releases only bounded technical fields', async () => {
+  const f = await fixture(), revision = f.functions[1].serviceConfig.revision;
+  const row = {timestamp: new Date(now + 60000).toISOString(), resource: {labels: {service_name: 'resumeaccountdeletionjobsdev', revision_name: revision}},
+    jsonPayload: {message: 'account-deletion-job-recovery', registrationWorkBudget: 16, registrationScanned: 2, registrationRemoved: 1,
+      privateExtra: 'MUST-NOT-EXPORT-UNKNOWN-PAYLOAD'}};
+  const check = () => observeRegistrationGuardMaintenance({send: f.options.send, plan: f.options.plan, revision});
+  for (const change of [r => r.timestamp = new Date(now - 1).toISOString(), r => r.resource.labels.revision_name = revision + '-foreign',
+    r => r.resource.labels.service_name = 'other-service', r => r.jsonPayload.message = 'other-message', r => r.jsonPayload.registrationWorkBudget = 17,
+    r => r.jsonPayload.registrationScanned = -1, r => r.jsonPayload.registrationScanned = 17, r => r.jsonPayload.registrationScanned = 0.5,
+    r => r.jsonPayload.registrationScanned = '2', r => r.jsonPayload.registrationRemoved = -1, r => r.jsonPayload.registrationRemoved = 3]) {
+    const changed = clone(row);change(changed);f.setLogs([null, changed]);assert.deepEqual(await check(), {observed: false});
+  }
+  f.setLogs([]);assert.deepEqual(await check(), {observed: false});
+  f.setLogs([row]);const result = await check();
+  assert.deepEqual(result, {observed: true, planDigest: f.options.plan.digest, revision, timestamp: row.timestamp, workBudget: 16, scanned: 2, removed: 1});
+  assert(!JSON.stringify(result).includes('MUST-NOT-EXPORT'));assert.equal(row.jsonPayload.privateExtra, 'MUST-NOT-EXPORT-UNKNOWN-PAYLOAD');
 });
 test('log access is restricted to this project, service, exact revision and maintenance fields', async () => {
   const f = await fixture(), body = registrationGuardLogRequest(f.options.plan, f.functions[1].serviceConfig.revision);

@@ -671,7 +671,8 @@ Nejde o živou akceptaci; MVP-15/16 zůstávají otevřené.
 
 ### Navazující konkrétní návrh – oprava log proof a známých workerů
 
-Zatím návrh, bez schválení a bez dalšího okna:
+Vlastník celý navazující balík schválil. Provedení se eviduje [níže](#log-recovery-local-result);
+schválení samo neotevírá další okno:
 
 1. Opravit pouze čtecí projekci Logging API: vyžádat `jsonPayload` jako celek,
    dál vybírat jen známé technické počty v paměti. Zachovat přesný projekt,
@@ -700,4 +701,66 @@ Zatím návrh, bez schválení a bez dalšího okna:
 
 Nový souhlas vyžaduje nový jednorázový pokus po uzavření i kompatibilní
 převzetí již nasazených workerů. AGENTS.md: „při podstatném rozšíření si
-vyžádej nový souhlas“. Diagnóza sama tento další rozsah neaktivuje.
+vyžádej nový souhlas“. Tento souhlas už byl udělen; rutinní kroky se znovu
+neschvalují. Okno se otevře teprve při čerstvé připravenosti vlastníka.
+
+<a id="log-recovery-local-result"></a>
+
+### Oprava log proof a známých workerů – příprava19.12.
+
+Balík ve větvi `fix/registration-guard-log-recovery` opravuje projekci na
+`entries(timestamp,resource,jsonPayload),nextPageToken`. Projekt, konkrétní
+service/revision/message/časový filtr,5 záznamů a2MiB mez zůstávají. V paměti
+se ověří a vrátí pouze známé počty; raw payload ani raw API chyby se neukládají.
+400 a429 mají odlišné bezpečné kódy a zůstávají neúspěchem bez automatického
+opakování. Vadné200, více než5 záznamů, cizí revize a neplatné počty nejsou důkaz.
+
+**Skutečné pouze čtecí ověření19.12.00:03:32 SEČ:** opravený dotaz na
+resumeaccountdeletionjobsdev-00033-voj vrátil200 a skutečný záznam
+18.12.23:03:05 UTC s rozpočtem16, scanned0/removed0. Proběhl právě1 požadavek,
+0 cloudových zápisů, bez raw payloadu. Doklad je ignorovaný
+`build/registration-log-recovery-readonly-proof.json`. Toto čtení není nový
+pilot ani zpětné přijetí předchozího neúspěšného pokusu.
+
+Nový pevný `log-recovery.json` smí převzít pouze oba doložené uzavřené
+pokusy a přesné potvrzení nasazení workerů. Kopie předchozího plného okna je
+součástí jeho původu, aby nouzové odpojení nebylo závislé na dostupnosti
+starých souborů. Dopředné kroky vyžadují celý nezměněný původní řetězec,
+zastavené oba dohledy a stejné2 adresy. Při prvním uložení a před dependencies/
+begin se čtením ověří oba retired/nepoužité scope, aktuální přesné worker
+revize/zdroj/config/IAM/drain, OFF/OFF, nezměněný web/Rules/job a skutečný
+maintenance log. Replay vrátí stejný záznam s freshReadOnly:false, nikoli nové okno.
+
+`--log-recovery` je výslovný selektor pevného souboru, nesmí se kombinovat
+s `--followup` ani použít pro opakování setup/IAM/secret kroků. `begin` dál
+vyžaduje client-ready/exclusive-admin. Nové okno má vlastní scope/digest;
+původní potvrzení a historie se nemažou, kvóty se nenulují.
+
+Převzetí prostředí workeru rozpozná jen dvě vlastní guard položky přesně
+odpovídající uzavřenému plánu/contextu. Zachová jiná SHOUTOUT nastavení a
+vymění pouze ověřený scope. Neznámý prefix, změněný runtime účet/klíč/secret,
+neúplná konfigurace, původní scope či chybné pořadí plánů se odmítnou. Před
+prvním skutečným odesláním CLI se znovu porovná aktuální worker metadata/IAM
+se snapshotem begin; existující pending/receipts dál vyžadují nové source proof,
+ne automatické opakování. Převzatá vazba je v novém okně uložená a kontrolovaná.
+
+Cílené sady: Logging/worker12/12, adoption8/8, společná adoption/cloud/worker42/42,
+integrační worker/followup/readiness80/80, nový journal11/11 a dev/journal14/14.
+Celá nástrojová unit sada včetně později doplněné kontroly prvního odeslání
+prošla1270/1270 (199s). Navazující Chrome v sandboxu skončil bez výsledku,
+proto složený příkaz není vydávaný za úspěšný. Samostatné izolované Chrome
+běhy mimo sandbox prošly19/19 a14/14, SDK12.19.0,0 živých Auth/assessment
+požadavků. Nezávislá závěrečná revize nenašla další blokující problém.
+Povinné nové sady a modul jsou součástí běžného test:tools i otisku operátoru;
+workflow a jeho meze se nemění.
+
+Převzetí skutečných soukromých parent souborů bylo ověřené pouze v RAM se
+syntetickým novým releasem, bez cloud požadavků/persist. Všech10 původních
+souborů byte-identických; descriptor134704B, s velikostí předchozího okna192575B,
+pod mezí262144B. Nejde o skutečnou release/CI bránu. Doklad je
+`build/registration-log-recovery-parent-ram-proof.json` (ignorovaný).
+
+Zatím žádné nové okno, scope, Auth účty ani nasazení tohoto balíku. Další krok:
+společný commit/push a úplné CI přesného zdroje, potom
+čtecí příprava z čisté zmrazené kopie. Nový ruční pilot až s nově připraveným
+vlastníkem; dřívější „připraven“ se po uzavření nepřenáší. MVP-15/16 otevřené.

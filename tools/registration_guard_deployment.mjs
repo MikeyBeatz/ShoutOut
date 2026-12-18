@@ -6,12 +6,43 @@ import {resolve, sep} from 'node:path';
 import {prepareFunctionArtifact, functionDependencyClosure} from './function_artifact.mjs';
 import {registrationGuardCandidateEntry} from './registration_guard_release.mjs';
 import {registrationDevTarget as target} from '../functions/registration_guard_profile.js';
+import {registrationGuardEnvironment as fields} from '../functions/registration_guard_configuration.js';
 import {registrationGuardFunction as name, registrationGuardCodebase as codebase, guardBytesHash,
   registrationGuardDeploymentEnvironment, registrationGuardEnvironmentFile, assertRegistrationGuardSource} from './registration_guard_cloud.mjs';
-import {registrationGuardRuntimeEnvironment} from './registration_guard_cloud.mjs';
+import {registrationGuardRuntimeEnvironment, registrationGuardRuntimeConfiguration} from './registration_guard_cloud.mjs';
 import {RegistrationGuardNotSent, registrationTransitionDigest, validateRegistrationGuardTransitionPlan} from './registration_guard_transition.mjs';
 
 const fail = reason => {throw Error('registration-deployment-' + reason);};
+const equal = (a, b) => registrationTransitionDigest(a) === registrationTransitionDigest(b);
+
+// This only recognizes a previously proved owned binding. The controller must
+// separately prove its exact source/IAM, retired unused installation and closed
+// journal before passing previousRegistration; this helper grants no authority.
+export function registrationGuardPreservedWorkerEnvironment({environment, previousRegistration, plan, context}) {
+  if (!environment || typeof environment !== 'object' || Array.isArray(environment)) fail('worker-environment');
+  const preserved = Object.fromEntries(Object.entries(environment).filter(([key]) => key.startsWith('SHOUTOUT_')));
+  if (Object.values(preserved).some(value => typeof value !== 'string')) fail('worker-environment');
+  const keys = Object.keys(preserved).filter(key => key.startsWith('SHOUTOUT_REGISTRATION_GUARD_'));
+  if (previousRegistration === undefined) {
+    if (keys.length) fail('worker-existing-guard');
+    return preserved;
+  }
+  if (!previousRegistration || typeof previousRegistration !== 'object' || Array.isArray(previousRegistration) ||
+      Object.keys(previousRegistration).sort().join(',') !== 'context,plan') fail('worker-previous-guard');
+  let prior, current, observed;
+  try {
+    prior = registrationGuardRuntimeConfiguration(previousRegistration.plan, previousRegistration.context);
+    current = registrationGuardRuntimeConfiguration(plan, context);
+    observed = JSON.parse(preserved[fields.config]);
+  } catch {fail('worker-previous-guard');}
+  if (!equal(previousRegistration.context, context) || prior.policy.keyFingerprint !== current.policy.keyFingerprint ||
+      !equal(previousRegistration.plan.target, plan.target) || prior.policy.scopeId === current.policy.scopeId ||
+      previousRegistration.plan.createdAt >= plan.createdAt ||
+      keys.sort().join(',') !== [fields.config, fields.maintenance].sort().join(',') ||
+      preserved[fields.maintenance] !== 'true' || !equal(observed, prior)) fail('worker-previous-guard');
+  delete preserved[fields.config];delete preserved[fields.maintenance];
+  return preserved;
+}
 function safeBuild(root, path) {
   const base = realpathSync(root), relative = resolve(path).slice(base.length + 1);
   if (!resolve(path).startsWith(base + sep) || relative.split(sep)[0] !== 'build') fail('path');
@@ -78,7 +109,7 @@ export function createRegistrationGuardDeployment({root, manifest, context, appl
 }
 // Reuse existing worker/codebase and preserve all current SHOUTOUT switches.
 // This only prepares files. It does not update a schedule, resource or secret.
-export function prepareRegistrationGuardMaintenanceArtifacts({root, plan, context, workers}) {
+export function prepareRegistrationGuardMaintenanceArtifacts({root, plan, context, workers, previousRegistration}) {
   const names = ['accountDeletionRequestCreatedDev', 'resumeAccountDeletionJobsDev'];
   if (!Array.isArray(workers) || workers.length !== 2 || names.some(name => workers.filter(row => row.name === name).length !== 1)) fail('worker-baseline');
   return workers.map(worker => {
@@ -96,9 +127,7 @@ export function prepareRegistrationGuardMaintenanceArtifacts({root, plan, contex
     }} catch (error) {if (error.code !== 'ENOENT') throw error;}
     const artifact = prepareFunctionArtifact(root, directory, 'account_deletion_dev.js');
     if (artifact.files.includes(registrationGuardCandidateEntry)) fail('worker-entry');
-    const previous = Object.fromEntries(Object.entries(s.environmentVariables).filter(([key]) => key.startsWith('SHOUTOUT_')));
-    // Unknown existing guard configuration is not silently replaced.
-    if (Object.keys(previous).some(key => key.startsWith('SHOUTOUT_REGISTRATION_GUARD_'))) fail('worker-existing-guard');
+    const previous = registrationGuardPreservedWorkerEnvironment({environment: s.environmentVariables, previousRegistration, plan, context});
     const environment = {...previous, ...registrationGuardRuntimeEnvironment(plan, context, {maintenance: true})};
     if (s.secretVolumes?.length) fail('worker-secret-volume');
     for (const secret of s.secretEnvironmentVariables ?? []) {

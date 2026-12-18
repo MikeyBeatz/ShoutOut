@@ -1,5 +1,20 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrační log proof – schválená oprava, skutečné čtení200
+
+[Navazující balík19.12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-local-result)
+je ve větvi `fix/registration-guard-log-recovery`. Opravená projekce Logging
+vrátila jediným skutečným čtením200 a maintenance proof správné revize,
+budget16/scanned0/removed0;0 cloudových zápisů. Připravený pevný nový journal
+zachovává oba uzavřené pokusy, původní pending/receipts, oba nepoužité scope
+a2 adresy. Převzetí známé worker konfigurace je přesné, první odeslání navíc
+kontroluje aktuální metadata/IAM. Cílené testy80/80, dev/journal14/14 a další
+adoption regrese prošly. Celá unit sada1270/1270 a samostatné Chrome19+14
+prošly; původní složený příkaz skončil až na Chrome v sandboxu a zůstává
+doložený jako neúspěšný. Následuje společný push/úplné CI,
+potom čtecí příprava; žádné nové okno/nasazení/účty zatím nevznikly.
+Ruční pilot až při nové připravenosti vlastníka. Níže je poslední skutečné nasazení.
+
 ## Registrační pilot18.12. – workery ověřené, pokus uzavřený před klientem
 
 [Nový pokus](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof)
