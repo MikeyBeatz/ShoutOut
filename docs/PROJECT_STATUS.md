@@ -1,5 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Diagnostika registračního nasazení – schválená místní oprava
+
+[Místní balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result)
+je ve větvi `fix/registration-guard-worker-diagnostics`. Přidává oddělené
+bezpečné záznamy fází procesu, návratového kódu a následného worker proof.
+Původní pending/historie ani30min mez se nemění; exit0 bez nové revize stále
+zastaví pokračování. Cílené místní testy92/92, celý nástrojový unit běh1231/1231,
+finální worker sada22/22 a samostatné Chrome19+14 prošly. První složený
+tools příkaz skončil až na ukončeném Chrome procesu; jeho unit úspěch a
+následné samostatné Chrome ověření jsou doložené zvlášť. Zbývá společný push
+a přesné úplné CI. Příčina prvního zastavení zůstává nedoložená, žádný nový živý
+pokus se neotevírá. Níže uvedené uzavření původního pilotu dál platí.
+
 ## Registrační pilot18.12. – zastavený před klientskými registracemi
 
 Po připravenosti vlastníka se otevřelo původní30min okno z čistého ba97cff /

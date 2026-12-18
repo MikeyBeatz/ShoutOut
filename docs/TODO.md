@@ -33,6 +33,12 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Diagnostika registračního nasazení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result):
+vlastníkem schválená místní oprava je připravená, cílená sada92/92, celý
+nástrojový unit běh1231/1231 a samostatné Chrome19+14 prošly. Dokončit společný
+push a přesné úplné CI; první ukončený Chrome proces zůstává doložený v reportu.
+Bez Firebase volání, živého okna, nových účtů či změny původního pending.
+
 [Registrační pilot18.12. – zastavený před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#pilot-stopped-before-client):
 pozastavený scope vznikl, ale nové prostředí workerů nebylo doložené. Okno je
 uzavřené, scope retired, hook/endpoint nevznikly, původní38 Functions a obě

@@ -372,8 +372,9 @@ Místní podklady jsou v ignorovaných `build/registration-guard-pilot-final-pro
 spuštěného procesu a úspěšný CLI návrat bez očekávaných cloudových metadat;
 zachovat bezpečný diagnostický doklad a přidat regrese těchto tří větví.
 Neměnit zákaz opakování nejistého nasazení ani znovuotevření tohoto okna.
-Teprve po doložené příčině/opravě a přesném úplném CI připravit konkrétní
-jednorázový návrh nového živého okna. Aktuální výsledek je zastavení, nikoli
+Po ověřené diagnostice a přesném úplném CI připravit konkrétní jednorázový
+návrh nového živého okna, který nepřipíše prvnímu zastavení nedoloženou příčinu.
+Aktuální výsledek je zastavení, nikoli
 živé přijetí ochrany; registrace/MVP-16 zůstávají otevřené.
 
 <a id="worker-diagnostics-local-proposal"></a>
@@ -393,6 +394,58 @@ jednorázový návrh nového živého okna. Aktuální výsledek je zastavení, 
 
 Pouze místně/mock: žádné nové živé okno, nasazení, Firebase/provider volání,
 Auth účty, IAM/secrets či změna prostředků/limitů/retence. Návrh neumožňuje
-přepsat nejistý worker checkpoint a nový živý pokus se předloží zvlášť až
-po doložené příčině. Jde o zpřesnění diagnostického kontraktu po tomto
-zastaveném pilotu; zdrojová změna se zde ještě neprovádí.
+přepsat nejistý worker checkpoint a nový živý pokus se předloží zvlášť,
+s výslovným rozlišením doložených příčin a nejistot. Jde o zpřesnění diagnostického kontraktu po tomto
+zastaveném pilotu. Vlastník poté výslovně schválil pokračování v těchto krocích;
+místní implementace a její ověření jsou oddělené níže.
+
+<a id="worker-diagnostics-local-result"></a>
+
+### Místní diagnostika worker nasazení – připravený výsledek
+
+Větev `fix/registration-guard-worker-diagnostics` doplňuje samostatný lokální
+`<scope>-worker-diagnostics.json`. Původní setup, worker checkpointy, přijatá
+potvrzení a uzavřené okno se nepřevádějí ani nepřepisují. Diagnostika neumí
+oprávnit nové nasazení, vymazat pending ani znovuotevřít uzavřené okno.
+
+- Každý nový proces má původní trvalý worker checkpoint před spuštěním.
+  Nový záznam rozlišuje odmítnutí preflight, uložený pending, požadované
+  spuštění, skutečný OS spawn/PID, dokončení/selhání a následné ověření
+  revize. Při restartu se zaznamená výsledek pouze čtecího smíření.
+- Asynchronní Node `execFile` má stejné skryté okno a8MiB mez výstupu.
+  Timeout se vypočítá z původního konce okna až po poslední autorizaci;
+  pomalý preflight žádný čas nepřidá. Vypršení před spuštěním proces zakáže.
+- Uchovávají se pouze fáze, návratový kód/signál, PID, otisk/počet bajtů
+  stdout/stderr a předem určené kategorie chyb. Neukládá se raw výstup,
+  argumenty, adresy, tokeny ani hodnoty prostředí/secretů. Neznámá chyba
+  zůstane unclassified, nikoli odhadnutá konkrétní příčina.
+- Historie má nejvýše64 technických záznamů, nic se netruncuje. Cizí plán,
+  neznámé položky, vadný čas nebo podvržený úspěch zápis odmítnou. Jde jen
+  o místní diagnostickou mez; žádný provozní limit/retence se nemění.
+- Exit0 stále vyžaduje skutečný nový worker proof. Chybějící revize,
+  ztracené potvrzení, timeout i selhání zápisu po spawn nechají původní
+  pending bez automatického opakování. Společný maintenance proof má
+  vlastní diagnostickou fázi, oddělenou od potvrzení jednotlivých skupin.
+- CLI nyní zobrazí bezpečný konkrétní kód `registration-workers-*`,
+  `registration-not-sent-*` a `registration-cli-*`, místo jeho dosavadního
+  zkrácení na obecné unconfirmed. Volný text výjimky se nevypisuje.
+
+Cílená regrese má92/92 (24s), včetně14 nových scénářů ve stávající povinné
+worker sadě. Část používá skutečné krátké místní Node procesy: exit0 bez
+revize, exit17 se syntetickými citlivými řetězci, chybějící executable,
+timeout, ztracené potvrzení a selhání evidence po spawn. Ověřeno je i přesné
+zbývající časové okno a nezměněný pending při odmítnutém opakování.
+Celá nástrojová unit sada prošla1231/1231 (192s). Navazující izolovaný Chrome
+se při prvním spuštění v omezeném prostředí ukončil bez výsledku; tento celý
+první složený příkaz proto není vykazovaný jako úspěšný. Samostatný běh obou
+Chrome sad mimo omezený sandbox prošel19/19 a14/14, se skutečným SDK12.19.0
+a0 živými Auth/assessment požadavky. Finální worker sada22/22 prošla také po
+zjednodušení klasifikačních regexů na hledání pevných výrazů. Workflow, jeho
+limity ani povinné testy se nemění. Přesné úplné CI se doplní po dokončení.
+
+Původní důvod prvního zastavení18.12. nelze zpětně určit z neuchovaného
+CLI výstupu; tento výsledek jej nevydává za opravený deployment. Nové zdrojové
+soubory jsou zahrnuté do otisku operátoru a Git/CI brány. Zde se nedělají
+žádná Firebase/provider volání, živé zápisy, nasazení ani další testovací
+účty. Před novým živým pokusem je nadále nutný konkrétní schválený plán,
+který zachová původní uzavřenou historii a výslovně přizná tuto nejistotu.

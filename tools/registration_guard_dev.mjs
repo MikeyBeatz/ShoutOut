@@ -18,6 +18,7 @@ import {createRegistrationGuardCloudAdapter} from './registration_guard_cloud.mj
 import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {handoverRegistrationGuard, watchRegistrationGuard} from './registration_guard_lifecycle.mjs';
 import {stageRegistrationGuardWorkers} from './registration_guard_worker_stage.mjs';
+import {createRegistrationCliObserver, runRegistrationGuardWorkerCli} from './registration_guard_cli.mjs';
 
 const rootDefault = fileURLToPath(new URL('..', import.meta.url));
 const fail = reason => {throw Error('registration-dev-' + reason);};
@@ -224,13 +225,11 @@ export async function openRegistrationGuardDevAdapter({root, window, authorize, 
           await new Promise(r => setTimeout(r, 5000));
         }}
       };
-      await stageRegistrationGuardWorkers({plan, bundles, store, authorize: check,
-        verifyGroup: names => observed(names, false), verifyAll: () => observed(undefined, true), run: async bundle => {
-        await check();
-        execFileSync(process.execPath, [resolve(root, 'tools/node_modules/firebase-tools/lib/bin/firebase.js'), 'deploy', '--only', bundle.selector,
-          '--config', bundle.config, '--project', plan.target.projectId, '--non-interactive'],
-        {cwd: root, windowsHide: true, timeout: Math.max(1, plan.expiresAt - Date.now()), maxBuffer: 8 * 1024 * 1024, stdio: 'pipe'});
-      }});
+      await stageRegistrationGuardWorkers({plan, bundles, store, authorize: check, observe: createRegistrationCliObserver({directory, plan}),
+        verifyGroup: names => observed(names, false), verifyAll: () => observed(undefined, true), run: async (bundle, {observe}) =>
+          runRegistrationGuardWorkerCli({file: process.execPath, args: [resolve(root, 'tools/node_modules/firebase-tools/lib/bin/firebase.js'), 'deploy', '--only', bundle.selector,
+            '--config', bundle.config, '--project', plan.target.projectId, '--non-interactive'], cwd: root,
+          expiresAt: plan.expiresAt, authorize: check, observe})});
     } finally {store.close();}
   };
   const adapter = createRegistrationGuardCloudAdapter({plan, send: session.send, installation: session.installation, deployment, manifest, context,
@@ -287,8 +286,11 @@ export async function registrationGuardDevMain(argv) {
     }, inspectWorkers: async () => {const session = await openRegistrationGuardSession({root});try {return await workerProof(session, window);} finally {await session.close();}}});
   } finally {for (const session of active) await session.close();}
 }
+export function registrationGuardDevFailureReason(error) {
+  return /^registration-(?:dev|setup|window|transition|lifecycle|workers|worker-stage|cli|not-sent)-[a-z0-9-]+$/.test(error?.message) ? error.message : 'registration-dev-unconfirmed';
+}
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   registrationGuardDevMain(process.argv.slice(2)).then(result => process.stdout.write(JSON.stringify(result) + '\n')).catch(error => {
-    process.stderr.write((/^registration-(?:dev|setup|window|transition|lifecycle)-[a-z0-9-]+$/.test(error.message) ? error.message : 'registration-dev-unconfirmed') + '\n');process.exitCode = 1;
+    process.stderr.write(registrationGuardDevFailureReason(error) + '\n');process.exitCode = 1;
   });
 }
