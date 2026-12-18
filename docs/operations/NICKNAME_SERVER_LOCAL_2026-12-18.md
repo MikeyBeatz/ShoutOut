@@ -217,3 +217,50 @@ nevytváří standardní `accountDeletionRequests`. Úplné retenční dočišt�
 případných souhlasů či Business žádosti proto tímto testem nelze prohlásit za
 doložené. Před živým zapojením je potřeba tento bod samostatně prověřit spolu
 s namespace auditem; obsahovou/účtovou retenci tento místní balík neprodlužuje.
+
+## Potvrzená návaznost a návrh dalšího místního balíku
+
+Kontrola navazující po pokynu pokračovat do odložených ručních testů zjistila:
+
+1. Přímá původní rušící cesta ani nové technické potvrzení nezakládají běžný
+   `accountDeletionRequests/{uid}`. Existující účtový trigger sleduje právě tuto
+   kolekci, nikoli Auth delete či nový sedmidenní technický receipt. V tomto
+   řetězci tedy není naplánované konečné dočištění Business žádosti/právních
+   podkladů. Sedmidenní úklid samotného potvrzení není důkaz dočištění účtu.
+2. `LegalAcceptanceGate._deleteOwnAccount` používá obecné smazání přes
+   `requestAccountDeletion` a v DEV `prepareAccountDeletion`. Jeho
+   `requireAccountDeletionActor` vyžaduje existující profil, přestože
+   `ProfileGate` zobrazuje právní gate i před vytvořením profilu. Čistě místní
+   vstupní kontrola potvrdila `failed-precondition / The account profile is
+   incomplete.` bez síťových volání. Dosavadní widgetový test právních odchodů
+   potvrzuje dostupná tlačítka, nikoli tuto konkrétní serverovou větev.
+3. Pouhé vytvoření standardního mazacího požadavku nestačí: maskování i purge
+   dnes vyžadují doloženou přezdívku/rezervaci. Nové zrušení registrace je proto
+   nesmí obejít smyšlenou identitou ani neoznačenou výjimkou v validaci.
+
+<a id="incomplete-retention-local-proposal"></a>
+
+**Konkrétní návrh k odsouhlasení před změnou této další datové cesty:**
+
+- Serverové zrušení dosud nedokončené registrace atomicky provázat se stávajícím
+  účtovým požadavkem a jeho neměnnou lhůtou60d od vytvoření požadavku. Technická
+  potvrzení nadále7d; replay, restart a nové op1 žádný termín neposouvají.
+- Přidat výslovný serverový doklad neexistujícího profilu/rezervace a inkarnace
+  Auth. Existující bounded účtové workery/purge jej bezpečně zpracují i bez
+  přezdívky a uklidí zbylou žádost, souhlasy a soukromé podklady. Neočekávaný
+  profil, privilegia či obsah zpracování zastaví; žádný falešný profil/claim.
+- Napojit vlastní smazání z právní obrazovky také před prvním profilem, bez
+  vynucení přijetí podmínek; zachovat reauthentication, App Check a kontroly
+  stejného účtu. Dokončený účet dál používá dosavadní běžnou cestu.
+- Ověřit oba vítěze souběhu, ztracené odpovědi, Auth výpadek, neověřený účet,
+  změnu inkarnace, restart před/po Auth delete, staré joby, souběh s Business
+  rozhodnutím a dokončení po60d včetně opakování. Zachovat meze50/450.
+- Zahrnout závěrečnou místní kontrolu kompatibility starých klientů,
+  dokumentaci/evidenci, společný commit/push a úplné CI. Kandidát zůstane
+  vypnutý. Zde se nedoplňuje migrace již existujících živých zbytků.
+
+Pouze místně/mock/emulátor: žádné nasazení, živé údaje/Auth účty, IAM/secrets,
+nový plánovač, změna rolí, provozních prostředků či schválených lhůt. Původní
+registrační pilot zůstává připravený. Jde o rozšíření do účtového purge a nového
+dokladu absence identity, nikoli rutinní dokončení již otestovaného souběhu.
+Do výslovného souhlasu je tento oddíl návrh, ne implementace.

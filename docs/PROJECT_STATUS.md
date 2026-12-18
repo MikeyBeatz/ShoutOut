@@ -13,6 +13,11 @@ a lint jsou čisté. Celý Flutter905/905 a základní Functions349 provedených
 Žádné živé zápisy/nasazení/nové účty; přepínač vypnutý. Před DEV dále ověřit
 staré klienty a retenční dočištění nedokončené registrace. Registrační pilot
 zůstává v původní připravené kopii, AU-01/MVP-16 nadále otevřené.
+Navazující kontrola potvrdila, že technické zrušení neplánuje běžný účtový
+úklid a obecné smazání odmítá účet před vytvořením profilu. Je připravený
+[konkrétní místní návrh](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#incomplete-retention-local-proposal)
+propojení s původní60d lhůtou a výslovné absence přezdívky. Zatím návrh bez
+implementace této další větve; nezbývají pouze ruční testy.
 
 ## Serverové přezdívky – místní balík má úspěšné úplné CI
 

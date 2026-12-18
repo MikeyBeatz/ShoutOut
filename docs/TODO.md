@@ -39,6 +39,9 @@ připravené (29 emulátorových/28 cílených klientských/8 kontraktových), �
 Flutter905/905 a základní Functions349 provedených/0 chyb prošly. Dokončit
 přesné CI. Před DEV vyřešit kompatibilitu starých klientů a doložit
 úklid nedokončených registrací; odložený registrační pilot zachovat.
+Kontrola potvrzuje chybějící naplánování tohoto úklidu a odmítnutí obecného
+smazání před prvním profilem. [Společný místní návrh](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#incomplete-retention-local-proposal)
+je připravený ke schválení, datové writery/purge se zatím dál nemění.
 
 [Serverové přezdívky](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md): navazující
 místní balík je schválený a připravený, nové cesty zůstávají vypnuté. Kontrola
