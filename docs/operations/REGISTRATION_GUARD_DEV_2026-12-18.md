@@ -262,5 +262,55 @@ Proto jsme tuto změnu předložili zvlášť. Po souhlasu je upravená právě 
 hodnota workflow; dosavadní neúspěchy a všechna testovací pokrytí zůstávají.
 Všech **22 kontrol výběru CI a metrik** prošlo, kontrola dokumentace je bez
 chyb a diff workflow obsahuje jen tuto jedinou hodnotu. Nové úplné CI
-přesného zdroje se vykáže samostatně po provedení; aktivace ochrany ještě
-neproběhla.
+přesného zdroje je doložené níže; aktivace ochrany ještě neproběhla.
+
+<a id="dev-preparation-complete"></a>
+
+### Příprava dokončená – aktuální ověřený stav
+
+Zdroj **ba97cfff485d85785013dddbc8a76637f71a15bb** má
+[úplné CI 50233753792 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50233753792).
+Skutečná release brána ověřila přesný Git zdroj, artefakt i všech **29**
+povinných kontrol včetně sestavení. Prošlo **1 214/1 214** nástrojových testů,
+**19+14** Chrome scénářů, **344** základních Functions testů a všechny předepsané
+navazující emulátorové sady. V prosté základní Functions sadě bylo dalších
+1 100 emulátorových případů přeskočených; jejich povinné sady proběhly samostatně.
+Nástrojový krok dokončil za **116 s / 300 s**. Schválená jediná změna workflow
+je limit tohoto kroku 2 → 5 minut, ostatní kroky, testy a celkových 45 minut
+jobu zůstaly stejné. Původní neúspěchy 50210497438 se zachovaly.
+
+Příkaz `complete-setup-readonly` poté znovu pouze čtením ověřil všech **7/7**
+kroků původního plánu a zapsal lokální vazbu na nový ověřený zdroj/CI.
+Původní plán, baseline, markery, jednotlivá potvrzení, jediný klíč/verze 1
+a IAM granty se nezměnily. `dependencies` skutečně dokončil všechny tři balíčky:
+nový guard a oba stávající workery; každá instalace má Firebase Functions
+**7.4.0** a Admin **14.5.0** podle svého lockfile. Nejde o nové nasazení.
+
+- Artefakt: `f1550345621321079b125140176ecb209264580bff307b2eb93788600bffbd6d`.
+- Operátor: `9391900dfcea8f9034c0f25d6c822448f020723bc067e2d877e3ad6c22162aec`.
+- Původní setup: `9dde69e2699b0930561104d056cb67d9e745d8603ee3d94727fac9195942eb9d`.
+- Lokální readyRelease: `7f7890d9df57ffd7b7a254a76302b4abb0e10ce2c61a0f114803bb7154e99f60`.
+
+Závěrečná čtecí inventura **18.12.2026 07:17:00 SEČ** potvrdila **38 ACTIVE**
+původních Functions, oba joby, nezměněné oboje Rules/prostředky a Hosting
+**4649c83d389dd72d**. Web zůstává zdroje 1fc57b0/CI 50196273109; jeho 68 veřejných
+hashů včetně hudby bylo ověřeno dříve. Guard endpoint ani beforeCreate hook
+neexistují, nativní režimy jsou OFF/OFF. Obě přesně plánované testovací adresy
+jsou stále nepoužité. Žádné nové Auth účty, e-maily, obsah ani časované okno.
+Při této dokončovací části byly cloudové zápisy zakázané.
+
+Doklady jsou v ignorovaných `build/registration-dev-preparation-proof.json`,
+`build/registration-dev-ci-ba97cff.json` a `build/registration-dev-ci-ba97cff-success.log`.
+Čistá přesná kopie pro pokračování je `docs/local/releases/registration-guard-ba97cff`;
+její source proof je v `build/registration-dev-source-proof.json` této kopie.
+Sdílený durable setup zůstává v `docs/local/registration-guard-window/setup.json`.
+Privátní `pilot-input.json` ve stejné složce má potvrzené CI a stejný původní
+pilot/obě adresy; žádné heslo ani automatické právní přijetí se nepřipravovalo.
+
+**Další krok:** až po připraveném klientu vytvořit čerstvé 30minutové okno,
+spustit dohled, instalaci scope, oba workery a nový endpoint podle původního
+schváleného postupu. Potom jediný odmítnutý pokus při pauze a nejvýše dvě
+skutečné klientské registrace se společným e-mail/reset/přihlášení/vlastní
+úklidovým průchodem. Teprve po živém přijetí vlastníkem předat do běžného
+aktivního DEV režimu; při neúspěchu návrat původní Auth konfigurace.
+Příprava je uzavřená, aktivace/pilot a celé registrační kritérium zůstávají otevřené.

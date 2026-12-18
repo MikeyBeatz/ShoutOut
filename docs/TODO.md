@@ -144,18 +144,14 @@ se samostatným omezeným runtime, klíčem a nejvýše2 účty; vlastník18.12.
 schválil celý rozsah. [Implementace operátoru a aktuální důkazy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)
 oddělují přípravu/CI, zřízení a aktivaci. Časované okno až při připraveném
 klientu; žádné nové živé Auth účty ani hook nyní nevznikly.
-[DEV web a zřízení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result)
-jsou potvrzené: web 1fc57b0/CI 50196273109, čtecí dokončení 3088344/
-CI 50203286640 (druhý pokus success), všech 7 potvrzení původního plánu.
-Oprava porovnání pořadí spouštěcích filtrů 9404fe8 je místně ověřená;
-CI 50210497438 se dvakrát zastavilo na limitu kroku, všech 1 214 testů prošlo.
-[Jedinou změnu CI limitu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#ci-time-budget-proposal)
-vlastník schválil: krok nyní dovoluje 5 minut, všechny testy zachované.
-Následuje nové přesné úplné CI a příprava závislostí.
-Žádné nové Auth účty,
-endpoint, hook nebo časované okno; původní prostředky i klíč zachované.
-Malý pilot a živé přijetí až při připraveném klientu. Google/Apple po MVP,
-celé registrační kritérium nadále otevřené.
+[DEV příprava je dokončená](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-preparation-complete):
+ba97cff/úplné CI 50233753792 success, všech 29 kontrol, 1 214 tools a 19+14 Chrome
+scénářů. Schválený tools limit je 5 minut, všechny testy zachované. Stejný původní
+plán má všech 7 potvrzení a všechny 3 instalační balíčky připravené. Čtení
+18.12.07:17 SEČ potvrdilo původní backend/Rules/job a web 1fc57b0/CI 50196273109.
+Žádné nové Auth účty, endpoint, hook nebo časované okno. Další krok je společný
+pilot při připraveném klientu, potom živé přijetí a předání do běžného DEV režimu.
+Google/Apple po MVP, celé registrační kritérium nadále otevřené.
 
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a

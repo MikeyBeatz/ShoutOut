@@ -6,13 +6,13 @@ zdroj **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
 Hosting **4649c83d389dd72d**,68 veřejných hashů včetně hudby ověřených,
 stejná konfigurace.38 Functions/oba joby/oboje Rules a prostředky zachované.
 Nový servisní účet/klíč existují, ale guard endpoint ani Auth hook nejsou
-zapnuté; nativní OFF/OFF. Čtecí dokončení zdroje 3088344/úplné CI
-50203286640 (druhý pokus success) potvrzuje všech 7 kroků původního plánu,
-bez nového grantu či klíče. Oprava pořadí spouštěcích filtrů 9404fe8 čeká na
-úspěšné přesné CI: oba pokusy 50210497438 skončily časovým limitem kroku,
-nikoli selháním některého z 1 214 nástrojových testů. Návrh změny limitu
-vlastník schválil, změna je připravená pro nové přesné CI; žádný nový Auth
-účet ani časované okno.
+zapnuté; nativní OFF/OFF. [Dokončená operátorská příprava](REGISTRATION_GUARD_DEV_2026-12-18.md#dev-preparation-complete)
+zdroje **ba97cfff485d85785013dddbc8a76637f71a15bb** /
+[úplného CI 50233753792 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50233753792)
+potvrzuje všech 7 kroků původního plánu a 3 místní instalační balíčky,
+bez nového grantu nebo klíče. Čtení 18.12.07:17 SEČ potvrdilo stejný Hosting,
+38 ACTIVE Functions, oba joby, Rules i prostředky. Žádný nový Auth účet,
+endpoint, hook nebo časované okno. Aktivace a pilot až s připraveným klientem.
 Následující14.12. je předchozí Hosting.
 
 **Nejnovější DEV14.12.:** [registrační příprava](REGISTRATION_PROTECTION_DEV_ROLLOUT.md),

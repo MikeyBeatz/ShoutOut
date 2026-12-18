@@ -1,37 +1,31 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – prostředky a DEV web připravené, aktivace čeká na CI a pilot
+## Registrace – příprava dokončená, živá aktivace čeká na společný pilot
 
-[DEV výsledek](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-result):
-kompatibilní web zdroje **1fc57b08635bf40306115bfafeca9dc2216b3fcd** /
-[úplného CI 50196273109](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109)
-je na Hostingu **4649c83d389dd72d**; všech 68 veřejných hashů včetně hudby ověřených.
-Nová omezená role, servisní účet a jediný secret/verze 1 jsou zřízené.
-Zdroj **30883447fb007edfa59d2e249c4585f54d2b1076** /
-[úplné CI 50203286640, druhý pokus success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50203286640)
-dokončil pouze čtením původní plán: **7/7 potvrzení**, pending null,
-bez dalšího grantu nebo nového klíče. První pokus CI překročil čas kroku,
-ačkoli všech 1 212 nástrojových testů prošlo; druhý prošel všemi 29 kontrolami.
+[Dokončení přípravy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-preparation-complete):
+zdroj **ba97cfff485d85785013dddbc8a76637f71a15bb** má
+[úplné CI 50233753792 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50233753792),
+všech 29 povinných kontrol/build. Prošlo 1 214 nástrojových testů, 19+14 Chrome
+scénářů, 344 provedených základních Functions testů a všechny navazující
+emulátorové sady. Jediná schválená změna workflow je limit tools kroku 2 → 5 minut;
+krok skutečně dokončil za 116 s. Předchozí neúspěchy zůstávají doložené.
 
-Příprava závislostí následně odhalila náhodné pořadí eventTrigger.eventFilters
-v odpovědi Googlu. Místní oprava zachová původní metadata hash a toleruje jen
-prokazatelně stejné filtry v jiném pořadí; 59 cílených kontrol prošlo.
-Zdroj **9404fe884c38a4d30fd7e831b97e1a0ad836bdcc** /
-[CI 50210497438](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50210497438)
-se v obou pokusech zastavil na dvouminutovém limitu nástrojového kroku:
-všech 1 214 testů prošlo, samotná sada trvala 119,6 / 125,7 s a navazují
-prohlížečové scénáře. Úplné CI není úspěšné; zdroj se nepoužil pro aktivaci.
-[Konkrétní návrh](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#ci-time-budget-proposal)
-mění pouze limit tohoto CI kroku ze 2 na 5 minut; vlastník změnu výslovně schválil.
-Úprava je připravená, nové úplné CI přesného zdroje ještě zbývá.
-Žádné vynechání testu nebo přepis původních dokladů.
-Původních 38 Functions, oba joby, oboje Rules a prostředky zůstávají zachované.
-Žádný nový Auth účet, guard endpoint, časované okno nebo Auth hook;
-nativní režimy OFF/OFF. Po přesném úspěšném CI dokončit závislosti;
-aktivace a malý pilot až po připraveném klientu,
-potom výslovná živá akceptace a předání do běžného režimu.
-Celé registrační kritérium je otevřené; produkce a Google/Apple se nezahajují.
-Následující odstavce zachovávají předchozí etapy, nikoli novější živý stav.
+Skutečná release brána a čtecí dokončení svázaly tento zdroj se stejným původním
+zřizovacím plánem: **7/7 potvrzení**, pending null, bez nového klíče nebo grantu.
+Všechny tři místní instalační balíčky mají závislosti připravené. Čtecí inventura
+**18.12.07:17 SEČ** potvrdila 38 původních ACTIVE Functions, oba joby, stejné
+Rules/prostředky a Hosting **4649c83d389dd72d**. Web zůstává zdroje **1fc57b0** /
+[CI 50196273109](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109),
+s dříve ověřenými 68 veřejnými hashi včetně hudby. Nová omezená role, servisní
+účet a secret/verze 1 existují; guard endpoint ani Auth hook dosud nevznikly.
+
+Obě plánované testovací adresy jsou nepoužité. Žádné nové Auth účty, e-maily,
+obsah nebo časované okno; nativní režimy OFF/OFF. Přesná kopie pro pokračování je
+`docs/local/releases/registration-guard-ba97cff`, soukromé podklady zůstávají
+v `docs/local/registration-guard-window/`. Další krok až při připraveném klientu:
+nové 30minutové okno, dva stávající workery a nový endpoint, malý schválený pilot
+a výslovné přijetí před předáním do běžného DEV režimu. Celé registrační kritérium
+zůstává otevřené; produkce a Google/Apple se nezahajují. Níže jsou předchozí etapy.
 
 ## Registrace – schválená cloudová kompletace
 
