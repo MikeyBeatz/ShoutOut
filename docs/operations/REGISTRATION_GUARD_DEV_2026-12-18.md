@@ -5,11 +5,22 @@
 
 ## Hranice a aktuální výsledek
 
-**Poslední skutečný stav19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
+**Aktuální výsledek19.12.20:28 UTC:** [oprava a kompatibilní úklid dokončené](#platform-metadata-cleanup-complete).
+Zdroj294964b má úspěšné přesné úplné CI50532525197.38 ACTIVE Functions,
+žádný guard endpoint/hook, OFF/OFF a původní scope paused/retired/unused;
+okno closed, pending null a STOP zachovaný.0 nových Auth/ručních průchodů.
+Nový datový attemptf54f243a0a8847529acdf042b7f1c33e má dokončené závislosti a
+oddělené technické okno do21:01:45.785 UTC. Dohled ověřený, install dokončený,
+stage probíhá bez dosud potvrzeného nasazení/proof; klient nepřizvaný,
+clientReadyAt null a žádný arm/attach.
+Předchozí [STOP na platformových metadatech](#platform-metadata-stop) níže je
+historie neúspěšného pokusu, nikoli současný neuklizený stav.
+
+**Předchozí uzavřený pokus19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
 workery nasazené/ověřené, endpoint ani hook nevznikly. Okno bezpečně uzavřené,
 0 registrací. Níže jsou předchozí etapy; žádná neotevírá další pokus.
 
-**Poslední živý pokus:** [nový pokus18.12.23:43–23:51 SEČ](#followup-stopped-log-proof)
+**Předchozí živý pokus18.12.:** [nový pokus18.12.23:43–23:51 SEČ](#followup-stopped-log-proof)
 potvrdil nasazení obou workerů, ale zastavil se na neplatném výběru polí
 Logging API. Je uzavřený, bez hooku/endpointu a bez registrací.
 
@@ -1029,3 +1040,175 @@ prostředí se důkaz znovu posoudí; staré okno se neotevírá.
 
 Aktivace nové ochrany a MVP-15/16 zůstávají otevřené. Tato příprava sama
 nenahrazuje živé ověření ani nativní Auth enforcement.
+
+<a id="platform-metadata-stop"></a>
+
+### Pokračování19.12. večer – STOP před Auth na čtení metadat
+
+Vlastník potvrdil pokračování. Z čisté kopie3941f16 proběhla příprava závislostí
+s čerstvou čtecí inventurou; výsledek `prepared:true,timedWindowStarted:false`.
+Původní attempt298436d68b819d36234dbf02b74d52c7 zahájil technické okno
+19:13:06.892 UTC s původní30min mezí do19:43:06.892 UTC. PlanDigest je
+`03af3f69e9d77ffd0e63abbbe367106f62fd3197dd0d9f93ec7c2d4b68c99ad2`,
+scope `dev-20f57fdc6b89d77ae2de7127b58c51d9`. Skrytý dohled PID4912 byl spuštěný
+19:13:27.460 UTC před install/stage; heartbeat je potvrzený. Install prošel.
+
+Stage skutečně aktualizoval oba workery: CLI exit0, skupina potvrzená, plný
+source/IAM/resource/drain proof a uložená maintenance19:18:02.934922 UTC
+s rozpočtem16. Nový endpoint `registrationCreateGuardDev` je ACTIVE, Node22,
+min0/max1, concurrency1, CPU1,256MiB, timeout7s; revize
+`registrationcreateguarddev-00001-xos`. Kontrola poststate selhala jako
+`registration-cloud-endpoint-environment`, veřejný CLI výstup ji zatím zobrazil
+jen jako `registration-dev-unconfirmed`. Stage nebyl opakovaný.
+
+Pouze čtecí diagnóza potvrdila: konfigurace canonical-equal s plánem, enabled
+true, žádné chybějící vlastní proměnné a navíc dvě přesná platformová metadata:
+
+- `FUNCTION_REGION=europe-west3`;
+- `EVENTARC_CLOUD_EVENT_SOURCE=projects/shoutout-dev-46c81/locations/europe-west3/services/registrationCreateGuardDev`.
+
+Obě generuje připnutý Firebase CLI15.31: `gcp/cloudfunctionsv2.js` doplňuje region
+a `deploy/functions/prepare.js` zdroj služby. Čtenář je dosud nemá v přesném
+allowlistu. Ověření guard IAM/ZIP/secret následuje až za tímto odmítnutím;
+dosud proto není dokončené a nesmí se vykázat jako úspěšné.
+
+Původní existující API zapsalo místní STOP, původní pending stage zachovalo.
+Čtení19:27:39.648 UTC potvrdilo39 Functions, hook none, nativní OFF/OFF,
+instalaci paused/retired false/unused true a obě2 adresy dosud nepoužité.
+0 nových Auth,0 ručních průchodů, žádný arm/attach. Dohled zůstává aktivní;
+samotný watchdog neumí obejít neověřený pending deployment. Běžný úklid je
+blokovaný stejnou metadatovou kontrolou; stav nelze vydat za uzavřený pilot.
+Technické důkazy jsou v ignorovaných `build/registration-attempt-298436d6-*`.
+
+Navržený nový balík, zatím bez implementace: samostatná větev přímo z3941f16,
+jen přesně omezené přijetí obou platformových hodnot, odmítnutí cizích hodnot,
+regrese skutečného formátu a bezpečná kompatibilita úklidu původního plánu.
+Nový opravný zdroj/CI a původní frozen release/plán se ověří odděleně;
+pending stage lze pouze čtením skutečného poststate smířit se zachováním STOP.
+Žádný další deploy nebo forward mutation v této větvi úklidu. Potom safety
+detach/pause/seal/remove-endpoint, bez změny workerů, kvót, IAM nebo retencí.
+Případný další pilot až z nového čistého zdroje a nového datového plánu;
+původní okno ani neprovedené registrace se nepřepíšou na úspěch.
+
+<a id="platform-metadata-local-fix"></a>
+
+### Schválená úzká oprava – místní průběh
+
+Větev `fix/registration-guard-platform-metadata` je odvozená přímo z3941f16.
+Neobsahuje nenasazený balík namespace přezdívek. Čtenář přijme dvě volitelná
+metadata pouze s přesnými hodnotami zjištěnými výše; cizí/prázdná hodnota nebo
+jakákoli další neznámá proměnná zůstávají chybou. Ostatní zdrojové, konfigurační,
+IAM, identitní a secret kontroly se nemění. Controller nyní zachová i bezpečný
+technický kód `registration-cloud-*`; surový provider text, URL či token nikoli.
+
+Samostatný kompatibilní cleanup má oddělené důkazy nového čistého zdroje/úplného
+CI a původního frozen3941f16, manifestu, operatorDigest a plánu. Se STOP může
+skutečný již nasazený endpoint pouze čtením smířit jako deployment, nikoli
+vykázat ruční akceptaci. Reconcile nemá deploy/prepare/mutate capability.
+Následují pouze safety operace a jejich skutečné poststates; nepřepíše se
+historie, původní deadline, quota ani setup. Neznámý zápis se neopakuje.
+
+Reader sada29/29 a controller diagnostics8/8 místně prošly. Následná čtecí
+diagnostika skutečného endpointu s opraveným čtenářem prošla také včetně IAM,
+runtime identity, metadat připnutého secretu a skutečného ZIPu; revize
+`registrationcreateguarddev-00001-xos`, sourceDigest
+`a7ba19d11dbf32d1f42ff5e65565152feb02e7b2f1ed6510bfa3bbd9a820bf87`.
+Nešlo o úklid, mutaci ani nahrazení povinného úplného CI; hodnota secretu se
+nečetla. Důkaz je v ignorovaném
+`build/registration-platform-metadata-readonly-endpoint-proof.json` hlavní kopie.
+
+Cleanup12/12, cílené registrační regrese169/169 a celý nástrojový unit1318/1318
+prošly bez vynechaných testů. Unit část celého tools příkazu běžela samostatně;
+jeho navazující Chrome část se místně neopakovala, bude součástí úplného CI.
+Regrese používá i skutečný cloud adapter/reader proti místnímu mock transportu:
+reconcile vyžaduje skutečné OFF, safety operace správně zachovají význam
+`appCheckMode:null = nečteno`, nikoli falešné OFF. Zdroj Functions, aplikace,
+konfigurace a workflow se nemění. Syntaxe, dokumentace a metriky prošly.
+
+CLI `registration_guard_cleanup.mjs` vyžaduje explicitní nový source/CI,
+původní frozen root, attempt ID, planDigest, jediný step a apply. Připouští jen
+`reconcile-stage`, `detach`, `pause`, `seal`, `remove-endpoint`. Původní pending
+stage se bez mutační capability smíří pouze se skutečným poststate; ztracené ACK
+se přečte, deploy se neopakuje. Opakování již dokončeného úklidu neposune
+`closedAt` a nemůže poškodit případný budoucí plán. Lock pořadí je původní
+global window → scope transition. Vlastní nový helper a jeho testy jsou navíc
+ověřené proti skutečným tracked bytes nového úspěšného CI zdroje; původní
+operatorDigest ověřuje původní modul a jeho původní seznam souborů.
+
+Nezávislá revize celého diffu prošla bez dalšího blokujícího nálezu. Zdroj
+**294964b560d943fa4c1cb461123cb3e0bf480a4c** je commitnutý/pushnutý;
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+má všech29 požadovaných kontrol/build ověřených přesným gate proti SHA a workflow.
+Čistá frozen kopie `build/releases/registration-platform-metadata-294964b`
+má ověřený artefakt `2967cc3b8c3f6ee1029087992480d2b1ae36eb0bd05ead8434a47a6cc2bccc77`.
+Operátor má otisk `651bd1a9381e053e16235888884bcfa092522be078484f3d39c4504aba206db1`.
+Následný skutečný úklid je oddělený níže. Žádné nové pravidlo, provider, role,
+prostředek, limit nebo retenční lhůta se tímto balíkem nemění.
+
+<a id="platform-metadata-cleanup-complete"></a>
+
+### Ověřené CI, kompatibilní úklid a nový datový plán –19.12.2026
+
+Po úspěšném úplném CI50532525197 přesného opravného zdroje294964b a ověření
+čisté frozen kopie `build/releases/registration-platform-metadata-294964b`
+proběhl pouze vymezený úklid. Nový zdroj/CI, artefakt a operatorDigest byly
+ověřené odděleně od původního3941f16 /CI50478888853 a plánu
+`03af3f69e9d77ffd0e63abbbe367106f62fd3197dd0d9f93ec7c2d4b68c99ad2`.
+Původní STOP, deadline19:43:06.892 UTC a historie zůstaly zachované.
+
+`reconcile-stage` pouze čtením skutečného endpointu vrátil `reconciled:true`;
+žádný deploy/prepare/forward mutation se neopakoval. `detach` a `pause` byly
+beze změny, `seal` a `remove-endpoint` se dokončily. Jeden místní pokus o detach
+skončil `unconfirmed` před zápisem; journal měl `pending:null`. Samostatné
+místní diagnostické spuštění reprodukovalo chybějící Git v PATH. Po doplnění
+explicitní procesní cesty prošel gate a teprve poté úklid pokračoval. Pro
+původní `unconfirmed` není samostatný raw důkaz příčiny; zjištění PATH se proto
+nevydává za jeho jistou zpětnou diagnózu ani za neúspěšný Auth zápis.
+
+Čerstvé pouze čtecí ověření **20:28:18.754 UTC** potvrdilo38 ACTIVE Functions,
+žádný `registrationCreateGuardDev` endpoint ani Auth hook, nativní OFF/OFF a
+scope `dev-20f57fdc6b89d77ae2de7127b58c51d9` paused/retired/unused true.
+Globální okno je closed, pending null a STOP true. Obě původní testovací adresy
+zůstaly nepoužité;0 nových Auth a0 ručních průchodů. Worker revize zůstaly
+`accountdeletionrequestcreateddev-00030-ged` / `resumeaccountdeletionjobsdev-00035-mer`,
+společný sourceDigest
+`45b47d4af92929903cadfbcc5f271314abf8f1b395b7d76acd74ae0255ee7787`.
+Source/IAM/drain a ostatní prostředí, Rules, Hosting i joby zůstaly stejné;
+návrat workerů na starší revize se neprovedl ani netvrdí.
+
+Technické důkazy jsou v ignorovaných
+`build/releases/registration-platform-metadata-294964b/build/platform-cleanup-*.log`
+a `platform-cleanup-readonly-proof.json` v téže složce. Neobsahují souhlasy
+uživatele s novými podmínkami ani doklad živé registrační akceptace.
+
+Ze stejného opravného source294964b /CI50532525197 vznikl přes `prepare-attempt`
+nový místní záznam `attempt-f54f243a0a8847529acdf042b7f1c33e.json`, navázaný na
+předchozí298436d68b819d36234dbf02b74d52c7. Výsledek je
+`prepared:true,replay:false,cloudWrites:0,timedWindowStarted:false`.
+Následná příprava závislostí prošla jako `prepared:true,timedWindowStarted:false`.
+Vlastník potvrdil dnešní dostupnost pro test, nikoli klientské `client-ready`.
+
+Nový samostatný technický begin vytvořil plán
+`98b6a82d253fe8e48554dec5157ac5e9ca869ceed1aa0dae38bcf8ea794d521f`,
+scope `dev-802ec7afe918050f2a9c816edd6a3a65`, s původní30min mezí do
+**2026-12-19T21:01:45.785Z /22:01:45.785 SEČ** a `clientReadyAt:null`.
+Vlastní skrytý watchdog PID13472 začal20:32:06.0630446 UTC; heartbeat watching
+byl před mutací ověřený jako mladší15s. Install je completed. Stage následně
+prošel jako `completed:true`: worker CLI exit0, skupina potvrzená, plný
+source/IAM/resource/drain proof a uložená skutečná maintenance
+20:35:03.451244 UTC s budget16, scanned0/removed0. Oba workery mají revize
+`accountdeletionrequestcreateddev-00031-vip` a
+`resumeaccountdeletionjobsdev-00036-ton`. Guard má ACTIVE revizi
+`registrationcreateguarddev-00001-yov`, Node22, CPU1/256MiB/min0/max1,
+concurrency1/timeout7s, původní runtime účet. Opravený reader prošel celým
+skutečným endpoint proof včetně obou přesných platformových údajů.
+Čerstvé čtení20:37:35.013 UTC potvrzuje39 ACTIVE Functions, hook none,
+OFF/OFF, scope paused/retired false/unused a2 nepoužité adresy.
+Doklad: frozen `build/platform-next-attempt-staged-proof.json` a příslušné
+install/stage logy, společný scoped readiness/worker journal.
+Klient je nyní přizvaný, na skutečné potvrzení prohlížeče se čeká;
+`clientReadyAt:null`, žádný arm/attach ani ruční registrace se neprovedly.
+Původní uzavřený plán a tento nový pokus jsou samostatné doklady.
+Původní2 adresy/max2 Auth,30min meze, IAM/secrets, retence a vypnutý namespace
+zůstávají zachované. MVP-15/16 a živá akceptace jsou nadále otevřené;
+stupnice ani dokončení kritérií se tímto dokumentačním checkpointem nemění.

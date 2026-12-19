@@ -33,14 +33,27 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Úzká oprava a kompatibilní úklid registrace jsou dokončené](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-cleanup-complete):
+zdroj294964b má [úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197),
+všech29 kontrol/build. Čtení20:28 UTC potvrzuje38 ACTIVE Functions, bez guard
+endpointu/hooku, OFF/OFF, retired/nepoužitý scope a uzavřené okno s původním STOP.
+Nový datový attemptf54f243a0a8847529acdf042b7f1c33e má hotové závislosti a
+samostatné technické okno do21:01:45.785 UTC /22:01:45.785 SEČ. Vlastní dohled
+je ověřený, install i stage dokončené včetně source/IAM/drain a maintenance.
+Čtení20:37 UTC potvrdilo39 ACTIVE Functions, hook none/OFF/OFF a paused unused
+scope; klient je přizvaný, client-ready null a žádný arm/attach.
+Původní2 adresy/max2 Auth a meze zůstávají,0 nových účtů/ručních průchodů.
+Živá registrační akceptace a MVP-15/16 jsou stále otevřené; starší pokusy níže
+se neopakují ani nepřepisují na úspěch.
+
 [Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
 adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny
 identity/úklid a kompatibilní pauza jsou připravené. Cílené místní testy, společná
 regrese263/263 a účtová75/75 i revize prošly. Zdroj41b1577 je pushnutý a má
 [úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
 všech29 kontrol/build. Živý přechod se neprovádí; AU-01 a celý MVP-16 zůstávají
-otevřené. Nejprve dokončit odložený registrační pilot z původního3941f16,
-teprve potom konkrétní DEV přechod namespace. Pilot a jeho doklady se nemění.
+otevřené. Nejprve dokončit stále otevřený registrační pilot, teprve potom
+konkrétní DEV přechod namespace. Jeho původní doklady zůstávají zachované.
 
 [Zjednodušení registračního pilotu je připravené](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete):
 zdroj3941f16 má [úplné CI50478888853 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50478888853),

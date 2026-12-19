@@ -1,5 +1,35 @@
 # Vývojový a produkční web
 
+**Skutečný DEV19.12.20:28:18.754 UTC:** [kompatibilní úklid registračního pilotu dokončený](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-cleanup-complete).
+Opravný zdroj294964b /[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+má ověřených všech29 kontrol/build. Původní stage se smířil pouze čtením,
+detach/pause beze změny, seal/remove-endpoint dokončené.38 ACTIVE Functions,
+žádný guard endpoint/hook, OFF/OFF, původní scope paused/retired/unused,
+closed true/pending null/STOP true. Worker revize00030-ged/00035-mer,
+source/IAM/drain, Hosting/Rules/joby a ostatní prostředí jsou zachované.
+Obě testovací adresy nepoužité,0 nových Auth/ručních průchodů; namespace vypnutý.
+Nový attemptf54f243a0a8847529acdf042b7f1c33e má hotové závislosti a oddělené
+technické okno do21:01:45.785 UTC /22:01:45.785 SEČ; scope
+dev-802ec7afe918050f2a9c816edd6a3a65. Vlastní dohled13472 ověřený,
+install i stage dokončené. Čtení20:37:35 UTC potvrzuje39 ACTIVE Functions,
+guard registrationcreateguarddev-00001-yov, workery
+accountdeletionrequestcreateddev-00031-vip /resumeaccountdeletionjobsdev-00036-ton.
+Source/IAM/drain a skutečná maintenance20:35:03.451244 UTC/budget16 potvrzené;
+hook none, OFF/OFF, scope paused/retired false/unused,2 adresy nepoužité.
+Klient přizvaný, clientReadyAt null, žádný arm/attach; původní uzavření se nemění.
+
+**Předchozí pokus19.12.19:27 UTC:** [registrační pilot zastavený na metadatech](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop).
+Oba workery3941f16 /úplné CI50478888853 jsou nasazené a potvrzené včetně drain
+a maintenance; revize accountdeletionrequestcreateddev-00030-ged a
+resumeaccountdeletionjobsdev-00035-mer. Nový registrationCreateGuardDev má
+ACTIVE revizi registrationcreateguarddev-00001-xos.39 Functions, Auth hook none,
+nativní OFF/OFF, instalace paused/unused a0 nových Auth. Původní stage je pending
+a má STOP; úplný úklid zatím není dokončený. Web/Rules/indexy/joby se neměnily.
+Schválená úzká oprava čtenáře a kompatibilního úklidu je ve zdroji294964b
+z3941f16, bez namespace kódu. Místní kontroly prošly;
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197).
+Následné skutečné uzavření je doložené výše; tento původní STOP není živá akceptace.
+
 **Skutečný DEV19.12.07:34 SEČ:** [nový pilot uzavřený na Logging429](REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-stopped-rate).
 Oba workery nasazené z2d3ed8a /úplného CI50407912510 success; source/IAM/prostředky
 a drain ověřené. Revize accountdeletionrequestcreateddev-00029-pun a
