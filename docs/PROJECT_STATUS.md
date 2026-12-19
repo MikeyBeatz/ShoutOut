@@ -1,29 +1,30 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrační pilot 19. 12. – připravený klient, probíhá negativní průchod
+## Registrační pilot 19. 12. – nesprávná klientská hláška, úklid provedený
 
-[Nový checkpoint](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-ready-client-attempt)
-odděluje vypršelý pokus f54f243a od dalšího datového plánu. Jeho stage byl
-ověřený, ale okno do **21:01:45.785 UTC / 22:01:45.785 SEČ** vypršelo bez
-client-ready, arm/attach nebo nového Auth účtu. Dohled 13472 skončil jako
-detached a zachoval STOP. Čtení 21:04:58.414 UTC před úklidem potvrdilo
-39 Functions, guard přítomný, hook none, OFF/OFF a paused/nepoužitý scope.
-Běžný stávající CLI poté dokončil detach/pause beze změny a seal/remove-endpoint.
-Nejde o novou opravu kódu; nasazovaný zdroj zůstává
-**294964b560d943fa4c1cb461123cb3e0bf480a4c** /
-[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197).
-Vlastník nyní potvrdil skutečně otevřený anonymní klient na přihlášení.
-Nový datový attempt **da3bf0116116456e8a618e81f7bada06** má dokončené závislosti,
-install/stage i source/IAM/drain proof a skutečnou maintenance21:14:03 UTC.
-Jeho nové30min okno končí **21:40:09.370 UTC /22:40:09.370 SEČ**; vlastní dohled
-18412 byl ověřený před mutací. Skutečné client-ready21:16:40.980 UTC následovalo
-až po stage. Arm/attach/pause jsou potvrzené, hook vlastní a scope paused;
-nativní režimy zůstávají OFF/OFF. Výchozí čtecí doklad21:16:15 UTC potvrzuje
-oba Auth nepřítomné,0 receipts a čítač0. Vlastník je vyzván k jedinému
-očekávanému odmítnutí osobní registrace; výsledek zatím nepotvrzený.
-Stejné dvě adresy jsou ověřeně shodné s pilotními vstupy; max. 2 Auth,
-30min meze, IAM/secrets, retence a vypnutý namespace se nemění.
-Živá registrační akceptace a MVP-15/16 zůstávají otevřené.
+[Negativní klientská kontrola neprošla](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch):
+v pokusu **da3bf0116116456e8a618e81f7bada06** se místo očekávaného omezení
+zobrazilo „Akci se nepovedlo dokončit, zkus to znovu“. Serverové čtení
+**21:21:59.014 UTC před odpojením** potvrdilo oba Auth nepřítomné, paused/nepoužitý
+scope, 0 receipts a čítač 0. Logging následně doložil čtyři HTTP 429 na guardu;
+počet požadavků není důkaz počtu kliknutí. Nesoulad parseru s textovým obalem
+HTTP 429 je pravděpodobná příčina, přesný živý klientský kód/zpráva chybí.
+Detach, pause, seal a remove-endpoint jsou dokončené. Čerstvé čtení
+**21:27:41.319 UTC** potvrdilo 38 ACTIVE Functions, žádný guard/hook, OFF/OFF,
+scope paused/retired/nepoužitý a okno closed/pending null/STOP true.
+Zdroj **294964b560d943fa4c1cb461123cb3e0bf480a4c** /
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+se nemění, nová oprava kódu schválená není. Vlastní dohled18412 byl po uzavření
+ověřený a zastavený21:30:17 UTC. F12 při pokusu nebylo otevřené, původní síťová
+odpověď není dostupná. [Místní SDK reprodukce](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-sdk-repro)
+doložila další skutečný formát HTTP429/internal-error, který parser kódově odmítá.
+Browser SDK12.19 běžel beze změny v NodeVM proti lokálnímu Auth emulátoru,
+1 callback/0 externích SDK požadavků. Chrome ani Flutter runtime test nedokončily
+běh; jejich úspěch se netvrdí. [Konkrétní klientská oprava](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-fix-proposal)
+čeká na souhlas;
+registraci neopakovat ani automaticky neotvírat další okno. 0 nových Auth,
+žádná pozitivní registrace, vlastní smazání ani předání pilotu. Původní limity,
+retence a vypnutý namespace zůstávají; živá akceptace a MVP-15/16 jsou otevřené.
 
 ## Přezdívky – místní adopce a přechod mají úplné CI
 

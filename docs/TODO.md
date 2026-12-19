@@ -33,17 +33,20 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Registrační okno f54f243a vypršelo bez klientské aktivace](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-ready-client-attempt):
-dohled zachoval STOP, 0 arm/attach a 0 nových Auth. Následný běžný úklid
-detach/pause/seal/remove-endpoint je dokončený; nejde o další opravu kódu.
-Zdroj294964b / [úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
-zůstává stejný. Vlastník nyní potvrdil skutečně otevřený anonymní klient.
-Nový datový attempt da3bf0116116456e8a618e81f7bada06 má hotové závislosti,
-install/stage/proof i skutečné client-ready. Okno končí21:40:09.370 UTC /
-22:40:09.370 SEČ; ověřený dohled18412. Arm/attach/pause dokončené, čeká se na
-jediný negativní klientský průchod. Výchozí Auth absent/receipts0/count0 ověřené.
-Stejné dvě adresy, max. 2 Auth
-a původní meze zůstávají; živá akceptace a MVP-15/16 jsou otevřené.
+[Negativní registrační kontrola da3 neprošla](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch):
+klient ukázal obecnou chybu místo očekávaného omezení. Server potvrdil 0 nových
+Auth/receipts a čítač 0, Logging čtyři HTTP 429; to nedokládá počet kliknutí.
+Detach/pause/seal/remove-endpoint jsou dokončené. Čtení21:27:41.319 UTC potvrdilo
+38 ACTIVE, žádný guard/hook, OFF/OFF, scope retired/nepoužitý a closed/pending null/STOP.
+Zdroj294964b /
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+beze změny. Vlastní dohled zastavený po ověření21:30:17 UTC. F12 nebylo při
+pokusu otevřené, živá odpověď není zachycená. Místní skutečný SDK12.19/Auth
+emulátor doložil HTTP429 obálku, kterou parser kódově odmítá; Chrome/Flutter
+runtime kontrola nedokončená. [Úzká oprava](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-fix-proposal)
+čeká na souhlas. Parser je pro živý pokus zatím pravděpodobná,
+nikoli potvrzená příčina. Žádné automatické nové okno ani opakování registrace;
+živá akceptace a MVP-15/16 zůstávají otevřené.
 
 [Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
 adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny

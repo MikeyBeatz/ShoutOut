@@ -1,22 +1,25 @@
 # Vývojový a produkční web
 
-**Registrační DEV 19. 12. – negativní klientský průchod:** [uzavření f54f243a a nový plán](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-ready-client-attempt).
-Ověřený technický stage skončil bez client-ready, arm/attach nebo Auth účtu;
-deadline 21:01:45.785 UTC nebyl prodloužený. Dohled 13472 skončil detached se
-STOP. Čtení 21:04:58.414 UTC před úklidem: 39 Functions, guard přítomný,
-hook none, OFF/OFF, paused/retired false/unused scope a dvě nepoužité adresy.
-Poté běžný CLI dokončil detach/pause beze změny a seal/remove-endpoint.
-Zdroj294964b / [úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
-se nemění; nejde o novou opravu nebo přijetí pilotu. Historické důkazy předchozího
-úklidu jsou [zachované](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-cleanup-complete).
-Vlastník má nyní otevřený anonymní klient na přihlášení. Nový datový attempt
-da3bf0116116456e8a618e81f7bada06 má hotové závislosti, install/stage a plný
-source/IAM/drain proof, maintenance21:14:03 UTC/budget16. Nové okno do
-21:40:09.370 UTC /22:40:09.370 SEČ, ověřený dohled18412, skutečné
-client-ready21:16:40.980 UTC. Arm/attach/pause dokončené: vlastní hook je
-připojený a instalace paused, nativní OFF/OFF. Výchozí čtení21:16:15 UTC:
-oba Auth absent,0 scoped receipts/count0. Negativní UI výsledek zatím čeká;
-původní adresy, limity, retence a vypnutý namespace se nemění.
+**Registrační DEV 19. 12. – klientský nesoulad a úklid:** [podrobná diagnóza da3](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch).
+Negativní UI kontrola neprošla: obecná chyba místo očekávaného omezení.
+Čtení21:21:59.014 UTC před odpojením: oba Auth absent, vlastní hook,
+scope paused/retired false/unused true, receipts0/count0. Pozdější Logging
+potvrdil čtyři HTTP429 na revizi registrationcreateguarddev-00001-jic, bez
+důkazu počtu uživatelských kliknutí. Detach completed, pause unchanged a
+seal/remove-endpoint completed; místní STOP zachovaný. Čtení21:27:41.319 UTC
+potvrdilo38 ACTIVE Functions, guard absent/hook none, OFF/OFF, scope
+paused/retired/unused true, obě adresy unused a closed/pending null/STOP true.
+Ostatní prostředí ověřeně beze změny. Worker revize jsou00032-lix/00037-tug.
+Vlastní dohled18412 zastavený21:30:17 UTC až po ověření uzavřeného stavu.
+Zdroj294964b /
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+se nemění. Živý app-config odpovídá původnímu kompatibilnímu webu1fc57;
+pravděpodobný nesoulad parseru ještě není potvrzený přesným živým klientským
+kódem/zprávou. F12 při pokusu nebylo otevřené. Místní skutečný SDK12.19 v
+NodeVM/Auth emulátor doložil nepodporovaný HTTP429 formát; Chrome/Flutter
+runtime test nedokončený, žádná zdrojová změna. Nová oprava ani další okno nejsou tímto checkpointem schválené.
+0 nových Auth, bez pozitivní registrace/vlastního úklidu/předání; původní meze,
+retence a namespace OFF zachované, pilot ani MVP-15/16 nejsou uzavřené.
 
 **Předchozí pokus19.12.19:27 UTC:** [registrační pilot zastavený na metadatech](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop).
 Oba workery3941f16 /úplné CI50478888853 jsou nasazené a potvrzené včetně drain
