@@ -2,6 +2,7 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { AccountDeletionRequestUnavailable } from './account_shout_hiding.js';
 import { validStoredNicknameIdentity } from './nickname_normalization.js';
+import { prepareNicknameNamespaceMutation } from './nickname_namespace_epoch.js';
 
 export class AccountPublicIdentityNeedsReview extends Error {}
 export const deletedPublicIdentity = Object.freeze({ schemaVersion: 1, accountStatus: 'deleted' });
@@ -55,6 +56,8 @@ export async function maskDeletedAccountPublicIdentity(identity, db, auth, {
         { reservationNormalizationVersion: user.get('nicknameNormalizationVersion') } : {}) };
     const record = await transactionGuard(transaction, result);
     if (typeof record !== 'function') throw new Error('public-identity-guard-required');
+    const namespace = !alreadyMasked ? await prepareNicknameNamespaceMutation(transaction, db) : null;
+    namespace?.apply();
     if (!alreadyMasked) transaction.set(publicRef, deletedPublicIdentity);
     // Existing reservation and private/Business profiles/roles are untouched.
     record(); return result;

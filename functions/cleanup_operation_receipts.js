@@ -8,6 +8,7 @@ actions.add('correctBusinessIdentity');
 actions.add('adoptBusinessIdentity');
 actions.add('setNickname');
 actions.add('cancelNicknameRegistration');
+actions.add('adoptNicknameNamespace');
 
 export function receiptMayBePurged(data, now) {
   if (!data || !actions.has(data.action) || typeof data.userId !== 'string' || !data.userId ||

@@ -15,6 +15,7 @@ import { lifecycleEnabled, validateLifecycleArchive } from './content_lifecycle.
 import { moderationQueueBinding } from './moderation_queue.js';
 import { prepareBusinessIdentityPurge } from './business_identity.js';
 import { validNicknameReservationKey } from './nickname_normalization.js';
+import { prepareNicknameNamespaceMutation } from './nickname_namespace_epoch.js';
 import { registrationCancellationProof, registrationCancellationAt, sameRegistrationCancellation, assertRegistrationIdentityAbsent } from './registration_cancellation_proof.js';
 export { purgedShoutContext } from './shout_context.js';
 
@@ -71,6 +72,10 @@ export async function runAccountPurgeJob(identity, db, auth, {
     const normalizationVersion = job.reservationKey != null ? job.reservationNormalizationVersion :
       main.get('reservationKey') != null ? main.get('reservationNormalizationVersion') : user.get('nicknameNormalizationVersion');
     if (!incomplete && !validNicknameReservationKey(key, normalizationVersion)) throw new AccountPurgeNeedsReview('purge-reservation-identity-unavailable');
+    const changesNamespace = job.ingressClosedAt === null && (user.exists || !profile.exists ||
+      profile.get('schemaVersion') !== 1 || profile.get('accountStatus') !== 'deleted' || Object.keys(profile.data()).length !== 2);
+    const namespace = changesNamespace ? await prepareNicknameNamespaceMutation(transaction, db) : null;
+    namespace?.apply();
     transaction.update(jobRef, { phase: 'purging', reservationKey: key, leaseToken: token,
       ...(normalizationVersion !== undefined ? { reservationNormalizationVersion: normalizationVersion } : {}),
       leaseUntil: Timestamp.fromMillis(time.toMillis() + leaseMillis), updatedAt: time,
@@ -154,6 +159,8 @@ export async function runAccountPurgeJob(identity, db, auth, {
           const indexPlan = indexErasureCoordinator ? await indexErasureCoordinator.prepareFinish(transaction, identity, { guard }) :
             indexWriter?.purgeAccountIndex ? await indexWriter.prepareAccountIndexFinish(transaction, identity, { clock, guard }) : null;
           if ((indexErasureCoordinator || indexWriter?.purgeAccountIndex) && typeof indexPlan?.apply !== 'function') throw new Error('invalid-account-index-finish-plan');
+          const namespace = reservation?.get('uid') === identity.userId ? await prepareNicknameNamespaceMutation(transaction, db) : null;
+          namespace?.apply();
           indexPlan?.apply();
           if (reservation?.get('uid') === identity.userId) transaction.delete(nicknameRef, { lastUpdateTime: reservation.updateTime });
           if (main.exists) transaction.delete(mainRef, { lastUpdateTime: main.updateTime });
@@ -289,8 +296,11 @@ export async function runAccountPurgeJob(identity, db, auth, {
         }
       }
       await stepAccountPurgeTree(db, { pager: documentPager, guard, jobRef, beforeCommit,
-        prepareRootDelete: (tx, root) => root.ref.path === `businessProfiles/${identity.userId}`
-          ? prepareBusinessIdentityPurge(tx, db, root, { identity, enabled: businessIdentityEnabled }) : null,
+        prepareRootDelete: (tx, root) => {
+          if (root.ref.path === `businessProfiles/${identity.userId}`) return prepareBusinessIdentityPurge(tx, db, root, { identity, enabled: businessIdentityEnabled });
+          if ([`users/${identity.userId}`, `publicProfiles/${identity.userId}`].includes(root.ref.path)) return prepareNicknameNamespaceMutation(tx, db);
+          return null;
+        },
         validateSelection: snapshot => validatePurgeSelection(snapshot, stage, identity.userId) });
       // Fixed UID roots are traversed once even when their own document is absent.
       if (stage.direct && !(await jobRef.get()).get('selected')) {

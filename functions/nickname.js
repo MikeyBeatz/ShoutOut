@@ -6,6 +6,7 @@ import { receiptRetentionFields } from './operation_retention.js';
 import { normalizeNickname, nicknameNormalizationVersion } from './nickname_normalization.js';
 import { currentNicknameIdentity, nicknameCancellationRef } from './nickname_identity.js';
 import { prepareNicknameCancellation } from './nickname_cancellation.js';
+import { nicknameNamespaceMutationPatch } from './nickname_namespace_epoch.js';
 export { normalizeNickname, nicknameNormalizationVersion } from './nickname_normalization.js';
 
 const fail = (code, message) => { throw new HttpsError(code, message); };
@@ -86,6 +87,7 @@ export async function setNicknameOperation(request, db, { auth, clock = () => ne
       return saved.result; // Never restore a previous name after a later rename.
     }
     let createdAt = now, profileCreateTime = null;
+    const namespacePatch = nicknameNamespaceMutationPatch(control.data());
     const result = { mode: input.mode, nickname: input.nickname, nicknameLower: input.nicknameLower, normalizationVersion: nicknameNormalizationVersion };
     if (input.mode === 'create') {
       if (profile.exists || pub.exists) fail('failed-precondition', 'nickname-profile-already-exists');
@@ -120,6 +122,7 @@ export async function setNicknameOperation(request, db, { auth, clock = () => ne
     }
     tx.create(claimRef, { uid, nickname: input.nickname, nicknameLower: input.nicknameLower,
       normalizationVersion: nicknameNormalizationVersion, createdAt: now });
+    if (namespacePatch) tx.update(control.ref, namespacePatch);
     tx.create(receiptRef, { ...retention, action: 'setNickname', userId: uid, fingerprint, authCreatedAtMillis: born,
       profileCreatedAt: createdAt, ...(profileCreateTime ? { profileCreateTime } : {}), result, createdAt: now });
     return result;

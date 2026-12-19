@@ -27,6 +27,13 @@ test('cleanup rejects unbounded work before accessing Firestore', async () => {
   }
 });
 
+test('namespace adoption receipts retain the existing seven-day cleanup boundary', () => {
+  const receipt = { ...legacy, action: 'adoptNicknameNamespace', keyVersion: 1, expiresAt: now };
+  assert.equal(receiptMayBePurged(receipt, Timestamp.fromMillis(now.toMillis() - 1)), false);
+  assert.equal(receiptMayBePurged(receipt, now), true);
+  assert.equal(receiptMayBePurged({ ...receipt, keyVersion: 2 }, now), false);
+});
+
 test('cleanup rejects malformed or future scan checkpoints before reading receipts', async () => {
   for (const cursor of [{}, { createdAt: now, id: 'actor' },
     { createdAt: created, id: '../other' }, { createdAt: created, id: '' }]) {

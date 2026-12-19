@@ -9,6 +9,11 @@ test('nickname preparation is absent from existing function entry and has an iso
   const existing = functionDependencyClosure('content.js', read), prepared = functionDependencyClosure('nickname_host.js', read);
   assert(!existing.includes('nickname.js')); assert(!existing.includes('nickname_host.js'));
   assert(prepared.includes('nickname.js')); assert(prepared.includes('operation_retention.js'));
+  for (const artifact of [existing, prepared]) {
+    assert(artifact.includes('nickname_namespace_epoch.js'));
+    assert(!artifact.includes('nickname_namespace_rows.js'));
+    assert(!artifact.includes('nickname_namespace_transition.js'));
+  }
   assert(!prepared.some(name => name.includes('.test.') || name.includes('_lab')));
 });
 test('nickname candidate is explicit, off by default and rejects marker drift', () => {

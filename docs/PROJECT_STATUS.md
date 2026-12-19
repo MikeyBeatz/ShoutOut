@@ -1,5 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Přezdívky – místní příprava adopce a přechodu19.12.
+
+[Schválený namespace balík](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md)
+je ve větvi `feature/nickname-namespace-preparation`. Připravené jsou tři
+auditní průchody, adopce pouze doložené shodné identity, atomická invalidace
+pokrytí při změně namespace a kompatibilní pauza bez uvolnění rezervací.
+Samostatné cílené sady prošly:21 jednotkových,20 transakčních a13 Rules testů.
+Společná Business/přezdívková regrese263/263, účtová regrese75/75 a nástroje25/25
+prošly bez vynechání; lint a dokumentace čisté. Základní Functions374 provedených
+bez chyby,1152 emulátorových bez prostředí vynechaných; cílené emulátorové sady
+jsou doložené zvlášť. Revize je dokončená, následuje společný push a přesné
+úplné CI; hotové CI ani živou akceptaci zatím netvrdit.
+Bez cloudových čtení/zápisů, nasazení nebo skutečných Auth účtů. Původní
+registrační pilot zůstává zmrazený na3941f16. AU-01/MVP-16 jsou otevřené;
+další živý přechod vyžaduje konkrétní inventuru/plán a samostatný souhlas.
+
 ## Registrační pilot – zjednodušení má úplné CI, připraveno bez časového okna
 
 [Dokončená příprava19.12.12:36 SEČ](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete)

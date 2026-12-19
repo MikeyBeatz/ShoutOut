@@ -5,6 +5,7 @@ import { confirmAccountAuthDeletion, AccountDeletionConfirmationNeedsReview } fr
 import { cleanupAccountPrivatePage, AccountPrivateCleanupNeedsReview } from './account_private_cleanup.js';
 import { accountPurgeJobRef, initialAccountPurgeJob, accountRetentionMillis } from './account_purge_guard.js';
 import { registrationCancellationProof, registrationCancellationAt, sameRegistrationCancellation, assertRegistrationIdentityAbsent, RegistrationCancellationNeedsReview } from './registration_cancellation_proof.js';
+import { prepareNicknameNamespaceMutation } from './nickname_namespace_epoch.js';
 
 const same = (a, b) => a instanceof Timestamp && a.isEqual(b);
 class LeaseLost extends Error {}
@@ -106,6 +107,8 @@ export async function runRegistrationCancellationJob(identity, db, auth, { jobRe
       const { job, time } = await guard(tx);
       await assertRegistrationIdentityAbsent(tx, db, identity.userId, { allowTombstone: true, proof: job.registrationCancellation, allowRetiredBusiness: true });
       if (job.registrationClosedAt === null) {
+        const namespace = await prepareNicknameNamespaceMutation(tx, db);
+        namespace?.apply();
         // A two-field unavailable-account tombstone contains no invented identity.
         tx.set(db.doc(`publicProfiles/${identity.userId}`), { schemaVersion: 1, accountStatus: 'deleted' });
         tx.update(jobRef, { registrationClosedAt: time, updatedAt: time });

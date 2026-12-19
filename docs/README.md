@@ -21,6 +21,8 @@ odděluje schválené zřízení prostředků od časovaného pilotu a skutečn�
 odděluje místní opravu uvolnění jména od otevřené serverové Unicode autority.
 [Schválený serverový balík a kontrola po výpadku](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md)
 popisují rozpracovaný místní stav bez nasazení.
+[Místní namespace audit a řízený přechod19.12.](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md)
+popisují přesné převzetí, pokrytí tří kolekcí a kompatibilní návrat bez živé migrace.
 
 ## Údržba a uspořádání
 
