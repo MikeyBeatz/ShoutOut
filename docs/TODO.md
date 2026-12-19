@@ -32,6 +32,13 @@ Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podús
 pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+
+[Registrační pilot – platformová metadata](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop):
+workery a endpoint byly nasazené, Auth hook nikoli. Vlastník schválil úzký
+reader fix a kompatibilní úklid původního STOP/pending plánu; pracuje se ve větvi
+`fix/registration-guard-platform-metadata` z3941f16. Dokončit testy, revizi,
+společný push/úplné CI, teprve poté přesný úklid a nový datový plán pro původní2
+dosud nepoužité adresy. Původní okno se neprodlužuje; MVP-15/16 otevřené.
 [Schválené zjednodušení registračního pilotu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-pilot):
 kompaktní datové pokusy bez dalšího speciálního recovery kódu, oddělené čekání
 na maintenance a potvrzení klienta až po technické přípravě. Místní unit1300,

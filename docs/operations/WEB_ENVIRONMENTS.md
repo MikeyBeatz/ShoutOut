@@ -1,5 +1,15 @@
 # Vývojový a produkční web
 
+**Skutečný DEV19.12.19:27 UTC:** [registrační pilot zastavený na metadatech](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop).
+Oba workery3941f16 /úplné CI50478888853 jsou nasazené a potvrzené včetně drain
+a maintenance; revize accountdeletionrequestcreateddev-00030-ged a
+resumeaccountdeletionjobsdev-00035-mer. Nový registrationCreateGuardDev má
+ACTIVE revizi registrationcreateguarddev-00001-xos.39 Functions, Auth hook none,
+nativní OFF/OFF, instalace paused/unused a0 nových Auth. Původní stage je pending
+a má STOP; úplný úklid zatím není dokončený. Web/Rules/indexy/joby se neměnily.
+Schválená úzká oprava čtenáře a kompatibilního úklidu vzniká z3941f16, žádné nové
+okno se automaticky neotevírá. Níže jsou předchozí etapy.
+
 **Skutečný DEV19.12.07:34 SEČ:** [nový pilot uzavřený na Logging429](REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-stopped-rate).
 Oba workery nasazené z2d3ed8a /úplného CI50407912510 success; source/IAM/prostředky
 a drain ověřené. Revize accountdeletionrequestcreateddev-00029-pun a

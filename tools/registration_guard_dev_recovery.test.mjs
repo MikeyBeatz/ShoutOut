@@ -97,5 +97,9 @@ test('only safe bounded log/adoption diagnostics leave the controller; provider 
     assert.equal(registrationCliReason(Error(message)), message);
   }
   assert.equal(registrationGuardDevFailureReason(Error('registration-deployment-worker-previous-guard')), 'registration-deployment-worker-previous-guard');
+  assert.equal(registrationGuardDevFailureReason(Error('registration-cloud-endpoint-environment')), 'registration-cloud-endpoint-environment');
+  for (const message of ['registration-cloud-endpoint-environment Bearer private', 'registration-cloud-endpoint-environment https://example.test/?token=private']) {
+    assert.equal(registrationGuardDevFailureReason(Error(message)), 'registration-dev-unconfirmed');
+  }
   assert.equal(registrationGuardDevFailureReason(Error('secret or raw provider text')), 'registration-dev-unconfirmed');
 });

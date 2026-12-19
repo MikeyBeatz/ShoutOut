@@ -5,6 +5,11 @@
 
 ## Hranice a aktuální výsledek
 
+**Nejnovější skutečný pokus19.12. večer:** [STOP na platformových metadatech](#platform-metadata-stop).
+Workery i nový endpoint jsou nasazené, ale Auth hook nebyl připojený a nevznikly
+žádné účty. Pozastavená nepoužitá instalace a původní pending zůstávají; před
+dalším pokusem je potřebná schválená oprava čtenáře a doložený úklid.
+
 **Poslední skutečný stav19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
 workery nasazené/ověřené, endpoint ani hook nevznikly. Okno bezpečně uzavřené,
 0 registrací. Níže jsou předchozí etapy; žádná neotevírá další pokus.
@@ -74,7 +79,9 @@ před install/stage/arm/attach. Startovat jej ve Windows skrytě.
 
 Postup: install paused → aktualizace/proof obou workerů → stage endpointu →
 arm → attach. Pro negativní pilot následně pause, jediný klientský pokus
-o registraci bez vytvoření účtu, znovu arm. Dvě povolené registrace a jejich
+o registraci bez vytvoření účtu, potom detach → arm → attach. Arm vyžaduje
+odpojený hook; samostatné arm s dosud připojeným hookem není přípustné.
+Dvě povolené registrace a jejich
 e-mail/reset/přihlášení/vlastní úklid teprve při dostupném klientu; žádné
 automatické právní souhlasy, admin ověření e-mailů či umělé plnění kvót.
 
@@ -964,8 +971,9 @@ Následující DEV postup pouze pro `shoutout-dev-46c81 /696035472864`:
    install paused → stage obou stávajících workerů → jejich proof/maintenance
    → stage/proof endpointu. Potvrzená skupina se při pokračování jen ověří;
    neurčitá mutace se pouze smiřuje a znovu neposílá.
-3. Teprve pak přizvat vlastníka a potvrdit client-ready. Arm/attach, jeden
-   negativní pokus při pauze a původní dva osobní/Business průchody s ověřením
+3. Teprve pak přizvat vlastníka a potvrdit client-ready. Arm/attach → pause →
+   jeden negativní pokus bez vzniku účtu → detach → arm → attach. Potom
+   původní dva osobní/Business průchody s ověřením
    e-mailu a vlastním úklidem. Již doložené nesouvisející části MVP se neopakují.
    Hesla, tokeny ani automatické přijetí podmínek se nesbírají.
 4. Předat jen po skutečném přijetí vlastníkem a serverovém důkazu; jinak
@@ -987,3 +995,144 @@ paměťová zkouška nad skutečným starým záznamem ověřila kompaktní obá
 Nasazení, nové časové okno, Auth účty a živá akceptace
 tohoto balíku se zatím neprovedly. Přesný finální zdroj/CI se doplní až po
 dokončení kontrol. MVP-15/16 zůstávají otevřené, váhy se nemění.
+
+<a id="simplified-preparation-complete"></a>
+
+### Příprava dokončená19.12.12:36 SEČ – ruční test odložený vlastníkem
+
+Zdroj **3941f166abf411ac8a8b823508e59dc69e85a299** je pushnutý a má
+[úspěšné úplné CI50478888853](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50478888853),
+všech29 požadovaných kontrol/build. Čistá kopie
+`build/releases/registration-pilot-simplification-3941f16` má ověřený zdroj,
+artefakt `be4f4fb31dccee158e491565a1db110892b50ad25d17776002fae6df478f772b`
+a operátor `3d55e727eaf4047f17912b6791b2243f2cb63b6a135fea1b1d32b58bab2e4d10`.
+
+Čtecí inventura11:59 SEČ a čerstvá příprava12:34–12:36 SEČ prokázaly stejných
+38 ACTIVE Functions, původní přesné workery/source/IAM/doběhnutí, web/Rules/
+joby, OFF/OFF a chybějící guard endpoint/hook. Všechny staré scope zůstaly
+retired/nepoužité a původní2 adresy nepoužité. Původní zřízení/7 potvrzení,
+první historický pending a pozdější skutečná potvrzení jsou zachovaná.
+
+Vznikl pouze místní kompaktní záznam
+`docs/local/registration-guard-window/attempt-298436d68b819d36234dbf02b74d52c7.json`:
+digest `ecee2bd474bc08e20b8a19b9e2829a06003de1dc71b854ad94d1019bc5969da3`,
+36 222 B a13 neměnných odkazů, `window:null`. Všechny3 připravené instalační
+balíčky mají závislosti a ověřené firebase-functions7.4.0. Poslední lokální
+ověření12:36 SEČ potvrdilo původní globální okno closed a rodičovské doklady.
+0 cloudových zápisů, nasazení, nových Auth, nových oken nebo ručních průchodů.
+Ignorované technické důkazy jsou v `build/registration-pilot-simplification-*.json`
+a příslušných testových/instalačních logách; neobsahují přihlašovací údaje.
+
+Vlastník výslovně odložil ruční test. Neprovádět nyní begin, arm/attach ani
+registrace. Až bude k dispozici klient, z čisté ověřené kopie3941f16 použít
+existující attempt výše: po čerstvém čtecím ověření technický begin/dohled,
+install/stage/proof, pak přizvání klienta a client-ready. Negativní průchod
+musí použít pause → odmítnutí → detach → arm → attach; původní dvě registrace,
+vlastní úklid a předání až po skutečných důkazech. Kvůli pouhému navázání se
+nový opravný kód ani nové úplné CI stejného zdroje nevytvářejí. Při změně
+prostředí se důkaz znovu posoudí; staré okno se neotevírá.
+
+Aktivace nové ochrany a MVP-15/16 zůstávají otevřené. Tato příprava sama
+nenahrazuje živé ověření ani nativní Auth enforcement.
+
+<a id="platform-metadata-stop"></a>
+
+### Pokračování19.12. večer – STOP před Auth na čtení metadat
+
+Vlastník potvrdil pokračování. Z čisté kopie3941f16 proběhla příprava závislostí
+s čerstvou čtecí inventurou; výsledek `prepared:true,timedWindowStarted:false`.
+Původní attempt298436d68b819d36234dbf02b74d52c7 zahájil technické okno
+19:13:06.892 UTC s původní30min mezí do19:43:06.892 UTC. PlanDigest je
+`03af3f69e9d77ffd0e63abbbe367106f62fd3197dd0d9f93ec7c2d4b68c99ad2`,
+scope `dev-20f57fdc6b89d77ae2de7127b58c51d9`. Skrytý dohled PID4912 byl spuštěný
+19:13:27.460 UTC před install/stage; heartbeat je potvrzený. Install prošel.
+
+Stage skutečně aktualizoval oba workery: CLI exit0, skupina potvrzená, plný
+source/IAM/resource/drain proof a uložená maintenance19:18:02.934922 UTC
+s rozpočtem16. Nový endpoint `registrationCreateGuardDev` je ACTIVE, Node22,
+min0/max1, concurrency1, CPU1,256MiB, timeout7s; revize
+`registrationcreateguarddev-00001-xos`. Kontrola poststate selhala jako
+`registration-cloud-endpoint-environment`, veřejný CLI výstup ji zatím zobrazil
+jen jako `registration-dev-unconfirmed`. Stage nebyl opakovaný.
+
+Pouze čtecí diagnóza potvrdila: konfigurace canonical-equal s plánem, enabled
+true, žádné chybějící vlastní proměnné a navíc dvě přesná platformová metadata:
+
+- `FUNCTION_REGION=europe-west3`;
+- `EVENTARC_CLOUD_EVENT_SOURCE=projects/shoutout-dev-46c81/locations/europe-west3/services/registrationCreateGuardDev`.
+
+Obě generuje připnutý Firebase CLI15.31: `gcp/cloudfunctionsv2.js` doplňuje region
+a `deploy/functions/prepare.js` zdroj služby. Čtenář je dosud nemá v přesném
+allowlistu. Ověření guard IAM/ZIP/secret následuje až za tímto odmítnutím;
+dosud proto není dokončené a nesmí se vykázat jako úspěšné.
+
+Původní existující API zapsalo místní STOP, původní pending stage zachovalo.
+Čtení19:27:39.648 UTC potvrdilo39 Functions, hook none, nativní OFF/OFF,
+instalaci paused/retired false/unused true a obě2 adresy dosud nepoužité.
+0 nových Auth,0 ručních průchodů, žádný arm/attach. Po původním deadline
+19:43:06.892 UTC dohled skončil `unconfirmed` s kódem
+`registration-transition-pending-resource-unverified`; PID4912 již neběží.
+Čtení19:44:43.406 UTC znovu potvrdilo none/OFF/OFF, paused/unused a2 nepoužité
+adresy. Samotný watchdog neumí obejít neověřený pending deployment. Běžný úklid je
+blokovaný stejnou metadatovou kontrolou; stav nelze vydat za uzavřený pilot.
+Technické důkazy jsou v ignorovaných `build/registration-attempt-298436d6-*`.
+
+Vlastník následně výslovně schválil nový balík: samostatnou větev přímo z3941f16,
+jen přesně omezené přijetí obou platformových hodnot, odmítnutí cizích hodnot,
+regrese skutečného formátu a bezpečná kompatibilita úklidu původního plánu.
+Nový opravný zdroj/CI a původní frozen release/plán se ověří odděleně;
+pending stage lze pouze čtením skutečného poststate smířit se zachováním STOP.
+Žádný další deploy nebo forward mutation v této větvi úklidu. Potom safety
+detach/pause/seal/remove-endpoint, bez změny workerů, kvót, IAM nebo retencí.
+Případný další pilot až z nového čistého zdroje a nového datového plánu;
+původní okno ani neprovedené registrace se nepřepíšou na úspěch.
+
+<a id="platform-metadata-local-fix"></a>
+
+### Schválená úzká oprava – místní průběh
+
+Větev `fix/registration-guard-platform-metadata` je odvozená přímo z3941f16.
+Neobsahuje nenasazený balík namespace přezdívek. Čtenář přijme dvě volitelná
+metadata pouze s přesnými hodnotami zjištěnými výše; cizí/prázdná hodnota nebo
+jakákoli další neznámá proměnná zůstávají chybou. Ostatní zdrojové, konfigurační,
+IAM, identitní a secret kontroly se nemění. Controller nyní zachová i bezpečný
+technický kód `registration-cloud-*`; surový provider text, URL či token nikoli.
+
+Samostatný kompatibilní cleanup má oddělené důkazy nového čistého zdroje/úplného
+CI a původního frozen3941f16, manifestu, operatorDigest a plánu. Se STOP může
+skutečný již nasazený endpoint pouze čtením smířit jako deployment, nikoli
+vykázat ruční akceptaci. Reconcile nemá deploy/prepare/mutate capability.
+Následují pouze safety operace a jejich skutečné poststates; nepřepíše se
+historie, původní deadline, quota ani setup. Neznámý zápis se neopakuje.
+
+Reader sada29/29 a controller diagnostics8/8 místně prošly. Následná čtecí
+diagnostika skutečného endpointu s opraveným čtenářem prošla také včetně IAM,
+runtime identity, metadat připnutého secretu a skutečného ZIPu; revize
+`registrationcreateguarddev-00001-xos`, sourceDigest
+`a7ba19d11dbf32d1f42ff5e65565152feb02e7b2f1ed6510bfa3bbd9a820bf87`.
+Nešlo o úklid, mutaci ani nahrazení povinného úplného CI; hodnota secretu se
+nečetla. Důkaz je v ignorovaném
+`build/registration-platform-metadata-readonly-endpoint-proof.json` hlavní kopie.
+
+Cleanup12/12, cílené registrační regrese169/169 a celý nástrojový unit1318/1318
+prošly bez vynechaných testů. Unit část celého tools příkazu běžela samostatně;
+jeho navazující Chrome část se místně neopakovala, bude součástí úplného CI.
+Regrese používá i skutečný cloud adapter/reader proti místnímu mock transportu:
+reconcile vyžaduje skutečné OFF, safety operace správně zachovají význam
+`appCheckMode:null = nečteno`, nikoli falešné OFF. Zdroj Functions, aplikace,
+konfigurace a workflow se nemění. Syntaxe, dokumentace a metriky prošly.
+
+CLI `registration_guard_cleanup.mjs` vyžaduje explicitní nový source/CI,
+původní frozen root, attempt ID, planDigest, jediný step a apply. Připouští jen
+`reconcile-stage`, `detach`, `pause`, `seal`, `remove-endpoint`. Původní pending
+stage se bez mutační capability smíří pouze se skutečným poststate; ztracené ACK
+se přečte, deploy se neopakuje. Opakování již dokončeného úklidu neposune
+`closedAt` a nemůže poškodit případný budoucí plán. Lock pořadí je původní
+global window → scope transition. Vlastní nový helper a jeho testy jsou navíc
+ověřené proti skutečným tracked bytes nového úspěšného CI zdroje; původní
+operatorDigest ověřuje původní modul a jeho původní seznam souborů.
+
+Nezávislá revize celého diffu prošla bez dalšího blokujícího nálezu. Společný
+push a úplné CI nového zdroje zatím čekají na dokončení. Teprve poté smí následovat vymezený úklid a příprava
+nového pokusu se stejnými2 dosud nepoužitými adresami. Žádné nové pravidlo,
+provider, role, prostředek, limit nebo retenční lhůta se tímto balíkem nemění.

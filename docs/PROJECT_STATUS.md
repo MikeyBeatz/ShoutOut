@@ -1,5 +1,24 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrační pilot19.12. večer – STOP a schválená úzká oprava metadat
+
+[Skutečný průběh](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop)
+nasadil a potvrdil oba workery3941f16 a nový pozastavený endpoint. Stage zůstal
+pending kvůli dvěma automatickým metadatům Firebase CLI, Auth hook se nepřipojil.
+Čtení19:27:39 UTC:39 Functions, OFF/OFF, scope paused/unused a2 nepoužité adresy,
+0 nových Auth/ručních průchodů. Journal má STOP a pending zachovaný; původní
+deadline19:43:06.892 UTC uplynul. Dohled se ukončil `unconfirmed` na pending stage;
+PID4912 již neběží. Čtení19:44:43 UTC potvrdilo stále none/OFF/OFF, paused/unused
+a2 nepoužité adresy. Úklid dosud není dokončený.
+Vlastník schválil reader fix a úzký kompatibilní úklid s oddělenými důkazy
+nového cleanup zdroje a původního frozen releasu/plánu. Oprava vzniká ve větvi
+`fix/registration-guard-platform-metadata` přímo z3941f16, bez místního namespace
+balíku. Reader29/29, cleanup12/12, cílené regrese169/169 a celý nástrojový unit
+1318/1318 prošly bez vynechání; diagnostický čtecí proof skutečného endpointu
+včetně IAM/ZIP také. Syntaxe, dokumentace/metriky a nezávislá revize prošly.
+Následuje společný push a úplné CI. Žádné dopředné mutace,
+nový pilot nebo nové účty zatím nejsou povoleným výsledkem těchto kontrol.
+
 ## Registrační pilot – schválené zjednodušení přípravy
 
 [Revize a navazující jednodušší postup](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-pilot)

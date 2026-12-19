@@ -553,7 +553,7 @@ export async function registrationGuardDevMain(argv) {
   } finally {for (const session of active) await session.close();}
 }
 export function registrationGuardDevFailureReason(error) {
-  return /^registration-(?:dev|setup|window|transition|lifecycle|workers|worker-stage|cli|deployment|followup|log-recovery|attempt|preparation|not-sent)-[a-z0-9-]+$/.test(error?.message) ? error.message : 'registration-dev-unconfirmed';
+  return /^registration-(?:dev|setup|window|transition|lifecycle|workers|worker-stage|cli|deployment|cloud|followup|log-recovery|attempt|preparation|not-sent)-[a-z0-9-]+$/.test(error?.message) ? error.message : 'registration-dev-unconfirmed';
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   registrationGuardDevMain(process.argv.slice(2)).then(result => process.stdout.write(JSON.stringify(result) + '\n')).catch(error => {

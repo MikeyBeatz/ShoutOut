@@ -66,6 +66,61 @@ test('endpoint proof reads actual runtime, identity, secret metadata, IAM and up
   assert(f.seen.every(row => !row.url.includes(':access')));
   f.state.missing = true;assert.equal((await collectRegistrationGuardEndpoint(f.options)).endpoint, null);
 });
+test('complete endpoint proof accepts the exact optional SDK/platform metadata shape, including absent fields', async () => {
+  const platformMetadata = {FUNCTION_REGION: target.region,
+    EVENTARC_CLOUD_EVENT_SOURCE: `projects/${target.projectId}/locations/${target.region}/services/registrationCreateGuardDev`};
+  for (const metadata of [{}, {FUNCTION_REGION: platformMetadata.FUNCTION_REGION},
+    {EVENTARC_CLOUD_EVENT_SOURCE: platformMetadata.EVENTARC_CLOUD_EVENT_SOURCE}, platformMetadata]) {
+    const f = fixture(), observed = f.state.fn.serviceConfig.environmentVariables;
+    Object.assign(observed, {GCLOUD_PROJECT: target.projectId, GOOGLE_CLOUD_PROJECT: target.projectId,
+      FIREBASE_CONFIG: JSON.stringify({projectId: target.projectId, storageBucket: `${target.projectId}.firebasestorage.app`}),
+      FUNCTION_TARGET: 'registrationCreateGuardDev', FUNCTION_SIGNATURE_TYPE: 'http', LOG_EXECUTION_ID: 'true', ...metadata});
+    // The deployed JSON is semantically equal even if its property order differs.
+    const configuration = JSON.parse(observed.SHOUTOUT_REGISTRATION_GUARD_CONFIG);
+    observed.SHOUTOUT_REGISTRATION_GUARD_CONFIG = JSON.stringify(Object.fromEntries(Object.entries(configuration).reverse()));
+    const zip = execFileSync('python', ['-c',
+      "import sys,io,json,zipfile;a=json.load(sys.stdin);b=io.BytesIO();z=zipfile.ZipFile(b,'w');[z.writestr(k,v) for k,v in a];z.close();sys.stdout.buffer.write(b.getvalue())"],
+    {input: JSON.stringify(Object.entries(f.zipFiles)), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe']});
+    const send = async (method, url) => {const response = await f.send(method, url);
+      return new URL(url).hostname === 'storage.googleapis.com' ? {...response, body: zip} : response;};
+    const result = await collectRegistrationGuardEndpoint({...f.options, send, archiveHashes: registrationGuardArchiveHashes});
+    assert.deepEqual(result.endpoint.policy, f.plan.policy);assert.deepEqual(result.endpoint.resources, registrationDevResources);
+    assert.equal(result.evidence.sourceDigest, digest(f.hashes));assert.equal(result.evidence.iamDigest, digest(f.state.iam));
+    assert.equal(result.evidence.runtimeUniqueId, context.runtimeUniqueId);assert.equal(result.evidence.secretVersion, context.secretVersion);
+    assert.deepEqual(f.seen.map(row => new URL(row.url).hostname).sort(), ['cloudfunctions.googleapis.com', 'iam.googleapis.com',
+      'run.googleapis.com', 'secretmanager.googleapis.com', 'storage.googleapis.com'].sort());
+    assert(f.seen.every(row => row.method === 'GET' && !row.url.includes(':access')));
+  }
+});
+test('present platform metadata rejects empty, wrong, non-string and foreign values instead of treating them as absent', async () => {
+  const source = `projects/${target.projectId}/locations/${target.region}/services/registrationCreateGuardDev`;
+  const variants = [
+    ...['', 'europe-west1', target.region + ' ', null, undefined, 0, true].map(FUNCTION_REGION => ({FUNCTION_REGION})),
+    ...['', source.toLowerCase(), source + '/', source.replace(target.projectId, 'foreign'), source.replace(target.region, 'europe-west1'),
+      null, undefined, 0, true].map(EVENTARC_CLOUD_EVENT_SOURCE => ({EVENTARC_CLOUD_EVENT_SOURCE})),
+    {FUNCTION_REGION: target.region, EVENTARC_CLOUD_EVENT_SOURCE: source, UNKNOWN_PLATFORM_METADATA: 'synthetic-private-invalid'},
+  ];
+  for (const metadata of variants) {
+    const f = fixture();Object.assign(f.state.fn.serviceConfig.environmentVariables, metadata);
+    await assert.rejects(collectRegistrationGuardEndpoint(f.options), error => error.message === 'registration-cloud-endpoint-environment' &&
+      !JSON.stringify(error).includes('synthetic-private'));
+    assert.equal(f.seen.length, 1);
+  }
+});
+test('allowed platform metadata never bypasses archive, IAM, resource, identity or pinned-secret proofs', async () => {
+  for (const [change, reason] of [
+    [f => {f.hashes['index.js'] = 'f'.repeat(64);}, 'source-bytes'],
+    [f => {f.hashes['foreign.js'] = 'f'.repeat(64);}, 'source-file-set'],
+    [f => {f.state.iam.bindings = [];}, 'endpoint-invoker'],
+    [f => {f.state.fn.serviceConfig.maxInstanceCount = 2;}, 'endpoint-runtime'],
+    [f => {f.state.account.uniqueId = '999999999999999999999';}, 'runtime-identity'],
+    [f => {f.state.fn.serviceConfig.secretEnvironmentVariables[0].version = 'latest';}, 'endpoint-secret'],
+  ]) {
+    const f = fixture();Object.assign(f.state.fn.serviceConfig.environmentVariables, {FUNCTION_REGION: target.region,
+      EVENTARC_CLOUD_EVENT_SOURCE: `projects/${target.projectId}/locations/${target.region}/services/registrationCreateGuardDev`});
+    change(f);await assert.rejects(collectRegistrationGuardEndpoint(f.options), {message: 'registration-cloud-' + reason});
+  }
+});
 for (const [label, change] of [
   ['source', f => f.hashes['index.js'] = 'f'.repeat(64)], ['extra module', f => f.hashes['extra.js'] = 'f'.repeat(64)],
   ['policy', f => {const env = f.state.fn.serviceConfig.environmentVariables;const cfg = JSON.parse(env.SHOUTOUT_REGISTRATION_GUARD_CONFIG);cfg.policy.scopeId = 'dev-' + 'f'.repeat(32);env.SHOUTOUT_REGISTRATION_GUARD_CONFIG = JSON.stringify(cfg);}],
