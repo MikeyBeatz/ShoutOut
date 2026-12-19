@@ -4,7 +4,8 @@ import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {makeRegistrationGuardTransitionPlan, validateRegistrationGuardTransitionPlan, registrationTransitionDigest,
-  registrationInstallationProof, registrationSnapshotDigest, stepRegistrationGuardTransition, stopRegistrationGuardTransition, runRegistrationGuardTransition} from './registration_guard_transition.mjs';
+  registrationInstallationProof, registrationSnapshotDigest, assertRegistrationGuardPreparedSnapshot,
+  stepRegistrationGuardTransition, stopRegistrationGuardTransition, runRegistrationGuardTransition} from './registration_guard_transition.mjs';
 
 const hex = n => String(n).repeat(64), clone = value => structuredClone(value);
 function fixture() {
@@ -72,6 +73,41 @@ test('candidate binds exact DEV, complete CI, policy, source, artifact and fresh
     const snapshot = clone(f.snapshot);change(snapshot);
     assert.throws(() => makeRegistrationGuardTransitionPlan({snapshot, release: f.release, scopeId: f.plan.policy.scopeId,
       keyFingerprint: f.plan.policy.keyFingerprint, now: f.clock()}));
+  }
+});
+test('client readiness accepts only the own paused staged endpoint inside the original unchanged window', () => {
+  for (const exclusiveAdministration of [false, true]) {
+    const f = fixture(), plan = makeRegistrationGuardTransitionPlan({snapshot: f.snapshot, release: f.release,
+      scopeId: f.plan.policy.scopeId, keyFingerprint: f.plan.policy.keyFingerprint, now: f.clock(), exclusiveAdministration});
+    const snapshot = {...clone(f.snapshot), endpoint: {...f.endpoint(), ...(exclusiveAdministration ? {policy: plan.policy} : {})},
+      installation: {proof: registrationInstallationProof(plan), mode: 'paused', retired: false}};
+    const originalPlan = JSON.stringify(plan), originalSnapshot = JSON.stringify(snapshot);
+    assert.equal(assertRegistrationGuardPreparedSnapshot(snapshot, plan, f.clock()), true);
+    const lastInstant = plan.expiresAt - 1;
+    assert.equal(assertRegistrationGuardPreparedSnapshot({...clone(snapshot), observedAt: lastInstant}, plan, lastInstant), true);
+    assert.throws(() => assertRegistrationGuardPreparedSnapshot({...clone(snapshot), observedAt: plan.expiresAt}, plan, plan.expiresAt), /prepared-state-required/);
+    for (const invalidNow of [plan.createdAt - 1, NaN, Infinity, plan.createdAt + 0.5, String(plan.createdAt)]) {
+      assert.throws(() => assertRegistrationGuardPreparedSnapshot({...clone(snapshot), observedAt: invalidNow}, plan, invalidNow), /prepared-state-required/);
+    }
+    assert.equal(JSON.stringify(plan), originalPlan);assert.equal(JSON.stringify(snapshot), originalSnapshot);
+  }
+});
+test('prepared client acknowledgement refuses active, retired, missing, foreign, stale or drifted resources', () => {
+  const f = fixture(), plan = makeRegistrationGuardTransitionPlan({snapshot: f.snapshot, release: f.release,
+    scopeId: f.plan.policy.scopeId, keyFingerprint: f.plan.policy.keyFingerprint, now: f.clock(), exclusiveAdministration: true});
+  const prepared = {...clone(f.snapshot), endpoint: {...f.endpoint(), policy: plan.policy},
+    installation: {proof: registrationInstallationProof(plan), mode: 'paused', retired: false}};
+  const changes = [s => s.hook = plan.endpointUri, s => s.hook = 'https://foreign.invalid', s => s.endpoint = null,
+    s => s.endpoint.uri = 'https://foreign.invalid', s => s.endpoint.artifactDigest = hex(5), s => s.endpoint.keyFingerprint = hex(5),
+    s => s.endpoint.resources.maxInstances++, s => s.endpoint.policy = {...s.endpoint.policy, scopeId: 'dev-' + 'e'.repeat(32)},
+    s => s.installation = null, s => s.installation.mode = 'enforce', s => s.installation.retired = true,
+    s => s.installation.proof.planDigest = hex(5), s => s.installation.proof.sourceCommit = 'e'.repeat(40),
+    s => s.projectId = 'shoutout-production-a1b34', s => s.number = '123456789', s => s.emailMode = 'ENFORCE',
+    s => s.appCheckMode = 'ENFORCED', s => s.protectedDigest = hex(5), s => s.providers = ['password'],
+    s => s.observedAt -= 60001, s => s.observedAt++];
+  for (const change of changes) {
+    const snapshot = clone(prepared);change(snapshot);
+    assert.throws(() => assertRegistrationGuardPreparedSnapshot(snapshot, plan, f.clock()));
   }
 });
 test('installation, staging, attach, pause and sealed rollback preserve their complete journal', async () => {

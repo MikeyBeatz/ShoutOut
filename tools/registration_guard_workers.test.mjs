@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {collectRegistrationGuardEnvironment, bindRegistrationGuardWorkerIam, collectRegistrationGuardWorkerProof,
   observeRegistrationGuardMaintenance, guardEnvironmentReadRoutes, guardWorkerNames, registrationGuardWorkerLogRoute,
-  registrationGuardLogRequest, guardWorkerLogUrl} from './registration_guard_workers.mjs';
+  registrationGuardLogRequest, guardWorkerLogUrl, registrationGuardReadFailure} from './registration_guard_workers.mjs';
 import {registrationGuardRuntimeConfiguration} from './registration_guard_cloud.mjs';
 import {makeRegistrationGuardTransitionPlan, registrationTransitionDigest as digest} from './registration_guard_transition.mjs';
 
@@ -152,20 +152,92 @@ test('Logging partial response selects the Struct itself; the rejected dynamic-f
   assert.deepEqual(result, {observed: false});assert.equal(requests, 1);
 });
 
-test('HTTP400 and429 are bounded failures, never empty/successful evidence, retried requests or provider text', async () => {
+test('HTTP400,429 and503 are bounded failures, never empty/successful evidence, retried requests or provider text', async () => {
   const f = await fixture(), revision = f.functions[1].serviceConfig.revision;
   const secret = 'MUST-NOT-EXPORT-RAW-PROVIDER-TEXT';
-  for (const status of [400, 429]) {
+  for (const status of [400, 429, 503]) {
     let requests = 0;
     await assert.rejects(observeRegistrationGuardMaintenance({plan: f.options.plan, revision,
       send: async () => {requests++;return {status, body: {error: {code: status, message: secret, details: [{secret}]}}};}}), error => {
       assert.equal(error.message, 'registration-workers-maintenance-log-http-' + status);
+      assert.deepEqual(registrationGuardReadFailure(error), status === 400 ? null :
+        {version: 1, operation: 'maintenance-log', status, retryAfterMs: null, quota: []});
       assert(!JSON.stringify(error).includes(secret));return true;
     });
     assert.equal(requests, 1);
   }
   for (const body of [null, [], {entries: null}, {entries: {}}, {entries: 'untrusted'}, {entries: Array(6).fill(null)}, {error: {message: secret}}]) {
     await assert.rejects(observeRegistrationGuardMaintenance({plan: f.options.plan, revision, send: async () => ({status: 200, body})}), /maintenance-log$/);
+  }
+});
+
+test('transient Logging evidence exposes only bounded recognized quota fields and numeric Retry-After', async () => {
+  const f = await fixture(), revision = f.functions[1].serviceConfig.revision;
+  const secret = 'MUST-NOT-EXPORT-CONTACT-TOKEN-CONSUMER-OR-PROVIDER-TEXT';
+  const technical = {'@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'RATE_LIMIT_EXCEEDED', domain: 'googleapis.com',
+    metadata: {service: 'logging.googleapis.com', quota_metric: 'logging.googleapis.com/read_requests',
+      quota_limit: 'ReadRequestsPerMinutePerProject', quota_limit_value: '60', consumer: secret, arbitrary: secret}, message: secret};
+  const response = {status: 429, retryAfterMs: 30000, headers: {authorization: secret, 'retry-after': secret},
+    body: {error: {message: secret, details: [
+      {...technical, domain: secret}, {...technical, reason: secret}, {...technical, '@type': secret},
+      {...technical, metadata: {...technical.metadata, service: secret}}, technical,
+      {...technical, reason: 'QUOTA_EXCEEDED', metadata: {...technical.metadata, quota_metric: secret, quota_limit: secret, quota_limit_value: secret}},
+      ...Array(20).fill(technical)]}}};
+  let requests = 0;
+  await assert.rejects(observeRegistrationGuardMaintenance({plan: f.options.plan, revision,
+    send: async () => {requests++;return response;}}), error => {
+    const proof = registrationGuardReadFailure(error);
+    assert.equal(proof.operation, 'maintenance-log');assert.equal(proof.status, 429);assert.equal(proof.retryAfterMs, 30000);
+    assert.equal(proof.quota.length, 5);
+    assert.deepEqual(proof.quota[0], {reason: 'RATE_LIMIT_EXCEEDED', domain: 'googleapis.com', metadata: {
+      service: 'logging.googleapis.com', quota_metric: 'logging.googleapis.com/read_requests', quota_limit: 'ReadRequestsPerMinutePerProject', quota_limit_value: 60}});
+    assert.deepEqual(proof.quota[1], {reason: 'QUOTA_EXCEEDED', domain: 'googleapis.com', metadata: {service: 'logging.googleapis.com'}});
+    assert(Object.isFrozen(proof));assert(Object.isFrozen(proof.quota));assert(Object.isFrozen(proof.quota[0]));assert(Object.isFrozen(proof.quota[0].metadata));
+    assert.throws(() => {proof.status = 200;});assert.throws(() => {proof.quota[0].metadata.service = 'foreign';});
+    assert(!JSON.stringify(error).includes(secret));assert(!error.message.includes(secret));return true;
+  });
+  assert.equal(requests, 1);assert.equal(response.body.error.message, secret);
+});
+
+test('invalid or unbounded Retry-After is omitted, with no raw header or general ErrorInfo forwarding', async () => {
+  const f = await fixture(), revision = f.functions[1].serviceConfig.revision;
+  for (const retryAfterMs of [undefined, '30000', -1, 0.5, Infinity, NaN, 86400001, Number.MAX_SAFE_INTEGER]) {
+    await assert.rejects(observeRegistrationGuardMaintenance({plan: f.options.plan, revision,
+      send: async () => ({status: 503, retryAfterMs, headers: {'retry-after': 'SECRET'},
+        body: {error: {details: [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'SECRET', metadata: {secret: 'SECRET'}}]}}})}), error => {
+      assert.deepEqual(registrationGuardReadFailure(error), {version: 1, operation: 'maintenance-log', status: 503, retryAfterMs: null, quota: []});
+      assert(!JSON.stringify(error).includes('SECRET'));return true;
+    });
+  }
+  for (const retryAfterMs of [0, 86400000]) {
+    await assert.rejects(observeRegistrationGuardMaintenance({plan: f.options.plan, revision, send: async () => ({status: 503, retryAfterMs})}), error => {
+      assert.equal(registrationGuardReadFailure(error).retryAfterMs, retryAfterMs);return true;
+    });
+  }
+});
+
+test('only actual metadata GET429/503 and Logging reads provide recovery evidence; arbitrary errors cannot', async () => {
+  for (const status of [429, 503]) {
+    let requests = 0;
+    await assert.rejects(collectRegistrationGuardEnvironment(async (method, url, body) => {
+      requests++;assert.equal(method, 'GET');assert.equal(body, undefined);assert(url.startsWith('https://cloudfunctions.googleapis.com/'));
+      return {status, retryAfterMs: 60000, body: {error: {message: 'SECRET', details: [{secret: 'SECRET'}]}}};
+    }), error => {
+      assert.equal(error.message, 'registration-workers-metadata-http-' + status);
+      assert.deepEqual(registrationGuardReadFailure(error), {version: 1, operation: 'worker-metadata', status, retryAfterMs: 60000, quota: []});
+      assert(!JSON.stringify(error).includes('SECRET'));return true;
+    });
+    assert.equal(requests, 1);
+  }
+  for (const status of [400, 403, 404, 500]) {
+    await assert.rejects(collectRegistrationGuardEnvironment(async () => ({status})), error => {
+      assert.equal(error.message, 'registration-workers-metadata-http-' + status);assert.equal(registrationGuardReadFailure(error), null);return true;
+    });
+  }
+  const forged = Error('registration-workers-maintenance-log-http-429');
+  forged.registrationReadFailure = {version: 1, operation: 'maintenance-log', status: 429, retryAfterMs: 0, quota: []};
+  for (const error of [forged, Error('mutation-unconfirmed'), Error('maintenance-tick-pending'), null, undefined, '429', 429, {}]) {
+    assert.equal(registrationGuardReadFailure(error), null);
   }
 });
 

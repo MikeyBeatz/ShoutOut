@@ -13,13 +13,50 @@ const location = `projects/${target.projectId}/locations/${target.region}`;
 export const guardWorkerLogUrl = 'https://logging.googleapis.com/v2/entries:list?fields=entries(timestamp,resource,jsonPayload),nextPageToken';
 const fail = reason => {throw Error('registration-workers-' + reason);};
 const equal = (a, b) => digest(a) === digest(b);
+const readFailures = new WeakMap();
+const quotaLimits = new Set(['ReadRequestsPerMinutePerProject', 'ReadRequestsPerMinutePerUser', 'ReadRequestsPerMinutePerProjectPerUser']);
+function loggingQuotaProof(response) {
+  if (response.status !== 429 || !Array.isArray(response.body?.error?.details)) return Object.freeze([]);
+  const rows = [];
+  for (const detail of response.body.error.details.slice(0, 20)) {
+    if (detail?.['@type'] !== 'type.googleapis.com/google.rpc.ErrorInfo' || detail.domain !== 'googleapis.com' ||
+        !['RATE_LIMIT_EXCEEDED', 'QUOTA_EXCEEDED'].includes(detail.reason) || detail.metadata?.service !== 'logging.googleapis.com') continue;
+    const metadata = {service: 'logging.googleapis.com'};
+    if (detail.metadata.quota_metric === 'logging.googleapis.com/read_requests') metadata.quota_metric = detail.metadata.quota_metric;
+    if (quotaLimits.has(detail.metadata.quota_limit)) metadata.quota_limit = detail.metadata.quota_limit;
+    const limit = detail.metadata.quota_limit_value;
+    if (typeof limit === 'string' && /^(0|[1-9][0-9]{0,8})$/.test(limit)) metadata.quota_limit_value = Number(limit);
+    rows.push(Object.freeze({reason: detail.reason, domain: 'googleapis.com', metadata: Object.freeze(metadata)}));
+    if (rows.length === 5) break;
+  }
+  return Object.freeze(rows);
+}
+function failRead(operation, response) {
+  const status = response?.status;
+  if (![429, 503].includes(status)) fail('read-status');
+  const retryAfterMs = Number.isSafeInteger(response.retryAfterMs) && response.retryAfterMs >= 0 && response.retryAfterMs <= 86400000
+    ? response.retryAfterMs : null;
+  const proof = Object.freeze({version: 1, operation, status, retryAfterMs,
+    quota: operation === 'maintenance-log' ? loggingQuotaProof(response) : Object.freeze([])});
+  const code = operation === 'maintenance-log' ? 'maintenance-log' : 'metadata';
+  const error = Error('registration-workers-' + code + '-http-' + status);
+  Object.defineProperty(error, 'registrationReadFailure', {value: proof, enumerable: true});
+  readFailures.set(error, proof);throw error;
+}
+// Only errors produced by the read-only paths below can authorize bounded read
+// recovery. Provider text, arbitrary error properties and mutation failures do not.
+export function registrationGuardReadFailure(error) {
+  return error !== null && (typeof error === 'object' || typeof error === 'function') ? readFailures.get(error) ?? null : null;
+}
 export function guardEnvironmentReadRoutes() {return [
   `https://cloudscheduler.googleapis.com/v1/${location}/jobs?pageSize=100`,
   `https://firebasehosting.googleapis.com/v1beta1/sites/${target.projectId}/releases?pageSize=1`,
   `https://firebaserules.googleapis.com/v1/projects/${target.projectId}/releases/cloud.firestore`,
   `https://firebaserules.googleapis.com/v1/projects/${target.projectId}/releases/firebase.storage/${target.projectId}.firebasestorage.app`,
 ];}
-const get = async (send, url, partial = false) => {const result = await send('GET', url);if (result.status !== 200 || !partial && result.body?.nextPageToken || result.body?.unreachable?.length) fail('metadata-http-' + result.status);return result.body;};
+const get = async (send, url, partial = false) => {const result = await send('GET', url);
+  if ([429, 503].includes(result?.status)) failRead('worker-metadata', result);
+  if (result.status !== 200 || !partial && result.body?.nextPageToken || result.body?.unreachable?.length) fail('metadata-http-' + result.status);return result.body;};
 const iamHash = row => {const {etag: ignored, ...policy} = row;return digest({...policy, version: policy.version ?? 1,
   bindings: (policy.bindings ?? []).map(b => ({...b, members: [...b.members ?? []].sort()})).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))});};
 function normalizedSecrets(rows = []) {return rows.map(row => ({...row, projectId: target.projectId, version: String(row.version)})).sort((a, b) => a.key.localeCompare(b.key));}
@@ -121,9 +158,10 @@ export function registrationGuardWorkerLogRoute(method, url, body) {
 }
 export async function observeRegistrationGuardMaintenance({send, plan, revision}) {
   const response = await send('POST', guardWorkerLogUrl, registrationGuardLogRequest(plan, revision));
-  // Keep bad selectors and quota rejection distinguishable without passing
-  // through provider text, details, raw payloads or creating implicit retries.
-  if ([400, 429].includes(response?.status)) fail('maintenance-log-http-' + response.status);
+  // Keep bad selectors and transient read rejection distinguishable. Only a
+  // bounded technical projection leaves this boundary; no request is retried.
+  if ([429, 503].includes(response?.status)) failRead('maintenance-log', response);
+  if (response?.status === 400) fail('maintenance-log-http-400');
   if (response?.status !== 200 || !response.body || typeof response.body !== 'object' || Array.isArray(response.body) ||
       response.body.error !== undefined || !Array.isArray(response.body.entries === undefined ? [] : response.body.entries) ||
       (response.body.entries?.length ?? 0) > 5) fail('maintenance-log');

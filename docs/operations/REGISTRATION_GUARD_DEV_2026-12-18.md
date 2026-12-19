@@ -907,3 +907,83 @@ Zatím neschválený nový rozsah; žádné nové okno ani zdrojová oprava:
 Nové schválení vyžaduje změna dosavadního okamžitého zastavení při transientním
 čtení i další jednorázové okno po uzavření. AGENTS.md: „při podstatném rozšíření
 si vyžádej nový souhlas“. Dnešní „připraven“ tento nový rozsah samo neschvaluje.
+
+<a id="simplified-pilot"></a>
+
+### Zjednodušení schválené19.12. po revizi neúspěšných pokusů
+
+Vlastník výslovně zvolil první doporučenou variantu: nahradit složitý způsob
+pilotu krátkým skutečným průchodem. Nevynechává se živé ověření ochrany a
+nezapočítávají se neprovedené registrace. Původní tři uzavřené pokusy, jejich
+pending i skutečná potvrzení zůstávají neměnnou historií. Tento navazující
+balík nahrazuje výše uvedený návrh dalšího zvláštního recovery modulu.
+
+Místní změny:
+
+- `prepare-attempt` vytvoří pojmenovaný kompaktní záznam s odkazy/otisky na
+  uzavřeného předka, původní zřízení, pilot a skutečné worker doklady.
+  Nevkládá celé předchozí obálky. Stejný ověřený release může připravit další
+  datový plán bez nového opravného kódu či změny commitu. Každé nové živé
+  provedení nadále musí mít schválený rozsah; nástroj sám další pokus nespouští.
+  Před uložením vyžaduje čerstvý čtecí důkaz přesných starých workerů,
+  retired/nepoužitých scope, nepřipojeného hooku a dvou nepoužitých adres.
+- Technické `begin --attempt=… --exclusive-admin` již nevyžaduje čekajícího
+  klienta. Poté stále následuje dohled, install paused a stage. Příprava nikdy
+  sama neprovede arm/attach. Dvě předchozí pevné recovery cesty zůstávají
+  kompatibilní se svými původními podmínkami a slouží historii/safety.
+- Po potvrzeném source/IAM/resource/drain proof se čeká pouze na log téže
+  nové revize, po20s. Již hotové plné kontroly se kvůli chybějícímu logu
+  neopakují. Jejich důkaz se spolu s přesnou maintenance uloží samostatně;
+  před aktivací se plný worker proof znovu čerstvě ověří a musí souhlasit.
+- Jen skutečně rozlišené metadata GET/Logging read429/503 dovolují nejvýše
+  dvě opakování čtení po30/60s, případně delším bezpečně načteném Retry-After.
+  Rozpočet opakování je společný v dané přípravné operaci. Při čekání se
+  neprovádí dopředná mutace, znovu se kontroluje původní lhůta, zdroj,
+  oprávnění a dohled. 400/403, neznámý stav a nejistý zápis se neopakují.
+  Diagnostika obsahuje jen technický status, čas/počet a povolené quota údaje.
+- Teprve po skutečně připraveném endpointu se přizve vlastník. Příkaz
+  `client-ready --attempt=… --client-ready --exclusive-admin` čtecím ověřením
+  zkontroluje worker proof, přesný paused endpoint/instalaci bez hooku a
+  dokončený stage bez pending/STOP. Až jeho místní potvrzení dovolí arm/attach.
+  Odpojení/pause/seal/remove-endpoint ani dohled nepotřebují historické soubory.
+
+**Hranice času zůstává stejná:**30min od technického begin, nikoli nových30min
+od příchodu klienta. Serverový kontrakt a jeho vazba na planDigest se nemění.
+Toto zjednodušení odděluje účast vlastníka, nepřepisuje ani neprodlužuje okno.
+Pokud po technické přípravě nezbývá dost času nebo vlastník není dostupný,
+provede se bezpečné uzavření; později lze vytvořit nový datový plán ze stejného
+zdroje po novém ověření. Nové sdílené rámce či další provozní služby nevznikají.
+
+Následující DEV postup pouze pro `shoutout-dev-46c81 /696035472864`:
+
+1. Přezkoumat diff/testy, společný commit/push a úplné CI přesného zdroje;
+   ověřit čistý release, artefakt i operátor. Potom pouze čtecí inventura a
+   `prepare-attempt --parent=log-recovery.json --attempt=<32hex>` se stejným
+   původním setup digestem a původním pilot-input. Předek zůstane closed.
+2. Připravit závislosti mimo časované okno. Technický begin, skrytý dohled,
+   install paused → stage obou stávajících workerů → jejich proof/maintenance
+   → stage/proof endpointu. Potvrzená skupina se při pokračování jen ověří;
+   neurčitá mutace se pouze smiřuje a znovu neposílá.
+3. Teprve pak přizvat vlastníka a potvrdit client-ready. Arm/attach, jeden
+   negativní pokus při pauze a původní dva osobní/Business průchody s ověřením
+   e-mailu a vlastním úklidem. Již doložené nesouvisející části MVP se neopakují.
+   Hesla, tokeny ani automatické přijetí podmínek se nesbírají.
+4. Předat jen po skutečném přijetí vlastníkem a serverovém důkazu; jinak
+   detach/pause/seal/remove-endpoint a potvrzené uzavření před zastavením dohledu.
+
+Původní100/h +10/h/IP,2h technická retence, OFF/OFF, prostředky Functions,
+účtové úlohy, Rules, IAM/secrets, dva povolené účty a hranice produkce/main
+se nemění. Žádné plnění kvót, další fixture ani nový kapacitní test.
+
+### Místní výsledek zjednodušení
+
+Připravený kód je ve větvi `fix/registration-guard-pilot-simplification`.
+Prošlo1300/1300 nástrojových unit testů, finálních140/140 cílených a lint.
+Složený místní tools příkaz zůstal neúspěšný kvůli ukončení Chrome v sandboxu;
+samostatné izolované Chrome sady19+14 následně prošly. Revize opravila i
+nové načtení Auth po dlouhém čekání, offline STOP a hranice času. Čistě
+paměťová zkouška nad skutečným starým záznamem ověřila kompaktní obálku
+36 222 B místo197 271 B s13 odkazy; není to čerstvý cloudový či release důkaz.
+Nasazení, nové časové okno, Auth účty a živá akceptace
+tohoto balíku se zatím neprovedly. Přesný finální zdroj/CI se doplní až po
+dokončení kontrol. MVP-15/16 zůstávají otevřené, váhy se nemění.

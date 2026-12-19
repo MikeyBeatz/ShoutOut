@@ -72,7 +72,14 @@ export function createRegistrationGuardTransport({token, request = fetch, clock 
     if (method === 'GET' && response.status === 200 && parsed.hostname === 'cloudfunctions.googleapis.com') {
       if (Array.isArray(value.functions)) value.functions.forEach(learn);else learn(value);
     }
-    return {status: response.status, body: value};
+    // Keep only a bounded delay, never raw headers. This supplies advice to the
+    // explicitly read-only waiter; it does not retry any request here.
+    const retry = response.headers.get('retry-after');let retryAfterMs = null;
+    if (!write && [429, 503].includes(response.status) && typeof retry === 'string') {
+      const delay = /^[0-9]{1,5}$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - at;
+      if (Number.isSafeInteger(delay) && delay >= 0 && delay <= 86400000) retryAfterMs = delay;
+    }
+    return {status: response.status, body: value, ...(retryAfterMs === null ? {} : {retryAfterMs})};
   };
 }
 export async function openRegistrationGuardTransport({root}) {

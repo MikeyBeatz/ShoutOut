@@ -32,6 +32,14 @@ Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podús
 pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
+[Schválené zjednodušení registračního pilotu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-pilot):
+kompaktní datové pokusy bez dalšího speciálního recovery kódu, oddělené čekání
+na maintenance a potvrzení klienta až po technické přípravě. Místní unit1300,
+finálních140 cílených, izolované Chrome19+14 a revize prošly; následuje přesné CI.
+Potom čtecí příprava a již schválený DEV průchod; nové okno ani Auth zatím
+nevznikly. Tím se nahrazuje níže uvedený návrh další zvláštní recovery cesty.
+MVP-15/16 zůstávají otevřené, skutečná akceptace se nepřeskakuje.
+
 
 [Schválená oprava Logging proof a převzetí známých workerů](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-local-result):
 unit1270/1270 a samostatné Chrome19+14 prošly. Zdroj2d3ed8a má

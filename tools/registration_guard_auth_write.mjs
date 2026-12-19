@@ -33,13 +33,21 @@ export function createRegistrationGuardAuthWriter({send, authorize, clock = Date
         registrationTransitionDigest(current.providers) !== registrationTransitionDigest(plan.baseline.providers))) fail('activation-drift');
     const wanted = command === 'attach' ? registrationDevEndpointUri : null;
     if (current.hook === wanted) return {unchanged: true};
-    const blockingFunctions = structuredClone(before.config.blockingFunctions ?? {});
+    await authorize(command, plan); // May wait for bounded source/IAM reads.
+    // Re-read after that wait. An old Auth snapshot must not become the PATCH
+    // body merely because worker preparation eventually succeeded. This is a
+    // fresh preflight, not a claim that the provider supplies an atomic CAS.
+    const latest = await reader.readForMutation({restoring: command === 'detach'}), fresh = latest.inventory, at = clock();
+    if (!Number.isSafeInteger(at) || at < current.observedAt || at < fresh.observedAt ||
+        command === 'attach' && at >= plan.expiresAt) fail('expired-or-clock');
+    if (fresh.protectedDigest !== current.protectedDigest || fresh.hook !== current.hook || fresh.emailMode !== current.emailMode ||
+        command === 'attach' && registrationTransitionDigest(fresh.providers) !== registrationTransitionDigest(current.providers)) fail('auth-drift');
+    const blockingFunctions = structuredClone(latest.config.blockingFunctions ?? {});
     blockingFunctions.triggers = {...blockingFunctions.triggers};
     // updateTime is output-only. Keep all other trigger/forwarding fields.
     for (const trigger of Object.values(blockingFunctions.triggers)) delete trigger.updateTime;
     if (wanted) blockingFunctions.triggers.beforeCreate = {functionUri: wanted};
     else delete blockingFunctions.triggers.beforeCreate;
-    await authorize(command, plan); // Must still hold the shared window lock.
-    return {blockingFunctions, current, wanted};
+    return {blockingFunctions, current: fresh, wanted};
   }
 }

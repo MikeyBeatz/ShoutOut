@@ -10,7 +10,7 @@ import {normalizeRegistrationGuardAuth, createRegistrationGuardAuthReader} from 
 import {prepareRegistrationGuardCandidate, verifyRegistrationGuardCandidateRelease} from './registration_guard_release.mjs';
 import {functionDependencyClosure} from './function_artifact.mjs';
 import {registrationCloudResponseBody} from './registration_protection_cloud.mjs';
-import {prepareRegistrationGuardWindowPlan, verifyRegistrationGuardWindowRelease, runRegistrationGuardWindow} from './registration_guard_window.mjs';
+import {prepareRegistrationGuardWindowPlan, verifyRegistrationGuardWindowRelease, runRegistrationGuardWindow, registrationGuardOperatorFiles} from './registration_guard_window.mjs';
 
 const projectId = 'shoutout-dev-46c81', number = '696035472864', repository = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const clone = value => structuredClone(value);
@@ -83,11 +83,7 @@ function repo(t, window = false) {
   for (const file of files) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));
   if (window) {
     mkdirSync(join(root, 'tools'));
-    for (const file of ['registration_guard_window.mjs', 'registration_guard_auth_write.mjs', 'registration_guard_auth_read.mjs',
-      'registration_guard_transition.mjs', 'registration_guard_release.mjs', 'registration_protection_journal.mjs', 'registration_protection_state.mjs', 'function_artifact.mjs',
-      'registration_guard_cloud.mjs', 'registration_guard_cloud_transport.mjs', 'registration_guard_deployment.mjs', 'registration_protection_cloud.mjs',
-      'registration_guard_setup.mjs', 'registration_guard_lifecycle.mjs', 'registration_guard_workers.mjs',
-      'registration_guard_dev.mjs', 'registration_guard_worker_stage.mjs', 'registration_guard_cli.mjs', 'registration_guard_followup.mjs', 'registration_guard_log_recovery.mjs', 'feed_revision_drain.mjs']) {
+    for (const file of registrationGuardOperatorFiles.filter(file => file.startsWith('tools/')).map(file => file.slice(6))) {
       writeFileSync(join(root, 'tools', file), readFileSync(join(repository, 'tools', file)));
     }
     for (const file of ['registration_guard_maintenance.js', 'registration_guard_installation.js', 'shout_expiration.js', 'account_deletion_dev.js']) writeFileSync(join(root, 'functions', file), readFileSync(join(repository, 'functions', file)));

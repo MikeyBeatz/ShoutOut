@@ -1,5 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Registrační pilot – schválené zjednodušení přípravy
+
+[Revize a navazující jednodušší postup](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-pilot)
+je místně implementovaný ve větvi `fix/registration-guard-pilot-simplification`.
+Čekání na maintenance už neopakuje celé source/IAM proof; přechodná čtení mají
+omezené čekání a nejisté zápisy se neopakují. Kompaktní attempt odkazuje původní
+neměnné doklady a dovolí další datový plán stejného ověřeného releasu bez
+speciálního kódu pro každý pokus. Klient se přizve až po stage; arm/attach
+vyžadují zvláštní potvrzení a čerstvé ověření. Původní30min mez se neprodlužuje.
+Prošlo1300/1300 nástrojových testů, finálních140/140 cílených a izolované Chrome19+14. Revize je dokončená; přesné úplné CI následuje.
+Nové nasazení, časové okno ani Auth se zatím neprovedly. Skutečný DEV nadále
+odpovídá níže doloženému uzavření19.12.; další je dokončit společné CI a čtecí
+přípravu, ruční průchod až na konec. MVP-15/16 otevřené, váhy beze změny.
+
 ## Registrační pilot19.12. – workery nasazené, okno uzavřené po Logging429
 
 [Nový pokus19.12.07:27–07:35 SEČ](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-stopped-rate)

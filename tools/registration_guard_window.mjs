@@ -13,19 +13,19 @@ import {RegistrationGuardNotSent} from './registration_guard_transition.mjs';
 
 const fail = reason => {throw Error('registration-window-' + reason);};
 const safety = ['stop', 'detach', 'pause', 'seal', 'remove-endpoint'];
-const operatorFiles = ['tools/registration_guard_window.mjs', 'tools/registration_guard_auth_write.mjs',
+export const registrationGuardOperatorFiles = Object.freeze(['tools/registration_guard_window.mjs', 'tools/registration_guard_auth_write.mjs',
   'tools/registration_guard_auth_read.mjs', 'tools/registration_guard_transition.mjs', 'tools/registration_guard_release.mjs',
   'tools/registration_protection_journal.mjs', 'tools/registration_protection_state.mjs', 'tools/function_artifact.mjs',
   'tools/registration_guard_cloud.mjs', 'tools/registration_guard_cloud_transport.mjs', 'tools/registration_guard_deployment.mjs',
   'tools/registration_guard_setup.mjs', 'tools/registration_guard_lifecycle.mjs', 'tools/registration_guard_workers.mjs',
   'tools/registration_guard_dev.mjs', 'tools/registration_guard_worker_stage.mjs', 'tools/registration_guard_cli.mjs', 'tools/registration_guard_followup.mjs',
-  'tools/registration_guard_log_recovery.mjs', 'tools/feed_revision_drain.mjs',
+  'tools/registration_guard_log_recovery.mjs', 'tools/registration_guard_attempt.mjs', 'tools/registration_guard_preparation.mjs', 'tools/feed_revision_drain.mjs',
   'tools/registration_protection_cloud.mjs',
   'functions/registration_guard_configuration.js', 'functions/registration_guard_entry.js', 'functions/registration_guard_runtime.js',
   'functions/registration_guard_installation.js',
-  'functions/registration_guard_maintenance.js', 'functions/shout_expiration.js', 'functions/account_deletion_dev.js'];
+  'functions/registration_guard_maintenance.js', 'functions/shout_expiration.js', 'functions/account_deletion_dev.js']);
 export function registrationGuardOperatorDigest(root, sourceCommit, exec = execFileSync) {
-  return registrationTransitionDigest(Object.fromEntries(operatorFiles.map(file => [file,
+  return registrationTransitionDigest(Object.fromEntries(registrationGuardOperatorFiles.map(file => [file,
     exec('git', ['show', `${sourceCommit}:${file}`], {cwd: root, encoding: 'utf8', windowsHide: true})])));
 }
 export function verifyRegistrationGuardWindowRelease({root, plan: input, offline = false, exec = execFileSync, gh}) {

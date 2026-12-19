@@ -147,6 +147,13 @@ export function assertRegistrationGuardActiveSnapshot(snapshot, input, now) {
   const plan = validateRegistrationGuardTransitionPlan(input);owned(snapshot, plan, 'attach', now);
   if (!achieved('attach', snapshot)) fail('active-state-required');return true;
 }
+export function assertRegistrationGuardPreparedSnapshot(snapshot, input, now) {
+  const plan = validateRegistrationGuardTransitionPlan(input);
+  if (!Number.isSafeInteger(now) || now < plan.createdAt || now >= plan.expiresAt) fail('prepared-state-required');
+  owned(snapshot, plan, 'arm', now);
+  if (snapshot.hook !== null || !snapshot.endpoint || snapshot.installation?.mode !== 'paused' || snapshot.installation.retired !== false) fail('prepared-state-required');
+  return true;
+}
 
 // Callers must hold the existing process-locked, fsynced journal for the entire
 // step. Reopening never replays an uncertain mutation: reconcile its poststate.

@@ -23,16 +23,21 @@ import {approvedRegistrationFollowupParent, prepareRegistrationGuardFollowupReco
   assertRegistrationFollowupParentFiles, assertRegistrationFollowupCommandFiles} from './registration_guard_followup.mjs';
 import {approvedRegistrationLogRecoveryParent, prepareRegistrationGuardLogRecoveryRecord, validateRegistrationGuardLogRecovery,
   assertRegistrationLogRecoveryParentFiles, assertRegistrationLogRecoveryCommandFiles} from './registration_guard_log_recovery.mjs';
+import {prepareRegistrationGuardAttemptRecord, validateRegistrationGuardAttempt, registrationGuardAttemptFile,
+  assertRegistrationAttemptParentFiles, assertRegistrationAttemptCommandFiles} from './registration_guard_attempt.mjs';
+import {createRegistrationGuardReadWait, waitRegistrationGuardWorkers, assertRegistrationGuardWorkerReadiness, assertRegistrationGuardClientReadiness} from './registration_guard_preparation.mjs';
+import {assertRegistrationGuardPreparedSnapshot} from './registration_guard_transition.mjs';
 
 const rootDefault = fileURLToPath(new URL('..', import.meta.url));
 const fail = reason => {throw Error('registration-dev-' + reason);};
 const equal = (a, b) => digest(a) === digest(b);
 const git = (root, args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', windowsHide: true}).trim();
 function exactSource(root, source) {if (git(root, ['rev-parse', 'HEAD']) !== source || git(root, ['status', '--porcelain', '--untracked-files=all'])) fail('source-drift');}
-function stateStore(root, recover = false, followup = false, logRecovery = false) {
-  if (typeof followup !== 'boolean' || typeof logRecovery !== 'boolean' || followup && logRecovery) fail('attempt-selector');
-  const directory = registrationGuardJournalDirectory(root), store = openRegistrationJournal(resolve(directory, logRecovery ? 'log-recovery.json' : followup ? 'followup.json' : 'setup.json'), {allowedRoot: directory, recover});
-  return {...store, load() {const row = store.load();if (row && (!!row.followup !== followup || !!row.logRecovery !== logRecovery)) fail('attempt-selector');return row;}};
+function stateStore(root, recover = false, followup = false, logRecovery = false, attempt) {
+  if (typeof followup !== 'boolean' || typeof logRecovery !== 'boolean' || Number(followup) + Number(logRecovery) + Number(attempt !== undefined) > 1) fail('attempt-selector');
+  const directory = registrationGuardJournalDirectory(root), file = attempt !== undefined ? registrationGuardAttemptFile(attempt) : logRecovery ? 'log-recovery.json' : followup ? 'followup.json' : 'setup.json';
+  const store = openRegistrationJournal(resolve(directory, file), {allowedRoot: directory, recover});
+  return {...store, load() {const row = store.load();if (row && (!!row.followup !== followup || !!row.logRecovery !== logRecovery || !!row.attempt !== (attempt !== undefined) || row.attempt && row.attempt.id !== attempt)) fail('attempt-selector');return row;}};
 }
 export function effectiveRegistrationGuardSetupRelease({plan, readyRelease}) {
   validateRegistrationGuardSetupPlan(plan);if (!readyRelease) return plan.release;
@@ -48,6 +53,7 @@ function validateEnvelope(row) {
   if (!row || row.version !== 1 || !row.plan || !row.before || row.plan.baselineDigest !== row.before.digest) fail('setup-state');
   if (row.followup) validateRegistrationGuardFollowup(row);
   if (row.logRecovery) validateRegistrationGuardLogRecovery(row);
+  if (row.attempt) validateRegistrationGuardAttempt(row);
   effectiveRegistrationGuardSetupRelease(row);const {digest: hash, ...body} = row.before;if (hash !== digest(body)) fail('baseline-drift');return row;
 }
 async function closedRecoveryCloud(session, parent, pilot, root) {
@@ -88,6 +94,50 @@ export async function prepareRegistrationGuardDevLogRecovery({root = rootDefault
     return {prepared: true, replay: result.replay, recoveryDigest: result.envelope.logRecovery.digest, setupDigest, sourceCommit,
       freshReadOnly: !result.replay, cloudWrites: 0, timedWindowStarted: !!result.envelope.window};
   } finally {await session?.close();}
+}
+export async function prepareRegistrationGuardDevAttempt({root = rootDefault, setupDigest, sourceCommit, ciRun, parentFile, attemptId, recover = false}) {
+  if (setupDigest !== approvedRegistrationFollowupParent.setupDigest) fail('attempt-setup');
+  exactSource(root, sourceCommit);const artifact = prepareRegistrationGuardCandidate({root});
+  const proof = verifyRegistrationGuardCandidateRelease({root, sourceCommit, ciRun, manifestPath: artifact.manifestPath, artifactDirectory: artifact.directory});
+  const release = {sourceCommit, ciRun: String(ciRun), artifactDigest: proof.artifactDigest, operatorDigest: registrationGuardOperatorDigest(root, sourceCommit)};
+  const pilot = privatePilot(root);let session;
+  try {
+    const result = await prepareRegistrationGuardAttemptRecord({directory: registrationGuardJournalDirectory(root), release, parentFile, attemptId,
+      pilotInputDigest: pilot.digest, recover, verifyParent: async ({parent}) => {
+        validateEnvelope(parent);git(root, ['merge-base', '--is-ancestor', parent.window.plan.release.sourceCommit, sourceCommit]);
+        session = await openRegistrationGuardSession({root});await closedAttemptCloud(session, parent, pilot, root);
+        if (privatePilot(root).digest !== pilot.digest) fail('pilot-drift');exactSource(root, sourceCommit);
+      }});
+    return {prepared: true, replay: result.replay, attemptId, setupDigest, sourceCommit, cloudWrites: 0, timedWindowStarted: !!result.envelope.window};
+  } finally {await session?.close();}
+}
+async function closedAttemptCloud(session, parent, pilot, root) {
+  await verifySetupState(session, parent);
+  const ready = await collectRegistrationGuardReadiness(session.send);
+  const after = await bindRegistrationGuardWorkerIam(session.send, await collectRegistrationGuardEnvironment(session.send));
+  if (ready.auth.hook || ready.auth.emailMode !== 'OFF' || ready.appCheckMode !== 'OFF' || !ready.guardSecretPresent ||
+      ready.functions.length !== 38 || ready.functions.some(row => row.state !== 'ACTIVE' || row.name === 'registrationCreateGuardDev')) fail('attempt-baseline');
+  assertRegistrationGuardEnvironment(parent.window.before, after, {webMayChange: false, guardPresent: false});
+  const proof = await collectRegistrationGuardWorkerProof({send: session.send, ...parent.window, guardPresent: false});
+  if (proof.ready !== true) fail('attempt-worker-proof');
+  const directory = registrationGuardJournalDirectory(root), files = new Set(['setup.json']);
+  if (parent.followup || parent.logRecovery || parent.attempt) files.add('followup.json');
+  if (parent.logRecovery || parent.attempt) files.add('log-recovery.json');
+  for (const reference of parent.attempt?.references ?? []) if (/^(?:setup|followup|log-recovery|attempt-[a-f0-9]{32})\.json$/.test(reference.file)) files.add(reference.file);
+  const plans = new Map([[parent.window.plan.digest, parent.window.plan]]);
+  for (const file of files) {
+    if (!existsSync(resolve(directory, file))) continue;
+    if (lstatSync(resolve(directory, file)).isSymbolicLink()) fail('attempt-parent-file');
+    const record = JSON.parse(readFileSync(resolve(directory, file), 'utf8'));
+    if (record.window) plans.set(record.window.plan.digest, record.window.plan);
+  }
+  for (const plan of plans.values()) {
+    const installed = await session.installation.inspectUnused(plan);
+    if (installed?.mode !== 'paused' || installed.retired !== true || installed.unused !== true) fail('attempt-scope-used');
+  }
+  const accounts = await session.inspectPilotAddresses(pilot.addresses);
+  if (accounts.length !== 2 || accounts.some(row => row.present !== false)) fail('attempt-address-used');
+  return {proof, after, ready};
 }
 function privatePilot(root) {
   const path = resolve(registrationGuardJournalDirectory(root), 'pilot-input.json');
@@ -248,6 +298,11 @@ function dependencyInstall(root, source) {
 }
 async function localWindowArtifacts({root, envelope, session, installDependencies = false}) {
   let recoveryState;
+  if (envelope.attempt) {
+    assertRegistrationAttemptParentFiles({directory: registrationGuardJournalDirectory(root), envelope, beforeWindow: true});
+    const parent = validateEnvelope(JSON.parse(readFileSync(resolve(registrationGuardJournalDirectory(root), envelope.attempt.parentFile), 'utf8')));
+    recoveryState = await closedAttemptCloud(session, parent, privatePilot(root), root);
+  }
   if (envelope.logRecovery) {
     assertRegistrationLogRecoveryParentFiles({directory: registrationGuardJournalDirectory(root), envelope, beforeWindow: true});
     recoveryState = await closedRecoveryCloud(session, envelope.logRecovery.parentEnvelope, privatePilot(root), root);
@@ -269,20 +324,22 @@ async function localWindowArtifacts({root, envelope, session, installDependencie
   const draft = makeRegistrationGuardTransitionPlan({snapshot: {...readiness.auth, appCheckMode: readiness.appCheckMode, endpoint: null, installation: null},
     scopeId, keyFingerprint, release, exclusiveAdministration: true});
   const guard = prepareRegistrationGuardDeployment({root, plan: draft, manifest, context});
-  const previousRegistration = envelope.logRecovery ? {plan: envelope.logRecovery.parentEnvelope.window.plan, context: envelope.logRecovery.parentEnvelope.window.context} : undefined;
+  const parentWindow = envelope.attempt ? JSON.parse(readFileSync(resolve(registrationGuardJournalDirectory(root), envelope.attempt.parentFile), 'utf8')).window : envelope.logRecovery?.parentEnvelope.window;
+  const previousRegistration = parentWindow ? {plan: parentWindow.plan, context: parentWindow.context} : undefined;
   const bundles = prepareRegistrationGuardMaintenanceArtifacts({root, plan: draft, context, workers: before.workers, previousRegistration});
   if (installDependencies) for (const source of [guard.source, ...bundles.map(row => row.source)]) dependencyInstall(root, source);
   return {draft, context, keyFingerprint, manifest, before, bundles, previousRegistration};
 }
-export async function prepareRegistrationGuardDevDependencies({root = rootDefault, setupDigest, followup = false, logRecovery = false}) {
-  const store = stateStore(root, false, followup, logRecovery);let session;
+export async function prepareRegistrationGuardDevDependencies({root = rootDefault, setupDigest, followup = false, logRecovery = false, attempt}) {
+  const store = stateStore(root, false, followup, logRecovery, attempt);let session;
   try {const envelope = validateEnvelope(await store.load());if (envelope.plan.digest !== setupDigest || envelope.window) fail('setup-binding');
     verifyRegistrationGuardSetupRelease({root, plan: envelope.plan, readyRelease: envelope.readyRelease});session = await openRegistrationGuardSession({root});
     await localWindowArtifacts({root, envelope, session, installDependencies: true});return {prepared: true, timedWindowStarted: false};
   } finally {await session?.close();store.close();}
 }
-export async function prepareRegistrationGuardDevWindow({root = rootDefault, setupDigest, clientReady = false, exclusiveAdministration = false, followup = false, logRecovery = false}) {
-  if (clientReady !== true || exclusiveAdministration !== true) fail('client-and-exclusive-administration-required');const store = stateStore(root, false, followup, logRecovery);let session;
+export async function prepareRegistrationGuardDevWindow({root = rootDefault, setupDigest, clientReady = false, exclusiveAdministration = false, followup = false, logRecovery = false, attempt}) {
+  if (exclusiveAdministration !== true || attempt === undefined && clientReady !== true) fail('client-and-exclusive-administration-required');
+  const store = stateStore(root, false, followup, logRecovery, attempt);let session;
   try {let envelope = validateEnvelope(await store.load());if (envelope.plan.digest !== setupDigest || envelope.window) fail('setup-binding');
     verifyRegistrationGuardSetupRelease({root, plan: envelope.plan, readyRelease: envelope.readyRelease});session = await openRegistrationGuardSession({root});
     const prepared = await localWindowArtifacts({root, envelope, session}), {draft, context, manifest, before} = prepared;
@@ -293,33 +350,95 @@ export async function prepareRegistrationGuardDevWindow({root = rootDefault, set
       inspect: () => probe.inspect(draft), scopeId: draft.policy.scopeId, keyFingerprint: prepared.keyFingerprint, exclusiveAdministration: true});
     prepareRegistrationGuardDeployment({root, plan, manifest, context});
     const bundles = prepareRegistrationGuardMaintenanceArtifacts({root, plan, context, workers: before.workers, previousRegistration: prepared.previousRegistration});
-    envelope = {...envelope, window: {plan, context, before, bundles, ...(prepared.previousRegistration ? {previousRegistration: prepared.previousRegistration} : {})}};validateEnvelope(envelope);await store.save(envelope);
-    return {planDigest: plan.digest, scopeId: plan.policy.scopeId, expiresAt: plan.expiresAt};
+    envelope = {...envelope, window: {plan, context, before, bundles, ...(attempt !== undefined ? {clientReadyAt: null} : {}), ...(prepared.previousRegistration ? {previousRegistration: prepared.previousRegistration} : {})}};validateEnvelope(envelope);await store.save(envelope);
+    return {planDigest: plan.digest, scopeId: plan.policy.scopeId, expiresAt: plan.expiresAt, ...(attempt !== undefined ? {clientReady: false} : {})};
   } finally {await session?.close();store.close();}
 }
-async function loadWindow(root, setupDigest, followup = false, logRecovery = false) {
-  const store = stateStore(root, false, followup, logRecovery);try {
+async function loadWindow(root, setupDigest, followup = false, logRecovery = false, attempt) {
+  const store = stateStore(root, false, followup, logRecovery, attempt);try {
     const row = validateEnvelope(await store.load());if (row.plan.digest !== setupDigest || !row.window) fail('window-missing');
     const {plan, context, before} = row.window, expected = runtimeContext(row), release = effectiveRegistrationGuardSetupRelease(row);
     if (!equal(context, expected.context) || plan.policy.keyFingerprint !== expected.keyFingerprint ||
         !['sourceCommit', 'artifactDigest', 'operatorDigest'].every(key => plan.release[key] === release[key]) ||
         String(plan.release.ci.runId) !== release.ciRun) fail('window-binding');
-    if (row.logRecovery && !equal(row.window.previousRegistration, {plan: row.logRecovery.parentEnvelope.window.plan, context: row.logRecovery.parentEnvelope.window.context}) ||
-        !row.logRecovery && row.window.previousRegistration !== undefined) fail('previous-registration-binding');
+    if (row.attempt) {
+      const previous = row.window.previousRegistration;
+      if (previous?.plan?.digest !== row.attempt.parentWindowDigest || previous.plan.policy.scopeId !== row.attempt.parentScopeId ||
+          !equal(previous.context, context)) fail('previous-registration-binding');
+      if (!Object.hasOwn(row.window, 'clientReadyAt') || row.window.clientReadyAt !== null &&
+          (!Number.isSafeInteger(row.window.clientReadyAt) || row.window.clientReadyAt < plan.createdAt || row.window.clientReadyAt >= plan.expiresAt)) fail('client-readiness-binding');
+      // Emergency commands depend on this self-contained binding, not on
+      // availability of any historical parent file.
+    } else {
+      const parentWindow = row.logRecovery?.parentEnvelope.window;
+      if (parentWindow && !equal(row.window.previousRegistration, {plan: parentWindow.plan, context: parentWindow.context}) ||
+          !parentWindow && row.window.previousRegistration !== undefined) fail('previous-registration-binding');
+    }
     assertRegistrationGuardEnvironment(row.before, before, {webMayChange: true, guardPresent: false});return row;
   } finally {store.close();}
 }
-async function workerProof(session, window, guardPresent = true, names, maintenance = true) {
-  const result = await collectRegistrationGuardWorkerProof({send: session.send, plan: window.plan, before: window.before, context: window.context, bundles: window.bundles, guardPresent, names, previousRegistration: window.previousRegistration});
+async function workerProof(session, window, guardPresent = true, names, maintenance = true, root, wait) {
+  const inspect = () => collectRegistrationGuardWorkerProof({send: session.send, plan: window.plan, before: window.before, context: window.context, bundles: window.bundles, guardPresent, names, previousRegistration: window.previousRegistration});
+  const result = wait ? await wait.read(inspect) : await inspect();
   if (!maintenance) return result;
+  if (root && wait) {
+    const directory = registrationGuardJournalDirectory(root), store = openRegistrationJournal(resolve(directory, window.plan.policy.scopeId + '-readiness.json'), {allowedRoot: directory, recover: true});
+    try {
+      const saved = await store.load();
+      if (saved) {assertRegistrationGuardWorkerReadiness(saved, window.plan, result);return result;}
+      const ready = await waitRegistrationGuardWorkers({plan: window.plan, inspect: async () => result, wait,
+        maintenance: revision => observeRegistrationGuardMaintenance({send: session.send, plan: window.plan, revision})});
+      await store.save(ready);return result;
+    } finally {store.close();}
+  }
   const revision = result.workers.find(row => row.name === 'resumeAccountDeletionJobsDev').revision;
   const tick = await observeRegistrationGuardMaintenance({send: session.send, plan: window.plan, revision});
   if (!tick.observed) fail('maintenance-tick-pending');return result;
+}
+async function observeReadWait(root, plan, event) {
+  const directory = registrationGuardJournalDirectory(root), store = openRegistrationJournal(resolve(directory, plan.policy.scopeId + '-reads.json'), {allowedRoot: directory, recover: true});
+  try {
+    const state = await store.load() ?? {version: 1, planDigest: plan.digest, events: []};
+    if (state.version !== 1 || state.planDigest !== plan.digest || !Array.isArray(state.events) || state.events.length >= 32) fail('read-diagnostic-binding');
+    await store.save({...state, events: [...state.events, {...event, at: Date.now()}]});
+  } finally {store.close();}
+}
+export async function confirmRegistrationGuardDevClientReady({root = rootDefault, setupDigest, attempt, clientReady = false, exclusiveAdministration = false}) {
+  if (clientReady !== true || exclusiveAdministration !== true || attempt === undefined) fail('client-and-exclusive-administration-required');
+  const envelope = await loadWindow(root, setupDigest, false, false, attempt), {plan} = envelope.window;
+  assertRegistrationAttemptCommandFiles({directory: registrationGuardJournalDirectory(root), envelope, command: 'arm'});
+  verifyRegistrationGuardSetupRelease({root, plan: envelope.plan, readyRelease: envelope.readyRelease});assertWatcher(root, plan);
+  const session = await openRegistrationGuardSession({root});
+  try {
+    const check = async () => {exactSource(root, plan.release.sourceCommit);assertWatcher(root, plan);};
+    const wait = createRegistrationGuardReadWait({expiresAt: plan.expiresAt, check, observe: event => observeReadWait(root, plan, event)});
+    await workerProof(session, envelope.window, true, undefined, true, root, wait);
+    const manifest = JSON.parse(readFileSync(resolve(root, 'build/registration-guard-candidate.manifest.json'), 'utf8'));
+    const adapter = createRegistrationGuardCloudAdapter({plan, send: session.send, installation: session.installation, deployment: {}, manifest,
+      context: envelope.window.context, authorize: async () => fail('client-readiness-is-read-only')});
+    const snapshot = await adapter.inspect(plan, {command: 'arm'});
+    assertRegistrationGuardPreparedSnapshot(snapshot, plan, Date.now());await check();
+    const directory = registrationGuardJournalDirectory(root), global = openRegistrationJournal(resolve(directory, 'window.json'), {allowedRoot: directory});
+    let transition, store;
+    try {
+      transition = openRegistrationJournal(resolve(directory, plan.policy.scopeId + '.json'), {allowedRoot: directory});
+      const state = await global.load(), journal = await transition.load();
+      if (state?.planDigest !== plan.digest || state.operatorDigest !== plan.release.operatorDigest || state.closedAt !== null ||
+          journal?.planDigest !== plan.digest || journal.pending !== null || journal.closed !== false || journal.stopped !== false ||
+          !journal.receipts.some(row => row.command === 'stage')) fail('client-readiness-not-staged');
+      store = stateStore(root, false, false, false, attempt);
+      const current = validateEnvelope(await store.load());if (!equal(current, envelope)) fail('client-readiness-drift');
+      const now = Date.now();if (now >= plan.expiresAt) fail('client-readiness-expired');
+      await store.save({...current, window: {...current.window, clientReadyAt: now}});
+      return {clientReady: true, planDigest: plan.digest, expiresAt: plan.expiresAt};
+    } finally {store?.close();transition?.close();global.close();}
+  } finally {await session.close();}
 }
 export async function openRegistrationGuardDevAdapter({root, window, authorize, command}) {
   const {plan, context, before, bundles} = window;
   const check = async () => {await authorize(command, plan);exactSource(root, plan.release.sourceCommit);
     if (['install', 'stage', 'arm', 'attach'].includes(command)) assertWatcher(root, plan);};
+  const wait = createRegistrationGuardReadWait({expiresAt: plan.expiresAt, check, observe: event => observeReadWait(root, plan, event)});
   const session = await openRegistrationGuardSession({root, apply: true, authorizeWrite: check, authorizeDatabase: async (operation, active) => {await authorize(operation, active);await check();}});
   const manifest = JSON.parse(readFileSync(resolve(root, 'build/registration-guard-candidate.manifest.json'), 'utf8'));
   const base = createRegistrationGuardDeployment({root, context, manifest, apply: true, authorize});
@@ -329,7 +448,7 @@ export async function openRegistrationGuardDevAdapter({root, window, authorize, 
     const directory = registrationGuardJournalDirectory(root);
     const store = openRegistrationJournal(resolve(directory, plan.policy.scopeId + '-workers.json'), {allowedRoot: directory, recover: true});
     try {
-      const current = await bindRegistrationGuardWorkerIam(session.send, await collectRegistrationGuardEnvironment(session.send));
+      const current = await wait.read(async () => bindRegistrationGuardWorkerIam(session.send, await collectRegistrationGuardEnvironment(session.send)));
       assertRegistrationGuardEnvironment(before, current, {webMayChange: true, guardPresent: false});
       const ledger = await store.load();
       if (!ledger || ledger.pending === null && ledger.receipts?.length === 0) assertRegistrationGuardWorkerBaseline(before, current);
@@ -344,9 +463,9 @@ export async function openRegistrationGuardDevAdapter({root, window, authorize, 
         if (!existsSync(resolve(bundle.source, 'node_modules/firebase-functions/package.json'))) fail('worker-dependencies');
       }
       const observed = async (names, maintenance) => {
-        for (;;) {try {return await workerProof(session, window, false, names, maintenance);} catch (error) {
-          if (!/b4-drain|maintenance-tick-pending/.test(error.message) || Date.now() >= plan.expiresAt) throw error;
-          await new Promise(r => setTimeout(r, 5000));
+        for (;;) {try {return await workerProof(session, window, false, names, maintenance, root, wait);} catch (error) {
+          if (!['b4-drain-traffic-not-settled', 'b4-drain-old-infrastructure-not-retired'].includes(error.message)) throw error;
+          await wait.wait(20000);
         }}
       };
       await stageRegistrationGuardWorkers({plan, bundles, store, authorize: check, observe: createRegistrationCliObserver({directory, plan}),
@@ -357,13 +476,17 @@ export async function openRegistrationGuardDevAdapter({root, window, authorize, 
     } finally {store.close();}
   };
   const adapter = createRegistrationGuardCloudAdapter({plan, send: session.send, installation: session.installation, deployment, manifest, context,
-    authorize: async (operation, active) => {await authorize(operation, active);await check();if (operation === 'arm' || operation === 'attach') await workerProof(session, window);}});
+    authorize: async (operation, active) => {await authorize(operation, active);await check();if (operation === 'arm' || operation === 'attach') {
+      if (Object.hasOwn(window, 'clientReadyAt')) assertRegistrationGuardClientReadiness(window, Date.now());
+      await workerProof(session, window, true, undefined, true, root, wait);
+    }}});
   return {adapter: {...adapter, prepare}, session};
 }
-export async function runRegistrationGuardDevStep({root = rootDefault, setupDigest, command, apply = false, recover = false, followup = false, logRecovery = false}) {
-  if (apply !== true) throw new RegistrationGuardNotSent('window-disabled');const envelope = await loadWindow(root, setupDigest, followup, logRecovery);let opened;
+export async function runRegistrationGuardDevStep({root = rootDefault, setupDigest, command, apply = false, recover = false, followup = false, logRecovery = false, attempt}) {
+  if (apply !== true) throw new RegistrationGuardNotSent('window-disabled');const envelope = await loadWindow(root, setupDigest, followup, logRecovery, attempt);let opened;
   if (followup) assertRegistrationFollowupCommandFiles({directory: registrationGuardJournalDirectory(root), envelope, command});
   if (logRecovery) assertRegistrationLogRecoveryCommandFiles({directory: registrationGuardJournalDirectory(root), envelope, command});
+  if (attempt !== undefined) assertRegistrationAttemptCommandFiles({directory: registrationGuardJournalDirectory(root), envelope, command});
   if (['install', 'stage', 'arm', 'attach'].includes(command)) assertWatcher(root, envelope.window.plan);
   try {return await runRegistrationGuardWindow({root, plan: envelope.window.plan, command, recover,
     createAdapter: async ({authorize}) => {opened = await openRegistrationGuardDevAdapter({root, window: envelope.window, authorize, command});return opened.adapter;}});
@@ -371,17 +494,21 @@ export async function runRegistrationGuardDevStep({root = rootDefault, setupDige
 }
 export function parseRegistrationGuardDevArguments(argv) {
   const [command, ...args] = argv, options = {};
-  if (!['plan-setup', 'setup', 'complete-setup-readonly', 'prepare-followup', 'prepare-log-recovery', 'dependencies', 'begin', 'step', 'watch', 'handover'].includes(command)) fail('command');
-  for (const row of args) {const match = /^--(source|ci|setup|step|apply|client-ready|exclusive-admin|recover|followup|log-recovery)(?:=(.+))?$/.exec(row);
+  if (!['plan-setup', 'setup', 'complete-setup-readonly', 'prepare-followup', 'prepare-log-recovery', 'prepare-attempt', 'dependencies', 'begin', 'client-ready', 'step', 'watch', 'handover'].includes(command)) fail('command');
+  for (const row of args) {const match = /^--(source|ci|setup|step|apply|client-ready|exclusive-admin|recover|followup|log-recovery|attempt|parent)(?:=(.+))?$/.exec(row);
     if (!match || Object.hasOwn(options, match[1])) fail('arguments');options[match[1]] = match[2] ?? true;}
   const allowed = { 'plan-setup': ['source', 'ci'], setup: ['setup', 'apply', 'recover'], 'complete-setup-readonly': ['setup', 'source', 'ci'],
     'prepare-followup': ['setup', 'source', 'ci', 'recover'], 'prepare-log-recovery': ['setup', 'source', 'ci', 'recover'],
-    dependencies: ['setup', 'followup', 'log-recovery'], begin: ['setup', 'client-ready', 'exclusive-admin', 'followup', 'log-recovery'],
-    step: ['setup', 'step', 'apply', 'recover', 'followup', 'log-recovery'], watch: ['setup', 'apply', 'followup', 'log-recovery'], handover: ['setup', 'apply', 'followup', 'log-recovery'] };
+    'prepare-attempt': ['setup', 'source', 'ci', 'recover', 'parent', 'attempt'],
+    dependencies: ['setup', 'followup', 'log-recovery', 'attempt'], begin: ['setup', 'client-ready', 'exclusive-admin', 'followup', 'log-recovery', 'attempt'],
+    'client-ready': ['setup', 'attempt', 'client-ready', 'exclusive-admin'],
+    step: ['setup', 'step', 'apply', 'recover', 'followup', 'log-recovery', 'attempt'], watch: ['setup', 'apply', 'followup', 'log-recovery', 'attempt'], handover: ['setup', 'apply', 'followup', 'log-recovery', 'attempt'] };
   if (Object.keys(options).some(key => !allowed[command].includes(key)) ||
       ['apply', 'client-ready', 'exclusive-admin', 'recover', 'followup', 'log-recovery'].some(key => options[key] !== undefined && options[key] !== true) ||
-      options.followup && options['log-recovery'] ||
-      ['plan-setup', 'complete-setup-readonly', 'prepare-followup', 'prepare-log-recovery'].includes(command) && (!/^[a-f0-9]{40}$/.test(options.source ?? '') || !/^[1-9][0-9]*$/.test(String(options.ci))) ||
+      Number(options.followup === true) + Number(options['log-recovery'] === true) + Number(options.attempt !== undefined) > 1 ||
+      options.attempt !== undefined && !/^[a-f0-9]{32}$/.test(options.attempt) ||
+      command === 'prepare-attempt' && (!options.attempt || !/^(?:setup|followup|log-recovery|attempt-[a-f0-9]{32})\.json$/.test(options.parent ?? '')) ||
+      ['plan-setup', 'complete-setup-readonly', 'prepare-followup', 'prepare-log-recovery', 'prepare-attempt'].includes(command) && (!/^[a-f0-9]{40}$/.test(options.source ?? '') || !/^[1-9][0-9]*$/.test(String(options.ci))) ||
       command !== 'plan-setup' && !/^[a-f0-9]{64}$/.test(options.setup ?? '')) fail('arguments');
   return {command, options};
 }
@@ -392,12 +519,15 @@ export async function registrationGuardDevMain(argv) {
   if (command === 'complete-setup-readonly') return completeRegistrationGuardDevSetupReadOnly({root, setupDigest: o.setup, sourceCommit: o.source, ciRun: o.ci});
   if (command === 'prepare-followup') return prepareRegistrationGuardDevFollowup({root, setupDigest: o.setup, sourceCommit: o.source, ciRun: o.ci, recover: o.recover});
   if (command === 'prepare-log-recovery') return prepareRegistrationGuardDevLogRecovery({root, setupDigest: o.setup, sourceCommit: o.source, ciRun: o.ci, recover: o.recover});
-  if (command === 'dependencies') return prepareRegistrationGuardDevDependencies({root, setupDigest: o.setup, followup: o.followup, logRecovery: o['log-recovery']});
-  if (command === 'begin') return prepareRegistrationGuardDevWindow({root, setupDigest: o.setup, clientReady: o['client-ready'], exclusiveAdministration: o['exclusive-admin'], followup: o.followup, logRecovery: o['log-recovery']});
-  if (command === 'step') return runRegistrationGuardDevStep({root, setupDigest: o.setup, command: o.step, apply: o.apply, recover: o.recover, followup: o.followup, logRecovery: o['log-recovery']});
-  const envelope = await loadWindow(root, o.setup, o.followup, o['log-recovery']), window = envelope.window, plan = window.plan;
+  if (command === 'prepare-attempt') return prepareRegistrationGuardDevAttempt({root, setupDigest: o.setup, sourceCommit: o.source, ciRun: o.ci, parentFile: o.parent, attemptId: o.attempt, recover: o.recover});
+  if (command === 'dependencies') return prepareRegistrationGuardDevDependencies({root, setupDigest: o.setup, followup: o.followup, logRecovery: o['log-recovery'], attempt: o.attempt});
+  if (command === 'begin') return prepareRegistrationGuardDevWindow({root, setupDigest: o.setup, clientReady: o['client-ready'], exclusiveAdministration: o['exclusive-admin'], followup: o.followup, logRecovery: o['log-recovery'], attempt: o.attempt});
+  if (command === 'client-ready') return confirmRegistrationGuardDevClientReady({root, setupDigest: o.setup, attempt: o.attempt, clientReady: o['client-ready'], exclusiveAdministration: o['exclusive-admin']});
+  if (command === 'step') return runRegistrationGuardDevStep({root, setupDigest: o.setup, command: o.step, apply: o.apply, recover: o.recover, followup: o.followup, logRecovery: o['log-recovery'], attempt: o.attempt});
+  const envelope = await loadWindow(root, o.setup, o.followup, o['log-recovery'], o.attempt), window = envelope.window, plan = window.plan;
   if (o.followup) assertRegistrationFollowupCommandFiles({directory: registrationGuardJournalDirectory(root), envelope, command});
   if (o['log-recovery']) assertRegistrationLogRecoveryCommandFiles({directory: registrationGuardJournalDirectory(root), envelope, command});
+  if (o.attempt) assertRegistrationAttemptCommandFiles({directory: registrationGuardJournalDirectory(root), envelope, command});
   if (o.apply !== true) throw new RegistrationGuardNotSent('lifecycle-disabled');
   const open = async ({authorize}) => openRegistrationGuardDevAdapter({root, window, authorize, command: 'detach'});
   const active = [];
@@ -416,11 +546,14 @@ export async function registrationGuardDevMain(argv) {
     if (lstatSync(path).isSymbolicLink()) fail('pilot-symlink');const acceptance = JSON.parse(readFileSync(path, 'utf8'));
     return await handoverRegistrationGuard({root, plan, acceptance, createAdapter: async ({authorize}) => {
       const row = await openRegistrationGuardDevAdapter({root, window, authorize, command: 'attach'});active.push(row.session);return row.adapter;
-    }, inspectWorkers: async () => {const session = await openRegistrationGuardSession({root});try {return await workerProof(session, window);} finally {await session.close();}}});
+    }, inspectWorkers: async () => {const session = await openRegistrationGuardSession({root});try {
+      const wait = createRegistrationGuardReadWait({expiresAt: plan.expiresAt, check: async () => {exactSource(root, plan.release.sourceCommit);assertWatcher(root, plan);}, observe: event => observeReadWait(root, plan, event)});
+      return await workerProof(session, window, true, undefined, true, root, wait);
+    } finally {await session.close();}}});
   } finally {for (const session of active) await session.close();}
 }
 export function registrationGuardDevFailureReason(error) {
-  return /^registration-(?:dev|setup|window|transition|lifecycle|workers|worker-stage|cli|deployment|followup|log-recovery|not-sent)-[a-z0-9-]+$/.test(error?.message) ? error.message : 'registration-dev-unconfirmed';
+  return /^registration-(?:dev|setup|window|transition|lifecycle|workers|worker-stage|cli|deployment|followup|log-recovery|attempt|preparation|not-sent)-[a-z0-9-]+$/.test(error?.message) ? error.message : 'registration-dev-unconfirmed';
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   registrationGuardDevMain(process.argv.slice(2)).then(result => process.stdout.write(JSON.stringify(result) + '\n')).catch(error => {

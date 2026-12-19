@@ -11,6 +11,7 @@ import {registrationDevTarget as target, registrationDevResources} from '../func
 import {registrationGuardSecretName as secret} from '../functions/registration_guard_configuration.js';
 import {makeRegistrationGuardTransitionPlan, registrationTransitionDigest as digest, RegistrationGuardNotSent, registrationInstallationProof, stepRegistrationGuardTransition} from './registration_guard_transition.mjs';
 import {normalizeRegistrationGuardAuth} from './registration_guard_auth_read.mjs';
+import {createRegistrationGuardAuthWriter} from './registration_guard_auth_write.mjs';
 import {registrationGuardRuntimeEnvironment, registrationGuardDeploymentEnvironment, registrationGuardEnvironmentFile, guardBytesHash,
   registrationGuardArchiveHashes, assertRegistrationGuardSource, collectRegistrationGuardEndpoint, createRegistrationGuardCloudAdapter,
   createRegistrationGuardInstallationPort} from './registration_guard_cloud.mjs';
@@ -212,6 +213,68 @@ test('transport errors, stale clocks and provider parser failures are bounded an
     const send = createRegistrationGuardTransport({token: async () => '', clock: () => now, request});
     await assert.rejects(send('GET', `https://cloudfunctions.googleapis.com/v2/projects/${target.projectId}/locations/europe-west3/functions?pageSize=100`), error => expected.test(error.message) && !error.message.includes('sensitive'));
   }
+});
+test('transport exposes bounded Retry-After only for reads and never retries a request itself', async () => {
+  const url = `https://cloudfunctions.googleapis.com/v2/projects/${target.projectId}/locations/europe-west3/functions?pageSize=100`;
+  for (const [retry, expected] of [['45', 45000], [new Date(now + 60000).toUTCString(), 60000], ['private arbitrary text', undefined], ['999999999', undefined]]) {
+    let requests = 0;
+    const send = createRegistrationGuardTransport({token: async () => '', clock: () => now, request: async () => {
+      requests++;return new Response('{}', {status: 429, headers: {date: new Date(now).toUTCString(), 'retry-after': retry}});
+    }});
+    const result = await send('GET', url);assert.equal(result.retryAfterMs, expected);assert.equal(requests, 1);
+  }
+  const send = createRegistrationGuardTransport({token: async () => '', clock: () => now, apply: true, authorizeWrite: async () => {},
+    request: async () => new Response('{}', {status: 503, headers: {date: new Date(now).toUTCString(), 'retry-after': '30'}})});
+  const result = await send('PATCH', `https://identitytoolkit.googleapis.com/admin/v2/projects/${target.projectId}/config?updateMask=blockingFunctions`, {blockingFunctions: {}});
+  assert.equal(result.retryAfterMs, undefined);
+});
+test('Auth changes or expiry during worker authorization waiting cancel the unsent PATCH', async () => {
+  for (const change of [
+    state => state.data.config.passwordPolicyConfig = {passwordPolicyEnforcementState: 'ENFORCE'},
+    state => state.data.config.blockingFunctions = {triggers: {beforeCreate: {functionUri: 'https://foreign.invalid/guard'}}},
+    state => state.data.defaults.defaultSupportedIdpConfigs = [{name: `projects/${target.number}/defaultSupportedIdpConfigs/google.com`, enabled: true}],
+    state => state.at = state.plan.expiresAt,
+  ]) {
+    const f = fixture(), state = {data: config(), at: now, plan: f.plan};let patches = 0, authorizations = 0;
+    const expected = normalizeRegistrationGuardAuth(state.data), writer = createRegistrationGuardAuthWriter({clock: () => state.at,
+      authorize: async () => {authorizations++;state.at += 90000;change(state);}, send: async (method, url) => {
+        if (method === 'PATCH') {patches++;assert.fail('preflight must cancel before a changed Auth request is sent');}
+        assert.equal(method, 'GET');const key = {config: 'config', defaultSupportedIdpConfigs: 'defaults', oauthIdpConfigs: 'oidc',
+          inboundSamlConfigs: 'saml', tenants: 'tenants'}[new URL(url).pathname.split('/').at(-1)];
+        return {status: 200, body: clone(state.data[key])};
+      }});
+    await assert.rejects(writer.mutate('attach', f.plan, expected), error => error instanceof RegistrationGuardNotSent && /auth-drift|expired-or-clock/.test(error.message));
+    assert.equal(authorizations, 1);assert.equal(patches, 0);
+  }
+});
+test('unchanged Auth after a bounded authorization wait is freshly read and patched exactly once', async () => {
+  const f = fixture(), data = config(), calls = [];let at = now;
+  const expected = normalizeRegistrationGuardAuth(data), writer = createRegistrationGuardAuthWriter({clock: () => at,
+    authorize: async () => {at += 90000;}, send: async (method, url, body) => {
+      calls.push({method, url});
+      if (method === 'PATCH') {data.config.blockingFunctions = clone(body.blockingFunctions);return {status: 200, body: {}};}
+      const key = {config: 'config', defaultSupportedIdpConfigs: 'defaults', oauthIdpConfigs: 'oidc', inboundSamlConfigs: 'saml', tenants: 'tenants'}[new URL(url).pathname.split('/').at(-1)];
+      return {status: 200, body: clone(data[key])};
+    }});
+  assert.equal((await writer.mutate('attach', f.plan, expected)).changed, true);
+  assert.equal(calls.filter(row => row.method === 'PATCH').length, 1);
+  const beforePatch = calls.slice(0, calls.findIndex(row => row.method === 'PATCH'));
+  assert.equal(beforePatch.filter(row => row.url.endsWith('/config')).length, 2);
+});
+test('expired emergency Auth detach still uses only config reads, preserving unrelated settings without provider access', async () => {
+  const f = fixture(), data = config();data.config.blockingFunctions = {triggers: {beforeCreate: {functionUri: f.plan.endpointUri},
+    beforeSignIn: {functionUri: 'https://example.test/keep'}}, forwardInboundCredentials: {accessToken: true}};
+  const expected = normalizeRegistrationGuardAuth(data), calls = [];let at = f.plan.expiresAt + 1000;
+  const writer = createRegistrationGuardAuthWriter({clock: () => at, authorize: async () => {at += 90000;}, send: async (method, url, body) => {
+    calls.push({method, url});
+    if (method === 'PATCH') {data.config.blockingFunctions = clone(body.blockingFunctions);return {status: 200, body: {}};}
+    assert.equal(method, 'GET');assert(url.endsWith('/config'), 'restoration must not depend on unavailable provider inventory');
+    return {status: 200, body: clone(data.config)};
+  }});
+  assert.equal((await writer.mutate('detach', f.plan, expected)).changed, true);assert.equal(calls.filter(row => row.method === 'PATCH').length, 1);
+  assert.equal(data.config.blockingFunctions.triggers.beforeCreate, undefined);
+  assert.equal(data.config.blockingFunctions.triggers.beforeSignIn.functionUri, 'https://example.test/keep');
+  assert.deepEqual(data.config.blockingFunctions.forwardInboundCredentials, {accessToken: true});
 });
 test('real local HTTP detach preserves unrelated triggers and reconciles a lost response without a second PATCH', async t => {
   const f = fixture(), authData = config();let writes = 0, journal = null;
