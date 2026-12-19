@@ -1,30 +1,29 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrační pilot19.12. – původní pokus uklizený, nový stage ověřený
+## Registrační pilot 19. 12. – připravený klient, probíhá negativní průchod
 
-[Doložené uzavření](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-cleanup-complete)
-proběhlo z čistého opravného zdroje **294964b560d943fa4c1cb461123cb3e0bf480a4c** /
-[úplného CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197),
-všech29 kontrol/build ověřených proti přesnému SHA a workflow. Původní3941f16 /
-CI50478888853, STOP a deadline zůstaly zachované. Stage se smířil pouze čtením;
-detach/pause beze změny, seal a odstranění endpointu dokončené. Čtení20:28:18.754
-UTC potvrzuje38 ACTIVE Functions, žádný guard endpoint/hook, OFF/OFF,
-scope paused/retired/unused, closed true, pending null a STOP true.
-Workery zůstaly na00030-ged/00035-mer; jejich source/IAM/drain i ostatní
-prostředí, web/Rules/joby jsou stejné. Obě původní adresy jsou nepoužité,
-0 nových Auth a0 ručních průchodů. Jedno místní unconfirmed před zápisem a
-následná Git/PATH diagnostika jsou v podrobném záznamu, bez domýšlení příčiny.
-Nový datový attempt **f54f243a0a8847529acdf042b7f1c33e** ze stejného opravného
-source/CI má dokončené závislosti a nové samostatné technické okno do
-**21:01:45.785 UTC /22:01:45.785 SEČ**. Nový scope je
-`dev-802ec7afe918050f2a9c816edd6a3a65`, vlastní skrytý dohled13472 je ověřený.
-Install i stage dokončené, plný source/IAM/drain proof a skutečná maintenance
-20:35:03.451244 UTC/budget16 potvrzené. Čtení20:37:35 UTC:39 ACTIVE Functions,
-nový guard00001-yov, workery00031-vip/00036-ton, hook none a OFF/OFF,
-scope paused/retired false/unused a2 nepoužité adresy. Klient je přizvaný;
-na potvrzení prohlížeče se čeká, `clientReadyAt:null`, žádný arm/attach.
-Přezdívky zůstávají nenasazené, původní2 adresy/max2 Auth,30min meze,
-IAM/secrets a lhůty se nemění. Živá akceptace a MVP-15/16 zůstávají otevřené.
+[Nový checkpoint](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-ready-client-attempt)
+odděluje vypršelý pokus f54f243a od dalšího datového plánu. Jeho stage byl
+ověřený, ale okno do **21:01:45.785 UTC / 22:01:45.785 SEČ** vypršelo bez
+client-ready, arm/attach nebo nového Auth účtu. Dohled 13472 skončil jako
+detached a zachoval STOP. Čtení 21:04:58.414 UTC před úklidem potvrdilo
+39 Functions, guard přítomný, hook none, OFF/OFF a paused/nepoužitý scope.
+Běžný stávající CLI poté dokončil detach/pause beze změny a seal/remove-endpoint.
+Nejde o novou opravu kódu; nasazovaný zdroj zůstává
+**294964b560d943fa4c1cb461123cb3e0bf480a4c** /
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197).
+Vlastník nyní potvrdil skutečně otevřený anonymní klient na přihlášení.
+Nový datový attempt **da3bf0116116456e8a618e81f7bada06** má dokončené závislosti,
+install/stage i source/IAM/drain proof a skutečnou maintenance21:14:03 UTC.
+Jeho nové30min okno končí **21:40:09.370 UTC /22:40:09.370 SEČ**; vlastní dohled
+18412 byl ověřený před mutací. Skutečné client-ready21:16:40.980 UTC následovalo
+až po stage. Arm/attach/pause jsou potvrzené, hook vlastní a scope paused;
+nativní režimy zůstávají OFF/OFF. Výchozí čtecí doklad21:16:15 UTC potvrzuje
+oba Auth nepřítomné,0 receipts a čítač0. Vlastník je vyzván k jedinému
+očekávanému odmítnutí osobní registrace; výsledek zatím nepotvrzený.
+Stejné dvě adresy jsou ověřeně shodné s pilotními vstupy; max. 2 Auth,
+30min meze, IAM/secrets, retence a vypnutý namespace se nemění.
+Živá registrační akceptace a MVP-15/16 zůstávají otevřené.
 
 ## Přezdívky – místní adopce a přechod mají úplné CI
 

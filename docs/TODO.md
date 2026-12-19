@@ -33,18 +33,17 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Úzká oprava a kompatibilní úklid registrace jsou dokončené](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-cleanup-complete):
-zdroj294964b má [úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197),
-všech29 kontrol/build. Čtení20:28 UTC potvrzuje38 ACTIVE Functions, bez guard
-endpointu/hooku, OFF/OFF, retired/nepoužitý scope a uzavřené okno s původním STOP.
-Nový datový attemptf54f243a0a8847529acdf042b7f1c33e má hotové závislosti a
-samostatné technické okno do21:01:45.785 UTC /22:01:45.785 SEČ. Vlastní dohled
-je ověřený, install i stage dokončené včetně source/IAM/drain a maintenance.
-Čtení20:37 UTC potvrdilo39 ACTIVE Functions, hook none/OFF/OFF a paused unused
-scope; klient je přizvaný, client-ready null a žádný arm/attach.
-Původní2 adresy/max2 Auth a meze zůstávají,0 nových účtů/ručních průchodů.
-Živá registrační akceptace a MVP-15/16 jsou stále otevřené; starší pokusy níže
-se neopakují ani nepřepisují na úspěch.
+[Registrační okno f54f243a vypršelo bez klientské aktivace](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-ready-client-attempt):
+dohled zachoval STOP, 0 arm/attach a 0 nových Auth. Následný běžný úklid
+detach/pause/seal/remove-endpoint je dokončený; nejde o další opravu kódu.
+Zdroj294964b / [úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+zůstává stejný. Vlastník nyní potvrdil skutečně otevřený anonymní klient.
+Nový datový attempt da3bf0116116456e8a618e81f7bada06 má hotové závislosti,
+install/stage/proof i skutečné client-ready. Okno končí21:40:09.370 UTC /
+22:40:09.370 SEČ; ověřený dohled18412. Arm/attach/pause dokončené, čeká se na
+jediný negativní klientský průchod. Výchozí Auth absent/receipts0/count0 ověřené.
+Stejné dvě adresy, max. 2 Auth
+a původní meze zůstávají; živá akceptace a MVP-15/16 jsou otevřené.
 
 [Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
 adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny

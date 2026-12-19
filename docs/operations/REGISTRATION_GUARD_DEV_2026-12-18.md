@@ -5,16 +5,16 @@
 
 ## Hranice a aktuální výsledek
 
-**Aktuální výsledek19.12.20:28 UTC:** [oprava a kompatibilní úklid dokončené](#platform-metadata-cleanup-complete).
-Zdroj294964b má úspěšné přesné úplné CI50532525197.38 ACTIVE Functions,
-žádný guard endpoint/hook, OFF/OFF a původní scope paused/retired/unused;
-okno closed, pending null a STOP zachovaný.0 nových Auth/ručních průchodů.
-Nový datový attemptf54f243a0a8847529acdf042b7f1c33e má dokončené závislosti a
-oddělené technické okno do21:01:45.785 UTC. Dohled ověřený, install dokončený,
-stage probíhá bez dosud potvrzeného nasazení/proof; klient nepřizvaný,
-clientReadyAt null a žádný arm/attach.
-Předchozí [STOP na platformových metadatech](#platform-metadata-stop) níže je
-historie neúspěšného pokusu, nikoli současný neuklizený stav.
+**Aktuální checkpoint 19. 12.:** [vypršení f54f243a, běžný úklid a skutečně připravený klient](#platform-ready-client-attempt).
+Ověřený stage nedospěl ke client-ready; deadline 21:01:45.785 UTC vypršel
+bez arm/attach a nových Auth. Dohled skončil detached se STOP a poté běžný CLI
+dokončil detach/pause/seal/remove-endpoint. Zdroj294964b a jeho přesné úplné
+CI50532525197 se nemění; nejde o novou opravu kódu ani živou akceptaci.
+Nový datový attempt da3bf0116116456e8a618e81f7bada06 vznikl bez cloudových zápisů
+a časového okna, závislosti jsou rozpracované. Vlastník nyní potvrdil skutečně
+otevřený anonymní klient na přihlášení; nový begin/install/stage ani technické
+client-ready zatím nejsou doložené. Níže zůstávají samostatné původní pokusy
+a [první kompatibilní úklid](#platform-metadata-cleanup-complete).
 
 **Předchozí uzavřený pokus19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
 workery nasazené/ověřené, endpoint ani hook nevznikly. Okno bezpečně uzavřené,
@@ -1206,9 +1206,67 @@ skutečným endpoint proof včetně obou přesných platformových údajů.
 OFF/OFF, scope paused/retired false/unused a2 nepoužité adresy.
 Doklad: frozen `build/platform-next-attempt-staged-proof.json` a příslušné
 install/stage logy, společný scoped readiness/worker journal.
-Klient je nyní přizvaný, na skutečné potvrzení prohlížeče se čeká;
+Tehdy byl klient přizvaný, na skutečné potvrzení prohlížeče se čekalo;
 `clientReadyAt:null`, žádný arm/attach ani ruční registrace se neprovedly.
 Původní uzavřený plán a tento nový pokus jsou samostatné doklady.
 Původní2 adresy/max2 Auth,30min meze, IAM/secrets, retence a vypnutý namespace
 zůstávají zachované. MVP-15/16 a živá akceptace jsou nadále otevřené;
 stupnice ani dokončení kritérií se tímto dokumentačním checkpointem nemění.
+
+<a id="platform-ready-client-attempt"></a>
+
+### Vypršení technického okna, běžný úklid a další datový plán – 19. 12. 2026
+
+Pokus `f54f243a0a8847529acdf042b7f1c33e` měl úspěšný technický stage popsaný výše,
+ale jeho okno do **21:01:45.785 UTC / 22:01:45.785 SEČ** vypršelo bez potvrzení
+`client-ready`. Žádný arm/attach ani registrace se neprovedly, 0 nových Auth.
+Vlastní watchdog PID13472 skončil se stavem `detached` a zapsal STOP.
+Journal měl před následným úklidem `closed:false,pending:null`.
+
+Čerstvé pouze čtecí ověření **21:04:58.414 UTC před úklidem** potvrdilo
+39 Functions, přítomný guard endpoint, žádný Auth hook a nativní OFF/OFF.
+Scope `dev-802ec7afe918050f2a9c816edd6a3a65` byl paused/retired false/unused true;
+obě původní adresy nepoužité. Poté běžný existující DEV CLI dokončil
+`detach` beze změny, `pause` beze změny, `seal` a `remove-endpoint` jako completed.
+Původní STOP, deadline a doklady zůstaly zachované. Nebylo nutné zavádět další
+opravný kód; tento pokus měl potvrzený stage a žádný nejistý pending deployment.
+Logy jsou v ignorovaných
+`build/releases/registration-platform-metadata-294964b/build/platform-f54-close-*.log`.
+
+Nasazovaný zdroj zůstává **294964b560d943fa4c1cb461123cb3e0bf480a4c** /
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197).
+Dokumentační checkpoint **23d25a9c715fb35b15c91f7c9bd6f872cd499091** má
+[CI50537006317 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50537006317).
+Tento dokumentační běh není novou úplnou 29krokovou release bránou ani novým
+nasazovaným aplikačním zdrojem; pro rollout zůstává rozhodující úplné CI přesného
+zdroje294964b.
+
+Vlastník nyní výslovně potvrdil skutečně otevřený anonymní klient na přihlášení.
+Nový místní datový záznam `attempt-da3bf0116116456e8a618e81f7bada06.json` vznikl
+z rodiče f54f243a se stejným zdrojem a CI. Výsledek:
+`prepared:true,replay:false,cloudWrites:0,timedWindowStarted:false`.
+Závislosti následně prošly mimo časové okno. Nový begin vytvořil plán
+`4485074bda5c456833868aa15cddcc374ffc2ceb5101c98ef352ebdb71207b7a`,
+scope `dev-c2c72c961dbe5ce2038672d51e646ae6`, s pevným koncem
+**21:40:09.370 UTC /22:40:09.370 SEČ**. Skrytý vlastní dohled PID18412 začal
+21:10:39.5610746 UTC a heartbeat byl před mutací ověřený jako mladší15s.
+Install i stage jsou completed; source/IAM/resources/drain proof a skutečná
+maintenance21:14:03.088177 UTC, budget16/scanned0/removed0, jsou potvrzené.
+Maintenance revize je `resumeaccountdeletionjobsdev-00037-tug`.
+Výchozí jednorázový čtecí doklad21:16:15.414 UTC prokázal oba Auth absent,
+scope paused/unused,0 scoped receipts a global count0. Použil pouze existující
+CLI/Admin čtecí porty, bez adres/hesel/tokenů nebo hodnoty secretu ve výstupu.
+Guard receipt se nepřiřazuje k UID: eviduje se scope/policy a časová korelace.
+Skutečné `client-ready`21:16:40.980 UTC prošlo až po stage. Následující příkaz
+arm byl jednou odmítnut lokální validací argumentu kvůli překlepu setup digestu,
+před zápisem. Správný digest byl načtený a ověřený z původního plánu;
+arm/attach/pause poté všechny completed. Žádné nové opravy kódu ani změny lhůty.
+Vlastník dostal pokyn k jedinému osobnímu registračnímu pokusu s očekávaným
+omezením; výsledek UI a následný serverový doklad zatím čekají.
+Doklady jsou ve frozen `build/platform-ready-client-*.log` a
+`build/platform-client-proof-baseline.json`, společný scoped readiness/watch/
+transition journal zůstává autoritativní.
+Booleovské kontroly prokázaly přesnou shodu obou původních adres mezi
+`pilot-addresses.txt` a `pilot-input`; jejich hodnoty se zde nevypisují.
+Původní dvě adresy/max. 2 Auth, 30min meze, IAM/secrets, retenční lhůty a vypnutý
+namespace se nemění. Živá akceptace a MVP-15/16 zůstávají otevřené, metriky beze změny.

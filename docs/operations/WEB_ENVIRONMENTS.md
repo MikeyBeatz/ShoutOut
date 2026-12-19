@@ -1,22 +1,22 @@
 # Vývojový a produkční web
 
-**Skutečný DEV19.12.20:28:18.754 UTC:** [kompatibilní úklid registračního pilotu dokončený](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-cleanup-complete).
-Opravný zdroj294964b /[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
-má ověřených všech29 kontrol/build. Původní stage se smířil pouze čtením,
-detach/pause beze změny, seal/remove-endpoint dokončené.38 ACTIVE Functions,
-žádný guard endpoint/hook, OFF/OFF, původní scope paused/retired/unused,
-closed true/pending null/STOP true. Worker revize00030-ged/00035-mer,
-source/IAM/drain, Hosting/Rules/joby a ostatní prostředí jsou zachované.
-Obě testovací adresy nepoužité,0 nových Auth/ručních průchodů; namespace vypnutý.
-Nový attemptf54f243a0a8847529acdf042b7f1c33e má hotové závislosti a oddělené
-technické okno do21:01:45.785 UTC /22:01:45.785 SEČ; scope
-dev-802ec7afe918050f2a9c816edd6a3a65. Vlastní dohled13472 ověřený,
-install i stage dokončené. Čtení20:37:35 UTC potvrzuje39 ACTIVE Functions,
-guard registrationcreateguarddev-00001-yov, workery
-accountdeletionrequestcreateddev-00031-vip /resumeaccountdeletionjobsdev-00036-ton.
-Source/IAM/drain a skutečná maintenance20:35:03.451244 UTC/budget16 potvrzené;
-hook none, OFF/OFF, scope paused/retired false/unused,2 adresy nepoužité.
-Klient přizvaný, clientReadyAt null, žádný arm/attach; původní uzavření se nemění.
+**Registrační DEV 19. 12. – negativní klientský průchod:** [uzavření f54f243a a nový plán](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-ready-client-attempt).
+Ověřený technický stage skončil bez client-ready, arm/attach nebo Auth účtu;
+deadline 21:01:45.785 UTC nebyl prodloužený. Dohled 13472 skončil detached se
+STOP. Čtení 21:04:58.414 UTC před úklidem: 39 Functions, guard přítomný,
+hook none, OFF/OFF, paused/retired false/unused scope a dvě nepoužité adresy.
+Poté běžný CLI dokončil detach/pause beze změny a seal/remove-endpoint.
+Zdroj294964b / [úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+se nemění; nejde o novou opravu nebo přijetí pilotu. Historické důkazy předchozího
+úklidu jsou [zachované](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-cleanup-complete).
+Vlastník má nyní otevřený anonymní klient na přihlášení. Nový datový attempt
+da3bf0116116456e8a618e81f7bada06 má hotové závislosti, install/stage a plný
+source/IAM/drain proof, maintenance21:14:03 UTC/budget16. Nové okno do
+21:40:09.370 UTC /22:40:09.370 SEČ, ověřený dohled18412, skutečné
+client-ready21:16:40.980 UTC. Arm/attach/pause dokončené: vlastní hook je
+připojený a instalace paused, nativní OFF/OFF. Výchozí čtení21:16:15 UTC:
+oba Auth absent,0 scoped receipts/count0. Negativní UI výsledek zatím čeká;
+původní adresy, limity, retence a vypnutý namespace se nemění.
 
 **Předchozí pokus19.12.19:27 UTC:** [registrační pilot zastavený na metadatech](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop).
 Oba workery3941f16 /úplné CI50478888853 jsou nasazené a potvrzené včetně drain
