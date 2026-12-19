@@ -5,26 +5,15 @@
 
 ## Hranice a aktuální výsledek
 
-**Nejnovější příprava:** [vlastníkem schválená klientská oprava](#platform-client-error-local-result)
-je commitnutá/pushnutá jako86ad850 a místně ověřená. Release build prošel;
-úplné CI50546063986 prošlo a DEV průchod zatím čeká.
-Čtecí příprava a instalační závislosti jsou [dokončené bez otevření okna](#platform-client-error-preparation-complete).
-Poslední skutečný živý stav je uklizený pilot níže, nikoli nová akceptace.
+**20. 12. 2026 – [pilot b43 je uzavřený](#platform-client-cloud-47).**
+Při pauze účet nevznikl, ale prohlížeč dostal chybu 503 bez důvodu.
+Očekávaná hláška se nezobrazila. Ověřený návrat původního webu a odstranění
+dočasné funkce jsou hotové. Úspěšné registrace, předání a MVP-15/16 zůstávají
+otevřené. [Další změna](#platform-guard-denial-proposal) je pouze návrh.
 
-**Aktuální checkpoint 19. 12.:** [negativní UI kontrola neprošla, diagnóza a úklid da3](#platform-client-message-mismatch).
-Klient místo očekávaného omezení ukázal „Akci se nepovedlo dokončit, zkus to znovu“.
-Server před odpojením potvrdil oba Auth absent, scope paused/nepoužitý,
-receipts0/count0; Logging doložil čtyři HTTP429, nikoli počet kliknutí.
-Detach/pause/seal/remove-endpoint jsou dokončené. Čtení21:27:41.319 UTC potvrdilo
-38 ACTIVE Functions, žádný guard/hook, OFF/OFF, scope paused/retired/nepoužitý
-a closed/pending null/STOP true. Pravděpodobný nesoulad parseru
-není potvrzený přesným živým klientským kódem/zprávou. Zdroj294964b a úplné
-CI50532525197 zůstávají posledním skutečným worker nasazením.0 nových Auth a žádná
-pozitivní registrace, vlastní úklid ani předání. Následná výslovně schválená
-klientská oprava a pevné pořadí jejího DEV průchodu jsou doložené níže;
-bez automatického opakování registrace nebo dalšího okna. Živá akceptace a MVP-15/16 zůstávají
-otevřené. Původní pokusy a [kompatibilní úklid](#platform-metadata-cleanup-complete)
-zůstávají zachované níže.
+[Předchozí pokus da3](#platform-client-message-mismatch) skončil obdobnou
+hláškou bez zachycené odpovědi v prohlížeči. [Klientská oprava 86ad850](#platform-client-error-local-result)
+prošla proti emulátoru. Skutečná odpověď z následujícího pilotu se od něj lišila.
 
 **Předchozí uzavřený pokus19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
 workery nasazené/ověřené, endpoint ani hook nevznikly. Okno bezpečně uzavřené,
@@ -1534,10 +1523,107 @@ Hosting verzi. Proto použít toto pořadí bez nového operátoru nebo diskové
    stejné lhůty. Při chybě nebo nedostatku času bezpečné uzavření; žádný
    automatický další pokus, kvótový reset ani dodatečná identita.
 
-Guard cleanup je nezávislý na Hosting verzi. Případný návrat pro další datový
-successor však musí obnovit doslova
-`sites/shoutout-dev-46c81/versions/4649c83d389dd72d`; pouhé opětovné nahrání
-starých1fc57 souborů pod novou version.name podmínku nesplní. Konkrétní
-návrat se zatím neprovedl ani nepovažuje za ověřený. Použít standardní
-Hosting release na původní zachovanou verzi s plným proof zdroje/CI/cíle;
-neobcházet strict kontrolu změnou journalů nebo allowlistu.
+Úklid ochrany je nezávislý na verzi Hostingu. Další pokus vyžaduje původní
+`sites/shoutout-dev-46c81/versions/4649c83d389dd72d`. Nahrání stejných souborů
+s jiným identifikátorem nestačí. Při návratu použít původní ověřenou verzi
+bez úprav historie pokusů nebo seznamu povolených verzí.
+
+<a id="platform-client-cloud-47"></a>
+
+### Pilot b43 dne 20. 12. 2026 od 00:29 do 00:48 SEČ
+
+**Výsledek.** Ochrana při pauze odmítla registraci. Negativní test uživatelské
+hlášky neprošel. Žádný ze dvou účtů nevznikl. Po chybě jsme zastavili další
+registrace, odpojili ochranu a vrátili původní web. K předání nedošlo.
+Níže jsou časy v UTC dne 19. 12. 2026.
+
+- Projekt `shoutout-dev-46c81`, číslo `696035472864`, region funkcí `europe-west3`.
+  Pokus `b43ad3fd7982782b2cba96a71bbeffd2`, rozsah `dev-309ad1385a85c3aaf8a4f877b3a2f9af`,
+  otisk plánu `a9135523cc6b6d153b07e5885168ef625cd046e60be66af9f134b882527cf9e0`.
+- Čistý zdroj `86ad850b7592a3a31176192e76a075aa3a04c030` prošel
+  [úplným CI 50546063986](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986).
+  Okno začalo 23:29:53.426 a mělo skončit nejpozději 23:59:53.426.
+  Instalace proběhla 23:30:29.835, příprava skončila 23:34:32.862. Běh údržby
+  ve 23:33:02.476676 měl rozpočet 16 a nic nenašel ani neodstranil.
+- Hosting zveřejnil verzi `ffd15d39572668bf` ve 23:35:02.028.
+  Ve 23:35:19.887 souhlasilo 68/68 veřejných souborů včetně konfigurace a hudby.
+  Po potvrzení připraveného klienta ve 23:36:20.213 následovalo zapnutí
+  ve 23:36:34.534, připojení ve 23:36:52.791 a pauza ve 23:37:01.151.
+
+#### Proč klient neukázal omezení
+
+| Vrstva | Doložený výsledek |
+|---|---|
+| Cloud Run | Revize `registrationcreateguarddev-00001-zim` má v době pauzy dvě odpovědi HTTP 429 ve 23:37:37.036299 a 23:38:14.181705. Dotaz na časy a stavy byl úplný. |
+| Prohlížeč | Vlastník doložil odpověď `accounts:signUp` s `error.code=503`, `message=Error code: 47`, `domain=global` a `reason=backendError`. Chyběla značka `shoutout-registration-guard` i důvod `limited`. |
+| Klient 86ad850 | Technický záznam osobní registrace v1 obsahoval jen `other / opaque / none`. Uživatel viděl obecné „Akci se nepodařilo dokončit…“. |
+| Stav před odpojením | Ve 23:40:55.049 obě adresy bez účtu, aktivní vlastní vazba, stav `paused`, rozsah nepoužitý, 0 potvrzení, čítač 0. |
+
+Z počtu odpovědí funkce nelze odvodit počet kliknutí ani přiřadit konkrétní
+volání prohlížeči. Upozornění na duplicitní identifikátory vstupních polí
+nevysvětluje chybějící důvod v odpovědi služby. Pro pokus da3 se přesný
+klientský formát zpětně nedovozuje.
+
+**Místní ověření bez síťových požadavků.** Node 22 a původní webové SDK
+12.19.0 ověřené podle SHA-256 zpracovaly v paměti tři odpovědi přes veřejné
+`createUserWithEmailAndPassword` s nahrazeným přenosem. Zachycená odpověď
+503 dala `auth/error-code:-47` bez značky. Dvě modelové odpovědi obsahující
+`BLOCKING_FUNCTION_ERROR_RESPONSE` a vlastní obálku pro 429 nebo 403 daly
+`auth/internal-error` se značkou. Modelové odpovědi neprokazují, jak služba
+v cloudu předá 403. Zpracování ve FlutterFire bylo zkontrolováno podle kódu
+a výsledku DEV diagnostiky. Žádný z těchto tří případů nevolal Firebase.
+Předchozí test s emulátorem ověřoval jinou obálku. Pouhý kód 47 není důkaz
+kvóty ani bezpečný podklad pro sdělení konkrétního důvodu.
+
+#### Úklid a ověřený návrat
+
+1. Odpojení ve 23:41:11.188, místní STOP, potvrzená původní pauza,
+   uzavření rozsahu ve 23:41:46.309, odstranění funkce ve 23:42:07.180.
+   Okno skončilo 23:42:07.187 bez rozpracované operace.
+2. Čtení ve 23:42:19.663 potvrdilo 38 aktivních funkcí, žádný registrační
+   hook ani endpoint, původní režimy e-mailové reCAPTCHA a Auth App Check OFF,
+   oba účty bez záznamu, rozsah `paused / retired / unused` a 0 potvrzení
+   i čítač 0. Vlastní proces dohledu byl ukončen ve 23:42:52.106 až po
+   ověření identity procesu a uzavření okna.
+3. Přesná původní verze `4649c83d389dd72d` odpovídala čistému zdroji
+   `1fc57b08635bf40306115bfafeca9dc2216b3fcd` s [úspěšným CI 50196273109](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109).
+   Před návratem ověřeno 69 místních souborů včetně neveřejného
+   `.last_build_id`, 68 veřejných souborů, dvě shodné systémové položky
+   `/__/firebase/init.js` a `/__/firebase/init.json` a stejná konfigurace.
+   Přímá odpověď na vydání HTTP 200 neprokázala přesné jméno verze.
+   Další zápis neproběhl. Nezávislé čtení seznamu vydání potvrdilo jediný
+   `ROLLBACK` ve 23:47:29.548 na původní identifikátor. Ve 23:47:55.813
+   souhlasilo všech 68 veřejných souborů včetně konfigurace i hudby.
+4. Ve 23:48:05.032 prošla přísná kontrola prostředí včetně původní verze
+   Hostingu, pravidel, plánovačů a ostatních funkcí. Ověřené účtové revize
+   `accountdeletionrequestcreateddev-00033-vez` a `resumeaccountdeletionjobsdev-00038-wiv`
+   zůstaly z b43. Otisk kontroly obou úloh před i po návratu byl
+   `c2faac7e41d3a537285d3cf8a787886d5924c951e2aff17cc2a388c015129dd3`.
+
+Místní doklady v `build/releases/registration-client-message-86ad850/build/`
+zahrnují `b43-requests.json`, `b43-proof-closed-unused-*.json`,
+`b43-local-classification.json`, `b43-live-after-return-*.json`,
+`b43-return-web-proof-*.json` a `b43-return-environment.json`.
+Kontakty, hesla, tokeny ani celé provozní výpisy do evidence nepatří.
+
+<a id="platform-guard-denial-proposal"></a>
+
+### Návrh pro další schválení
+
+- Pouze pro záměrné odmítnutí při pauze nebo dosažení stávajícího limitu
+  ověřit `HttpsError('permission-denied', …)` s dosavadní verzovanou značkou.
+  [Dokumentace Firebase](https://firebase.google.com/docs/auth/extend-with-blocking-functions#blocking_registration_or_sign-in)
+  tuto chybu uvádí u blokování přístupu. Přenos značky v našem DEV se musí ověřit.
+- U osobního i Business formuláře povolit hlášku o omezení pouze pro přesnou
+  a konzistentní odpověď s vlastní značkou. Samotné 403, 429 ani 47 nestačí.
+  Při zachycené neprůhledné chybě 47 použít neutrální informaci o nedostupnosti
+  registrace. Zachovat formulář a zabránit automatickému opakování.
+- Porovnat skutečnou odpověď 503 se vstupy emulátoru, otestovat zamítnutí,
+  výpadek, neplatné a cizí odpovědi i úspěšný průchod. Zachovat ověření
+  volajícího, pravidla, kvóty, retence a stávající bezpečnostní meze.
+- Před dalším pilotem vyžádat schválení opravy serveru i klienta, společného
+  push/CI a jednoho dalšího negativního pokusu ve stejném DEV. Teprve po
+  úspěchu všech kontrol a připravenosti vlastníka otevřít nové samostatné
+  30minutové okno se stejnými dvěma nepoužitými adresami. Po správné hlášce
+  ověřit obě registrace a vlastní smazání. Při nejasném výsledku zastavit,
+  odpojit ochranu a uklidit. Žádné automatické další okno ani předání.

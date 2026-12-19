@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 19. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 20. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,19 +33,13 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Schválená oprava registrační hlášky](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result)
-je pushnutá jako86ad850. Skutečná SDK/HTTP/Dart regrese11+1, Flutter913/913,
-Node92/92, analýza/revize a release build prošly. Config odpovídá živému1fc57,
-hudba zachovaná, namespace vypnutý.
-[Úplné CI50546063986 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986)
-prošlo a release gate ověřil všech29 povinných kontrol/build přesného zdroje.
-[Čtecí příprava a instalační závislosti jsou hotové](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-preparation-complete),
-attempt b43 má window null a0 cloudových zápisů. Teprve s připraveným vlastníkem
-navázat [stejným30min DEV průchodem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-dev-sequence),
-včetně nového webu po stage, jednoho odmítnutí a původních dvou registrací.
-Poslední da3 je potvrzeně uzavřený, bez hooku/guardu a nových Auth.
-Původní adresy, nejvýše2 Auth, limity a lhůty zůstávají; živá akceptace a
-MVP-15/16 otevřené. Registraci ani okno neopakovat automaticky.
+[Registrační pilot b43](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47)
+skončil bez nových účtů a s ověřeným návratem DEV webu. Ochrana registraci
+odmítla, ale prohlížeč obdržel pouze chybu 503 bez důvodu.
+Před další změnou schválit [návrh odpovědi při zamítnutí](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-proposal).
+Samotné `Error code: 47` nesmí vést k hlášce o vyčerpání limitu.
+Registraci ani časové okno automaticky neopakovat. Zbývá správná hláška při
+pauze, obě úspěšné registrace s vlastním smazáním a skutečná akceptace.
 
 [Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
 adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny
@@ -56,13 +50,8 @@ všech29 kontrol/build. Živý přechod se neprovádí; AU-01 a celý MVP-16 zů
 otevřené. Nejprve dokončit stále otevřený registrační pilot, teprve potom
 konkrétní DEV přechod namespace. Jeho původní doklady zůstávají zachované.
 
-[Zjednodušení registračního pilotu je připravené](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete):
-zdroj3941f16 má [úplné CI50478888853 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50478888853),
-ověřený release, čtecí DEV inventuru, kompaktní attempt a3 instalační balíčky.
-Žádné nové časové okno, nasazení ani Auth nevznikly. Vlastník ruční test odložil;
-až bude k dispozici, navázat z čisté kopie stejného zdroje bez nového opravného
-kódu. Teprve po technickém stage potvrdit client-ready a provést krátký pilot.
-Původní doklady/limity/lhůty jsou zachované. MVP-15/16 zůstávají otevřené.
+[Příprava operátoru](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete)
+zůstává doložená. Pro další pokus použít nový plán navazující na uzavřený b43.
 
 [Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
 celý místní balík včetně Git/CI dokončený. Připravený doklad absence identity,

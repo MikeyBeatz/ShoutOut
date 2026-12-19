@@ -1,35 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace 19. 12. – klientská oprava má úspěšné úplné CI
+## Registrace 20. 12. – odmítnutí fungovalo, hláška neprošla
 
-[Schválený klientský balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result)
-je commitnutý a pushnutý jako **86ad850b7592a3a31176192e76a075aa3a04c030**
-ve větvi `fix/registration-guard-client-message`.
-Parser přijímá přesné vlastní HTTP429/503 obálky; neznámé nebo rozporné odpovědi
-zůstávají obecnou chybou. DEV diagnostika neobsahuje zprávy, URL, kontakty ani tokeny.
-Skutečný připnutý SDK → lokální Auth emulátor → HTTP callback → produkční Dart
-parser prošel11 případy a1 kontraktním testem, bez externích provozních požadavků.
-Cílené Flutter33/33, celý Flutter913/913, Node92/92, analýza, formát a revize prošly.
-[Release build](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-release-ready)
-má69 souborů, přesnou shodu živého configu a zachovanou hudbu; namespace je vypnutý.
-[Úplné CI50546063986 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986)
-prošlo. Release gate22:40:52.339 UTC potvrdil přesný zdroj/artefakt a všech29
-povinných kontrol/build; nové nasazení se zatím neprovedlo.
+[Průchod b43 a ověřený návrat](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47)
+v `shoutout-dev-46c81` skončil bez nových účtů. Při pauze vrátila ochrana HTTP 429.
+V odpovědi registrace dostal prohlížeč HTTP 503 s `Error code: 47` bez našeho
+důvodu. SDK 12.19.0 z této odpovědi místně vytvořilo `auth/error-code:-47`.
+Web 86ad850 proto ukázal obecnou chybu i po úspěšných testech s emulátorem.
 
-[Čtecí příprava22:42:59.084 UTC](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-preparation-complete)
-prošla i se závislostmi všech instalačních balíčků. Místní attempt
-**b43ad3fd7982782b2cba96a71bbeffd2** navazuje na uzavřený da3, má window null,
-0 cloudových zápisů a žádné nové Auth. Původní web/guard stav a obě nepoužité
-adresy jsou znovu ověřené; další krok je společný DEV průchod s vlastníkem.
-
-Poslední skutečný DEV je [uzavřený pokus da3](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch):
-čtení21:27:41.319 UTC potvrdilo38 ACTIVE Functions, žádný guard/hook, OFF/OFF,
-scope retired/nepoužitý a closed/pending null/STOP true; vlastní dohled byl
-zastavený až po ověření.0 nových Auth, bez pozitivní registrace nebo předání.
-Web stále odpovídá1fc57 a oba workery294964b. [Pevné pořadí pokračování](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-dev-sequence)
-zachová původní Hosting při přípravě a begin, nový web nasadí až po stage ve stejném
-30min okně. Okno se otevře pouze s čerstvě připraveným vlastníkem; nejvýše2 nové
-Auth a původní adresy/limity/lhůty zůstávají. Živá akceptace a MVP-15/16 jsou otevřené.
+Okno je uzavřené. Vazba Auth a dočasná funkce jsou odstraněné, zbývá 38 aktivních funkcí.
+Obě účtové úlohy používají ověřené revize 00033-vez a 00038-wiv z 86ad850.
+Hosting je zpět na původní verzi 4649c83d389dd72d z 1fc57b0, ověřeno 68/68 souborů.
+Nová serverová správa přezdívek zůstává vypnutá. Dalším krokem je schválení
+[změny odpovědi při zamítnutí](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-proposal).
+Úspěšná osobní a Business registrace pod ochranou, akceptace a MVP-15/16 zůstávají otevřené.
 
 ## Přezdívky – místní adopce a přechod mají úplné CI
 
@@ -44,9 +28,9 @@ bez chyby,1152 emulátorových bez prostředí vynechaných; cílené emulátoro
 jsou doložené zvlášť. Zdroj **41b1577130180b2dd84b09e51d8d6753339aaab5** je
 pushnutý a má [úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
 všech29 povinných kontrol/build ověřených proti přesnému SHA a workflow.
-Bez cloudových čtení/zápisů, nasazení nebo skutečných Auth účtů. Původní
-registrační pilot zůstává zmrazený na3941f16 a musí předcházet živé aktivaci
-namespace: starý klient/workery nejsou návratovou verzí nové autority.
+Příprava přezdívek proběhla místně bez skutečných Auth účtů. Jejich živé aktivaci
+musí předcházet dokončení registrační ochrany. Starý klient ani účtové úlohy
+nejsou návratovou verzí nové autority.
 AU-01/MVP-16 jsou otevřené; další živý přechod vyžaduje konkrétní inventuru/plán
 a samostatný souhlas.
 
@@ -1092,7 +1076,11 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 ## Poslední ověřené nasazení
 
-| Vrstva | Ověřený DEV stav13.12.2026 |
+[Aktuální kontrola z 20. 12. 2026](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47)
+potvrdila návrat původní verze webu po testu registrace. Následující tabulka
+zachovává starší stav při přechodu Business identity.
+
+| Vrstva | Historický DEV stav 13. 12. 2026 |
 |---|---|
 | Projekt / Hosting | shoutout-dev-46c81 / d7a59ef39b686f3b /68+4 veřejných hashů |
 | Web | c51fe72f5fe40566f0c7db8afd93f5207c0a22e2 / úplné CI49052966778 success; Business claims/corrections aktivní |
@@ -1106,7 +1094,7 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 | Retence / původní údaje | Původní lhůty,3 žádosti o smazání i2 Business žádosti zachované;2 nové technické receipts přesně7 dní |
 | Jiné prostředí | Main/produkce/tagy i kapacitní projekt se neměnily |
 
-[Podrobné důkazy aktuálního serveru, datového přechodu, Rules a webu](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
+[Podklady k přechodu Business identity](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
 Historické protokoly nepopisují současné revize Functions.
 
 <a id="serverova-brana"></a>

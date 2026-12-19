@@ -1,39 +1,23 @@
 # Vývojový a produkční web
 
-**Registrační klient19.12. – připravená oprava, zatím bez nasazení:**
-schválený zdroj86ad850 je pushnutý; SDK/HTTP/Dart11+1, Flutter913/913,
-Node92/92 a analýza/revize prošly. Release build69 souborů má přesně stejný
-app-config jako1fc57 a zachovanou hudbu, serverNickname false.
-[Úplné CI50546063986 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986)
-prošlo; přesný release gate22:40:52.339 UTC potvrdil všech29 povinných kontrol/build.
-[Čtecí příprava22:42:59.084 UTC](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-preparation-complete)
-i instalační závislosti prošly, attempt b43 má window null a0 cloudových zápisů.
-[Pevné pořadí DEV přechodu](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-dev-sequence)
-ponechá původní Hosting verzi při prepare/dependencies/begin; nový web nasadí
-a ověří až po stage ve stejném30min okně, před client-ready/arm/attach.
-Bez čerstvé dostupnosti vlastníka okno nezačne. Následuje poslední skutečný stav.
+## DEV po testu registrace 20. 12. 2026
 
-**Registrační DEV 19. 12. – klientský nesoulad a úklid:** [podrobná diagnóza da3](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch).
-Negativní UI kontrola neprošla: obecná chyba místo očekávaného omezení.
-Čtení21:21:59.014 UTC před odpojením: oba Auth absent, vlastní hook,
-scope paused/retired false/unused true, receipts0/count0. Pozdější Logging
-potvrdil čtyři HTTP429 na revizi registrationcreateguarddev-00001-jic, bez
-důkazu počtu uživatelských kliknutí. Detach completed, pause unchanged a
-seal/remove-endpoint completed; místní STOP zachovaný. Čtení21:27:41.319 UTC
-potvrdilo38 ACTIVE Functions, guard absent/hook none, OFF/OFF, scope
-paused/retired/unused true, obě adresy unused a closed/pending null/STOP true.
-Ostatní prostředí ověřeně beze změny. Worker revize jsou00032-lix/00037-tug.
-Vlastní dohled18412 zastavený21:30:17 UTC až po ověření uzavřeného stavu.
-Zdroj294964b /
-[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
-se nemění. Živý app-config odpovídá původnímu kompatibilnímu webu1fc57;
-pravděpodobný nesoulad parseru ještě není potvrzený přesným živým klientským
-kódem/zprávou. F12 při pokusu nebylo otevřené. Místní skutečný SDK12.19 v
-NodeVM/Auth emulátor doložil nepodporovaný HTTP429 formát; Chrome/Flutter
-runtime test tehdy nedokončený. Následná výslovně schválená oprava a její místní
-SDK/Dart ověření jsou popsané výše; tento původní checkpoint sám další okno neotevřel.
-0 nových Auth, bez pozitivní registrace/vlastního úklidu/předání; původní meze,
-retence a namespace OFF zachované, pilot ani MVP-15/16 nejsou uzavřené.
+[Průchod b43](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47) v
+`shoutout-dev-46c81` se zastavil na obecné hlášce. Nevznikl žádný testovací účet.
+Dočasná registrační funkce i vazba Auth byly odstraněny. Ověřeno 38 aktivních
+funkcí, e-mailová reCAPTCHA a Auth App Check v původním stavu OFF a uzavřený nepoužitý rozsah testu.
+
+| Vrstva | Výsledek |
+|---|---|
+| Web v testu | 86ad850, [CI 50546063986](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986), verze `ffd15d39572668bf`, 68/68 veřejných souborů |
+| Živý web po návratu | 1fc57b0, [CI 50196273109](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50196273109), původní verze `4649c83d389dd72d`, 68/68 veřejných souborů včetně konfigurace a hudby |
+| Účtové úlohy | Ověřené revize `accountdeletionrequestcreateddev-00033-vez` a `resumeaccountdeletionjobsdev-00038-wiv` z průchodu b43 |
+| Ostatní vrstvy | Přísné porovnání původní verze Hostingu, ostatních funkcí, pravidel a plánovačů prošlo. Serverové přezdívky jsou vypnuté. |
+
+## Dřívější kontroly registrace
+
+[První pozorování obecné hlášky v pokusu da3](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch)
+tehdy nemělo zachycenou klientskou odpověď. Výsledek b43 neurčuje zpětně přesný tvar odpovědi da3.
 
 **Předchozí pokus19.12.19:27 UTC:** [registrační pilot zastavený na metadatech](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop).
 Oba workery3941f16 /úplné CI50478888853 jsou nasazené a potvrzené včetně drain
