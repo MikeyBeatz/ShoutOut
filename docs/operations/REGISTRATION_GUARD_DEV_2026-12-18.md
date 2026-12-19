@@ -5,6 +5,10 @@
 
 ## Hranice a aktuální výsledek
 
+**Poslední skutečný stav19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
+workery nasazené/ověřené, endpoint ani hook nevznikly. Okno bezpečně uzavřené,
+0 registrací. Níže jsou předchozí etapy; žádná neotevírá další pokus.
+
 **Poslední živý pokus:** [nový pokus18.12.23:43–23:51 SEČ](#followup-stopped-log-proof)
 potvrdil nasazení obou workerů, ale zastavil se na neplatném výběru polí
 Logging API. Je uzavřený, bez hooku/endpointu a bez registrací.
@@ -810,3 +814,96 @@ arm/attach a paused odmítnutí, obě klientské registrace a vlastní úklid.
 Vše s původním setup digestem; bez dalších účtů/fixture,30min mez a původní
 prostředky. Handover až po výslovném živém přijetí. Zatím0 cloudových zápisů,
 nasazení a nových Auth účtů tohoto balíku; ruční pilot/MVP-15/16 zůstávají otevřené.
+
+<a id="log-recovery-stopped-rate"></a>
+
+### Pilot19.12.07:27–07:35 SEČ – bezpečně uzavřený na Logging429
+
+Po novém „připraven“ proběhl preflight. První pouze čtecí běh dostal metadata503;
+místní kontrola prokázala recovery window null a předchozí globální okno closed.
+Po krátké pauze proběhlo jedno nové čtecí ověření, bez opakování mutace či
+prodloužení časové meze. Oba logy jsou zachované zvlášť. Nové okno pak vzniklo
+plánem `40c1d2f6270439e36be7000abee5a64972ef8dca316be3ba0f18a0ff71bba404`,
+scope `dev-ec0bb3a0287551ed7db043b228fae174`, původní30min mez nezměněná.
+Samostatný skrytý dohled PID5248 byl spuštěný před install/stage.
+
+Instalace paused scope dokončená. CLI obou workerů skutečně běželo
+06:28:37.361–06:30:20.632 UTC, exit0/deploy-complete, stderr0 bajtů.
+06:30:23.647 UTC prošel společný source/config/IAM/resource/drain proof;
+worker ledger má1 skutečné potvrzení a pending null. Revize jsou
+accountdeletionrequestcreateddev-00029-pun / resumeaccountdeletionjobsdev-00034-zib,
+společný otisk zdroje
+`11d94fa234bcd9b62f345e47698ed919dc7b9e9fb0955235480087e5e7ba14f7`.
+
+Následující čekání na maintenance skončilo06:31:01.290 UTC kódem
+`registration-workers-maintenance-log-http-429`. Nešlo o původní chybný field
+selector, ten je opravený. Od potvrzení workerů uplynulo37.643s; smyčka má
+nejméně5s pauzu a mohla tedy v této fázi provést nejvýše8 Logging čtení.
+Přesný počet ani provider ErrorInfo se neukládaly.429 nebyla vydána za prázdný
+log nebo úspěch a žádné nasazení se automaticky neopakovalo.
+
+Endpoint stage se neodeslal. Arm/attach, paused signup ani registrace nezačaly.
+Podle schváleného postupu proběhly detach/pause beze změny, seal dokončený,
+remove-endpoint beze změny a globální okno closed. Čtení06:34:36 UTC potvrdilo
+38 ACTIVE Functions, oba nové workery/source/IAM/drain, stejné Rules/Hosting/
+joby, OFF/OFF, žádný hook/endpoint a nový scope paused/retired/počet0 bez IP/
+receipt. Obě původní adresy stále nepoužité. Teprve poté byl zastaven vlastní
+Node dohled5248 s ověřením executable a času vzniku; uzavření doložené.
+Staré záznamy/pending/receipt všech předchozích pokusů zůstaly zachované.
+
+Pouze čtecí Service Usage inventura06:33:46 UTC potvrdila Logging read_requests:
+default/effective60 za minutu na projekt i projekt/uživatele, bez consumer/admin
+override. Tím není prokázané, který limit/consumer způsobil konkrétní429.
+Statická revize CLI15.31.0 nenašla entries:list v deploy cestě Functions;
+úspěšný CLI debuglog se standardně odstraní. Vyčerpání samotným deploy CLI
+se netvrdí. Po více než4 minutách bez Logging čtení jediný dotaz06:36:35 UTC
+vrátil200 a maintenance aktuální revize (06:36:05 UTC, budget16/scanned0/removed0).
+Přechodná nedostupnost je doložená; původní okamžik selhání se nepřepisuje na úspěch.
+
+0 nových Auth účtů, e-mailů či obsahových fixture,0 ručních průchodů. Dva nové
+workery zůstaly nasazené; návrat na předchozí revize se neprovedl ani netvrdí.
+Přezdívkový příjem/capability zůstávají vypnuté. MVP-15/16 nadále otevřené.
+
+Ignorované doklady: `build/registration-log-recovery-begin.log`,
+`build/registration-log-recovery-begin-read-retry.log`, live-install/live-stage,
+scope worker journal/diagnostics, stop-detach/pause/seal/remove-endpoint,
+`build/registration-log-recovery-closeout-proof.json`,
+`build/registration-log-recovery-watcher-stopped-proof.json`,
+`build/registration-logging-quota-readonly-proof.json` a
+`build/registration-logging-rate-diagnosis-proof.json`.
+
+<a id="bounded-read-recovery-proposal"></a>
+
+### Konkrétní další návrh – omezené čekání pouze při přechodné chybě čtení
+
+Zatím neschválený nový rozsah; žádné nové okno ani zdrojová oprava:
+
+1. U přesně povolených čtecích požadavků rozlišit429/503 a připustit nejvýše
+   dvě opakování po30s a60s. Po celou dobu zastavit dopředné mutace, zachovat
+   dohled a původní konec30min okna. Před zápisem znovu ověřit čerstvý stav,
+   původ, oprávnění a zbývající čas. Žádné opakování nasazení, Auth PATCH,
+   registrace ani databázového zápisu; nejisté mutace dál jen smířit/odpojit.
+  400,403, cizí/vadný stav nebo neúspěch vymezeného čekání dál zastaví pokus.
+2. Běžné čekací čtení maintenance provádět po20s místo5s a uchovat bezpečný HTTP kód,
+   počet/čas čtecích pokusů a povolené technické quota ErrorInfo při429;
+   bez tokenů, raw payloadů či osobních údajů. Neměnit kvóty, účtování,
+   IAM ani prostředky. Neodhadovat neznámého původce vyčerpání.
+3. Připravit právě jeden další oddělený plán nad přesnými nynějšími workery
+   a uzavřenými/nepoužitými scope. Zachovat všechny dosavadní soubory a vlastní
+   potvrzení; pro nový journal použít kompaktní odkazy/důkazy místo dalšího
+   plného vnořování historie. Zachovat limit256KiB a nezávislé nouzové odpojení.
+   Neznámé metadata/source/config/IAM dál odmítat, žádné implicitní vynulování.
+4. Testy čekání, konce okna, restartu, ztracené odpovědi a zákazu dvojí mutace,
+   dokumentace/evidence, společný commit/push a úplné CI přesných zdrojů.
+   Potom čtecí inventura a až s nově připraveným vlastníkem jediný DEV pilot
+   v shoutout-dev-46c81 /696035472864: stejné2 workery a nový guard, původní
+   prostředky/pořadí/proof/dohled/30min mez, nejvýše původní2 klientské účty
+   na stále nepoužitých adresách.100/h +10/h/IP,2h technická retence a OFF/OFF
+   beze změny. Bez nových rolí/IAM/secrets, Rules, indexů, Scheduleru, dalších
+   Auth/obsahových fixture, automatických souhlasů, produkce nebo main.
+5. Handover až po skutečných ručních průchodech a výslovném přijetí. Po neúspěchu
+   vymezeného čekání pouze bezpečné uzavření; žádný automatický další plán.
+
+Nové schválení vyžaduje změna dosavadního okamžitého zastavení při transientním
+čtení i další jednorázové okno po uzavření. AGENTS.md: „při podstatném rozšíření
+si vyžádej nový souhlas“. Dnešní „připraven“ tento nový rozsah samo neschvaluje.

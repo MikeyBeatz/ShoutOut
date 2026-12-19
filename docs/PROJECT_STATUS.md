@@ -1,27 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrační log proof – oprava a nová příprava dokončené, čeká společný pilot
+## Registrační pilot19.12. – workery nasazené, okno uzavřené po Logging429
 
-[Navazující balík19.12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-local-result)
-je ve větvi `fix/registration-guard-log-recovery`. Opravená projekce Logging
-vrátila jediným skutečným čtením200 a maintenance proof správné revize,
-budget16/scanned0/removed0;0 cloudových zápisů. Připravený pevný nový journal
-zachovává oba uzavřené pokusy, původní pending/receipts, oba nepoužité scope
-a2 adresy. Převzetí známé worker konfigurace je přesné, první odeslání navíc
-kontroluje aktuální metadata/IAM. Cílené testy80/80, dev/journal14/14 a další
-adoption regrese prošly. Celá unit sada1270/1270 a samostatné Chrome19+14
-prošly; původní složený příkaz skončil až na Chrome v sandboxu a zůstává
-doložený jako neúspěšný. Zdroj **2d3ed8af16b93393d492df310e8ddba9d1faa8f7** je
-pushnutý a má [úplné CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
-všech29 povinných kontrol/build; přesný čistý zdroj/artefakt/operátor ověřené.
-[Čtecí příprava19.12.00:38–00:40 SEČ](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-preparation-complete)
-prošla: přesné známé workery/source/IAM/drain, maintenance, oba retired/nepoužité
-scope, stejné2 volné adresy a prostředí. Nový místní log-recovery.json a3
-instalační balíčky připravené. Všech10 původních souborů byte-identických,
-window null,0 cloudových zápisů/nasazení/nových účtů. Další krok až s nově
-připraveným vlastníkem: begin/watch/step s `--log-recovery`, schválené DEV
-zapojení a ruční pilot. Žádné další schválení téhož rozsahu netřeba.
-MVP-15/16 otevřené. Níže je poslední skutečné nasazení.
+[Nový pokus19.12.07:27–07:35 SEČ](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-stopped-rate)
+nasadil oba workery zdroje **2d3ed8af16b93393d492df310e8ddba9d1faa8f7** /
+[úplného CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
+všech29 kontrol/build. CLI exit0, zdroj, obě revize, prostředky/IAM a drain
+jsou potvrzené. Čekání na maintenance zastavila Logging429; endpoint ani hook
+nevznikly. Bezpečné detach/pause/seal/remove-endpoint dokončené, okno uzavřené,
+scope retired/nepoužitý a dohled zastavený až po potvrzení. Čtení07:34 SEČ:
+38 ACTIVE Functions, stejné web/Rules/oba joby, OFF/OFF a2 nepoužité adresy.
+Nové revize accountdeletionrequestcreateddev-00029-pun / resumeaccountdeletionjobsdev-00034-zib.
+Po pauze čtení07:36 SEČ vrátilo200 a skutečný maintenance budget16/count0.
+To není zpětná živá akceptace.0 nových Auth účtů a0 ručních průchodů.
+Skutečný Logging limit je60/min na projekt i projekt/uživatele, bez override;
+náš cyklus mohl provést nejvýše8 čtení. Přesná příčina vyčerpání není doložená.
+Původní záznamy a obě předchozí historie jsou zachované. Neotevírat další okno
+automaticky; [konkrétní návrh čtecího čekání](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#bounded-read-recovery-proposal)
+vyžaduje souhlas. MVP-15/16 zůstávají otevřené. Předchozí příprava je doložená v plánu.
 
 ## Registrační pilot18.12. – workery ověřené, pokus uzavřený před klientem
 

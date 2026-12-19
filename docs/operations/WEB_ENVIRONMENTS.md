@@ -1,5 +1,14 @@
 # Vývojový a produkční web
 
+**Skutečný DEV19.12.07:34 SEČ:** [nový pilot uzavřený na Logging429](REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-stopped-rate).
+Oba workery nasazené z2d3ed8a /úplného CI50407912510 success; source/IAM/prostředky
+a drain ověřené. Revize accountdeletionrequestcreateddev-00029-pun a
+resumeaccountdeletionjobsdev-00034-zib.38 ACTIVE Functions, Hosting4649c83d389dd72d,
+oboje Rules/oba joby a OFF/OFF zachované; žádný hook/endpoint/nový Auth.
+Scope paused/retired/nepoužitý, okno uzavřené, dohled zastavený po ověření.
+Pozdější čtení07:36 SEČ prokázalo skutečnou maintenance, není to přijetí pilotu.
+Předchozí příprava níže už není oprávnění k dalšímu automatickému pokusu.
+
 **Příprava19.12.00:40 SEČ:** [oprava log proof a nové oddělené pokračování](REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-preparation-complete)
 zdroje2d3ed8a má [úplné CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
 ověřený release a3 místní balíčky. Pouze čtecí inventura potvrdila stejný
