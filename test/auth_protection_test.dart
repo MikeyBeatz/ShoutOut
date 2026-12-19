@@ -9,6 +9,25 @@ import 'package:shoutout/l10n/app_localizations.dart';
 import 'package:shoutout/l10n/delegates.dart';
 import 'package:shoutout/l10n/text.dart';
 
+const guardEndpoint =
+    'https://europe-west3-shoutout-dev-46c81.cloudfunctions.net/registrationCreateGuardDev';
+
+Map<String, Object> guardMarker(String reason) => {
+  'kind': 'shoutout-registration-guard',
+  'version': 1,
+  'reason': reason,
+};
+
+String guardEnvelope(String reason, String status) => jsonEncode({
+  'error': {'message': jsonEncode(guardMarker(reason)), 'status': status},
+});
+
+String guardHttpWrapper(
+  String body, {
+  String endpoint = guardEndpoint,
+  int status = 429,
+}) => '((HTTP request to $endpoint returned HTTP error $status: $body))';
+
 void main() {
   test('guard rejection matches the exact real SDK wire fixtures', () {
     final fixtures =
@@ -81,6 +100,224 @@ void main() {
       expect(registrationGuardMessage('internal-error', null), isNull);
     },
   );
+  test(
+    'supported SDK HTTP wrappers preserve exact reason/status and Flutter framing',
+    () {
+      for (final (reason, httpStatus, status, message) in [
+        ('limited', 429, 'RESOURCE_EXHAUSTED', authRegistrationLimitedMessage),
+        ('unavailable', 503, 'UNAVAILABLE', authRegistrationUnavailableMessage),
+      ]) {
+        for (final endpoint in [
+          guardEndpoint,
+          'http://127.0.0.1:32123/guard',
+        ]) {
+          final raw = guardHttpWrapper(
+            guardEnvelope(reason, status),
+            endpoint: endpoint,
+            status: httpStatus,
+          );
+          for (final code in ['internal-error', 'auth/internal-error']) {
+            for (final technical in [
+              raw,
+              'Firebase: $raw (auth/internal-error).',
+            ]) {
+              expect(registrationGuardMessage(code, technical), message);
+              expect(registrationGuardDiagnosticSummary(code, technical), {
+                'version': 1,
+                'code': 'internal-error',
+                'format': 'http-wrapper',
+                'reason': reason,
+              });
+            }
+          }
+        }
+      }
+    },
+  );
+
+  test(
+    'foreign URLs, ambiguous prefixes and malformed HTTP wrappers stay opaque',
+    () {
+      final body = guardEnvelope('limited', 'RESOURCE_EXHAUSTED');
+      final valid = guardHttpWrapper(body);
+      for (final endpoint in [
+        'https://foreign.example.test/registrationCreateGuardDev',
+        '$guardEndpoint/other',
+        '$guardEndpoint?key=private',
+        '$guardEndpoint#private',
+        guardEndpoint.replaceFirst('https://', 'http://'),
+        guardEndpoint.replaceFirst('https://', 'https://private:secret@'),
+        'http://localhost:32123/guard',
+        'https://127.0.0.1:32123/guard',
+        'http://127.0.0.1/guard',
+        'http://127.0.0.1:0/guard',
+        'http://127.0.0.1:65536/guard',
+        'http://127.0.0.1:bad/guard',
+        'http://127.0.0.1:0321/guard',
+        'http://127.0.0.1:32123/guard?private',
+        'http://127.0.0.1:32123/guard#private',
+        'http://private:secret@127.0.0.1:32123/guard',
+        'http://127.0.0.1:32123/%67uard',
+        'http://127.0.0.1:32123/guard/',
+      ]) {
+        final raw = guardHttpWrapper(body, endpoint: endpoint);
+        expect(registrationGuardMessage('internal-error', raw), isNull);
+        expect(
+          registrationGuardDiagnosticSummary('internal-error', raw)['format'],
+          'opaque',
+        );
+      }
+      for (final technical in [
+        'Some error $valid',
+        '$valid ignored',
+        valid.replaceFirst('((HTTP request to ', '((Http request to '),
+        valid.replaceFirst(' returned HTTP error ', ' returned HTTP error  '),
+        valid.substring(0, valid.length - 1),
+        '$valid)',
+        'Firebase: $valid',
+        '$valid (auth/internal-error).',
+        guardHttpWrapper(body, status: 400),
+        guardHttpWrapper(body, status: 500),
+        guardHttpWrapper('{'),
+        guardHttpWrapper('[]'),
+        guardHttpWrapper(jsonEncode(guardMarker('limited'))),
+      ]) {
+        expect(registrationGuardMessage('internal-error', technical), isNull);
+      }
+    },
+  );
+
+  test('HTTP, error status, marker version and reason must all agree', () {
+    for (final (httpStatus, status, marker) in [
+      (429, 'UNAVAILABLE', guardMarker('limited')),
+      (503, 'RESOURCE_EXHAUSTED', guardMarker('limited')),
+      (429, 'UNAVAILABLE', guardMarker('unavailable')),
+      (503, 'RESOURCE_EXHAUSTED', guardMarker('unavailable')),
+      (429, 'RESOURCE_EXHAUSTED', {...guardMarker('limited'), 'version': 2}),
+      (429, 'RESOURCE_EXHAUSTED', {...guardMarker('limited'), 'version': 1.0}),
+      (
+        429,
+        'RESOURCE_EXHAUSTED',
+        {...guardMarker('limited'), 'kind': 'foreign'},
+      ),
+      (429, 'RESOURCE_EXHAUSTED', guardMarker('unknown')),
+      (
+        429,
+        'RESOURCE_EXHAUSTED',
+        {...guardMarker('limited'), 'token': 'private'},
+      ),
+    ]) {
+      final raw = guardHttpWrapper(
+        jsonEncode({
+          'error': {'message': jsonEncode(marker), 'status': status},
+        }),
+        status: httpStatus,
+      );
+      expect(registrationGuardMessage('internal-error', raw), isNull);
+    }
+    for (final value in [
+      {
+        'error': {
+          'message': jsonEncode(guardMarker('limited')),
+          'status': 'RESOURCE_EXHAUSTED',
+          'details': 'private',
+        },
+      },
+      {
+        'error': {
+          'message': jsonEncode(guardMarker('limited')),
+          'status': 'RESOURCE_EXHAUSTED',
+        },
+        'extra': true,
+      },
+      {
+        'error': {
+          'message': guardMarker('limited'),
+          'status': 'RESOURCE_EXHAUSTED',
+        },
+      },
+      {
+        'error': {'message': jsonEncode(guardMarker('limited')), 'status': 429},
+      },
+    ]) {
+      expect(
+        registrationGuardMessage(
+          'internal-error',
+          guardHttpWrapper(jsonEncode(value)),
+        ),
+        isNull,
+      );
+    }
+    final raw = guardHttpWrapper(
+      guardEnvelope('limited', 'RESOURCE_EXHAUSTED'),
+    );
+    final boundary =
+        '${raw.substring(0, raw.length - 2)}${' ' * (1024 - raw.length)}))';
+    expect(boundary.length, 1024);
+    expect(
+      registrationGuardMessage('internal-error', boundary),
+      authRegistrationLimitedMessage,
+    );
+    expect(registrationGuardMessage('internal-error', '$boundary '), isNull);
+    expect(registrationGuardMessage('network-request-failed', raw), isNull);
+  });
+
+  test(
+    'DEV summary uses only fixed fields and whitelisted codes, never provider data',
+    () {
+      const secret =
+          'private@example.test password-secret eyJhbGci-sensitive-token';
+      final valid = guardHttpWrapper(
+        guardEnvelope('limited', 'RESOURCE_EXHAUSTED'),
+      );
+      for (final (code, technical, expectedCode, expectedFormat) in [
+        ('auth/internal-error', valid, 'internal-error', 'http-wrapper'),
+        (
+          'internal-error',
+          jsonEncode(guardMarker('limited')),
+          'internal-error',
+          'raw-marker',
+        ),
+        (
+          'internal-error',
+          guardEnvelope('unavailable', 'UNAVAILABLE'),
+          'internal-error',
+          'error-envelope',
+        ),
+        ('network-request-failed', secret, 'network-request-failed', 'opaque'),
+        ('auth/unknown', secret, 'unknown', 'opaque'),
+        (secret, secret, 'other', 'opaque'),
+        ('auth/$secret', secret, 'other', 'opaque'),
+        ('internal-error\n$secret', secret, 'other', 'opaque'),
+        ('internal-error', '$valid $secret', 'internal-error', 'opaque'),
+        ('internal-error', null, 'internal-error', 'absent'),
+        ('internal-error', secret * 100, 'internal-error', 'oversized'),
+      ]) {
+        final summary = registrationGuardDiagnosticSummary(code, technical);
+        expect(summary.keys.toSet(), {'version', 'code', 'format', 'reason'});
+        expect(summary['version'], 1);
+        expect(summary['code'], expectedCode);
+        expect(summary['format'], expectedFormat);
+        final output = jsonEncode(summary);
+        for (final forbidden in [
+          secret,
+          'private@',
+          'password-secret',
+          'eyJ',
+          'http://',
+          'https://',
+          '127.0.0.1',
+          'shoutout-dev-46c81',
+        ]) {
+          expect(output, isNot(contains(forbidden)));
+        }
+        if (['opaque', 'absent', 'oversized'].contains(expectedFormat)) {
+          expect(summary['reason'], 'none');
+        }
+      }
+    },
+  );
+
   test('technical errors are classified without exposing identity', () {
     expect(
       authProtectionMessage('auth/too-many-requests'),

@@ -1,23 +1,23 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrační pilot19.12. večer – STOP a schválená úzká oprava metadat
+## Registrace – schválená klientská oprava a skutečná SDK regrese
 
-[Skutečný průběh](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop)
-nasadil a potvrdil oba workery3941f16 a nový pozastavený endpoint. Stage zůstal
-pending kvůli dvěma automatickým metadatům Firebase CLI, Auth hook se nepřipojil.
-Čtení19:27:39 UTC:39 Functions, OFF/OFF, scope paused/unused a2 nepoužité adresy,
-0 nových Auth/ručních průchodů. Journal má STOP a pending zachovaný; původní
-deadline19:43:06.892 UTC uplynul. Dohled se ukončil `unconfirmed` na pending stage;
-PID4912 již neběží. Čtení19:44:43 UTC potvrdilo stále none/OFF/OFF, paused/unused
-a2 nepoužité adresy. Úklid dosud není dokončený.
-Vlastník schválil reader fix a úzký kompatibilní úklid s oddělenými důkazy
-nového cleanup zdroje a původního frozen releasu/plánu. Oprava vzniká ve větvi
-`fix/registration-guard-platform-metadata` přímo z3941f16, bez místního namespace
-balíku. Reader29/29, cleanup12/12, cílené regrese169/169 a celý nástrojový unit
-1318/1318 prošly bez vynechání; diagnostický čtecí proof skutečného endpointu
-včetně IAM/ZIP také. Syntaxe, dokumentace/metriky a nezávislá revize prošly.
-Následuje společný push a úplné CI. Žádné dopředné mutace,
-nový pilot nebo nové účty zatím nejsou povoleným výsledkem těchto kontrol.
+[Klientský balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result)
+je ve větvi `fix/registration-guard-client-message` z294964b bez namespace.
+Rozpoznává přesnou doloženou HTTP429/503 obálku, zachovává vlastní marker,
+konzistenci statusu a1024znakovou mez; neznámé chyby zůstávají opaque.
+DEV diagnostika osobní/Business registrace tiskne pouze pevné bezpečné labely.
+Prošlo33 cílených,913 všech Flutter testů,92 souvisejících Node testů a analyzátor.
+Skutečný připnutý SDK/Auth emulátor předal11 HTTP případů produkčnímu Dart
+parseru; celý průchod prošel bez externího SDK požadavku. První verze testovacího
+runneru selhala timeoutem, po opravě a nezávislé revizi finální běh prošel.
+Nový web/Functions/Rules ani další Auth zatím nevznikly. Poslední živý pilot
+da3 skončil nesprávnou UI hláškou, byl potvrzeně uklizený:38 ACTIVE Functions,
+guard/hook chybí, OFF/OFF, scope retired/nepoužitý a obě adresy volné.
+Source294964b/CI50532525197 zůstávají posledním ověřeným backendovým zdrojem.
+Následuje čistý přesný build, společný push/úplné CI a řízený DEV průchod.
+Konfigurace nového webu se přesně shoduje s živým1fc57, serverNickname false;
+živá akceptace a MVP-15/16 zůstávají otevřené. Původní lhůty/kvóty se nemění.
 
 ## Registrační pilot – schválené zjednodušení přípravy
 

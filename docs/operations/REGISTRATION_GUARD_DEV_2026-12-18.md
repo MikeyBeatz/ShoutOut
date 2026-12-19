@@ -5,16 +5,30 @@
 
 ## Hranice a aktuální výsledek
 
-**Nejnovější skutečný pokus19.12. večer:** [STOP na platformových metadatech](#platform-metadata-stop).
-Workery i nový endpoint jsou nasazené, ale Auth hook nebyl připojený a nevznikly
-žádné účty. Pozastavená nepoužitá instalace a původní pending zůstávají; před
-dalším pokusem je potřebná schválená oprava čtenáře a doložený úklid.
+**Nejnovější příprava:** [vlastníkem schválená klientská oprava](#platform-client-error-local-result)
+je místně připravená a ověřená. Nový build/úplné CI a DEV průchod zatím čekají.
+Poslední skutečný živý stav je uklizený pilot níže, nikoli nová akceptace.
 
-**Poslední skutečný stav19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
+**Aktuální checkpoint 19. 12.:** [negativní UI kontrola neprošla, diagnóza a úklid da3](#platform-client-message-mismatch).
+Klient místo očekávaného omezení ukázal „Akci se nepovedlo dokončit, zkus to znovu“.
+Server před odpojením potvrdil oba Auth absent, scope paused/nepoužitý,
+receipts0/count0; Logging doložil čtyři HTTP429, nikoli počet kliknutí.
+Detach/pause/seal/remove-endpoint jsou dokončené. Čtení21:27:41.319 UTC potvrdilo
+38 ACTIVE Functions, žádný guard/hook, OFF/OFF, scope paused/retired/nepoužitý
+a closed/pending null/STOP true. Pravděpodobný nesoulad parseru
+není potvrzený přesným živým klientským kódem/zprávou. Zdroj294964b a úplné
+CI50532525197 beze změny, nová oprava schválená není. 0 nových Auth a žádná
+pozitivní registrace, vlastní úklid ani předání. Další krok je přečíst původní
+klientskou chybu, pokud existuje, a předložit konkrétní opravu; bez opakování
+registrace nebo automatického dalšího okna. Živá akceptace a MVP-15/16 zůstávají
+otevřené. Původní pokusy a [kompatibilní úklid](#platform-metadata-cleanup-complete)
+zůstávají zachované níže.
+
+**Předchozí uzavřený pokus19.12.:** [pilot ukončený po Logging429](#log-recovery-stopped-rate),
 workery nasazené/ověřené, endpoint ani hook nevznikly. Okno bezpečně uzavřené,
 0 registrací. Níže jsou předchozí etapy; žádná neotevírá další pokus.
 
-**Poslední živý pokus:** [nový pokus18.12.23:43–23:51 SEČ](#followup-stopped-log-proof)
+**Předchozí živý pokus18.12.:** [nový pokus18.12.23:43–23:51 SEČ](#followup-stopped-log-proof)
 potvrdil nasazení obou workerů, ale zastavil se na neplatném výběru polí
 Logging API. Je uzavřený, bez hooku/endpointu a bez registrací.
 
@@ -1069,15 +1083,12 @@ dosud proto není dokončené a nesmí se vykázat jako úspěšné.
 Původní existující API zapsalo místní STOP, původní pending stage zachovalo.
 Čtení19:27:39.648 UTC potvrdilo39 Functions, hook none, nativní OFF/OFF,
 instalaci paused/retired false/unused true a obě2 adresy dosud nepoužité.
-0 nových Auth,0 ručních průchodů, žádný arm/attach. Po původním deadline
-19:43:06.892 UTC dohled skončil `unconfirmed` s kódem
-`registration-transition-pending-resource-unverified`; PID4912 již neběží.
-Čtení19:44:43.406 UTC znovu potvrdilo none/OFF/OFF, paused/unused a2 nepoužité
-adresy. Samotný watchdog neumí obejít neověřený pending deployment. Běžný úklid je
+0 nových Auth,0 ručních průchodů, žádný arm/attach. Dohled zůstává aktivní;
+samotný watchdog neumí obejít neověřený pending deployment. Běžný úklid je
 blokovaný stejnou metadatovou kontrolou; stav nelze vydat za uzavřený pilot.
 Technické důkazy jsou v ignorovaných `build/registration-attempt-298436d6-*`.
 
-Vlastník následně výslovně schválil nový balík: samostatnou větev přímo z3941f16,
+Navržený nový balík, zatím bez implementace: samostatná větev přímo z3941f16,
 jen přesně omezené přijetí obou platformových hodnot, odmítnutí cizích hodnot,
 regrese skutečného formátu a bezpečná kompatibilita úklidu původního plánu.
 Nový opravný zdroj/CI a původní frozen release/plán se ověří odděleně;
@@ -1132,7 +1143,342 @@ global window → scope transition. Vlastní nový helper a jeho testy jsou nav�
 ověřené proti skutečným tracked bytes nového úspěšného CI zdroje; původní
 operatorDigest ověřuje původní modul a jeho původní seznam souborů.
 
-Nezávislá revize celého diffu prošla bez dalšího blokujícího nálezu. Společný
-push a úplné CI nového zdroje zatím čekají na dokončení. Teprve poté smí následovat vymezený úklid a příprava
-nového pokusu se stejnými2 dosud nepoužitými adresami. Žádné nové pravidlo,
-provider, role, prostředek, limit nebo retenční lhůta se tímto balíkem nemění.
+Nezávislá revize celého diffu prošla bez dalšího blokujícího nálezu. Zdroj
+**294964b560d943fa4c1cb461123cb3e0bf480a4c** je commitnutý/pushnutý;
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+má všech29 požadovaných kontrol/build ověřených přesným gate proti SHA a workflow.
+Čistá frozen kopie `build/releases/registration-platform-metadata-294964b`
+má ověřený artefakt `2967cc3b8c3f6ee1029087992480d2b1ae36eb0bd05ead8434a47a6cc2bccc77`.
+Operátor má otisk `651bd1a9381e053e16235888884bcfa092522be078484f3d39c4504aba206db1`.
+Následný skutečný úklid je oddělený níže. Žádné nové pravidlo, provider, role,
+prostředek, limit nebo retenční lhůta se tímto balíkem nemění.
+
+<a id="platform-metadata-cleanup-complete"></a>
+
+### Ověřené CI, kompatibilní úklid a nový datový plán –19.12.2026
+
+Po úspěšném úplném CI50532525197 přesného opravného zdroje294964b a ověření
+čisté frozen kopie `build/releases/registration-platform-metadata-294964b`
+proběhl pouze vymezený úklid. Nový zdroj/CI, artefakt a operatorDigest byly
+ověřené odděleně od původního3941f16 /CI50478888853 a plánu
+`03af3f69e9d77ffd0e63abbbe367106f62fd3197dd0d9f93ec7c2d4b68c99ad2`.
+Původní STOP, deadline19:43:06.892 UTC a historie zůstaly zachované.
+
+`reconcile-stage` pouze čtením skutečného endpointu vrátil `reconciled:true`;
+žádný deploy/prepare/forward mutation se neopakoval. `detach` a `pause` byly
+beze změny, `seal` a `remove-endpoint` se dokončily. Jeden místní pokus o detach
+skončil `unconfirmed` před zápisem; journal měl `pending:null`. Samostatné
+místní diagnostické spuštění reprodukovalo chybějící Git v PATH. Po doplnění
+explicitní procesní cesty prošel gate a teprve poté úklid pokračoval. Pro
+původní `unconfirmed` není samostatný raw důkaz příčiny; zjištění PATH se proto
+nevydává za jeho jistou zpětnou diagnózu ani za neúspěšný Auth zápis.
+
+Čerstvé pouze čtecí ověření **20:28:18.754 UTC** potvrdilo38 ACTIVE Functions,
+žádný `registrationCreateGuardDev` endpoint ani Auth hook, nativní OFF/OFF a
+scope `dev-20f57fdc6b89d77ae2de7127b58c51d9` paused/retired/unused true.
+Globální okno je closed, pending null a STOP true. Obě původní testovací adresy
+zůstaly nepoužité;0 nových Auth a0 ručních průchodů. Worker revize zůstaly
+`accountdeletionrequestcreateddev-00030-ged` / `resumeaccountdeletionjobsdev-00035-mer`,
+společný sourceDigest
+`45b47d4af92929903cadfbcc5f271314abf8f1b395b7d76acd74ae0255ee7787`.
+Source/IAM/drain a ostatní prostředí, Rules, Hosting i joby zůstaly stejné;
+návrat workerů na starší revize se neprovedl ani netvrdí.
+
+Technické důkazy jsou v ignorovaných
+`build/releases/registration-platform-metadata-294964b/build/platform-cleanup-*.log`
+a `platform-cleanup-readonly-proof.json` v téže složce. Neobsahují souhlasy
+uživatele s novými podmínkami ani doklad živé registrační akceptace.
+
+Ze stejného opravného source294964b /CI50532525197 vznikl přes `prepare-attempt`
+nový místní záznam `attempt-f54f243a0a8847529acdf042b7f1c33e.json`, navázaný na
+předchozí298436d68b819d36234dbf02b74d52c7. Výsledek je
+`prepared:true,replay:false,cloudWrites:0,timedWindowStarted:false`.
+Následná příprava závislostí prošla jako `prepared:true,timedWindowStarted:false`.
+Vlastník potvrdil dnešní dostupnost pro test, nikoli klientské `client-ready`.
+
+Nový samostatný technický begin vytvořil plán
+`98b6a82d253fe8e48554dec5157ac5e9ca869ceed1aa0dae38bcf8ea794d521f`,
+scope `dev-802ec7afe918050f2a9c816edd6a3a65`, s původní30min mezí do
+**2026-12-19T21:01:45.785Z /22:01:45.785 SEČ** a `clientReadyAt:null`.
+Vlastní skrytý watchdog PID13472 začal20:32:06.0630446 UTC; heartbeat watching
+byl před mutací ověřený jako mladší15s. Install je completed. Stage následně
+prošel jako `completed:true`: worker CLI exit0, skupina potvrzená, plný
+source/IAM/resource/drain proof a uložená skutečná maintenance
+20:35:03.451244 UTC s budget16, scanned0/removed0. Oba workery mají revize
+`accountdeletionrequestcreateddev-00031-vip` a
+`resumeaccountdeletionjobsdev-00036-ton`. Guard má ACTIVE revizi
+`registrationcreateguarddev-00001-yov`, Node22, CPU1/256MiB/min0/max1,
+concurrency1/timeout7s, původní runtime účet. Opravený reader prošel celým
+skutečným endpoint proof včetně obou přesných platformových údajů.
+Čerstvé čtení20:37:35.013 UTC potvrzuje39 ACTIVE Functions, hook none,
+OFF/OFF, scope paused/retired false/unused a2 nepoužité adresy.
+Doklad: frozen `build/platform-next-attempt-staged-proof.json` a příslušné
+install/stage logy, společný scoped readiness/worker journal.
+Tehdy byl klient přizvaný, na skutečné potvrzení prohlížeče se čekalo;
+`clientReadyAt:null`, žádný arm/attach ani ruční registrace se neprovedly.
+Původní uzavřený plán a tento nový pokus jsou samostatné doklady.
+Původní2 adresy/max2 Auth,30min meze, IAM/secrets, retence a vypnutý namespace
+zůstávají zachované. MVP-15/16 a živá akceptace jsou nadále otevřené;
+stupnice ani dokončení kritérií se tímto dokumentačním checkpointem nemění.
+
+<a id="platform-ready-client-attempt"></a>
+
+### Vypršení technického okna, běžný úklid a další datový plán – 19. 12. 2026
+
+Pokus `f54f243a0a8847529acdf042b7f1c33e` měl úspěšný technický stage popsaný výše,
+ale jeho okno do **21:01:45.785 UTC / 22:01:45.785 SEČ** vypršelo bez potvrzení
+`client-ready`. Žádný arm/attach ani registrace se neprovedly, 0 nových Auth.
+Vlastní watchdog PID13472 skončil se stavem `detached` a zapsal STOP.
+Journal měl před následným úklidem `closed:false,pending:null`.
+
+Čerstvé pouze čtecí ověření **21:04:58.414 UTC před úklidem** potvrdilo
+39 Functions, přítomný guard endpoint, žádný Auth hook a nativní OFF/OFF.
+Scope `dev-802ec7afe918050f2a9c816edd6a3a65` byl paused/retired false/unused true;
+obě původní adresy nepoužité. Poté běžný existující DEV CLI dokončil
+`detach` beze změny, `pause` beze změny, `seal` a `remove-endpoint` jako completed.
+Původní STOP, deadline a doklady zůstaly zachované. Nebylo nutné zavádět další
+opravný kód; tento pokus měl potvrzený stage a žádný nejistý pending deployment.
+Logy jsou v ignorovaných
+`build/releases/registration-platform-metadata-294964b/build/platform-f54-close-*.log`.
+
+Nasazovaný zdroj zůstává **294964b560d943fa4c1cb461123cb3e0bf480a4c** /
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197).
+Dokumentační checkpoint **23d25a9c715fb35b15c91f7c9bd6f872cd499091** má
+[CI50537006317 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50537006317).
+Tento dokumentační běh není novou úplnou 29krokovou release bránou ani novým
+nasazovaným aplikačním zdrojem; pro rollout zůstává rozhodující úplné CI přesného
+zdroje294964b.
+
+Vlastník nyní výslovně potvrdil skutečně otevřený anonymní klient na přihlášení.
+Nový místní datový záznam `attempt-da3bf0116116456e8a618e81f7bada06.json` vznikl
+z rodiče f54f243a se stejným zdrojem a CI. Výsledek:
+`prepared:true,replay:false,cloudWrites:0,timedWindowStarted:false`.
+Závislosti následně prošly mimo časové okno. Nový begin vytvořil plán
+`4485074bda5c456833868aa15cddcc374ffc2ceb5101c98ef352ebdb71207b7a`,
+scope `dev-c2c72c961dbe5ce2038672d51e646ae6`, s pevným koncem
+**21:40:09.370 UTC /22:40:09.370 SEČ**. Skrytý vlastní dohled PID18412 začal
+21:10:39.5610746 UTC a heartbeat byl před mutací ověřený jako mladší15s.
+Install i stage jsou completed; source/IAM/resources/drain proof a skutečná
+maintenance21:14:03.088177 UTC, budget16/scanned0/removed0, jsou potvrzené.
+Maintenance revize je `resumeaccountdeletionjobsdev-00037-tug`.
+Výchozí jednorázový čtecí doklad21:16:15.414 UTC prokázal oba Auth absent,
+scope paused/unused,0 scoped receipts a global count0. Použil pouze existující
+CLI/Admin čtecí porty, bez adres/hesel/tokenů nebo hodnoty secretu ve výstupu.
+Guard receipt se nepřiřazuje k UID: eviduje se scope/policy a časová korelace.
+Skutečné `client-ready`21:16:40.980 UTC prošlo až po stage. Následující příkaz
+arm byl jednou odmítnut lokální validací argumentu kvůli překlepu setup digestu,
+před zápisem. Správný digest byl načtený a ověřený z původního plánu;
+arm/attach/pause poté všechny completed. Žádné nové opravy kódu ani změny lhůty.
+Vlastník dostal pokyn k jedinému osobnímu registračnímu pokusu s očekávaným
+omezením; skutečný neúspěšný výsledek UI a následný úklid jsou oddělené
+v [navazujícím checkpointu](#platform-client-message-mismatch).
+Doklady jsou ve frozen `build/platform-ready-client-*.log` a
+`build/platform-client-proof-baseline.json`, společný scoped readiness/watch/
+transition journal zůstává autoritativní.
+Booleovské kontroly prokázaly přesnou shodu obou původních adres mezi
+`pilot-addresses.txt` a `pilot-input`; jejich hodnoty se zde nevypisují.
+Původní dvě adresy/max. 2 Auth, 30min meze, IAM/secrets, retenční lhůty a vypnutý
+namespace se nemění. Živá akceptace a MVP-15/16 zůstávají otevřené, metriky beze změny.
+
+<a id="platform-client-message-mismatch"></a>
+
+### Nesprávná klientská hláška, potvrzené HTTP429 a úklid – 19. 12. 2026
+
+V pokusu `da3bf0116116456e8a618e81f7bada06` vlastník jednou ohlásil UI
+„Akci se nepovedlo dokončit, zkus to znovu“, nikoli očekávané omezení registrace.
+Negativní klientské kritérium tedy **neprošlo**; nejde o přijatý pilot.
+Čerstvý serverový doklad **21:21:59.014 UTC před odpojením** potvrdil obě
+původní Auth identity nepřítomné, vlastní připojený hook, scope
+`dev-c2c72c961dbe5ce2038672d51e646ae6` paused/retired false/unused true,
+0 scoped receipts a global count0. Nevznikl žádný nový Auth; pozitivní osobní
+ani Business registrace, vlastní smazání nebo předání se neprovedly.
+
+Následně byl `detach` completed, místní STOP zůstal zachovaný, `pause` unchanged,
+`seal` a `remove-endpoint` completed. Čerstvý nezávislý čtecí doklad
+**21:27:41.319 UTC** potvrdil 38 ACTIVE Functions, guard absent/hook none,
+nativní OFF/OFF, scope paused/retired/unused true a obě původní adresy unused.
+Globální okno je `STOP:true,closed:true,pending:null`, s časem uzavření
+`closedAt:21:25:20.876 UTC`. `unrelatedEnvVerified:true` a worker proof ready
+potvrzují ostatní prostředí i workery:
+`accountdeletionrequestcreateddev-00032-lix` /
+`resumeaccountdeletionjobsdev-00037-tug`, společný sourceDigest
+`109209a5af89657796f402d46a761f55ac334c2ea3a8ed9d6feb0ecfcb711925`.
+Doklad je ve frozen
+`build/releases/registration-platform-metadata-294964b/build/platform-ready-client-failed-closeout-proof.json`.
+Journal dohledu při tomto čtení stále uváděl `watching` pro vlastní PID18412.
+Po potvrzení uzavřeného stavu byly ověřené jeho executable, příkaz s přesným
+attempt ID i původní čas vytvoření; pouze tento vlastní proces byl zastavený
+**21:30:17.4649055 UTC**. Původní watcher journal se ručně nepřepisoval na detached.
+Doklad: frozen `build/platform-ready-client-watch-stop-proof.json`.
+Zdroj **294964b560d943fa4c1cb461123cb3e0bf480a4c** a jeho
+[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
+zůstávají stejné. Tento checkpoint není nová oprava kódu ani souhlas s další.
+
+První čtení Logging skončilo HTTP429. Druhé čtení po pauze
+**21:26:19.690 UTC** uspělo HTTP200 a vrátilo čtyři HTTP request záznamy
+revize `registrationcreateguarddev-00001-jic`, všechny se stavem HTTP429:
+
+- 21:19:30.793722 UTC,
+- 21:19:51.729890 UTC,
+- 21:19:54.383215 UTC,
+- 21:20:18.844048 UTC.
+
+Výsledek měl `more:false`. Čtyři transportní požadavky **neprokazují čtyři
+uživatelská kliknutí** a s takovým závěrem se nepracuje. HTTP429 čtecího
+Logging API a HTTP429 požadavků na guard jsou samostatné doložené události.
+
+Živý GET app-config **21:25:37.594 UTC** potvrdil klientskou volbu true a fázi
+`compatible`; hash
+`1c40fed9c9b1206a2c050280b747afc6d3e038965cc27734b9111260d1f4b41c`
+odpovídá původnímu webovému artefaktu1fc57. Ověřený frontend parser přijímá
+pouze `internal-error` s raw markerem nebo přesným chybovým obalem. Místní
+připnutý Auth emulátor obsahuje textový obal HTTP429, který tento parser odmítne.
+To je **pravděpodobná příčina** obecné hlášky, nikoli důkaz skutečného živého
+klientského `code/message`: jejich přesný tvar zatím není známý. Release
+chybový log neexistuje, protože příslušný výpis je jen pod `kDebugMode`.
+
+Vlastník potvrdil, že F12 při pokusu nebylo otevřené. Původní Network odpověď
+tedy není zachycená a debug log v release tento kód neuchoval. Registrace se
+kvůli diagnóze neopakuje. Pouze místní reprodukce se skutečným připnutým SDK
+a lokálním Auth emulátorem proběhla bez změny sledovaných zdrojů, živých účtů
+či služeb; výsledek a meze jsou doložené níže. Následuje konkrétní rozsah případné
+opravy ke schválení. Žádná další aktivace ani nové
+časové okno se tímto checkpointem nepřislíbují. Původní dvě adresy/max. 2 Auth,
+30min meze, IAM/secrets, retence a namespace OFF zůstávají zachované;
+MVP-15/16 i živá akceptace jsou otevřené a metriky se nemění.
+
+<a id="platform-client-sdk-repro"></a>
+
+### Doložený místní SDK formát, bez další živé registrace
+
+Existující připnuté browser SDK12.19.0 běželo beze změny v Node22 VM module
+linkeru proti lokálnímu Auth emulátoru projektu `demo-registration-wrapper`.
+Lokální beforeCreate callback vrátil přesný guard HTTP429/error marker limited.
+SDK vrátil `auth/internal-error` a zprávu ve tvaru
+`Firebase: ((HTTP request to … returned HTTP error 429: {"error":…})) (auth/internal-error).`.
+Proběhl1 lokální callback a0 externích SDK požadavků; výsledek je v ignorovaném
+`build/registration-http-wrapper-repro-20261219/result.json`.
+
+Současný parser po odstranění Firebase prefixu/suffixu předá zbytek začínající
+`((HTTP request…` přímo do `jsonDecode`. Tento řetězec není JSON; catch vrací
+null a UI pokračuje obecnou hláškou. Jde o přímý doložený kódový závěr pro
+reprodukovaný SDK vstup, ne o zpětné zachycení přesného živého `code/message`.
+Izolovaný Chrome skončil před testem. Doplňkový ignored Flutter test se
+nerozběhl do výstupu a vlastní session byla přerušená/exit1; Chrome ani Dart
+runtime PASS se proto **netvrdí**. Místní emulátory i callback jsou ukončené,
+porty9097/9098/4407/4507 už neposlouchají. Vznikly jen ignorované diagnostické
+soubory, nikoli změny sledovaného kódu či nové živé identity.
+
+<a id="platform-client-error-fix-proposal"></a>
+
+### Rozsah úzké klientské opravy – schválený vlastníkem
+
+Nový samostatný balík vychází z ověřeného294964b, bez nenasazeného namespace.
+Nejde o změnu registračních pravidel ani obejití odmítnutí; napravuje rozlišení
+již schválených chyb a uzavírá mezeru dosavadního wire ověření.
+
+1. Převést doložený místní průchod skutečného připnutého SDK přes Auth emulátor
+   a HTTP odmítnutí do automatické regrese, nikoli pouze ruční fixture. Výsledek není
+   zpětným důkazem přesného nezachyceného živého `code/message`.
+2. Rozšířit klientské rozpoznání pouze o doložené obálky s přesným vlastním
+   verzovaným markerem a konzistentním statusem. Zachovat délkové meze,
+   odmítnutí cizího/poškozeného textu i dosavadní stavy nepotvrzeného výsledku,
+   zachovaný formulář a zákaz automatického opakování.
+3. Doplnit automatické SDK/klientské regrese pro limited/unavailable,
+   neznámou chybu a chybné obálky. Použít stávající přeložené hlášky.
+   Pro DEV doplnit bezpečný technický výpis pouze kódu a klasifikace formátu,
+   bez textu zprávy, URL, kontaktů, hesel, tokenů nebo cloudové telemetrie.
+4. Spojit revizi, dokumentaci, metriky, commit/push a úplné CI přesného zdroje;
+   potom pouze odpovídající DEV web v shoutout-dev-46c81. Guard runtime,
+   ostatní Functions, Rules, role, prostředky, kvóty a lhůty se zdrojově nemění.
+5. Při skutečně připraveném klientu zopakovat jeden odmítnutý pokus navíc a
+   původní dva dosud neprovedené osobní/Business průchody na stejných nepoužitých
+   adresách. Nejvýše2 nové Auth celkem; žádné nové adresy, resetování kvót nebo
+   prodlužování časového okna. Nový technický scope a nasazení/proof použijí
+   stávající operátor a původní30min mez. Předání až po skutečných výsledcích
+   a přijetí vlastníkem, jinak potvrzený bezpečný úklid.
+
+Vlastník tento celý konkrétní balík19.12. výslovně schválil odpovědí „ano“.
+Samotná příprava neotevírá další živé okno. Bez produkce, main, nových klíčů
+nebo kapacitního testování; rutinní kroky tohoto schváleného balíku znovu
+neschvalovat. Skutečné klientské výsledky ani předání tím nevznikají.
+
+<a id="platform-client-error-local-result"></a>
+
+### Schválený místní klientský balík – implementace a ověření
+
+Větev `fix/registration-guard-client-message` vychází přímo z294964b.
+`registrationGuardMessage` rozpozná celý doložený HTTP textový obal pouze pro
+přesný DEV guard endpoint nebo kanonický loopback callback testu. Vyžaduje
+429/RESOURCE_EXHAUSTED/limited nebo503/UNAVAILABLE/unavailable, přesné původní
+JSON schéma a verzi1. Zachovává raw/legacy obálky,1024znakovou mez a opaque
+fallback pro neznámé nebo rozporné odpovědi. SDK požadavky, lock, timeouty,
+formulář, nejistý výsledek a opakování se nemění.
+
+Osobní a Business FirebaseAuthException mají DEV diagnostiku pouze
+v nakonfigurovaném webu s původním aktivním přepínačem. Zapisuje enum zdroje
+a whitelistovaný kód/formát/reason; žádný provider text, URL, kontakt,
+heslo/token ani cloudová telemetrie. Používají se stávající překlady.
+
+Nový automatický runner použije hashově připnuté browser SDK12.19 beze změny
+v NodeVM, skutečný izolovaný Auth emulátor a vlastní dynamické loopback porty.
+Připraví11 skutečných HTTP případů (limited/unavailable a9 opaque) a jejich
+SDK capture předá přímo produkčnímu Dart parseru v samostatném Flutter testu.
+Pouze veřejná příprava dosavadní SDK cache může stahovat původní hashově
+připnuté assety; provozní SDK i emulátor mají0 externích požadavků a nečtou
+skutečné CLI přihlášení. Child procesy se uklidí před Dart fází; žádné nové
+závislosti nebo změna workflow.
+
+První běh runneru skončil VM timeoutem a není vykázaný jako úspěšný. Revize
+odhalila blokování vlastního callbacku globálním fetch a neúplný error cleanup;
+obojí opravené. Finální zmrazený běh **11 SDK případů +1 Dart contract test**
+prošel,0 externích SDK požadavků. Cílené Flutter33/33, celý Flutter913/913,
+Node92/92 bez vynechání a analýza bez nálezu prošly. Formátování a finální
+read-only revize parseru, callsites a runneru prošly. Doklady:
+`build/auth-guard-parser-tests.log`, `build/auth-guard-sdk-contract-final.log`,
+`build/registration-sdk-contract/capture-1797717157279-14412.json`,
+`build/client-fix-flutter-all.log`, `build/client-fix-tool-regression.log`
+a `build/client-fix-analyze.log` v této pracovní kopii.
+
+Předběžná příprava configu přes původní archive/business-identity active a
+registration compatible má přesnou shodu s živým1fc57: digest
+`9704562bddc397bc4f753878eebf38e7258e33da69fbb20fa7b9bf9bd8ea2931`,
+serverNickname absent/false. Audit1fc57→294 potvrdil vypnuté nové přezdívkové
+RPC i neúplné mazání; při false se používá původní běžné mazání. Další aktivní
+drobné UI změny nevyžadují nový serverový kontrakt. Nový build musí config
+znovu porovnat s původním artefaktem. Hudební assety, adresáře web/ a assets/ i pubspec/lock jsou
+vůči1fc57 beze změny. Build/úplné CI přesného finálního zdroje a nasazení se
+zatím netvrdí; implementace Functions/Rules i původní meze/lhůty beze změny.
+
+<a id="platform-client-error-dev-sequence"></a>
+
+### Pořadí schváleného DEV průchodu s novým klientem
+
+Stávající operátor při `prepare-attempt`, dependencies a begin porovnává
+přesný původní Hosting `version.name`. Tento guard zůstává beze změny.
+Read-only revize potvrdila, že po begin již client-ready, worker proof,
+arm/attach i handover dovolují změnu Hostingu; jejich digest neváže původní
+Hosting verzi. Proto použít toto pořadí bez nového operátoru nebo diskového formátu:
+
+1. Připravit čistý přesný zdroj/artefakty, úspěšné úplné CI, nový webový build
+   se shodným configem a podklady návratu. Žádné časové okno zatím neotevírat.
+2. S připraveným vlastníkem a stále původním živým webem1fc57 provést čtecí
+   přípravu nového datového attemptu z uzavřeného da3, dependencies a teprve
+   potom begin/dohled/install/stage. Původní30min mez se nemění.
+3. V tomto okně provést schválený DEV Hosting rollout přesného CI zdroje,
+   zkontrolovat veřejné soubory/manifest i shodný app-config. Guard se zatím
+   nepřipojuje. Vlastník obnoví klienta na novou verzi a potvrdí načtení.
+4. Teprve pak client-ready, arm/attach/pause a jeden dodatečný odmítnutý pokus.
+   Po potvrzení správné hlášky i serverového výsledku detach/arm/attach a původní
+   dva pozitivní průchody s e-mailem a vlastním úklidem, nejvýše2 nové Auth.
+5. Předání pouze po skutečné akceptaci a uloženém serverovém dokladu uvnitř
+   stejné lhůty. Při chybě nebo nedostatku času bezpečné uzavření; žádný
+   automatický další pokus, kvótový reset ani dodatečná identita.
+
+Guard cleanup je nezávislý na Hosting verzi. Případný návrat pro další datový
+successor však musí obnovit doslova
+`sites/shoutout-dev-46c81/versions/4649c83d389dd72d`; pouhé opětovné nahrání
+starých1fc57 souborů pod novou version.name podmínku nesplní. Konkrétní
+návrat se zatím neprovedl ani nepovažuje za ověřený. Použít standardní
+Hosting release na původní zachovanou verzi s plným proof zdroje/CI/cíle;
+neobcházet strict kontrolu změnou journalů nebo allowlistu.

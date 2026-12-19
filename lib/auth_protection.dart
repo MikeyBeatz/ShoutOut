@@ -32,12 +32,39 @@ const authRegistrationLimitedMessage =
 const authRegistrationUnavailableMessage =
     'Registrace je dočasně nedostupná. Zkus to později.';
 
-/// Accept only our bounded, versioned marker. Unknown gateway text is opaque.
-String? registrationGuardMessage(String code, String? technicalMessage) {
-  if (!['internal-error', 'auth/internal-error'].contains(code) ||
-      technicalMessage == null ||
-      technicalMessage.length > 1024) {
-    return null;
+const _guardOpaque = (format: 'opaque', reason: null);
+const _guardEndpoint =
+    'https://europe-west3-shoutout-dev-46c81.cloudfunctions.net/registrationCreateGuardDev';
+
+bool _guardHttpEndpoint(String text) {
+  final uri = Uri.tryParse(text);
+  if (uri == null ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment) {
+    return false;
+  }
+  if (text == _guardEndpoint) return true;
+  // The actual SDK/Auth-emulator contract test uses one loopback callback.
+  // This is not a general HTTP URL or alternate production host allowance.
+  return uri.scheme == 'http' &&
+      uri.host == '127.0.0.1' &&
+      uri.hasPort &&
+      uri.port > 0 &&
+      uri.port <= 65535 &&
+      text == 'http://127.0.0.1:${uri.port}/guard';
+}
+
+({String format, String? reason}) _registrationGuardParse(
+  String code,
+  String? technicalMessage,
+) {
+  if (technicalMessage == null) return (format: 'absent', reason: null);
+  if (technicalMessage.length > 1024) {
+    return (format: 'oversized', reason: null);
+  }
+  if (!['internal-error', 'auth/internal-error'].contains(code)) {
+    return _guardOpaque;
   }
   var raw = technicalMessage;
   const prefix = 'Firebase: ';
@@ -46,6 +73,31 @@ String? registrationGuardMessage(String code, String? technicalMessage) {
     raw = raw.substring(prefix.length, raw.length - suffix.length);
   }
   try {
+    var format = 'raw-marker';
+    int? httpStatus;
+    const httpPrefix = '((HTTP request to ';
+    const httpSeparator = ' returned HTTP error ';
+    if (raw.startsWith(httpPrefix)) {
+      if (!raw.endsWith('))')) return _guardOpaque;
+      final separator = raw.indexOf(httpSeparator, httpPrefix.length);
+      if (separator < 0 ||
+          !_guardHttpEndpoint(raw.substring(httpPrefix.length, separator))) {
+        return _guardOpaque;
+      }
+      final response = raw.substring(
+        separator + httpSeparator.length,
+        raw.length - 2,
+      );
+      if (response.startsWith('429: ')) {
+        httpStatus = 429;
+      } else if (response.startsWith('503: ')) {
+        httpStatus = 503;
+      } else {
+        return _guardOpaque;
+      }
+      raw = response.substring(5);
+      format = 'http-wrapper';
+    }
     var value = jsonDecode(raw);
     String? status;
     if (value is Map && value.length == 1 && value['error'] is Map) {
@@ -53,28 +105,92 @@ String? registrationGuardMessage(String code, String? technicalMessage) {
       if (error.length != 2 ||
           error['message'] is! String ||
           error['status'] is! String) {
-        return null;
+        return _guardOpaque;
       }
       status = error['status'] as String;
       value = jsonDecode(error['message'] as String);
+      if (httpStatus == null) format = 'error-envelope';
+    } else if (httpStatus != null) {
+      return _guardOpaque;
     }
     if (value is! Map ||
         value.length != 3 ||
         value['kind'] != 'shoutout-registration-guard' ||
         value['version'] is! int ||
         value['version'] != 1) {
-      return null;
+      return _guardOpaque;
     }
-    return switch (value['reason']) {
-      'limited' when status == null || status == 'RESOURCE_EXHAUSTED' =>
-        authRegistrationLimitedMessage,
-      'unavailable' when status == null || status == 'UNAVAILABLE' =>
-        authRegistrationUnavailableMessage,
+    final reason = switch (value['reason']) {
+      'limited'
+          when (status == null || status == 'RESOURCE_EXHAUSTED') &&
+              (httpStatus == null || httpStatus == 429) =>
+        'limited',
+      'unavailable'
+          when (status == null || status == 'UNAVAILABLE') &&
+              (httpStatus == null || httpStatus == 503) =>
+        'unavailable',
       _ => null,
     };
+    return reason == null ? _guardOpaque : (format: format, reason: reason);
   } on FormatException {
-    return null;
+    return _guardOpaque;
   }
+}
+
+/// Accept only our bounded, versioned marker and the exact supported envelopes.
+String? registrationGuardMessage(String code, String? technicalMessage) =>
+    switch (_registrationGuardParse(code, technicalMessage).reason) {
+      'limited' => authRegistrationLimitedMessage,
+      'unavailable' => authRegistrationUnavailableMessage,
+      _ => null,
+    };
+
+/// Pure DEV diagnostics. Only fixed labels leave this boundary, never any
+/// substring of a provider message, URL, contact, token or unknown SDK code.
+Map<String, Object> registrationGuardDiagnosticSummary(
+  String code,
+  String? technicalMessage,
+) {
+  const knownCodes = {
+    'internal-error',
+    'unknown',
+    'too-many-requests',
+    'quota-exceeded',
+    'network-request-failed',
+    'captcha-check-failed',
+    'missing-recaptcha-token',
+    'invalid-recaptcha-token',
+    'invalid-recaptcha-action',
+    'recaptcha-not-enabled',
+    'missing-client-type',
+    'missing-recaptcha-version',
+    'invalid-recaptcha-version',
+    'invalid-app-credential',
+    'missing-app-credential',
+    'app-not-authorized',
+    'app-check-token-invalid',
+    'app-check-token-expired',
+    'email-already-in-use',
+    'invalid-email',
+    'weak-password',
+    'invalid-credential',
+    'wrong-password',
+    'user-not-found',
+    'user-disabled',
+    'operation-not-allowed',
+  };
+  final normalized = code.length > 64
+      ? 'other'
+      : code.startsWith('auth/')
+      ? code.substring(5)
+      : code;
+  final result = _registrationGuardParse(code, technicalMessage);
+  return {
+    'version': 1,
+    'code': knownCodes.contains(normalized) ? normalized : 'other',
+    'format': result.format,
+    'reason': result.reason ?? 'none',
+  };
 }
 
 /// Only classified technical failures; never include email, password or tokens.

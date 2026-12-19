@@ -1,5 +1,14 @@
 # Vývojový a produkční web
 
+**Nejnovější ověřený stav19.12.:** [klientská diagnóza a úplný úklid da3](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch).
+38 ACTIVE Functions, guard/hook chybí, OFF/OFF, obě původní adresy nepoužité;
+workery00032-lix/00037-tug. Dohled18412 zastavený až po ověření uzavření.
+Hosting zůstává1fc57/4649c83d389dd72d, původní Rules/joby beze změny.
+[Schválená klientská oprava](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result)
+je místně připravená, dosud bez nového webového nasazení nebo živého pilotu.
+Připravený compatible config má přesnou shodu s původním webem a serverNickname
+zůstává false. Následují přesný build/CI a DEV ověření; níže je starší historie.
+
 **Skutečný DEV19.12.19:27 UTC:** [registrační pilot zastavený na metadatech](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop).
 Oba workery3941f16 /úplné CI50478888853 jsou nasazené a potvrzené včetně drain
 a maintenance; revize accountdeletionrequestcreateddev-00030-ged a

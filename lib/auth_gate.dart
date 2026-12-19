@@ -36,6 +36,7 @@ import 'nickname_client.dart';
 import 'nickname_text.dart';
 import 'registration_timing.dart';
 import 'auth_protection.dart';
+import 'registration_diagnostics.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key, required this.signedInChild});
@@ -2000,7 +2001,14 @@ class _SignInPageState extends State<SignInPage> {
         );
       }
     } on FirebaseAuthException catch (error) {
-      if (_register) RegistrationTiming.cancel(error.code);
+      if (_register) {
+        RegistrationTiming.cancel(error.code);
+        logRegistrationGuardFailure(
+          source: RegistrationDiagnosticSource.personal,
+          code: error.code,
+          technicalMessage: error.message,
+        );
+      }
       if (mounted) {
         _message(_authMessage(error.code, technicalMessage: error.message));
       }

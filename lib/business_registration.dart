@@ -13,6 +13,7 @@ import 'l10n/business_text.dart';
 import 'l10n/text.dart';
 import 'registration_timing.dart';
 import 'auth_protection.dart';
+import 'registration_diagnostics.dart';
 
 const businessSupportEmail = 'support@shoutout.app';
 
@@ -755,6 +756,11 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
       }
     } on FirebaseAuthException catch (error) {
       RegistrationTiming.cancel(error.code);
+      logRegistrationGuardFailure(
+        source: RegistrationDiagnosticSource.business,
+        code: error.code,
+        technicalMessage: error.message,
+      );
       final protectedMessage = useAuthProtectionClient
           ? authProtectionMessage(
               error.code,
