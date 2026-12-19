@@ -1,18 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrační pilot – schválené zjednodušení přípravy
+## Registrační pilot – zjednodušení má úplné CI, připraveno bez časového okna
 
-[Revize a navazující jednodušší postup](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-pilot)
-je místně implementovaný ve větvi `fix/registration-guard-pilot-simplification`.
-Čekání na maintenance už neopakuje celé source/IAM proof; přechodná čtení mají
-omezené čekání a nejisté zápisy se neopakují. Kompaktní attempt odkazuje původní
-neměnné doklady a dovolí další datový plán stejného ověřeného releasu bez
-speciálního kódu pro každý pokus. Klient se přizve až po stage; arm/attach
-vyžadují zvláštní potvrzení a čerstvé ověření. Původní30min mez se neprodlužuje.
-Prošlo1300/1300 nástrojových testů, finálních140/140 cílených a izolované Chrome19+14. Revize je dokončená; přesné úplné CI následuje.
-Nové nasazení, časové okno ani Auth se zatím neprovedly. Skutečný DEV nadále
-odpovídá níže doloženému uzavření19.12.; další je dokončit společné CI a čtecí
-přípravu, ruční průchod až na konec. MVP-15/16 otevřené, váhy beze změny.
+[Dokončená příprava19.12.12:36 SEČ](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete)
+zdroje **3941f166abf411ac8a8b823508e59dc69e85a299** má
+[úplné CI50478888853 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50478888853),
+všech29 kontrol/build. Místní unit1300, finálních140 cílených, izolované Chrome19+14,
+lint a revize prošly; původní složený tools příkaz selhal na Chrome v sandboxu.
+Kompaktní datový attempt nahrazuje další speciální recovery kód a čekání na
+maintenance už neopakuje celé source/IAM proof. Arm/attach vyžadují zvláštní
+potvrzení klienta, čerstvé ověření a původní30min mez; nejisté zápisy nemají retry.
+Čistý release, artefakt/operátor a3 instalační balíčky jsou ověřené. Čtecí DEV
+potvrdil stejných38 Functions, oba staré workery, web/Rules/job, OFF/OFF, bez
+hooku/endpointu, staré retired/nepoužité scope a2 volné adresy. Nový místní
+attempt298436d68b819d36234dbf02b74d52c7 má window null; původní globální okno closed.
+0 cloudových zápisů/nasazení/nových Auth. Vlastník odložil ruční test; další
+je navázat z čisté kopie3941f16 až při jeho dostupnosti. MVP-15/16 otevřené.
 
 ## Registrační pilot19.12. – workery nasazené, okno uzavřené po Logging429
 

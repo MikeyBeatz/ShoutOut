@@ -32,55 +32,14 @@ Nižší procento po rozšíření neznamená ztrátu dokončené práce. Podús
 pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci po MVP.
 
 ## Nejbližší práce
-[Schválené zjednodušení registračního pilotu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-pilot):
-kompaktní datové pokusy bez dalšího speciálního recovery kódu, oddělené čekání
-na maintenance a potvrzení klienta až po technické přípravě. Místní unit1300,
-finálních140 cílených, izolované Chrome19+14 a revize prošly; následuje přesné CI.
-Potom čtecí příprava a již schválený DEV průchod; nové okno ani Auth zatím
-nevznikly. Tím se nahrazuje níže uvedený návrh další zvláštní recovery cesty.
-MVP-15/16 zůstávají otevřené, skutečná akceptace se nepřeskakuje.
 
-
-[Schválená oprava Logging proof a převzetí známých workerů](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-local-result):
-unit1270/1270 a samostatné Chrome19+14 prošly. Zdroj2d3ed8a má
-[úplné CI50407912510 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50407912510),
-všech29 kontrol/build. [Pilot19.12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-recovery-stopped-rate)
-nasadil/ověřil workery, ale skončil před endpointem na Logging429 a je bezpečně
-uzavřený bez registrací. Po pauze čtení200 potvrdilo maintenance. Další je
-[schválit omezené čekání na přechodné chyby čtení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#bounded-read-recovery-proposal),
-nikoli znovuotevřít uzavřené okno. MVP-15/16 otevřené.
-
-[Nový registrační pokus skončil před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-stopped-log-proof):
-oba workery jsou nasazené a zdroj/revize/doběhnutí potvrzené. Logging API
-odmítlo výběr polí `jsonPayload`; maintenance proof chybí, endpoint/hook
-nevznikly a žádný ruční test se nezapočítává. Okno je uzavřené, scope retired,
-dohled zastavený,2 adresy nepoužité. Další je schválit a dokončit
-[opravu čtení logu a bezpečnou návaznost](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#log-proof-recovery-proposal).
-Uzavřený pokus se neopakuje; níže je jeho předchozí příprava.
-
-[Nový oddělený registrační pokus](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#followup-local-result):
-celý navazující rozsah je schválený. Místní operátor zachovává původní
-uzavřenou historii a připravil právě jeden nový záznam bez časového okna.
-Cílené testy60/60 a56/56, emulátor12/12, unit1243/1243, samostatné
-Chrome19+14 a lint prošly. Zdrojdae2480 má [úplné CI50397093344 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50397093344),
-všech29 kontrol/build. Čtecí inventura a3 místní instalační balíčky jsou hotové.
-Nově připravený vlastník → otevřít `--followup` okno a společný ruční pilot.
-Zatím žádné nasazení/živé zápisy/účty. Registrační kritérium zůstává otevřené.
-
-[Diagnostika registračního nasazení](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#worker-diagnostics-local-result):
-vlastníkem schválená místní oprava je připravená, cílená sada92/92, celý
-nástrojový unit běh1231/1231 a samostatné Chrome19+14 prošly. Zdrojc93cd98
-je pushnutý, [úplné CI50382813516 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50382813516)
-má všech29 kontrol/build. Místní balík dokončený; první ukončený Chrome proces
-zůstává doložený v reportu. Další je [samostatný návrh nového pilotního okna](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#next-pilot-after-diagnostics-proposal).
-Bez Firebase volání, živého okna, nových účtů či změny původního pending.
-
-[Registrační pilot18.12. – zastavený před klientem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#pilot-stopped-before-client):
-pozastavený scope vznikl, ale nové prostředí workerů nebylo doložené. Okno je
-uzavřené, scope retired, hook/endpoint nevznikly, původní38 Functions a obě
-testovací adresy zachované. Ruční průchod se nezapočítává jako úspěšný.
-Nejdřív doložit příčinu první chyby a zpřesnit diagnostiku operátoru;
-neopakovat nejistý worker krok ani znovuotevřít uzavřené okno.
+[Zjednodušení registračního pilotu je připravené](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete):
+zdroj3941f16 má [úplné CI50478888853 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50478888853),
+ověřený release, čtecí DEV inventuru, kompaktní attempt a3 instalační balíčky.
+Žádné nové časové okno, nasazení ani Auth nevznikly. Vlastník ruční test odložil;
+až bude k dispozici, navázat z čisté kopie stejného zdroje bez nového opravného
+kódu. Teprve po technickém stage potvrdit client-ready a provést krátký pilot.
+Původní doklady/limity/lhůty jsou zachované. MVP-15/16 zůstávají otevřené.
 
 [Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
 celý místní balík včetně Git/CI dokončený. Připravený doklad absence identity,

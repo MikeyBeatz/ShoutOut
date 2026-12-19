@@ -74,7 +74,9 @@ před install/stage/arm/attach. Startovat jej ve Windows skrytě.
 
 Postup: install paused → aktualizace/proof obou workerů → stage endpointu →
 arm → attach. Pro negativní pilot následně pause, jediný klientský pokus
-o registraci bez vytvoření účtu, znovu arm. Dvě povolené registrace a jejich
+o registraci bez vytvoření účtu, potom detach → arm → attach. Arm vyžaduje
+odpojený hook; samostatné arm s dosud připojeným hookem není přípustné.
+Dvě povolené registrace a jejich
 e-mail/reset/přihlášení/vlastní úklid teprve při dostupném klientu; žádné
 automatické právní souhlasy, admin ověření e-mailů či umělé plnění kvót.
 
@@ -964,8 +966,9 @@ Následující DEV postup pouze pro `shoutout-dev-46c81 /696035472864`:
    install paused → stage obou stávajících workerů → jejich proof/maintenance
    → stage/proof endpointu. Potvrzená skupina se při pokračování jen ověří;
    neurčitá mutace se pouze smiřuje a znovu neposílá.
-3. Teprve pak přizvat vlastníka a potvrdit client-ready. Arm/attach, jeden
-   negativní pokus při pauze a původní dva osobní/Business průchody s ověřením
+3. Teprve pak přizvat vlastníka a potvrdit client-ready. Arm/attach → pause →
+   jeden negativní pokus bez vzniku účtu → detach → arm → attach. Potom
+   původní dva osobní/Business průchody s ověřením
    e-mailu a vlastním úklidem. Již doložené nesouvisející části MVP se neopakují.
    Hesla, tokeny ani automatické přijetí podmínek se nesbírají.
 4. Předat jen po skutečném přijetí vlastníkem a serverovém důkazu; jinak
@@ -987,3 +990,42 @@ paměťová zkouška nad skutečným starým záznamem ověřila kompaktní obá
 Nasazení, nové časové okno, Auth účty a živá akceptace
 tohoto balíku se zatím neprovedly. Přesný finální zdroj/CI se doplní až po
 dokončení kontrol. MVP-15/16 zůstávají otevřené, váhy se nemění.
+
+<a id="simplified-preparation-complete"></a>
+
+### Příprava dokončená19.12.12:36 SEČ – ruční test odložený vlastníkem
+
+Zdroj **3941f166abf411ac8a8b823508e59dc69e85a299** je pushnutý a má
+[úspěšné úplné CI50478888853](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50478888853),
+všech29 požadovaných kontrol/build. Čistá kopie
+`build/releases/registration-pilot-simplification-3941f16` má ověřený zdroj,
+artefakt `be4f4fb31dccee158e491565a1db110892b50ad25d17776002fae6df478f772b`
+a operátor `3d55e727eaf4047f17912b6791b2243f2cb63b6a135fea1b1d32b58bab2e4d10`.
+
+Čtecí inventura11:59 SEČ a čerstvá příprava12:34–12:36 SEČ prokázaly stejných
+38 ACTIVE Functions, původní přesné workery/source/IAM/doběhnutí, web/Rules/
+joby, OFF/OFF a chybějící guard endpoint/hook. Všechny staré scope zůstaly
+retired/nepoužité a původní2 adresy nepoužité. Původní zřízení/7 potvrzení,
+první historický pending a pozdější skutečná potvrzení jsou zachovaná.
+
+Vznikl pouze místní kompaktní záznam
+`docs/local/registration-guard-window/attempt-298436d68b819d36234dbf02b74d52c7.json`:
+digest `ecee2bd474bc08e20b8a19b9e2829a06003de1dc71b854ad94d1019bc5969da3`,
+36 222 B a13 neměnných odkazů, `window:null`. Všechny3 připravené instalační
+balíčky mají závislosti a ověřené firebase-functions7.4.0. Poslední lokální
+ověření12:36 SEČ potvrdilo původní globální okno closed a rodičovské doklady.
+0 cloudových zápisů, nasazení, nových Auth, nových oken nebo ručních průchodů.
+Ignorované technické důkazy jsou v `build/registration-pilot-simplification-*.json`
+a příslušných testových/instalačních logách; neobsahují přihlašovací údaje.
+
+Vlastník výslovně odložil ruční test. Neprovádět nyní begin, arm/attach ani
+registrace. Až bude k dispozici klient, z čisté ověřené kopie3941f16 použít
+existující attempt výše: po čerstvém čtecím ověření technický begin/dohled,
+install/stage/proof, pak přizvání klienta a client-ready. Negativní průchod
+musí použít pause → odmítnutí → detach → arm → attach; původní dvě registrace,
+vlastní úklid a předání až po skutečných důkazech. Kvůli pouhému navázání se
+nový opravný kód ani nové úplné CI stejného zdroje nevytvářejí. Při změně
+prostředí se důkaz znovu posoudí; staré okno se neotevírá.
+
+Aktivace nové ochrany a MVP-15/16 zůstávají otevřené. Tato příprava sama
+nenahrazuje živé ověření ani nativní Auth enforcement.
