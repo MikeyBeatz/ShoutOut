@@ -1,30 +1,35 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrační pilot 19. 12. – nesprávná klientská hláška, úklid provedený
+## Registrace 19. 12. – klientská oprava má úspěšné úplné CI
 
-[Negativní klientská kontrola neprošla](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch):
-v pokusu **da3bf0116116456e8a618e81f7bada06** se místo očekávaného omezení
-zobrazilo „Akci se nepovedlo dokončit, zkus to znovu“. Serverové čtení
-**21:21:59.014 UTC před odpojením** potvrdilo oba Auth nepřítomné, paused/nepoužitý
-scope, 0 receipts a čítač 0. Logging následně doložil čtyři HTTP 429 na guardu;
-počet požadavků není důkaz počtu kliknutí. Nesoulad parseru s textovým obalem
-HTTP 429 je pravděpodobná příčina, přesný živý klientský kód/zpráva chybí.
-Detach, pause, seal a remove-endpoint jsou dokončené. Čerstvé čtení
-**21:27:41.319 UTC** potvrdilo 38 ACTIVE Functions, žádný guard/hook, OFF/OFF,
-scope paused/retired/nepoužitý a okno closed/pending null/STOP true.
-Zdroj **294964b560d943fa4c1cb461123cb3e0bf480a4c** /
-[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
-se nemění, nová oprava kódu schválená není. Vlastní dohled18412 byl po uzavření
-ověřený a zastavený21:30:17 UTC. F12 při pokusu nebylo otevřené, původní síťová
-odpověď není dostupná. [Místní SDK reprodukce](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-sdk-repro)
-doložila další skutečný formát HTTP429/internal-error, který parser kódově odmítá.
-Browser SDK12.19 běžel beze změny v NodeVM proti lokálnímu Auth emulátoru,
-1 callback/0 externích SDK požadavků. Chrome ani Flutter runtime test nedokončily
-běh; jejich úspěch se netvrdí. [Konkrétní klientská oprava](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-fix-proposal)
-čeká na souhlas;
-registraci neopakovat ani automaticky neotvírat další okno. 0 nových Auth,
-žádná pozitivní registrace, vlastní smazání ani předání pilotu. Původní limity,
-retence a vypnutý namespace zůstávají; živá akceptace a MVP-15/16 jsou otevřené.
+[Schválený klientský balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result)
+je commitnutý a pushnutý jako **86ad850b7592a3a31176192e76a075aa3a04c030**
+ve větvi `fix/registration-guard-client-message`.
+Parser přijímá přesné vlastní HTTP429/503 obálky; neznámé nebo rozporné odpovědi
+zůstávají obecnou chybou. DEV diagnostika neobsahuje zprávy, URL, kontakty ani tokeny.
+Skutečný připnutý SDK → lokální Auth emulátor → HTTP callback → produkční Dart
+parser prošel11 případy a1 kontraktním testem, bez externích provozních požadavků.
+Cílené Flutter33/33, celý Flutter913/913, Node92/92, analýza, formát a revize prošly.
+[Release build](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-release-ready)
+má69 souborů, přesnou shodu živého configu a zachovanou hudbu; namespace je vypnutý.
+[Úplné CI50546063986 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986)
+prošlo. Release gate22:40:52.339 UTC potvrdil přesný zdroj/artefakt a všech29
+povinných kontrol/build; nové nasazení se zatím neprovedlo.
+
+[Čtecí příprava22:42:59.084 UTC](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-preparation-complete)
+prošla i se závislostmi všech instalačních balíčků. Místní attempt
+**b43ad3fd7982782b2cba96a71bbeffd2** navazuje na uzavřený da3, má window null,
+0 cloudových zápisů a žádné nové Auth. Původní web/guard stav a obě nepoužité
+adresy jsou znovu ověřené; další krok je společný DEV průchod s vlastníkem.
+
+Poslední skutečný DEV je [uzavřený pokus da3](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch):
+čtení21:27:41.319 UTC potvrdilo38 ACTIVE Functions, žádný guard/hook, OFF/OFF,
+scope retired/nepoužitý a closed/pending null/STOP true; vlastní dohled byl
+zastavený až po ověření.0 nových Auth, bez pozitivní registrace nebo předání.
+Web stále odpovídá1fc57 a oba workery294964b. [Pevné pořadí pokračování](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-dev-sequence)
+zachová původní Hosting při přípravě a begin, nový web nasadí až po stage ve stejném
+30min okně. Okno se otevře pouze s čerstvě připraveným vlastníkem; nejvýše2 nové
+Auth a původní adresy/limity/lhůty zůstávají. Živá akceptace a MVP-15/16 jsou otevřené.
 
 ## Přezdívky – místní adopce a přechod mají úplné CI
 

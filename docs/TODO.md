@@ -33,20 +33,19 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Negativní registrační kontrola da3 neprošla](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch):
-klient ukázal obecnou chybu místo očekávaného omezení. Server potvrdil 0 nových
-Auth/receipts a čítač 0, Logging čtyři HTTP 429; to nedokládá počet kliknutí.
-Detach/pause/seal/remove-endpoint jsou dokončené. Čtení21:27:41.319 UTC potvrdilo
-38 ACTIVE, žádný guard/hook, OFF/OFF, scope retired/nepoužitý a closed/pending null/STOP.
-Zdroj294964b /
-[úplné CI50532525197 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50532525197)
-beze změny. Vlastní dohled zastavený po ověření21:30:17 UTC. F12 nebylo při
-pokusu otevřené, živá odpověď není zachycená. Místní skutečný SDK12.19/Auth
-emulátor doložil HTTP429 obálku, kterou parser kódově odmítá; Chrome/Flutter
-runtime kontrola nedokončená. [Úzká oprava](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-fix-proposal)
-čeká na souhlas. Parser je pro živý pokus zatím pravděpodobná,
-nikoli potvrzená příčina. Žádné automatické nové okno ani opakování registrace;
-živá akceptace a MVP-15/16 zůstávají otevřené.
+[Schválená oprava registrační hlášky](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result)
+je pushnutá jako86ad850. Skutečná SDK/HTTP/Dart regrese11+1, Flutter913/913,
+Node92/92, analýza/revize a release build prošly. Config odpovídá živému1fc57,
+hudba zachovaná, namespace vypnutý.
+[Úplné CI50546063986 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986)
+prošlo a release gate ověřil všech29 povinných kontrol/build přesného zdroje.
+[Čtecí příprava a instalační závislosti jsou hotové](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-preparation-complete),
+attempt b43 má window null a0 cloudových zápisů. Teprve s připraveným vlastníkem
+navázat [stejným30min DEV průchodem](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-dev-sequence),
+včetně nového webu po stage, jednoho odmítnutí a původních dvou registrací.
+Poslední da3 je potvrzeně uzavřený, bez hooku/guardu a nových Auth.
+Původní adresy, nejvýše2 Auth, limity a lhůty zůstávají; živá akceptace a
+MVP-15/16 otevřené. Registraci ani okno neopakovat automaticky.
 
 [Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
 adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny

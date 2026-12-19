@@ -1,5 +1,18 @@
 # Vývojový a produkční web
 
+**Registrační klient19.12. – připravená oprava, zatím bez nasazení:**
+schválený zdroj86ad850 je pushnutý; SDK/HTTP/Dart11+1, Flutter913/913,
+Node92/92 a analýza/revize prošly. Release build69 souborů má přesně stejný
+app-config jako1fc57 a zachovanou hudbu, serverNickname false.
+[Úplné CI50546063986 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50546063986)
+prošlo; přesný release gate22:40:52.339 UTC potvrdil všech29 povinných kontrol/build.
+[Čtecí příprava22:42:59.084 UTC](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-preparation-complete)
+i instalační závislosti prošly, attempt b43 má window null a0 cloudových zápisů.
+[Pevné pořadí DEV přechodu](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-dev-sequence)
+ponechá původní Hosting verzi při prepare/dependencies/begin; nový web nasadí
+a ověří až po stage ve stejném30min okně, před client-ready/arm/attach.
+Bez čerstvé dostupnosti vlastníka okno nezačne. Následuje poslední skutečný stav.
+
 **Registrační DEV 19. 12. – klientský nesoulad a úklid:** [podrobná diagnóza da3](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-message-mismatch).
 Negativní UI kontrola neprošla: obecná chyba místo očekávaného omezení.
 Čtení21:21:59.014 UTC před odpojením: oba Auth absent, vlastní hook,
@@ -17,7 +30,8 @@ se nemění. Živý app-config odpovídá původnímu kompatibilnímu webu1fc57;
 pravděpodobný nesoulad parseru ještě není potvrzený přesným živým klientským
 kódem/zprávou. F12 při pokusu nebylo otevřené. Místní skutečný SDK12.19 v
 NodeVM/Auth emulátor doložil nepodporovaný HTTP429 formát; Chrome/Flutter
-runtime test nedokončený, žádná zdrojová změna. Nová oprava ani další okno nejsou tímto checkpointem schválené.
+runtime test tehdy nedokončený. Následná výslovně schválená oprava a její místní
+SDK/Dart ověření jsou popsané výše; tento původní checkpoint sám další okno neotevřel.
 0 nových Auth, bez pozitivní registrace/vlastního úklidu/předání; původní meze,
 retence a namespace OFF zachované, pilot ani MVP-15/16 nejsou uzavřené.
 
