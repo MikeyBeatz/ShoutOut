@@ -36,10 +36,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 [Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
 adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny
 identity/úklid a kompatibilní pauza jsou připravené. Cílené místní testy, společná
-regrese263/263 a účtová75/75 i revize prošly; dokončit push a jedno úplné CI.
-Živý přechod se neprovádí,
-AU-01 a celý MVP-16 zůstávají otevřené. Odložený registrační pilot a jeho
-přesný zdroj3941f16 jsou zachované beze změny.
+regrese263/263 a účtová75/75 i revize prošly. Zdroj41b1577 je pushnutý a má
+[úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
+všech29 kontrol/build. Živý přechod se neprovádí; AU-01 a celý MVP-16 zůstávají
+otevřené. Nejprve dokončit odložený registrační pilot z původního3941f16,
+teprve potom konkrétní DEV přechod namespace. Pilot a jeho doklady se nemění.
 
 [Zjednodušení registračního pilotu je připravené](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete):
 zdroj3941f16 má [úplné CI50478888853 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50478888853),

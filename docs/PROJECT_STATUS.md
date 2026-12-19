@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Přezdívky – místní příprava adopce a přechodu19.12.
+## Přezdívky – místní adopce a přechod mají úplné CI
 
 [Schválený namespace balík](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md)
 je ve větvi `feature/nickname-namespace-preparation`. Připravené jsou tři
@@ -10,11 +10,14 @@ Samostatné cílené sady prošly:21 jednotkových,20 transakčních a13 Rules t
 Společná Business/přezdívková regrese263/263, účtová regrese75/75 a nástroje25/25
 prošly bez vynechání; lint a dokumentace čisté. Základní Functions374 provedených
 bez chyby,1152 emulátorových bez prostředí vynechaných; cílené emulátorové sady
-jsou doložené zvlášť. Revize je dokončená, následuje společný push a přesné
-úplné CI; hotové CI ani živou akceptaci zatím netvrdit.
+jsou doložené zvlášť. Zdroj **41b1577130180b2dd84b09e51d8d6753339aaab5** je
+pushnutý a má [úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
+všech29 povinných kontrol/build ověřených proti přesnému SHA a workflow.
 Bez cloudových čtení/zápisů, nasazení nebo skutečných Auth účtů. Původní
-registrační pilot zůstává zmrazený na3941f16. AU-01/MVP-16 jsou otevřené;
-další živý přechod vyžaduje konkrétní inventuru/plán a samostatný souhlas.
+registrační pilot zůstává zmrazený na3941f16 a musí předcházet živé aktivaci
+namespace: starý klient/workery nejsou návratovou verzí nové autority.
+AU-01/MVP-16 jsou otevřené; další živý přechod vyžaduje konkrétní inventuru/plán
+a samostatný souhlas.
 
 ## Registrační pilot – zjednodušení má úplné CI, připraveno bez časového okna
 

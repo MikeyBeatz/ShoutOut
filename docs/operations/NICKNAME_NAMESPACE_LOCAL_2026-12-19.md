@@ -136,8 +136,7 @@ Zatím doložené cílené kontroly pod připnutým Node22.23.4:
 Samostatné integrační ověření zahrnuje skutečné `begin → audit → finish →
 create/rename → pause → cancel-registration`, maskování a oba okamžiky normálního
 purge, opakování i atomické odmítnutí poškozeného controlu. Cílené výsledky
-nejsou tvrzením o úspěšném úplném CI přesného nového zdroje. Společný výsledek,
-commit/push a CI doplní [PROJECT_STATUS](../PROJECT_STATUS.md).
+jsou doložené samostatně od společného Git/CI výsledku níže.
 
 Společná sada registrovaná v `tools/package.json:test:business-review` prošla
 263/263 za298,2s na místním Windows; žádný test nebyl vynechaný. Regrese
@@ -155,7 +154,33 @@ zdroje, kompatibilních writerů, uzavřené Rules brány a doběhnutí starých
 Takový callback není důkaz skutečného nasazení, Rules nebo drain v DEV. Přechodové
 API odmítá živý projekt i při podvrženém kladném callbacku.
 
+## Společný Git a CI výsledek
+
+Zdroj **41b1577130180b2dd84b09e51d8d6753339aaab5** ve větvi
+`feature/nickname-namespace-preparation` je pushnutý a má
+[úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133).
+Všech29 povinných kontrol/build je completed/success. Ověřen je přesný head SHA,
+workflow `.github/workflows/flutter.yml` a všechny požadované kroky, nikoli jen
+zelený dokumentační režim. Čtecí důkaz je uložený v ignorovaném
+`build/nickname-namespace-ci-50488177133.json`.
+Žádné živé Firebase čtení/zápis, nasazení nebo skutečný Auth účet nevznikly.
+Místní balík je dokončený; AU-01/MVP-16 zůstávají před DEV akceptací otevřené.
+
 ## Budoucí DEV přechod – pouze návrh
+
+Podle místních vstupů bude potřeba nová izolovaná callable `setNickname` a
+aktualizace stávajících `cleanupOperationReceipts`,
+`accountDeletionRequestCreatedDev` a `resumeAccountDeletionJobsDev`, dále
+kompatibilní web a kandidátní Firestore Rules. To není potvrzený živý seznam:
+ověří jej až povolená čerstvá inventura a přesný plán nasazení. Prostředky,
+plánovače, Storage Rules a retenční lhůty se tímto návrhem nezvyšují.
+
+Před namespace aktivací nejprve dokončit odložený registrační pilot z jeho
+zmrazeného zdroje3941f16. Jeho staré workery neobsahují namespace epoch hook
+a klient používá původní přímý vznik profilu. Po aktivaci by jej zavřená brána
+správně odmítla a staré workery by nebyly bezpečným kompatibilním návratem.
+Opačné pořadí vyžaduje samostatně připravenou a ověřenou aktualizaci pilotního
+zdroje, nikoli tichou výměnu již schválených důkazů. Současný balík pilot nemění.
 
 Žádný z následujících kroků se tímto balíkem neprovádí. Konkrétní živý plán musí
 zvlášť doložit přesný zdroj/úplné CI, cílový projekt, všechny writery, reálné
