@@ -1,8 +1,13 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { accountDeletionJobRef } from './account_deletion_job.js';
+import { accountPurgeJobRef, initialAccountPurgeJob } from './account_purge_guard.js';
+import { maskDeletedAccountPublicIdentity } from './account_public_identity.js';
+import { retainedFixtureDigest } from './nickname_retained_fixture.js';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { nicknameNormalizationVersion } from './nickname_normalization.js';
 import { initialNicknameNamespaceTransition } from './nickname_namespace_epoch.js';
 import { buildNicknameNamespaceTransitionPlan, beginNicknameNamespaceTransition, stepNicknameNamespaceTransition,
@@ -171,6 +176,148 @@ test('missing proof, changed Auth, archive drift, cancellation, invalid role and
   await assert.rejects(f.repair(proof), /role-state-invalid/);
   assert.equal((await f.pub.get()).exists, false);
   assert.equal((await f.control()).get('namespaceRevision'), 0);
+});
+
+test('deleting ten legacy accounts without public profiles holds all names and resets an unfinished audit', {skip: !enabled}, async t => {
+  const f = await recovery(t, 10), first = await f.begin();
+  const stale = await f.step(first.checkpoint, {pageSize: 10});
+  assert.equal(stale.issues, 10);
+  const auth = {getUser: async () => { throw Object.assign(Error(), {code: 'auth/user-not-found'}); }};
+  for (const {uid, key} of f.ids) {
+    const request = db.doc('accountDeletionRequests/' + uid);
+    t.after(() => request.delete());
+    await request.create({userId: uid, status: 'pending'});
+    const identity = {projectId: db.projectId, userId: uid, requestCreateTime: (await request.get()).createTime};
+    const claim = db.doc('nicknames/' + key), before = await claim.get();
+    const result = await maskDeletedAccountPublicIdentity(identity, db, auth, {clock: f.options.clock,
+      transactionGuard: async (_tx, change) => {
+        assert.equal(change.reservationKey, key);
+        return () => {};
+      }});
+    assert.equal(result.changed, true);
+    assert.deepEqual((await db.doc('publicProfiles/' + uid).get()).data(), {schemaVersion: 1, accountStatus: 'deleted'});
+    assert((await claim.get()).updateTime.isEqual(before.updateTime));
+    await assert.rejects(f.inspect(uid), /deleting/);
+  }
+  await assert.rejects(f.step(stale.checkpoint), /checkpoint-changed/);
+  const state = (await f.control()).get('transition');
+  assert.equal(state.epoch, 10);
+  const end = await f.audit(state.checkpoint, 10);
+  assert.equal((await f.control()).get('transition.kinds.retained'), 30);
+  assert.equal((await finishNicknameNamespaceTransition(db, f.plan, {...f.options, expectedCheckpoint: end})).ready, true);
+});
+
+async function lateFixture(t, count = 1) {
+  const f = await fixture(t, count);
+  const refs = [];
+  for (const {uid, key} of f.ids) {
+    const user = db.doc('users/' + uid), claim = db.doc('nicknames/' + key), pub = db.doc('publicProfiles/' + uid);
+    // Both the normalized key and reservation were missing before the repair.
+    await user.update({nicknameLower: FieldValue.delete()});
+    await claim.delete();
+    const request = db.doc('accountDeletionRequests/' + uid);
+    await request.create({userId: uid, status: 'pending'});
+    const identity = {projectId: db.projectId, userId: uid, requestCreateTime: (await request.get()).createTime};
+    const main = accountDeletionJobRef(db, identity), purge = accountPurgeJobRef(db, identity);
+    t.after(async () => {await Promise.all([request.delete(), main.delete(), purge.delete()]);});
+    const scheduled = initialAccountPurgeJob(identity, identity.requestCreateTime);
+    await purge.create(scheduled);
+    await main.create({...identity, schemaVersion: 5, phase: 'needs-review', retentionPurgeEnabled: true,
+      createdAt: identity.requestCreateTime, retainUntil: scheduled.retainUntil});
+    await delay(5);
+    await request.update({authDeletionConfirmedAt: Timestamp.now()});
+    await delay(5);
+    const at = Timestamp.now();
+    await delay(5);
+    const batch = db.batch();
+    batch.update(user, {nicknameLower: key});
+    batch.create(claim, {...f.original.get(uid).claim, createdAt: at});
+    await batch.commit();
+    await delay(5);
+    await pub.set({schemaVersion: 1, accountStatus: 'deleted'});
+    const masked = (await pub.get()).updateTime;
+    await main.update({phase: 'content-archived', reservationKey: key, publicIdentityMaskedAt: masked, updatedAt: masked, lastErrorCode: null});
+    refs.push([user, pub, claim, request, main, purge]);
+    const [updated, created] = await db.getAll(user, claim);
+    assert(updated.updateTime.isEqual(created.createTime), 'fixture must model a single atomic repair');
+  }
+  const digest = async () => retainedFixtureDigest(db.projectId, await db.getAll(...refs[0]));
+  const proofDigest = await digest();
+  const plan = buildNicknameNamespaceTransitionPlan({...f.plan, retainedFixture: {uid: f.ids[0].uid, proofDigest}});
+  const options = {...f.options, approvedDigest: plan.digest, reviewedFixtureDigest: proofDigest, readMockUser: async () => null};
+  const begin = extra => beginNicknameNamespaceTransition(db, plan, {...options, ...extra});
+  const step = expectedCheckpoint => stepNicknameNamespaceTransition(db, globalThis.structuredClone(plan), {...options, expectedCheckpoint});
+  const finish = expectedCheckpoint => finishNicknameNamespaceTransition(db, plan, {...options, expectedCheckpoint});
+  return {...f, plan, options, refs, digest, begin, step, finish};
+}
+
+test('one reviewed late fixture is held read-only across three collections and restart, never adopted', {skip: !enabled}, async t => {
+  const f = await lateFixture(t);
+  await assert.rejects(f.begin({readMockUser: async () => ({})}), /fixture-unproved/);
+  await assert.rejects(f.begin({readMockUser: async () => undefined}), /fixture-unproved/);
+  await assert.rejects(f.begin({reviewedFixtureDigest: undefined}), /fixture-unproved/);
+  await assert.rejects(f.begin({approvedDigest: 'a'.repeat(64)}), /authority-required/);
+  await assert.rejects(f.begin({clock: () => new Date(Date.now() + 61 * 86400000)}), /fixture-changed/);
+  assert.equal((await f.control()).exists, false);
+  const first = await f.begin(), users = await f.step(first.checkpoint);
+  assert.equal((await f.step(first.checkpoint)).replay, true);
+  const reopened = await f.begin();
+  assert.equal(reopened.checkpoint, users.checkpoint);
+  const pub = await f.step(reopened.checkpoint), claims = await f.step(pub.checkpoint);
+  for (const page of [users, pub, claims]) {
+    assert.equal(page.kinds.retained, 1);
+    assert.equal(page.writes, 1); // checkpoint only
+  }
+  const ready = await f.finish(claims.checkpoint);
+  assert.equal(ready.ready, true);
+  assert.equal((await f.finish(claims.checkpoint)).replay, true);
+  assert.equal(await f.digest(), f.plan.retainedFixture.proofDigest);
+});
+
+test('one proof never covers a second late account', {skip: !enabled}, async t => {
+  const f = await lateFixture(t, 2);
+  let state = await f.begin();
+  for (let i = 0; i < 3; i++) state = await f.step(state.checkpoint);
+  assert.equal((await f.control()).get('transition.issues'), 3);
+  await assert.rejects(f.finish(state.checkpoint), /coverage-incomplete/);
+});
+
+test('a concurrent purge or a rewritten reservation invalidates the proof even after the last page', {skip: !enabled}, async t => {
+  for (const index of [2, 4, 5]) {
+    const f = await lateFixture(t);
+    let state = await f.begin();
+    for (let i = 0; i < 3; i++) state = await f.step(state.checkpoint);
+    const ref = f.refs[0][index];
+    if (index === 5) {
+      // Start cleanup between the Auth observation and the final transaction.
+      await assert.rejects(finishNicknameNamespaceTransition(db, f.plan, {...f.options, expectedCheckpoint: state.checkpoint,
+        readMockUser: async () => {
+          await ref.update({phase: 'purging', ingressClosedAt: (await ref.get()).get('retainUntil')});
+          return null;
+        }}), /fixture-changed/);
+    } else if (index === 4) {
+      // Even if all eligibility fields still agree, this is a new revision.
+      await ref.update({unrelated: true});
+      await assert.rejects(f.finish(state.checkpoint), /fixture-changed-version/);
+    } else {
+      const saved = await ref.get();
+      await ref.delete();await ref.create(saved.data());
+      await assert.rejects(f.finish(state.checkpoint), /fixture-changed/);
+    }
+    assert.equal((await f.control()).get('mode'), 'paused');
+    await pauseNicknameNamespaceTransition(db, f.plan, {...f.options, expectedCheckpoint: state.checkpoint});
+  }
+});
+
+test('a plan cannot transfer its reviewed fixture to a different source or UID', {skip: !enabled}, async t => {
+  const f = await lateFixture(t);
+  const proof = f.plan.retainedFixture;
+  assert.throws(() => buildNicknameNamespaceTransitionPlan({...f.plan, projectId: 'shoutout-dev-46c81'}), /transition-plan/);
+  assert.throws(() => buildNicknameNamespaceTransitionPlan({...f.plan, retainedFixture: [proof]}), /fixture-plan/);
+  await assert.rejects(beginNicknameNamespaceTransition(db, {...f.plan, sourceCommit: 'c'.repeat(40)}, f.options), /plan-changed/);
+  const other = buildNicknameNamespaceTransitionPlan({...f.plan, retainedFixture: {...proof, uid: 'another_fixture'}});
+  await assert.rejects(beginNicknameNamespaceTransition(db, other, {...f.options, approvedDigest: other.digest}), /fixture-changed/);
+  assert.equal((await f.control()).exists, false);
 });
 
 test('a late claim prevents activation even after a successful independent profile repair', {skip: !enabled}, async t => {

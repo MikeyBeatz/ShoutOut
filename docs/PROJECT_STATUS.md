@@ -1,14 +1,16 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Přezdívky – ověření 12 nesrovnalostí v DEV 20. 12.
+## Přezdívky – úklid testovacích účtů v DEV 20. 12.
 
-[Místní oprava a čtecí kontrola](operations/NICKNAME_GUARD_INTEGRATION.md#dev-reconciliation)
-navázaly na [úplné CI zdroje 25a1642](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50671347543).
-Deset testovacích účtů splnilo podmínky pro doplnění veřejného profilu.
-Oba účty v mazání chybějí v Auth a mají správné termíny úklidu. Prosincovou
-rezervaci lze zachovat bez doplnění času. Listopadová rezervace pochází
-z doložené opravy pilotu, ale dál blokuje aktivaci. Další krok je ověřit
-její přesný doklad v emulátoru. Žádné živé zápisy ani nasazení.
+Po [ověření původu 12 případů](operations/NICKNAME_GUARD_INTEGRATION.md#dev-reconciliation)
+a [úplném CI zdroje 25a1642](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50671347543)
+vlastník zvolil [smazání deseti testovacích účtů](operations/NICKNAME_GUARD_INTEGRATION.md#seed-retirement).
+V DEV odstraněno 10/10 z Auth, maskování a zachování rezervací potvrzeno
+10/10. Navazující úlohy běží, konečný úklid je naplánován na 18. 2. 2027.
+Původní dva účty v mazání ponechány beze změny. Místní ověření
+listopadového případu i mazání bez veřejného profilu prošlo 15/15.
+Nová změna zatím bez společného CI a nasazení. Aktivace čeká na ověření
+živého postupu, doběhnutí úloh a nový audit.
 
 ## Společná příprava přezdívek a registrace 20. 12.
 

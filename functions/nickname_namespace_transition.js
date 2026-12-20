@@ -6,6 +6,7 @@ import { canonical } from './feed_block_index.js';
 import { nicknameNormalizationVersion } from './nickname_normalization.js';
 import { initialNicknameNamespaceTransition, nicknameNamespaceCheckpoint } from './nickname_namespace_epoch.js';
 import { prepareNicknameNamespaceRow } from './nickname_namespace_rows.js';
+import { verifyRetainedFixture } from './nickname_retained_fixture.js';
 
 const collections = ['users', 'publicProfiles', 'nicknames'];
 const kinds = ['current', 'adopt', 'retained', 'empty', 'issue'];
@@ -14,26 +15,42 @@ const hash = value => /^[a-f0-9]{64}$/.test(value ?? '');
 const exact = (value, fields) => value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).sort().join(',') === [...fields].sort().join(',');
 export const nicknameNamespaceTransitionHash = value => createHash('sha256').update(canonical(value)).digest('hex');
-export function buildNicknameNamespaceTransitionPlan({ projectId, sourceCommit, operationKey }) {
+export function buildNicknameNamespaceTransitionPlan({ projectId, sourceCommit, operationKey, retainedFixture }) {
   if (projectId !== 'shoutout-rules-test' || !/^[a-f0-9]{40}$/.test(sourceCommit ?? '') ||
       !/^op1_[1-9][0-9]{0,12}_[a-f0-9]{32}$/.test(operationKey ?? '')) fail('plan');
   const body = { schemaVersion: 1, kind: 'nickname-namespace-local-transition', projectId, sourceCommit, operationKey,
     normalizationVersion: nicknameNormalizationVersion, sourceLimit: 50, writeLimit: 450 };
+  if (retainedFixture !== undefined) {
+    if (!exact(retainedFixture, ['uid', 'proofDigest']) || typeof retainedFixture.uid !== 'string' ||
+        !/^[A-Za-z0-9_-]{1,128}$/.test(retainedFixture.uid) || typeof retainedFixture.proofDigest !== 'string' ||
+        !hash(retainedFixture.proofDigest)) fail('fixture-plan');
+    body.retainedFixture = {uid: retainedFixture.uid, proofDigest: retainedFixture.proofDigest};
+  }
   return { ...body, digest: nicknameNamespaceTransitionHash(body) };
 }
 export function validateNicknameNamespaceTransitionPlan(plan) {
-  if (!exact(plan, ['schemaVersion', 'kind', 'projectId', 'sourceCommit', 'operationKey', 'normalizationVersion', 'sourceLimit', 'writeLimit', 'digest'])) fail('plan');
+  if (!exact(plan, ['schemaVersion', 'kind', 'projectId', 'sourceCommit', 'operationKey', 'normalizationVersion', 'sourceLimit', 'writeLimit', 'digest',
+    ...(plan?.retainedFixture === undefined ? [] : ['retainedFixture'])])) fail('plan');
   const expected = buildNicknameNamespaceTransitionPlan(plan);
   if (canonical(plan) !== canonical(expected)) fail('plan-changed');return plan;
 }
 export async function authorizeNicknameNamespaceTransition(db, input, options) {
-  const plan = validateNicknameNamespaceTransitionPlan(input);
+  const plan = validateNicknameNamespaceTransitionPlan(globalThis.structuredClone(input));
+  if (plan.retainedFixture) Object.freeze(plan.retainedFixture);
+  Object.freeze(plan);
   if (options.apply !== true || options.approvedDigest !== plan.digest || typeof options.verifyAuthority !== 'function' ||
       db?.projectId !== 'shoutout-rules-test' || process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080') fail('local-authority-required');
   const authority = await options.verifyAuthority(plan);
   if (authority?.projectId !== plan.projectId || authority.sourceCommit !== plan.sourceCommit || authority.compatibleWriterEpoch !== 1 ||
       authority.rulesGateClosed !== true || authority.drained !== true || authority.emulator !== true || authority.live !== false) fail('writer-fence-unproved');
   return plan;
+}
+async function checkFixtureAuthority(plan, options) {
+  if (!plan.retainedFixture) return;
+  // A separately pinned review and an explicit absent mock Auth record are
+  // both required. Errors and undefined responses never mean account absent.
+  if (options.reviewedFixtureDigest !== plan.retainedFixture.proofDigest ||
+      typeof options.readMockUser !== 'function' || await options.readMockUser(plan.retainedFixture.uid) !== null) fail('fixture-unproved');
 }
 function now(options) {
   const value = (options.clock ?? (() => new Date()))();
@@ -105,8 +122,10 @@ function replay(state, expected, action, pageSize = null) {
 }
 export async function beginNicknameNamespaceTransition(db, input, options = {}) {
   const plan = await authorizeNicknameNamespaceTransition(db, input, options), controlRef = db.doc('nicknameAuthorityControl/current');
+  await checkFixtureAuthority(plan, options);
   return db.runTransaction(async tx => {
     const stored = await tx.get(controlRef);
+    if (plan.retainedFixture) await verifyRetainedFixture(tx, db, plan, now(options));
     if (stored.exists) {
       const state = validateNicknameNamespaceTransitionState(stored.data(), plan);
       return { replay: true, checkpoint: state.checkpoint, phase: state.phase, writes: 0 };
@@ -120,19 +139,26 @@ export async function beginNicknameNamespaceTransition(db, input, options = {}) 
 }
 export async function stepNicknameNamespaceTransition(db, input, options = {}) {
   const plan = await authorizeNicknameNamespaceTransition(db, input, options), expected = checkpointExpected(options), pageSize = options.pageSize ?? plan.sourceLimit;
+  await checkFixtureAuthority(plan, options);
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > plan.sourceLimit) fail('source-limit');
   const controlRef = db.doc('nicknameAuthorityControl/current');
   return db.runTransaction(async tx => {
     const control = await tx.get(controlRef), state = validateNicknameNamespaceTransitionState(control.data(), plan);
+    const timestamp = now(options);
+    const held = plan.retainedFixture ? await verifyRetainedFixture(tx, db, plan, timestamp) : [];
     const previous = replay(state, expected, 'step', pageSize);if (previous) return previous;
     if (state.phase !== 'building' || control.get('mode') !== 'paused') fail('not-building');
     const collection = collections.find(name => !state.done[name]);if (!collection) fail('audit-complete');
     let query = db.collection(collection).orderBy('__name__').limit(pageSize);
     if (state.cursors[collection] !== null) query = query.startAfter(state.cursors[collection]);
-    const page = await tx.get(query), prepared = [], timestamp = now(options), added = Object.fromEntries(kinds.map(kind => [kind, 0]));
+    const page = await tx.get(query), prepared = [], added = Object.fromEntries(kinds.map(kind => [kind, 0]));
     let writes = 1;
     // Every row finishes all of its reads before any row queues a write.
     for (const source of page.docs) {
+      if (held.includes(source.ref.path)) {
+        added.retained++;
+        continue;
+      }
       const row = await prepareNicknameNamespaceRow(tx, db, { collection, source, planDigest: plan.digest, operationKey: plan.operationKey, now: timestamp });
       if (!kinds.includes(row?.kind) || !Number.isSafeInteger(row.writes) || row.writes < 0 || typeof row.apply !== 'function' ||
           row.kind !== 'adopt' && row.writes !== 0) fail('row-plan-invalid');
@@ -151,8 +177,10 @@ export async function stepNicknameNamespaceTransition(db, input, options = {}) {
 }
 export async function finishNicknameNamespaceTransition(db, input, options = {}) {
   const plan = await authorizeNicknameNamespaceTransition(db, input, options), expected = checkpointExpected(options), controlRef = db.doc('nicknameAuthorityControl/current');
+  await checkFixtureAuthority(plan, options);
   return db.runTransaction(async tx => {
     const control = await tx.get(controlRef), state = validateNicknameNamespaceTransitionState(control.data(), plan);
+    if (plan.retainedFixture) await verifyRetainedFixture(tx, db, plan, now(options));
     const previous = replay(state, expected, 'finish');if (previous) return previous;
     if (state.phase !== 'building' || state.issues !== 0 || collections.some(name => !state.done[name])) fail('coverage-incomplete');
     const result = { ready: true, epoch: state.epoch, counts: globalThis.structuredClone(state.counts), writes: 1 };

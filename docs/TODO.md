@@ -33,12 +33,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Přezdívky a registrace](operations/NICKNAME_GUARD_INTEGRATION.md#dev-reconciliation)
-prošly úplným CI a čtecí kontrolou 12 případů v DEV včetně Auth.
-Před aktivací ověřit v emulátoru doklad pozdější rezervace z listopadového
-pilotu. Oba účty v mazání ponechat pod původní retencí. Živou opravu deseti
-chybějících veřejných profilů schválit samostatně a poté zopakovat audit.
-Ruční kontroly seskupit podle zařízení a účtu.
+[Přezdívky a registrace](operations/NICKNAME_GUARD_INTEGRATION.md#seed-retirement)
+po odstranění deseti starých účtů z Auth v DEV. Profily neobnovovat.
+Místní ověření 15/15. Před aktivací ověřit dokončení úloh, schválit provozní
+postup včetně důkazu listopadové opravy, projít společným CI a zopakovat
+audit všech tří kolekcí. Ruční kontroly seskupit podle zařízení a účtu.
 
 [Pilot registrací 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) je přijatý.
 V DEV běží globální i IP limit vytváření účtů. Oba testovací účty jsou

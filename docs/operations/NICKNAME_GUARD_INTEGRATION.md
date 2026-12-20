@@ -218,7 +218,7 @@ vyčlenilo 10 + 1 + 1 případů. Teprve poté následovalo jediné dávkové č
 Auth podle těchto 12 UID. Všechna čtení Firestore měla společný čas.
 Bez zápisu do DEV, exportu kontaktů, nasazení nebo změny přístupu.
 
-### Deset kandidátů na doplnění profilu
+### Stav deseti testovacích účtů před rozhodnutím o smazání
 
 - Všech deset odpovídá UID a jménem [historickým testovacím účtům](../../tools/seed_test_users.mjs)
   a má příznak `isTest`. Původní nástroj vytvářel soukromý profil a rezervaci
@@ -229,8 +229,8 @@ Bez zápisu do DEV, exportu kontaktů, nasazení nebo změny přístupu.
   Kontrola tvaru přezdívky, avataru a veřejných polí prošla u všech deseti.
 - Žádná žádost o smazání, potvrzení zrušení dané registrace, Business logo,
   dokument role ani aktuální archivní vazba. Archiv tedy neposkytuje další
-  nezávislý důkaz totožnosti. Jde o deset kandidátů pro budoucí zápis.
-  Veřejné profily stále chybějí.
+  nezávislý důkaz totožnosti. Následně vlastník zvolil [smazání těchto
+  účtů](#seed-retirement) místo vytváření veřejných profilů.
 
 ### Dva doložené případy v mazání
 
@@ -254,21 +254,67 @@ Veřejný profil byl maskován až ve 22:01:04 UTC. Doklady
 `legal-final-verified.json` a `worker-completion-progress.json` potvrzují
 stejný konečný termín. Současné pravidlo záměrně zastaví i tento případ.
 
-### Návrh dalšího kroku před živou opravou
+<a id="seed-retirement"></a>
 
-V emulátoru ověřit přijetí přesně doložené listopadové opravy pouze jako
-`retained` v konkrétním plánu převodu DEV. Svázat doklad s projektem,
-otiskem plánu, účtem, verzemi profilu, rezervace, žádosti a obou úloh.
-Při chybějícím či změněném dokladu nebo jiné pozdější rezervaci dál zastavit
-aktivaci. Ověřit všechny tři kolekce, opakování, restart a souběh s úklidem.
-Bez výjimky pro běžné účty, změny časů, obnovy smazaných profilů nebo
-ručního uvolnění jmen. Alternativou je vyčkat na řádný úklid a ověřit jeho
-skutečné dokončení.
+## Odstranění deseti historických účtů v DEV 20. 12. 2026
 
-Před případnou opravou deseti profilů samostatně schválit živý postup,
-uzavřít přímé zápisy a znovu ověřit stav Auth i verze dokumentů. Auth a
-Firestore nesdílejí transakci. Při změně identity postup zastavit. Po opravách
-zopakovat úplný audit všech tří kolekcí ve stabilní revizi před aktivací.
+Vlastník schválil odstranění deseti testovacích identit. V projektu
+`shoutout-dev-46c81` se před zápisem shodovaly UID, testovací adresa, název
+v Auth, poskytovatel, přezdívka, stáří a verze dokladů i příznak `isTest`.
+Výběr se nekřížil s účty integračních scénářů. Bez rolí, Business profilů
+a žádostí, Shoutů, komentářů, soukromých odpovědí, reakcí, záložek, vazeb
+v obou archivech obsahu a kontaktním indexu, postihů nebo hlášení na tyto
+účty. Historické nástroje pro založení či reset účtů nebyly spuštěny.
+
+Administrativní úklid vytvořil pro každý účet jednu žádost ve formátu
+[finalizace smazání](../../functions/finalize_account_deletion.js).
+Před zápisem se znovu ověřila verze identity, výhradní rezervace a absence
+obsahu i dřívější žádosti. Firestore a Auth nesdílejí transakci. Proto
+po ověření zápisu následovala ještě kontrola stejného účtu v Auth, jednotlivé
+smazání a ověření nepřítomnosti. Po prvním zápisu zastavila kontrolu odchylka
+13 ms mezi serverovým polem a časem vytvoření dokumentu. Před pokračováním
+byla ověřena táž nezměněná žádost i obě úlohy. Termín se neobnovoval.
+
+Ve 21:44:17 SEČ zůstalo v Auth **0 z 10** účtů. U všech deseti žádostí
+server potvrdil odstranění z Auth. Každý veřejný dokument obsahoval pouze
+anonymní stav smazání a verzi schématu. Kontrola soukromých profilů
+vyhodnotila všech 10 rezervací jako `retained` bez přepsání přezdívek.
+Úlohy v5 byly ve fázi `revoking-logos`. Další fáze běží asynchronně.
+Všech deset žádostí má úlohu
+konečného úklidu na 18. 2. 2027 mezi 21:33 a 21:35 SEČ. Každý termín odpovídá
+vzniku příslušné žádosti + 60 dní. [Stávající pracovník](../../functions/account_deletion_dev.js)
+postupuje po dávkách. Soukromé podklady a jména podléhají řádné retenci.
+Nic se ručně neuvolňuje, jmenné profily se neobnovují. Dvě dřívější žádosti
+z listopadu a prosince se nemění. Žádné nasazení ani změna plánovače.
+
+### Ověření přechodu v emulátoru
+
+[Místní plán](../../functions/nickname_namespace_transition.js) může obsahovat
+jeden předem prověřený syntetický případ podle listopadové opravy.
+[Kontrola](../../functions/nickname_retained_fixture.js) vyžaduje samostatně
+potvrzený otisk, absenci v simulovaném Auth, původní termíny, shodné cesty
+a přesné časy vzniku i poslední změny šesti dokumentů. Ověřuje také sled
+potvrzení smazání, společného zápisu rezervace a klíče, maskování a archivace.
+Při zahájení, každé stránce i dokončení se stav čte znovu. Lze pouze
+zachovat rezervaci ve všech třech kolekcích bez zápisu do kontrolovaných
+dokumentů. Běžný klasifikátor včetně čtecí inventury stále hlásí pozdější
+rezervaci jako nesrovnalost. Přechod vyžaduje místní emulátor.
+
+[Cílená sada](../../functions/nickname_namespace_transition.integration.test.js)
+prošla 15/15, včetně deseti chybějících profilů při mazání, restartu,
+opakování, druhého nepovoleného případu i změny úlohy během dokončení.
+Při prvním běhu simulace nesprávně ponechávala klíč v soukromém profilu.
+Po opravě vstupních dat odpovídá změna klíče a vznik rezervace jedinému
+zápisu. Prošel cílený ESLint. Tato nová změna dosud nemá úplné CI.
+
+### Co zbývá
+
+Před živým přechodem ověřit dokončení úloh, schválit konkrétní provozní
+postup a znovu projít všechny tři kolekce ve stabilní revizi po uzavření
+přímých zápisů. Pokud ještě neproběhl lednový úklid, ověřit listopadový
+doklad proti původnímu plánu a skutečné verzi všech šesti dokumentů.
+Samotný otisk aktuálních dat původ nedokazuje. Bez nezávislého důkazu
+počkat na řádný úklid, ověřit výsledek a zopakovat audit.
 
 ## Společný ruční blok
 
