@@ -114,7 +114,7 @@ Není to počet existujících účtů v Auth. Auth se při inventuře nečetl.
 | `retained-identity-invalid` | 1 | Při mazání je veřejný profil anonymní a v soukromém chybí pole `createdAt`. Jeden případ ve třech kolekcích. |
 | `retained-claim-invalid` | 1 | U dalšího účtu v mazání jsou systémový čas vzniku dokumentu rezervace i jeho `createdAt` pozdější než vznik žádosti o smazání. Jeden případ ve třech kolekcích. |
 
-### Doporučený další postup před aktivací
+### Původní postup před aktivací
 
 1. Připravit místní ověření a plán nápravy. U deseti chybějících veřejných
    profilů doložit trvající vlastnictví ze stejné registrace, vyloučit
@@ -145,7 +145,7 @@ Není to počet existujících účtů v Auth. Auth se při inventuře nečetl.
 Větev `fix/nickname-reconciliation` navazuje na inventuru z 20. 12.
 Čísla 10 + 1 + 1 jsou výsledkem tehdejšího snímku. Následující ověření
 používá pouze syntetické dokumenty a náhradu Auth v paměti. Počet skutečně
-opravitelných záznamů vyžaduje nové ověření DEV.
+opravitelných záznamů upřesňuje [následné čtení DEV](#dev-reconciliation).
 
 ### Deset chybějících veřejných profilů
 
@@ -204,14 +204,71 @@ zrušení registrace, mazání a zákaz aktivace při pozdější rezervaci.
 [Testy řádků](../../functions/nickname_namespace_rows.integration.test.js)
 pokrývají obě časové neshody, všechny tři kolekce a nulový zápis při mazání.
 
-Další navržený krok je samostatně schválená čtecí kontrola aktuálního DEV.
-U deseti kandidátů porovnat vznik a stav Auth, případnou archivní vazbu,
-roli, avatar, verze dokumentů a vlastnictví. U dvou žádostí prověřit fázi,
-termín a vazby úloh, existenci Auth a doložit původ novější rezervace.
-Vrátit pouze souhrny bez kontaktů a jmen. Přetrvávající rozpory ponechat
-k posouzení. Před případným živým zápisem znovu ověřit identitu a uzavření
-přímých zápisů. Auth a Firestore nesdílejí jednu transakci. Místní simulace
-neprokazuje bezpečnost souběhu s přímou změnou Auth v cloudu.
+<a id="dev-reconciliation"></a>
+
+## Čtecí ověření 12 případů v DEV 20. 12. 2026
+
+[Zdroj 25a1642](https://github.com/MikeyBeatz/ShoutOut/commit/25a164208fb4f797bc239e743eb0659d8b016d20)
+prošel [úplným CI 50671347543](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50671347543).
+Ověřeno všech 29 požadovaných kroků proti přesnému commitu.
+Ve Firestore projektu `shoutout-dev-46c81` se k 20:16:02.812 UTC shodovaly
+počty 25/15/25, žádný z dokumentů tří kolekcí neměl novější verzi než při
+první inventuře a řídicí dokument stále chyběl. Podle stejných znaků se
+vyčlenilo 10 + 1 + 1 případů. Teprve poté následovalo jediné dávkové čtení
+Auth podle těchto 12 UID. Všechna čtení Firestore měla společný čas.
+Bez zápisu do DEV, exportu kontaktů, nasazení nebo změny přístupu.
+
+### Deset kandidátů na doplnění profilu
+
+- Všech deset odpovídá UID a jménem [historickým testovacím účtům](../../tools/seed_test_users.mjs)
+  a má příznak `isTest`. Původní nástroj vytvářel soukromý profil a rezervaci
+  bez veřejného profilu. Při kontrole se četl jen jeho zdrojový kód.
+- Všech deset účtů v Auth existuje, jsou povolené a mají ověřený e-mail.
+  Vznik účtu nepředcházel žádný z kontrolovaných časů profilu ani rezervace.
+  Každé jméno má jediného vlastníka a jedinou odpovídající rezervaci.
+  Kontrola tvaru přezdívky, avataru a veřejných polí prošla u všech deseti.
+- Žádná žádost o smazání, potvrzení zrušení dané registrace, Business logo,
+  dokument role ani aktuální archivní vazba. Archiv tedy neposkytuje další
+  nezávislý důkaz totožnosti. Jde o deset kandidátů pro budoucí zápis.
+  Veřejné profily stále chybějí.
+
+### Dva doložené případy v mazání
+
+Oba účty v Auth chybějí. Veřejný profil je maskovaný, hlavní úloha v5
+dosáhla `content-archived` se shodným klíčem rezervace, úklid je `scheduled`.
+Obě úlohy jsou svázané se stejnou žádostí a původním termínem po 60 dnech.
+
+| Případ | Zjištění | Výsledek klasifikace a termín v SEČ |
+|---|---|---|
+| Chybějící pole `createdAt` | [Business pilot z 13. 12.](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete) odpovídá účtem, rezervací, verzemi žádosti i obou úloh a termínem. | `retained`, 11. 2. 2027 ve 21:25. Čas se nedoplňuje. |
+| Rezervace po žádosti | [Oprava syntetického účtu z 27. 11.](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#oprava-přípravy-syntetického-profilu) odpovídá plánu, jeho otisku, potvrzení i výsledkům úloh. | `retained-claim-after-request`, 26. 1. 2027 ve 22:57. Tento nález dál brání aktivaci. |
+
+U listopadového případu dokládá místní `first-fixture-completion-plan.json`
+chybějící rezervaci při již existující žádosti a úloze. Otisk přepočtený
+z plánu souhlasí s `first-fixture-completed.json`. Souhlasí i původní
+verze žádosti a cesty dokumentů. Žádost vznikla ve 21:57:47 UTC.
+Aktualizace soukromého profilu a vytvoření rezervace mají shodný čas
+22:00:54.555 UTC. Pole `createdAt` leží mezi žádostí a zápisem, což odpovídá
+použití času čtení v původní transakci. Rezervace se od té doby nezměnila.
+Veřejný profil byl maskován až ve 22:01:04 UTC. Doklady
+`legal-final-verified.json` a `worker-completion-progress.json` potvrzují
+stejný konečný termín. Současné pravidlo záměrně zastaví i tento případ.
+
+### Návrh dalšího kroku před živou opravou
+
+V emulátoru ověřit přijetí přesně doložené listopadové opravy pouze jako
+`retained` v konkrétním plánu převodu DEV. Svázat doklad s projektem,
+otiskem plánu, účtem, verzemi profilu, rezervace, žádosti a obou úloh.
+Při chybějícím či změněném dokladu nebo jiné pozdější rezervaci dál zastavit
+aktivaci. Ověřit všechny tři kolekce, opakování, restart a souběh s úklidem.
+Bez výjimky pro běžné účty, změny časů, obnovy smazaných profilů nebo
+ručního uvolnění jmen. Alternativou je vyčkat na řádný úklid a ověřit jeho
+skutečné dokončení.
+
+Před případnou opravou deseti profilů samostatně schválit živý postup,
+uzavřít přímé zápisy a znovu ověřit stav Auth i verze dokumentů. Auth a
+Firestore nesdílejí transakci. Při změně identity postup zastavit. Po opravách
+zopakovat úplný audit všech tří kolekcí ve stabilní revizi před aktivací.
 
 ## Společný ruční blok
 

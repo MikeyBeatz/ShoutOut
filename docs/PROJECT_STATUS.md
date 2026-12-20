@@ -1,12 +1,14 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Přezdívky – místní náprava nesrovnalostí
+## Přezdívky – ověření 12 nesrovnalostí v DEV 20. 12.
 
-[Cílené ověření](operations/NICKNAME_GUARD_INTEGRATION.md#local-reconciliation)
-pokrylo vytvoření deseti chybějících veřejných profilů na syntetických datech
-a oba případy v mazání. Bez změny původních časů či uvolnění jmen.
-Pozdější rezervace blokuje aktivaci. Zbývá čtecí ověření Auth, obou úloh
-a původu rezervace v DEV. Tento krok neměnil živá data ani nasazení.
+[Místní oprava a čtecí kontrola](operations/NICKNAME_GUARD_INTEGRATION.md#dev-reconciliation)
+navázaly na [úplné CI zdroje 25a1642](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50671347543).
+Deset testovacích účtů splnilo podmínky pro doplnění veřejného profilu.
+Oba účty v mazání chybějí v Auth a mají správné termíny úklidu. Prosincovou
+rezervaci lze zachovat bez doplnění času. Listopadová rezervace pochází
+z doložené opravy pilotu, ale dál blokuje aktivaci. Další krok je ověřit
+její přesný doklad v emulátoru. Žádné živé zápisy ani nasazení.
 
 ## Společná příprava přezdívek a registrace 20. 12.
 
@@ -14,9 +16,8 @@ a původu rezervace v DEV. Tento krok neměnil živá data ani nasazení.
 spojují 41b1577 s 9c7e135. Místní Flutter 934/934, Chrome 21/21, Firestore
 90/90 a doplněná sada inventury 9/9. Zdroj c9ff668 prošel
 [úplným CI 50653515742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50653515742).
-Z 25 soukromých profilů DEV lze 9 převzít a 4 mají doloženou rezervaci při
-mazání. Před aktivací prověřit 10 chybějících veřejných profilů a dva časové
-nesoulady u mazání. Bez zápisů a nasazení. AU-01 a MVP-15/16 zůstávají otevřené.
+První inventura z 25 profilů označila 9 k převzetí, 4 držené při mazání
+a 12 k prověření výše. AU-01 a MVP-15/16 zůstávají otevřené.
 
 ## Registrace 20. 12. – ochrana je v DEV aktivní
 
