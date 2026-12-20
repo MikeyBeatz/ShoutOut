@@ -84,8 +84,14 @@ export async function collectRegistrationGuardEndpoint({send, plan, manifest, co
     if (firebase?.projectId !== target.projectId || firebase.credential) fail('endpoint-project-config');
   }
   if (!equal(actualConfiguration, configuration) || observed[fields.enabled] !== 'true') fail('endpoint-environment');
-  const platformFields = ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'FIREBASE_CONFIG', 'FUNCTION_TARGET', 'FUNCTION_SIGNATURE_TYPE', 'LOG_EXECUTION_ID'];
+  // SDK/platform metadata is optional across existing revisions. When exposed,
+  // these two values must describe this exact Function, not a foreign trigger.
+  const platformMetadata = {FUNCTION_REGION: target.region,
+    EVENTARC_CLOUD_EVENT_SOURCE: `${location}/services/${registrationGuardFunction}`};
+  const platformFields = ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'FIREBASE_CONFIG', 'FUNCTION_TARGET', 'FUNCTION_SIGNATURE_TYPE', 'LOG_EXECUTION_ID',
+    ...Object.keys(platformMetadata)];
   if (Object.keys(observed).some(key => !Object.hasOwn(environment, key) && !platformFields.includes(key)) ||
+      Object.entries(platformMetadata).some(([key, value]) => Object.hasOwn(observed, key) && observed[key] !== value) ||
       ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT'].some(key => observed[key] && observed[key] !== target.projectId) ||
       observed.FUNCTION_TARGET && observed.FUNCTION_TARGET !== registrationGuardFunction ||
       observed.FUNCTION_SIGNATURE_TYPE && observed.FUNCTION_SIGNATURE_TYPE !== 'http') fail('endpoint-environment');

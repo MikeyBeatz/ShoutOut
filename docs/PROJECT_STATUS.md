@@ -1,5 +1,14 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Společná příprava přezdívek a registrace 20. 12.
+
+[Integrovaný zdroj a kontroly](operations/NICKNAME_GUARD_INTEGRATION.md)
+spojují 41b1577 s 9c7e135. Místní Flutter 934/934, Chrome 21/21, Firestore
+90/90 a doplněná sada inventury 9/9. Připravené volby klienta i čtení
+inventury jsou oddělené od nasazení. Před inventurou je nutné úplné CI přesného
+zdroje. Přezdívky v DEV zatím zůstávají na původní cestě. AU-01 a MVP-15/16
+zůstávají otevřené.
+
 ## Registrace 20. 12. – ochrana je v DEV aktivní
 
 [6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144) má [úspěšné úplné CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).

@@ -20,7 +20,7 @@ export function registrationGuardHost({enabled = false, db, policy, secret, cloc
         timer = setTimeout(() => reject(new RegistrationGuardError('deadline')), guard.policy.handlerBudgetMs);
       })]);
     } catch (error) {
-      if (error instanceof RegistrationGuardError && ['throttled', 'paused'].includes(error.reason)) throw new HttpsError('resource-exhausted', registrationGuardWireMessage('limited'));
+      if (error instanceof RegistrationGuardError && ['throttled', 'paused'].includes(error.reason)) throw new HttpsError('permission-denied', registrationGuardWireMessage('limited'));
       throw new HttpsError('unavailable', registrationGuardWireMessage('unavailable'));
     } finally { clearTimeout(timer); }
   });

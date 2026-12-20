@@ -158,6 +158,25 @@ test('host deadline rejects promptly, a late durable reservation is never credit
   assert.equal(f.rows.get(f.root + '/counters/global').count, 1);
 });
 
+test('laboratory host exposes only deliberate pause and quota denials as permission-denied with the limited marker', async () => {
+  const f = fixture({ip: {limit: 1, windowMs: 60000}});
+  const handler = registrationGuardHost({enabled: true, db: f.db, policy: f.policy, secret: Buffer.alloc(32, 7), clock: f.now,
+    env: {GCLOUD_PROJECT: 'shoutout-rules-test', FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080'}});
+  await handler.run(laboratoryEvent());
+  const denied = error => error.code === 'permission-denied' && error.httpErrorCode.status === 403 &&
+    error.message === registrationGuardWireMessage('limited') && error.toJSON().status === 'PERMISSION_DENIED';
+  await assert.rejects(handler.run(laboratoryEvent('blocked')), denied);
+  await assert.rejects(handler.run(laboratoryEvent('blocked')), denied);
+  assert.equal(f.stats.writes, 3);
+  f.rows.set(f.root + '/control/current', {...registrationGuardControl(f.compiled), mode: 'paused'});
+  await assert.rejects(handler.run(laboratoryEvent()), denied);
+  assert.equal(f.stats.writes, 3);
+  f.rows.delete(f.root + '/control/current');
+  await assert.rejects(handler.run(laboratoryEvent()), error => error.code === 'unavailable' && error.httpErrorCode.status === 503 &&
+    error.message === registrationGuardWireMessage('unavailable'));
+  assert.equal(f.stats.writes, 3);
+});
+
 test('clock budget expiration before writes rolls back; unknown corrupt receipt is never ignored', async () => {
   const f = fixture();const original = f.db.runTransaction;
   f.db.runTransaction = fn => original(tx => {f.advance(4000);return fn(tx);});

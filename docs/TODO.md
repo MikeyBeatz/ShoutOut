@@ -33,6 +33,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
+[Přezdívky a registrace](operations/NICKNAME_GUARD_INTEGRATION.md) mají společnou
+místní přípravu. Po úplném CI ověřit čtecí inventuru DEV a vymezit samostatně
+živý přechod. Ruční kontroly seskupit podle zařízení a účtu.
+
 [Pilot registrací 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) je přijatý.
 V DEV běží globální i IP limit vytváření účtů. Oba testovací účty jsou
 z Auth odstraněné. Pilot a jeho registrace neopakovat.
@@ -46,8 +50,7 @@ zahrnuje převzetí jednoznačných rezervací, tři auditní průchody, návazn
 změny identity, úklid a bezpečné pozastavení. Prošly cílené testy, společná
 regrese 263/263, účtová regrese 75/75 a všech 29 kontrol v
 [úplném CI zdroje 41b1577](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133).
-AU-01 a MVP-16 zůstávají otevřené. Připravit společný zdroj, ověřit
-kompatibilitu s aktivní ochranou a předložit konkrétní postup pro DEV.
+AU-01 a MVP-16 zůstávají otevřené do ověření skutečného přechodu a auditu.
 
 [Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
 celý místní balík včetně Git/CI dokončený. Připravený doklad absence identity,

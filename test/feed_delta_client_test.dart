@@ -82,6 +82,110 @@ Map<String, dynamic> reply({
 
 void main() {
   test(
+    'retiring promo and cards together does not start fallback reads',
+    () async {
+      var fallbacks = 0;
+      final pool = FeedPublicStatePool((_, _) {
+        fallbacks++;
+        return const Stream.empty();
+      });
+      final live = FeedDeltaLive(
+        project: 'project',
+        currentUserId: () => 'viewer',
+        resolveContext: () async => liveContext('g'),
+        publicState: (_, id) => pool.watch('g:[1,0]', id),
+        reaction: (_, _) => Stream.value(null),
+        saved: (_, _) => Stream.value(false),
+      );
+      pool.publish('g:[1,0]', {'one': state('a' * 64)});
+      final counts = <int>[];
+      final card = live.watch('one').listen((value) => counts.add(value.likes));
+      await Future<void>.delayed(Duration.zero);
+      expect(counts, [1]);
+      live.eraseAccount('viewer');
+      pool.publish(null, {});
+      await Future<void>.delayed(Duration.zero);
+      expect(fallbacks, 0);
+      await card.cancel();
+    },
+  );
+
+  test(
+    'deletion while still authenticated cannot re-enter promo resolution',
+    () async {
+      var calls = 0, changes = 0;
+      final live = FeedDeltaLive(
+        project: 'project',
+        currentUserId: () => 'viewer',
+        resolveContext: () async {
+          calls++;
+          return liveContext('g');
+        },
+        publicState: (_, _) => const Stream.empty(),
+        reaction: (_, _) => const Stream.empty(),
+        saved: (_, _) => const Stream.empty(),
+      );
+      await live.context();
+      final subscription = live.changes.listen((_) {
+        changes++;
+        unawaited(live.context());
+      });
+      live.eraseAccount('viewer');
+      live.retainViewer('viewer');
+      await expectLater(live.context(retired: 'g:[1,0]'), throwsStateError);
+      expect(changes, 0);
+      expect(calls, 1);
+      await subscription.cancel();
+    },
+  );
+
+  test(
+    'suspension stops card recovery and rejects the previous live request after resume',
+    () async {
+      String? viewer = 'viewer';
+      var calls = 0;
+      final pending = Completer<Map<String, dynamic>>();
+      final source = StreamController<Map<String, dynamic>?>.broadcast();
+      final live = FeedDeltaLive(
+        project: 'project',
+        currentUserId: () => viewer,
+        resolveContext: () async {
+          calls++;
+          if (calls == 2) return pending.future;
+          return liveContext('g');
+        },
+        publicState: (_, _) => source.stream,
+        reaction: (_, _) => Stream.value(null),
+        saved: (_, _) => Stream.value(false),
+      );
+      final events = <Object>[];
+      final card = live.watch('one').listen(events.add, onError: events.add);
+      await Future<void>.delayed(Duration.zero);
+      expect(source.hasListener, isTrue);
+      final recovery = live.context(retired: 'g:[1,0]');
+      final failed = expectLater(recovery, throwsStateError);
+      source.addError(
+        FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'),
+      );
+      viewer = null;
+      live.retainViewer(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(source.hasListener, isFalse);
+      expect(events, isEmpty);
+      expect(calls, 2);
+      viewer = 'viewer';
+      live.retainViewer(viewer);
+      await live.context();
+      pending.complete(liveContext('stale'));
+      await failed;
+      expect((await live.context())['generation'], 'g');
+      expect(calls, 3);
+      await card.cancel();
+      await source.close();
+    },
+  );
+
+  test(
     'distance change retires old selections without erasing bodies or independent presentation',
     () async {
       final old = Completer<Object?>(), presentation = Completer<Object?>();

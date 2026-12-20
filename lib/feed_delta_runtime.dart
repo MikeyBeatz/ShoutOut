@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import 'feed_access.dart';
 import 'feed_body_cache.dart';
 import 'feed_delta_client.dart';
 import 'feed_delta_live.dart';
@@ -35,11 +36,11 @@ class FeedDeltaRuntime {
     );
     live = FeedDeltaLive(
       project: project,
-      currentUserId: () => auth.currentUser?.uid,
+      currentUserId: () => _currentViewer,
       resolveContext: () async => Map<String, dynamic>.from(
         await send({
               'format': 'delta-v1',
-              'expectedUserId': auth.currentUser?.uid,
+              'expectedUserId': _currentViewer,
               'mode': 'liveContext',
             })
             as Map,
@@ -71,7 +72,7 @@ class FeedDeltaRuntime {
       synchronized: () =>
           liveStreams.watch(liveDataKey('delta-barrier'), db.snapshotsInSync),
       onState: (id, value, stamp) {
-        final uid = auth.currentUser?.uid, version = value['bodyVersion'];
+        final uid = _currentViewer, version = value['bodyVersion'];
         if (uid != null &&
             version is String &&
             cache.scope == FeedBodyScope(project, uid)) {
@@ -86,14 +87,19 @@ class FeedDeltaRuntime {
       compactWire: WebEnvironment.current.serverCompactFeed,
       newsRecovery: WebEnvironment.current.serverFeedNews,
       project: project,
-      currentUserId: () => auth.currentUser?.uid,
+      currentUserId: () => _currentViewer,
       send: send,
       cache: cache,
       onContext: live.adopt,
       onBaseline: live.baseline,
       currentState: live.latest,
     );
+    // This singleton also covers card and detail subscriptions outside Home.
+    feedAccess.addListener(_syncViewer);
+    _syncViewer();
   }
+  String? get _currentViewer =>
+      auth.currentUser?.uid == feedAccess.value ? feedAccess.value : null;
   final FirebaseFirestore db;
   final FirebaseAuth auth;
   final FirebaseFunctions functions;
@@ -120,9 +126,15 @@ class FeedDeltaRuntime {
   late final FeedDeltaLive live;
   late final FeedPublicStatePool publicStates;
   String? _viewer;
-  Future<Object?> send(Map<String, Object?> request) async =>
-      (await functions.httpsCallable('getFeedPage').call<Object?>(request))
-          .data;
+  Future<Object?> send(Map<String, Object?> request) async {
+    final uid = _currentViewer;
+    if (uid == null || request['expectedUserId'] != uid) {
+      throw StateError('Feed access changed');
+    }
+    return (await functions.httpsCallable('getFeedPage').call<Object?>(request))
+        .data;
+  }
+
   DocumentReference<Map<String, dynamic>> stateReference(
     Map<String, dynamic> context,
     String id,
@@ -140,7 +152,8 @@ class FeedDeltaRuntime {
             !snapshot.metadata.isFromCache &&
             !snapshot.metadata.hasPendingWrites,
       );
-  void retainViewer(String? uid) {
+  void _syncViewer() {
+    final uid = _currentViewer;
     if (_viewer == uid) return;
     _viewer = uid;
     client.retainViewer(uid);
@@ -160,7 +173,7 @@ class FeedDeltaRuntime {
     required bool save,
   }) async {
     final context = await live.context();
-    if (auth.currentUser?.uid != uid) throw StateError('Stale reconciliation');
+    if (_currentViewer != uid) throw StateError('Stale reconciliation');
     final result = await db
         .runTransaction((tx) async {
           final parent = await tx.get(stateReference(context, id));
@@ -180,7 +193,7 @@ class FeedDeltaRuntime {
           );
         }, maxAttempts: 1)
         .timeout(const Duration(seconds: 15));
-    if (auth.currentUser?.uid != uid) throw StateError('Stale reconciliation');
+    if (_currentViewer != uid) throw StateError('Stale reconciliation');
     return result;
   }
 }

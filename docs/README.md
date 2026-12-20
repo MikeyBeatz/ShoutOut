@@ -23,6 +23,8 @@ odděluje místní opravu uvolnění jména od otevřené serverové Unicode aut
 popisují rozpracovaný místní stav bez nasazení.
 [Místní namespace audit a řízený přechod19.12.](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md)
 popisují přesné převzetí, pokrytí tří kolekcí a kompatibilní návrat bez živé migrace.
+[Společná příprava přezdívek a registrací](operations/NICKNAME_GUARD_INTEGRATION.md)
+uvádí konfiguraci webu, čtecí inventuru a seskupení ručních kontrol.
 
 ## Údržba a uspořádání
 

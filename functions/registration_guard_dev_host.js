@@ -28,7 +28,7 @@ export function registrationGuardDevHttpHost({enabled = false, db, policy, secre
       })]);
     } catch (error) {
       const limited = error instanceof RegistrationGuardError && ['throttled', 'paused'].includes(error.reason);
-      throw new HttpsError(limited ? 'resource-exhausted' : 'unavailable', registrationGuardWireMessage(limited ? 'limited' : 'unavailable'));
+      throw new HttpsError(limited ? 'permission-denied' : 'unavailable', registrationGuardWireMessage(limited ? 'limited' : 'unavailable'));
     } finally {clearTimeout(timer);}
   });
   // Only this HTTPS metadata reaches discovery. The nested handler retains the

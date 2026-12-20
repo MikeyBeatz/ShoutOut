@@ -44,10 +44,13 @@ class FeedDeltaLive {
   int _revision = -1;
   bool get isLegacy => _context?['mode'] == 'source-v1';
   final _erased = <String>{};
+  // Only a newly adopted context can start a promo query. Invalidation must
+  // not ask listeners to resolve another context while Auth is still present.
   Stream<void> get changes => _changes.stream;
   String stamp(Map<String, dynamic> value) =>
       '${value['generation']}:${value['incarnation']}';
   void retainViewer(String? uid) {
+    if (_erased.contains(uid)) uid = null;
     if (_viewer == uid) return;
     _viewer = uid;
     _revision = -1;
@@ -59,15 +62,11 @@ class FeedDeltaLive {
     _active.clear();
     _latest.clear();
     _shared.retainViewer(project, uid);
-    _changes.add(null);
   }
 
   void eraseAccount(String uid) {
     _erased.add(uid);
-    if (_viewer == uid) {
-      retainViewer(null);
-      _shared.retainViewer(project, null);
-    }
+    if (_viewer == uid) retainViewer(null);
   }
 
   void adopt(Map<String, dynamic> value) {
@@ -159,6 +158,11 @@ class FeedDeltaLive {
     final uid = currentUserId();
     retainViewer(uid);
     final viewerEpoch = _epoch;
+    bool current() =>
+        uid != null &&
+        viewerEpoch == _epoch &&
+        currentUserId() == uid &&
+        !_erased.contains(uid);
     return _shared.watch(
       (uid, project, 'card-live', id),
       () => Stream<LiveShoutState>.multi((output) {
@@ -168,17 +172,17 @@ class FeedDeltaLive {
         String? bound;
         Future<void> bind() async {
           final value = _context;
-          if (cancelled || value == null || uid != currentUserId()) return;
+          if (cancelled || value == null || !current()) return;
           final generation = stamp(value);
           if (bound == generation) return;
           bound = generation;
           final attempt = ++binding;
           await source?.cancel();
-          if (cancelled || attempt != binding) return;
+          if (cancelled || attempt != binding || !current()) return;
           int minimum = -1;
           String? last;
           final states = publicState(value, id).where((state) {
-            if (cancelled || attempt != binding) return false;
+            if (cancelled || attempt != binding || !current()) return false;
             if (state == null) {
               _latest[id] = (generation, null);
               return true;
@@ -214,7 +218,7 @@ class FeedDeltaLive {
                   if (!cancelled && attempt == binding) output.add(value);
                 },
                 onError: (Object error, StackTrace stack) async {
-                  if (cancelled || attempt != binding) return;
+                  if (cancelled || attempt != binding || !current()) return;
                   if (!recovered &&
                       liveDataFailureCode(error) == 'permission-denied') {
                     recovered = true;
@@ -258,12 +262,13 @@ class FeedDeltaLive {
             _active.remove(id);
             _latest.remove(id);
           }
-          await changes.cancel();
-          await source?.cancel();
+          await Future.wait([
+            changes.cancel(),
+            if (source != null) source!.cancel(),
+          ]);
         };
       }),
-      isCurrent: () =>
-          uid != null && currentUserId() == uid && !_erased.contains(uid),
+      isCurrent: current,
     );
   }
 }

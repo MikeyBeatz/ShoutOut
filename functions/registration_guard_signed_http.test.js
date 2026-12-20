@@ -10,6 +10,7 @@ import {getAuth} from 'firebase-admin/auth';
 import {registrationDevPolicy, registrationDevTarget} from './registration_guard_profile.js';
 import {registrationGuardPolicy, registrationGuardControl, registrationGuardInitialGlobal, registrationGuardRoot} from './registration_guard.js';
 import {registrationGuardDevHttpHost} from './registration_guard_dev_host.js';
+import {registrationGuardWireMessage} from './registration_guard_error.js';
 import {createHash} from 'node:crypto';
 
 const projectId = registrationDevTarget.projectId, endpoint = `https://europe-west3-${projectId}.cloudfunctions.net/registrationCreateGuardDev`;
@@ -60,15 +61,57 @@ function fixture() {
     const res = Object.assign(new EventEmitter(), {setHeader() {}, status(code) {status = code;return this;}, send(value) {body = value;return this;}});
     await handler(req, res);return {status, body: typeof body === 'string' ? JSON.parse(body) : body};
   };
-  return {request, token, stats, rows, root, claims};
+  return {request, token, stats, rows, root, claims, policy};
 }
 test('real signed HTTP reaches the real guard; replay consumes no second allowance', async () => {
-  const f = fixture(), jwt = f.token();assert.equal((await f.request(jwt)).status, 200);assert.equal(f.stats.writes, 3);
+  const f = fixture(), jwt = f.token(), accepted = await f.request(jwt);
+  assert.equal(accepted.status, 200);assert.equal(accepted.body.error, undefined);assert.equal(f.stats.writes, 3);
   assert.equal((await f.request(jwt)).status, 200);assert.equal(f.stats.writes, 3);
   assert.equal(f.rows.get(f.root + '/counters/global').count, 1);
   assert.equal((await f.request(f.token({event_id: 'signed-google', sign_in_method: 'google.com', sub: 'synthetic-google', user_record: {uid: 'synthetic-google', provider_data: []}}))).status, 200);
   assert.equal(f.rows.get(f.root + '/counters/global').count, 2);
 });
+function limited(result) {
+  assert.equal(result.status, 403);
+  assert.deepEqual(result.body, {error: {message: registrationGuardWireMessage('limited'), status: 'PERMISSION_DENIED'}});
+}
+
+test('real signed paused requests return HTTP403 and the exact limited marker without reserving or replaying an allowance', async () => {
+  const f = fixture(), control = f.root + '/control/current', initial = f.rows.get(control), jwt = f.token();
+  f.rows.set(control, {...initial, mode: 'paused'});
+  limited(await f.request(jwt));limited(await f.request(jwt));
+  assert.equal(f.stats.writes, 0);assert.equal(f.rows.get(f.root + '/counters/global').count, 0);
+  f.rows.set(control, initial);
+  assert.equal((await f.request(jwt)).status, 200);assert.equal(f.stats.writes, 3);
+  f.rows.set(control, {...initial, mode: 'paused'});
+  limited(await f.request(jwt));assert.equal(f.stats.writes, 3);
+  f.rows.set(control, initial);
+  assert.equal((await f.request(jwt)).status, 200);assert.equal(f.stats.writes, 3);
+  assert.equal(f.rows.get(f.root + '/counters/global').count, 1);
+});
+
+test('concurrent signed requests for the last global allowance admit one and deny the other; both replays preserve bookkeeping', async () => {
+  const f = fixture(), counter = f.root + '/counters/global';
+  f.rows.set(counter, {...f.rows.get(counter), count: f.policy.global.limit - 1});
+  const tokens = [f.token({event_id: 'signed-final-a', ip_address: '192.0.2.2'}), f.token({event_id: 'signed-final-b', ip_address: '192.0.2.3'})];
+  const results = await Promise.all(tokens.map(jwt => f.request(jwt)));
+  assert.deepEqual(results.map(row => row.status).sort(), [200, 403]);
+  const accepted = results.findIndex(row => row.status === 200), rejected = 1 - accepted;
+  limited(results[rejected]);assert.equal(results[accepted].body.error, undefined);
+  assert.equal(f.stats.writes, 3);assert.equal(f.rows.get(counter).count, f.policy.global.limit);
+  const replays = await Promise.all([f.request(tokens[accepted]), f.request(tokens[rejected]), f.request(tokens[rejected])]);
+  assert.equal(replays[0].status, 200);limited(replays[1]);limited(replays[2]);
+  assert.equal(f.stats.writes, 3);assert.equal(f.rows.get(counter).count, f.policy.global.limit);
+  assert.equal([...f.rows.keys()].filter(path => path.includes('/receipts/')).length, 1);
+});
+
+test('signed requests with missing guard state retain HTTP503 and unavailable rather than the deliberate-denial marker', async () => {
+  const f = fixture();f.rows.delete(f.root + '/control/current');
+  const result = await f.request(f.token());assert.equal(result.status, 503);
+  assert.deepEqual(result.body, {error: {message: registrationGuardWireMessage('unavailable'), status: 'UNAVAILABLE'}});
+  assert.equal(f.stats.writes, 0);
+});
+
 test('wrong signature, issuer, project audience and expiry never read or write guard bookkeeping', async () => {
   const foreign = generateKeyPairSync('rsa', {modulusLength: 2048});
   for (const [patch, privateKey] of [[{}, foreign.privateKey], [{iss: 'https://securetoken.google.com/other'}],

@@ -8,6 +8,7 @@ import { nicknameNormalizationVersion } from './nickname_normalization.js';
 import { accountDeletionJobRef } from './account_deletion_job.js';
 import { accountPurgeJobRef, accountRetentionMillis } from './account_purge_guard.js';
 import { receiptMayBePurged } from './cleanup_operation_receipts.js';
+import { inspectNicknameSnapshot } from '../tools/nickname_inventory.mjs';
 
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const app = enabled ? initializeApp({projectId: 'shoutout-rules-test'}, 'namespace-' + randomUUID()) : null;
@@ -15,6 +16,29 @@ const db = app ? getFirestore(app) : null;
 after(async () => {if (app) await deleteApp(app);});
 const avatar = {avatarId: 'fox', avatarBackgroundStart: 'teal', avatarBackgroundEnd: 'navy', avatarGradientDirection: 'diagonal'};
 const planDigest = 'a'.repeat(64), day = 86400000;
+test('preflight counts all three sources across pages without writing or exposing identity', {skip: !enabled}, async t => {
+  const f = await fixture(t);
+  const before = await inspectNicknameSnapshot(db, 'b'.repeat(40));
+  const markers = Array.from({length: 51}, () => db.collection('publicProfiles').doc());
+  const batch = db.batch();
+  for (const ref of markers) batch.set(ref, {schemaVersion: 1, accountStatus: 'deleted'});
+  t.after(async () => {
+    const cleanup = db.batch();
+    for (const ref of markers) cleanup.delete(ref);
+    await cleanup.commit();
+  });
+  await batch.commit();
+  const summary = await inspectNicknameSnapshot(db, 'b'.repeat(40));
+  for (const name of ['users', 'nicknames', 'publicProfiles']) assert(summary.collections[name].adopt >= 1);
+  assert.equal(summary.collections.publicProfiles.empty - before.collections.publicProfiles.empty, 51);
+  assert(!JSON.stringify(summary).includes(f.uid));
+  assert(!JSON.stringify(summary).includes(f.nickname));
+  assert.equal((await db.doc('users/' + f.uid).get()).get('nicknameNormalizationVersion'), undefined);
+  assert.equal((await f.receipts()).size, 0);
+  await db.doc('publicProfiles/' + f.uid).update({nickname: 'Mismatched'});
+  const changed = await inspectNicknameSnapshot(db, 'b'.repeat(40));
+  assert.equal(changed.issues, summary.issues + 3);
+});
 async function fixture(t) {
   const uid = 'ns_' + randomUUID().replaceAll('-', ''), nickname = 'Reader_' + uid.slice(-15), key = nickname.toLowerCase();
   const old = Timestamp.fromMillis(Date.now() - day), createdAt = Timestamp.now();

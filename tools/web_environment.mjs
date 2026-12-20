@@ -321,14 +321,38 @@ export function verifyBuild(config, manifest, project, directory) {
   }
 }
 
-export function buildHostingConfig(config, hosting, { archive = false, identityPhase = null, registrationPhase = null } = {}) {
+export function nicknameClientCandidate(config, phase) {
+  if (!['off', 'compatibility', 'active', 'rollback'].includes(phase) || config?.environment !== 'dev' ||
+      config.firebase?.projectId !== 'shoutout-dev-46c81' || config.hostingSite !== 'shoutout-dev-46c81') throw Error('nickname-client-explicit-dev-required');
+  const candidate = { ...config, serverNickname: ['active', 'rollback'].includes(phase) };
+  validateConfig(candidate, 'dev');
+  return candidate;
+}
+
+export function nicknameBuildConfig(config, flags) {
+  const switches = flags.filter(flag => flag.startsWith('--nickname='));
+  if (!switches.length && config.serverNickname !== true) return config;
+  if (switches.length !== 1 || !config.serverArchiveIdentity || !config.serverBusinessIdentityCorrections ||
+      config.registrationProtectionPhase !== 'compatible' || config.registrationProtectionClient !== true) {
+    throw Error('nickname-build-requires-compatible-dev');
+  }
+  return nicknameClientCandidate(config, switches[0].slice('--nickname='.length));
+}
+
+export function buildHostingConfig(config, hosting, { archive = false, identityPhase = null, registrationPhase = null, nicknamePhase = null } = {}) {
   validateConfig(config, config.environment);
+  const nicknameFlag = nicknamePhase === null ? '' : `--nickname=${nicknamePhase}`;
+  if (nicknamePhase !== null || config.serverNickname === true) {
+    const checked = nicknameBuildConfig(config, nicknameFlag ? [nicknameFlag] : []);
+    if (!archive || identityPhase !== 'active' || registrationPhase !== 'compatible' ||
+        checked.serverNickname !== config.serverNickname) throw Error('nickname-hosting-profile-mismatch');
+  }
   // Never inherit a presentation or development target from another config.
   const { target, ...settings } = hosting;
   return { hosting: {
     ...settings, public: `build/web-${config.environment}`,
     site: config.hostingSite,
-    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}${registrationPhase === null ? '' : ` --registration-protection=${registrationPhase}`}`],
+    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}${registrationPhase === null ? '' : ` --registration-protection=${registrationPhase}`}${nicknameFlag ? ` ${nicknameFlag}` : ''}`],
   } };
 }
 
@@ -358,18 +382,21 @@ export function main(args) {
   const identityPhase = identityFlags.length ? identityFlags[0].slice('--business-identity='.length) : null;
   const registrationFlags = flags.filter(flag => flag.startsWith('--registration-protection='));
   const registrationPhase = registrationFlags.length ? registrationFlags[0].slice('--registration-protection='.length) : null;
+  const nicknamePhase = flags.find(flag => flag.startsWith('--nickname='))?.slice('--nickname='.length) ?? null;
   if (!['prepare', 'build', 'check', 'deploy'].includes(command) ||
-      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag)) ||
+      nicknamePhase !== null && (environment !== 'dev' || identityPhase !== 'active' || registrationPhase !== 'compatible') ||
+      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag) && !/^--nickname=(off|compatibility|active|rollback)$/.test(flag)) ||
       registrationFlags.length > 1 || registrationPhase !== null && environment !== 'dev' ||
       identityFlags.length > 1 || identityPhase !== null && (environment !== 'dev' || !flags.includes('--archive')) ||
       (flags.includes('--app-check-probe') && (command !== 'build' || environment !== 'dev')) ||
       (command !== 'build' && flags.includes('--debug')) ||
       (command !== 'deploy' && flags.includes('--apply'))) {
-    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--app-check-probe (build dev only)]');
+    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--nickname=off|compatibility|active|rollback (DEV only)] [--app-check-probe (build dev only)]');
   }
   const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
   const identityConfig = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
-  const config = registrationPhase === null ? identityConfig : registrationProtectionWebConfig(identityConfig, registrationPhase);
+  const registered = registrationPhase === null ? identityConfig : registrationProtectionWebConfig(identityConfig, registrationPhase);
+  const config = nicknameBuildConfig(registered, flags);
   if (command === 'build' && environment === 'prod' && !flags.includes('--debug') && !validateProductionWebProfile(config)) {
     throw Error('production-managed-release-required');
   }
@@ -433,7 +460,7 @@ export function main(args) {
   }
   const hosting = readJson(join(root, 'firebase.json')).hosting;
   const deploymentConfig = join(root, `.firebase-hosting-${environment}.json`);
-  writeJson(deploymentConfig, buildHostingConfig(config, hosting, { archive: flags.includes('--archive'), identityPhase, registrationPhase }));
+  writeJson(deploymentConfig, buildHostingConfig(config, hosting, { archive: flags.includes('--archive'), identityPhase, registrationPhase, nicknamePhase }));
   run('firebase', ['deploy', '--only', 'hosting', '--project', project, '--config', deploymentConfig]);
 }
 
