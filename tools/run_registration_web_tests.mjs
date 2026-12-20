@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve, dirname} from 'node:path';
 import {isolatedChrome} from './diagnostics/isolated_chrome.mjs';
 import {registrationWebSdk, registrationWebSdkVersion} from './registration_web_sdk.mjs';
+import {registrationGuardWireMessage} from '../functions/registration_guard_error.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const candidates = [process.env.CHROME_EXECUTABLE, process.env.CHROME_BIN,
@@ -42,6 +43,16 @@ const scenarios = [
 ];
 const guardWire = JSON.parse(readFileSync(new URL('../test/fixtures/registration_guard_wire.json', import.meta.url), 'utf8'));
 for (const fixture of guardWire) scenarios.push({name: 'guard-' + fixture.name, warm: true, expected: fixture.code, attempts: 1, fixture});
+// Reproduce the observed opaque response, and independently exercise the
+// documented (synthetic) denial. Neither response should trigger a retry.
+const denial = 'HTTP Cloud Function returned an error. Code: 403, Status: "PERMISSION_DENIED", Message: ' +
+  JSON.stringify(registrationGuardWireMessage('limited'));
+scenarios.push(
+  {name: 'guard-cloud-opaque', expected: 'auth/error-code:-47', attempts: 1, fixture: {
+    status: 503, serverMessage: 'Error code: 47', message: 'Firebase: Error (auth/error-code:-47).'}},
+  {name: 'guard-cloud-denial', expected: 'auth/internal-error', attempts: 1, fixture: {
+    status: 400, serverMessage: 'BLOCKING_FUNCTION_ERROR_RESPONSE : ' + denial, message: 'Firebase: ' + denial + ' (auth/internal-error).'}},
+);
 scenarios.push({name: 'google-guard-limited', expected: 'auth/internal-error', attempts: 1, fixture: guardWire[0]});
 const report = [];
 try {
@@ -85,7 +96,12 @@ try {
       calls.push({action, hasToken: !!token, appCheck, requestType: body.requestType});
       const error = message => fulfill({error: {code: 400, message, errors: [{message}]}}, 400);
       if (scenario.name.includes('appcheck')) return error('INVALID_APP_CREDENTIAL');
-      if (scenario.fixture) return error(scenario.fixture.serverMessage);
+      if (scenario.fixture) {
+        const {serverMessage: message, status = 400} = scenario.fixture;
+        return fulfill({error: {code: status, message, errors: [
+          {message, domain: 'global', reason: status === 503 ? 'backendError' : 'invalid'},
+        ]}}, status);
+      }
       if (scenario.name === 'dropped-response') return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
       if (scenario.name === 'missing-after-fallback') return error('MISSING_RECAPTCHA_TOKEN');
       if (scenario.name === 'invalid-token') return error('CAPTCHA_CHECK_FAILED');

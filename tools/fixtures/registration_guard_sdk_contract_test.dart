@@ -23,13 +23,26 @@ void main() {
       'externalRequests',
       'cases',
     });
-    expect(capture['version'], 1);
+    expect(capture['version'], 2);
     expect(capture['sdk'], '12.19.0');
     expect(capture['projectId'], 'demo-registration-guard-errors');
     expect(capture['externalRequests'], 0);
     final cases = capture['cases'] as List;
     expect(cases, isNotEmpty);
-    final observed = <String?>{};
+    const acceptedFormats = {
+      'limited-http403': 'http-wrapper',
+      'limited-http429': 'http-wrapper',
+      'unavailable-http503': 'http-wrapper',
+      'auth-denial': 'error-envelope',
+      'auth-cloud-message': 'cloud-message',
+      'auth-cloud-envelope': 'cloud-envelope',
+    };
+    const otherSdkCodes = {
+      'auth-opaque-503': 'auth/error-code:-47',
+      'auth-other-503': 'auth/error-code:-48',
+      'auth-bare-403': 'auth/permission-denied',
+      'auth-bare-429': 'auth/resource-exhausted',
+    };
     final names = <String>{};
     for (final raw in cases) {
       final entry = raw as Map;
@@ -39,53 +52,93 @@ void main() {
         'message',
         'expected',
         'callbackCount',
+        'signUpCount',
+        'lookupCount',
       });
       final name = entry['name'] as String;
       expect(name, isNotEmpty);
       expect(names.add(name), isTrue);
-      expect(entry['callbackCount'], 1);
-      expect(entry['code'], 'auth/internal-error');
+      expect(entry['callbackCount'], name.startsWith('auth-') ? 0 : 1);
+      expect(entry['signUpCount'], 1, reason: name);
+      expect(entry['lookupCount'], name == 'emulator-allowed' ? 1 : 0);
+      if (name == 'emulator-allowed') {
+        expect(entry['expected'], 'success');
+        expect(entry['code'], isNull);
+        expect(entry['message'], isNull);
+        continue;
+      }
+      final sdkCode = entry['code'] as String;
+      expect(sdkCode, otherSdkCodes[name] ?? 'auth/internal-error');
       final technical = entry['message'] as String;
-      final expectedReason = entry['expected'] as String?;
-      expect(['limited', 'unavailable', null], contains(expectedReason));
-      observed.add(expectedReason);
+      final expectedReason = !acceptedFormats.containsKey(name)
+          ? null
+          : name == 'unavailable-http503'
+          ? 'unavailable'
+          : 'limited';
+      expect(entry['expected'], expectedReason, reason: name);
       final expectedMessage = switch (expectedReason) {
         'limited' => authRegistrationLimitedMessage,
         'unavailable' => authRegistrationUnavailableMessage,
         _ => null,
       };
       expect(
-        registrationGuardMessage(entry['code'] as String, technical),
+        registrationGuardMessage(sdkCode, technical),
         expectedMessage,
         reason: name,
       );
-      // firebase_auth_web exposes this same SDK error after stripping framing.
+      // Mirror firebase_auth_web 6.2.5 web_utils.dart, including the actual
+      // error code in the suffix. This is a transform, not a FlutterFire call.
+      final code = sdkCode.replaceFirst('auth/', '');
       final normalized = technical
-          .replaceFirst(' (auth/internal-error).', '')
+          .replaceFirst(' ($sdkCode).', '')
           .replaceFirst('Firebase: ', '');
+      final opaque = name == 'auth-opaque-503';
+      if (opaque) {
+        expect(code, 'error-code:-47');
+        expect(normalized, 'Error');
+        expect(
+          authProtectionMessage(code, technicalMessage: normalized),
+          isNull,
+        );
+      }
       expect(
-        registrationGuardMessage('internal-error', normalized),
+        registrationGuardMessage(code, normalized),
         expectedMessage,
         reason: name,
       );
       expect(
         authProtectionMessage(
-          'internal-error',
+          code,
           registration: true,
           technicalMessage: normalized,
         ),
-        expectedMessage,
+        opaque ? authRegistrationUnavailableMessage : expectedMessage,
         reason: name,
       );
+      final diagnostic = registrationGuardDiagnosticSummary(code, normalized);
+      expect(diagnostic['reason'], expectedReason ?? 'none', reason: name);
       expect(
-        registrationGuardDiagnosticSummary(
-          'internal-error',
-          normalized,
-        )['reason'],
-        expectedReason ?? 'none',
+        diagnostic['format'],
+        acceptedFormats[name] ?? 'opaque',
         reason: name,
       );
     }
-    expect(observed, containsAll(<String?>['limited', 'unavailable', null]));
+    expect(
+      names,
+      containsAll([
+        ...acceptedFormats.keys,
+        ...otherSdkCodes.keys,
+        'http403-conflicting-status',
+        'http403-conflicting-reason',
+        'http429-conflicting-denial',
+        'http403-foreign-marker',
+        'http403-without-marker',
+        'auth-cloud-message-conflicting-status',
+        'auth-cloud-envelope-conflicting-code',
+        'auth-cloud-message-foreign',
+        'auth-cloud-envelope-foreign',
+        'emulator-allowed',
+      ]),
+    );
   });
 }

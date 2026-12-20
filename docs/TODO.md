@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 19. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 20. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,15 +33,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Schválená klientská oprava registrační hlášky](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result):
-parser, bezpečný DEV log a skutečná SDK/HTTP/Dart regrese jsou připravené.
-33 cílených/913 všech Flutter testů,92 Node testů,11 skutečných SDK případů
-a analýza prošly. Dokončit čistý build a úplné CI přesného zdroje; potom pouze
-DEV web a původní pilot se stejnými2 nepoužitými adresami/jedním odmítnutím navíc.
-Staré pokusy jsou uklizené, žádný nový časový plán zatím neběží. MVP-15/16 otevřené.
-
-Starší registrační záznamy níže zachovávají dílčí důkazy; jejich tehdejší další
-kroky nahrazuje výše uvedený schválený klientský balík a jeho přesné pořadí.
+[Registrace po přenosu chyby 47](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
+má místně ověřené předání důvodu odmítnutí i návrat k povolené registraci.
+Po přesném CI a sestavení ověřit v DEV jednu pauzu, obě povolené registrace
+a úklid ve stejném rozsahu. MVP-15/16 zůstávají otevřené. Níže jsou dřívější kroky.
 
 [Registrační pilot – platformová metadata](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop):
 workery a endpoint byly nasazené, Auth hook nikoli. Vlastník schválil úzký

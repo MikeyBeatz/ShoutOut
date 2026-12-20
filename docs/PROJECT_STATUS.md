@@ -1,23 +1,14 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – schválená klientská oprava a skutečná SDK regrese
+## Registrace – oprava předávání důvodu odmítnutí
 
-[Klientský balík](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-error-local-result)
-je ve větvi `fix/registration-guard-client-message` z294964b bez namespace.
-Rozpoznává přesnou doloženou HTTP429/503 obálku, zachovává vlastní marker,
-konzistenci statusu a1024znakovou mez; neznámé chyby zůstávají opaque.
-DEV diagnostika osobní/Business registrace tiskne pouze pevné bezpečné labely.
-Prošlo33 cílených,913 všech Flutter testů,92 souvisejících Node testů a analyzátor.
-Skutečný připnutý SDK/Auth emulátor předal11 HTTP případů produkčnímu Dart
-parseru; celý průchod prošel bez externího SDK požadavku. První verze testovacího
-runneru selhala timeoutem, po opravě a nezávislé revizi finální běh prošel.
-Nový web/Functions/Rules ani další Auth zatím nevznikly. Poslední živý pilot
-da3 skončil nesprávnou UI hláškou, byl potvrzeně uklizený:38 ACTIVE Functions,
-guard/hook chybí, OFF/OFF, scope retired/nepoužitý a obě adresy volné.
-Source294964b/CI50532525197 zůstávají posledním ověřeným backendovým zdrojem.
-Následuje čistý přesný build, společný push/úplné CI a řízený DEV průchod.
-Konfigurace nového webu se přesně shoduje s živým1fc57, serverNickname false;
-živá akceptace a MVP-15/16 zůstávají otevřené. Původní lhůty/kvóty se nemění.
+[Porovnání a místní testy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
+potvrdily, že při pauze b43 vrátila ochrana 429 a prohlížeč dostal 503 bez
+značky. Oprava ve větvi `fix/registration-guard-denial` z `86ad850` používá
+při úmyslném odmítnutí 403 se značkou. Při chybě 47 zobrazí nedostupnost.
+Analýza a místní testy prošly včetně 915 Flutter a 30 SDK scénářů.
+Předchozí pokus je uzavřený, DEV web se vrátil na `1fc57b0`, ochrana odpojená.
+Čeká přesné CI, nový build a řízené DEV ověření. MVP-15/16 zůstávají otevřené.
 
 ## Registrační pilot – schválené zjednodušení přípravy
 

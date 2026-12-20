@@ -104,6 +104,7 @@ void main() {
     'supported SDK HTTP wrappers preserve exact reason/status and Flutter framing',
     () {
       for (final (reason, httpStatus, status, message) in [
+        ('limited', 403, 'PERMISSION_DENIED', authRegistrationLimitedMessage),
         ('limited', 429, 'RESOURCE_EXHAUSTED', authRegistrationLimitedMessage),
         ('unavailable', 503, 'UNAVAILABLE', authRegistrationUnavailableMessage),
       ]) {
@@ -134,6 +135,131 @@ void main() {
       }
     },
   );
+
+  test('cloud denial requires our exact bounded marker and matching status', () {
+    final marker = jsonEncode(guardMarker('limited'));
+    const header =
+        'HTTP Cloud Function returned an error. Code: 403, Status: "PERMISSION_DENIED", Message: ';
+    const envelope = 'HTTP Cloud Function returned an error: ';
+    final body = {
+      'code': 403,
+      'message': marker,
+      'status': 'PERMISSION_DENIED',
+    };
+    String wrapped(Map<String, Object> fields) =>
+        envelope + jsonEncode({'error': fields});
+    for (final (raw, format) in [
+      (header + jsonEncode(marker), 'cloud-message'),
+      ('$header"$marker"', 'cloud-message'),
+      (wrapped(body), 'cloud-envelope'),
+      (
+        envelope + guardEnvelope('limited', 'PERMISSION_DENIED'),
+        'cloud-envelope',
+      ),
+      (guardEnvelope('limited', 'PERMISSION_DENIED'), 'error-envelope'),
+    ]) {
+      for (final technical in [raw, 'Firebase: $raw (auth/internal-error).']) {
+        expect(
+          authProtectionMessage(
+            'internal-error',
+            registration: true,
+            technicalMessage: technical,
+          ),
+          authRegistrationLimitedMessage,
+        );
+        expect(
+          registrationGuardDiagnosticSummary(
+            'internal-error',
+            technical,
+          )['format'],
+          format,
+        );
+        for (final unrelated in [
+          'permission-denied',
+          'auth/unknown',
+          '403',
+          'error-code:-47',
+        ]) {
+          expect(registrationGuardMessage(unrelated, technical), isNull);
+        }
+      }
+    }
+    final quoted = header + jsonEncode(marker);
+    for (final invalid in [
+      quoted.replaceFirst('403', '429'),
+      quoted.replaceFirst('PERMISSION_DENIED', 'UNAVAILABLE'),
+      '$quoted trailing',
+      'prefix $quoted',
+      header + marker,
+      header + jsonEncode('another service'),
+      quoted.replaceFirst('limited', 'unavailable'),
+      quoted.replaceFirst('guard', 'foreign'),
+      quoted.replaceFirst('version', 'unknown'),
+      wrapped({...body, 'status': 'UNAVAILABLE'}),
+      wrapped({...body, 'status': 'RESOURCE_EXHAUSTED'}),
+      wrapped({...body, 'code': 429}),
+      wrapped({...body, 'code': '403'}),
+      wrapped({
+        ...body,
+        'message': jsonEncode({...guardMarker('limited'), 'extra': true}),
+      }),
+      wrapped({...body, 'details': 'other'}),
+      envelope + marker,
+      '$envelope{}',
+      envelope + jsonEncode({'error': body, 'other': 1}),
+    ]) {
+      expect(
+        registrationGuardMessage('internal-error', invalid),
+        isNull,
+        reason: invalid,
+      );
+    }
+  });
+
+  test('opaque signUp failure is unavailable only during registration', () {
+    for (final code in ['auth/error-code:-47', 'error-code:-47']) {
+      for (final message in [
+        null,
+        'Error',
+        'Firebase: Error (auth/error-code:-47).',
+        guardEnvelope('limited', 'PERMISSION_DENIED'),
+      ]) {
+        expect(
+          authProtectionMessage(
+            code,
+            registration: true,
+            technicalMessage: message,
+          ),
+          authRegistrationUnavailableMessage,
+        );
+        expect(authProtectionMessage(code, technicalMessage: message), isNull);
+        expect(
+          registrationGuardDiagnosticSummary(code, message)['reason'],
+          'none',
+        );
+      }
+    }
+    for (final code in [
+      '47',
+      '403',
+      '429',
+      '503',
+      'internal-error',
+      'error-code:-471',
+      'error-code:-47 extra',
+      'permission-denied',
+      'backendError',
+    ]) {
+      expect(
+        authProtectionMessage(
+          code,
+          registration: true,
+          technicalMessage: 'Error code: 47',
+        ),
+        isNull,
+      );
+    }
+  });
 
   test(
     'foreign URLs, ambiguous prefixes and malformed HTTP wrappers stay opaque',
@@ -190,6 +316,11 @@ void main() {
   test('HTTP, error status, marker version and reason must all agree', () {
     for (final (httpStatus, status, marker) in [
       (429, 'UNAVAILABLE', guardMarker('limited')),
+      (403, 'PERMISSION_DENIED', {...guardMarker('limited'), 'version': 1.0}),
+      (403, 'PERMISSION_DENIED', guardMarker('unavailable')),
+      (403, 'RESOURCE_EXHAUSTED', guardMarker('limited')),
+      (429, 'PERMISSION_DENIED', guardMarker('limited')),
+      (503, 'PERMISSION_DENIED', guardMarker('limited')),
       (503, 'RESOURCE_EXHAUSTED', guardMarker('limited')),
       (429, 'UNAVAILABLE', guardMarker('unavailable')),
       (503, 'RESOURCE_EXHAUSTED', guardMarker('unavailable')),

@@ -35,6 +35,13 @@ const authRegistrationUnavailableMessage =
 const _guardOpaque = (format: 'opaque', reason: null);
 const _guardEndpoint =
     'https://europe-west3-shoutout-dev-46c81.cloudfunctions.net/registrationCreateGuardDev';
+// Keep in sync with registrationGuardWireMessage('limited'). Only this exact
+// public value can identify an intentional 403. A bare HTTP status cannot.
+const _guardLimited =
+    '{"kind":"shoutout-registration-guard","version":1,"reason":"limited"}';
+const _cloudDenial =
+    'HTTP Cloud Function returned an error. Code: 403, Status: "PERMISSION_DENIED", Message: ';
+const _cloudEnvelope = 'HTTP Cloud Function returned an error: ';
 
 bool _guardHttpEndpoint(String text) {
   final uri = Uri.tryParse(text);
@@ -72,12 +79,25 @@ bool _guardHttpEndpoint(String text) {
   if (raw.startsWith(prefix) && raw.endsWith(suffix)) {
     raw = raw.substring(prefix.length, raw.length - suffix.length);
   }
+  // Identity Platform can quote the function message as text instead of
+  // forwarding the emulator's URL wrapper. Match the entire response.
+  if (raw.startsWith(_cloudDenial)) {
+    final quoted = raw.substring(_cloudDenial.length);
+    if (quoted == jsonEncode(_guardLimited) || quoted == '"$_guardLimited"') {
+      return (format: 'cloud-message', reason: 'limited');
+    }
+    return _guardOpaque;
+  }
   try {
     var format = 'raw-marker';
     int? httpStatus;
     const httpPrefix = '((HTTP request to ';
     const httpSeparator = ' returned HTTP error ';
-    if (raw.startsWith(httpPrefix)) {
+    final cloudEnvelope = raw.startsWith(_cloudEnvelope);
+    if (cloudEnvelope) {
+      raw = raw.substring(_cloudEnvelope.length);
+      format = 'cloud-envelope';
+    } else if (raw.startsWith(httpPrefix)) {
       if (!raw.endsWith('))')) return _guardOpaque;
       final separator = raw.indexOf(httpSeparator, httpPrefix.length);
       if (separator < 0 ||
@@ -88,7 +108,9 @@ bool _guardHttpEndpoint(String text) {
         separator + httpSeparator.length,
         raw.length - 2,
       );
-      if (response.startsWith('429: ')) {
+      if (response.startsWith('403: ')) {
+        httpStatus = 403;
+      } else if (response.startsWith('429: ')) {
         httpStatus = 429;
       } else if (response.startsWith('503: ')) {
         httpStatus = 503;
@@ -102,15 +124,25 @@ bool _guardHttpEndpoint(String text) {
     String? status;
     if (value is Map && value.length == 1 && value['error'] is Map) {
       final error = value['error'] as Map;
-      if (error.length != 2 ||
+      final hasCloudCode = cloudEnvelope && error.containsKey('code');
+      if (error.length != (hasCloudCode ? 3 : 2) ||
           error['message'] is! String ||
-          error['status'] is! String) {
+          error['status'] is! String ||
+          (hasCloudCode && error['code'] != 403)) {
         return _guardOpaque;
       }
       status = error['status'] as String;
+      if (httpStatus == null && !cloudEnvelope) format = 'error-envelope';
+      if (status == 'PERMISSION_DENIED' || httpStatus == 403 || cloudEnvelope) {
+        if (status != 'PERMISSION_DENIED' ||
+            (httpStatus != null && httpStatus != 403) ||
+            error['message'] != _guardLimited) {
+          return _guardOpaque;
+        }
+        return (format: format, reason: 'limited');
+      }
       value = jsonDecode(error['message'] as String);
-      if (httpStatus == null) format = 'error-envelope';
-    } else if (httpStatus != null) {
+    } else if (httpStatus != null || cloudEnvelope) {
       return _guardOpaque;
     }
     if (value is! Map ||
@@ -152,6 +184,7 @@ Map<String, Object> registrationGuardDiagnosticSummary(
   String? technicalMessage,
 ) {
   const knownCodes = {
+    'error-code:-47',
     'internal-error',
     'unknown',
     'too-many-requests',
@@ -201,6 +234,9 @@ String? authProtectionMessage(
 }) =>
     registrationGuardMessage(code, technicalMessage) ??
     switch (code.startsWith('auth/') ? code.substring(5) : code) {
+      // DEV accounts:signUp returned an opaque 503. This carries no proof
+      // of a guard decision. Keep other Auth flows and unknown codes intact.
+      'error-code:-47' when registration => authRegistrationUnavailableMessage,
       'too-many-requests' || 'quota-exceeded' => authThrottledMessage,
       'captcha-check-failed' ||
       'missing-recaptcha-token' ||

@@ -5,9 +5,50 @@
 
 ## Hranice a aktuální výsledek
 
-**Nejnovější příprava:** [vlastníkem schválená klientská oprava](#platform-client-error-local-result)
-je místně připravená a ověřená. Nový build/úplné CI a DEV průchod zatím čekají.
-Poslední skutečný živý stav je uklizený pilot níže, nikoli nová akceptace.
+[Poslední rozbor a schválená místní oprava](#platform-guard-denial-local)
+navazují na uklizený pilot b43. Živá akceptace je otevřená.
+
+<a id="platform-guard-denial-local"></a>
+
+### Oprava odmítnutí registrace a porovnání verzí 20. 12. 2026
+
+[Doklad původního pokusu b43 a návrat](https://github.com/MikeyBeatz/ShoutOut/blob/510f5bbc0f2d085e605b538643b06dc5ae6c3f32/docs/operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47)
+zachycuje dvě odpovědi ochrany 429 s odstupem 37 sekund během záměrné
+pauzy. Prohlížeč obdržel od Identity Platform 503 s textem `Error code: 47`.
+Důvod omezení v odpovědi chyběl. Počet kliknutí z toho nelze určit.
+Nevznikly účty, potvrzení ani spotřeba kvóty. Kladná část testu nezačala.
+
+Porovnání registrace z 16. 12. (`a12b7c4`), původního DEV webu (`1fc57b0`)
+a testovacích verzí `294964b` a `86ad850` ukázalo stejná volání vytvoření účtu
+a odeslání ověření u osobního i Business účtu. Shoduje se i spouštění
+Auth akcí, ověření e-mailu a uzamčené verze závislostí. Samostatná stránka
+pro otevření odkazu vstupuje do hry až po úspěšné registraci. Při dřívějším
+úspěšném testu nebyla připojená blokovací funkce. Samotné připojení ochrany
+v režimu povolených registrací vyžaduje samostatnou živou kontrolu.
+
+Oba serverové adaptéry používají pro pauzu a vyčerpání kvóty
+[`permission-denied`](https://firebase.google.com/docs/auth/extend-with-blocking-functions#blocking_registration_or_sign-in)
+s přesnou značkou verze 1. Výpadek nadále končí jako `unavailable`.
+Klient rozlišuje celé známé odpovědi včetně původních formátů a kontroluje
+souhlas stavu se značkou. Samotný HTTP kód k hlášce o omezení nestačí.
+Pro `error-code:-47` u registrace ukáže dočasnou nedostupnost.
+Žádná změna pravidel přístupu, účtových limitů, lhůt ani automatické opakování.
+
+Místně prošlo 915 Flutter testů, analýza, formát, 356 Node testů nástrojů,
+35 serverových a 17 emulátorových testů Firestore. Test skutečného JS SDK
+12.19.0 s produkčním parserem vyhodnotil 30 případů, z toho 18 přes místní
+HTTP volání a 12 simulovaných odpovědí služby Auth. Izolovaný Chrome ověřil
+21 registračních a 14 dalších scénářů Auth bez volání živé služby.
+Podepsaný průchod ověřil povolení, pauzu bez zápisů, obnovení, opakování
+i souběh na posledním volném místě. Skutečné předání značky v DEV zatím
+čeká na ověření.
+
+Po úplném CI přesného zdroje a připravenosti vlastníka lze otevřít jediné
+30minutové okno v `shoutout-dev-46c81` se stejnými dvěma nepoužitými
+adresami. Nejprve ověřit jedno odmítnutí, absenci obou účtů a nulové čítače.
+Po obnovení ověřit úspěšné registrace obou typů, e-mail, obnovu hesla
+a vlastní smazání. Při nesouladu zastavit, odpojit ochranu a uklidit.
+Bez úspěšné akceptace zůstávají MVP-15/16 otevřené.
 
 **Aktuální checkpoint 19. 12.:** [negativní UI kontrola neprošla, diagnóza a úklid da3](#platform-client-message-mismatch).
 Klient místo očekávaného omezení ukázal „Akci se nepovedlo dokončit, zkus to znovu“.

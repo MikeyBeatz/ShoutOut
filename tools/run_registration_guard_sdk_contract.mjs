@@ -1,4 +1,5 @@
-// Real browser SDK -> isolated Auth Emulator -> local HTTP blocking callback.
+// Real browser SDK -> isolated Auth Emulator -> local HTTP blocking callback,
+// plus in-memory Auth responses for paths the emulator does not reproduce.
 // Only public, hash-pinned SDK asset preparation may use the network. The SDK
 // operation and emulator callback are restricted to our own loopback servers.
 import assert from 'node:assert/strict';
@@ -116,7 +117,27 @@ async function emulatorChild(port, callbackPort) {
 function cases() {
   const limited = registrationGuardWireMessage('limited'), unavailable = registrationGuardWireMessage('unavailable');
   const response = (message, status, extra = {}) => JSON.stringify({error: {message, status, ...extra}});
+  const foreign = JSON.stringify({kind: 'foreign-guard', version: 1, reason: 'limited'});
+  const denied = 'PERMISSION_DENIED';
+  // The emulator always wraps a failing callback in a BLOCKING_FUNCTION_ERROR_RESPONSE.
+  // Inject the outer Auth response separately, without changing the SDK or its error handling.
+  const direct = (name, status, message, code, expected = null, sdkText = 'Error') => ({
+    name, expected, sdkCode: 'auth/' + code, sdkText,
+    authError: {code: status, message, errors: [{message, domain: 'global', reason: status === 503 ? 'backendError' : 'invalid'}]},
+  });
+  const blocking = (name, text, expected = null) =>
+    direct(name, 400, 'BLOCKING_FUNCTION_ERROR_RESPONSE : ' + text, 'internal-error', expected, text);
+  const cloudMessage = (message, status = denied) =>
+    'HTTP Cloud Function returned an error. Code: 403, Status: "' + status + '", Message: ' + JSON.stringify(message);
+  const cloudEnvelope = (message, code = 403) =>
+    'HTTP Cloud Function returned an error: ' + JSON.stringify({error: {code, status: denied, message}});
   return [
+    {name: 'limited-http403', status: 403, body: response(limited, denied), expected: 'limited'},
+    {name: 'http403-conflicting-status', status: 403, body: response(limited, 'RESOURCE_EXHAUSTED'), expected: null},
+    {name: 'http429-conflicting-denial', status: 429, body: response(limited, denied), expected: null},
+    {name: 'http403-conflicting-reason', status: 403, body: response(unavailable, denied), expected: null},
+    {name: 'http403-foreign-marker', status: 403, body: response(foreign, denied), expected: null},
+    {name: 'http403-without-marker', status: 403, body: response('Forbidden', denied), expected: null},
     {name: 'limited-http429', status: 429, body: response(limited, 'RESOURCE_EXHAUSTED'), expected: 'limited'},
     {name: 'unavailable-http503', status: 503, body: response(unavailable, 'UNAVAILABLE'), expected: 'unavailable'},
     {name: 'limited-conflicting-status', status: 429, body: response(limited, 'UNAVAILABLE'), expected: null},
@@ -128,6 +149,21 @@ function cases() {
     {name: 'extra-error-field', status: 429, body: response(limited, 'RESOURCE_EXHAUSTED', {extra: true}), expected: null},
     {name: 'extra-envelope-field', status: 429, body: JSON.stringify({error: {message: limited, status: 'RESOURCE_EXHAUSTED'}, extra: true}), expected: null},
     {name: 'malformed-json', status: 429, body: 'not-json', expected: null},
+    // The first response is the observed opaque DEV failure. The following
+    // shapes are synthetic controls, not evidence of live marker delivery.
+    direct('auth-opaque-503', 503, 'Error code: 47', 'error-code:-47'),
+    direct('auth-other-503', 503, 'Error code: 48', 'error-code:-48'),
+    direct('auth-bare-403', 403, denied, 'permission-denied'),
+    direct('auth-bare-429', 429, 'RESOURCE_EXHAUSTED', 'resource-exhausted'),
+    blocking('auth-denial', response(limited, denied), 'limited'),
+    blocking('auth-foreign-denial', response(foreign, denied)),
+    blocking('auth-cloud-message', cloudMessage(limited), 'limited'),
+    blocking('auth-cloud-envelope', cloudEnvelope(limited), 'limited'),
+    blocking('auth-cloud-message-conflicting-status', cloudMessage(limited, 'UNAVAILABLE')),
+    blocking('auth-cloud-envelope-conflicting-code', cloudEnvelope(limited, 503)),
+    blocking('auth-cloud-message-foreign', cloudMessage(foreign)),
+    blocking('auth-cloud-envelope-foreign', cloudEnvelope(foreign)),
+    {name: 'emulator-allowed', status: 200, body: '{}', expected: 'success'},
   ];
 }
 async function vmChild(emulatorPort, callbackPort, capture) {
@@ -135,9 +171,10 @@ async function vmChild(emulatorPort, callbackPort, capture) {
   if (typeof SourceTextModule !== 'function') fail('vm-module-flag-required');
   const assets = await registrationWebSdk(root, {offline: true});
   const emulator = 'http://127.0.0.1:' + emulatorPort;
-  let current = null, callbacks = 0, externalRequests = 0;
+  let current = null, callbacks = 0, externalRequests = 0, signUps = 0, lookups = 0;
+  const callbackUrl = 'http://127.0.0.1:' + callbackPort + '/guard';
   const callback = createServer((req, res) => {
-    if (req.method !== 'POST' || req.url !== '/guard' || !current) {res.writeHead(404);res.end();return;}
+    if (req.method !== 'POST' || req.url !== '/guard' || !current || current.authError) {res.writeHead(404);res.end();return;}
     callbacks++;req.resume();res.writeHead(current.status, {'content-type': 'application/json'});res.end(current.body);
   });
   await new Promise((resolve, reject) => {callback.once('error', reject);callback.listen(callbackPort, '127.0.0.1', resolve);});
@@ -147,11 +184,20 @@ async function vmChild(emulatorPort, callbackPort, capture) {
   try {
     const config = await fetch(emulator + '/identitytoolkit.googleapis.com/v2/projects/' + projectId + '/config?updateMask=blockingFunctions', {
       method: 'PATCH', headers: {authorization: 'Bearer owner', 'content-type': 'application/json'},
-      body: JSON.stringify({blockingFunctions: {triggers: {beforeCreate: {functionUri: 'http://127.0.0.1:' + callback.address().port + '/guard'}}}}), signal: AbortSignal.timeout(5000)});
+      body: JSON.stringify({blockingFunctions: {triggers: {beforeCreate: {functionUri: callbackUrl}}}}), signal: AbortSignal.timeout(5000)});
     assert.equal(config.status, 200);await config.json();
     const localFetch = (input, options) => {
       const url = new URL(String(input));
       if (url.origin !== emulator) {externalRequests++;fail('sdk-external-request-forbidden');}
+      if (!current || options?.method !== 'POST') fail('unexpected-sdk-method');
+      if (url.pathname === '/identitytoolkit.googleapis.com/v1/accounts:signUp') {
+        signUps++;
+        if (current.authError) {
+          return Promise.resolve(Response.json({error: current.authError}, {status: current.authError.code}));
+        }
+      } else if (url.pathname === '/identitytoolkit.googleapis.com/v1/accounts:lookup' && current.expected === 'success') {
+        lookups++;
+      } else fail('unexpected-sdk-operation');
       return fetch(input, {...options, redirect: 'error', signal: options?.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000)});
     };
     const context = createContext({fetch: localFetch, URL, console, TextEncoder, TextDecoder, Headers, Response, Request, AbortController, atob, btoa, crypto: globalThis.crypto,
@@ -164,24 +210,37 @@ async function vmChild(emulatorPort, callbackPort, capture) {
     await authModule.evaluate({timeout: 10000});assert.equal(appModule.namespace.SDK_VERSION, '12.19.0');
     const results = [];
     for (const [index, scenario] of cases().entries()) {
-      current = scenario;const before = callbacks;
+      current = scenario;const before = callbacks, beforeSignUps = signUps, beforeLookups = lookups;
       const app = appModule.namespace.initializeApp({projectId, apiKey: 'synthetic-local-only', appId: 'local-only'}, 'contract-' + index);
       const auth = authModule.namespace.initializeAuth(app, {persistence: authModule.namespace.inMemoryPersistence});
       authModule.namespace.connectAuthEmulator(auth, emulator, {disableWarnings: true});
-      let actual = null;
+      const email = 'contract-' + index + '@example.test';
+      const successful = scenario.expected === 'success';
+      let code = null, message = null;
       try {
-        await bounded(authModule.namespace.createUserWithEmailAndPassword(auth, 'contract-' + index + '@example.test', 'synthetic-local-password'), 10000, 'sdk-case-timeout');
+        const credential = await bounded(authModule.namespace.createUserWithEmailAndPassword(auth, email, 'synthetic-local-password'), 10000, 'sdk-case-timeout');
+        if (!successful) fail('unexpected-signup-success');
+        assert(credential.user.uid && credential.user.uid === auth.currentUser?.uid && credential.user.email === email);
       } catch (error) {
-        if (typeof error?.code !== 'string' || typeof error?.message !== 'string') throw error;
-        actual = {name: scenario.name, code: error.code, message: error.message, expected: scenario.expected, callbackCount: callbacks - before};
+        if (successful || error?.name !== 'FirebaseError') throw error;
+        // Persist only exact synthetic outputs. Never capture an SDK credential,
+        // raw request, unexpected error text or an arbitrary provider code.
+        const expectedCode = scenario.sdkCode ?? 'auth/internal-error';
+        const text = scenario.sdkText ?? '((HTTP request to ' + callbackUrl + ' returned HTTP error ' + scenario.status + ': ' + scenario.body + '))';
+        if (error.code !== expectedCode) fail(scenario.name + '-sdk-code');
+        if (error.message !== 'Firebase: ' + text + ' (' + expectedCode + ').') fail(scenario.name + '-sdk-message');
+        if (auth.currentUser !== null) fail(scenario.name + '-unexpected-user');
+        code = error.code;message = error.message;
       } finally {await appModule.namespace.deleteApp(app);}
-      if (!actual) fail('unexpected-signup-success');
-      assert.equal(actual.callbackCount, 1);assert.equal(auth.currentUser, null);
-      if (scenario.expected !== null) assert.equal(actual.code, 'auth/internal-error');
-      results.push(actual);
+      const callbackCount = callbacks - before, signUpCount = signUps - beforeSignUps, lookupCount = lookups - beforeLookups;
+      if (callbackCount !== (scenario.authError ? 0 : 1)) fail(scenario.name + '-callback-count');
+      if (signUpCount !== 1) fail(scenario.name + '-signup-count');
+      if (lookupCount !== (successful ? 1 : 0)) fail(scenario.name + '-lookup-count');
+      results.push({name: scenario.name, code, message, expected: scenario.expected, callbackCount, signUpCount, lookupCount});
+      current = null;
     }
     assert.equal(externalRequests, 0);
-    await writeFile(capture, JSON.stringify({version: 1, sdk: registrationWebSdkVersion, projectId, externalRequests, cases: results}, null, 2) + '\n', {flag: 'wx'});
+    await writeFile(capture, JSON.stringify({version: 2, sdk: registrationWebSdkVersion, projectId, externalRequests, cases: results}, null, 2) + '\n', {flag: 'wx'});
   } finally {for (const timer of timers) clearTimeout(timer);for (const timer of intervals) clearInterval(timer);await close();}
 }
 async function main() {
