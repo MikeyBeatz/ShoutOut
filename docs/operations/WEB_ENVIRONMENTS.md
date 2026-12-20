@@ -1,10 +1,12 @@
 # Vývojový a produkční web
 
-**Stav 20. 12. po návratu z b43** · [Rozbor a místní oprava](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local).
-DEV web je zpět na `1fc57b0` / `4649c83d389dd72d` se shodou 68 souborů.
-Ověřeno 38 aktivních Functions, ochrana odpojená, oba režimy OFF,
-workery `00033-vez` / `00038-wiv`. Nová oprava dosud není nasazená.
-Při příštím pilotu zachovat konfiguraci compatible bez serverových přezdívek.
+**Stav 20. 12. po předání c90** · [Výsledek pilotu](https://github.com/MikeyBeatz/ShoutOut/blob/651fee4c49d0356e87a94297099ba5129d98fbec/docs/operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result).
+DEV Hosting `shoutout-dev-46c81` má web `6aab1a2` / `ef7de855e2a1eefa`
+s ověřenými 68 soubory. Vlastní ochrana před vytvořením účtu je aktivní.
+Nativní režimy Auth zůstaly OFF/OFF. [Navazující opravy klienta](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-lifecycle)
+jsou připravené samostatně pro stejnou konfiguraci
+`dev --archive --business-identity=active --registration-protection=compatible`.
+Níže jsou záznamy předchozích etap.
 
 **Skutečný DEV19.12.19:27 UTC:** [registrační pilot zastavený na metadatech](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop).
 Oba workery3941f16 /úplné CI50478888853 jsou nasazené a potvrzené včetně drain

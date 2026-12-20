@@ -52,7 +52,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   bool _newsForeground = true;
   late final VisiblePageActivity _pageActivity;
   final Map<String, double> _spatialHeights = {};
-  StreamSubscription<void>? _deltaContexts;
+  FeedSubscriptions? _subscriptions;
+  bool get _feedActive => mounted && _subscriptions?.active == true;
   String? _promoGeneration, _promoSignature;
   int _promoRequest = 0;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _promoDocuments = [];
@@ -62,6 +63,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   final _lifecyclePromoWatches =
       <String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>{};
   bool _spatialLoading = false;
+  bool _refreshAfterPause = false;
   bool _spatialLoadingMore = false;
   bool _spatialFailed = false;
   String? _spatialMessage;
@@ -74,9 +76,6 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   );
   bool _isLoadingShouts = true;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _shoutSubscription;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _blockedSubscription;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
-  _followingSubscription;
 
   List<QueryDocumentSnapshot<Map<String, dynamic>>>? _feedDocuments;
   KeyedLiveState<Shout, _ShoutInteraction>? _interactions;
@@ -258,7 +257,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       );
     }
     RegistrationTiming.finish('first-app-screen');
-    if (Firebase.apps.isNotEmpty) {
+    if (Firebase.apps.isNotEmpty && FeedDistanceScope.isReady(context)) {
       if (feedDeltaRuntime == null) {
         _interactions = _shoutInteractions(
           onChanged: () {
@@ -270,7 +269,17 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
           },
         );
       }
-      if (FeedDistanceScope.isReady(context)) _initializeFeed();
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        _subscriptions = FeedSubscriptions(
+          uid: uid,
+          access: feedAccess,
+          currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+          onStart: () => unawaited(_initializeFeed()),
+          onStop: _stopFeedListeners,
+        );
+        _subscriptions!.attach();
+      }
     }
     _expiryTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) {
@@ -283,13 +292,14 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   Future<void> _initializeFeed() async {
     _startFeedListeners();
     if (_useSpatialFeed) {
+      _spatialSession.setActive(_newsForeground && _tab == 0);
       await _refreshSpatialFeed();
       return;
     }
     // Location improves distance sorting but must never hold up the feed.
     unawaited(
       _refreshLocation().then((_) {
-        if (mounted && _feedDocuments != null) {
+        if (_feedActive && _feedDocuments != null) {
           _applyShoutDocuments(_feedDocuments!);
         }
       }),
@@ -298,9 +308,11 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
 
   void _startFeedListeners() {
     final firestore = FirebaseFirestore.instance;
-    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final subscriptions = _subscriptions!;
+    final uid = subscriptions.uid;
     if (feedDeltaRuntime != null) {
-      _deltaContexts = feedDeltaRuntime!.live.changes.listen(
+      subscriptions.listen(
+        feedDeltaRuntime!.live.changes,
         (_) => unawaited(_startDeltaPromotions()),
       );
       unawaited(_startDeltaPromotions());
@@ -309,74 +321,101 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       _promoGeneration = 'source-only:$uid';
       unawaited(_loadLifecyclePromotions(_promoGeneration!));
     } else {
-      _shoutSubscription = firestore
-          .collection('shouts')
-          .where('status', isEqualTo: 'active')
-          .orderBy('createdAt', descending: true)
-          .limit(_feedPageSize)
-          .liveSnapshots()
-          .listen(
-            (snapshot) => _applyShoutDocuments(snapshot.docs),
-            onError: (_) {
-              if (mounted) setState(() => _isLoadingShouts = false);
-            },
-          );
+      subscriptions.listen(
+        firestore
+            .collection('shouts')
+            .where('status', isEqualTo: 'active')
+            .orderBy('createdAt', descending: true)
+            .limit(_feedPageSize)
+            .liveSnapshots(),
+        (snapshot) => _applyShoutDocuments(snapshot.docs),
+        onError: (_, _) {
+          if (mounted) setState(() => _isLoadingShouts = false);
+        },
+      );
     }
-    _blockedSubscription = firestore
-        .collection('users')
-        .doc(uid)
-        .collection('blocked')
-        .limit(_blockedUsersPageSize)
-        .liveSnapshots()
-        .listen(
-          (snapshot) {
-            if (mounted) {
-              setState(() {
-                _blockedUserIds = snapshot.docs.map((doc) => doc.id).toSet();
-              });
-              if (feedDeltaRuntime != null) unawaited(_updateDeltaPromotions());
-            }
-          },
-          onError: (Object error, StackTrace stack) => debugPrint(
-            'Feed blocked subscription failed: code=${liveDataFailureCode(error)}',
-          ),
-        );
-    _followingSubscription = firestore
-        .collection('users')
-        .doc(uid)
-        .collection('following')
-        .limit(_followedProfilesPageSize)
-        .liveSnapshots()
-        .listen(
-          (snapshot) {
-            if (mounted) {
-              setState(() {
-                _followedUserIds = snapshot.docs.map((doc) => doc.id).toSet();
-              });
-            }
-          },
-          onError: (Object error, StackTrace stack) => debugPrint(
-            'Feed following subscription failed: code=${liveDataFailureCode(error)}',
-          ),
-        );
+    subscriptions.listen(
+      firestore
+          .collection('users')
+          .doc(uid)
+          .collection('blocked')
+          .limit(_blockedUsersPageSize)
+          .liveSnapshots(),
+      (snapshot) {
+        if (mounted) {
+          setState(() {
+            _blockedUserIds = snapshot.docs.map((doc) => doc.id).toSet();
+          });
+          if (feedDeltaRuntime != null) unawaited(_updateDeltaPromotions());
+        }
+      },
+      onError: (Object error, StackTrace stack) => debugPrint(
+        'Feed blocked subscription failed: code=${liveDataFailureCode(error)}',
+      ),
+    );
+    subscriptions.listen(
+      firestore
+          .collection('users')
+          .doc(uid)
+          .collection('following')
+          .limit(_followedProfilesPageSize)
+          .liveSnapshots(),
+      (snapshot) {
+        if (mounted) {
+          setState(() {
+            _followedUserIds = snapshot.docs.map((doc) => doc.id).toSet();
+          });
+        }
+      },
+      onError: (Object error, StackTrace stack) => debugPrint(
+        'Feed following subscription failed: code=${liveDataFailureCode(error)}',
+      ),
+    );
   }
 
-  Future<void> _startDeltaPromotions() async {
+  void _stopFeedListeners() {
+    _promoRequest++;
+    _promoSignature = null;
+    _promoGeneration = null;
+    _lifecyclePromoFallback = false;
+    _promoDocuments = [];
+    _feedDocuments = null;
+    unawaited(_shoutSubscription?.cancel());
+    _shoutSubscription = null;
+    unawaited(_stopLifecyclePromotionWatches());
+    _interactions?.update(const []);
+    _newsRuntime?.setActive(false);
+    // Pausing retires the delta client's news and movement proofs. A failed
+    // deletion normally resumes on Profile, so refresh when Feed is visible.
+    _refreshAfterPause = true;
+    _spatialSession.setActive(false);
+    _spatialGateway.cancelPending();
+    _spatialSession.cancelPending();
+    _spatialRequest++;
+    _spatialLoading = _spatialLoadingMore = false;
+    _syncMovement();
+  }
+
+  Future<void> _startDeltaPromotions({String? retired}) async {
+    final subscriptions = _subscriptions!;
+    final generation = subscriptions.generation;
+    bool current() => mounted && subscriptions.accepts(generation);
+    if (!current()) return;
     try {
       final runtime = feedDeltaRuntime!;
-      final context = await runtime.live.context();
-      if (!mounted) return;
+      final context = await runtime.live.context(retired: retired);
+      if (!current()) return;
       final stamp = runtime.live.stamp(context);
       if (_promoGeneration == stamp) return;
       _promoGeneration = stamp;
       _promoSignature = null;
       _promoRequest++;
       await _shoutSubscription?.cancel();
-      if (!mounted || _promoGeneration != stamp) return;
+      if (!current() || _promoGeneration != stamp) return;
       final legacy = context['mode'] == 'source-v1';
       _lifecyclePromoFallback = legacy && _useLifecycleSources;
       await _stopLifecyclePromotionWatches();
-      if (!mounted || _promoGeneration != stamp) return;
+      if (!current() || _promoGeneration != stamp) return;
       if (_lifecyclePromoFallback) {
         runtime.publicStates.publish(null, {});
         _promoDocuments = [];
@@ -402,7 +441,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
           )
           .listen(
             (snapshot) {
-              if (!mounted || _promoGeneration != stamp) return;
+              if (!current() || _promoGeneration != stamp) return;
               if (legacy) {
                 runtime.publicStates.publish(null, {});
                 _promoDocuments = [];
@@ -417,28 +456,26 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
               unawaited(_updateDeltaPromotions());
             },
             onError: (Object error, StackTrace stack) {
-              if (mounted) setState(() => _isLoadingShouts = false);
+              if (!current() || _promoGeneration != stamp) return;
+              setState(() => _isLoadingShouts = false);
               debugPrint(
                 'Promo subscription failed: code=${liveDataFailureCode(error)}',
               );
               if (error is FirebaseException &&
                   error.code == 'permission-denied') {
-                unawaited(
-                  runtime.live
-                      .context(retired: stamp)
-                      .then((_) {})
-                      .catchError((Object error) {}),
-                );
+                unawaited(_startDeltaPromotions(retired: stamp));
               }
             },
           );
     } catch (error) {
-      if (mounted) setState(() => _isLoadingShouts = false);
+      if (!current() || retired != null && _promoGeneration != retired) return;
+      setState(() => _isLoadingShouts = false);
       debugPrint('Promo context failed: code=${liveDataFailureCode(error)}');
     }
   }
 
   Future<void> _updateDeltaPromotions() async {
+    if (!_feedActive) return;
     if (_lifecyclePromoFallback && _promoGeneration != null) {
       _presentLifecyclePromotions();
       return;
@@ -508,9 +545,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         _isLoadingShouts = false;
       });
     } catch (error) {
-      if (mounted && attempt == _promoRequest) {
-        setState(() => _isLoadingShouts = false);
-      }
+      if (!_feedActive || attempt != _promoRequest) return;
+      setState(() => _isLoadingShouts = false);
       debugPrint(
         'Promo presentation failed: code=${liveDataFailureCode(error)}',
       );
@@ -564,6 +600,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   }
 
   Future<void> _loadLifecyclePromotions(String stamp) async {
+    if (!_feedActive) return;
     final attempt = ++_promoRequest,
         uid = FirebaseAuth.instance.currentUser?.uid;
     final gateway = _lifecycleGateway('home');
@@ -665,7 +702,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       }
       _presentLifecyclePromotions();
     } catch (error) {
-      if (current()) setState(() => _isLoadingShouts = false);
+      if (!current()) return;
+      setState(() => _isLoadingShouts = false);
       debugPrint(
         'Promo source page failed: code=${liveDataFailureCode(error)}',
       );
@@ -710,6 +748,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
 
   @override
   void dispose() {
+    _subscriptions?.dispose();
     _locationAcquisition.dispose();
     _publishedFeed.dispose();
     _movement.dispose();
@@ -721,13 +760,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     _spatialSession.dispose();
     _spatialScroll.dispose();
     _expiryTimer.cancel();
-    _promoRequest++;
-    unawaited(_stopLifecyclePromotionWatches());
     feedDeltaRuntime?.publicStates.publish(null, {});
-    _deltaContexts?.cancel();
-    _shoutSubscription?.cancel();
-    _blockedSubscription?.cancel();
-    _followingSubscription?.cancel();
     unawaited(_interactions?.dispose());
     super.dispose();
   }
@@ -768,10 +801,11 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   }
 
   Future<void> _loadSpatialFeed([FeedFilters? requested]) async {
-    if (!FeedDistanceScope.isReady(context)) return;
+    if (!_feedActive || !FeedDistanceScope.isReady(context)) return;
     // Hidden startup resumes from the visibility listener, without showing a
     // transport failure or starting a request that cannot commit.
-    if (!mounted || !_newsForeground || _tab != 0) return;
+    if (!_newsForeground || _tab != 0) return;
+    _refreshAfterPause = false;
     _movement.setActive(false);
     _newsRuntime?.setActive(false);
     final unreadFirst =
@@ -885,7 +919,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         !WebEnvironment.current.serverFeedNews ||
         _tab != 0 ||
         _spatialLoading ||
-        !mounted) {
+        !_feedActive) {
       return;
     }
     try {
@@ -904,7 +938,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   }
 
   void _syncSpatialNews({bool freshBaseline = false}) {
-    if (!mounted) return;
+    if (!_feedActive || _refreshAfterPause) return;
     _newsBinding?.update(
       baseline: _spatialSession.baseline,
       active: _tab == 0 && _newsForeground,
@@ -916,6 +950,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
 
   Future<void> _spatialMore({bool prefetchOnly = false}) async {
     if (!_useSpatialFeed ||
+        !_feedActive ||
+        _refreshAfterPause ||
         !_newsForeground ||
         _movementBusy ||
         _tab != 0 ||
@@ -949,7 +985,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
 
   void _selectTab(int index) {
     if (_useSpatialFeed) {
-      _spatialSession.setActive(index == 0 && _newsForeground);
+      _spatialSession.setActive(_feedActive && index == 0 && _newsForeground);
       if (index != 0) {
         _spatialGateway.cancelPending();
         _spatialSession.cancelPending();
@@ -966,7 +1002,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       unawaited(_publishedFeed.resume());
     } else if (_useSpatialFeed &&
         index == 0 &&
-        _spatialSession.context == null) {
+        (_refreshAfterPause || _spatialSession.context == null)) {
       unawaited(_refreshSpatialFeed());
     } else if (_useSpatialFeed && index == 0) {
       _newsRuntime?.pulse(immediate: true);
@@ -976,6 +1012,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   void _pageVisibilityChanged() {
     if (!_useSpatialFeed) return;
     _newsForeground = _pageActivity.value;
+    if (!_feedActive) return;
     final active = _newsForeground && _tab == 0;
     _syncMovement();
     _spatialSession.setActive(active);
@@ -988,7 +1025,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       _syncSpatialNews();
     } else if (_publishedFeed.needsRefresh) {
       unawaited(_publishedFeed.resume());
-    } else if (_spatialSession.context == null) {
+    } else if (_refreshAfterPause || _spatialSession.context == null) {
       unawaited(_refreshSpatialFeed());
     } else {
       _syncSpatialNews();
@@ -1007,8 +1044,9 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   void _syncMovement() {
     final active =
         _useMovement &&
+        _feedActive &&
+        !_refreshAfterPause &&
         _movementRouteCurrent != false &&
-        mounted &&
         _tab == 0 &&
         _newsForeground &&
         !_spatialLoading &&

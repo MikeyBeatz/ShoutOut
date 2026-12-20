@@ -33,10 +33,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Registrace po přenosu chyby 47](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
-má místně ověřené předání důvodu odmítnutí i návrat k povolené registraci.
-Po přesném CI a sestavení ověřit v DEV jednu pauzu, obě povolené registrace
-a úklid ve stejném rozsahu. MVP-15/16 zůstávají otevřené. Níže jsou dřívější kroky.
+[Registrace a životní cyklus feedu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-lifecycle)
+mají po dokončeném pilotu c90 místní opravy. Po úplném CI přesného zdroje
+ověřit pouze web v DEV. Registrační pilot se neopakuje. Poté navázat
+správou přezdívek. MVP-15/16 zůstávají otevřené. Níže jsou dřívější kroky.
 
 [Registrační pilot – platformová metadata](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-metadata-stop):
 workery a endpoint byly nasazené, Auth hook nikoli. Vlastník schválil úzký

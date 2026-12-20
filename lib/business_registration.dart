@@ -14,6 +14,7 @@ import 'l10n/text.dart';
 import 'registration_timing.dart';
 import 'auth_protection.dart';
 import 'registration_diagnostics.dart';
+import 'password_visibility.dart';
 
 const businessSupportEmail = 'support@shoutout.app';
 
@@ -46,6 +47,8 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
+  final _passwordFocus = PasswordFocusNode();
+  final _confirmPasswordFocus = PasswordFocusNode();
   Country _country = Country.parse('CZ');
   bool _busy = false;
   bool _pending = false;
@@ -121,6 +124,8 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
+    _passwordFocus.dispose();
+    _confirmPasswordFocus.dispose();
     super.dispose();
   }
 
@@ -338,6 +343,7 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
                             if (widget.onResubmit == null)
                               _passwordField(
                                 controller: _password,
+                                focus: _passwordFocus,
                                 label: tr(context, 'Heslo'),
                                 obscure: _obscurePassword,
                                 onToggle: () => setState(
@@ -354,6 +360,7 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
                             if (widget.onResubmit == null)
                               _passwordField(
                                 controller: _confirmPassword,
+                                focus: _confirmPasswordFocus,
                                 label: tr(context, 'Zopakovat heslo'),
                                 obscure: _obscureConfirmation,
                                 onToggle: () => setState(
@@ -535,12 +542,14 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
 
   TextFormField _passwordField({
     required TextEditingController controller,
+    required PasswordFocusNode focus,
     required String label,
     required bool obscure,
     required VoidCallback onToggle,
     required String? Function(String?) validator,
   }) => TextFormField(
     controller: controller,
+    focusNode: focus,
     obscureText: obscure,
     obscuringCharacter: '•',
     autofillHints: const [AutofillHints.newPassword],
@@ -550,7 +559,7 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
       labelText: label,
       border: const OutlineInputBorder(),
       suffixIcon: IconButton(
-        onPressed: onToggle,
+        onPressed: () => focus.toggleVisibility(controller, onToggle),
         icon: Icon(
           obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
         ),

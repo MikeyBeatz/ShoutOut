@@ -1,3 +1,4 @@
+import 'feed_access.dart';
 import 'feed_delta_runtime.dart';
 import 'feed_distance.dart';
 import 'live_data.dart';
@@ -37,6 +38,7 @@ import 'nickname_text.dart';
 import 'registration_timing.dart';
 import 'auth_protection.dart';
 import 'registration_diagnostics.dart';
+import 'password_visibility.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key, required this.signedInChild});
@@ -61,9 +63,10 @@ class AuthGate extends StatelessWidget {
           user?.uid,
         );
         interactionFeedback.retainViewer(user?.uid);
-        readSessions.retainViewer(user?.uid);
+        feedAccess.retainIdentity(
+          user?.emailVerified == true ? user?.uid : null,
+        );
         unawaited(resumeBusinessLogo(user?.uid));
-        feedDeltaRuntime?.retainViewer(user?.uid);
         return user;
       }),
     ),
@@ -86,7 +89,8 @@ class AuthGate extends StatelessWidget {
         return VerifyEmailPage(user: user);
       }
       return AccountBanGate(
-        key: ValueKey(user.uid),
+        // A sign-out and sign-in can be delivered in the same widget frame.
+        key: ValueKey((user.uid, feedAccess.identityEpoch)),
         user: user,
         child: BusinessApplicationGate(
           user: user,
@@ -221,9 +225,10 @@ class _BannedAccountPage extends StatelessWidget {
 }
 
 class _BanStatusLoadFailedPage extends StatelessWidget {
-  const _BanStatusLoadFailedPage({required this.user});
+  const _BanStatusLoadFailedPage({required this.user, this.retry});
 
   final User user;
+  final Future<void> Function()? retry;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -245,6 +250,11 @@ class _BanStatusLoadFailedPage extends StatelessWidget {
                       tr(context, 'Stav účtu se nepodařilo ověřit.'),
                       textAlign: TextAlign.center,
                     ),
+                    if (retry != null)
+                      FilledButton(
+                        onPressed: retry,
+                        child: Text(tr(context, 'Zkusit znovu')),
+                      ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
                       onPressed: () => FirebaseAuth.instance.signOut(),
@@ -750,24 +760,33 @@ class ProfileGate extends StatelessWidget {
                 user: user,
                 child: LegalAcceptanceGate(
                   user: user,
-                  child: OnboardingHelpGate(
-                    userId: user.uid,
-                    showInitially:
-                        interactiveTutorialEnabled &&
-                        snapshot.data!.data()?['showOnboardingHelp'] == true,
-                    initialStep:
-                        snapshot.data!.data()?['onboardingStep'] as int? ?? 0,
-                    child: ArchiveIdentityObservation(
-                      key: ValueKey(user.uid),
-                      child: FeedDistanceBoundary(
-                        userId: user.uid,
-                        maximumKm: feedMaximumDistance(
-                          snapshot.data!.data()?[feedDistanceField],
+                  child: FeedAccessBoundary(
+                    key: ValueKey(user.uid),
+                    access: feedAccess,
+                    uid: user.uid,
+                    profileConfirmed:
+                        !snapshot.data!.metadata.isFromCache &&
+                        !snapshot.data!.metadata.hasPendingWrites,
+                    waiting: const _LoadingPage(allowSignOut: true),
+                    child: OnboardingHelpGate(
+                      userId: user.uid,
+                      showInitially:
+                          interactiveTutorialEnabled &&
+                          snapshot.data!.data()?['showOnboardingHelp'] == true,
+                      initialStep:
+                          snapshot.data!.data()?['onboardingStep'] as int? ?? 0,
+                      child: ArchiveIdentityObservation(
+                        key: ValueKey(user.uid),
+                        child: FeedDistanceBoundary(
+                          userId: user.uid,
+                          maximumKm: feedMaximumDistance(
+                            snapshot.data!.data()?[feedDistanceField],
+                          ),
+                          confirmed:
+                              !snapshot.data!.metadata.isFromCache &&
+                              !snapshot.data!.metadata.hasPendingWrites,
+                          child: child,
                         ),
-                        confirmed:
-                            !snapshot.data!.metadata.isFromCache &&
-                            !snapshot.data!.metadata.hasPendingWrites,
-                        child: child,
                       ),
                     ),
                   ),
@@ -1183,6 +1202,7 @@ class DeletionRequestGate extends StatefulWidget {
 
 class _DeletionRequestGateState extends State<DeletionRequestGate> {
   Map<String, dynamic>? _pending;
+  bool _checked = false;
   late Stream<AccountDeletionStatus> _requests;
   bool _busy = false;
 
@@ -1193,7 +1213,8 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
         FirebaseFirestore.instance
             .collection('accountDeletionRequests')
             .doc(uid)
-            .liveSnapshots()
+            // A cached absence may be followed only by a metadata update.
+            .liveSnapshots(includeMetadataChanges: true)
             .map(
               (document) => (
                 userId: document.id,
@@ -1208,13 +1229,17 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
       if (mounted && widget.user.uid == uid && document.userId == uid) {
         if (document.data != null) {
           _pending = document.data;
+          _checked = false;
           if (!document.isFromCache && !document.hasPendingWrites) {
+            feedAccess.confirmDeletion(uid);
             unawaited(readSessions.eraseAccount(uid));
             unawaited(erasePendingBusinessLogo(uid));
             feedDeltaRuntime?.eraseAccount(uid);
           }
         } else if (!document.isFromCache && !document.hasPendingWrites) {
           _pending = null;
+          _checked = true;
+          feedAccess.confirmAbsence(uid);
         }
       }
       return document;
@@ -1233,6 +1258,7 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
     if (oldWidget.user.uid != widget.user.uid) _pending = null;
     if (oldWidget.user.uid != widget.user.uid ||
         oldWidget.requestStream != widget.requestStream) {
+      _checked = false;
       _requests = _source();
     }
   }
@@ -1273,7 +1299,21 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
     stream: _requests,
     builder: (context, snapshot) {
       // A stream error must not reopen the app after a known pending request.
-      if (_pending == null) return widget.child;
+      if (_pending == null) {
+        if (snapshot.hasError) {
+          return _BanStatusLoadFailedPage(user: widget.user);
+        }
+        if (!_checked) return const _LoadingPage(allowSignOut: true);
+        return ListenableBuilder(
+          listenable: feedAccess,
+          child: widget.child,
+          builder: (context, child) {
+            final retry = feedAccess.retryFor(widget.user.uid);
+            if (retry == null) return child!;
+            return _BanStatusLoadFailedPage(user: widget.user, retry: retry);
+          },
+        );
+      }
       final confirmed = _pending!['authDeletionConfirmedAt'] is Timestamp;
       return Scaffold(
         body: Center(
@@ -1481,8 +1521,8 @@ class _SignInPageState extends State<SignInPage> {
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
   final _emailFocus = FocusNode();
-  final _passwordFocus = FocusNode();
-  final _confirmPasswordFocus = FocusNode();
+  final _passwordFocus = PasswordFocusNode();
+  final _confirmPasswordFocus = PasswordFocusNode();
   bool _emailValidationActive = false;
   bool _passwordValidationActive = false;
   bool _confirmPasswordValidationActive = false;
@@ -1736,9 +1776,7 @@ class _SignInPageState extends State<SignInPage> {
                                         ? 'Zobrazit heslo'
                                         : 'Skrýt heslo',
                                   ),
-                                  onPressed: () => setState(
-                                    () => _obscurePassword = !_obscurePassword,
-                                  ),
+                                  onPressed: _togglePassword,
                                   icon: Icon(
                                     _obscurePassword
                                         ? Icons.visibility_off_outlined
@@ -1783,10 +1821,7 @@ class _SignInPageState extends State<SignInPage> {
                                           ? 'Zobrazit heslo'
                                           : 'Skrýt heslo',
                                     ),
-                                    onPressed: () => setState(
-                                      () => _obscureConfirmPassword =
-                                          !_obscureConfirmPassword,
-                                    ),
+                                    onPressed: _toggleConfirmPassword,
                                     icon: Icon(
                                       _obscureConfirmPassword
                                           ? Icons.visibility_off_outlined
@@ -1921,7 +1956,7 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   void _handlePasswordFocusChange() {
-    if (_passwordFocus.hasFocus) return;
+    if (_passwordFocus.hasFocus || _passwordFocus.reconnecting) return;
     _passwordValidationActive = true;
     _passwordFieldKey.currentState?.validate();
     if (_confirmPassword.text.isNotEmpty) {
@@ -1931,12 +1966,25 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   void _handleConfirmPasswordFocusChange() {
-    if (_confirmPasswordFocus.hasFocus) return;
+    if (_confirmPasswordFocus.hasFocus || _confirmPasswordFocus.reconnecting) {
+      return;
+    }
     _confirmPasswordValidationActive = true;
     _confirmPasswordFieldKey.currentState?.validate();
   }
 
+  void _togglePassword() => _passwordFocus.toggleVisibility(
+    _password,
+    () => setState(() => _obscurePassword = !_obscurePassword),
+  );
+
+  void _toggleConfirmPassword() => _confirmPasswordFocus.toggleVisibility(
+    _confirmPassword,
+    () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+  );
+
   void _toggleRegistration() {
+    if (!_obscurePassword) _passwordFocus.unfocus();
     setState(() {
       _register = !_register;
       _confirmPassword.clear();
@@ -2961,10 +3009,24 @@ class _NicknamePageState extends State<NicknamePage> {
 }
 
 class _LoadingPage extends StatelessWidget {
-  const _LoadingPage();
+  const _LoadingPage({this.allowSignOut = false});
+  final bool allowSignOut;
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          if (allowSignOut)
+            TextButton(
+              onPressed: () => FirebaseAuth.instance.signOut(),
+              child: Text(tr(context, 'Odhlásit se')),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _GateLoadError extends StatelessWidget {

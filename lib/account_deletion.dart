@@ -1,3 +1,4 @@
+import 'feed_access.dart';
 import 'feed_delta_runtime.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -136,6 +137,43 @@ Future<AccountDeletionOutcome?> resumePendingAccountDeletion(
   User user,
 ) => requestAccountDeletion(context, user, resume: true);
 
+/// Keep the mounted profile and the dialog intact during reauthentication.
+/// A pending result can mean that the finalization reply was lost.
+Future<AccountDeletionOutcome> runWithFeedSuspended({
+  required FeedAccess access,
+  required String uid,
+  required String? Function() currentUserId,
+  required Future<AccountDeletionOutcome> Function() run,
+  required Future<bool> Function() confirmAbsent,
+}) async {
+  if (access.value != uid) return run();
+  final resume = access.pauseForDeletion(uid);
+  final AccountDeletionOutcome result;
+  try {
+    result = await run();
+  } catch (_) {
+    // AccountDeletionAttempt propagates credential and identity errors.
+    // A confirmed request already invalidated this resume callback.
+    if (currentUserId() == uid) resume();
+    rethrow;
+  }
+  if (result == AccountDeletionOutcome.pending &&
+      currentUserId() == uid &&
+      !access.deletionConfirmed) {
+    await access.checkDeletion(resume, () async {
+      if (currentUserId() != uid) return false;
+      try {
+        return await confirmAbsent().timeout(const Duration(seconds: 20)) &&
+            currentUserId() == uid;
+      } catch (error) {
+        _logAccountDeletionFailure('check-request', error);
+        return false;
+      }
+    });
+  }
+  return result;
+}
+
 /// The first attempt and the pending-request gate share this flow and UI latch.
 Future<AccountDeletionOutcome?> requestAccountDeletion(
   BuildContext context,
@@ -172,6 +210,7 @@ Future<AccountDeletionOutcome?> _requestAccountDeletion(
         firestore: FirebaseFirestore.instance,
         user: user,
         onIntentConfirmed: () async {
+          feedAccess.confirmDeletion(user.uid);
           feedDeltaRuntime?.eraseAccount(user.uid);
           await readSessions.eraseAccount(user.uid);
           await erasePendingBusinessLogo(user.uid);
@@ -202,7 +241,27 @@ Future<AccountDeletionOutcome?> _requestAccountDeletion(
         (user) => user?.uid,
       ),
       operation: () async {
-        final outcome = await attempt.run(password);
+        final outcome = await runWithFeedSuspended(
+          access: feedAccess,
+          uid: user.uid,
+          currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+          run: () => attempt.run(password),
+          // A lost response may hide a committed intent. A cached absence
+          // cannot authorize resuming subscriptions.
+          confirmAbsent: () async {
+            final db = FirebaseFirestore.instance;
+            final request = db
+                .collection('accountDeletionRequests')
+                .doc(user.uid);
+            final snapshot = await db.runTransaction(
+              (transaction) => transaction.get(request),
+              maxAttempts: 1,
+            );
+            return !snapshot.exists &&
+                !snapshot.metadata.isFromCache &&
+                !snapshot.metadata.hasPendingWrites;
+          },
+        );
         if ((outcome == AccountDeletionOutcome.completed ||
                 outcome == AccountDeletionOutcome.confirmedByServer) &&
             FirebaseAuth.instance.currentUser?.uid == user.uid) {

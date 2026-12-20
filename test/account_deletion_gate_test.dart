@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/auth_gate.dart';
 import 'package:shoutout/account_deletion.dart';
+import 'package:shoutout/account_deletion_attempt.dart';
+import 'package:shoutout/feed_access.dart';
 
 class TestUser implements User {
   TestUser(this.uid);
@@ -36,6 +38,61 @@ Widget view(String uid, Stream<AccountDeletionStatus> events) => MaterialApp(
 );
 
 void main() {
+  testWidgets(
+    'a failed verification can restore a disposed feed with a read only',
+    (tester) async {
+      const uid = 'recovery';
+      final events = StreamController<AccountDeletionStatus>.broadcast();
+      feedAccess.retainIdentity(uid);
+      addTearDown(() => feedAccess.retainIdentity(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DeletionRequestGate(
+            user: TestUser(uid),
+            requestStream: events.stream,
+            child: FeedAccessBoundary(
+              access: feedAccess,
+              uid: uid,
+              child: const Text('active'),
+            ),
+          ),
+        ),
+      );
+      events.add(status(uid, null, cached: true));
+      await tester.pump();
+      expect(feedAccess.value, isNull);
+      expect(find.text('Log out'), findsOneWidget);
+      events.add(status(uid, null));
+      await tester.pumpAndSettle();
+      expect(feedAccess.value, uid);
+      var actions = 0, checks = 0;
+      await runWithFeedSuspended(
+        access: feedAccess,
+        uid: uid,
+        currentUserId: () => uid,
+        run: () async {
+          actions++;
+          return AccountDeletionOutcome.pending;
+        },
+        confirmAbsent: () async {
+          if (++checks == 1) throw StateError('offline');
+          return true;
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(feedAccess.value, isNull);
+      expect(find.text('active'), findsNothing);
+      expect(find.text('Log out'), findsOneWidget);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      expect(actions, 1);
+      expect(checks, 2);
+      expect(feedAccess.value, uid);
+      expect(find.text('active'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await events.close();
+    },
+  );
   testWidgets(
     'initial deletion and resume share one cancellable dialog without accessing Auth',
     (tester) async {
@@ -138,10 +195,18 @@ void main() {
       expect(find.text('Sign-in has been deleted'), findsOneWidget);
       expect(find.text('Continue deleting the account'), findsNothing);
       await tester.pumpWidget(view('second', second.stream));
-      await tester.pumpAndSettle();
-      expect(find.text('app content'), findsOneWidget);
+      await tester.pump();
+      expect(find.text('app content'), findsNothing);
       // A stale event tagged with the first UID must not block the second account.
       second.add(status('first', {'status': 'pending'}));
+      second.add(status('second', null, cached: true));
+      second.add(status('second', null, pendingWrites: true));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Log out'), findsOneWidget);
+      expect(find.text('app content'), findsNothing);
+      expect(find.text('Continue deleting the account'), findsNothing);
+      second.add(status('second', null));
       await tester.pumpAndSettle();
       expect(find.text('app content'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());

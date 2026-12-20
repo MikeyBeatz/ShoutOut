@@ -214,6 +214,8 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
   final ReadSyncFactory? syncFactory;
   ReadSyncFactory? _configuredTransport;
   bool _foreground = true;
+  bool _accessPaused = false;
+  bool get _active => _foreground && !_accessPaused;
   bool _startupPending = false;
   String? _project;
   bool get configured => _project != null;
@@ -250,7 +252,7 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
     _startupPending = value != null;
     if (value case final controller?) {
       unawaited(controller.prune());
-      controller.sync?.setActive(_foreground);
+      controller.sync?.setActive(_active);
       _startViewerSync();
     }
   }
@@ -270,18 +272,28 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
 
   void setForeground(bool active) {
     _foreground = active;
-    value?.sync?.setActive(active);
-    if (active) _startViewerSync();
+    _syncActivity();
+  }
+
+  void setAccessPaused(bool paused) {
+    if (_accessPaused == paused) return;
+    _accessPaused = paused;
+    _syncActivity();
+  }
+
+  void _syncActivity() {
+    value?.sync?.setActive(_active);
+    if (_active) _startViewerSync();
   }
 
   void _startViewerSync() {
-    if (!_foreground || !_startupPending) return;
+    if (!_active || !_startupPending) return;
     _startupPending = false;
     unawaited(synchronize());
   }
 
   Future<void> synchronize() async {
-    if (!_foreground) return;
+    if (!_active) return;
     _startupPending = false;
     final controller = value;
     if (controller != null) {
@@ -295,7 +307,7 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
   /// Valid deferred uploads are checked again against each available page.
   Future<void> synchronizeForFeed(String uid) async {
     final controller = value, project = _project;
-    if (!_foreground ||
+    if (!_active ||
         controller?.scope.userId != uid ||
         controller?.sync == null) {
       throw StateError('Confirmed feed reading state is unavailable');
@@ -303,7 +315,7 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
     await controller!.sync!.synchronize(
       beforeCapture: controller.flushBoundary,
     );
-    if (!_foreground ||
+    if (!_active ||
         value != controller ||
         _project != project ||
         !controller.sync!.feedSnapshotReady) {
@@ -317,7 +329,7 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
     bool retryAvailable = true,
   }) async {
     final controller = value;
-    if (!_foreground ||
+    if (!_active ||
         controller?.scope.userId != uid ||
         controller?.sync == null) {
       throw StateError('Confirmed feed reading state is unavailable');
@@ -329,10 +341,10 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
         retryAvailable: retryAvailable,
       );
     } on ReadSyncConflict {
-      if (!_foreground || value != controller) rethrow;
+      if (!_active || value != controller) rethrow;
       throw const FeedReadBoundaryChanged();
     }
-    if (!_foreground ||
+    if (!_active ||
         value != controller ||
         !controller.sync!.feedSnapshotReady) {
       throw StateError('Feed reading boundary changed');

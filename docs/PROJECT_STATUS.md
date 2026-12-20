@@ -1,14 +1,17 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace – oprava předávání důvodu odmítnutí
+## Registrace 20. 12. – opravy klienta po předání ochrany
 
-[Porovnání a místní testy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
-potvrdily, že při pauze b43 vrátila ochrana 429 a prohlížeč dostal 503 bez
-značky. Oprava ve větvi `fix/registration-guard-denial` z `86ad850` používá
-při úmyslném odmítnutí 403 se značkou. Při chybě 47 zobrazí nedostupnost.
-Analýza a místní testy prošly včetně 915 Flutter a 30 SDK scénářů.
-Předchozí pokus je uzavřený, DEV web se vrátil na `1fc57b0`, ochrana odpojená.
-Čeká přesné CI, nový build a řízené DEV ověření. MVP-15/16 zůstávají otevřené.
+[Pilot c90](https://github.com/MikeyBeatz/ShoutOut/blob/651fee4c49d0356e87a94297099ba5129d98fbec/docs/operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+prošel na DEV webu `6aab1a2`. Vlastník ověřil pauzu, obě registrace,
+přihlášení po resetu hesla a zrušení obou účtů. Ochrana zůstala aktivní.
+
+[Klientské opravy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-lifecycle)
+oddělují přihlášení od spuštění feedu, pozastavují jeho odběry při mazání
+a chrání přepínání zobrazení hesel na webu. Prošlo všech 934 místních testů
+Flutteru, analýza, vývojové sestavení webu a kontrola pěti polí v Chrome.
+Následuje commit, push, úplné CI a pouze DEV Hosting.
+MVP-15 a MVP-16 zůstávají otevřené. Níže jsou předchozí etapy.
 
 ## Registrační pilot – schválené zjednodušení přípravy
 

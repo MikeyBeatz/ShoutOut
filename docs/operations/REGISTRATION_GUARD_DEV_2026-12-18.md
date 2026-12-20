@@ -5,8 +5,56 @@
 
 ## Hranice a aktuální výsledek
 
-[Poslední rozbor a schválená místní oprava](#platform-guard-denial-local)
-navazují na uklizený pilot b43. Živá akceptace je otevřená.
+[Pilot c90](https://github.com/MikeyBeatz/ShoutOut/blob/651fee4c49d0356e87a94297099ba5129d98fbec/docs/operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+prošel 20. 12. na webu `6aab1a2` po [opravě odpovědi při pauze](#platform-guard-denial-local).
+Obě testovací registrace skončily vlastním smazáním. Ochrana v DEV je aktivní.
+
+<a id="c90-client-lifecycle"></a>
+
+### Klientské opravy po pilotu c90
+
+Základem větve `fix/registration-client-lifecycle` je nasazený web
+`6aab1a2ffaf98766d731777161e1e2d49c90d144` z
+[CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
+Přesné přiřazení každé odpovědi 400/403 konkrétnímu účtu ani okamžik
+původního pádu formuláře v pilotu neznáme.
+
+1. Auth oznámí uživatele ještě před ověřením e-mailu a dokončením profilu.
+   Synchronizace přečtení nově začíná až v části aplikace přístupné po
+   kontrolách účtu, žádosti Business a podmínek. Při vstupu musí server
+   potvrdit profil a nepřítomnost žádosti o smazání. Běžné úpravy profilu
+   ani otevření a zavření administrace relaci neruší.
+2. Zahájení mazání zastaví odběry feedu, novinek, sledování, blokací
+   a propagací před opětovným ověřením hesla. Pozdní odpovědi z původní
+   relace nezahájí další čtení. Chybné heslo zachová místní stav. Po ztrátě
+   odpovědi se před návratem kontroluje aktuální stav žádosti na serveru.
+   Při výpadku lze zopakovat jen tuto kontrolu nebo se odhlásit. Potvrzená
+   žádost má přednost před dříve zahájenou kontrolou.
+3. V izolovaném Chrome při psaní, zobrazení hesla a změně šířky spadl
+   původní přihlašovací formulář ve Flutter Web při obnově fokusu.
+   Na webu se před změnou viditelnosti ukončí původní spojení vstupu
+   a po vykreslení se obnoví fokus a výběr, pokud uživatel nepřešel jinam.
+   Kontrola po opravě prošla v pěti polích přihlášení a obou registrací,
+   včetně dvojkliku, kurzoru, dalšího psaní a atributů automatického vyplnění.
+   Varování prohlížeče o shodných ID samo příčinu nedokládá.
+
+**Místní ověření** zahrnuje `feed_access_test`, `account_deletion_gate_test`,
+`feed_subscriptions_test`, `feed_delta_client_test` a `registration_password_test`.
+Po přerušení posledního běhu proběhla celá sada znovu. Prošlo 934 testů
+Flutteru, kontrola formátu, statická analýza a vývojové sestavení webu.
+Samostatný test Chrome načítá sestavení z disku a nepoužívá Firebase.
+Po novém sestavení prošlo všech pět polí.
+
+```sh
+flutter build web --no-pub --no-web-resources-cdn --no-wasm-dry-run --target=test/support/registration_autofill_web.dart --output=build/registration-autofill-web
+node tools/run_registration_autofill.mjs
+```
+
+**Předání** vyžaduje úplné CI přesného zdroje, sestavení se stejnými
+[volbami DEV](WEB_ENVIRONMENTS.md) a kontrolu souborů Hosting po vydání.
+Cílem je výhradně web `shoutout-dev-46c81`. Při problému vrátit ověřený
+web `ef7de855e2a1eefa`. Nemění se Functions, Rules, ochrana registrací,
+účty ani retenční lhůty. Nevzniká další registrační okno.
 
 <a id="platform-guard-denial-local"></a>
 

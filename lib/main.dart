@@ -99,6 +99,8 @@ import 'live_shout_state.dart';
 import 'interaction_feedback.dart';
 import 'interaction_feedback_widgets.dart';
 import 'feed_session.dart';
+import 'feed_access.dart';
+import 'feed_subscriptions.dart';
 import 'feed_distance.dart';
 import 'feed_distance_setting.dart';
 import 'feed_page_gateway.dart';
@@ -207,7 +209,10 @@ Future<void> main() async {
         ? (scope, store, onMerged) {
             final gateway = ReadSyncGateway(
               scope: scope,
-              currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+              currentUserId: () =>
+                  FirebaseAuth.instance.currentUser?.uid == feedAccess.value
+                  ? feedAccess.value
+                  : null,
               invoke: (name, data) async =>
                   (await FirebaseFunctions.instanceFor(region: 'europe-west3')
                           .httpsCallable(
