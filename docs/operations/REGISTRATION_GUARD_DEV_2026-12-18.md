@@ -5,12 +5,13 @@
 
 ## Hranice a aktuální výsledek
 
-**20. 12. 2026** · [Pilot b43 je uzavřený](#platform-client-cloud-47).
-Při pauze účet nevznikl, prohlížeč dostal chybu 503 bez důvodu.
-Původní web je zpět a dočasná funkce odstraněná. Vlastník schválil
-[opravu](#platform-guard-denial-proposal). [Srovnání pěti verzí](#platform-guard-denial-local)
-ověřilo místní chování formuláře. Živý přenos značky a obě kladné
-registrace zůstávají otevřené.
+**20. 12. 2026** · [Pilot c90 prošel a ochrana je v DEV aktivní](#platform-guard-c90-result).
+Vlastník ověřil odmítnutí během pauzy, obě registrace a vlastní úklid.
+[Pozorování z konzole](#c90-client-observations) mají samostatnou diagnostiku.
+
+[Při předchozím b43](#platform-client-cloud-47) prohlížeč dostal chybu 503
+bez důvodu a proběhl návrat. Následovala [oprava](#platform-guard-denial-proposal)
+a [srovnání pěti verzí](#platform-guard-denial-local).
 
 [Předchozí pokus da3](#platform-client-message-mismatch) skončil obdobnou
 hláškou bez zachycené odpovědi v prohlížeči. [Klientská oprava 86ad850](#platform-client-error-local-result)
@@ -1708,10 +1709,89 @@ OFF/OFF, účtové úlohy i doklady o všech dřívějších použitých konfigu
 Obě adresy byly nadále volné. Závislosti tří balíčků jsou připravené. Okno se zatím neotevřelo.
 Žádný cloudový zápis, nový účet ani změna Hostingu.
 
-Po potvrzení dostupnosti vlastníka zopakovat živou vstupní kontrolu.
-Až poté otevřít 30minutové okno s dohledem a nasadit pouze v DEV.
-Platí [pořadí klientské kontroly](#platform-client-error-dev-sequence)
-s aktuálním pokusem a opravenou verzí. Čas se při čekání na klienta
-neprodlužuje. Úspěch vyžaduje správnou hlášku při pauze, potvrzené nulové
-zápisy v době odmítnutí, následné povolené registrace a vlastní úklid.
-MVP-15/16 zůstávají otevřené.
+Před otevřením okna platilo [pořadí klientské kontroly](#platform-client-error-dev-sequence).
+Přípravu a živé výsledky rozlišuje následující záznam.
+
+<a id="platform-guard-c90-result"></a>
+
+## DEV 20. 12. 2026 – ochrana nových účtů předána do provozu
+
+Vlastník potvrdil oba průchody i návrat na přihlášení po zrušení žádosti.
+V projektu `shoutout-dev-46c81` zůstal připojený vlastní `beforeCreate`
+v režimu `enforce`. Nativní e-mailová reCAPTCHA a App Check pro Auth
+zůstaly v původním stavu OFF/OFF. Ochrana se týká vytváření účtů.
+Přihlášení ani změna hesla nespotřebovaly další rezervaci.
+
+[Zdroj 6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144)
+prošel [úplným CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
+Časy níže jsou v UTC. Okno začalo v 11:26:20.790 a původní mez
+11:56:20.790 se neposouvala.
+
+| Čas | Pozorování |
+|---|---|
+| 11:26–11:34 | Po nové vstupní kontrole proběhla instalace, ověření obou účtových úloh a příprava funkce. Hosting přešel z `4649c83d389dd72d` na `ef7de855e2a1eefa`. Kontrola veřejných souborů i načtení klienta předcházely připojení. |
+| 11:35–11:39 | Po připojení a řízené pauze vrátila funkce v 11:39:29 jednou 403. Auth v prohlížeči vrátil 400, SDK předalo `internal-error` s formátem `cloud-envelope` a důvodem `limited`. Formulář ukázal dočasné omezení. Obě adresy volné, čítač 0, potvrzení 0. |
+| 11:40–11:44 | Po odpojení, aktivaci a novém připojení prošla registrace ze stejného formuláře. Funkce v 11:44:40 vrátila 200. |
+| 11:45–11:51 | Server potvrdil ověřený e-mail i osobní a veřejný profil. Vlastník ověřil odhlášení, obnovu hesla z e-mailu a přihlášení novým heslem. Poté testovací účet smazal. V Auth chybí, žádost o smazání je `pending` s potvrzeným odstraněním Auth a odebráním rolí. Dobíhá běžná retence. |
+| 11:51–11:54 | Druhá registrace v 11:51:28 vrátila 200. Server ověřil Business e-mail a žádost `checking` bez profilu. Po novém přihlášení uživatel stále viděl čekání. Sám žádost zrušil a vrátil se na přihlášení. Server potvrdil `cancelled`, bez schválení, Business profilu a aktivní role. |
+| 11:55:44 | Operátor jednou předal ověřený stav. Doklad je `active`, okno je uzavřené a otisk přijetí souhlasí. Dohled skončil jako `handed-over`. |
+| 11:57–11:58 | Kontrola po původní lhůtě potvrdila aktivní vlastní vazbu, 39 aktivních Functions, 68/68 veřejných souborů včetně konfigurace a hudby, pracovní revize a běh minutové údržby. Ostatní kontrolované funkce, Rules a plánovače souhlasí s výchozím prostředím. |
+
+Závěrečné hledání přes oba e-maily i přes identifikátory potvrdilo,
+že žádný z testovacích účtů v Auth nezůstal. Zůstala **dvě technická
+potvrzení a dvě rezervace**. Platí původní dvouhodinová lhůta dokladů.
+Počty a časy souhlasí s kontrolovaným oknem a pravidly jeho instalace.
+Samotné potvrzení nedokazuje totožnost žadatele. Kvóty jsme nenulovali.
+Živě jsme nevyčerpávali strop 10 rezervací na IP ani 100 celkem za pevnou
+hodinu UTC. Hranice ověřují [místní testy](REGISTRATION_GUARDS_LOCAL_2026-12-16.md).
+
+| Doklad | Ověřená hodnota |
+|---|---|
+| Plán | `004df6b2e234c6a5aeed1f66768a1947f8be5a176c761b6f1b9254c543b20953` |
+| Serverová kontrola před přijetím | `e13558afe0e2db1fcf723ac2174cd1ffca81bf32d37125ffa88c2a7fa9929b76` |
+| Otisk přijatého pilotu | `f69434cedcb86da7014e2be35cf66abcbaf711743887e50a20699f7a039a5336` |
+| Ochrana a údržba | `registrationcreateguarddev-00001-qot`, `accountdeletionrequestcreateddev-00034-cav`, `resumeaccountdeletionjobsdev-00039-cuc` |
+| Kontrola prostředí v 11:58:38 | `c51c407c01b5d64e37854319fbe4d9cc1155b2535ad196fd9b765e2592293613` |
+
+Po předání proběhla i místní kontrola návaznosti otisků a časů. V čisté
+kopii 6aab1a2 s Node 22.23.4 prošlo 76/76 testů v sadách
+`registration_guard_{lifecycle,workers,window,cleanup,transition}.test.mjs`.
+
+Při dalším vydání zachovat ochranu, obě úlohy s údržbou a obsluhu hlášky ve
+webu. Pro případ nouzového odpojení platí ověřený postup pro vlastní vazbu
+v operátoru. Předání neopravňuje k dalšímu pilotu, vypnutí kontrol ani
+změnám v produkci. Zbývá [širší ochrana registrace](../MVP_SERVER_PLAN.md#app-check)
+včetně vyhodnocení metrik, sledování nárůstů a nativního vynucení.
+
+<a id="c90-client-observations"></a>
+
+### Samostatné nálezy z konzole
+
+Časy Cloud Run zachycují stav služby v testovacím okně. Bez obsahu
+odpovědí a identifikace jednotlivých klientů nelze s jistotou připsat
+každou odpověď konkrétnímu účtu. Závěry vycházejí z kódu sestavení
+[6aab1a2](https://github.com/MikeyBeatz/ShoutOut/tree/6aab1a2ffaf98766d731777161e1e2d49c90d144).
+
+- `getReadStatePage` vrátil 403 přibližně sekundu po každém úspěšném
+  vytvoření účtu a 400 v 11:52:45. V `lib/auth_gate.dart` se
+  `readSessions.retainViewer` volá už při změně uživatele, před ověřením
+  e-mailu, profilu a přístupu Business. Server v `functions/callable_security.js`
+  neověřený e-mail či neúplný profil odmítá. Časování těmto kontrolám odpovídá.
+- Po úspěšném `prepareAccountDeletion` v 11:48:43 následoval v 11:48:48
+  stav 400 u `getFeedPage`. Stopa `main.dart.js` na řádcích 143282 a 135719
+  ukazuje obnovu `liveContext` po odmítnutí odběru propagací. Souběžně
+  aplikace hlásila odmítnuté odběry sledování a blokací. Pravidla při žádosti
+  o smazání přístup ukončují. Přesná příčina `Promo context failed: code=unknown`
+  není doložená.
+- Výjimka `Null check operator used on a null value` na řádcích 52330, 52458
+  a 52819 vede do práce Flutter Web s fokusem vstupu při automatickém
+  vyplňování. Při druhém volání `focus` už chyběl prvek. Místní simulace
+  se skutečnými metodami sestavení a náhradním DOM zopakovala stejné tři
+  rámce při změně formuláře se synchronní ztrátou fokusu. Se stejným
+  formulářem ani bez ztráty fokusu k pádu nedošlo. Konkrétní pole, skutečný
+  spouštěč v Chrome a souvislost s upozorněním na duplicitní ID nejsou potvrzené.
+
+Samostatně ověřit spuštění synchronizace po dokončení profilu i se stejným
+UID, čekající Business žádost, ukončení odběrů při mazání, návrat po jeho
+selhání a přechody mezi vstupy v prohlížeči. Přístupová pravidla a klient
+se na základě této diagnostiky neměnily.

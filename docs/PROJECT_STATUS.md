@@ -1,16 +1,18 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace 20. 12. – oprava předávání důvodu odmítnutí
+## Registrace 20. 12. – ochrana je v DEV aktivní
 
 [6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144) má [úspěšné úplné CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
-[Srovnání pěti verzí](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local) potvrdilo,
-že dvě rychlá stisknutí odeslala v místním testu jediný požadavek.
-V předchozím pilotu byla pauza úmyslná. Ochrana vrátila 429 a prohlížeč dostal
-503 bez důvodu. Oprava používá pro pauzu a kvótu 403 se značkou. Při chybě 47
-ukáže dočasnou nedostupnost. Analýza i místní testy včetně 915 Flutter a
-30 scénářů SDK prošly. DEV web je nadále na 1fc57b0, ochrana odpojená.
-Připravený pokus c90 čeká na dostupnost vlastníka. Zbývá jeden test
-odmítnutí, obě povolené registrace s úklidem a akceptace. MVP-15/16 otevřené.
+Po [srovnání pěti verzí](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
+prošel [pilot c90](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result).
+Pauza zobrazila správnou hlášku bez spotřeby kvóty. Po otevření prošly obě
+registrace, ověření e-mailů, reset osobního hesla, přihlášení a vlastní úklid.
+Oba účty v Auth chybí. Po předání zůstal v DEV aktivní globální a IP limit.
+Nativní režimy Auth zůstávají OFF/OFF. MVP-15 a MVP-16 jsou otevřené.
+
+[Nálezy v klientu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-observations)
+vyžadují samostatnou kontrolu synchronizace při registraci a mazání účtu
+a fokusu formuláře ve Flutter Web. Pilot registrací není potřeba opakovat.
 
 ## Přezdívky – místní adopce a přechod mají úplné CI
 
@@ -25,11 +27,13 @@ bez chyby,1152 emulátorových bez prostředí vynechaných; cílené emulátoro
 jsou doložené zvlášť. Zdroj **41b1577130180b2dd84b09e51d8d6753339aaab5** je
 pushnutý a má [úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
 všech29 povinných kontrol/build ověřených proti přesnému SHA a workflow.
-Příprava přezdívek proběhla místně bez skutečných Auth účtů. Jejich živé aktivaci
-musí předcházet dokončení registrační ochrany. Starý klient ani účtové úlohy
-nejsou návratovou verzí nové autority.
-AU-01/MVP-16 jsou otevřené; další živý přechod vyžaduje konkrétní inventuru/plán
-a samostatný souhlas.
+Příprava přezdívek proběhla místně bez skutečných Auth účtů. Při přípravě
+přechodu spojit změny s vydanou opravou 6aab1a2 a zachovat údržbu registrací.
+Starý klient ani účtové úlohy nejsou návratovou verzí nové autority.
+AU-01 a MVP-16 čekají na inventuru, konkrétní plán a samostatný souhlas.
+
+Následující starší zápisy zachycují stav v době jednotlivých kontrol.
+Aktuální je [ověřené nasazení](#posledni-overene-nasazeni).
 
 ## Registrační pilot – zjednodušení má úplné CI, připraveno bez časového okna
 
@@ -1073,9 +1077,11 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 
 ## Poslední ověřené nasazení
 
-[Aktuální kontrola z 20. 12. 2026](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47)
-potvrdila návrat původní verze webu po testu registrace. Následující tabulka
-zachovává starší stav při přechodu Business identity.
+[Kontrola po předání 20. 12. 2026](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+potvrdila DEV `shoutout-dev-46c81`, Hosting `ef7de855e2a1eefa` z 6aab1a2,
+68/68 souborů, 39 aktivních Functions, připojenou ochranu `beforeCreate`
+a běh údržby. [Přesné revize](operations/WEB_ENVIRONMENTS.md).
+Následující tabulka zachovává starší stav při přechodu Business identity.
 
 | Vrstva | Historický DEV stav 13. 12. 2026 |
 |---|---|

@@ -175,12 +175,13 @@ kompatibilní web a kandidátní Firestore Rules. To není potvrzený živý sez
 ověří jej až povolená čerstvá inventura a přesný plán nasazení. Prostředky,
 plánovače, Storage Rules a retenční lhůty se tímto návrhem nezvyšují.
 
-Před namespace aktivací nejprve dokončit odložený registrační pilot z jeho
-zmrazeného zdroje3941f16. Jeho staré workery neobsahují namespace epoch hook
-a klient používá původní přímý vznik profilu. Po aktivaci by jej zavřená brána
-správně odmítla a staré workery by nebyly bezpečným kompatibilním návratem.
-Opačné pořadí vyžaduje samostatně připravenou a ověřenou aktualizaci pilotního
-zdroje, nikoli tichou výměnu již schválených důkazů. Současný balík pilot nemění.
+[Registrační pilot](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+byl dokončen 20. 12. na opraveném zdroji `6aab1a2`. Příprava přezdívek
+`41b1577` sdílí s touto verzí základ `3941f16`. Při integraci zachovat
+rozpoznání důvodu odmítnutí, aktivní ochranu a její údržbu v obou účtových
+úlohách. Živý klient zatím zapisuje profil přímo a vydané úlohy neaktualizují
+epochu rezervací. Po uzavření přímých zápisů je nelze použít jako návratovou
+verzi. Ověřit i kompatibilní návrat ze společného zdroje.
 
 Žádný z následujících kroků se tímto balíkem neprovádí. Konkrétní živý plán musí
 zvlášť doložit přesný zdroj/úplné CI, cílový projekt, všechny writery, reálné

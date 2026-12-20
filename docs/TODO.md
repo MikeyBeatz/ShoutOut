@@ -33,23 +33,23 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Oprava registrace po b43](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
-prošla místními testy a úplným CI pro 6aab1a2. Po potvrzení dostupnosti
-vlastníka ověřit v jednom 30minutovém okně jedno odmítnutí, povolenou osobní
-a Business registraci, e-mail, obnovu hesla a vlastní smazání. Při nesouladu
-zastavit a uklidit. Předání až po skutečných důkazech a akceptaci. MVP-15/16 otevřené.
+[Pilot registrací 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) je přijatý.
+V DEV běží globální i IP limit vytváření účtů. Oba testovací účty jsou
+z Auth odstraněné. Při dalším vydání zachovat opravu 6aab1a2 a obě úlohy
+s údržbou. Pilot a jeho registrace neopakovat.
 
-[Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
-adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny
-identity/úklid a kompatibilní pauza jsou připravené. Cílené místní testy, společná
-regrese263/263 a účtová75/75 i revize prošly. Zdroj41b1577 je pushnutý a má
-[úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
-všech29 kontrol/build. Živý přechod se neprovádí; AU-01 a celý MVP-16 zůstávají
-otevřené. Nejprve dokončit stále otevřený registrační pilot, teprve potom
-konkrétní DEV přechod namespace. Jeho původní doklady zůstávají zachované.
+[Samostatné nálezy z prohlížeče](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-observations)
+vyžadují kontrolu začátku synchronizace po registraci, ukončení odběrů
+během mazání účtu a zachování fokusu při automatickém vyplňování.
+Opravu klienta předložit samostatně. Bez změny přístupových pravidel.
 
-[Příprava operátoru](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#simplified-preparation-complete)
-zůstává doložená. Pro další pokus použít nový plán navazující na uzavřený b43.
+[Místní příprava správy přezdívek](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md)
+zahrnuje převzetí jednoznačných rezervací, tři auditní průchody, návaznost na
+změny identity, úklid a bezpečné pozastavení. Prošly cílené testy, společná
+regrese 263/263, účtová regrese 75/75 a všech 29 kontrol v
+[úplném CI zdroje 41b1577](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133).
+AU-01 a MVP-16 zůstávají otevřené. Připravit společný zdroj, ověřit
+kompatibilitu s aktivní ochranou a předložit konkrétní postup pro DEV.
 
 [Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
 celý místní balík včetně Git/CI dokončený. Připravený doklad absence identity,
@@ -57,10 +57,8 @@ interní job6, zachování60d/7d a klientské smazání před profilem jsou ve v
 `fix/incomplete-registration-retention`; místní purge174/174, Flutter909/909 a
 finální cílené transakce/Rules40/40 prošly. Zdroj122beb4 je pushnutý a má
 [úplné CI50368799595 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50368799595),
-všech29 kontrol/build proti přesnému SHA. Nejbližší ruční krok je původní
-společný registrační pilot až při dostupném vlastníkovi; před živým zapojením
-přezdívek ještě namespace audit a konkrétní kompatibilní přechod.
-Bez živého přechodu, nové Auth fixture nebo změny původního registračního pilotu.
+všech 29 kontrol proti přesnému SHA. Před živým zapojením přezdívek
+zbývá audit stávajících rezervací a návrh kompatibilního přechodu.
 
 [Souběh registrace a profilu](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu):
 vlastník schválil navazující místní opravu. Vypnutá cesta a cílené regrese jsou
@@ -69,7 +67,7 @@ Flutter905/905 a základní Functions349 provedených/0 chyb prošly.
 Přesné CI zdroje b61f14a prošlo:
 [50351377484 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50351377484).
 Před DEV vyřešit kompatibilitu starých klientů a doložit
-úklid nedokončených registrací; odložený registrační pilot zachovat.
+úklid nedokončených registrací.
 Kontrola potvrzuje chybějící naplánování tohoto úklidu a odmítnutí obecného
 smazání před prvním profilem. [Společný místní návrh](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#incomplete-retention-local-proposal)
 byl schválený; aktuální místní výsledek je oddělený výše.
@@ -87,8 +85,7 @@ Bez nasazení nebo živé migrace; AU-01 a společný audit zatím otevřené.
 AU-02 místně vyžaduje atomické uvolnění staré rezervace; prošlo 245 regresí
 (81 nových), zdroj cf0b62a má [úplné CI 50307081002 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50307081002).
 AU-01 otevřený kvůli přesnému Unicode klíči, schválený navazující serverový
-zápis probíhá podle nového balíku výše. Nasazení není součástí místního balíku;
-odložený registrační pilot a jeho přesné připravené prostředí se nemění.
+zápis je připravený místně podle nového balíku výše.
 Celkový audit autority tím ještě uzavřený není.
 
 **Pořadí výslovně určené vlastníkem14.12.: nejdřív dokončit aplikaci v DEV,
@@ -110,106 +107,14 @@ Storage Rules a přepínače zachované. Ruční dialog/cancel se spojí s exist
 blokem bez nových hlášení. Další otevřenou částí je ochrana registrace a
 dokončení zbývajícího auditu autority; produkce se nezahajuje.
 
-[Čtecí inventura registrace14.12.](operations/REGISTRATION_SECURITY_2026-12-14.md)
-je hotová: základní Auth, reCAPTCHA pro Auth nenakonfigurovaná, App Check Auth
-výchozí OFF, API/billing zapnuté. Nenahrazuje živé ověření ochrany. Další
-[společný místní balík](operations/REGISTRATION_SECURITY_2026-12-14.md#local-proposal)
-klienta/protokolu, plánování auditní integrace a nákladů je schválený a
-[místně připravený](operations/REGISTRATION_SECURITY_2026-12-14.md#local-result):
-nová cesta výchozí false,890 klientských a18+7 nástrojových/SDK kontrol prošlo.
-[Úplné CI49329418550](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49329418550)
-přesného zdroje159992f prošlo včetně serveru/emulátorů a buildu; místní balík
-je uzavřený. Upgrade, IAM, živé účty a aktivace nebyly součástí tohoto balíku;
-další konkrétní DEV přechod musí vymezit změnu služby, náklady a pilot.
-[Celý přechod je schválený](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md):
-jen DEV upgrade/IAM/web,30min AUDIT+UNENFORCED a nejvýše2 dočasné účty,
-návrat pozorovacích režimů OFF. Samotný upgrade a účtování zůstávají;
-zdroj a12b7c4/úplné CI49358324484 prošly; Hosting84c28ff7331df646 a upgrade
-IDENTITY_PLATFORM ověřené, oba režimy OFF. Oprava992900c/úplné CI49367987580
-prošly, navázané doplnění jediné servisní role potvrzené, bez opakování
-upgradu/generování;37 cílených a1056 místních nástrojových testů prošlo.
-[Samostatná příprava dokončená](operations/REGISTRATION_PROTECTION_DEV_ROLLOUT.md#dev-preparation-complete),
-ruční pilot a skutečné verdikty tehdy zůstávaly otevřené.38 Functions/oba joby/oboje
-Rules zachované. [Pokus22:15–22:17 SEČ](operations/REGISTRATION_AUDIT_METADATA_2026-12-14.md)
-se zastavil na výstupních metadatech před vytvořením účtů; oba režimy jsou
-potvrzeně OFF, původní pokračování STOP a nepoužije se znovu. Místní oprava
-porovnávání a návratu prošla77 registračními a1071 nástrojovými testy;
-zdroj5e5f3c5 má úplné CI49399122702 success včetně sestavení. Čtení znovu
-potvrdilo OFF; metriky ukončeného okna jsou no-data, nikoli důkaz nuly či
-funkční ochrany. [Nové jediné pokračování](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md)
-vlastník16.12. schválil: operátor,86 registračních a1080 nástrojových kontrol
-prošly, d608640 má úplné CI49889529229 success včetně sestavení.68 veřejných
-hashů i konfigurace souhlasí s živým webem, další Hosting rollout se neprováděl.
-[Živý výsledek16.12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result):
-pilot dvou účtů a jejich e-mailové ověření prošly; Business zrušení žádosti
-i osobní reset/přihlášení/vlastní smazání dokončené. Oba nové Auth účty jsou
-nepřítomné. Reset proběhl až po OFF; původní nedoručení vlastník vysvětlil
-jinou zadanou adresou. Automatický návrat OFF ve22:14:46 SEČ a závěrečné čtení
-ve22:50:56 SEČ potvrdily zachování chráněné konfigurace. Monitor neběží,
-rezervace je spotřebovaná a STOP/historie se nepřepisují. Skutečné metriky
-obsahují i1 missing token a1 failed_in_audit; ENFORCE se nezapíná.
-[Schválené místní dokončení](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md)
-připravilo neaktivní globální/IP create pojistku a skutečné Chrome testy
-SDK12.19.0, s emulátorovým ověřením transakcí i soukromí kolekcí. Celková
-místní regrese i [úplné CI49919712261 přesného8df92fd](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49919712261)
-prošly včetně sestavení; tento místní balík je dokončený, bez nasazení.
-[Kompatibilita e-mailové stránky a hlášky blocking Function](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md)
-jsou místně dokončené:894 klientských/1089 nástrojových testů, analýza a19+14
-Chrome scénářů prošly; zdroj7cf40d4 má
-[úplné CI49930666241 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/49930666241),
-včetně sestavení. Následuje konkrétní DEV profil/aktivace, včetně
-schválených živých limitů/lhůt, resetu pod ochranou, kompatibility již
-zapnutých cest a ENFORCE. Plné dokončení Google/Apple je odložené po MVP.
-Celé kritérium i váhy zůstávají otevřené/beze změny, starý pilot se neopakuje.
-Vývoj aplikace/optimalizace nadále předchází produkci a vlastní doméně.
-
-**Navazující příprava17.12. je zapsaná:**
-[řízená DEV aktivace registrační pojistky](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
-vymezuje chybějící operátor, nový živý profil, návrat a malý pilot. Není to
-provedené nasazení ani souhlas s kandidátními limity/secretem/IAM či novými
-účty. Nativní ENFORCE je oddělený krok.
-[Dokončení Google a rozšíření o Apple](plans/SOCIAL_SIGN_IN.md) vlastník
-výslovně odložil **po MVP**; nepatří do této implementační priority.
-Ochrana již zapnutých přihlašovacích cest se zachová. Plánování nemění váhy
-ani nezavírá otevřená kritéria.
-
-[Místní jádro přechodu](operations/REGISTRATION_GUARD_TRANSITION_LOCAL_2026-12-17.md)
-je nyní připravené: pozastavená transakční instalace, marker ukončení,
-oddělená HTTPS továrna a zamčený operátor/model s kontrolami restartu/STOP.
-Lokální regrese i [úplné CI50043009320](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50043009320)
-přesného99dd1a8 prošly včetně finální1112 nástrojové sady a sestavení.
-Místní jádro uzavřené; nejde o zapnutý živý profil.
-[Navazující příprava](operations/REGISTRATION_GUARD_READINESS_2026-12-17.md)
-doplnila skutečnou Git/artefakt/CI bránu, čtecí transport a podepsaný SDK test;
-nová celková místní regrese i [úplné CI50058041279](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50058041279)
-zdroje cdb8331 prošly. Skutečná brána poté ověřila kandidáta proti Git/CI,
-stále neaktivního; místní balík uzavřený. Živé čtení potvrdilo OFF/OFF,
-tenant dotaz ale selhává pravděpodobně kvůli vypnuté multi-tenancy a není
-vydáván za úplnou inventuru. Vlastník následně schválil místní pokračování
-pro výhradní administrativní okno místo nedoloženého Auth CAS.
-[Nový balík](operations/REGISTRATION_GUARD_WINDOW_LOCAL_2026-12-17.md) má
-v2 operátor, wire writer, explicitně vypnuté tenanty a vypnutou údržbu;
-cílené/emulátorové, Functions i celkové nástrojové kontroly a
-[úplné CI50160674159](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50160674159)
-zdroje cf79ee2 prošly. Skutečná brána poté ověřila artefakt/operátorský zdroj;
-inventurní vstup zůstal syntetický a živé okno nevzniklo. Místní balík uzavřený.
-[Schválená cloudová kompletace](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md)
-je uzavřená: zdroj5366e9a/úplné CI50174444231 success, skutečný Git/ZIP důkaz
-a čtení DEV18.12.00:06 SEČ.38 aktivních Functions, nový endpoint/klíč/hook
-chybějí, nativní režimy OFF/OFF. Žádné živé zápisy či nasazení.
-Následuje [konkrétní DEV přechod/pilot](operations/REGISTRATION_GUARD_CLOUD_2026-12-17.md#dev-pilot-proposal)
-se samostatným omezeným runtime, klíčem a nejvýše2 účty; vlastník18.12.
-schválil celý rozsah. [Implementace operátoru a aktuální důkazy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)
-oddělují přípravu/CI, zřízení a aktivaci. Časované okno až při připraveném
-klientu; žádné nové živé Auth účty ani hook nyní nevznikly.
-[DEV příprava je dokončená](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#dev-preparation-complete):
-ba97cff/úplné CI 50233753792 success, všech 29 kontrol, 1 214 tools a 19+14 Chrome
-scénářů. Schválený tools limit je 5 minut, všechny testy zachované. Stejný původní
-plán má všech 7 potvrzení a všechny 3 instalační balíčky připravené. Čtení
-18.12.07:17 SEČ potvrdilo původní backend/Rules/job a web 1fc57b0/CI 50196273109.
-Žádné nové Auth účty, endpoint, hook nebo časované okno. Další krok je společný
-pilot při připraveném klientu, potom živé přijetí a předání do běžného DEV režimu.
-Google/Apple po MVP, celé registrační kritérium nadále otevřené.
+**MVP-15 – zbývající ochrana registrací.** Z [auditu 16. 12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result)
+zbývá vyhodnotit chybějící token a selhání v auditu. Zkontrolovat sledování
+nárůstů, pokrytí rizikových pokusů a podmínky samostatného nativního vynucení
+podle [serverového plánu](MVP_SERVER_PLAN.md#app-check). E-mailová reCAPTCHA
+a App Check pro Auth jsou v DEV stále OFF/OFF. Nativní vynucení nelze odvodit
+z přijatého pilotu vlastní ochrany. [Příprava a důkazy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)
+uchovávají výsledky předchozích pokusů. [Google a Apple](plans/SOCIAL_SIGN_IN.md)
+zůstávají po MVP.
 
 **Produkční příprava je odložená.** Hotový
 [místní profil](operations/PRODUCTION_RUNTIME_PROFILE.md) a

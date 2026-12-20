@@ -123,9 +123,9 @@ Prioritní pořadí: [TODO](TODO.md). Stavy milníků se nemění přepsáním t
 | Oblast | Doložený stav | Zbývající brána |
 |---|---|---|
 | Prostředí | DEV/produkční konfigurace a oddělený app Hosting připravené. | Produkční runtime, přístupy a startovní brána. |
-| App Check/registrace | DEV web provider a ochrana obsahových callable ověřené. | Produkce, metriky/enforcement a ochrana registrace. |
+| App Check/registrace | DEV web provider, ochrana obsahových callable a globální i IP limit vytváření účtů ověřené. | Produkce, metriky, sledování nárůstů a nativní vynucení. |
 | Obsahová brána | Serverové DEV operace, timed idempotence, prostorové API/indexové writery, Home i úplné vlastní Aktivní/Expirované jsou nasazené; přímé Shout create/vote zápisy uzavřené. A0–A3/B1–B4 včetně číslovky, pohybu a finální regrese mají [uzavřenou DEV akceptaci a úklid](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete). | F-02/F-05/F-06 ze souhrnné revize, produkční kapacita a ostatní níže uvedená kritéria. |
-| Antispam | Existující serverové UID/rate limity jsou součástí obsahových operací. | Celá níže uvedená kritéria a ochrana registrace nejsou uzavřené. |
+| Antispam | Serverové limity obsahu i vlastní ochrana vytváření účtů v DEV. | Zbývající kritéria registrace a auditu zápisů. |
 | Moderace | Serverová rozhodnutí, odstranění, sankce/revokace a Business posuzování mají vydaný DEV průchod a audit; F-01 opravené, Q-01 rozhodnuté a F-04 má uzavřený DEV pilot i úklid. | Celková regrese rolí/rozsahů/postihů a produkční brána. |
 | Mazání účtu | DEV dokončeno: serverové fáze/purge, klient, Rules cutover, společný UI/serverový test a úklid. | Produkční aktivace pod společnou vydávací bránou. |
 | Životnost Shoutů | Společný cyklus platnost → 7 dní vlastní historie → 60 dní archivu, sdílené kopie, moderace po odstranění zdroje a omezený purge mají uzavřenou DEV akceptaci i úklid. | Produkční aktivace a společná předstartovní regrese. |
@@ -222,9 +222,11 @@ podpisový klíč zůstávají navazujícími úkoly mobilní distribuce po MVP.
 [Čtecí stav DEV14.12. a návrh dalšího místního úseku](operations/REGISTRATION_SECURITY_2026-12-14.md):
 tehdy základní Auth bez reCAPTCHA integrace a Auth App Check režimu, API/billing
 zapnuté. [Pilot16.12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result)
-už doložil auditní metriky a návrat OFF. [Navazující místní pojistka a webové
-testy](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md) zůstávají neaktivní;
-následující kritéria nejsou samotným auditem nebo emulátorem uzavřená.
+už doložil auditní metriky a návrat OFF. Po [místních testech](operations/REGISTRATION_GUARDS_LOCAL_2026-12-16.md)
+a [přijatém pilotu 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+v DEV platí 100 rezervací na pevnou hodinu UTC, z toho nejvýše 10 na IP.
+Pauza nevytvořila účet ani rezervaci. Nativní e-mailová reCAPTCHA a App Check
+pro Auth zůstávají OFF/OFF. Sledování nárůstů a zbývající kritéria jsou otevřená.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

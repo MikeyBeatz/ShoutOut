@@ -1,15 +1,19 @@
 # Vývojový a produkční web
 
-## Oprava registrační ochrany 20. 12. 2026
+## Aktivní ochrana registrací v DEV od 20. 12. 2026
 
 [6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144) má [úspěšné úplné CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
-[Ověření přesného balíčku](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
-potvrdilo původní konfiguraci DEV webu a změnu jediného veřejného souboru
-oproti 86ad850. Pokus c90 je připravený místně bez otevření okna nebo nasazení.
-Živý web zůstává na verzi 4649c83d389dd72d. Obě účtové úlohy jsou po b43.
-Serverová správa přezdívek je nadále vypnutá.
+[Po předání c90](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+zůstává v `shoutout-dev-46c81` aktivní vlastní ochrana před vytvořením účtu.
 
-## DEV po testu registrace 20. 12. 2026
+| Vrstva | Ověřeno po konci okna |
+|---|---|
+| Hosting | `ef7de855e2a1eefa`, 68/68 souborů včetně konfigurace a hudby, serverové přezdívky vypnuté |
+| Registrace | `registrationcreateguarddev-00001-qot`, vlastní `beforeCreate` v režimu `enforce`. Nativní e-mailová reCAPTCHA a Auth App Check zůstaly OFF/OFF. |
+| Údržba | `accountdeletionrequestcreateddev-00034-cav` a `resumeaccountdeletionjobsdev-00039-cuc`, potvrzený běh minutové úlohy |
+| Prostředí | 39 aktivních Functions, ostatní kontrolované funkce, Rules a plánovače zachované |
+
+## Předchozí návrat po testu b43 dne 20. 12. 2026
 
 [Průchod b43](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47) v
 `shoutout-dev-46c81` se zastavil na obecné hlášce. Nevznikl žádný testovací účet.
