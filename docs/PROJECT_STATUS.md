@@ -4,10 +4,11 @@
 
 [Integrovaný zdroj a kontroly](operations/NICKNAME_GUARD_INTEGRATION.md)
 spojují 41b1577 s 9c7e135. Místní Flutter 934/934, Chrome 21/21, Firestore
-90/90 a doplněná sada inventury 9/9. Připravené volby klienta i čtení
-inventury jsou oddělené od nasazení. Před inventurou je nutné úplné CI přesného
-zdroje. Přezdívky v DEV zatím zůstávají na původní cestě. AU-01 a MVP-15/16
-zůstávají otevřené.
+90/90 a doplněná sada inventury 9/9. Zdroj c9ff668 prošel
+[úplným CI 50653515742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50653515742).
+Z 25 soukromých profilů DEV lze 9 převzít a 4 mají doloženou rezervaci při
+mazání. Před aktivací prověřit 10 chybějících veřejných profilů a dva časové
+nesoulady u mazání. Bez zápisů a nasazení. AU-01 a MVP-15/16 zůstávají otevřené.
 
 ## Registrace 20. 12. – ochrana je v DEV aktivní
 

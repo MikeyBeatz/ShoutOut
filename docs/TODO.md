@@ -33,9 +33,10 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Přezdívky a registrace](operations/NICKNAME_GUARD_INTEGRATION.md) mají společnou
-místní přípravu. Po úplném CI ověřit čtecí inventuru DEV a vymezit samostatně
-živý přechod. Ruční kontroly seskupit podle zařízení a účtu.
+[Přezdívky a registrace](operations/NICKNAME_GUARD_INTEGRATION.md) prošly společným
+CI. Čtecí inventura DEV našla 10 chybějících veřejných profilů a dva nesoulady při
+mazání. Doložit původ a připravit plán nápravy před živým přechodem. Ruční kontroly
+seskupit podle zařízení a účtu.
 
 [Pilot registrací 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) je přijatý.
 V DEV běží globální i IP limit vytváření účtů. Oba testovací účty jsou
@@ -59,7 +60,7 @@ interní job6, zachování60d/7d a klientské smazání před profilem jsou ve v
 finální cílené transakce/Rules40/40 prošly. Zdroj122beb4 je pushnutý a má
 [úplné CI50368799595 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50368799595),
 všech 29 kontrol proti přesnému SHA. Před živým zapojením přezdívek
-zbývá audit stávajících rezervací a návrh kompatibilního přechodu.
+zbývá vyřešit nálezy předběžné inventury a zopakovat audit po uzavření přímých zápisů.
 
 [Souběh registrace a profilu](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu):
 vlastník schválil navazující místní opravu. Vypnutá cesta a cílené regrese jsou
