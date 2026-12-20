@@ -305,16 +305,129 @@ prošla 15/15, včetně deseti chybějících profilů při mazání, restartu,
 opakování, druhého nepovoleného případu i změny úlohy během dokončení.
 Při prvním běhu simulace nesprávně ponechávala klíč v soukromém profilu.
 Po opravě vstupních dat odpovídá změna klíče a vznik rezervace jedinému
-zápisu. Prošel cílený ESLint. Tato nová změna dosud nemá úplné CI.
+zápisu. Prošel cílený ESLint.
 
-### Co zbývá
+<a id="dev-transition-proposal"></a>
 
-Před živým přechodem ověřit dokončení úloh, schválit konkrétní provozní
-postup a znovu projít všechny tři kolekce ve stabilní revizi po uzavření
-přímých zápisů. Pokud ještě neproběhl lednový úklid, ověřit listopadový
-doklad proti původnímu plánu a skutečné verzi všech šesti dokumentů.
-Samotný otisk aktuálních dat původ nedokazuje. Bez nezávislého důkazu
-počkat na řádný úklid, ověřit výsledek a zopakovat audit.
+## Připravenost a návrh přechodu v DEV 20. 12. 2026
+
+### Výsledek před přechodem
+
+[Zdroj 3b68d23](https://github.com/MikeyBeatz/ShoutOut/commit/3b68d23d9e084cf700c15cdfe40d91d6785feb1c)
+prošel [úplným CI 50677928890](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50677928890).
+Ve 21:35:20 UTC mělo všech deset [smazaných účtů](#seed-retirement)
+dokončenou úlohu v5 ve stavu `content-archived` bez chyby a dalšího pokusu.
+Žádný z nich v Auth nezůstal, všech deset veřejných profilů bylo anonymních.
+Rezervace jsou držené a všech deset úloh konečného výmazu čeká na původní
+termíny 18. 2. 2027.
+
+Čtecí inventura v 21:35:34 UTC ověřila přesný zdroj a všech 29 požadovaných
+kroků. Řídicí dokument chyběl. V každé z kolekcí `users`, `publicProfiles`
+a `nicknames` bylo 25 dokumentů. Z toho 9 bylo k převzetí, 15 držených při
+mazání a 1 se stejnou nesrovnalostí. Žádné záznamy v nové verzi ani prázdné
+identity. Tři nálezy představují jediný zbývající případ z původních dvanácti.
+
+Samostatná kontrola v 21:23:12 UTC potvrdila, že oba starší účty chybějí
+v Auth. U obou souhlasí historické doklady i anonymní veřejné záznamy.
+U listopadové [pozdější rezervace](#dev-reconciliation) je vlastník jediný,
+úloha obsahu dokončená a konečný úklid naplánovaný na původní termín.
+Žádný ze šesti dokumentů se od kontroly v 20:16:02 UTC nezměnil.
+
+| Ověřený podklad pro jedinou drženou rezervaci | SHA-256 |
+|---|---|
+| Původní listopadový plán potvrzený záznamem dokončení | `ae2efc03644047a2d04e53d2d0bc1d6242ce4943f93e7ddb697556adefbed9f8` |
+| [Otisk cest a verzí](../../functions/nickname_retained_fixture.js) šesti dokumentů v DEV | `610be7c5c82ca818c215be6e2d3b7f3e2cc6209b9893fe6967f30391bbd6ed8c` |
+
+Před převodem a při každém kroku doložit nepřítomnost v Auth a ověřit vazbu na
+původní plán, časovou návaznost, verze a totožné termíny. Nález
+`retained-claim-after-request` povolit jen pro tento přesný doklad jako
+rezervaci bez zápisu. Žádné obecné výjimky. Při neshodě zastavit.
+Pokud již proběhl řádný úklid, nový plán sestavit bez výjimky.
+
+Pro stejný stav a tři stránky po 25 dokumentech by převzetí devíti profilů
+vyžadovalo 27 zápisů a 5 dalších do řídicího dokumentu (zahájení, tři stránky,
+dokončení). Jde o výpočet pro jeden průchod bez přerušení. Inventura
+neprovedla žádný zápis. Přechod, nasazení ani pilot zatím neproběhly.
+
+### Ověřený výchozí stav
+
+- Projekt `shoutout-dev-46c81`, oblast `europe-west3`. Hosting má verzi
+  `363865e7968b809b`. [Pravidla](../../tools/rules/business_branch_premium_candidate.mjs)
+  sestavená z 61ed8da se po sjednocení konců řádků a ořezu okrajových mezer
+  přesně shodují s aktivními Firestore Rules ze 14. 12. Zachovat zapnuté logo,
+  archiv, právní verzi 2026-11-27 a prémium po pobočkách. Oproti živé verzi
+  přibyla také ochrana cf0b62a proti ponechání rezervace po přejmenování.
+  Samotný výchozí soubor `firestore.rules` neobsahuje konfiguraci DEV.
+- `setNickname` zatím neexistuje. Všechny tři níže uvedené stávající Functions
+  jsou aktivní a používají poslední revizi. Mají Node 22, CPU 1, 256 MiB,
+  min 0, max 1, souběh 1, timeout 60 s. Oba minutové plánovače jsou zapnuté.
+  Zachovat i událost vytvoření `accountDeletionRequests/{userId}`.
+- Ochrana registrace je v režimu `enforce`. [Kontrola instalace](../../functions/registration_guard_installation.js)
+  souhlasí s konfigurací ochrany i obou účtových úloh. Nadále doložit zvlášť
+  instalaci 6aab1a2 a zvlášť nový zdroj úloh. Neměnit háček registrace,
+  jeho počítadla, tajné údaje ani přístupová práva.
+
+### Dva nálezy před zapnutím
+
+1. **Úklid identifikátorů.** [Přechod](../../functions/nickname_namespace_transition.js)
+   ukládá do `cursors` poslední ID z každé kolekce. Při dokončení i pauze je
+   ponechá. [Aktualizace revize](../../functions/nickname_namespace_epoch.js)
+   je při další změně rezervace zachová. Místní reprodukce se syntetickými
+   stavy po jedné změně revize potvrdila 3 uložené hodnoty v `ready`,
+   3 v `paused` a 0 v `building`. Jde o možnou kopii UID a přezdívky mimo
+   původní úklid. V DEV řídicí dokument dosud neexistuje.
+   Před zapnutím vyčistit při dokončení a pauze všechny tři hodnoty i seznam
+   zdrojů poslední stránky. Upravit oba validátory. Zachovat čítače a možnost
+   doložit opakování. Otestovat i pád těsně před dokončením a souběh s purge.
+2. **Mobilní klienti.** [Volba klienta](../../lib/nickname_client.dart) dnes
+   závisí na `kIsWeb`. Nativní [konfigurace](../../lib/firebase_options.dart)
+   používá stejný projekt. Po uzavření přímých zápisů by staré instalace i
+   staré otevřené webové karty nezaložily profil ani nezměnily jméno.
+   Pro aktualizované nativní DEV sestavení použít stejnou serverovou cestu
+   včetně zrušení nedokončené registrace. Ověřit volbu projektu, App Check
+   a chování starého klienta. Pro web vyžádat načtení aktuální verze.
+   Vydání do mobilních obchodů zůstává po MVP.
+
+### Navržený společný postup ke schválení
+
+1. Vyřešit oba nálezy a doplnit samostatný DEV operátor. Zachovat omezení
+   emulátoru u [místního nástroje](../../functions/nickname_namespace_transition.js).
+   Ověřit přerušení a pokračování, chybějící doklad, změnu vlastníka či verze,
+   smazání účtu a opakování po ztrátě odpovědi. Spojit cílené kontroly do
+   jednoho úplného CI přesného zdroje před vydáním. Svázat plán s projektem,
+   commitem, artefakty, verzemi dat a otiskem schváleného rozsahu.
+2. Pouze v DEV připravit [setNickname](../../functions/nickname_host.js)
+   s Auth a vynuceným App Check, Node 22, CPU 1, 256 MiB, min 0, max 1,
+   souběh 1 a timeout 15 s. Aktualizovat jen `cleanupOperationReceipts`,
+   `accountDeletionRequestCreatedDev` a `resumeAccountDeletionJobsDev`
+   při zachování jejich prostředků a plánovačů. Ověřit běhy údržby,
+   původní registraci i doběhnutí starých revizí. Vyloučit souběh
+   [starých nástrojů](NICKNAME_NAMESPACE_LOCAL_2026-12-19.md#budoucí-dev-přechod--pouze-návrh).
+3. Znovu porovnat stav s plánem. Po ověření kompatibilního serveru zavřít
+   přímé zápisy [složenými Rules](../../tools/rules/nickname_candidate.mjs),
+   ověřit účinnost a založit soukromé řízení v režimu `paused`.
+   Po dobu převodu budou vytvoření profilu a změna jména krátce nedostupné.
+   Zajistit dostupnost aktuálního klienta a ověřit, že může zrušit
+   nedokončenou registraci i při pauze. Neobnovovat staré přímé zápisy.
+4. Po uzavření zápisů znovu projít všechny tři kolekce. Převzít pouze
+   předem doložené jednoznačné dvojice soukromého profilu a rezervace.
+   Jeden převod zapíše dvě verze normalizace a sedmidenní potvrzení.
+   Veřejné jméno se nemění. Žádné doplňování chybějících dat ani obnovení účtu.
+   Dodržet nejvýše 50 zdrojů a 450 zápisů na dávku. Změna revize během
+   převodu vyžaduje nový průchod a kontrolu rozsahu. Při nejasném výsledku
+   ověřit poslední potvrzený krok před pokračováním.
+5. Zapnout pouze při úplném pokrytí v jedné revizi bez nevysvětlených nálezů.
+   Ověřit web `active`, klienta s otevřenou starou kartou, čtení profilu
+   a kompatibilní návrat `rollback`. Při chybě ponechat pravidla zavřená,
+   zachovat řídicí dokument, potvrzení a převzaté verze. Pozastavit změny
+   jmen, nadále umožnit oprávněné zrušení rozpracované registrace a úklid.
+   Obnovení po úmyslné pauze vyžaduje novou kontrolu pokrytí.
+6. Zapisující zkoušku omezit na jeden nový dočasný osobní účet v DEV.
+   V jednom ručním bloku ověřit vytvoření profilu, odmítnutí obsazeného jména,
+   jednu úspěšnou změnu, původní třicetidenní omezení další změny,
+   obnovení stránky a vlastní smazání. Původní účty nepřejmenovávat.
+   Zkontrolovat potvrzení, rezervace a návazné úlohy. Bez resetu limitů,
+   nových indexů, změny retence, úprav produkce nebo opakování pilotu c90.
 
 ## Společný ruční blok
 

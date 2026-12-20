@@ -1,16 +1,14 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Přezdívky – úklid testovacích účtů v DEV 20. 12.
+## Přezdívky – úklid dokončen, přechod připraven ke schválení 20. 12.
 
-Po [ověření původu 12 případů](operations/NICKNAME_GUARD_INTEGRATION.md#dev-reconciliation)
-a [úplném CI zdroje 25a1642](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50671347543)
-vlastník zvolil [smazání deseti testovacích účtů](operations/NICKNAME_GUARD_INTEGRATION.md#seed-retirement).
-V DEV odstraněno 10/10 z Auth, maskování a zachování rezervací potvrzeno
-10/10. Navazující úlohy běží, konečný úklid je naplánován na 18. 2. 2027.
-Původní dva účty v mazání ponechány beze změny. Místní ověření
-listopadového případu i mazání bez veřejného profilu prošlo 15/15.
-Nová změna zatím bez společného CI a nasazení. Aktivace čeká na ověření
-živého postupu, doběhnutí úloh a nový audit.
+Zdroj 3b68d23 prošel místní sadou 15/15 a [úplným CI 50677928890](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50677928890).
+V DEV skončilo všech deset úloh ve stavu `content-archived`. Účty v Auth
+chybějí, veřejné profily jsou anonymní a rezervace zůstávají chráněné
+do řádného výmazu 18. 2. 2027. [Nová inventura a návrh přechodu](operations/NICKNAME_GUARD_INTEGRATION.md#dev-transition-proposal)
+dokládají 9 profilů k převzetí, 15 držených a 1 doložený listopadový nález.
+Před převodem vyřešit uchování identifikátorů v záznamu migrace a nativní
+klienty DEV. V této etapě se nenasazovalo ani nemigrovalo.
 
 ## Společná příprava přezdívek a registrace 20. 12.
 
