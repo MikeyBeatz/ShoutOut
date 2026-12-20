@@ -2,6 +2,10 @@
 
 ## Rozsah a skutečný stav
 
+**Aktualizace 21. 12. 2026.** [Přechod a pilot](NICKNAME_GUARD_INTEGRATION.md#dev-pilot)
+doložily odstranění AU-01 i AU-02 v DEV. Další text zachycuje původní
+kontrolu z 18. 12. a tehdejší omezení. Společný audit MVP-16 pokračuje.
+
 Navazuje na [zbývající audit autority](../MVP_SERVER_PLAN.md#authority-audit),
 nikoli na nový produktový milník. Vlastník po předložení konkrétního místního
 balíku požádal o pokračování. Zahrnuje Rules, regresní testy, dokumentaci,

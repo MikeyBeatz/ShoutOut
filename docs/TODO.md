@@ -38,16 +38,15 @@ je aktivní. Kontrola po převodu doložila 9 profilů a 16 držených rezervac�
 bez nesrovnalostí. Předchozích deset úloh mazání dosáhlo stavu
 `content-archived`.
 
-1. Dokončit [jeden společný ruční blok](operations/NICKNAME_GUARD_INTEGRATION.md#společný-ruční-blok)
-   s dočasným osobním účtem. Ověřit vytvoření profilu, kolizi,
-   přejmenování, obnovení, třicetidenní omezení a vlastní smazání.
-2. Ověřit obě potvrzení, rezervace a návazné úlohy tohoto účtu.
-   [Přijatý pilot registrací c90](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
-   neopakovat. Globální a IP limit i opravy klienta zůstaly zachované.
-3. Vyhodnotit [AU-01 a AU-02](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
-   s doklady [souběhu a retence](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md)
-   a [převodu rezervací](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md).
-   Celkový audit autority a MVP-15/16 zůstávají otevřené.
+[Pilot přezdívek](operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot)
+prošel včetně změny, kolize a vlastního smazání. AU-01 a AU-02 jsou
+v DEV vyřešené. [Pilot registrací c90](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+ani dočasný účet neopakovat.
+
+1. Dořešit čitelnost hlášky o obsazeném jménu pod ztmavením dialogu.
+   Ověřit i další dialogy včetně mobilního zobrazení.
+2. Dokončit zbývající [audit přímých zápisů](MVP_SERVER_PLAN.md#authority-audit).
+   Celkové MVP-15/16 zůstávají otevřené.
 
 **Pořadí výslovně určené vlastníkem14.12.: nejdřív dokončit aplikaci v DEV,
 včetně optimalizace; teprve potom produkce a vlastní doména.** Dokončit otevřená
@@ -65,8 +64,8 @@ jsou dokončené. Zdroj61ed8da/úplné CI49284390688 success a
 [DEV web/Rules](operations/SECURITY_WRITE_REVIEW_2026-12-14.md#dev-result)
 ověřené: Hosting65562f3983548847,68+4 veřejných hashů,38 Functions/oba joby/
 Storage Rules a přepínače zachované. Ruční dialog/cancel se spojí s existujícím
-blokem bez nových hlášení. Další otevřenou částí je ochrana registrace a
-dokončení zbývajícího auditu autority; produkce se nezahajuje.
+blokem bez nových hlášení. Ochrana registrace už je v DEV aktivní.
+Zbývá dokončit audit oprávnění. Produkce se nezahajuje.
 
 **MVP-15 – zbývající ochrana registrací.** Z [auditu 16. 12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result)
 zbývá vyhodnotit chybějící token a selhání v auditu. Zkontrolovat sledování

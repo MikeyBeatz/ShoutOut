@@ -277,17 +277,12 @@ limit ani vytvořit více obsahů jedním oprávněným zápisem.
 
 <a id="authority-audit"></a>
 
-[Schválený místní serverový balík přezdívek18.12.](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md)
-připravil autoritativní verzi Unicode, transakční writer, klienta a Rules bránu,
-včetně návaznosti maskování a purge na nový označený klíč. Vše zůstává vypnuté,
-bez živé inventury/migrace či nasazení. Konečné CI a provozní cutover jsou oddělené
-podmínky; AU-01 ani celý audit autority tím ještě uzavřené nejsou.
-
-Aktuální navazující [audit přezdívek18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
-potvrdil AU-01 (nesouvisející normalizovaný klíč) a AU-02 (ponechání staré
-rezervace). AU-02 má místní kandidát a regresní sadu; AU-01 vyžaduje samostatně
-schválenou serverovou cestu, protože jednoduché Rules lower odmítá platná
-Unicode jména. Žádné živé nasazení ani migrační zápisy; celkový audit dál otevřený.
+[Audit přezdívek z 18. 12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
+odhalil nesouvisející klíč AU-01 a ponechání staré rezervace AU-02.
+[Serverový zápis](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md) odvozuje
+klíč z přezdívky a při změně ve stejné transakci uvolní původní rezervaci.
+[Nasazení a pilot 21. 12.](operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot)
+uzavírají obě zjištění v DEV. Celkový audit oprávnění zůstává otevřený.
 
 ### Zbývající přímé zápisy – audit a DEV cutover 22. listopadu
 

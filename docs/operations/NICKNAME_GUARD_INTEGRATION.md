@@ -7,7 +7,7 @@ Z větve klienta 9c7e135 přibyly změny od společného 3941f16 mimo dokumentac
 Zachovány jsou obě sady testů v tools/package.json, rozlišení odmítnutí 6aab1a2
 a [opravy klienta po pilotu](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result).
 Schválený rozsah zahrnuje místní přípravu, úplné CI a čtecí inventuru po jeho
-úspěchu. Aktuální DEV web nadále vychází z 9c7e135.
+úspěchu. Původní web 9c7e135 nahradil [ověřený přechod](#dev-activation).
 
 ## Připravené režimy
 
@@ -528,14 +528,47 @@ včetně všech 29 požadovaných kontrol. Vydání cílilo pouze na
 | resumeAccountDeletionJobsDev | `resumeaccountdeletionjobsdev-00040-zej` |
 | cleanupOperationReceipts | `cleanupoperationreceipts-00023-yiv` |
 
+<a id="dev-pilot"></a>
+
 ## Společný ruční blok
 
-Zbývá jeden dočasný osobní účet podle bodu 6 schváleného postupu.
-Před testem byla obě plánovaná jména volná a kontrolní přezdívka obsazená.
-Po vlastní změně zkontrolovat přetrvání jména a datum další změny.
-Po vlastním smazání samostatně ověřit potvrzení, uvolnění prvního jména,
-ochranu posledního jména, Auth a navazující úlohy. Znovu nepouštět
-operátor pro původní populaci 25 identit.
+### Výsledek přezdívek v DEV 21. 12. 2026
+
+Vlastník potvrdil vytvoření jednoho dočasného osobního profilu, odmítnutí
+obsazeného jména, jedno úspěšné přejmenování, zachování jména po obnovení,
+datum další změny za 30 dní a vlastní smazání. Hláška o kolizi byla špatně
+čitelná pod ztmavením dialogu. [Klient](../../lib/src/profile_settings.dart)
+ji v metodě `_showError` předává stránce pod dialogem. Čitelnost zůstává
+samostatným nálezem. Testovací registraci kvůli němu neopakovat.
+
+Kontrola pouze čtením dohledala dvě sedmidenní potvrzení `setNickname`
+pro týž účet a profil. Počet změn je 1. První rezervace je volná, kontrolní
+obsazená přezdívka zůstala zachovaná a poslední rezervace má verzi
+`web-u17-v1`. Auth už účet neobsahuje. Veřejný profil obsahuje jen značku
+smazání a verzi schématu. Obě úlohy odpovídají témuž požadavku na smazání.
+V 00:58 pražského času byl ověřen konečný stav první úlohy
+`content-archived` s uvolněným zámkem a navazující výmaz `scheduled`
+s termínem spuštění shodným s koncem retence. Obě úlohy byly bez chyby.
+Termín výmazu je 19. 2. 2027 v 00:49 pražského času, přesně po 60 dnech.
+Konečný výmaz k tomuto budoucímu datu ještě nebyl ověřen.
+
+### Vyhodnocení dvou nálezů v DEV
+
+- **AU-01** pokrývá [přesný vstup a transakce](../../functions/nickname.js).
+  Server odmítá dodaný klíč a odvodí jej ze zobrazeného jména podle
+  [připnuté verze Unicode](../../functions/nickname_normalization.js).
+  Přímé zápisy uzavírají nasazená pravidla.
+  [Regrese starých klientů](../../tools/rules/nickname_authority.integration.test.mjs)
+  ověřila zákaz v emulátoru. Skutečný pilot ověřil odmítnutí kolize.
+- **AU-02** pokrývá jediná transakce, která ověří vlastníka, uvolní
+  původní rezervaci, založí novou a aktualizuje oba profily. [Serverové
+  regrese](../../functions/nickname.integration.test.js) pokrývají také
+  chybové stavy. Stav obou rezervací odpovídá výsledku pilotu.
+
+Oba konkrétní nálezy jsou v DEV vyřešené. Celý audit zbývajících zápisů,
+fyzické mobilní ověření ani produkční aktivaci tento výsledek neuzavírá.
+
+### Další společné kontroly
 
 Použít [dosavadní matici](WEB_REGRESSION_2026-12-13.md#jeden-závěrečný-ruční-blok)
 na výsledné verzi. Telefon s TestBusiness spojí motivy, klávesnici, velikost

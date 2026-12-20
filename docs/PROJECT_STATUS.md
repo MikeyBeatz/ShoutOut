@@ -6,8 +6,11 @@
 po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50689362594)
 zahrnul čtyři Functions, Firestore Rules a web. Ověřeno 9 převzatých
 profilů, 9 potvrzení a 16 chráněných rezervací. Všechny tři kolekce
-souhlasí, stav je `ready`. Zbývá uživatelský průchod s jedním dočasným
-účtem a ověření jeho úklidu. AU-01 ani celý audit zatím neuzavírat.
+souhlasí, stav je `ready`. [Pilot jednoho osobního účtu](operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot)
+potvrdil kolizi, změnu, omezení na 30 dní a vlastní smazání. Účet už není
+v Auth, veřejný profil je anonymizovaný a úloha dosáhla `content-archived`.
+Výmaz je naplánovaný na 19. 2. 2027. AU-01 a AU-02 jsou v DEV
+vyřešené. Hláška o obsazeném jménu zůstává špatně čitelná pod dialogem.
 
 Zdroj 3b68d23 prošel místní sadou 15/15 a [úplným CI 50677928890](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50677928890).
 V DEV skončilo všech deset úloh ve stavu `content-archived`. Účty v Auth
@@ -22,7 +25,7 @@ spojují 41b1577 s 9c7e135. Místní Flutter 934/934, Chrome 21/21, Firestore
 90/90 a doplněná sada inventury 9/9. Zdroj c9ff668 prošel
 [úplným CI 50653515742](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50653515742).
 První inventura z 25 profilů označila 9 k převzetí, 4 držené při mazání
-a 12 k prověření výše. AU-01 a MVP-15/16 zůstávají otevřené.
+a 12 k prověření výše. MVP-15/16 zůstávají otevřené.
 
 ## Registrace 20. 12. – ochrana je v DEV aktivní
 
