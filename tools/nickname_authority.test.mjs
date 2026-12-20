@@ -6,6 +6,27 @@ import { functionDependencyClosure } from './function_artifact.mjs';
 import { validateConfig, nicknameBuildConfig, buildHostingConfig, archiveWebConfig,
   registrationProtectionWebConfig, businessIdentityWebConfig, loadConfig, main } from './web_environment.mjs';
 import { verifyInventoryCi, inspectNicknameSnapshot } from './nickname_inventory.mjs';
+import { candidate, guardRules, endpoint } from './nickname_dev_release.mjs';
+import { rehearseNicknameDev, project, membership } from './nickname_dev.mjs';
+
+test('DEV release rejects a different profile, an open gate or a local rehearsal on the live project', async () => {
+  const name = 'setNickname', parent = 'projects/' + project + '/locations/europe-west3';
+  const data = {name: parent + '/functions/' + name, state: 'ACTIVE', buildConfig: {entryPoint:name, runtime:'nodejs22'},
+    serviceConfig: {service:parent+'/services/setnickname', availableMemory:'256Mi', availableCpu:'1', timeoutSeconds:15,
+      maxInstanceCount:1, maxInstanceRequestConcurrency:1, allTrafficOnLatestRevision:true, environmentVariables:{}}};
+  assert.equal(endpoint(data,name).name,name);
+  for (const patch of [{availableCpu:'2'}, {allTrafficOnLatestRevision:false}, {timeoutSeconds:60}, {maxInstanceCount:2},
+    {service:'other'}, {secretEnvironmentVariables:[{key:'unexpected'}]}]) {
+    assert.throws(() => endpoint({...data, serviceConfig:{...data.serviceConfig,...patch}},name));
+  }
+  guardRules([{content:candidate()}],true);
+  assert.throws(() => guardRules([{content:candidate()}],false));
+  assert.throws(() => guardRules([{content:candidate().replace('true; // nickname-authority-gate','false; // nickname-authority-gate')}],true));
+  assert.throws(() => rehearseNicknameDev({projectId:project},{},'activate',()=>{}),/local-only/);
+  const row = {ref:{path:'users/test'}, createTime:{seconds:4,nanoseconds:5}, get:()=>null};
+  assert.notEqual(membership([row]),membership([{...row, createTime:{seconds:4,nanoseconds:6}}]));
+  assert.notEqual(membership([row]),membership([{...row, get:k=>k==='uid'?'other':null}]));
+});
 
 test('nickname activation and rollback keep registered DEV services and cannot lose the predeploy switch', () => {
   const base = registrationProtectionWebConfig(businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active'), 'compatible');

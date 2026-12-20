@@ -1,14 +1,16 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Přezdívky – úklid dokončen, přechod připraven ke schválení 20. 12.
+## Přezdívky – schválený přechod připraven v kódu 20. 12.
 
 Zdroj 3b68d23 prošel místní sadou 15/15 a [úplným CI 50677928890](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50677928890).
 V DEV skončilo všech deset úloh ve stavu `content-archived`. Účty v Auth
 chybějí, veřejné profily jsou anonymní a rezervace zůstávají chráněné
 do řádného výmazu 18. 2. 2027. [Nová inventura a návrh přechodu](operations/NICKNAME_GUARD_INTEGRATION.md#dev-transition-proposal)
 dokládají 9 profilů k převzetí, 15 držených a 1 doložený listopadový nález.
-Před převodem vyřešit uchování identifikátorů v záznamu migrace a nativní
-klienty DEV. V této etapě se nenasazovalo ani nemigrovalo.
+[Operátor a klient](operations/NICKNAME_GUARD_INTEGRATION.md#dev-operator)
+jsou připraveni pro úplné CI. Uzavřený přechod neuchovává pozice s ID.
+Cílené testy klienta, serveru a emulátoru prošly. Nasazení, skutečný převod
+a akceptace ještě nejsou doložené.
 
 ## Společná příprava přezdívek a registrace 20. 12.
 

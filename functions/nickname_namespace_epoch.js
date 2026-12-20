@@ -37,7 +37,10 @@ export function nicknameNamespaceMutationPatch(control) {
       !exact(state.cursors, collections) || !exact(state.done, collections) || !exact(state.counts, collections) || !exact(state.kinds, kinds) ||
       collections.some(name => !count(state.counts[name]) || typeof state.done[name] !== 'boolean' ||
         (state.cursors[name] !== null && (typeof state.cursors[name] !== 'string' || !state.cursors[name] || state.cursors[name].includes('/'))) ||
-        (state.counts[name] === 0) !== (state.cursors[name] === null)) ||
+        (state.phase !== 'building' || state.counts[name] === 0) !== (state.cursors[name] === null)) ||
+      (state.phase !== 'building' && state.lastStep !== null &&
+        (state.lastStep.action !== (state.phase === 'ready' ? 'finish' : 'pause') ||
+        !Array.isArray(state.lastStep.sourceIds) || state.lastStep.sourceIds.length !== 0)) ||
       Object.values(state.kinds).some(value => !count(value)) || !count(state.issues) || state.issues !== state.kinds.issue ||
       !count(Object.values(state.counts).reduce((a, b) => a + b, 0)) ||
       Object.values(state.counts).reduce((a, b) => a + b, 0) !== Object.values(state.kinds).reduce((a, b) => a + b, 0) ||

@@ -23,7 +23,7 @@ test('an external mutation invalidates all three partial scans without changing 
 test('ready and paused changes preserve baseline counts while invalidating a stale operational checkpoint', () => {
   for (const phase of ['ready', 'paused']) {
     const current = control();current.transition.phase = phase;current.transition.counts.users = 20;
-    current.transition.cursors.users = 'last';current.transition.kinds.current = 20;
+    current.transition.kinds.current = 20;
     if (phase === 'ready') {
       current.mode = 'ready';current.coverageAudited = true;
       current.transition.done = { users: true, publicProfiles: true, nicknames: true };
@@ -32,6 +32,9 @@ test('ready and paused changes preserve baseline counts while invalidating a sta
     const patch = nicknameNamespaceMutationPatch(current);
     assert.equal(patch.transition.phase, phase);assert.equal(patch.transition.counts.users, 20);
     assert.notEqual(patch.transition.checkpoint, current.transition.checkpoint);
+    current.transition.cursors.users = 'last';
+    current.transition.checkpoint = nicknameNamespaceCheckpoint(current.transition);
+    assert.throws(() => nicknameNamespaceMutationPatch(current), /epoch-invalid/);
   }
 });
 test('a recomputed hash cannot conceal malformed scan bookkeeping from a namespace writer', () => {

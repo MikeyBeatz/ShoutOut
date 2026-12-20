@@ -34,11 +34,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 ## Nejbližší práce
 
 [Přezdívky a registrace](operations/NICKNAME_GUARD_INTEGRATION.md#dev-transition-proposal)
-mají úplné CI, dokončených 10/10 úloh a čerstvou inventuru DEV. Zbývá
-schválit společný postup, odstranit identifikátory z dokončené a pozastavené
-migrace, zajistit kompatibilitu nativních klientů a připravit DEV operátor.
-Po uzavření přímých zápisů znovu ověřit tři kolekce včetně jediného
-listopadového případu. Ruční kontroly seskupit podle zařízení a účtu.
+mají dokončených 10/10 úloh a čerstvou inventuru DEV. [Schválený operátor
+a aktualizovaný klient](operations/NICKNAME_GUARD_INTEGRATION.md#dev-operator)
+prošly cílenými kontrolami. Po úplném CI přesného zdroje nasadit pouze DEV,
+uzavřít přímé zápisy a ověřit převod i návrat. Ruční kontroly seskupit podle
+zařízení a účtu.
 
 [Pilot registrací 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) je přijatý.
 V DEV běží globální i IP limit vytváření účtů. Oba testovací účty jsou

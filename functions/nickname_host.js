@@ -5,6 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { secureCallableOptions } from './callable_security.js';
 import { setNicknameOperation } from './nickname.js';
+import { normalizeNickname } from './nickname_normalization.js';
 
 export function nicknameDeploymentProfile(env = process.env) {
   const phase = env.SHOUTOUT_NICKNAME_PHASE ?? 'off';
@@ -15,6 +16,8 @@ export function nicknameDeploymentProfile(env = process.env) {
     !env.FIRESTORE_EMULATOR_HOST && !env.FIREBASE_AUTH_EMULATOR_HOST });
 }
 export const nicknameConfiguration = nicknameDeploymentProfile();
+// Fail startup on an incompatible deployed Unicode table before closing Rules.
+if (nicknameConfiguration.enabled) normalizeNickname('Nickname');
 export async function handleNickname(request, { configuration = nicknameConfiguration, database, auth } = {}) {
   if (!configuration.enabled) throw new HttpsError('failed-precondition', 'nickname-authority-disabled');
   const db = database ?? getFirestore();

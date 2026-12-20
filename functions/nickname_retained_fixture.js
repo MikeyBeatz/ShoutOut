@@ -1,4 +1,4 @@
-// Emulator rehearsal only. The independently reviewed plan supplies ONE
+// The independently reviewed plan supplies ONE
 // commitment, never a predicate such as "test account" or "recent enough".
 import { Timestamp } from 'firebase-admin/firestore';
 import { accountDeletionJobRef } from './account_deletion_job.js';
@@ -22,6 +22,12 @@ export function retainedFixtureDigest(projectId, snapshots) {
 export async function verifyRetainedFixture(tx, db, plan, now) {
   if (db.projectId !== 'shoutout-rules-test' || plan.projectId !== db.projectId ||
       process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080') reject();
+  return readRetainedEvidence(tx, db, plan, now);
+}
+
+// Read-only evidence. This does not authorize a migration or grant a write.
+export async function readRetainedEvidence(tx, db, plan, now) {
+  if (db.projectId !== plan.projectId) reject();
   const {uid, proofDigest} = plan.retainedFixture;
   const [user, pub, request] = await tx.getAll(db.doc('users/' + uid), db.doc('publicProfiles/' + uid),
     db.doc('accountDeletionRequests/' + uid));

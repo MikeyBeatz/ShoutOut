@@ -1,10 +1,22 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'nickname_gateway.dart';
 import 'web_environment.dart';
 
-bool get useServerNickname => kIsWeb && WebEnvironment.current.serverNickname;
+bool nativeServerNickname(TargetPlatform platform, String projectId) =>
+    (platform == TargetPlatform.android || platform == TargetPlatform.iOS) &&
+    projectId == 'shoutout-dev-46c81';
+
+bool get useServerNickname => kIsWeb
+    ? WebEnvironment.current.serverNickname
+    : Firebase.apps.isNotEmpty &&
+          nativeServerNickname(
+            defaultTargetPlatform,
+            Firebase.app().options.projectId,
+          );
+
 final nicknameGateway = NicknameGateway(
   currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
   issuedAt: (uid) async {

@@ -68,7 +68,8 @@ export function validateNicknameNamespaceTransitionState(control, plan) {
   for (const collection of collections) {
     const cursor = state.cursors[collection], count = state.counts[collection];
     if (cursor !== null && (typeof cursor !== 'string' || !cursor || cursor.includes('/')) || typeof state.done[collection] !== 'boolean' ||
-        !Number.isSafeInteger(count) || count < 0 || count > 0 && cursor === null || count === 0 && cursor !== null) fail('checkpoint-invalid');
+        !Number.isSafeInteger(count) || count < 0 ||
+        (state.phase !== 'building' || count === 0) !== (cursor === null)) fail('checkpoint-invalid');
   }
   if (Object.values(state.kinds).some(count => !Number.isSafeInteger(count) || count < 0) ||
       !Number.isSafeInteger(state.issues) || state.issues !== state.kinds.issue ||
@@ -78,7 +79,8 @@ export function validateNicknameNamespaceTransitionState(control, plan) {
       state.phase !== 'ready' && control.mode !== 'paused') fail('control-changed');
   const last = state.lastStep;
   if (last !== null && (!exact(last, ['action', 'fromCheckpoint', 'toCheckpoint', 'collection', 'pageSize', 'sourceIds', 'result']) ||
-      !['step', 'finish', 'pause'].includes(last.action) || last.fromCheckpoint !== state.previousCheckpoint || last.toCheckpoint !== state.checkpoint ||
+      last.action !== ({building: 'step', ready: 'finish', paused: 'pause'})[state.phase] ||
+      last.fromCheckpoint !== state.previousCheckpoint || last.toCheckpoint !== state.checkpoint ||
       !hash(last.fromCheckpoint) || !Array.isArray(last.sourceIds) || last.sourceIds.length > plan.sourceLimit ||
       last.sourceIds.some(id => typeof id !== 'string' || !id || id.includes('/')) || new Set(last.sourceIds).size !== last.sourceIds.length ||
       last.action === 'step' && (!collections.includes(last.collection) || !Number.isSafeInteger(last.pageSize) || last.pageSize < 1 || last.pageSize > plan.sourceLimit) ||
@@ -110,6 +112,7 @@ function checkpointExpected(options) {
 }
 function nextState(state, patch, action, result, { collection = null, pageSize = null, sourceIds = [] } = {}) {
   const body = { ...globalThis.structuredClone(state), ...patch, previousCheckpoint: state.checkpoint, lastStep: null };
+  if (body.phase !== 'building') body.cursors = {users: null, publicProfiles: null, nicknames: null};
   body.checkpoint = nicknameNamespaceCheckpoint(body);
   body.lastStep = { action, fromCheckpoint: state.checkpoint, toCheckpoint: body.checkpoint, collection, pageSize, sourceIds, result };
   return body;

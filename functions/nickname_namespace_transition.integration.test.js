@@ -207,10 +207,10 @@ test('deleting ten legacy accounts without public profiles holds all names and r
   assert.equal((await finishNicknameNamespaceTransition(db, f.plan, {...f.options, expectedCheckpoint: end})).ready, true);
 });
 
-async function lateFixture(t, count = 1) {
-  const f = await fixture(t, count);
+async function lateFixture(t, count = 1, active = 0) {
+  const f = await fixture(t, count + active);
   const refs = [];
-  for (const {uid, key} of f.ids) {
+  for (const {uid, key} of f.ids.slice(0, count)) {
     const user = db.doc('users/' + uid), claim = db.doc('nicknames/' + key), pub = db.doc('publicProfiles/' + uid);
     // Both the normalized key and reservation were missing before the repair.
     await user.update({nicknameLower: FieldValue.delete()});
@@ -250,6 +250,55 @@ async function lateFixture(t, count = 1) {
   const finish = expectedCheckpoint => finishNicknameNamespaceTransition(db, plan, {...options, expectedCheckpoint});
   return {...f, plan, options, refs, digest, begin, step, finish};
 }
+
+async function devFixture(t) {
+  const {membership, rehearseNicknameDev} = await import('../tools/nickname_dev.mjs');
+  const f = await lateFixture(t, 1, 2);
+  // The DEV path uses Firestore readTime, not the fixture's future clock.
+  const plan = buildNicknameNamespaceTransitionPlan({...f.plan,
+    operationKey: operationTestKey('dev_' + f.ids[0].uid, new Date(Date.now() - 5000))});
+  const scope = {active: 2, held: 1};
+  for (const name of ['users','publicProfiles','nicknames']) {
+    scope[name] = membership((await db.collection(name).orderBy('__name__').get()).docs);
+  }
+  const run = (action, onPage, confirm = async () => {}) =>
+    rehearseNicknameDev(db, {...plan, scope}, action, confirm, onPage);
+  return {...f, run};
+}
+
+test('bounded DEV transition adopts once, rechecks all pages and never retains cursors', {skip: !enabled}, async t => {
+  const f = await devFixture(t);
+  assert.equal((await f.run('inspect')).phase, 'absent');
+  await assert.rejects(f.run('adopt', p => { if (p.writes) throw Error('lost-response'); }), /lost-response/);
+  const saved = await f.control();
+  assert.equal(saved.get('mode'), 'paused');
+  assert.equal((await f.run('adopt')).results.reduce((n,r) => n + r.writes,0),0);
+  assert.equal((await f.run('activate')).phase,'ready');
+  const done = await f.control();
+  assert.equal(done.get('transition.kinds.current'),6);
+  assert.equal(done.get('transition.kinds.retained'),3);
+  assert.deepEqual(done.get('transition.cursors'), {users:null, publicProfiles:null, nicknames:null});
+  assert.equal((await f.run('activate')).phase,'ready');
+  assert.equal((await f.run('verify')).phase,'ready');
+  assert.equal((await f.run('pause')).phase,'paused');
+  await assert.rejects(f.run('activate'), /not-prepared/);
+  assert.equal(await f.digest(), f.plan.retainedFixture.proofDigest);
+});
+
+test('bounded DEV transition stops on ownership, proof or revision drift', {skip: !enabled}, async t => {
+  const f = await devFixture(t);
+  await assert.rejects(f.run('adopt', null, async () => { throw Error('proof'); }), /proof/);
+  const ref = db.doc('nicknames/' + f.ids[1].key);
+  await ref.update({uid:f.ids[2].uid});
+  await assert.rejects(f.run('adopt'), /classification|population/);
+  assert.equal((await f.control()).exists,false);
+  await ref.update({uid:f.ids[1].uid});
+  await f.run('adopt');
+  await assert.rejects(f.run('activate', async p => {
+    if (p.collection === 'users') await f.purge(f.ids[1]);
+  }), /revision-changed/);
+  assert.equal((await f.control()).get('mode'),'paused');
+});
 
 test('one reviewed late fixture is held read-only across three collections and restart, never adopted', {skip: !enabled}, async t => {
   const f = await lateFixture(t);
@@ -352,6 +401,8 @@ test('fenced adoption resumes exact pages, preserves source fields and only acti
   await assert.rejects(f.step(began.checkpoint, { pageSize: 1 }), /checkpoint-changed/);
   const ready = await finishNicknameNamespaceTransition(db, f.plan, { ...f.options, expectedCheckpoint: end });assert.equal(ready.ready, true);
   assert.deepEqual(ready.counts, { users: 2, publicProfiles: 2, nicknames: 2 });
+  assert.deepEqual((await f.control()).get('transition.cursors'), {users: null, publicProfiles: null, nicknames: null});
+  assert.deepEqual((await f.control()).get('transition.lastStep.sourceIds'), []);
   assert.equal((await finishNicknameNamespaceTransition(db, f.plan, { ...f.options, expectedCheckpoint: end })).replay, true);
   for (const { uid, key } of f.ids) {
     const [user, pub, claim] = await db.getAll(db.doc(`users/${uid}`), db.doc(`publicProfiles/${uid}`), db.doc(`nicknames/${key}`));
@@ -362,6 +413,17 @@ test('fenced adoption resumes exact pages, preserves source fields and only acti
   assert.equal((await f.control()).get('mode'), 'paused');assert.equal((await f.control()).get('registrationCancellationVersion'), 1);
   assert.equal((await pauseNicknameNamespaceTransition(db, f.plan, { ...f.options, expectedCheckpoint: ready.checkpoint })).replay, true);
   await assert.rejects(f.step(paused.checkpoint), /not-building/);
+});
+test('pause after an interrupted page clears identifiers and preserves replay and counts', {skip: !enabled}, async t => {
+  const f = await fixture(t), began = await f.begin();
+  const page = await f.step(began.checkpoint, {pageSize: 1});
+  const options = {...f.options, expectedCheckpoint: page.checkpoint};
+  await pauseNicknameNamespaceTransition(db, f.plan, options);
+  const state = (await f.control()).get('transition');
+  assert.deepEqual(state.cursors, {users: null, publicProfiles: null, nicknames: null});
+  assert.deepEqual(state.lastStep.sourceIds, []);
+  assert.equal(state.counts.users, 1);
+  assert.equal((await pauseNicknameNamespaceTransition(db, f.plan, options)).replay, true);
 });
 test('two namespace mutations during auditing invalidate both old pages and the final readiness checkpoint', { skip: !enabled }, async t => {
   const f = await fixture(t, 3), began = await f.begin(), first = await f.step(began.checkpoint, { pageSize: 1 });

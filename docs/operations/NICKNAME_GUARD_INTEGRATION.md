@@ -388,7 +388,7 @@ neprovedla žádný zápis. Přechod, nasazení ani pilot zatím neproběhly.
    a chování starého klienta. Pro web vyžádat načtení aktuální verze.
    Vydání do mobilních obchodů zůstává po MVP.
 
-### Navržený společný postup ke schválení
+### Schválený společný postup
 
 1. Vyřešit oba nálezy a doplnit samostatný DEV operátor. Zachovat omezení
    emulátoru u [místního nástroje](../../functions/nickname_namespace_transition.js).
@@ -428,6 +428,67 @@ neprovedla žádný zápis. Přechod, nasazení ani pilot zatím neproběhly.
    obnovení stránky a vlastní smazání. Původní účty nepřejmenovávat.
    Zkontrolovat potvrzení, rezervace a návazné úlohy. Bez resetu limitů,
    nových indexů, změny retence, úprav produkce nebo opakování pilotu c90.
+
+<a id="dev-operator"></a>
+
+## Provedení přechodu v DEV
+
+Vlastník schválil společný postup výše. [Příkaz pro DEV](../../tools/nickname_dev.mjs)
+je samostatný. Původní přechod dál vyžaduje místní emulátor. Dokončení i
+pozastavení místního přechodu odstraní všechny tři pozice a poslední seznam
+ID. Oba validátory odmítají uloženou pozici mimo rozpracovaný převod.
+Aktualizovaný klient Android a iOS používá server pouze v původním projektu
+DEV. Starší sestavení neumějí s uzavřenými pravidly zapisovat přezdívky.
+Web vyžaduje aktualizaci stránky. Kompatibilní návrat ponechá zápisy na serveru.
+
+### Kontroly a provozní meze
+
+- [Ověření vydání](../../tools/nickname_dev_release.mjs) kontroluje čistou větev,
+  přesné úplné CI, výchozí revize, registrace, plánovače a nasazená pravidla.
+  Pro každou ze čtyř Functions vznikne oddělený balíček v ignorované složce
+  build. Po vydání porovnat zdrojové archivy, parametry i přístupy původních
+  služeb a vyžádat 100 % provozu na nové revizi a stav RETIRED u starých.
+- Operátor vyžaduje přesný otisk vazeb vlastníků, cest, časů vytvoření
+  a jmen ze schválené inventury. Při změně populace nebo dokladu zastaví.
+  Zvlášť ověřuje původní plán z listopadu, potvrzení, výsledky úloh, absenci
+  v Auth i otisk verzí šesti dokumentů. Tyto podklady zůstanou mimo Git.
+- Každá kolekce má 25 zdrojů a vejde se do jediné stránky s limitem 50.
+  Proto lze opakovat celé čtení bez ukládání ID i při pádu. Před začátkem
+  převodu proběhne kontrola veřejných profilů a rezervací. V jedné transakci
+  nad stránkou users se poté ověří všechny protějšky a zapíše 9 × 3 změn
+  společně s pozastaveným řízením. Po ztracené odpovědi se ověří již
+  převzaté verze. Žádné prodloužení potvrzení ani druhý převod.
+- Po převzetí znovu projít všechny tři kolekce ve stabilní revizi. Teprve
+  po ověření 9 aktuálních a 16 držených identit v každé kolekci lze přepnout
+  na ready. Jediný zápis při aktivaci dává celkem 29 místo odhadovaných
+  32 zápisů. Odpadly tři zápisy pozic. Při driftu prověřit příčinu, zachovat
+  pravidla zavřená a kontrolu pozastavenou. Úmyslnou pauzu nelze zrušit
+  opakováním aktivace. Nevydávat ji za dokončený přechod.
+
+### Pořadí
+
+Použít Node podle .nvmrc. Příkaz má tvar
+`node tools/nickname_dev.mjs AKCE shoutout-dev-46c81 RUN_ID [OTISK] [--legacy-writers-stopped]`.
+`prepare` je jediná akce bez otisku. Následuje `check`, selektivní vydání
+Functions, `drain`, vydání složených Firestore Rules, `adopt`, `activate`
+a `verify`. Volbu o zastavení starých nástrojů předat pouze pro adopt a
+activate po ověření výhradního provozního okna. Samotné příkazy nenasazují
+žádný artefakt. Web připravit před uzavřením zápisů, použít
+`--archive --business-identity=active --registration-protection=compatible --nickname=active`.
+Při problému použít `pause` a kompatibilní web s `--nickname=rollback`.
+Po pilotu už nemá databáze výchozích 25 identit. Výsledky pilotu ověřit
+samostatně a neobcházet omezení příkazů na původní populaci.
+
+### Místní ověření
+
+Flutter 13/13, po kontrole inicializace Firebase opakovaný test nativní
+volby a analýza bez nálezu. Node 23/23 a cílený ESLint prošly.
+V emulátoru prošlo 23 z 25 případů na první pokus. Dvě nové zkoušky
+používaly čas požadavku předbíhající databázi. Po opravě testovacích dat
+prošly obě i kontrola velikosti dávky. Emulátor doložil ztrátu odpovědi,
+změnu vlastníka, přerušení kontroly novou revizí, úklid identifikátorů
+a zákaz automatického obnovení po pauze. Mobilní kontrola je testem výběru
+klienta, fyzická zařízení nebyla testována.
 
 ## Společný ruční blok
 
