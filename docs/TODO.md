@@ -35,13 +35,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 [Pilot registrací 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) je přijatý.
 V DEV běží globální i IP limit vytváření účtů. Oba testovací účty jsou
-z Auth odstraněné. Při dalším vydání zachovat opravu 6aab1a2 a obě úlohy
-s údržbou. Pilot a jeho registrace neopakovat.
+z Auth odstraněné. Pilot a jeho registrace neopakovat.
 
-[Samostatné nálezy z prohlížeče](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-observations)
-vyžadují kontrolu začátku synchronizace po registraci, ukončení odběrů
-během mazání účtu a zachování fokusu při automatickém vyplňování.
-Opravu klienta předložit samostatně. Bez změny přístupových pravidel.
+[Opravy klienta po pilotu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result)
+jsou nasazené a automaticky ověřené v DEV. Při přípravě přezdívek zachovat
+web 9c7e135 včetně opravy 6aab1a2 a obě stávající úlohy s údržbou.
 
 [Místní příprava správy přezdívek](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md)
 zahrnuje převzetí jednoznačných rezervací, tři auditní průchody, návaznost na

@@ -1791,7 +1791,33 @@ každou odpověď konkrétnímu účtu. Závěry vycházejí z kódu sestavení
   formulářem ani bez ztráty fokusu k pádu nedošlo. Konkrétní pole, skutečný
   spouštěč v Chrome a souvislost s upozorněním na duplicitní ID nejsou potvrzené.
 
-Samostatně ověřit spuštění synchronizace po dokončení profilu i se stejným
-UID, čekající Business žádost, ukončení odběrů při mazání, návrat po jeho
-selhání a přechody mezi vstupy v prohlížeči. Přístupová pravidla a klient
-se na základě této diagnostiky neměnily.
+<a id="c90-client-dev-result"></a>
+
+### Klientské opravy vydané 20. 12. 2026
+
+[`9c7e135`](https://github.com/MikeyBeatz/ShoutOut/commit/9c7e135f643c1f6bfc1611a344537d250384baf6) · [úplné CI 50646441425](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50646441425). [Změny a reprodukce](https://github.com/MikeyBeatz/ShoutOut/blob/9c7e135f643c1f6bfc1611a344537d250384baf6/docs/operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-lifecycle).
+
+- Synchronizace začíná po ověření e-mailu a průchodu kontrolami profilu,
+  žádosti Business, podmínek a smazání účtu. Návrat z administrace ji nepřeruší.
+- Před ověřením hesla pro smazání se zastaví odběry feedu. Chybné heslo
+  zachová místní stav. Nejasný výsledek umožňuje samostatnou kontrolu
+  žádosti bez opakování mazání. Zpožděná odpověď neobnoví zrušenou relaci.
+- Původní výjimku Flutter Web při práci s heslem se podařilo zopakovat
+  v izolovaném Chrome. Po opravě prošlo všech pět polí včetně přepínání
+  viditelnosti, změny šířky a dalšího psaní. Spouštěč v původním pilotu
+  nelze z konzole určit.
+
+Místně prošlo 934 testů Flutteru, analýza, formát a oba typy sestavení webu.
+Izolovaný prohlížeč s SDK 12.19.0 ověřil dalších 21 scénářů Auth a 14 scénářů
+e-mailových odkazů bez živých požadavků na Auth. Úplné CI pro přesný zdroj
+splnilo všech 29 požadovaných kontrol včetně sestavení.
+
+V 16:20 UTC byl na `shoutout-dev-46c81` vydán pouze web z čisté větve
+`fix/registration-client-lifecycle`. Hosting `363865e7968b809b` odpovídá
+manifestu ve všech 68 veřejných souborech. Ověřeny i cesty `/` a
+`/auth/action`. V izolovaném Chrome na DEV šlo zobrazit a skrýt syntetický
+text v přihlašovacím poli, změnit šířku z 390 na 370 px a dále psát
+se zachovaným kurzorem. Viditelnost ověřilo vykreslení Flutteru, typ
+skrytého HTML vstupu zůstal `password`. Formulář se neodeslal. Proti návratové verzi `ef7de855e2a1eefa`
+se změnil pouze `main.dart.js`. Účty, omezení, přístupová pravidla ani
+server se neměnily. Živý průchod registrací a smazání se neopakoval.

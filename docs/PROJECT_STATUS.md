@@ -10,9 +10,11 @@ registrace, ověření e-mailů, reset osobního hesla, přihlášení a vlastn�
 Oba účty v Auth chybí. Po předání zůstal v DEV aktivní globální a IP limit.
 Nativní režimy Auth zůstávají OFF/OFF. MVP-15 a MVP-16 jsou otevřené.
 
-[Nálezy v klientu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-observations)
-vyžadují samostatnou kontrolu synchronizace při registraci a mazání účtu
-a fokusu formuláře ve Flutter Web. Pilot registrací není potřeba opakovat.
+[Opravy klienta po pilotu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result)
+jsou na DEV webu z `9c7e135` po úplném CI. Synchronizace čeká na přístup
+k feedu, mazání pozastaví odběry a web zachová fokus při zobrazení hesla.
+Prošlo 934 Flutter testů, izolované testy Chrome a kontrola 68/68 souborů.
+Registrační pilot se neopakoval.
 
 ## Přezdívky – místní adopce a přechod mají úplné CI
 
@@ -28,7 +30,7 @@ jsou doložené zvlášť. Zdroj **41b1577130180b2dd84b09e51d8d6753339aaab5** je
 pushnutý a má [úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
 všech29 povinných kontrol/build ověřených proti přesnému SHA a workflow.
 Příprava přezdívek proběhla místně bez skutečných Auth účtů. Při přípravě
-přechodu spojit změny s vydanou opravou 6aab1a2 a zachovat údržbu registrací.
+přechodu zachovat obě klientské opravy z 6aab1a2 a 9c7e135 i údržbu registrací.
 Starý klient ani účtové úlohy nejsou návratovou verzí nové autority.
 AU-01 a MVP-16 čekají na inventuru, konkrétní plán a samostatný souhlas.
 
@@ -1076,6 +1078,11 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 <a id="posledni-overene-nasazeni"></a>
 
 ## Poslední ověřené nasazení
+
+[Web DEV po opravách klienta](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result)
+byl vydán 20. 12. 2026 v 16:20 UTC na `shoutout-dev-46c81`. Verze
+`363865e7968b809b` má 68/68 ověřených souborů. Změnil se pouze `main.dart.js`.
+[`9c7e135`](https://github.com/MikeyBeatz/ShoutOut/commit/9c7e135f643c1f6bfc1611a344537d250384baf6) · [úplné CI 50646441425](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50646441425).
 
 [Kontrola po předání 20. 12. 2026](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 potvrdila DEV `shoutout-dev-46c81`, Hosting `ef7de855e2a1eefa` z 6aab1a2,

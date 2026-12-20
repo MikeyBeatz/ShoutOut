@@ -1,5 +1,15 @@
 # Vývojový a produkční web
 
+## DEV web po klientských opravách 20. 12. 2026
+
+[`9c7e135`](https://github.com/MikeyBeatz/ShoutOut/commit/9c7e135f643c1f6bfc1611a344537d250384baf6) · [úplné CI 50646441425](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50646441425).
+[Potvrzeno v 16:20 UTC](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result)
+na `shoutout-dev-46c81`. Hosting `363865e7968b809b` má 68/68 shodných
+veřejných souborů včetně konfigurace a hudby. Předchozí Hosting
+`ef7de855e2a1eefa` je návratová verze. Obě sestavení používají
+`dev --archive --business-identity=active --registration-protection=compatible`.
+Vrstva Auth, Functions a pravidla zůstaly při tomto vydání beze změny.
+
 ## Aktivní ochrana registrací v DEV od 20. 12. 2026
 
 [6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144) má [úspěšné úplné CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
