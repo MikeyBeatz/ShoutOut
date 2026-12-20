@@ -21,6 +21,15 @@ const roles = { user: 1, business: 2, moderator: 3, seniorModerator: 4, administ
 const avatarValid = value => avatars.includes(value.avatarId) && colors.includes(value.avatarBackgroundStart) &&
   colors.includes(value.avatarBackgroundEnd) && ['horizontal', 'diagonal', 'vertical'].includes(value.avatarGradientDirection);
 
+// Keep the public projection identical for new and recovered profiles.
+export function nicknamePublicProfile(nickname, avatar, role) {
+  const publicRole = role.get('role');
+  if (role.exists && (typeof publicRole !== 'string' || !Object.hasOwn(roles, publicRole) || roles[publicRole] !== role.get('level'))) {
+    fail('failed-precondition', 'nickname-role-state-invalid');
+  }
+  return { nickname, ...Object.fromEntries(avatarFields.map(f => [f, avatar[f]])), ...(role.exists ? { publicRole } : {}) };
+}
+
 export function validateNicknameRequest(data) {
   const fields = ['expectedUserId', 'idempotencyKey', 'mode', 'nickname', ...(data?.mode === 'create' ? ['initialProfile'] : [])];
   if (!exact(data, fields) || !['create', 'rename'].includes(data.mode) ||
@@ -92,13 +101,12 @@ export async function setNicknameOperation(request, db, { auth, clock = () => ne
     if (input.mode === 'create') {
       if (profile.exists || pub.exists) fail('failed-precondition', 'nickname-profile-already-exists');
       if (claim.exists) fail('already-exists', 'nickname-taken');
-      const publicRole = role.get('role');
-      if (role.exists && roles[publicRole] !== role.get('level')) fail('failed-precondition', 'nickname-role-state-invalid');
       const initial = input.initialProfile;
+      const publicData = nicknamePublicProfile(input.nickname, initial, role);
       tx.create(refs.profile, { nickname: input.nickname, nicknameLower: input.nicknameLower, nicknameNormalizationVersion,
         createdAt: now, nicknameChangedAt: now, nicknameChangeCount: 0, emailVerified: true, language: initial.language,
         themeMode: 'system', showOnboardingHelp: true, onboardingStep: 0, ...Object.fromEntries(avatarFields.map(f => [f, initial[f]])) });
-      tx.create(pubRef, { nickname: input.nickname, ...Object.fromEntries(avatarFields.map(f => [f, initial[f]])), ...(role.exists ? { publicRole } : {}) });
+      tx.create(pubRef, publicData);
     } else {
       const current = existingIdentity(profile, pub, uid), previousKey = current.nicknameLower;
       if (previousKey === input.nicknameLower) fail('invalid-argument', 'nickname-unchanged');

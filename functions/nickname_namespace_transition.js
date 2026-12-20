@@ -26,7 +26,7 @@ export function validateNicknameNamespaceTransitionPlan(plan) {
   const expected = buildNicknameNamespaceTransitionPlan(plan);
   if (canonical(plan) !== canonical(expected)) fail('plan-changed');return plan;
 }
-async function authorize(db, input, options) {
+export async function authorizeNicknameNamespaceTransition(db, input, options) {
   const plan = validateNicknameNamespaceTransitionPlan(input);
   if (options.apply !== true || options.approvedDigest !== plan.digest || typeof options.verifyAuthority !== 'function' ||
       db?.projectId !== 'shoutout-rules-test' || process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080') fail('local-authority-required');
@@ -104,7 +104,7 @@ function replay(state, expected, action, pageSize = null) {
   fail('checkpoint-changed');
 }
 export async function beginNicknameNamespaceTransition(db, input, options = {}) {
-  const plan = await authorize(db, input, options), controlRef = db.doc('nicknameAuthorityControl/current');
+  const plan = await authorizeNicknameNamespaceTransition(db, input, options), controlRef = db.doc('nicknameAuthorityControl/current');
   return db.runTransaction(async tx => {
     const stored = await tx.get(controlRef);
     if (stored.exists) {
@@ -119,7 +119,7 @@ export async function beginNicknameNamespaceTransition(db, input, options = {}) 
   });
 }
 export async function stepNicknameNamespaceTransition(db, input, options = {}) {
-  const plan = await authorize(db, input, options), expected = checkpointExpected(options), pageSize = options.pageSize ?? plan.sourceLimit;
+  const plan = await authorizeNicknameNamespaceTransition(db, input, options), expected = checkpointExpected(options), pageSize = options.pageSize ?? plan.sourceLimit;
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > plan.sourceLimit) fail('source-limit');
   const controlRef = db.doc('nicknameAuthorityControl/current');
   return db.runTransaction(async tx => {
@@ -150,7 +150,7 @@ export async function stepNicknameNamespaceTransition(db, input, options = {}) {
   });
 }
 export async function finishNicknameNamespaceTransition(db, input, options = {}) {
-  const plan = await authorize(db, input, options), expected = checkpointExpected(options), controlRef = db.doc('nicknameAuthorityControl/current');
+  const plan = await authorizeNicknameNamespaceTransition(db, input, options), expected = checkpointExpected(options), controlRef = db.doc('nicknameAuthorityControl/current');
   return db.runTransaction(async tx => {
     const control = await tx.get(controlRef), state = validateNicknameNamespaceTransitionState(control.data(), plan);
     const previous = replay(state, expected, 'finish');if (previous) return previous;
@@ -163,7 +163,7 @@ export async function finishNicknameNamespaceTransition(db, input, options = {})
   });
 }
 export async function pauseNicknameNamespaceTransition(db, input, options = {}) {
-  const plan = await authorize(db, input, options), expected = checkpointExpected(options), controlRef = db.doc('nicknameAuthorityControl/current');
+  const plan = await authorizeNicknameNamespaceTransition(db, input, options), expected = checkpointExpected(options), controlRef = db.doc('nicknameAuthorityControl/current');
   return db.runTransaction(async tx => {
     const control = await tx.get(controlRef), state = validateNicknameNamespaceTransitionState(control.data(), plan);
     const previous = replay(state, expected, 'pause');if (previous) return previous;

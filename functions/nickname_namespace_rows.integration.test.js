@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { prepareNicknameNamespaceRow } from './nickname_namespace_rows.js';
 import { nicknameNormalizationVersion } from './nickname_normalization.js';
 import { accountDeletionJobRef } from './account_deletion_job.js';
@@ -124,6 +124,62 @@ test('ordinary pending deletion is read-only before workers plan their checkpoin
   await db.doc(`publicProfiles/${f.uid}`).set({schemaVersion: 1, accountStatus: 'deleted'});
   assert.equal(await f.run('nicknames'), 'retained');assert.equal(await f.run('publicProfiles'), 'retained');
   assert.equal((await db.doc(`nicknames/${f.key}`).get()).get('normalizationVersion'), undefined);
+});
+
+test('only an already masked legacy profile with both matching jobs may lack createdAt, without reconstructing it', {skip: !enabled}, async t => {
+  const f = await fixture(t), user = db.doc('users/' + f.uid), pub = db.doc('publicProfiles/' + f.uid);
+  await user.update({createdAt: FieldValue.delete()});
+  const row = () => db.runTransaction(tx => f.prepare(tx));
+  assert.equal((await row()).kind, 'issue');
+  const r = await f.deletion();
+  assert.equal((await row()).kind, 'issue');
+  await pub.set({schemaVersion: 1, accountStatus: 'deleted'});
+  await r.purge.update({ingressClosedAt: null});
+  assert.equal((await row()).kind, 'issue');
+  const at = (await pub.get()).updateTime;
+  await r.main.update({publicIdentityMaskedAt: at, updatedAt: at, retentionPurgeEnabled: true});
+  const refs = [user, pub, r.main, r.purge, r.requestRef, db.doc('nicknames/' + f.key)];
+  const before = await db.getAll(...refs);
+  for (const source of ['users', 'publicProfiles', 'nicknames']) assert.equal(await f.run(source), 'retained');
+  (await db.getAll(...refs)).forEach((doc, i) => assert(doc.updateTime.isEqual(before[i].updateTime)));
+  assert.equal((await user.get()).get('createdAt'), undefined);
+  assert.equal((await f.receipts()).size, 0);
+  await r.main.update({reservationKey: 'different'});
+  assert.equal((await row()).kind, 'issue');
+  await r.main.update({reservationKey: f.key});
+  const pending = (await r.purge.get()).data();
+  await r.purge.delete();
+  assert.equal((await row()).kind, 'issue');
+  await r.purge.create(pending);
+  assert.equal((await row()).kind, 'retained');
+  await user.update({createdAt: null});
+  assert.equal((await row()).kind, 'issue');
+  await user.update({createdAt: FieldValue.delete()});
+  assert.equal((await row()).kind, 'issue');
+});
+
+test('a later reservation is never accepted, backdated or released, even after the retention deadline', {skip: !enabled}, async t => {
+  const f = await fixture(t), r = await f.deletion(), claim = db.doc('nicknames/' + f.key);
+  const original = (await claim.get()).data(), requestTime = r.identity.requestCreateTime;
+  await db.doc('publicProfiles/' + f.uid).set({schemaVersion: 1, accountStatus: 'deleted'});
+  // Use one stored microsecond, including rollover to the next second.
+  const nanos = requestTime.nanoseconds + 1000;
+  const later = new Timestamp(requestTime.seconds + Math.floor(nanos / 1e9), nanos % 1e9);
+  await claim.update({createdAt: later});
+  assert((await claim.get()).get('createdAt').isEqual(later));
+  const check = async () => {
+    const before = await claim.get();
+    for (const source of ['users', 'publicProfiles', 'nicknames']) {
+      const row = await db.runTransaction(tx => f.prepare(tx, source, {now: Timestamp.fromMillis(r.common.retainUntil.toMillis() + day)}));
+      assert.equal(row.reason, 'retained-claim-after-request');
+      assert.throws(() => row.apply(), /row-issue/);
+    }
+    assert((await claim.get()).updateTime.isEqual(before.updateTime));
+  };
+  await check();
+  await claim.delete();
+  await claim.create(original); // Same owner and old payload, newer Firestore creation time.
+  await check();
 });
 
 test('orphan-looking held reservation requires its exact retained request/checkpoint and survives the deadline', {skip: !enabled}, async t => {

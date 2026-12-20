@@ -1,5 +1,13 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Přezdívky – místní náprava nesrovnalostí
+
+[Cílené ověření](operations/NICKNAME_GUARD_INTEGRATION.md#local-reconciliation)
+pokrylo vytvoření deseti chybějících veřejných profilů na syntetických datech
+a oba případy v mazání. Bez změny původních časů či uvolnění jmen.
+Pozdější rezervace blokuje aktivaci. Zbývá čtecí ověření Auth, obou úloh
+a původu rezervace v DEV. Tento krok neměnil živá data ani nasazení.
+
 ## Společná příprava přezdívek a registrace 20. 12.
 
 [Integrovaný zdroj a kontroly](operations/NICKNAME_GUARD_INTEGRATION.md)

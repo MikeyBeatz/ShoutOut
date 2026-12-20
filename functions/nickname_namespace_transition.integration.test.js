@@ -8,6 +8,8 @@ import { initialNicknameNamespaceTransition } from './nickname_namespace_epoch.j
 import { buildNicknameNamespaceTransitionPlan, beginNicknameNamespaceTransition, stepNicknameNamespaceTransition,
   finishNicknameNamespaceTransition, pauseNicknameNamespaceTransition } from './nickname_namespace_transition.js';
 import { operationTestKey } from './test_helpers.js';
+import { inspectMissingNicknameProfile, repairMissingNicknameProfile } from './nickname_reconciliation.js';
+import { nicknameCancellationRef } from './nickname_identity.js';
 
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
 const app = enabled ? initializeApp({ projectId: 'shoutout-rules-test' }, 'nickname-namespace-transition') : null;
@@ -55,6 +57,141 @@ async function fixture(t, count = 2) {
   });
   return { ids, plan, options, original, control, step, audit, purge, begin: () => beginNicknameNamespaceTransition(db, plan, options) };
 }
+async function recovery(t, count = 1) {
+  const f = await fixture(t, count);
+  const born = Date.now() - 3 * 86400000;
+  const options = { ...f.options, readMockUser: async uid => ({uid, disabled: false, emailVerified: true,
+    metadata: {creationTime: new Date(born).toUTCString()}}) };
+  for (const {uid} of f.ids) await db.doc('publicProfiles/' + uid).delete();
+  const {uid, key} = f.ids[0];
+  const inspect = (id = uid, override = {}) => inspectMissingNicknameProfile(db, f.plan, id, {...options, ...override});
+  const repair = (proof, id = uid, override = {}) => repairMissingNicknameProfile(db, f.plan, id, proof, {...options, ...override});
+  const user = db.doc('users/' + uid), claim = db.doc('nicknames/' + key), pub = db.doc('publicProfiles/' + uid);
+  return {...f, uid, key, inspect, repair, user, pub, claim, options};
+}
+
+test('ten missing profiles recover with limited public fields, reset coverage and allow a fresh three-way audit', {skip: !enabled}, async t => {
+  const f = await recovery(t, 10), role = db.doc('accountRoles/' + f.uid);
+  t.after(() => role.delete());
+  await role.create({role: 'business', level: 2});
+  await f.user.update({email: 'private@example.test', themeMode: 'dark', publicRole: 'owner'});
+  const before = await f.user.get(), claim = await f.claim.get();
+  const first = await f.begin();
+  const step = await f.step(first.checkpoint, {pageSize: 10});
+  assert.equal(step.issues, 10);
+  for (const {uid} of f.ids) {
+    const observed = await f.inspect(uid);
+    assert.deepEqual(Object.keys(observed).sort(), ['checkpoint', 'digest', 'epoch']);
+    assert.equal((await f.repair(observed, uid)).writes, 2);
+  }
+  assert.deepEqual((await f.pub.get()).data(), {...f.original.get(f.uid).pub, publicRole: 'business'});
+  assert((await f.user.get()).updateTime.isEqual(before.updateTime));
+  assert((await f.claim.get()).updateTime.isEqual(claim.updateTime));
+  const control = await f.control();
+  assert.equal(control.get('namespaceRevision'), 10);
+  assert.equal(control.get('transition.issues'), 0);
+  assert.equal(control.get('coverageAudited'), false);
+  await assert.rejects(f.step(step.checkpoint), /checkpoint-changed/);
+  const end = await f.audit(control.get('transition.checkpoint'), 10);
+  const ready = await finishNicknameNamespaceTransition(db, f.plan, {...f.options, expectedCheckpoint: end});
+  assert.deepEqual(ready.counts, {users: 10, publicProfiles: 10, nicknames: 10});
+  await assert.rejects(f.inspect(), /not-paused/);
+});
+
+test('two repairs create one document, repeat confirms only, an old plan cannot recreate a removed profile', {skip: !enabled}, async t => {
+  const f = await recovery(t);
+  await f.begin();
+  const proof = await f.inspect();
+  const results = await Promise.all([f.repair(proof), f.repair(proof)]);
+  assert.deepEqual(results.map(r => r.writes).sort(), [0, 2]);
+  const before = await f.pub.get();
+  assert.equal((await f.repair(JSON.parse(JSON.stringify(proof)))).status, 'present');
+  assert((await f.pub.get()).updateTime.isEqual(before.updateTime));
+  await f.pub.update({nickname: 'Changed'});
+  await assert.rejects(f.repair(proof), /already-exists/);
+  assert.equal((await f.pub.get()).get('nickname'), 'Changed');
+  await f.pub.delete();
+  await assert.rejects(f.repair(proof), /checkpoint-changed/);
+  const changed = (await f.control()).get('transition');
+  await assert.rejects(f.repair({...proof, checkpoint: changed.checkpoint, epoch: changed.epoch}), /source-changed/);
+  assert.equal((await f.pub.get()).exists, false);
+  assert.equal((await f.control()).get('namespaceRevision'), 1);
+});
+
+test('intervening registration, source edits, conflicting owners and account deletion stop recovery atomically', {skip: !enabled}, async t => {
+  const f = await recovery(t), request = db.doc('accountDeletionRequests/' + f.uid), other = db.doc('users/another_' + f.uid);
+  const duplicate = db.doc('nicknames/another_' + f.key);
+  t.after(async () => {for (const ref of [request, other, duplicate]) await ref.delete();});
+  await f.begin();
+  const proof = await f.inspect();
+  await f.pub.create(f.original.get(f.uid).pub);
+  await assert.rejects(f.repair(proof), /already-exists/);
+  await f.pub.delete();
+  await other.create({nicknameLower: f.key});
+  await assert.rejects(f.repair(proof), /ambiguous-owner/);
+  await other.delete();
+  await duplicate.create({uid: f.uid});
+  await assert.rejects(f.repair(proof), /unproved-pair/);
+  await duplicate.delete();
+  await f.user.update({avatarBackgroundStart: 'aqua'});
+  await assert.rejects(f.repair(proof), /source-changed/);
+  const fresh = await f.inspect();
+  await request.create({userId: f.uid, status: 'pending'});
+  await assert.rejects(f.repair(fresh), /deleting/);
+  await request.delete();
+  await f.claim.update({uid: 'other'});
+  await assert.rejects(f.repair(fresh), /unproved-pair/);
+  assert.equal((await f.pub.get()).exists, false);
+  assert.equal((await f.control()).get('namespaceRevision'), 0);
+});
+
+test('missing proof, changed Auth, archive drift, cancellation, invalid role and unverified fence stop the write', {skip: !enabled}, async t => {
+  const f = await recovery(t), archive = db.doc('archiveIdentityCurrent/' + f.uid), role = db.doc('accountRoles/' + f.uid);
+  const record = await f.options.readMockUser(f.uid), born = Date.parse(record.metadata.creationTime);
+  const cancel = nicknameCancellationRef(db, f.uid, born);
+  t.after(async () => {for (const ref of [archive, role, cancel]) await ref.delete();});
+  await assert.rejects(inspectMissingNicknameProfile({projectId: 'shoutout-dev-46c81'}, f.plan, f.uid, f.options), /local-only/);
+  await assert.rejects(f.inspect(), /control|checkpoint/);
+  await f.begin();
+  const proof = await f.inspect();
+  await assert.rejects(f.repair(proof, f.uid, {verifyAuthority: async () => ({})}), /fence-unproved/);
+  await assert.rejects(f.repair(proof, f.uid, {apply: false}), /authority-required/);
+  await assert.rejects(f.repair(proof, f.uid, {clock: () => new Date(Date.now() + 8 * 86400000)}), /operation-expired/);
+  await assert.rejects(f.repair(proof, f.uid, {readMockUser: async () => null}), /auth-origin/);
+  await assert.rejects(f.repair(proof, f.uid, {readMockUser: async () => ({...record, disabled: true})}), /auth-origin/);
+  await assert.rejects(f.repair(proof, f.uid, {readMockUser: async () => ({...record,
+    metadata: {creationTime: new Date(born + 1000).toUTCString()}})}), /source-changed/);
+  await archive.create({profileCreateTime: (await f.user.get()).createTime, authCreatedAtMillis: born + 1});
+  await assert.rejects(f.repair(proof), /archive-origin/);
+  await archive.delete();
+  await cancel.create({action: 'cancelNicknameRegistration'});
+  await assert.rejects(f.repair(proof), /cancelled/);
+  await cancel.delete();
+  await role.create({role: 'owner', level: 1});
+  await assert.rejects(f.repair(proof), /role-state-invalid/);
+  assert.equal((await f.pub.get()).exists, false);
+  assert.equal((await f.control()).get('namespaceRevision'), 0);
+});
+
+test('a late claim prevents activation even after a successful independent profile repair', {skip: !enabled}, async t => {
+  const f = await recovery(t, 2), {uid, key} = f.ids[1];
+  const request = db.doc('accountDeletionRequests/' + uid), claim = db.doc('nicknames/' + key);
+  t.after(() => request.delete());
+  await request.create({userId: uid, status: 'pending'});
+  await db.doc('publicProfiles/' + uid).create({schemaVersion: 1, accountStatus: 'deleted'});
+  await claim.delete();
+  await claim.create({...f.original.get(uid).claim, createdAt: Timestamp.now()});
+  const before = await claim.get();
+  await f.begin();
+  await assert.rejects(f.inspect(uid), /deleting/);
+  await f.repair(await f.inspect());
+  const end = await f.audit((await f.control()).get('transition.checkpoint'), 2);
+  assert.equal((await f.control()).get('transition.issues'), 3);
+  await assert.rejects(finishNicknameNamespaceTransition(db, f.plan, {...f.options, expectedCheckpoint: end}), /coverage-incomplete/);
+  assert.equal((await f.control()).get('mode'), 'paused');
+  assert((await claim.get()).updateTime.isEqual(before.updateTime));
+});
+
 test('fenced adoption resumes exact pages, preserves source fields and only activates complete three-collection coverage', { skip: !enabled }, async t => {
   const f = await fixture(t), began = await f.begin();assert.equal((await f.control()).get('mode'), 'paused');
   assert.equal((await f.control()).get('registrationCancellationVersion'), 1);

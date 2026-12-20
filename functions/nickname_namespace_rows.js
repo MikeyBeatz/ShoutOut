@@ -17,6 +17,7 @@ const deletionPhases = ['waiting-auth', 'hiding-shouts', 'retry', 'shouts-hidden
   'archiving-content', 'content-archived', 'obsolete', 'needs-review', 'masking-identity', 'revoking-logos', 'removing-reactions'];
 const uidValid = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
 const sameTime = (a, b) => a instanceof Timestamp && b instanceof Timestamp && a.isEqual(b);
+const after = (a, b) => a.seconds > b.seconds || a.seconds === b.seconds && a.nanoseconds > b.nanoseconds;
 const sameVersion = (a, b) => a === b && [undefined, nicknameNormalizationVersion].includes(a);
 const tombstone = snapshot => snapshot.exists && snapshot.get('schemaVersion') === 1 && snapshot.get('accountStatus') === 'deleted' &&
   Object.keys(snapshot.data()).length === 2;
@@ -24,10 +25,11 @@ const noop = () => {};
 const result = (kind, reason) => ({kind, ...(reason ? {reason} : {}), writes: 0,
   apply: kind === 'issue' ? () => {throw Error('nickname-namespace-row-issue');} : noop});
 
-function identityValid(data, uid) {
+function identityValid(data, uid, { allowAbsentCreatedAt = false } = {}) {
   try {
     if (!data || ![undefined, nicknameNormalizationVersion].includes(data.nicknameNormalizationVersion) ||
-        normalizeNickname(data.nickname) !== data.nicknameLower || !(data.createdAt instanceof Timestamp) ||
+        normalizeNickname(data.nickname) !== data.nicknameLower ||
+        !(data.createdAt instanceof Timestamp) && !(allowAbsentCreatedAt && !Object.hasOwn(data, 'createdAt')) ||
         !Number.isSafeInteger(data.nicknameChangeCount ?? 0) || (data.nicknameChangeCount ?? 0) < 0 ||
         (data.nicknameChangeCount ?? 0) > 0 && !(data.nicknameChangedAt instanceof Timestamp)) return false;
     validateNicknameRequest({expectedUserId: uid, idempotencyKey: 'namespace', mode: 'create', nickname: data.nickname,
@@ -48,6 +50,11 @@ function claimValid(snapshot, uid) {
 function publicMatches(pub, user) {
   return pub.exists && pub.get('accountStatus') !== 'deleted' && pub.get('nickname') === user.get('nickname') &&
     avatarFields.every(field => pub.get(field) === user.get(field));
+}
+export function legacyNicknamePairValid(user, claim) {
+  return user.exists && identityValid(user.data(), user.id) && user.get('nicknameNormalizationVersion') === undefined &&
+    claimValid(claim, user.id) && claim.get('normalizationVersion') === undefined &&
+    claim.get('nickname') === user.get('nickname') && claim.id === user.get('nicknameLower');
 }
 function checkpointValid(snapshot, uid, requestTime, retainUntil, kind) {
   if (!snapshot.exists) return true;
@@ -87,18 +94,29 @@ async function retainedRow(tx, db, uid, user, pub, claim, claims, request, now) 
       return result('empty');
     } catch {return result('issue', 'cancellation-proof-unavailable');}
   }
-  if (!claim || !claimValid(claim, uid) || claims.size !== 1 || claims.docs[0].ref.path !== claim.ref.path ||
-      claim.get('createdAt').toMillis() > request.createTime.toMillis() || claim.createTime.toMillis() > request.createTime.toMillis()) {
+  if (!claim || !claimValid(claim, uid) || claims.size !== 1 || claims.docs[0].ref.path !== claim.ref.path) {
     return result('issue', 'retained-claim-invalid');
+  }
+  if (after(claim.get('createdAt'), request.createTime) || after(claim.createTime, request.createTime)) {
+    return result('issue', 'retained-claim-after-request');
   }
   const checkpoints = [purge, main].filter(snapshot => snapshot.exists && snapshot.get('reservationKey') != null);
   if (checkpoints.some(snapshot => snapshot.get('reservationKey') !== claim.id ||
       !sameVersion(snapshot.get('reservationNormalizationVersion'), claim.get('normalizationVersion')))) return result('issue', 'retained-checkpoint-mismatch');
   if (user.exists) {
-    if (!identityValid(user.data(), uid) || user.get('nickname') !== claim.get('nickname') || user.get('nicknameLower') !== claim.id ||
+    // A masked legacy profile can only remain held. Never synthesize a user
+    // timestamp, adopt it, or use this proof for an active account.
+    const masked = main.get('publicIdentityMaskedAt');
+    const allowAbsentCreatedAt = tombstone(pub) && user.get('nicknameNormalizationVersion') === undefined &&
+      main.get('schemaVersion') === 5 && main.get('retentionPurgeEnabled') === true && main.get('phase') === 'content-archived' &&
+      main.get('reservationKey') === claim.id && purge.get('phase') === 'scheduled' && purge.get('ingressClosedAt') === null &&
+      masked instanceof Timestamp && !after(request.createTime, masked) && !after(masked, main.get('updatedAt')) &&
+      !after(user.updateTime, request.createTime) && !after(claim.updateTime, request.createTime) &&
+      !after(request.createTime, pub.updateTime) && !after(pub.updateTime, main.updateTime);
+    if (!identityValid(user.data(), uid, {allowAbsentCreatedAt}) || user.get('nickname') !== claim.get('nickname') || user.get('nicknameLower') !== claim.id ||
         !sameVersion(user.get('nicknameNormalizationVersion'), claim.get('normalizationVersion')) ||
-        !(user.createTime instanceof Timestamp) || user.createTime.toMillis() > request.createTime.toMillis() ||
-        user.get('createdAt').toMillis() > request.createTime.toMillis() || !publicMatches(pub, user) && !tombstone(pub)) {
+        !(user.createTime instanceof Timestamp) || after(user.createTime, request.createTime) ||
+        user.get('createdAt') !== undefined && after(user.get('createdAt'), request.createTime) || !publicMatches(pub, user) && !tombstone(pub)) {
       return result('issue', 'retained-identity-invalid');
     }
   } else if (!tombstone(pub) || !checkpoints.length) return result('issue', 'retained-origin-unavailable');

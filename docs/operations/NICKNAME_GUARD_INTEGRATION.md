@@ -138,6 +138,81 @@ Není to počet existujících účtů v Auth. Auth se při inventuře nečetl.
    pokrytí bez nálezů. Dodržet nejvýše 50 zdrojů a 450 zápisů na dávku.
    Při neshodě zůstat v pozastaveném režimu se zachovaným úklidem.
 
+<a id="local-reconciliation"></a>
+
+## Místní příprava nápravy 12 nesrovnalostí
+
+Větev `fix/nickname-reconciliation` navazuje na inventuru z 20. 12.
+Čísla 10 + 1 + 1 jsou výsledkem tehdejšího snímku. Následující ověření
+používá pouze syntetické dokumenty a náhradu Auth v paměti. Počet skutečně
+opravitelných záznamů vyžaduje nové ověření DEV.
+
+### Deset chybějících veřejných profilů
+
+[Místní nástroj](../../functions/nickname_reconciliation.js) pracuje pouze
+v emulátoru `shoutout-rules-test` na `127.0.0.1:8080`. Nemá veřejný endpoint.
+Používá [plán přechodu](../../functions/nickname_namespace_transition.js)
+a ověřuje pozastavený zápis jmen během kontroly. Postup pro každý účet je
+samostatný, aby jeden úspěšný zápis zneplatnil dřívější výsledky auditu.
+
+1. Čtení ověří vlastníka, jedinou rezervaci, kanonický klíč, soukromý profil,
+   platnou roli a absenci veřejného profilu, žádosti o smazání i potvrzení
+   zrušené registrace. Ověřená aktivní identita v simulovaném Auth musí
+   předcházet profilu a rezervaci nebo vzniknout současně. Existující
+   `archiveIdentityCurrent` musí souhlasit s časy Auth i profilu.
+   Logo vyžaduje zvláštní ověření. Výstup obsahuje jen otisk a stav auditu.
+2. Po kontrole schváleného plánu a uzavření přímých zápisů transakce znovu
+   načte podklady a porovná verze. Vytvoří výhradně chybějící veřejný profil
+   se stejnou projekcí jako [registrace](../../functions/nickname.js).
+   Zveřejní přezdívku, čtyři údaje avataru a případnou roli ze záznamu rolí.
+   Neznámá role nebo neshoda úrovně zastaví vytvoření. Soukromá pole se
+   nekopírují. Druhý zápis zvýší revizi a zahájí kontrolu všech kolekcí od začátku.
+3. Opakování po ztrátě odpovědi může jen potvrdit shodný výsledek v následující
+   revizi bez dalšího zápisu. Jiné verze, změněný dokument nebo chybějící
+   profil po dřívější opravě vyžadují novou kontrolu. Starým plánem nelze
+   profil znovu vytvořit. Dokud jsou přítomné nálezy, aktivace zůstává uzavřená.
+
+### Dva účty v mazání
+
+- [Kontrola držené rezervace](../../functions/nickname_namespace_rows.js)
+  u starého profilu bez pole `createdAt` připouští pouze stav `retained`.
+  Vyžaduje shodné údaje obou úloh se správným termínem, dokončenou archivaci
+  v5 s doloženým maskováním a klíčem rezervace, plánovaný úklid před uzavřením
+  příjmu a anonymní veřejný dokument. Soukromý profil ani rezervace se nesměly
+  změnit po žádosti. Chybná hodnota včetně null výjimku nesplňuje. Čas se
+  nedopočítává a nic se nezapisuje. Běžný účet takto posoudit nelze.
+- Čas vzniku dokumentu rezervace nebo jeho `createdAt` po žádosti vyvolá
+  `retained-claim-after-request` i při shodě UID a názvu. Původní inventura
+  zahrnovala tento případ v `retained-claim-invalid`. Aktivace se zastaví.
+  Audit rezervaci neuvolní ani po uplynutí lhůty. Samostatný stávající
+  [konečný úklid](../../functions/account_purge_job.js) se nemění. Při jeho
+  dokončení se kontroluje mj. shoda UID, proto je nutné včas ověřit, zda
+  novější doklad opravdu patří původnímu účtu.
+
+### Výsledky a další krok
+
+V emulátoru prošlo 41 různých cílených scénářů. Dvě dotčené sady po opravě
+časového testu prošly 21/21, zbylých 20 bylo úspěšných v prvním běhu.
+Původní rozdíl jedné nanosekundy se při uložení nezachoval. Test nyní
+ověřuje načtení rozdílu jedné mikrosekundy i pozdější vytvoření dokumentu
+se starou hodnotou pole. Po svázání otisku s revizí a stavem auditu
+prošlo znovu pět dotčených scénářů. Prošel cílený ESLint.
+
+[Testy přechodu](../../functions/nickname_namespace_transition.integration.test.js)
+ověřují deset oprav, opakování, souběh, změnu identity, role a podkladů,
+zrušení registrace, mazání a zákaz aktivace při pozdější rezervaci.
+[Testy řádků](../../functions/nickname_namespace_rows.integration.test.js)
+pokrývají obě časové neshody, všechny tři kolekce a nulový zápis při mazání.
+
+Další navržený krok je samostatně schválená čtecí kontrola aktuálního DEV.
+U deseti kandidátů porovnat vznik a stav Auth, případnou archivní vazbu,
+roli, avatar, verze dokumentů a vlastnictví. U dvou žádostí prověřit fázi,
+termín a vazby úloh, existenci Auth a doložit původ novější rezervace.
+Vrátit pouze souhrny bez kontaktů a jmen. Přetrvávající rozpory ponechat
+k posouzení. Před případným živým zápisem znovu ověřit identitu a uzavření
+přímých zápisů. Auth a Firestore nesdílejí jednu transakci. Místní simulace
+neprokazuje bezpečnost souběhu s přímou změnou Auth v cloudu.
+
 ## Společný ruční blok
 
 Použít [dosavadní matici](WEB_REGRESSION_2026-12-13.md#jeden-závěrečný-ruční-blok)
