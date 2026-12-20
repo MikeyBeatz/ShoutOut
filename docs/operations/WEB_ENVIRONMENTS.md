@@ -1,5 +1,14 @@
 # Vývojový a produkční web
 
+## Oprava registrační ochrany 20. 12. 2026
+
+[6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144) má [úspěšné úplné CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
+[Ověření přesného balíčku](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
+potvrdilo původní konfiguraci DEV webu a změnu jediného veřejného souboru
+oproti 86ad850. Pokus c90 je připravený místně bez otevření okna nebo nasazení.
+Živý web zůstává na verzi 4649c83d389dd72d. Obě účtové úlohy jsou po b43.
+Serverová správa přezdívek je nadále vypnutá.
+
 ## DEV po testu registrace 20. 12. 2026
 
 [Průchod b43](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47) v

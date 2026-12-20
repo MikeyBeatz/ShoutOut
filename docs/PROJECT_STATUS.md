@@ -1,19 +1,16 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Registrace 20. 12. – odmítnutí fungovalo, hláška neprošla
+## Registrace 20. 12. – oprava předávání důvodu odmítnutí
 
-[Průchod b43 a ověřený návrat](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47)
-v `shoutout-dev-46c81` skončil bez nových účtů. Při pauze vrátila ochrana HTTP 429.
-V odpovědi registrace dostal prohlížeč HTTP 503 s `Error code: 47` bez našeho
-důvodu. SDK 12.19.0 z této odpovědi místně vytvořilo `auth/error-code:-47`.
-Web 86ad850 proto ukázal obecnou chybu i po úspěšných testech s emulátorem.
-
-Okno je uzavřené. Vazba Auth a dočasná funkce jsou odstraněné, zbývá 38 aktivních funkcí.
-Obě účtové úlohy používají ověřené revize 00033-vez a 00038-wiv z 86ad850.
-Hosting je zpět na původní verzi 4649c83d389dd72d z 1fc57b0, ověřeno 68/68 souborů.
-Nová serverová správa přezdívek zůstává vypnutá. Dalším krokem je schválení
-[změny odpovědi při zamítnutí](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-proposal).
-Úspěšná osobní a Business registrace pod ochranou, akceptace a MVP-15/16 zůstávají otevřené.
+[6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144) má [úspěšné úplné CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
+[Srovnání pěti verzí](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local) potvrdilo,
+že dvě rychlá stisknutí odeslala v místním testu jediný požadavek.
+V předchozím pilotu byla pauza úmyslná. Ochrana vrátila 429 a prohlížeč dostal
+503 bez důvodu. Oprava používá pro pauzu a kvótu 403 se značkou. Při chybě 47
+ukáže dočasnou nedostupnost. Analýza i místní testy včetně 915 Flutter a
+30 scénářů SDK prošly. DEV web je nadále na 1fc57b0, ochrana odpojená.
+Připravený pokus c90 čeká na dostupnost vlastníka. Zbývá jeden test
+odmítnutí, obě povolené registrace s úklidem a akceptace. MVP-15/16 otevřené.
 
 ## Přezdívky – místní adopce a přechod mají úplné CI
 

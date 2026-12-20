@@ -5,11 +5,12 @@
 
 ## Hranice a aktuální výsledek
 
-**20. 12. 2026 – [pilot b43 je uzavřený](#platform-client-cloud-47).**
-Při pauze účet nevznikl, ale prohlížeč dostal chybu 503 bez důvodu.
-Očekávaná hláška se nezobrazila. Ověřený návrat původního webu a odstranění
-dočasné funkce jsou hotové. Úspěšné registrace, předání a MVP-15/16 zůstávají
-otevřené. [Další změna](#platform-guard-denial-proposal) je pouze návrh.
+**20. 12. 2026** · [Pilot b43 je uzavřený](#platform-client-cloud-47).
+Při pauze účet nevznikl, prohlížeč dostal chybu 503 bez důvodu.
+Původní web je zpět a dočasná funkce odstraněná. Vlastník schválil
+[opravu](#platform-guard-denial-proposal). [Srovnání pěti verzí](#platform-guard-denial-local)
+ověřilo místní chování formuláře. Živý přenos značky a obě kladné
+registrace zůstávají otevřené.
 
 [Předchozí pokus da3](#platform-client-message-mismatch) skončil obdobnou
 hláškou bez zachycené odpovědi v prohlížeči. [Klientská oprava 86ad850](#platform-client-error-local-result)
@@ -1608,7 +1609,7 @@ Kontakty, hesla, tokeny ani celé provozní výpisy do evidence nepatří.
 
 <a id="platform-guard-denial-proposal"></a>
 
-### Návrh pro další schválení
+### Schválený rozsah po b43
 
 - Pouze pro záměrné odmítnutí při pauze nebo dosažení stávajícího limitu
   ověřit `HttpsError('permission-denied', …)` s dosavadní verzovanou značkou.
@@ -1621,9 +1622,96 @@ Kontakty, hesla, tokeny ani celé provozní výpisy do evidence nepatří.
 - Porovnat skutečnou odpověď 503 se vstupy emulátoru, otestovat zamítnutí,
   výpadek, neplatné a cizí odpovědi i úspěšný průchod. Zachovat ověření
   volajícího, pravidla, kvóty, retence a stávající bezpečnostní meze.
-- Před dalším pilotem vyžádat schválení opravy serveru i klienta, společného
-  push/CI a jednoho dalšího negativního pokusu ve stejném DEV. Teprve po
-  úspěchu všech kontrol a připravenosti vlastníka otevřít nové samostatné
-  30minutové okno se stejnými dvěma nepoužitými adresami. Po správné hlášce
-  ověřit obě registrace a vlastní smazání. Při nejasném výsledku zastavit,
-  odpojit ochranu a uklidit. Žádné automatické další okno ani předání.
+- Schválená oprava serveru i klienta zahrnuje společný push a úplné CI
+  a jeden další negativní pokus v témže DEV. Teprve po úspěchu všech kontrol
+  a potvrzení dostupnosti vlastníka otevřít nové 30minutové okno se stejnými
+  dvěma nepoužitými adresami. Po správné hlášce ověřit obě registrace
+  a vlastní smazání. Při nejasném výsledku zastavit, odpojit ochranu a uklidit.
+  Žádné automatické další okno ani předání.
+
+<a id="platform-guard-denial-local"></a>
+
+### Oprava a srovnání pěti verzí 20. 12. 2026
+
+Vlastník po uzavření b43 schválil opravu a požádal o srovnání s poslední
+funkční registrací. [Oprava 6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144)
+vychází přímo z `86ad850`. Oba serverové adaptéry posílají při záměrné
+pauze a vyčerpání limitu [permission-denied](https://firebase.google.com/docs/auth/extend-with-blocking-functions#blocking_registration_or_sign-in)
+se stejnou verzovanou značkou. Ostatní selhání zůstávají nedostupností.
+Oba formuláře vyžadují konzistentní značku. Z neprůhledné odpovědi 47
+vyvozují pouze dočasnou nedostupnost registrace. Samotný HTTP stav
+nepotvrzuje vyčerpání limitu.
+
+Při [úspěšném testu 16. 12.](REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result)
+byly auditní režimy AUDIT a UNENFORCED. Blokovací funkce připojená při
+b43 tehdy registraci neposuzovala. Obě odmítnutí b43 přišla během
+**záměrné pauzy**. Z odpovědí vzdálených 37 sekund nelze určit počet
+stisknutí. Žádná kladná registrace se v b43 nezkoušela.
+
+Porovnání kódu pro osobní a Business účet potvrdilo shodné volání vytvoření
+účtu, odeslání ověření, spouštění Auth akcí a uzamčené závislosti.
+Změny stránky pro zpracování odkazu se uplatní až po doručení e-mailu.
+Navíc proběhla stejná místní zkouška nad skutečným osobním formulářem
+z pěti revizí. Vstupy byly dvojí okamžité stisknutí před dalším vykreslením,
+modelová odpověď 403 se značkou, další dvojí stisknutí s chybou 47 a poslední
+dvojí stisknutí s povoleným vytvořením účtu. Firebase Auth a odeslání
+e-mailu zastoupily místní testovací objekty.
+
+| Verze formuláře | 403 se značkou | Chyba 47 | Volání Auth / odeslání ověření |
+|---|---|---|---|
+| `a12b7c4` z úspěšného testu 16. 12. | Obecná chyba | Obecná chyba | 3 / 1 |
+| `1fc57b0` před pilotem | Obecná chyba | Obecná chyba | 3 / 1 |
+| `294964b` při da3 | Obecná chyba | Obecná chyba | 3 / 1 |
+| `86ad850` při b43 | Obecná chyba | Obecná chyba | 3 / 1 |
+| `6aab1a2` po opravě | Dočasné omezení | Dočasná nedostupnost | 3 / 1 |
+
+Ve všech verzích zůstala pole po odmítnutí vyplněná a každá dvojice stisků
+vyvolala jediný požadavek bez automatického opakování. Místní sonda
+`build/denial_comparison_test.dart` v pracovní kopii opravy měla v každém běhu
+SHA-256 `4b1bfb85508a14c4b12ba96df50bf5582a70b1e9b3285c2036d385ed48ef510f`.
+Použila testovací přepínač klienta. Při prvním přípravném pokusu odmítl živý
+profil podle očekávání neodpovídající místní host. Kontrola hostu zůstala beze změny.
+
+Prošlo 915 Flutter testů, analýza, formát, 356 Node testů nástrojů,
+35 serverových a 17 testů s Firestore emulátorem. Připnuté SDK 12.19.0
+a produkční Dart parser ověřily 30 případů, z toho 18 přes místní HTTP a 12
+se simulovanou odpovědí Auth. Izolovaný Chrome ověřil 21 registračních
+a 14 dalších scénářů Auth. Podepsaný průchod ověřil i návrat k povolené
+registraci, souběh na posledním volném místě a nulovou spotřebu při pauze.
+
+Čistý release build obsahuje 68 veřejných souborů a místní `.last_build_id`.
+Proti `86ad850` se změnil pouze `main.dart.js`. Otisk `app-config.json`
+zůstal `1c40fed9c9b1206a2c050280b747afc6d3e038965cc27734b9111260d1f4b41c`,
+režim compatible, správa přezdívek na serveru vypnutá. První sestavení
+přerušil PowerShell při přesměrování informace o úspěchu Wasm. Nové
+sestavení bez přesměrování i samostatné ověření manifestu prošly.
+
+[6aab1a2](https://github.com/MikeyBeatz/ShoutOut/commit/6aab1a2ffaf98766d731777161e1e2d49c90d144) má [úspěšné úplné CI 50557488016](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50557488016).
+Ze všech devíti souborů kandidáta serverové funkce se proti `86ad850`
+změnil pouze `registration_guard_dev_host.js`. Rozdíl přesně odpovídá
+změně kódu pro záměrné odmítnutí. Výpočet limitů, rozhodovací logika
+a konfigurace zůstaly beze změny.
+
+Kontrola potvrdila všech 29 požadovaných kroků. Otisk serverového balíčku
+je `07a7216dd5e7c401b5ca0ef5d165e4f2614f52d4f46ed0733dc758b09fb55a45`.
+Ověřena i původní verze `1fc57b0` pro případ návratu. Všech 68 veřejných
+souborů souhlasí s jejím místním manifestem. S novým buildem se
+64 souborů shoduje i po bajtech. Rozdíl v `index.html`, `flutter_bootstrap.js`
+a `manifest.json` tvoří pouze konce řádků. Liší se sestavený `main.dart.js`.
+Návrat vyžaduje původní identifikátor vydané verze Hostingu.
+
+Připraveno v izolované čisté kopii `build/releases/registration-denial-6aab1a2`
+s Node 22.23.4. Nový pokus `c90845ca95e7fc00d8f518ddb6899c40` navazuje na uzavřený b43.
+Příprava ověřila přesný zdroj a CI, původní Hosting 4649c83d389dd72d,
+38 aktivních funkcí bez blokovací funkce a bez vazby Auth, původní režimy
+OFF/OFF, účtové úlohy i doklady o všech dřívějších použitých konfiguracích.
+Obě adresy byly nadále volné. Závislosti tří balíčků jsou připravené. Okno se zatím neotevřelo.
+Žádný cloudový zápis, nový účet ani změna Hostingu.
+
+Po potvrzení dostupnosti vlastníka zopakovat živou vstupní kontrolu.
+Až poté otevřít 30minutové okno s dohledem a nasadit pouze v DEV.
+Platí [pořadí klientské kontroly](#platform-client-error-dev-sequence)
+s aktuálním pokusem a opravenou verzí. Čas se při čekání na klienta
+neprodlužuje. Úspěch vyžaduje správnou hlášku při pauze, potvrzené nulové
+zápisy v době odmítnutí, následné povolené registrace a vlastní úklid.
+MVP-15/16 zůstávají otevřené.

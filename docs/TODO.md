@@ -33,13 +33,11 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Registrační pilot b43](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-client-cloud-47)
-skončil bez nových účtů a s ověřeným návratem DEV webu. Ochrana registraci
-odmítla, ale prohlížeč obdržel pouze chybu 503 bez důvodu.
-Před další změnou schválit [návrh odpovědi při zamítnutí](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-proposal).
-Samotné `Error code: 47` nesmí vést k hlášce o vyčerpání limitu.
-Registraci ani časové okno automaticky neopakovat. Zbývá správná hláška při
-pauze, obě úspěšné registrace s vlastním smazáním a skutečná akceptace.
+[Oprava registrace po b43](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-denial-local)
+prošla místními testy a úplným CI pro 6aab1a2. Po potvrzení dostupnosti
+vlastníka ověřit v jednom 30minutovém okně jedno odmítnutí, povolenou osobní
+a Business registraci, e-mail, obnovu hesla a vlastní smazání. Při nesouladu
+zastavit a uklidit. Předání až po skutečných důkazech a akceptaci. MVP-15/16 otevřené.
 
 [Namespace přezdívek – místní příprava](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md):
 adopce jednoznačných rezervací, tři obnovené auditní průchody, vazba na změny
