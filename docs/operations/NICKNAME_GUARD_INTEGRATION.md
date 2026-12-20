@@ -490,7 +490,52 @@ změnu vlastníka, přerušení kontroly novou revizí, úklid identifikátorů
 a zákaz automatického obnovení po pauze. Mobilní kontrola je testem výběru
 klienta, fyzická zařízení nebyla testována.
 
+<a id="dev-activation"></a>
+
+## Výsledek přechodu v DEV 21. 12. 2026
+
+[Zdroj ec95c9a](https://github.com/MikeyBeatz/ShoutOut/commit/ec95c9ad003275d796febdca10798641811ad940)
+prošel [úplným CI 50689362594](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50689362594)
+včetně všech 29 požadovaných kontrol. Vydání cílilo pouze na
+`shoutout-dev-46c81`. Časy níže jsou v Praze.
+
+- Před přechodem operátor ověřil zdrojové archivy, parametry, spouštěče,
+  přístupy původních služeb a přesměrování veškerého provozu na nové revize.
+  Staré revize doběhly. Oba minutové plánovače zůstaly aktivní, ochrana
+  registrace z 6aab1a2 zůstala vynucená. Volání bez přihlášení vrátilo 401.
+- V 00:21 byla vydána Firestore Rules uzavírající přímé zápisy přezdívek.
+  Podmínkou převodu bylo také zastavení starých administrátorských nástrojů.
+  Kontrola místních procesů sama nevylučuje spuštění z jiného počítače.
+- V 00:22:02 proběhl atomický převod devíti profilů a odpovídajících
+  rezervací, devět potvrzení a uložení pozastaveného řízení. Žádné jméno
+  ani veřejný profil se nezměnily. Po druhém průchodu se v 00:22:52
+  aktivoval režim `ready` v revizi 1. Celkem 28 + 1 zápisů.
+- Závěrečné čtení ověřilo v každé ze tří kolekcí 9 aktuálních a 16 držených
+  záznamů, včetně původního listopadového případu. Žádný nevysvětlený
+  nesoulad. Řízení neobsahuje poslední dávku ani pozice. U všech devíti
+  potvrzení sedí unikátní vlastník, čas vytvoření profilu, přezdívka,
+  normalizace `web-u17-v1` i sedm dní mezi vytvořením a expirací.
+- Hosting `fd71f3f75eff63c0` prošel porovnáním 68/68 souborů na web.app
+  a 4/4 kontrolních souborů na firebaseapp.com. Aktivní i návratová
+  konfigurace prošly místní kontrolou. Živý návrat se nespouštěl.
+  Starou kartu je nutné obnovit. Skutečná stará otevřená karta ani fyzický
+  mobil tímto ověřeny nebyly.
+
+| Funkce | Ověřená revize v europe-west3 |
+|---|---|
+| setNickname | `setnickname-00001-luf` |
+| accountDeletionRequestCreatedDev | `accountdeletionrequestcreateddev-00035-dap` |
+| resumeAccountDeletionJobsDev | `resumeaccountdeletionjobsdev-00040-zej` |
+| cleanupOperationReceipts | `cleanupoperationreceipts-00023-yiv` |
+
 ## Společný ruční blok
+
+Zbývá jeden dočasný osobní účet podle bodu 6 schváleného postupu.
+Před testem byla obě plánovaná jména volná a kontrolní přezdívka obsazená.
+Po vlastní změně zkontrolovat přetrvání jména a datum další změny.
+Po vlastním smazání samostatně ověřit potvrzení, uvolnění prvního jména,
+ochranu posledního jména, Auth a navazující úlohy. Znovu nepouštět
+operátor pro původní populaci 25 identit.
 
 Použít [dosavadní matici](WEB_REGRESSION_2026-12-13.md#jeden-závěrečný-ruční-blok)
 na výsledné verzi. Telefon s TestBusiness spojí motivy, klávesnici, velikost
@@ -498,5 +543,5 @@ písma a soukromou odpověď. Běžný účet spojí profil, přepnutí účtu, 
 a návrat feedu. Na počítači přidat obnovu sítě a dialog hlášení bez odeslání,
 pak TestModerator a TestAdmin včetně čtečky a navigace bez rozhodnutí.
 Podle dostupnosti zařízení spojit s [BL-044](../BACKLOG.md#bl-044) mimo
-Litoměřice. Zapisující zkoušky polohy a přezdívek vymezit až před pilotem.
+Litoměřice. Zapisující zkoušky polohy vymezit až před pilotem.
 Neopakovat c90. Zachovat závěrečnou regresi po optimalizaci.

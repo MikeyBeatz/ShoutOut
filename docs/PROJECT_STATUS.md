@@ -1,16 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Přezdívky – schválený přechod připraven v kódu 20. 12.
+## Serverová správa přezdívek je v DEV aktivní od 21. 12. 2026
+
+[Přechod ec95c9a](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation)
+po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50689362594)
+zahrnul čtyři Functions, Firestore Rules a web. Ověřeno 9 převzatých
+profilů, 9 potvrzení a 16 chráněných rezervací. Všechny tři kolekce
+souhlasí, stav je `ready`. Zbývá uživatelský průchod s jedním dočasným
+účtem a ověření jeho úklidu. AU-01 ani celý audit zatím neuzavírat.
 
 Zdroj 3b68d23 prošel místní sadou 15/15 a [úplným CI 50677928890](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50677928890).
 V DEV skončilo všech deset úloh ve stavu `content-archived`. Účty v Auth
 chybějí, veřejné profily jsou anonymní a rezervace zůstávají chráněné
-do řádného výmazu 18. 2. 2027. [Nová inventura a návrh přechodu](operations/NICKNAME_GUARD_INTEGRATION.md#dev-transition-proposal)
-dokládají 9 profilů k převzetí, 15 držených a 1 doložený listopadový nález.
-[Operátor a klient](operations/NICKNAME_GUARD_INTEGRATION.md#dev-operator)
-jsou připraveni pro úplné CI. Uzavřený přechod neuchovává pozice s ID.
-Cílené testy klienta, serveru a emulátoru prošly. Nasazení, skutečný převod
-a akceptace ještě nejsou doložené.
+do řádného výmazu 18. 2. 2027. [Výchozí inventura](operations/NICKNAME_GUARD_INTEGRATION.md#dev-transition-proposal)
+doložila 9 profilů k převzetí, 15 držených a 1 doložený listopadový nález.
 
 ## Společná příprava přezdívek a registrace 20. 12.
 
@@ -32,7 +35,7 @@ Oba účty v Auth chybí. Po předání zůstal v DEV aktivní globální a IP l
 Nativní režimy Auth zůstávají OFF/OFF. MVP-15 a MVP-16 jsou otevřené.
 
 [Opravy klienta po pilotu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result)
-jsou na DEV webu z `9c7e135` po úplném CI. Synchronizace čeká na přístup
+z `9c7e135` obsahuje i web `ec95c9a`. Synchronizace čeká na přístup
 k feedu, mazání pozastaví odběry a web zachová fokus při zobrazení hesla.
 Prošlo 934 Flutter testů, izolované testy Chrome a kontrola 68/68 souborů.
 Registrační pilot se neopakoval.
@@ -50,10 +53,8 @@ bez chyby,1152 emulátorových bez prostředí vynechaných; cílené emulátoro
 jsou doložené zvlášť. Zdroj **41b1577130180b2dd84b09e51d8d6753339aaab5** je
 pushnutý a má [úplné CI50488177133 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133),
 všech29 povinných kontrol/build ověřených proti přesnému SHA a workflow.
-Příprava přezdívek proběhla místně bez skutečných Auth účtů. Při přípravě
-přechodu zachovat obě klientské opravy z 6aab1a2 a 9c7e135 i údržbu registrací.
+Příprava přezdívek proběhla místně bez skutečných Auth účtů.
 Starý klient ani účtové úlohy nejsou návratovou verzí nové autority.
-AU-01 a MVP-16 čekají na inventuru, konkrétní plán a samostatný souhlas.
 
 Následující starší zápisy zachycují stav v době jednotlivých kontrol.
 Aktuální je [ověřené nasazení](#posledni-overene-nasazeni).
@@ -1099,6 +1100,12 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 <a id="posledni-overene-nasazeni"></a>
 
 ## Poslední ověřené nasazení
+
+[Správa přezdívek v DEV](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation)
+z `ec95c9a` na `shoutout-dev-46c81`, 21. 12. 2026 v Praze.
+Hosting `fd71f3f75eff63c0` odpovídá sestavení v 68/68 souborech.
+Ověřeny Firestore Rules, nová funkce `setNickname`, tři aktualizované
+funkce a stav po převodu. Produkce se nezměnila.
 
 [Web DEV po opravách klienta](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result)
 byl vydán 20. 12. 2026 v 16:20 UTC na `shoutout-dev-46c81`. Verze

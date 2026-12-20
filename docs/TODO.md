@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 20. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 21. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -33,64 +33,21 @@ pevné váhy a společnou [evidenci](progress.json); výpočet zahrnuje i práci
 
 ## Nejbližší práce
 
-[Přezdívky a registrace](operations/NICKNAME_GUARD_INTEGRATION.md#dev-transition-proposal)
-mají dokončených 10/10 úloh a čerstvou inventuru DEV. [Schválený operátor
-a aktualizovaný klient](operations/NICKNAME_GUARD_INTEGRATION.md#dev-operator)
-prošly cílenými kontrolami. Po úplném CI přesného zdroje nasadit pouze DEV,
-uzavřít přímé zápisy a ověřit převod i návrat. Ruční kontroly seskupit podle
-zařízení a účtu.
+[Serverová správa přezdívek v DEV](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation)
+je aktivní. Kontrola po převodu doložila 9 profilů a 16 držených rezervací
+bez nesrovnalostí. Předchozích deset úloh mazání dosáhlo stavu
+`content-archived`.
 
-[Pilot registrací 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) je přijatý.
-V DEV běží globální i IP limit vytváření účtů. Oba testovací účty jsou
-z Auth odstraněné. Pilot a jeho registrace neopakovat.
-
-[Opravy klienta po pilotu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result)
-jsou nasazené a automaticky ověřené v DEV. Při přípravě přezdívek zachovat
-web 9c7e135 včetně opravy 6aab1a2 a obě stávající úlohy s údržbou.
-
-[Místní příprava správy přezdívek](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md)
-zahrnuje převzetí jednoznačných rezervací, tři auditní průchody, návaznost na
-změny identity, úklid a bezpečné pozastavení. Prošly cílené testy, společná
-regrese 263/263, účtová regrese 75/75 a všech 29 kontrol v
-[úplném CI zdroje 41b1577](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50488177133).
-AU-01 a MVP-16 zůstávají otevřené do ověření skutečného přechodu a auditu.
-
-[Retence nedokončené registrace](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#propojení-nedokončené-registrace-s-retencí--místní-implementace):
-celý místní balík včetně Git/CI dokončený. Připravený doklad absence identity,
-interní job6, zachování60d/7d a klientské smazání před profilem jsou ve větvi
-`fix/incomplete-registration-retention`; místní purge174/174, Flutter909/909 a
-finální cílené transakce/Rules40/40 prošly. Zdroj122beb4 je pushnutý a má
-[úplné CI50368799595 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50368799595),
-všech 29 kontrol proti přesnému SHA. Před živým zapojením přezdívek
-zbývá vyřešit nálezy předběžné inventury a zopakovat audit po uzavření přímých zápisů.
-
-[Souběh registrace a profilu](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#navazující-místní-souběh-registrace-a-profilu):
-vlastník schválil navazující místní opravu. Vypnutá cesta a cílené regrese jsou
-připravené (29 emulátorových/28 cílených klientských/8 kontraktových), širší
-Flutter905/905 a základní Functions349 provedených/0 chyb prošly.
-Přesné CI zdroje b61f14a prošlo:
-[50351377484 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50351377484).
-Před DEV vyřešit kompatibilitu starých klientů a doložit
-úklid nedokončených registrací.
-Kontrola potvrzuje chybějící naplánování tohoto úklidu a odmítnutí obecného
-smazání před prvním profilem. [Společný místní návrh](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md#incomplete-retention-local-proposal)
-byl schválený; aktuální místní výsledek je oddělený výše.
-
-[Serverové přezdívky](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md): navazující
-místní balík je schválený a připravený, nové cesty zůstávají vypnuté. Kontrola
-po výpadku potvrdila uložené soubory;901 klientských,147 emulátorových a finální
-kontraktové/retenční kontroly prošly. Zdroj60ed042 je pushnutý a má
-[úplné CI 50336969645 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50336969645),
-všech29 povinných kontrol/build. Další krok je konkrétní návrh DEV přechodu,
-audit namespace a souběh vytvoření profilu/rušení registrace před aktivací.
-Bez nasazení nebo živé migrace; AU-01 a společný audit zatím otevřené.
-
-[Přezdívky – audit18.12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md):
-AU-02 místně vyžaduje atomické uvolnění staré rezervace; prošlo 245 regresí
-(81 nových), zdroj cf0b62a má [úplné CI 50307081002 success](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50307081002).
-AU-01 otevřený kvůli přesnému Unicode klíči, schválený navazující serverový
-zápis je připravený místně podle nového balíku výše.
-Celkový audit autority tím ještě uzavřený není.
+1. Dokončit [jeden společný ruční blok](operations/NICKNAME_GUARD_INTEGRATION.md#společný-ruční-blok)
+   s dočasným osobním účtem. Ověřit vytvoření profilu, kolizi,
+   přejmenování, obnovení, třicetidenní omezení a vlastní smazání.
+2. Ověřit obě potvrzení, rezervace a návazné úlohy tohoto účtu.
+   [Přijatý pilot registrací c90](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+   neopakovat. Globální a IP limit i opravy klienta zůstaly zachované.
+3. Vyhodnotit [AU-01 a AU-02](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
+   s doklady [souběhu a retence](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md)
+   a [převodu rezervací](operations/NICKNAME_NAMESPACE_LOCAL_2026-12-19.md).
+   Celkový audit autority a MVP-15/16 zůstávají otevřené.
 
 **Pořadí výslovně určené vlastníkem14.12.: nejdřív dokončit aplikaci v DEV,
 včetně optimalizace; teprve potom produkce a vlastní doména.** Dokončit otevřená
