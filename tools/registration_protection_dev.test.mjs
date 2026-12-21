@@ -10,7 +10,8 @@ import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {reserveRetryClaim,checkRetryClaim,retryClaimName} from './registration_protection_retry_claim.mjs';
 import {readPilotAddresses} from './registration_protection_dev.mjs';
 import {collectAuditMetrics,auditStopReason,verifyManagedWebKey} from './registration_protection_audit.mjs';
-import {loadConfig,archiveWebConfig,businessIdentityWebConfig,registrationProtectionWebConfig,fingerprint,buildHostingConfig,validateConfig} from './web_environment.mjs';
+import {registrationAlertDraft,previewRegistrationAlerts} from './registration_alerts.mjs';
+import {loadConfig,archiveWebConfig,businessIdentityWebConfig,registrationProtectionWebConfig,fingerprint,buildHostingConfig,validateConfig,main as webMain} from './web_environment.mjs';
 
 const sourceCommit='a'.repeat(40),owner='owner@example.test',artifactDigest='b'.repeat(64),operator=digest(owner);
 const clone=x=>structuredClone(x);
@@ -489,6 +490,17 @@ test('release gate binds complete exact CI, clean tree, matching config/source a
 test('registration profile is strict DEV, explicit and retained in hosting predeploy',()=>{
   const config=businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')),'active');
   const selected=registrationProtectionWebConfig(config,'compatible');assert.equal(selected.registrationProtectionClient,true);
+  assert.notEqual(selected.registrationRecaptchaPreload,true);
+  assert.equal(registrationProtectionWebConfig(config,'compatible',{preload:true}).registrationRecaptchaPreload,true);
+  assert.throws(()=>registrationProtectionWebConfig(config,'off',{preload:true}));
+  for (const command of ['check','build','deploy']) {
+    assert.throws(()=>webMain([command,'dev','--registration-protection=compatible','--registration-preload']),/preload-local-prepare-only/);
+  }
+  assert.throws(()=>webMain(['prepare','prod','--registration-protection=compatible','--registration-preload']),/preload-local-prepare-only/);
+  assert.equal(validateConfig({...selected,registrationRecaptchaPreload:true},'dev').registrationRecaptchaPreload,true);
+  for(const flag of [null,'true',1]) assert.throws(()=>validateConfig({...selected,registrationRecaptchaPreload:flag},'dev'));
+  assert.throws(()=>validateConfig({...config,registrationRecaptchaPreload:true},'dev'));
+  assert.throws(()=>validateConfig({...loadConfig('prod'),registrationRecaptchaPreload:true},'prod'));
   const protectedBefore=clone(config),protectedAfter=clone(selected);delete protectedAfter.registrationProtectionClient;delete protectedAfter.registrationProtectionPhase;assert.deepEqual(protectedAfter,protectedBefore);
   assert.match(buildHostingConfig(selected,{}, {archive:true,identityPhase:'active',registrationPhase:'compatible'}).hosting.predeploy[0],/--registration-protection=compatible/);
   for(const patch of [{registrationProtectionClient:'true'},{registrationProtectionPhase:'ENFORCE'},{registrationProtectionClient:false},{appCheckSiteKey:null}])assert.throws(()=>validateConfig({...selected,...patch},'dev'));
@@ -496,6 +508,44 @@ test('registration profile is strict DEV, explicit and retained in hosting prede
 });
 
 const start='2026-12-14T15:00:00Z',end='2026-12-14T15:10:00Z';
+const exampleThresholds = {requests: 10, forbidden: 3, errors: 2};
+test('registration alerts are disabled, channel-free and restricted to the DEV guard across revisions', () => {
+  const {projectId, policies} = registrationAlertDraft(exampleThresholds);
+  assert.equal(projectId, 'shoutout-dev-46c81');
+  assert.equal(policies.length, 3);
+  for (const [i, policy] of policies.entries()) {
+    assert.equal(policy.enabled, false);
+    assert.deepEqual(policy.notificationChannels, []);
+    assert.equal(policy.conditions.length, 1);
+    const condition = policy.conditions[0].conditionThreshold;
+    assert.equal(condition.filter, 'metric.type="run.googleapis.com/request_count" AND resource.type="cloud_run_revision" AND ' +
+      'resource.labels.project_id="shoutout-dev-46c81" AND resource.labels.location="europe-west3" AND ' +
+      'resource.labels.service_name="registrationcreateguarddev"' +
+      ['', ' AND metric.labels.response_code="403"', ' AND metric.labels.response_code_class="5xx"'][i]);
+    assert.deepEqual(condition.aggregations, [{alignmentPeriod: '300s', perSeriesAligner: 'ALIGN_SUM', crossSeriesReducer: 'REDUCE_SUM'}]);
+    assert.equal(condition.comparison, 'COMPARISON_GT');
+    assert.equal(condition.thresholdValue, [9, 2, 1][i]);
+  }
+});
+test('separate the HTTP burst, 403 and 5xx signals without inferring unique accounts or treating no-data as zero', () => {
+  const preview = counts => previewRegistrationAlerts(exampleThresholds, counts);
+  assert.deepEqual(preview({}), {status:'no-data'});
+  assert.deepEqual(preview({200:2,403:1}), {status:'observed', counts:{requests:3,forbidden:1,errors:0},triggered:[]});
+  assert.deepEqual(preview({200:6,403:2,503:1}).triggered, []);
+  assert.deepEqual(preview({200:9,401:1}).triggered, ['requests']);
+  assert.deepEqual(preview({403:3,429:1}).triggered, ['forbidden']);
+  assert.deepEqual(preview({500:1,503:1}).triggered, ['errors']);
+  assert.deepEqual(preview({200:5,403:3,500:1,503:1}).triggered, ['requests','forbidden','errors']);
+});
+test('registration alert drafts reject missing, unsafe or injected thresholds and non-aggregate input', () => {
+  for (const patch of [{errors:0},{requests:'1'},{requests:1.2},{forbidden:Infinity},{projectId:'other'},{channel:'private'}]) {
+    assert.throws(() => registrationAlertDraft({...exampleThresholds,...patch}));
+  }
+  assert.throws(() => registrationAlertDraft({requests:1}));
+  for (const counts of [null, [], {email:1}, {200:-1}, {403:'1'}, {200:Number.MAX_SAFE_INTEGER,403:1}]) {
+    assert.throws(() => previewRegistrationAlerts(exampleThresholds, counts));
+  }
+});
 function counter(count='1',a=start,b=end,labels={token_state:'VALID',verdict_state:'PASSED'}) {return {metricKind:'DELTA',valueType:'INT64',metric:{labels},resource:{type:'test'},points:[{interval:{startTime:a,endTime:b},value:{int64Value:count}}]};}
 test('bounded metrics classify technical states and omit arbitrary labels/identity',async()=>{
   const requests=[];

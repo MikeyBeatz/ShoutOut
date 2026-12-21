@@ -14,6 +14,9 @@ co bylo ověřené; samotná existence plánu není implementace ani nasazení.
 Při rozporu opravovat souhrn podle podkladů, nikoli opačně. Historické piloty
 platí pro uvedenou etapu, současné revize jsou pouze v PROJECT_STATUS.
 
+[Přednačtení a sledování registrací 21. 12.](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
+shrnuje výsledky auditu, místní změny a zbývající podmínky MVP-15.
+
 [Aktivní ochrana registrací v DEV od 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 dokládá předání po pilotu a odděluje vlastní limity od nativních kontrol Auth.
 

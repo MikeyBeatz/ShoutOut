@@ -8,7 +8,8 @@ import {createRegistrationGuard, RegistrationGuardError} from './registration_gu
 import {registrationDevTarget, registrationDevResources, registrationDevEndpointUri, matchesRegistrationDevPolicy} from './registration_guard_profile.js';
 import {registrationGuardWireMessage} from './registration_guard_error.js';
 
-export function registrationGuardDevHttpHost({enabled = false, db, policy, secret, clock, env = process.env}) {
+export function registrationGuardDevHttpHost({enabled = false, db, policy, secret, clock, env = process.env,
+  writeDiagnostic = line => process.stdout.write(line)}) {
   if (!enabled) return null;
   for (const source of [env, process.env]) {
     if (source.FIREBASE_DEBUG_MODE === 'true' || source.FIREBASE_DEBUG_FEATURES || source.FUNCTIONS_EMULATOR === 'true') throw Error('registration-dev-debug-forbidden');
@@ -20,16 +21,31 @@ export function registrationGuardDevHttpHost({enabled = false, db, policy, secre
       env.GOOGLE_CLOUD_PROJECT && env.GOOGLE_CLOUD_PROJECT !== registrationDevTarget.projectId ||
       env.FIRESTORE_EMULATOR_HOST || env.FIREBASE_AUTH_EMULATOR_HOST) throw Error('registration-dev-host-target');
   const guard = createRegistrationGuard({db, policy, secret, clock});
+  const diagnostics = env.SHOUTOUT_REGISTRATION_GUARD_DIAGNOSTICS === 'true';
   const signed = beforeUserCreated({omit: true, ...registrationDevResources}, async event => {
-    let timer;
+    let timer, outcome = 'unavailable';
     try {
-      await Promise.race([guard.reserve(event), new Promise((_, reject) => {
+      const result = await Promise.race([guard.reserve(event), new Promise((_, reject) => {
         timer = setTimeout(() => reject(new RegistrationGuardError('deadline')), guard.policy.handlerBudgetMs);
       })]);
+      outcome = result.replay ? 'replay' : 'reserved';
     } catch (error) {
       const limited = error instanceof RegistrationGuardError && ['throttled', 'paused'].includes(error.reason);
+      if (limited) {
+        outcome = error.reason === 'paused' ? 'paused' : error.quota === 'ip' ? 'ip_limit' : 'global_limit';
+      }
       throw new HttpsError(limited ? 'permission-denied' : 'unavailable', registrationGuardWireMessage(limited ? 'limited' : 'unavailable'));
-    } finally {clearTimeout(timer);}
+    } finally {
+      clearTimeout(timer);
+      // Exactly one best-effort outcome per verified callback, outside the
+      // retrying transaction. Neither inputs nor error objects enter this log.
+      if (diagnostics) {
+        try {
+          const line = JSON.stringify({message: 'registration-guard-decision', version: 1, outcome});
+          Promise.resolve(writeDiagnostic(line + '\n')).catch(() => {});
+        } catch { /* Logging must never change the Auth decision. */ }
+      }
+    }
   });
   // Only this HTTPS metadata reaches discovery. The nested handler retains the
   // SDK's signed blocking-token verification; never call its .run() over HTTP.

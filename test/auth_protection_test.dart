@@ -29,6 +29,53 @@ String guardHttpWrapper(
 }) => '((HTTP request to $endpoint returned HTTP error $status: $body))';
 
 void main() {
+  test(
+    'personal and business share a load without blocking a submit',
+    () async {
+      final preload = RegistrationPreload();
+      final pending = Completer<void>();
+      var loads = 0, submissions = 0;
+      Future<void> initialize() {
+        loads++;
+        return pending.future;
+      }
+
+      final first = preload.start(initialize);
+      expect(preload.start(initialize), same(first));
+      await AuthActionRunner().run(() async => submissions++);
+      expect(submissions, 1);
+      pending.complete();
+      await first;
+      await preload.start(initialize);
+      expect(loads, 1);
+      expect(submissions, 1);
+    },
+  );
+
+  test(
+    'preload errors never replay a request and allow a later screen to load',
+    () async {
+      final preload = RegistrationPreload();
+      var attempts = 0;
+      await preload.start(() {
+        attempts++;
+        throw StateError('sync');
+      });
+      final late = Completer<void>();
+      final load = preload.start(() {
+        attempts++;
+        return late.future;
+      });
+      late.completeError(StateError('async'));
+      await load;
+      expect(attempts, 2);
+      await preload.start(() async {
+        attempts++;
+      });
+      expect(attempts, 3);
+    },
+  );
+
   test('guard rejection matches the exact real SDK wire fixtures', () {
     final fixtures =
         jsonDecode(

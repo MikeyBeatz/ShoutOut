@@ -29,7 +29,7 @@ after(async () => {
   if (app) await deleteApp(app);
   if (oldProject === undefined) delete process.env.GCLOUD_PROJECT;else process.env.GCLOUD_PROJECT = oldProject;
 });
-function fixture() {
+function fixture({diagnostics, writeDiagnostic} = {}) {
   const now = Date.now(), secret = Buffer.alloc(32, 19), rows = new Map(), stats = {reads: 0, writes: 0};
   const policy = registrationDevPolicy({scopeId: 'dev-' + 'e'.repeat(32), keyFingerprint: createHash('sha256').update(secret).digest('hex')});
   const normalized = registrationGuardPolicy(policy), root = registrationGuardRoot(normalized);
@@ -44,7 +44,8 @@ function fixture() {
       const result = await fn(tx);for (const [path, value] of writes) rows.set(path, value);stats.writes += writes.length;return result;
     });tail = operation.catch(() => {});return operation;
   }};
-  const handler = registrationGuardDevHttpHost({enabled: true, db, policy, secret, clock: () => now});
+  const handler = registrationGuardDevHttpHost({enabled: true, db, policy, secret, clock: () => now,
+    env: {GCLOUD_PROJECT: projectId, SHOUTOUT_REGISTRATION_GUARD_DIAGNOSTICS: diagnostics}, writeDiagnostic});
   const claims = {iss: 'https://securetoken.google.com/' + projectId, sub: 'synthetic-person', aud: endpoint,
     iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 60, event_id: 'signed-create', event_type: 'beforeCreate',
     sign_in_method: 'password', ip_address: '192.0.2.1', user_record: {uid: 'synthetic-person', provider_data: []}};
@@ -76,6 +77,43 @@ function limited(result) {
   assert.deepEqual(result.body, {error: {message: registrationGuardWireMessage('limited'), status: 'PERMISSION_DENIED'}});
 }
 
+test('only opt-in verified callbacks emit one fixed, identity-free decision each', async () => {
+  const lines = [], writeDiagnostic = line => lines.push(line);
+  for (const diagnostics of [undefined, 'false', '1']) {
+    const off = fixture({diagnostics, writeDiagnostic});
+    assert.equal((await off.request(off.token())).status, 200);
+  }
+  const f = fixture({diagnostics: 'true', writeDiagnostic});
+  assert((await f.request(f.token({aud: 'other'}))).status >= 400);
+  assert.equal(lines.length, 0);
+  const jwt = f.token();
+  assert.equal((await f.request(jwt)).status, 200);
+  assert.equal((await f.request(jwt)).status, 200);
+  const ip = [...f.rows.keys()].find(path => path.includes('/ips/'));
+  f.rows.set(ip, {...f.rows.get(ip), count: f.policy.ip.limit});
+  const other = f.token({event_id: 'another-event'});
+  limited(await f.request(other));
+  const control = f.root + '/control/current';
+  f.rows.set(control, {...f.rows.get(control), mode: 'paused'});
+  limited(await f.request(other));
+  f.rows.delete(control);
+  assert.equal((await f.request(other)).status, 503);
+  assert.deepEqual(lines, ['reserved','replay','ip_limit','paused','unavailable'].map(outcome =>
+    JSON.stringify({message:'registration-guard-decision', version:1, outcome}) + '\n'));
+  assert.equal(f.stats.writes, 3);
+});
+
+test('a failed diagnostic sink cannot reject an allowance or release a paused guard', async () => {
+  for (const writeDiagnostic of [() => { throw Error('sync'); }, async () => { throw Error('async'); }]) {
+    const f = fixture({diagnostics: 'true', writeDiagnostic});
+    assert.equal((await f.request(f.token())).status, 200);
+    const control = f.root + '/control/current';
+    f.rows.set(control, {...f.rows.get(control), mode: 'paused'});
+    limited(await f.request(f.token()));
+    assert.equal(f.stats.writes, 3);
+  }
+});
+
 test('real signed paused requests return HTTP403 and the exact limited marker without reserving or replaying an allowance', async () => {
   const f = fixture(), control = f.root + '/control/current', initial = f.rows.get(control), jwt = f.token();
   f.rows.set(control, {...initial, mode: 'paused'});
@@ -91,7 +129,8 @@ test('real signed paused requests return HTTP403 and the exact limited marker wi
 });
 
 test('concurrent signed requests for the last global allowance admit one and deny the other; both replays preserve bookkeeping', async () => {
-  const f = fixture(), counter = f.root + '/counters/global';
+  const outcomes = [];
+  const f = fixture({diagnostics:'true', writeDiagnostic: line => outcomes.push(JSON.parse(line).outcome)}), counter = f.root + '/counters/global';
   f.rows.set(counter, {...f.rows.get(counter), count: f.policy.global.limit - 1});
   const tokens = [f.token({event_id: 'signed-final-a', ip_address: '192.0.2.2'}), f.token({event_id: 'signed-final-b', ip_address: '192.0.2.3'})];
   const results = await Promise.all(tokens.map(jwt => f.request(jwt)));
@@ -103,6 +142,7 @@ test('concurrent signed requests for the last global allowance admit one and den
   assert.equal(replays[0].status, 200);limited(replays[1]);limited(replays[2]);
   assert.equal(f.stats.writes, 3);assert.equal(f.rows.get(counter).count, f.policy.global.limit);
   assert.equal([...f.rows.keys()].filter(path => path.includes('/receipts/')).length, 1);
+  assert.deepEqual(outcomes.sort(), ['global_limit','global_limit','global_limit','replay','reserved']);
 });
 
 test('signed requests with missing guard state retain HTTP503 and unavailable rather than the deliberate-denial marker', async () => {

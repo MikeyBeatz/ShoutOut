@@ -62,7 +62,10 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
   void initState() {
     super.initState();
     final data = widget.initialApplication;
-    if (data == null) return;
+    if (data == null) {
+      preloadRegistrationConfig();
+      return;
+    }
     for (final entry in <TextEditingController, String>{
       _companyName: 'submittedCompanyName',
       _registrationNumber: 'registrationNumber',

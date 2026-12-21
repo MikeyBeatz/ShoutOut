@@ -14,7 +14,10 @@ window.registrationWebScenario = async ({name, warm = false}) => {
   const auth = initializeAuth(app, {persistence: inMemoryPersistence});
   try {
     if (check) await getToken(check);
-    if (warm) await initializeRecaptchaConfig(auth);
+    if (warm) {
+      try {await initializeRecaptchaConfig(auth);}
+      catch (error) {if (name !== 'preload-failed') throw error;}
+    }
     try {
       if (name.startsWith('reset')) await sendPasswordResetEmail(auth, 'synthetic@example.test');
       else if (name.startsWith('google')) await signInWithCredential(auth, GoogleAuthProvider.credential(null, 'synthetic-google-not-a-credential'));

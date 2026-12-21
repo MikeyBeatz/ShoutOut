@@ -8,7 +8,11 @@ import {matchesRegistrationDevPolicy} from './registration_guard_profile.js';
 export const registrationLaboratoryProject = 'shoutout-rules-test';
 const fail = reason => { throw new RegistrationGuardError(reason); };
 export class RegistrationGuardError extends Error {
-  constructor(reason) { super('registration-guard-' + reason); this.reason = reason; }
+  constructor(reason, quota) {
+    super('registration-guard-' + reason);
+    this.reason = reason;
+    if (reason === 'throttled') this.quota = quota;
+  }
 }
 const plain = x => x && typeof x === 'object' && !Array.isArray(x);
 const exact = (x, fields) => plain(x) && Object.keys(x).sort().join(',') === [...fields].sort().join(',');
@@ -78,7 +82,7 @@ function nextCounter(saved, bucket, policy, now, retentionMs) {
   validateCounter(saved, bucket, policy, now, retentionMs);
   const start = Math.floor(now / bucket.windowMs) * bucket.windowMs;
   const count = saved?.windowStartMs === start ? saved.count : 0;
-  if (count >= bucket.limit) fail('throttled');
+  if (count >= bucket.limit) throw new RegistrationGuardError('throttled', bucket === policy.ip ? 'ip' : 'global');
   return {schemaVersion: 1, policyDigest: policy.digest, windowStartMs: start, count: count + 1,
     expiresAt: stamp(start + bucket.windowMs + retentionMs)};
 }

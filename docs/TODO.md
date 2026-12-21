@@ -49,7 +49,8 @@ je na DEV po úplném CI a kontrole 68/68 souborů.
 [Oprava čerpání limitů AU-03](MVP_SERVER_PLAN.md#au03-dev) je ověřená v DEV.
 V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
 
-1. Vyhodnotit zbývající výsledky auditu registrací v MVP-15 podle bodu níže.
+1. Připravit provozní návrh pro [MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
+   včetně prahů, doručení upozornění a ověření nativní ochrany.
 2. Ve společném bloku na telefonu ověřit zprávu u neplatné přezdívky
    s klávesnicí a čtečkou. Dialog zavřít bez změny účtu.
 
@@ -73,9 +74,11 @@ blokem bez nových hlášení. Ochrana registrace už je v DEV aktivní.
 Přímé zápisy do čítačů obsahu uzavírá AU-03. Celkový bezpečnostní audit
 a produkční ověření zůstávají samostatné.
 
-**MVP-15 – zbývající ochrana registrací.** Z [auditu 16. 12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result)
-zbývá vyhodnotit chybějící token a selhání v auditu. Zkontrolovat sledování
-nárůstů, pokrytí rizikových pokusů a podmínky samostatného nativního vynucení
+**MVP-15 – zbývající ochrana registrací.** [Revize metrik a místní testy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
+potvrdily, že studený klient může první požadavek odeslat bez tokenu.
+Příčina nepříznivého verdiktu z [auditu 16. 12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result)
+není doložena. Zbývá živé sledování nárůstů, reset uvnitř auditu,
+ověření rizikových pokusů a podmínky samostatného nativního vynucení
 podle [serverového plánu](MVP_SERVER_PLAN.md#app-check). E-mailová reCAPTCHA
 a App Check pro Auth jsou v DEV stále OFF/OFF. Nativní vynucení nelze odvodit
 z přijatého pilotu vlastní ochrany. [Příprava a důkazy](operations/REGISTRATION_GUARD_DEV_2026-12-18.md)

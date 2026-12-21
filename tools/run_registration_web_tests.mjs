@@ -28,6 +28,9 @@ let chrome;
 const scenarios = [
   {name: 'cold-signup', expected: 'success', attempts: 2},
   {name: 'warm-signup', warm: true, expected: 'success', attempts: 1},
+  {name: 'warm-audit', warm: true, expected: 'success', attempts: 1},
+  {name: 'preload-off', warm: true, expected: 'success', attempts: 1},
+  {name: 'preload-failed', warm: true, expected: 'success', attempts: 2},
   {name: 'reset-cold', expected: 'success', attempts: 2},
   {name: 'reset-warm', warm: true, expected: 'success', attempts: 1},
   {name: 'reset-unknown', warm: true, expected: 'auth/user-not-found', attempts: 1},
@@ -59,6 +62,7 @@ try {
   chrome = await isolatedChrome({executable, outputRoot: resolve(root, 'build', 'registration-web-tests')});
   for (const scenario of scenarios) {
     const page = await chrome.page(), calls = [], failures = [], inflight = new Set();
+    let configs = 0;
     const send = (method, params) => chrome.send(method, params, page.sessionId);
     const stop = chrome.onEvent(message => {
       if (message.sessionId !== page.sessionId || message.method !== 'Fetch.requestPaused') return;
@@ -82,8 +86,10 @@ try {
       if (request.method === 'OPTIONS') return fulfill('', 204);
       const action = url.pathname.split('/').at(-1), body = JSON.parse(request.postData ?? '{}');
       if (action === 'recaptchaConfig') {
-        if (scenario.name === 'config-unavailable') return fulfill({error: {code: 503, message: 'INTERNAL_ERROR'}}, 503);
-        return fulfill({recaptchaKey: 'projects/local/keys/synthetic-key', recaptchaEnforcementState: [{provider: 'EMAIL_PASSWORD_PROVIDER', enforcementState: 'ENFORCE'}]});
+        configs++;
+        if (scenario.name === 'config-unavailable' || (scenario.name === 'preload-failed' && configs === 1)) return fulfill({error: {code: 503, message: 'INTERNAL_ERROR'}}, 503);
+        const enforcementState = scenario.name === 'preload-off' ? 'OFF' : scenario.name === 'warm-audit' ? 'AUDIT' : 'ENFORCE';
+        return fulfill({recaptchaKey: 'projects/local/keys/synthetic-key', recaptchaEnforcementState: [{provider: 'EMAIL_PASSWORD_PROVIDER', enforcementState}]});
       }
       const token = body.captchaResponse ?? body.captchaResp;
       const appCheck = Object.entries(request.headers).some(([k, v]) => k.toLowerCase() === 'x-firebase-appcheck' && v);
@@ -105,7 +111,7 @@ try {
       if (scenario.name === 'dropped-response') return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
       if (scenario.name === 'missing-after-fallback') return error('MISSING_RECAPTCHA_TOKEN');
       if (scenario.name === 'invalid-token') return error('CAPTCHA_CHECK_FAILED');
-      if (action !== 'accounts:signInWithIdp' && scenario.name !== 'off-signup' && !token) return error('MISSING_RECAPTCHA_TOKEN');
+      if (action !== 'accounts:signInWithIdp' && !['off-signup','preload-off'].includes(scenario.name) && !token) return error('MISSING_RECAPTCHA_TOKEN');
       if (scenario.name === 'reset-unknown') return error('EMAIL_NOT_FOUND');
       if (action === 'accounts:sendOobCode') return fulfill({email: 'synthetic@example.test'});
       const now = Math.floor(Date.now() / 1000), idToken = [{alg: 'none'}, {sub: 'synthetic', user_id: 'synthetic', aud: 'shoutout-registration-local',
@@ -128,7 +134,11 @@ try {
       else assert(calls.every(c => c.appCheck), 'App Check must be sent on every actual Auth request');
       if (scenario.name.startsWith('reset')) assert(calls.every(c => c.requestType === 'PASSWORD_RESET'));
       if (scenario.attempts === 2) {assert.equal(calls[0].hasToken, false);assert.equal(calls[1].hasToken, true);}
-      if (scenario.warm) assert(calls.every(c => c.hasToken));
+      if (scenario.name === 'preload-failed') assert.equal(configs, 2);
+      else if (scenario.warm) {
+        assert.equal(configs, 1);
+        assert.equal(calls[0].hasToken, scenario.name !== 'preload-off');
+      }
       if (scenario.name.startsWith('google')) {assert.equal(calls[0].action, 'accounts:signInWithIdp');assert.equal(calls[0].hasToken, false);}
       report.push({name: scenario.name, ...value, calls});
       console.log('PASS registration web: ' + scenario.name);

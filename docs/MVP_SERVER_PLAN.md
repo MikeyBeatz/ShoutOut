@@ -226,7 +226,9 @@ už doložil auditní metriky a návrat OFF. Po [místních testech](operations/
 a [přijatém pilotu 20. 12.](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 v DEV platí 100 rezervací na pevnou hodinu UTC, z toho nejvýše 10 na IP.
 Pauza nevytvořila účet ani rezervaci. Nativní e-mailová reCAPTCHA a App Check
-pro Auth zůstávají OFF/OFF. Sledování nárůstů a zbývající kritéria jsou otevřená.
+pro Auth zůstávají OFF/OFF. [Revize 21. 12. a místní příprava](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
+ověřily volitelné přednačtení, oddělení důvodů odmítnutí a vypnuté návrhy
+upozornění. Sledování nárůstů v provozu a zbývající kritéria jsou otevřená.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

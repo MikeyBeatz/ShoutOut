@@ -47,12 +47,25 @@ void main() {
   test('registration release profile is explicit, consistent and DEV only', () {
     final config = gatewayFixture();
     expect(WebEnvironment.fromJson(config).registrationProtectionClient, false);
+    expect(WebEnvironment.fromJson(config).registrationRecaptchaPreload, false);
+    expect(
+      () => WebEnvironment.fromJson({
+        ...config,
+        'registrationRecaptchaPreload': true,
+      }),
+      throwsStateError,
+    );
     for (final phase in ['compatible', 'observe']) {
       final candidate = {
         ...config,
         'registrationProtectionPhase': phase,
         'registrationProtectionClient': true,
+        'registrationRecaptchaPreload': true,
       };
+      expect(
+        WebEnvironment.fromJson(candidate).registrationRecaptchaPreload,
+        true,
+      );
       expect(
         WebEnvironment.fromJson(candidate).registrationProtectionClient,
         true,
@@ -60,6 +73,8 @@ void main() {
       for (final patch in [
         {'registrationProtectionClient': false},
         {'registrationProtectionClient': 'true'},
+        {'registrationRecaptchaPreload': 'true'},
+        {'registrationRecaptchaPreload': null},
         {'registrationProtectionPhase': 'ENFORCE'},
         {'environment': 'prod'},
         {'appCheckSiteKey': null},

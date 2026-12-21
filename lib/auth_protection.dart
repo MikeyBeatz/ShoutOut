@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'web_environment.dart';
 
 /// Local preparation only. Does not enable server-side CAPTCHA or App Check.
@@ -262,6 +264,35 @@ class AuthActionPending implements Exception {
 
 // Both routes share the lock, so navigation cannot bypass a running SDK call.
 final authProtectionActions = AuthActionRunner();
+
+// Configuration belongs to the default Auth instance, not a particular user.
+// Never queue a submission or hold the form lock while it loads.
+final _registrationPreload = RegistrationPreload();
+
+void preloadRegistrationConfig() {
+  if (!kIsWeb ||
+      const String.fromEnvironment('SHOUTOUT_CONFIG').isEmpty ||
+      !WebEnvironment.current.registrationRecaptchaPreload) {
+    return;
+  }
+  unawaited(
+    _registrationPreload.start(
+      () => FirebaseAuth.instance.initializeRecaptchaConfig(),
+    ),
+  );
+}
+
+class RegistrationPreload {
+  Future<void>? _load;
+
+  Future<void> start(Future<void> Function() initialize) {
+    // Keep a successful load across routes. On failure, a later screen can
+    // try again. The SDK still owns verification and its normal fallback.
+    return _load ??= Future<void>.sync(initialize).catchError((Object _) {
+      _load = null;
+    });
+  }
+}
 
 /// A timeout ends waiting, not the SDK action. Hold the lock until it settles.
 /// The caller owns its scope and must snapshot form values before starting.

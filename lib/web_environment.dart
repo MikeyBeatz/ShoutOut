@@ -18,6 +18,14 @@ class WebEnvironment {
       throw StateError('Invalid registration protection profile.');
     }
     registrationProtectionClient = json['registrationProtectionClient'] == true;
+    if (json.containsKey('registrationRecaptchaPreload') &&
+        json['registrationRecaptchaPreload'] is! bool) {
+      throw StateError('Invalid registration preload flag.');
+    }
+    registrationRecaptchaPreload = json['registrationRecaptchaPreload'] == true;
+    if (registrationRecaptchaPreload && !registrationProtectionClient) {
+      throw StateError('Registration preload requires a protected DEV client.');
+    }
     if (registrationProtectionClient != (registrationPhase != 'off') ||
         (registrationProtectionClient &&
             (name != 'dev' || json['appCheckSiteKey'] == null))) {
@@ -491,6 +499,7 @@ class WebEnvironment {
   late final bool serverContentReports;
   late final bool serverArchivedReportLookup;
   late final bool registrationProtectionClient;
+  late final bool registrationRecaptchaPreload;
   late final bool serverContentLifecycle;
   late final bool serverArchiveIdentity;
   late final LegalPolicy legalPolicy;

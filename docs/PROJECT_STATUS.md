@@ -1,12 +1,21 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## MVP-15 · Ochrana registrací 21. 12. 2026
+
+[Místní příprava](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
+zahrnuje přednačtení reCAPTCHA, diagnostiku rozhodnutí bez údajů o účtu
+a tři vypnuté návrhy upozornění. Prošlo 66 Flutter testů, 24 scénářů
+v Chrome, 33 serverových testů, 116 testů nástrojů, analýza, lint a sestavení.
+DEV zůstává na vlastní ochraně bez nativního vynucení. Čtení potvrdilo
+součty z auditu i chybějící pravidla a kanály upozornění. Zbývá společné
+CI a upřesnění provozního návrhu. Nové účty ani nasazení neproběhly.
+
 ## Evidence limitů obsahu 21. 12. 2026
 
 [AU-03](MVP_SERVER_PLAN.md#au03-dev) je v DEV uzavřený. Prošlo 171 místních
 regresí a úplné CI. Ověřená pravidla uzavírají zbývající přímé zápisy
 do obsahových limitů. V MVP-16 zbývá produkční přijetí až po dokončení
-aplikace a optimalizace. Další na řadě je vyhodnocení auditu registrací
-v MVP-15. Ruční kontroly na telefonu zůstávají ve společném bloku.
+aplikace a optimalizace. Ruční kontroly na telefonu zůstávají ve společném bloku.
 
 ## Hlášky nad dialogy 21. 12. 2026
 

@@ -1535,6 +1535,7 @@ class _SignInPageState extends State<SignInPage> {
   @override
   void initState() {
     super.initState();
+    preloadRegistrationConfig();
     _emailFocus.addListener(_handleEmailFocusChange);
     _passwordFocus.addListener(_handlePasswordFocusChange);
     _confirmPasswordFocus.addListener(_handleConfirmPasswordFocusChange);

@@ -47,6 +47,10 @@ export function validateConfig(config, environment) {
   if (config.serverNickname !== undefined && typeof config.serverNickname !== 'boolean') throw Error('serverNickname must be a boolean.');
   if (config.serverNickname === true && (environment !== 'dev' || !config.appCheckSiteKey)) throw Error('Nickname authority requires an explicit DEV App Check profile.');
   const registrationPhase = config.registrationProtectionPhase ?? 'off';
+  if ((config.registrationRecaptchaPreload !== undefined && typeof config.registrationRecaptchaPreload !== 'boolean') ||
+      (config.registrationRecaptchaPreload === true && config.registrationProtectionClient !== true)) {
+    throw Error('invalid-registration-preload');
+  }
   if (!['off', 'compatible', 'observe'].includes(registrationPhase) ||
       config.registrationProtectionClient !== undefined && typeof config.registrationProtectionClient !== 'boolean' ||
       (config.registrationProtectionClient === true) !== (registrationPhase !== 'off') ||
@@ -287,9 +291,11 @@ export function loadConfig(environment) {
   return validateConfig(readJson(path), environment);
 }
 
-export function registrationProtectionWebConfig(config, phase) {
+export function registrationProtectionWebConfig(config, phase, {preload = false} = {}) {
   if (config.environment !== 'dev' || config.firebase?.projectId !== devProject || !['off','compatible','observe'].includes(phase)) throw Error('registration-dev-profile-required');
-  return validateConfig({...config, registrationProtectionPhase:phase, registrationProtectionClient:phase !== 'off'},'dev');
+  if (typeof preload !== 'boolean') throw Error('invalid-registration-preload');
+  return validateConfig({...config, registrationProtectionPhase:phase, registrationProtectionClient:phase !== 'off',
+    ...(preload ? {registrationRecaptchaPreload: true} : {})},'dev');
 }
 export function fingerprint(directory) {
   const result = {};
@@ -382,10 +388,15 @@ export function main(args) {
   const identityPhase = identityFlags.length ? identityFlags[0].slice('--business-identity='.length) : null;
   const registrationFlags = flags.filter(flag => flag.startsWith('--registration-protection='));
   const registrationPhase = registrationFlags.length ? registrationFlags[0].slice('--registration-protection='.length) : null;
+  const preload = flags.includes('--registration-preload');
+  if (preload && (environment !== 'dev' || !['compatible','observe'].includes(registrationPhase) ||
+      command !== 'prepare' || flags.filter(x => x === '--registration-preload').length !== 1)) {
+    throw Error('registration-preload-local-prepare-only');
+  }
   const nicknamePhase = flags.find(flag => flag.startsWith('--nickname='))?.slice('--nickname='.length) ?? null;
   if (!['prepare', 'build', 'check', 'deploy'].includes(command) ||
       nicknamePhase !== null && (environment !== 'dev' || identityPhase !== 'active' || registrationPhase !== 'compatible') ||
-      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag) && !/^--nickname=(off|compatibility|active|rollback)$/.test(flag)) ||
+      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive', '--registration-preload'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag) && !/^--nickname=(off|compatibility|active|rollback)$/.test(flag)) ||
       registrationFlags.length > 1 || registrationPhase !== null && environment !== 'dev' ||
       identityFlags.length > 1 || identityPhase !== null && (environment !== 'dev' || !flags.includes('--archive')) ||
       (flags.includes('--app-check-probe') && (command !== 'build' || environment !== 'dev')) ||
@@ -395,14 +406,16 @@ export function main(args) {
   }
   const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
   const identityConfig = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
-  const registered = registrationPhase === null ? identityConfig : registrationProtectionWebConfig(identityConfig, registrationPhase);
+  if (identityConfig.registrationRecaptchaPreload === true) throw Error('registration-preload-local-prepare-only');
+  const registered = registrationPhase === null ? identityConfig : registrationProtectionWebConfig(identityConfig, registrationPhase, {preload});
   const config = nicknameBuildConfig(registered, flags);
   if (command === 'build' && environment === 'prod' && !flags.includes('--debug') && !validateProductionWebProfile(config)) {
     throw Error('production-managed-release-required');
   }
   const directory = join(root, 'build', `web-${environment}`);
   const manifestPath = join(root, 'build', 'environments', `${environment}.manifest.json`);
-  const definesPath = join(root, 'build', 'environments', `${environment}.defines.json`);
+  const definesPath = join(root, 'build', 'environments',
+    preload ? 'dev.registration-preload.defines.json' : `${environment}.defines.json`);
   if (command === 'prepare' || command === 'build') {
     if (command === 'build' && !flags.includes('--debug') && config.registrationProtectionClient) {
       const state = spawnSync('git',['status','--porcelain','--untracked-files=all'],{cwd:root,encoding:'utf8'});
