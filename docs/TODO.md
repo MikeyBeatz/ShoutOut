@@ -52,8 +52,10 @@ V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
 1. [Mobilní průchod](operations/WEB_REGRESSION_2026-12-13.md#inline-errors)
    potvrdil čitelnost dialogu přezdívky, motivy a umístění dosahu. Počítačový
    průchod odhalil [chyby záhlaví a zvýraznění](operations/WEB_REGRESSION_2026-12-13.md#staff-navigation).
-   Opravy včetně mobilní nabídky jsou ověřené místně. V DEV dokončit
-   [společný blok](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
+   Mobilní nabídka je v DEV. Při [kontrole vstupu](operations/WEB_REGRESSION_2026-12-13.md#staff-entry)
+   na telefonu ověřit první otevření po přechodu na angličtinu a francouzštinu.
+   Spojit se zbývajícími body v
+   [jednom průchodu](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
    pro nabídku, klávesnici, čtečku, role a síť. Soukromé odpovědi jen při dostupném obsahu.
 2. [Návrat tří režimů MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-native-window)
    je ověřený místně. Před živým souhlasem vymezit nouzovou obnovu, přesné

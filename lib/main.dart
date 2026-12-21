@@ -463,7 +463,10 @@ class ShoutOutApp extends StatelessWidget {
           themeMode: themeMode,
           home: const AuthGate(signedInChild: ShoutOutHome()),
           routes: {
-            '/admin': (_) => const AuthGate(signedInChild: StaffWorkspace()),
+            '/admin': (_) => const AuthGate(
+              staffEntry: true,
+              signedInChild: StaffWorkspace(),
+            ),
           },
         ),
       ),

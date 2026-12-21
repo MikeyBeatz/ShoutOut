@@ -1,13 +1,13 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Mobilní moderace, klávesnice a formuláře 21. 12. 2026
+## Vstup do moderace na mobilním webu 21. 12. 2026
 
-[Navigace a zvýraznění tlačítek](operations/WEB_REGRESSION_2026-12-13.md#staff-navigation)
-a [červené chyby](operations/WEB_REGRESSION_2026-12-13.md#inline-errors)
-prošly místní analýzou a 74 testy. Na předchozím webu `fcc3720` vlastník
-ověřil dialog přezdívky, motivy, umístění dosahu a ovládání na počítači.
-Po CI a vydání do DEV zbývá zkontrolovat změněné prvky v jednom průchodu
-se zbývajícími kontrolami přístupnosti a sítě.
+[Navigace, klávesnice a barvy](operations/WEB_REGRESSION_2026-12-13.md#staff-nav-dev)
+vyšly v DEV jako `4f688f5`. TestAdmin na telefonu pozoroval čekání po změně
+na angličtinu nebo francouzštinu. [Obnova kontroly účtu a výška dlaždic](operations/WEB_REGRESSION_2026-12-13.md#staff-entry)
+prošly analýzou a 102 cílenými testy. V místním Chromu prošlo 90 změn
+jazyka se simulovanými daty. Po CI a vydání zbývá potvrdit oba první
+vstupy na původním telefonu. Příčina prodlevy na něm zůstává neprokázaná.
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
 

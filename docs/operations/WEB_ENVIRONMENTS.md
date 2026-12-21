@@ -1,5 +1,13 @@
 # Vývojový a produkční web
 
+## Mobilní nabídka moderace 21. 12. 2026
+
+[Ověřené vydání 4f688f5](WEB_REGRESSION_2026-12-13.md#staff-nav-dev)
+má na `shoutout-dev-46c81` verzi Hostingu `53502ea2cd27e8a3`.
+Předchozí verze `b5bd63e380392cb2` má stejnou konfiguraci.
+Při [opravě vstupu](WEB_REGRESSION_2026-12-13.md#staff-entry) zachovat
+`dev --archive --business-identity=active --registration-protection=compatible --nickname=active`.
+
 ## DEV web po opravě zpráv v dialozích 21. 12. 2026
 
 [Ověřené vydání fcc3720](WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)

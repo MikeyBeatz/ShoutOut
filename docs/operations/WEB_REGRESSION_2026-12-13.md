@@ -106,6 +106,59 @@ Na počítači ve francouzštině ověřit „ShoutOut – Vue d’ensemble“ a
 a dialog zrušit. Neodesílat žádnou změnu. V rámci kontroly čtečky
 ověřit stejný červený odstín chyby před i po neplatném uložení.
 
+<a id="staff-nav-dev"></a>
+
+### Vydání navigace v DEV 21. 12.
+
+[Zdroj 4f688f5](https://github.com/MikeyBeatz/ShoutOut/commit/4f688f581283d3a960033c62f73bf0a5ba506324)
+prošel [úplným CI 50901459506](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50901459506)
+včetně 29/29 povinných kontrol. Verze `53502ea2cd27e8a3` na
+`shoutout-dev-46c81` byla ve 21:50 UTC ve stavu FINALIZED před kontrolou
+i po ní. Obsah souhlasil u 68/68 souborů na web.app a u 4/4 kontrolních
+souborů na firebaseapp.com. Oproti verzi `b5bd63e380392cb2` se změnil jen
+`main.dart.js`. Místní doklady jsou v `build/staffnav-release/`.
+
+<a id="staff-entry"></a>
+
+### Vstup po změně jazyka na telefonu
+
+Na mobilním webu TestAdmin po výběru angličtiny či francouzštiny pozoroval
+déle než deset sekund čekání s možností odhlásit se. Po návratu do profilu
+druhý vstup prošel. Stejnou obrazovku mohou ukázat dvě kontroly před
+moderací. Chybí důkaz, která z nich na zařízení čekala a proč.
+
+Na trase `/admin` obnoví [čekací obrazovka](../../lib/account_entry.dart)
+po třech sekundách viditelnosti jednou pouze čekající
+[odběr](../../lib/live_data.dart). Nový odběr u SDK má vlastní klíč svázaný
+s účtem, takže nedostane poslední událost z lokálního sdíleného odběru.
+Po dalších šesti sekundách nabídne ruční opakování. Chyba odběru nabídne
+opakování rovnou. Kód `P1` značí profil, `D1` stav žádosti o smazání.
+Čekání pokračuje i po zobrazení chyby při překročení času, takže pozdější
+potvrzení stačí. Skrytí karty ruší časovač a návrat začíná nový interval.
+Počítadlo pokusů se skrytím neobnovuje.
+
+[Vstupní kontroly](../../lib/auth_gate.dart) dál vyžadují potvrzený profil,
+ověřenou absenci žádosti o smazání a původní kontroly přístupu. Časovač
+nedává oprávnění. Přijaté smazání nelze přebít chybou nebo údajem z cache.
+Diagnostika uvádí jen fázi a druh události. Ostatní trasy zachovávají
+původní odběry. [Profil](../../lib/src/profile.dart) dovoluje jednotlivým
+řádkům růst podle názvů, zachovává pořadí, minimální výšku a dva nebo tři
+sloupce podle velikosti písma.
+
+- Místně prošla analýza a 102 testů v 11 souborech včetně [časování a změny účtu](../../test/account_entry_test.dart),
+  [izolace odběru](../../test/live_data_test.dart) a [mobilní mřížky](../../test/mobile_accessibility_test.dart).
+- V dočasné kopii v Chromu na 360 × 740 prošlo všech 90 různých dvojic
+  jazyků včetně 9/9 do angličtiny a 9/9 do francouzštiny. Zmizela dvě
+  přetečení o 7 bodů v dlaždicích profilu. Test použil skutečný výběr
+  jazyka a dlaždici Moderace, simulované odběry, identitu a obsah sekcí.
+  V angličtině, francouzštině, němčině a češtině se po zdržení obou
+  kontrol zobrazil správný kód a následné potvrzení umožnilo vstup.
+  Záznam je v `build/staffnav-release/locale-phone.log`.
+- V DEV na původním mobilním prohlížeči pod TestAdmin změnit jazyk na
+  angličtinu a hned otevřít Moderaci. Zkontrolovat nabídku a vrátit se.
+  Totéž zopakovat s francouzštinou. Při potížích zaznamenat první kód
+  nebo přesnou obrazovku. Bez zásahu do cizích účtů či rozhodnutí.
+
 <a id="dialog-feedback-dev"></a>
 
 ### Vydání hlášek do DEV 21. 12. 2026

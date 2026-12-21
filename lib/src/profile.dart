@@ -340,19 +340,36 @@ class ProfileTileGrid extends StatelessWidget {
       ).map((tile) => tile ?? const SizedBox.shrink()).toList();
       final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
       final columns = scale > 1.3 ? 2 : 3;
-      return LayoutBuilder(
-        builder: (context, constraints) => Center(
-          child: SizedBox(
-            width: constraints.maxWidth > 317 ? 317 : constraints.maxWidth,
-            child: GridView.count(
-              crossAxisCount: columns,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: 92 + (scale - 1).clamp(0, 2) * 58,
-              children: columns == 3 ? arrangedTiles : tiles,
-            ),
+      final cells = columns == 3 ? arrangedTiles : tiles;
+      final minHeight = 92.0 + (scale - 1).clamp(0, 2) * 58;
+      // Keep the touch targets aligned, but let a long translation grow its
+      // own row. The profile already provides the vertical scroll view.
+      return Center(
+        child: SizedBox(
+          width: 317,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 10,
+            children: [
+              for (var start = 0; start < cells.length; start += columns)
+                ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minHeight),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      spacing: 10,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < columns; i++)
+                          Expanded(
+                            child: start + i < cells.length
+                                ? cells[start + i]
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       );

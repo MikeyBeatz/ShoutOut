@@ -1,4 +1,5 @@
 import 'feed_access.dart';
+import 'account_entry.dart';
 import 'feed_delta_runtime.dart';
 import 'feed_distance.dart';
 import 'live_data.dart';
@@ -41,8 +42,13 @@ import 'registration_diagnostics.dart';
 import 'password_visibility.dart';
 
 class AuthGate extends StatelessWidget {
-  const AuthGate({super.key, required this.signedInChild});
+  const AuthGate({
+    super.key,
+    required this.signedInChild,
+    this.staffEntry = false,
+  });
   final Widget signedInChild;
+  final bool staffEntry;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<User?>(
@@ -94,7 +100,11 @@ class AuthGate extends StatelessWidget {
         user: user,
         child: BusinessApplicationGate(
           user: user,
-          child: ProfileGate(user: user, child: signedInChild),
+          child: ProfileGate(
+            user: user,
+            staffEntry: staffEntry,
+            child: signedInChild,
+          ),
         ),
       );
     },
@@ -710,93 +720,127 @@ class _BusinessApplicationStatusPageState
 }
 
 class ProfileGate extends StatelessWidget {
-  const ProfileGate({super.key, required this.user, required this.child});
+  const ProfileGate({
+    super.key,
+    required this.user,
+    required this.child,
+    this.staffEntry = false,
+  });
   final User user;
   final Widget child;
+  final bool staffEntry;
 
   @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .liveSnapshots(includeMetadataChanges: true),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const _GateLoadError();
-          }
-          if (!snapshot.hasData) {
-            return const _LoadingPage();
-          }
-          if (!snapshot.data!.exists) {
-            return LegalAcceptanceGate(
-              user: user,
-              child: NicknamePage(user: user),
-            );
-          }
-          final language = snapshot.data!.data()?['language'];
-          if (!appLocale.hasDeviceChoice &&
-              languageNames.containsKey(language) &&
-              appLocale.value?.languageCode != language) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (FirebaseAuth.instance.currentUser?.uid == user.uid) {
-                appLocale.useProfile(language);
-              }
-            });
-          }
-          final themeMode = themeModeFromProfile(
-            snapshot.data!.data()?['themeMode'] as String?,
-          );
-          if (appThemeMode.value != themeMode) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              appThemeMode.value = themeMode;
-            });
-          }
-          return DeletionRequestGate(
+  Widget build(BuildContext context) {
+    final ref = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final stream = ref.liveSnapshots(includeMetadataChanges: true);
+    if (!staffEntry) {
+      return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: stream,
+        builder: (context, snapshot) => _profile(context, snapshot, null),
+      );
+    }
+    final epoch = feedAccess.identityEpoch;
+    return AccountEntryStream<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey((user.uid, epoch)),
+      check: AccountCheck.profile,
+      stream: stream,
+      reconnect: () =>
+          ref.liveSnapshots(includeMetadataChanges: true, separate: true),
+      isCurrent: () => _currentStaffEntry(user.uid, epoch),
+      signOut: () {
+        if (_currentStaffEntry(user.uid, epoch)) {
+          FirebaseAuth.instance.signOut();
+        }
+      },
+      builder: _profile,
+    );
+  }
+
+  Widget _profile(
+    BuildContext context,
+    AsyncSnapshot<DocumentSnapshot<Map<String, dynamic>>> snapshot,
+    Widget? waiting,
+  ) {
+    if (snapshot.hasError) {
+      return waiting ?? const _GateLoadError();
+    }
+    if (!snapshot.hasData) {
+      return waiting ?? const _LoadingPage();
+    }
+    final confirmed =
+        !snapshot.data!.metadata.isFromCache &&
+        !snapshot.data!.metadata.hasPendingWrites;
+    if (!snapshot.data!.exists) {
+      if (!confirmed && waiting != null) return waiting;
+      return LegalAcceptanceGate(
+        user: user,
+        child: NicknamePage(user: user),
+      );
+    }
+    final language = snapshot.data!.data()?['language'];
+    if (!appLocale.hasDeviceChoice &&
+        languageNames.containsKey(language) &&
+        appLocale.value?.languageCode != language) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (FirebaseAuth.instance.currentUser?.uid == user.uid) {
+          appLocale.useProfile(language);
+        }
+      });
+    }
+    final themeMode = themeModeFromProfile(
+      snapshot.data!.data()?['themeMode'] as String?,
+    );
+    if (appThemeMode.value != themeMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        appThemeMode.value = themeMode;
+      });
+    }
+    return DeletionRequestGate(
+      user: user,
+      staffEntry: staffEntry,
+      child: BanGate(
+        user: user,
+        child: ContentRestrictionGate(
+          user: user,
+          child: LegalAcceptanceGate(
             user: user,
-            child: BanGate(
-              user: user,
-              child: ContentRestrictionGate(
-                user: user,
-                child: LegalAcceptanceGate(
-                  user: user,
-                  child: FeedAccessBoundary(
-                    key: ValueKey(user.uid),
-                    access: feedAccess,
-                    uid: user.uid,
-                    profileConfirmed:
-                        !snapshot.data!.metadata.isFromCache &&
-                        !snapshot.data!.metadata.hasPendingWrites,
-                    waiting: const _LoadingPage(allowSignOut: true),
-                    child: OnboardingHelpGate(
-                      userId: user.uid,
-                      showInitially:
-                          interactiveTutorialEnabled &&
-                          snapshot.data!.data()?['showOnboardingHelp'] == true,
-                      initialStep:
-                          snapshot.data!.data()?['onboardingStep'] as int? ?? 0,
-                      child: ArchiveIdentityObservation(
-                        key: ValueKey(user.uid),
-                        child: FeedDistanceBoundary(
-                          userId: user.uid,
-                          maximumKm: feedMaximumDistance(
-                            snapshot.data!.data()?[feedDistanceField],
-                          ),
-                          confirmed:
-                              !snapshot.data!.metadata.isFromCache &&
-                              !snapshot.data!.metadata.hasPendingWrites,
-                          child: child,
-                        ),
-                      ),
+            child: FeedAccessBoundary(
+              key: ValueKey(user.uid),
+              access: feedAccess,
+              uid: user.uid,
+              profileConfirmed: confirmed,
+              waiting: waiting ?? const _LoadingPage(allowSignOut: true),
+              child: OnboardingHelpGate(
+                userId: user.uid,
+                showInitially:
+                    interactiveTutorialEnabled &&
+                    snapshot.data!.data()?['showOnboardingHelp'] == true,
+                initialStep:
+                    snapshot.data!.data()?['onboardingStep'] as int? ?? 0,
+                child: ArchiveIdentityObservation(
+                  key: ValueKey(user.uid),
+                  child: FeedDistanceBoundary(
+                    userId: user.uid,
+                    maximumKm: feedMaximumDistance(
+                      snapshot.data!.data()?[feedDistanceField],
                     ),
+                    confirmed: confirmed,
+                    child: child,
                   ),
                 ),
               ),
             ),
-          );
-        },
-      );
+          ),
+        ),
+      ),
+    );
+  }
 }
+
+bool _currentStaffEntry(String uid, int epoch) =>
+    epoch == feedAccess.identityEpoch &&
+    FirebaseAuth.instance.currentUser?.uid == uid;
 
 class OnboardingHelpGate extends StatefulWidget {
   const OnboardingHelpGate({
@@ -1192,10 +1236,12 @@ class DeletionRequestGate extends StatefulWidget {
     required this.user,
     required this.child,
     this.requestStream,
+    this.staffEntry = false,
   });
   final User user;
   final Widget child;
   final Stream<AccountDeletionStatus>? requestStream;
+  final bool staffEntry;
   @override
   State<DeletionRequestGate> createState() => _DeletionRequestGateState();
 }
@@ -1206,7 +1252,7 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
   late Stream<AccountDeletionStatus> _requests;
   bool _busy = false;
 
-  Stream<AccountDeletionStatus> _source() {
+  Stream<AccountDeletionStatus> _source({bool separate = false}) {
     final uid = widget.user.uid;
     final source =
         widget.requestStream ??
@@ -1214,7 +1260,7 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
             .collection('accountDeletionRequests')
             .doc(uid)
             // A cached absence may be followed only by a metadata update.
-            .liveSnapshots(includeMetadataChanges: true)
+            .liveSnapshots(includeMetadataChanges: true, separate: separate)
             .map(
               (document) => (
                 userId: document.id,
@@ -1294,78 +1340,104 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
   }
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<AccountDeletionStatus>(
-    key: ValueKey(widget.user.uid),
-    stream: _requests,
-    builder: (context, snapshot) {
-      // A stream error must not reopen the app after a known pending request.
-      if (_pending == null) {
-        if (snapshot.hasError) {
-          return _BanStatusLoadFailedPage(user: widget.user);
-        }
-        if (!_checked) return const _LoadingPage(allowSignOut: true);
-        return ListenableBuilder(
-          listenable: feedAccess,
-          child: widget.child,
-          builder: (context, child) {
-            final retry = feedAccess.retryFor(widget.user.uid);
-            if (retry == null) return child!;
-            return _BanStatusLoadFailedPage(user: widget.user, retry: retry);
-          },
-        );
+  Widget build(BuildContext context) {
+    if (widget.staffEntry) {
+      final uid = widget.user.uid;
+      final epoch = feedAccess.identityEpoch;
+      return AccountEntryStream<AccountDeletionStatus>(
+        key: ValueKey((uid, epoch, widget.requestStream)),
+        check: AccountCheck.deletion,
+        stream: _requests,
+        reconnect: () {
+          _checked = false;
+          return _source(separate: true);
+        },
+        isCurrent: () => widget.requestStream == null
+            ? _currentStaffEntry(uid, epoch)
+            : feedAccess.identityEpoch == epoch,
+        signOut: () {
+          if (_currentStaffEntry(uid, epoch)) FirebaseAuth.instance.signOut();
+        },
+        builder: _status,
+      );
+    }
+    return StreamBuilder<AccountDeletionStatus>(
+      key: ValueKey(widget.user.uid),
+      stream: _requests,
+      builder: (context, snapshot) => _status(context, snapshot, null),
+    );
+  }
+
+  Widget _status(
+    BuildContext context,
+    AsyncSnapshot<AccountDeletionStatus> snapshot,
+    Widget? waiting,
+  ) {
+    // A stream error must not reopen the app after a known pending request.
+    if (_pending == null) {
+      if (snapshot.hasError) {
+        return waiting ?? _BanStatusLoadFailedPage(user: widget.user);
       }
-      final confirmed = _pending!['authDeletionConfirmedAt'] is Timestamp;
-      return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.delete_forever_outlined, size: 56),
-                const SizedBox(height: 12),
-                Text(
-                  tr(
-                    context,
-                    confirmed
-                        ? 'Přihlášení bylo odstraněno'
-                        : 'Účet čeká na smazání',
-                  ),
-                  style: Theme.of(context).textTheme.headlineSmall,
+      if (!_checked) return waiting ?? const _LoadingPage(allowSignOut: true);
+      return ListenableBuilder(
+        listenable: feedAccess,
+        child: widget.child,
+        builder: (context, child) {
+          final retry = feedAccess.retryFor(widget.user.uid);
+          if (retry == null) return child!;
+          return _BanStatusLoadFailedPage(user: widget.user, retry: retry);
+        },
+      );
+    }
+    final confirmed = _pending!['authDeletionConfirmedAt'] is Timestamp;
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.delete_forever_outlined, size: 56),
+              const SizedBox(height: 12),
+              Text(
+                tr(
+                  context,
+                  confirmed
+                      ? 'Přihlášení bylo odstraněno'
+                      : 'Účet čeká na smazání',
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  tr(
-                    context,
-                    confirmed
-                        ? 'Server dokončuje zpracování žádosti. Můžeš se odhlásit.'
-                        : 'Žádost byla přijata. Pokud se odstranění přihlášení přerušilo, pokračuj po ověření hesla.',
-                  ),
-                  textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                tr(
+                  context,
+                  confirmed
+                      ? 'Server dokončuje zpracování žádosti. Můžeš se odhlásit.'
+                      : 'Žádost byla přijata. Pokud se odstranění přihlášení přerušilo, pokračuj po ověření hesla.',
                 ),
-                if (!_pending!.containsKey('authDeletionConfirmedAt'))
-                  FilledButton(
-                    onPressed: _busy ? null : _resume,
-                    child: Text(
-                      tr(
-                        context,
-                        _busy ? 'Zpracovávám…' : 'Pokračovat ve smazání účtu',
-                      ),
+                textAlign: TextAlign.center,
+              ),
+              if (!_pending!.containsKey('authDeletionConfirmedAt'))
+                FilledButton(
+                  onPressed: _busy ? null : _resume,
+                  child: Text(
+                    tr(
+                      context,
+                      _busy ? 'Zpracovávám…' : 'Pokračovat ve smazání účtu',
                     ),
                   ),
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => FirebaseAuth.instance.signOut(),
-                  child: Text(tr(context, 'Odhlásit se')),
                 ),
-              ],
-            ),
+              TextButton(
+                onPressed: _busy ? null : () => FirebaseAuth.instance.signOut(),
+                child: Text(tr(context, 'Odhlásit se')),
+              ),
+            ],
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }
 
 class BanGate extends StatelessWidget {

@@ -25,6 +25,20 @@ void main() {
       final app = await Firebase.initializeApp();
       final firestore = FirebaseFirestore.instanceFor(app: app);
       final document = firestore.doc('users/test/legal/acceptance_2026_07_25');
+      final initial = document.liveSnapshots(includeMetadataChanges: true);
+      final retry = document.liveSnapshots(
+        includeMetadataChanges: true,
+        separate: true,
+      );
+      expect(retry, isNot(same(initial)));
+      expect(
+        document.liveSnapshots(includeMetadataChanges: true, separate: true),
+        isNot(same(retry)),
+      );
+      expect(
+        document.liveSnapshots(includeMetadataChanges: true),
+        same(initial),
+      );
       expect(
         identical(document.liveSnapshots(), document.liveSnapshots()),
         isTrue,

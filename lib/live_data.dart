@@ -254,8 +254,14 @@ LiveDataKey liveDataKey(Object source) {
 extension LiveDocument on DocumentReference<Map<String, dynamic>> {
   Stream<DocumentSnapshot<Map<String, dynamic>>> liveSnapshots({
     bool includeMetadataChanges = false,
+    bool separate = false,
   }) {
-    final key = liveDataKey(this);
+    final shared = liveDataKey(this);
+    // A recovering page needs a new SDK subscription instead of replaying the
+    // same metadata. Keep it scoped to the viewer and retire it on sign-out.
+    final key = separate
+        ? (shared.$1, shared.$2, shared.$3, (this, Object()))
+        : shared;
     return liveStreams.watch(
       includeMetadataChanges ? (key, true) : key,
       () => snapshots(includeMetadataChanges: includeMetadataChanges),

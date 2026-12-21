@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shoutout/account_role.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 import 'package:shoutout/l10n/delegates.dart';
 import 'package:shoutout/l10n/text.dart';
@@ -64,6 +65,59 @@ void main() {
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'phone profile grid grows for long labels after changing the language',
+    (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      final roles = Stream.value(AccountRole.administrator).asBroadcastStream();
+      for (final scale in [1.0, 1.3, 2.0]) {
+        for (final locale in AppLocalizations.supportedLocales) {
+          await tester.pumpWidget(
+            app(
+              (_) => Scaffold(
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ProfileTileGrid(userId: 'fixture', roleStream: roles),
+                ),
+              ),
+              locale,
+              Brightness.light,
+              scale,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final tile = find.widgetWithIcon(
+            ProfileActionTile,
+            Icons.admin_panel_settings_outlined,
+          );
+          expect(tile, findsOneWidget);
+          final context = tester.element(tile);
+          expect(
+            tester.widget<ProfileActionTile>(tile).title,
+            tr(context, 'Moderace'),
+          );
+          await tester.ensureVisible(tile);
+          await tester.pumpAndSettle();
+          expect(tile.hitTestable(), findsOneWidget);
+          final tiles = find.byType(ProfileActionTile);
+          final firstRow = tiles.evaluate().where(
+            (e) =>
+                tester.getTopLeft(find.byWidget(e.widget)).dy ==
+                tester.getTopLeft(tiles.first).dy,
+          );
+          expect(firstRow.length, scale > 1.3 ? 2 : 3);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${locale.languageCode}/$scale',
+          );
+        }
+      }
+    },
+  );
 
   testWidgets(
     'phone controls keep 48px targets in ten languages and both themes',
