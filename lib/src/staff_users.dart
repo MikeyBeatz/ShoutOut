@@ -278,7 +278,7 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
                 ),
                 Text(
                   trArgs(context, 'Role: {value0}', {
-                    'value0': _staffRoleLabel(data.role),
+                    'value0': staffRoleLabel(context, data.role),
                   }),
                 ),
                 const SizedBox(height: 20),
@@ -302,7 +302,7 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
             Text(trArgs(context, 'UID: {value0}', {'value0': widget.userId})),
             Text(
               trArgs(context, 'Role: {value0}', {
-                'value0': _staffRoleLabel(data.role),
+                'value0': staffRoleLabel(context, data.role),
               }),
             ),
             const SizedBox(height: 20),

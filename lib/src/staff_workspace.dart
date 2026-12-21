@@ -45,7 +45,28 @@ class StaffWorkspace extends StatelessWidget {
             ),
           );
         }
-        return _StaffShell(role: role);
+        return StaffNavigation(
+          role: role,
+          archiveEnabled:
+              role.isAtLeast(AccountRole.administrator) &&
+              ArchiveIdentityPolicy.enabled,
+          pageBuilder: (section, open) => switch (section) {
+            StaffSection.overview => _StaffOverview(
+              role: role,
+              onOpenReports: () => open(StaffSection.reports),
+              onOpenSanctions: () => open(StaffSection.sanctions),
+              onOpenBusiness: () => open(StaffSection.business),
+              onOpenBugReports: () => open(StaffSection.bugs),
+            ),
+            StaffSection.shouts => _StaffShouts(role: role),
+            StaffSection.reports => _StaffReports(role: role),
+            StaffSection.sanctions => const _SanctionHistoryList(),
+            StaffSection.bugs => _StaffBugReports(role: role),
+            StaffSection.users => _StaffUserSearch(role: role),
+            StaffSection.business => const _BusinessApplicationList(),
+            StaffSection.archive => const _StaffArchive(),
+          },
+        );
       },
     );
   }
@@ -79,158 +100,6 @@ class _StaffLoadError extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _StaffDestination {
-  const _StaffDestination({
-    required this.label,
-    required this.icon,
-    required this.page,
-  });
-
-  final String label;
-  final IconData icon;
-  final Widget page;
-}
-
-class _StaffShell extends StatefulWidget {
-  const _StaffShell({required this.role});
-
-  final AccountRole role;
-
-  @override
-  State<_StaffShell> createState() => _StaffShellState();
-}
-
-class _StaffShellState extends State<_StaffShell> {
-  var _selectedIndex = 0;
-
-  void _openDestination(String label) {
-    final index = _destinations.indexWhere(
-      (destination) => destination.label == label,
-    );
-    if (index >= 0) setState(() => _selectedIndex = index);
-  }
-
-  List<_StaffDestination> get _destinations => [
-    _StaffDestination(
-      label: 'Přehled',
-      icon: Icons.dashboard_outlined,
-      page: _StaffOverview(
-        role: widget.role,
-        onOpenReports: () => _openDestination('Hlášení'),
-        onOpenSanctions: () => _openDestination('Postihy'),
-        onOpenBusiness: () => _openDestination('Business ověření'),
-        onOpenBugReports: () => _openDestination('Hlášení chyb'),
-      ),
-    ),
-    _StaffDestination(
-      label: 'Shouty',
-      icon: Icons.public_outlined,
-      page: _StaffShouts(role: widget.role),
-    ),
-    _StaffDestination(
-      label: 'Hlášení',
-      icon: Icons.flag_outlined,
-      page: _StaffReports(role: widget.role),
-    ),
-    const _StaffDestination(
-      label: 'Postihy',
-      icon: Icons.gavel_outlined,
-      page: _SanctionHistoryList(),
-    ),
-    _StaffDestination(
-      label: 'Hlášení chyb',
-      icon: Icons.bug_report_outlined,
-      page: _StaffBugReports(role: widget.role),
-    ),
-    _StaffDestination(
-      label: 'Uživatelé',
-      icon: Icons.people_outline,
-      page: _StaffUserSearch(role: widget.role),
-    ),
-    if (widget.role.isAtLeast(AccountRole.administrator))
-      _StaffDestination(
-        label: 'Business ověření',
-        icon: Icons.storefront_outlined,
-        page: const _BusinessApplicationList(),
-      ),
-    if (widget.role.isAtLeast(AccountRole.administrator) &&
-        ArchiveIdentityPolicy.enabled)
-      const _StaffDestination(
-        label: 'Neveřejný archiv',
-        icon: Icons.inventory_2_outlined,
-        page: _StaffArchive(),
-      ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final destinations = _destinations;
-    if (_selectedIndex >= destinations.length) _selectedIndex = 0;
-    final wide = MediaQuery.sizeOf(context).width >= 900;
-    final content = IndexedStack(
-      index: _selectedIndex,
-      children: destinations.map((destination) => destination.page).toList(),
-    );
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          trArgs(context, 'ShoutOut – {value0}', {
-            'value0': destinations[_selectedIndex].label,
-          }),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Center(child: Text(_staffRoleLabel(widget.role))),
-          ),
-          IconButton(
-            tooltip: tr(context, 'Běžná aplikace'),
-            onPressed: () => Navigator.pushReplacementNamed(context, '/'),
-            icon: const Icon(Icons.campaign_outlined),
-          ),
-        ],
-      ),
-      body: wide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  labelType: NavigationRailLabelType.all,
-                  onDestinationSelected: (index) =>
-                      setState(() => _selectedIndex = index),
-                  destinations: destinations
-                      .map(
-                        (destination) => NavigationRailDestination(
-                          icon: Icon(destination.icon),
-                          label: Text(tr(context, destination.label)),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: content),
-              ],
-            )
-          : content,
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (index) =>
-                  setState(() => _selectedIndex = index),
-              destinations: destinations
-                  .map(
-                    (destination) => NavigationDestination(
-                      icon: Icon(destination.icon),
-                      label: tr(context, destination.label),
-                    ),
-                  )
-                  .toList(),
-            ),
-    );
-  }
 }
 
 class _StaffOverview extends StatelessWidget {
@@ -726,12 +595,3 @@ class _SystemOversightState extends State<_SystemOversight> {
     ],
   );
 }
-
-String _staffRoleLabel(AccountRole role) => switch (role) {
-  AccountRole.moderator => 'Moderátor',
-  AccountRole.seniorModerator => 'Senior moderátor',
-  AccountRole.administrator => 'Administrátor',
-  AccountRole.owner => 'Vlastník',
-  AccountRole.business => 'Business',
-  AccountRole.user => 'Uživatel',
-};

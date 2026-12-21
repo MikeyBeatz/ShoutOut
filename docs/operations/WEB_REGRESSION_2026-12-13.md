@@ -49,6 +49,63 @@ Skutečnou čtečku a klávesnici telefonu zahrnout do původního společného
 bloku. Stačí zadat neplatný formát jména, ověřit čitelnost a dialog zrušit.
 Není třeba založit ani přejmenovat účet.
 
+<a id="inline-errors"></a>
+
+### Barvy chyb a mobilní průchod 21. 12.
+
+Vlastník na DEV potvrdil čitelnost zprávy v dialogu přezdívky s otevřenou
+klávesnicí. Po zrušení zůstalo jméno stejné. Potvrdil světlý a tmavý motiv,
+reakci na systémový motiv i umístění dosahu v Nastavení. Feed byl prázdný.
+Vzhled karet přijal podle předchozího průchodu. Nové zobrazení obsahu,
+soukromé odpovědi a hlasový výstup čtečky tím nejsou doložené.
+
+Při psaní používala [změna přezdívky](../../lib/src/profile_settings.dart)
+i [registrace](../../lib/auth_gate.dart) pevnou červenou. Při uložení
+používala hláška barvu motivu, která v tmavém režimu působila oranžově.
+Oba stavy včetně ikon teď používají společnou barvu chyb v
+[motivu aplikace](../../lib/main.dart). Světlý motiv používá `#C11224`,
+tmavý `#FF7078`. Stejné odstíny přebírají ostatní formulářové chyby
+a stavové ikony používající `colorScheme.error`. Úspěch zůstává zelený.
+Spodní oznámení používají původní kontrastní dvojici barev a pozadí
+upozornění na omezenou tvorbu má výslovně zachované původní odstíny.
+
+Místně prošlo 52 testů v sedmi souborech a analýza čtyř souborů.
+[Test vykreslení](../../test/dialog_feedback_test.dart) kontroluje v obou
+motivech shodu barvy při psaní a po uložení, kontrast alespoň 4,5 ku 1
+v dialogu, přechod `x` → `xx` → `xxx` a barvy spodního oznámení.
+Mobilní průchod výše proběhl před změnou barev.
+
+<a id="staff-navigation"></a>
+
+### Moderace a ovládání klávesnicí 21. 12.
+
+Na webu `fcc3720` prošlo podle vlastníka ovládání na počítači. Ve francouzštině
+zůstávaly název sekce a role česky. Při Shift+Tab bylo těžké rozpoznat zaměřené
+potvrzení opravy údajů firmy. Telefon skládal šest až osm položek do jedné
+spodní lišty.
+
+- [Navigace moderace](../../lib/staff_navigation.dart) vybírá stránky podle
+  stabilního identifikátoru. Před vložením do záhlaví překládá název sekce
+  i roli. Pod šířkou 900 logických pixelů otevírá tlačítko vpravo nahoře
+  svislou nabídku v bezpečné oblasti displeje. Řádky sekcí mají alespoň
+  52 bodů, aktuální sekce barvu i značku. Nabídku lze posouvat a zavřít.
+  Na širším webu se posouvá boční lišta. Při ztrátě přístupu k otevřené
+  sekci se zobrazí přehled. Přístupová pravidla se nemění.
+- [Motiv](../../lib/main.dart) zvýrazní tlačítko při ovládání klávesnicí
+  tříbodovým vnějším obrysem. Dotykové ovládání vlastní obrys nepřidává.
+- Místně prošlo 74 testů v devíti souborech včetně [navigace a dialogů](../../test/web_regression_accessibility_test.dart).
+  Při 320 × 568 a 180 % písma ve všech deseti jazycích a obou motivech
+  prošla kontrola oddělených řádků a otevření poslední sekce. Testy ověřují
+  i návrat šipkou, změnu šířky a role, francouzské záhlaví a přesun
+  obrysu přes Shift+Tab s kontrastem potvrzení vůči dialogu alespoň 3 ku 1.
+
+Při společné kontrole v DEV na telefonu pod TestAdmin otevřít nabídku,
+přejít na poslední sekci, zkontrolovat označení a vrátit se šipkou.
+Na počítači ve francouzštině ověřit „ShoutOut – Vue d’ensemble“ a
+„Administrateur“, v opravě údajů firmy projít přes Shift+Tab potvrzení
+a dialog zrušit. Neodesílat žádnou změnu. V rámci kontroly čtečky
+ověřit stejný červený odstín chyby před i po neplatném uložení.
+
 <a id="dialog-feedback-dev"></a>
 
 ### Vydání hlášek do DEV 21. 12. 2026
@@ -153,7 +210,7 @@ ruční akceptaci. Pro body níže stačí čtyři přihlášení.
 
 | Zařízení a účet | Spojené kontroly |
 |---|---|
-| Telefon, TestBusiness | 2 + 3. Připojit kontrolu [hlášky v dialogu](#dialog-feedback). V prázdném poli přezdívky zkusit jen `x` a jednou Uložit. [Místní validace](../../lib/src/profile_settings.dart) zastaví požadavek před zápisem. Zkontrolovat zprávu nad ztmavením a oznámení čtečkou. Upravit na `xx`, ověřit zmizení hlášky a zrušit. Při čekající změně nebo časovém zámku přeskočit. |
+| Telefon, TestBusiness | 2 + 3. [Mobilní výsledek](#inline-errors). V prázdném poli přezdívky zkusit `x` a jednou Uložit. [Místní validace](../../lib/src/profile_settings.dart) zastaví požadavek před zápisem. Zkontrolovat zprávu nad ztmavením a oznámení čtečkou. Při `xx` hláška o délce zůstane, při `xxx` zmizí. Zrušit bez uložení platného jména. Při čekající změně nebo časovém zámku přeskočit. |
 | Počítač, TestModerator | 5. Zkontrolovat vstup a navigaci bez rozhodnutí. |
 | Stejný prohlížeč, TestAdmin | Dokončit 5 a spojit s 1 + 3. Stejnou návštěvu využít pro Tab a Shift+Tab v českém i francouzském dialogu. |
 | Stejný prohlížeč, Bright_Otter_182 | 4 + 6 + 7. Při přechodu z administrace zkontrolovat, že nezůstal přístup k předchozím údajům. Dialog hlášení jen otevřít a zrušit. Simulaci výpadku ponechat na konec a vrátit online. |

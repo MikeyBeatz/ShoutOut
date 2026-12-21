@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shoutout/account_role.dart';
 import 'package:shoutout/business_identity_admin.dart';
 import 'package:shoutout/business_premium_admin.dart';
 import 'package:shoutout/business_premium_client.dart';
@@ -15,6 +16,7 @@ import 'package:shoutout/business_review_gateway.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 import 'package:shoutout/l10n/business_text.dart';
 import 'package:shoutout/l10n/text.dart';
+import 'package:shoutout/staff_navigation.dart';
 
 import 'mobile_accessibility_test.dart' as shipped;
 
@@ -123,6 +125,241 @@ void main() {
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  Widget workspace(
+    Locale locale,
+    Brightness brightness,
+    double scale, {
+    AccountRole role = AccountRole.administrator,
+    bool archive = true,
+  }) => shipped.app(
+    (_) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 840),
+        child: StaffNavigation(
+          role: role,
+          archiveEnabled: archive,
+          pageBuilder: (section, open) =>
+              Center(child: Text('page-${section.name}')),
+        ),
+      ),
+    ),
+    locale,
+    brightness,
+    scale,
+  );
+
+  testWidgets(
+    'phone staff menu has separate scrollable rows in every language and theme',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final locale in AppLocalizations.supportedLocales) {
+        for (final brightness in Brightness.values) {
+          await tester.pumpWidget(workspace(locale, brightness, 1.8));
+          await tester.pumpAndSettle();
+          final context = tester.element(find.byType(StaffNavigation));
+          expect(find.byType(NavigationBar), findsNothing);
+          expect(find.text(tr(context, 'Přehled')), findsOneWidget);
+          await tester.tap(find.byType(EndDrawerButton));
+          await tester.pumpAndSettle();
+          expect(find.text(tr(context, 'Administrátor')), findsOneWidget);
+          double previousBottom = double.negativeInfinity;
+          for (final section in StaffSection.values) {
+            final tile = find.widgetWithText(
+              ListTile,
+              tr(context, section.label),
+            );
+            final rect = tester.getRect(tile);
+            expect(rect.height, greaterThanOrEqualTo(48));
+            expect(rect.top, greaterThanOrEqualTo(previousBottom));
+            expect(
+              tester.widget<ListTile>(tile).selected,
+              section == StaffSection.overview,
+            );
+            previousBottom = rect.bottom;
+          }
+          final archive = find.widgetWithText(
+            ListTile,
+            tr(context, 'Neveřejný archiv'),
+          );
+          await tester.ensureVisible(archive);
+          await tester.pumpAndSettle();
+          await tester.tap(archive);
+          await tester.pumpAndSettle();
+          expect(find.byType(Drawer), findsNothing);
+          expect(find.text('page-archive'), findsOneWidget);
+          expect(find.text(tr(context, 'Neveřejný archiv')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'closing the menu preserves the route and the back arrow exits staff',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        shipped.app(
+          (context) => Scaffold(
+            body: FilledButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => StaffNavigation(
+                    role: AccountRole.seniorModerator,
+                    archiveEnabled: true,
+                    pageBuilder: (section, open) =>
+                        Center(child: Text('page-${section.name}')),
+                  ),
+                ),
+              ),
+              child: const Text('Enter'),
+            ),
+          ),
+          const Locale('fr'),
+          Brightness.light,
+          1,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(EndDrawerButton));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(StaffSection.business.icon), findsNothing);
+      await tester.tap(find.byIcon(StaffSection.reports.icon));
+      await tester.pumpAndSettle();
+      expect(find.text('page-reports'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'French staff header, navigation and permissions survive resizing and role changes',
+    (tester) async {
+      tester.view.physicalSize = const Size(1100, 620);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const fr = Locale('fr');
+      await tester.pumpWidget(workspace(fr, Brightness.dark, 1));
+      await tester.pumpAndSettle();
+      expect(find.text('ShoutOut – Vue d’ensemble'), findsOneWidget);
+      expect(find.text('Administrateur'), findsOneWidget);
+      final business = find.text('Vérification Business');
+      await tester.ensureVisible(business);
+      await tester.pumpAndSettle();
+      await tester.tap(business);
+      await tester.pumpAndSettle();
+      expect(find.text('ShoutOut – Vérification Business'), findsOneWidget);
+      tester.view.physicalSize = const Size(375, 640);
+      await tester.pumpAndSettle();
+      expect(find.text('page-business'), findsOneWidget);
+      await tester.tap(find.byType(EndDrawerButton));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ListTile>(
+              find.widgetWithText(ListTile, 'Vérification Business'),
+            )
+            .selected,
+        isTrue,
+      );
+      await tester.pumpWidget(
+        workspace(fr, Brightness.dark, 1, archive: false),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(StaffSection.archive.icon), findsNothing);
+      expect(find.byIcon(StaffSection.business.icon), findsOneWidget);
+      await tester.pumpWidget(
+        workspace(fr, Brightness.dark, 1, role: AccountRole.moderator),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(StaffSection.business.icon), findsNothing);
+      expect(find.byIcon(StaffSection.archive.icon), findsNothing);
+      expect(find.text('Modérateur'), findsOneWidget);
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(find.text('page-overview'), findsOneWidget);
+      expect(find.text('page-business', skipOffstage: false), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'French Business confirmation shows a high contrast keyboard outline on Shift+Tab ($brightness)',
+      (tester) async {
+        tester.view.physicalSize = const Size(840, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          shipped.app(
+            (_) => dialogHost(
+              (_) => BusinessIdentityCorrectionDialog(
+                initial: initial(),
+                isCurrent: () => true,
+                hasPending: () => false,
+                submit: (_) async => fail('navigation must not submit'),
+              ),
+            ),
+            const Locale('fr'),
+            brightness,
+            1,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('open-dialog')));
+        await tester.pumpAndSettle();
+        final dialog = find.byType(BusinessIdentityCorrectionDialog);
+        BorderSide outline(Type button) {
+          final control = find.descendant(
+            of: dialog,
+            matching: find.byType(button),
+          );
+          final material = find
+              .descendant(of: control, matching: find.byType(Material))
+              .first;
+          return (tester.widget<Material>(material).shape! as OutlinedBorder)
+              .side;
+        }
+
+        Future<void> reverse() async {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.pumpAndSettle();
+        }
+
+        expect(outline(FilledButton).width, lessThan(3));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(focused(tester, 'officialName'), isTrue);
+        await reverse();
+        final side = outline(FilledButton);
+        expect(side.width, 3);
+        final background = tester
+            .widget<Material>(
+              find
+                  .descendant(of: dialog, matching: find.byType(Material))
+                  .first,
+            )
+            .color!;
+        expect(contrast(side.color, background), greaterThanOrEqualTo(3));
+        await reverse();
+        expect(outline(FilledButton).width, lessThan(3));
+        expect(outline(TextButton).width, 3);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'actual admin themes keep field labels readable and controls accessible across locales, scaling and keyboard',

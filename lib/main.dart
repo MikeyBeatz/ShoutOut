@@ -28,6 +28,7 @@ import 'moderation_queue_client.dart';
 import 'moderation_queue_view.dart';
 import 'moderation_case_decision_panel.dart';
 import 'staff_history_pager.dart';
+import 'staff_navigation.dart';
 import 'geography.dart';
 import 'help_content.dart';
 import 'interactive_tutorial.dart';
@@ -163,6 +164,24 @@ const _shoutText = Color(0xFF1F2933);
 
 const _shoutSecondaryText = Color(0xFF60717B);
 
+ButtonStyle _keyboardOutline(Color color) => ButtonStyle(
+  side: WidgetStateProperty.resolveWith((states) {
+    if (!states.contains(WidgetState.focused) ||
+        states.contains(WidgetState.disabled) ||
+        FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      return null;
+    }
+    return BorderSide(
+      color: color,
+      width: 3,
+      strokeAlign: BorderSide.strokeAlignOutside,
+    );
+  }),
+);
+
+final _lightOutline = _keyboardOutline(_shoutText);
+final _darkOutline = _keyboardOutline(const Color(0xFFE1E9EB));
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
@@ -284,6 +303,10 @@ class ShoutOutApp extends StatelessWidget {
           localizationsDelegates: appLocalizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(
+            filledButtonTheme: FilledButtonThemeData(style: _lightOutline),
+            outlinedButtonTheme: OutlinedButtonThemeData(style: _lightOutline),
+            textButtonTheme: TextButtonThemeData(style: _lightOutline),
+            elevatedButtonTheme: ElevatedButtonThemeData(style: _lightOutline),
             colorScheme: const ColorScheme.light(
               primary: _shoutPrimary,
               onPrimary: Colors.white,
@@ -295,8 +318,10 @@ class ShoutOutApp extends StatelessWidget {
               onSecondaryContainer: _shoutPrimaryDark,
               tertiary: _shoutPrimary,
               onTertiary: Colors.white,
-              error: Color(0xFFB3261E),
+              error: Color(0xFFC11224),
               onError: Colors.white,
+              // Keep the existing restriction banner independent of field errors.
+              errorContainer: Color(0xFFB3261E),
               surface: _shoutSurface,
               onSurface: _shoutText,
               onSurfaceVariant: _shoutSecondaryText,
@@ -369,6 +394,10 @@ class ShoutOutApp extends StatelessWidget {
             ),
           ),
           darkTheme: ThemeData(
+            filledButtonTheme: FilledButtonThemeData(style: _darkOutline),
+            outlinedButtonTheme: OutlinedButtonThemeData(style: _darkOutline),
+            textButtonTheme: TextButtonThemeData(style: _darkOutline),
+            elevatedButtonTheme: ElevatedButtonThemeData(style: _darkOutline),
             colorScheme: const ColorScheme.dark(
               primary: Color(0xFF76D5E0),
               onPrimary: Color(0xFF00363D),
@@ -380,8 +409,9 @@ class ShoutOutApp extends StatelessWidget {
               onSecondaryContainer: Color(0xFFBCEBF0),
               tertiary: Color(0xFF76D5E0),
               onTertiary: Color(0xFF00363D),
-              error: Color(0xFFFFB4AB),
+              error: Color(0xFFFF7078),
               onError: Color(0xFF690005),
+              errorContainer: Color(0xFFFFB4AB),
               surface: Color(0xFF162126),
               onSurface: Color(0xFFE1E9EB),
               onSurfaceVariant: Color(0xFFB7C8CC),

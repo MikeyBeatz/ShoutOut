@@ -2725,7 +2725,7 @@ class _NicknamePageState extends State<NicknamePage> {
                             : Icons.cancel,
                         color: _hasValidNicknameFormat && _isAvailable == true
                             ? Colors.green
-                            : Colors.red,
+                            : Theme.of(context).colorScheme.error,
                         size: 18,
                       ),
                       const SizedBox(width: 6),
@@ -2743,7 +2743,7 @@ class _NicknamePageState extends State<NicknamePage> {
                             color:
                                 _hasValidNicknameFormat && _isAvailable == true
                                 ? Colors.green
-                                : Colors.red,
+                                : Theme.of(context).colorScheme.error,
                           ),
                         ),
                       ),

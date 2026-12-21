@@ -558,7 +558,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
                     : Icons.cancel,
                 color: _hasValidNicknameFormat && _isAvailable == true
                     ? Colors.green
-                    : Colors.red,
+                    : Theme.of(context).colorScheme.error,
                 size: 18,
               ),
               const SizedBox(width: 6),
@@ -575,7 +575,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
                   style: TextStyle(
                     color: _hasValidNicknameFormat && _isAvailable == true
                         ? Colors.green
-                        : Colors.red,
+                        : Theme.of(context).colorScheme.error,
                   ),
                 ),
               ),
