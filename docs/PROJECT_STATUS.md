@@ -2,10 +2,9 @@
 
 ## Hlášky nad dialogy 21. 12. 2026
 
-[Oprava klienta](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback)
-je připravená ve větvi `fix/dialog-feedback`. Analýza i 60 cílených testů
-prošly. Zbývá úplné CI přesného zdroje, vydání pouze webu do
-`shoutout-dev-46c81` a kontrola souborů. Registraci neopakovat.
+[Oprava klienta fcc3720](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
+je na DEV. Prošly analýza, 60 cílených testů, 5 scénářů v Chrome a úplné CI.
+Telefon a hlasový výstup čtečky ověřit ve společném bloku bez nové registrace.
 
 ## Serverová správa přezdívek je v DEV aktivní od 21. 12. 2026
 
@@ -1110,6 +1109,11 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 <a id="posledni-overene-nasazeni"></a>
 
 ## Poslední ověřené nasazení
+
+[DEV web fcc3720](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
+na `shoutout-dev-46c81`, 21. 12. 2026 v 01:45 SEČ. Hosting
+`b5bd63e380392cb2` odpovídá sestavení v 68/68 souborech.
+Server a pravidla zůstaly při tomto vydání beze změny.
 
 [Správa přezdívek v DEV](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation)
 z `ec95c9a` na `shoutout-dev-46c81`, 21. 12. 2026 v Praze.

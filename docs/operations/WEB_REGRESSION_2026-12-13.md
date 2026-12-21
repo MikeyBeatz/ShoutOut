@@ -49,6 +49,26 @@ Skutečnou čtečku a klávesnici telefonu zahrnout do původního společného
 bloku. Stačí zadat neplatný formát jména, ověřit čitelnost a dialog zrušit.
 Není třeba založit ani přejmenovat účet.
 
+<a id="dialog-feedback-dev"></a>
+
+### Vydání hlášek do DEV 21. 12. 2026
+
+[Zdroj fcc3720](https://github.com/MikeyBeatz/ShoutOut/commit/fcc372073d516d6b9d2338883a80d97b503f9ef7)
+prošel [úplným CI 50699013611](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50699013611)
+včetně všech 29 požadovaných kontrol. V izolovaném Chrome prošlo také
+5/5 scénářů. Místní testovací server vracel pro dva soubory CanvasKit
+chybu 404. Testovací rámec proto dostal shodné soubory JS a WASM z SDK
+a stejný font Roboto vložený do dočasné kopie testu. Vydávaná aplikace
+tyto úpravy neobsahuje. Hlasový výstup a fyzický telefon zbývají.
+
+Na `shoutout-dev-46c81` se změnil pouze `main.dart.js`. V 01:45 SEČ
+byla verze Hostingu `b5bd63e380392cb2` ve stavu FINALIZED před kontrolou
+i po ní. SHA-256 souhlasí u 68/68 souborů na web.app a u všech čtyř
+kontrolních souborů na firebaseapp.com. Předchozí ověřená verze
+`fd71f3f75eff63c0` zůstala připravena pro návrat, který nebyl potřeba.
+Místní doklady jsou v `build/dialog-rollout/` v souborech
+`ci-verified.json`, `deploy.log`, `public-proof.json` a `rollback.json`.
+
 ## Potvrzený nález a oprava
 
 Paměťová diagnostika skutečných widgetů/motivů měla80 kombinací: deset jazyků,

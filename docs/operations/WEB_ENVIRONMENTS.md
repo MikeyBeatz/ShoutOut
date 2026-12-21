@@ -1,5 +1,14 @@
 # Vývojový a produkční web
 
+## DEV web po opravě zpráv v dialozích 21. 12. 2026
+
+[Ověřené vydání fcc3720](WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
+na [shoutout-dev-46c81](https://shoutout-dev-46c81.web.app/?mvp=fcc3720)
+má verzi Hostingu `b5bd63e380392cb2`. Předchozí verze `fd71f3f75eff63c0`
+z [aktivace přezdívek](NICKNAME_GUARD_INTEGRATION.md#dev-activation)
+používá stejné volby sestavení
+`dev --archive --business-identity=active --registration-protection=compatible --nickname=active`.
+
 ## DEV web po klientských opravách 20. 12. 2026
 
 [`9c7e135`](https://github.com/MikeyBeatz/ShoutOut/commit/9c7e135f643c1f6bfc1611a344537d250384baf6) · [úplné CI 50646441425](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50646441425).
