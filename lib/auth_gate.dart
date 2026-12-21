@@ -745,11 +745,20 @@ class ProfileGate extends StatelessWidget {
       key: ValueKey((user.uid, epoch)),
       check: AccountCheck.profile,
       stream: stream,
-      reconnect: () =>
-          ref.liveSnapshots(includeMetadataChanges: true, separate: true),
-      isCurrent: () => _currentStaffEntry(user.uid, epoch),
+      reconnect: () => recoverStaffProfile(
+        matchesViewer: (doc) => doc.id == user.uid,
+        confirmed: (doc) => confirmedProfile(doc.metadata),
+        isCurrent: () => _currentAccountSession(user.uid, epoch),
+        live: ref.liveSnapshots(includeMetadataChanges: true, separate: true),
+        readServer: () => ref.firestore.runTransaction(
+          (transaction) => transaction.get(ref),
+          maxAttempts: 1,
+          timeout: const Duration(seconds: 6),
+        ),
+      ),
+      isCurrent: () => _currentAccountSession(user.uid, epoch),
       signOut: () {
-        if (_currentStaffEntry(user.uid, epoch)) {
+        if (_currentAccountSession(user.uid, epoch)) {
           FirebaseAuth.instance.signOut();
         }
       },
@@ -768,9 +777,7 @@ class ProfileGate extends StatelessWidget {
     if (!snapshot.hasData) {
       return waiting ?? const _LoadingPage();
     }
-    final confirmed =
-        !snapshot.data!.metadata.isFromCache &&
-        !snapshot.data!.metadata.hasPendingWrites;
+    final confirmed = confirmedProfile(snapshot.data!.metadata);
     if (!snapshot.data!.exists) {
       if (!confirmed && waiting != null) return waiting;
       return LegalAcceptanceGate(
@@ -779,11 +786,13 @@ class ProfileGate extends StatelessWidget {
       );
     }
     final language = snapshot.data!.data()?['language'];
-    if (!appLocale.hasDeviceChoice &&
+    if (!snapshot.data!.metadata.hasPendingWrites &&
+        !appLocale.hasDeviceChoice &&
         languageNames.containsKey(language) &&
         appLocale.value?.languageCode != language) {
+      final epoch = feedAccess.identityEpoch;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (FirebaseAuth.instance.currentUser?.uid == user.uid) {
+        if (context.mounted && _currentAccountSession(user.uid, epoch)) {
           appLocale.useProfile(language);
         }
       });
@@ -838,7 +847,7 @@ class ProfileGate extends StatelessWidget {
   }
 }
 
-bool _currentStaffEntry(String uid, int epoch) =>
+bool _currentAccountSession(String uid, int epoch) =>
     epoch == feedAccess.identityEpoch &&
     FirebaseAuth.instance.currentUser?.uid == uid;
 
@@ -1353,10 +1362,12 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
           return _source(separate: true);
         },
         isCurrent: () => widget.requestStream == null
-            ? _currentStaffEntry(uid, epoch)
+            ? _currentAccountSession(uid, epoch)
             : feedAccess.identityEpoch == epoch,
         signOut: () {
-          if (_currentStaffEntry(uid, epoch)) FirebaseAuth.instance.signOut();
+          if (_currentAccountSession(uid, epoch)) {
+            FirebaseAuth.instance.signOut();
+          }
         },
         builder: _status,
       );

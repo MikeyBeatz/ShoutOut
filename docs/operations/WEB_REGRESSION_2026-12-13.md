@@ -159,6 +159,55 @@ sloupce podle velikosti písma.
   Totéž zopakovat s francouzštinou. Při potížích zaznamenat první kód
   nebo přesnou obrazovku. Bez zásahu do cizích účtů či rozhodnutí.
 
+<a id="staff-entry-dev"></a>
+
+### Ověření první úpravy vstupu 21. 12.
+
+[Zdroj fe276b2](https://github.com/MikeyBeatz/ShoutOut/commit/fe276b220fd2b98216ef3646a5da8fd64e30720a)
+prošel [úplným CI 50913377669](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50913377669)
+včetně 29/29 povinných kontrol. Na `shoutout-dev-46c81` byla ve 22:52 UTC
+ověřena verze `d0b3f63cc19f3a0d` před kontrolou souborů i po ní.
+Souhlasilo 68/68 na web.app a 4/4 na firebaseapp.com. Oproti verzi
+`53502ea2cd27e8a3` se změnil pouze `main.dart.js`.
+Doklady jsou v `build/language-entry-release/`.
+
+Na původním telefonu TestAdmin v angličtině pozoroval P1. Po několika
+opakováních se přehled otevřel bez dalšího klepnutí. Kód určil fázi
+profilu. Nerozlišuje výpadek odběru od neúplných metadat. Pro výlučnou
+souvislost s konkrétním jazykem chybí důkaz. První simulace před kliknutím
+v běžných 90 dvojicích vždy dodala potvrzený profil.
+
+<a id="staff-profile-read"></a>
+
+### Přímé ověření profilu během ukládání jazyka 22. 12.
+
+V [Nastavení](../../lib/src/profile.dart) se mění jen `users/{uid}.language`.
+[Volba jazyka](../../lib/app_locale.dart) po zápisu ověřuje aktuální relaci
+i pořadí voleb. Opožděné potvrzení po změně účtu nebo novější volbě
+nepřepíše jazyk zařízení. Čekající zápis sám neurčí výchozí jazyk.
+Poloha, filtr oblasti a oprávnění zůstávají beze změny.
+
+Při čekání P1 na webové trase `/admin` po třech viditelných sekundách
+nebo po výslovném opakování spustí [vstupní kontrola](../../lib/auth_gate.dart)
+vedle nového odběru jedno čtení vlastního profilu v transakci bez zápisu.
+Jeden pokus má limit šest sekund. Běžný rychlý vstup toto čtení neprovádí.
+[Zpracování výsledku](../../lib/account_entry.dart) vyžaduje stejnou relaci,
+shodné UID a potvrzení bez cache či čekajících zápisů. Potvrzená změna,
+odstranění profilu nebo chyba živého odběru mají přednost před pozdní
+odpovědí. Kontroly smazání účtu, zákazů, podmínek a role zůstávají
+v původním pořadí. Při výpadku zůstává dostupné opakování i odhlášení.
+
+Místně prošla analýza a 146 testů ve 12 souborech včetně
+[44 nových scénářů](../../test/staff_profile_recovery_test.dart).
+V dočasné kopii v Chromu na 360 × 740 prošlo 90 dvojic včetně 9/9 do
+angličtiny a 9/9 do francouzštiny. Test otevřel moderaci před potvrzením
+odběru. Ve 30 případech dorazilo včas, v dalších 60 pomohlo právě jedno
+přímé čtení. Ve 30 z těchto 60 doběhl zápis jazyka až po zahájení
+obnovy. Test používal výběr jazyka, dlaždici a navigaci aplikace,
+simulovanou identitu, zápis, čtení a obsah sekcí. Doklady jsou
+v `build/p1-release/`. V DEV zbývá zopakovat rychlý přechod z Nastavení
+do moderace pod TestAdmin v obou jazycích na původním mobilním webu.
+
 <a id="dialog-feedback-dev"></a>
 
 ### Vydání hlášek do DEV 21. 12. 2026

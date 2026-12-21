@@ -1,9 +1,76 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'l10n/text.dart';
 import 'visible_page_activity.dart';
+
+bool confirmedProfile(SnapshotMetadata metadata) =>
+    !metadata.isFromCache && !metadata.hasPendingWrites;
+
+/// Only used for a delayed or explicitly retried web staff entry. A new
+/// listener can still see the same cached snapshot after a language write.
+/// Race the listener against one independent, read-only transaction.
+Stream<T> recoverStaffProfile<T>({
+  required Stream<T> live,
+  required Future<T> Function() readServer,
+  required bool Function(T) matchesViewer,
+  required bool Function(T) confirmed,
+  required bool Function() isCurrent,
+}) => Stream<T>.multi((output) {
+  if (!isCurrent()) {
+    output.close();
+    return;
+  }
+  var active = true;
+  var watchDecided = false;
+  var serverConfirmed = false;
+  final subscription = live.listen(
+    (doc) {
+      if (!active || !isCurrent() || !matchesViewer(doc)) return;
+      if (confirmed(doc)) {
+        watchDecided = true;
+        serverConfirmed = false;
+      } else if (serverConfirmed) {
+        // The nested deletion/legal gates may still be mounting. A delayed
+        // cache replay must not replace the independently verified profile.
+        return;
+      }
+      output.add(doc);
+    },
+    onError: (Object error, StackTrace stack) {
+      watchDecided = true;
+      if (active && isCurrent()) output.addError(error, stack);
+    },
+    onDone: () {
+      active = false;
+      output.close();
+    },
+  );
+  output.onCancel = () {
+    active = false;
+    return subscription.cancel();
+  };
+
+  Future<void> check() async {
+    try {
+      final doc = await readServer().timeout(const Duration(seconds: 6));
+      if (!active || watchDecided || !isCurrent()) return;
+      if (!matchesViewer(doc) || !confirmed(doc)) return;
+      serverConfirmed = true;
+      output.add(doc);
+    } catch (_) {
+      // The live listener can still confirm the profile. Keep the existing
+      // deadline and P1 retry UI, without logging any account details.
+      if (active && !watchDecided && isCurrent()) {
+        debugPrint('Account entry: stage=profile event=server-read-failed');
+      }
+    }
+  }
+
+  unawaited(check());
+}).where((_) => isCurrent());
 
 enum AccountCheck {
   profile('P1'),

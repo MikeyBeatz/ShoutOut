@@ -1,5 +1,15 @@
 # Vývojový a produkční web
 
+## Čekání na profil při otevření moderace 22. 12. 2026
+
+[Vydání fe276b2](WEB_REGRESSION_2026-12-13.md#staff-entry-dev) na
+`shoutout-dev-46c81` má verzi Hostingu `d0b3f63cc19f3a0d`. Pro
+[další opravu P1](WEB_REGRESSION_2026-12-13.md#staff-profile-read)
+ponechat stejné volby sestavení
+`dev --archive --business-identity=active --registration-protection=compatible --nickname=active`.
+Návrat webu na `fe276b2` obnoví předchozí čekání bez přímého ověření.
+Změna nevyžaduje převod dat ani úpravu pravidel.
+
 ## Mobilní nabídka moderace 21. 12. 2026
 
 [Ověřené vydání 4f688f5](WEB_REGRESSION_2026-12-13.md#staff-nav-dev)

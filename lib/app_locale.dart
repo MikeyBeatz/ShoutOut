@@ -67,6 +67,29 @@ class AppLocaleController extends ValueNotifier<Locale?> {
     return saved;
   }
 
+  /// The settings page can close while the account write is in flight.
+  /// A late acknowledgement must not change a newer selection or session.
+  /// Null means the request was superseded.
+  Future<bool?> selectForProfile(
+    String language, {
+    required bool Function() isCurrent,
+    required Future<void> Function(String) update,
+  }) async {
+    if (!isCurrent()) return null;
+    if (!languageNames.containsKey(language)) {
+      throw ArgumentError.value(language, 'language');
+    }
+    final revision = ++_revision;
+    try {
+      await update(language);
+    } catch (_) {
+      if (!isCurrent() || revision != _revision) return null;
+      rethrow;
+    }
+    if (!isCurrent() || revision != _revision) return null;
+    return select(language);
+  }
+
   void useProfile(Object? language) {
     if (!_deviceChoice &&
         language is String &&

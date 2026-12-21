@@ -1,13 +1,14 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-## Vstup do moderace na mobilním webu 21. 12. 2026
+## Vstup do moderace na mobilním webu 22. 12. 2026
 
-[Navigace, klávesnice a barvy](operations/WEB_REGRESSION_2026-12-13.md#staff-nav-dev)
-vyšly v DEV jako `4f688f5`. TestAdmin na telefonu pozoroval čekání po změně
-na angličtinu nebo francouzštinu. [Obnova kontroly účtu a výška dlaždic](operations/WEB_REGRESSION_2026-12-13.md#staff-entry)
-prošly analýzou a 102 cílenými testy. V místním Chromu prošlo 90 změn
-jazyka se simulovanými daty. Po CI a vydání zbývá potvrdit oba první
-vstupy na původním telefonu. Příčina prodlevy na něm zůstává neprokázaná.
+[Vydání fe276b2](operations/WEB_REGRESSION_2026-12-13.md#staff-entry-dev)
+na DEV pomohlo určit fázi čekání. Na telefonu se po přechodu na angličtinu
+zobrazil kód P1 a přehled se později otevřel sám.
+[Doplněné ověření profilu](operations/WEB_REGRESSION_2026-12-13.md#staff-profile-read)
+prošlo místní analýzou a 146 testy. V Chromu prošlo 90 změn jazyka
+se simulovaným souběhem. Po úplném CI a vydání zbývá první vstup
+v angličtině a francouzštině na původním telefonu.
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
 

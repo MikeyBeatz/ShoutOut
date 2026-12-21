@@ -995,15 +995,22 @@ Future<bool> _storeServerBusinessLogo(
 }
 
 Future<void> _selectProfileLanguage(BuildContext context, String userId) async {
+  final epoch = feedAccess.identityEpoch;
+  bool isCurrent() =>
+      epoch == feedAccess.identityEpoch &&
+      FirebaseAuth.instance.currentUser?.uid == userId;
   final language = await showLanguagePicker(context);
   if (language == null) return;
   try {
-    await FirebaseFirestore.instance.collection('users').doc(userId).update({
-      'language': language,
-    });
-    if (FirebaseAuth.instance.currentUser?.uid != userId) return;
-    final saved = await appLocale.select(language);
-    if (!saved && context.mounted) {
+    final saved = await appLocale.selectForProfile(
+      language,
+      isCurrent: isCurrent,
+      update: (code) => FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update({'language': code}),
+    );
+    if (saved == false && isCurrent() && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -1013,7 +1020,7 @@ Future<void> _selectProfileLanguage(BuildContext context, String userId) async {
       );
     }
   } on FirebaseException {
-    if (!context.mounted) return;
+    if (!isCurrent() || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
