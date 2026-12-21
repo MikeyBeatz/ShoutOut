@@ -142,6 +142,28 @@ Tento balík jimi nenahrazuje MVP-19/20 a nezavírá neprovedené živé scéná
 
 ## Jeden závěrečný ruční blok
 
+<a id="combined-dev-check"></a>
+
+### Pořadí bez opakovaných přihlášení 21. 12.
+
+U DEV webu před kontrolou souhlasily součty `index.html`, `main.dart.js`
+a `app-config.json` s vydáním `fcc3720`. Zaznamenat zvlášť pozorovaný
+výsledek, případnou chybu a nedostupné kroky. Tato příprava nedokládá
+ruční akceptaci. Pro body níže stačí čtyři přihlášení.
+
+| Zařízení a účet | Spojené kontroly |
+|---|---|
+| Telefon, TestBusiness | 2 + 3. Připojit kontrolu [hlášky v dialogu](#dialog-feedback). V prázdném poli přezdívky zkusit jen `x` a jednou Uložit. [Místní validace](../../lib/src/profile_settings.dart) zastaví požadavek před zápisem. Zkontrolovat zprávu nad ztmavením a oznámení čtečkou. Upravit na `xx`, ověřit zmizení hlášky a zrušit. Při čekající změně nebo časovém zámku přeskočit. |
+| Počítač, TestModerator | 5. Zkontrolovat vstup a navigaci bez rozhodnutí. |
+| Stejný prohlížeč, TestAdmin | Dokončit 5 a spojit s 1 + 3. Stejnou návštěvu využít pro Tab a Shift+Tab v českém i francouzském dialogu. |
+| Stejný prohlížeč, Bright_Otter_182 | 4 + 6 + 7. Při přechodu z administrace zkontrolovat, že nezůstal přístup k předchozím údajům. Dialog hlášení jen otevřít a zrušit. Simulaci výpadku ponechat na konec a vrátit online. |
+
+Kontrolu existující soukromé odpovědi a cizího profilu provést jen při
+dostupném obsahu. Nevytvářet kvůli nim zprávu ani Shout. Samostatný časovaný
+audit registrací a doručení e-mailu se v tomto bloku nezapínají.
+
+### Podrobnosti kroků
+
 Spustit až po skutečném DEV rolloutu této opravy. Zapsat zařízení/prohlížeč,
 verzi webu, přesnou přezdívku/roli a výsledek jednotlivých ID. Při chybě
 zastavit danou větev a uvést první problém. Není potřeba konzole ani tokeny.

@@ -49,12 +49,13 @@ je na DEV po úplném CI a kontrole 68/68 souborů.
 [Oprava čerpání limitů AU-03](MVP_SERVER_PLAN.md#au03-dev) je ověřená v DEV.
 V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
 
-1. Navázat na [čtecí přípravu MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview).
-   Před živým auditem vymezit návrat všech tří režimů, reset hesla
-   uvnitř okna a ověření Firestore. [Tři vypnutá upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
+1. [Spojený blok na telefonu a počítači](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
+   zahrnuje i hlášku u neplatné přezdívky. Výsledky zaznamenat po jednotlivých kontrolách.
+2. [Návrat tří režimů MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-native-window)
+   je ověřený místně. Před živým souhlasem vymezit nouzovou obnovu, přesné
+   vydání a jeden pilot s resetem hesla a čtením Firestore v okně.
+   [Tři vypnutá upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
    čekají na zřízení adresy a společný test doručení.
-2. Ve společném bloku na telefonu ověřit zprávu u neplatné přezdívky
-   s klávesnicí a čtečkou. Dialog zavřít bez změny účtu.
 
 **Pořadí výslovně určené vlastníkem14.12.: nejdřív dokončit aplikaci v DEV,
 včetně optimalizace; teprve potom produkce a vlastní doména.** Dokončit otevřená

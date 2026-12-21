@@ -2,13 +2,18 @@
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
 
+[Místní návrat všech tří režimů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-native-window)
+prošel 27 kombinacemi, celá sada registrace 337/337. Živý přechod a
+nouzový postup zůstávají otevřené. Tři veřejné soubory DEV odpovídají
+vydání `fcc3720`. [Spojený ruční blok](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
+využije čtyři existující účty. Bez změny webu, nastavení nebo účtů.
+
 [Příprava dalšího auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview)
 prošla 154 testy nástrojů a 26 scénáři v Chrome. Čtecí náhled ověřil
 stávající Identity Platform v DEV. Režimy e-mailové reCAPTCHA a App Check
 pro Auth a Firestore jsou OFF. Při neúplných datech se sběr zastaví.
 [Tři pravidla v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
-jsou vypnutá. Doručení je odložené do zřízení adresy. Dalším krokem je
-návrh živého auditu s návratem všech tří režimů. Bez nového nasazení.
+jsou vypnutá. Doručení je odložené do zřízení adresy.
 
 [Místní příprava](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
 zahrnuje přednačtení reCAPTCHA, diagnostiku rozhodnutí bez údajů o účtu

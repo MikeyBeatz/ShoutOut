@@ -10,6 +10,7 @@ import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {reserveRetryClaim,checkRetryClaim,retryClaimName} from './registration_protection_retry_claim.mjs';
 import {main as registrationMain,readPilotAddresses} from './registration_protection_dev.mjs';
 import {nativeAuditPlan,nativeAuditReport} from './registration_native_audit.mjs';
+import {nativeModeAdapter, verifyNativeRelease, rehearseNativeWindow, recoverNativeWindow} from './registration_native_window.mjs';
 import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
 import {collectAuditMetrics,auditStopReason,verifyManagedWebKey} from './registration_protection_audit.mjs';
 import {registrationAlertDraft,previewRegistrationAlerts} from './registration_alerts.mjs';
@@ -644,6 +645,264 @@ test('existing platform refuses foreign or missing guard, changes of target, mod
   }
   const f=nativeFixture();let clock=f.now();
   await assert.rejects(nativeAuditPlan(f.cloud,()=>{const n=clock;clock+=60001;return n;}),/stale/);
+});
+
+function localWindow() {
+  const f = nativeFixture();
+  let snapshot = null;
+  const patches = [], controls = {stop: false, userSteps: 0};
+  const ctx = {
+    runId: '4'.repeat(32), clock: f.now, pause: async ms => f.advance(ms),
+    control: ({ready}) => ({...controls, stop: ready || controls.stop}),
+    release: async () => ({sourceCommit, ciRun: '123', artifactDigest, configDigest: digest('preload')}),
+    store: {load: () => clone(snapshot), async save(value) { snapshot = clone(value); }},
+    cloud: {...f.cloud, readMetrics: async () => ({status: 200, body: {}})},
+  };
+  const endpoints = {
+    [`https://identitytoolkit.googleapis.com/admin/v2/projects/${target.project}/config`]: 'email',
+    [`https://firebaseappcheck.googleapis.com/v1/projects/${target.number}/services/identitytoolkit.googleapis.com`]: 'auth',
+    [`https://firebaseappcheck.googleapis.com/v1/projects/${target.number}/services/firestore.googleapis.com`]: 'firestore',
+  };
+  const send = async (method, url, body, kind) => {
+    const [path, mask] = url.split('?'), field = endpoints[path];
+    assert(field);
+    const resource = {email: f.data.cfg, auth: f.data.app, firestore: f.data.firestore}[field];
+    if (method === 'GET') return {status: 200, body: clone(resource)};
+    assert.equal(method, 'PATCH');
+    assert.equal(kind, 'write');
+    const value = field === 'email' ? body.recaptchaConfig.emailPasswordEnforcementState : body.enforcementMode;
+    assert.deepEqual(ctx.store.load().record.pending, {field, value});
+    assert.equal(mask, field === 'email' ? 'updateMask=recaptchaConfig.emailPasswordEnforcementState' : 'updateMask=enforcementMode');
+    assert.deepEqual(body, field === 'email' ? {recaptchaConfig: {emailPasswordEnforcementState: value}}
+      : {name: resource.name, enforcementMode: value});
+    patches.push([field, value]);
+    if (field === 'email') resource.recaptchaConfig.emailPasswordEnforcementState = value;
+    else resource.enforcementMode = value;
+    return {status: 200, body: {}};
+  };
+  ctx.modes = nativeModeAdapter(send);
+  return {...f, ctx, patches, controls, send};
+}
+
+test('native window automatically rolls back three narrow PATCHes and cannot rearm', async () => {
+  const {ctx, patches} = localWindow();
+  assert.deepEqual(await rehearseNativeWindow(ctx), {closed:true, reason:'operator-stop',
+    protectedStateMatched:true, acceptance:'manual-review-required'});
+  assert.deepEqual(patches, [['email','AUDIT'],['auth','UNENFORCED'],['firestore','UNENFORCED'],
+    ['firestore','OFF'],['auth','OFF'],['email','OFF']]);
+  assert.doesNotMatch(JSON.stringify(ctx.store.load()), /NEVER_PERSIST|DO_NOT_EXPORT|owner@|keys\/|@example/);
+  await assert.rejects(rehearseNativeWindow(ctx), /new-native-journal/);
+  assert.equal((await recoverNativeWindow(ctx)).alreadyClosed, true);
+  assert.equal(patches.length, 6);
+});
+
+test('native window counts actual elapsed time and all seven metric series without wall-clock sleeps', async () => {
+  const {ctx, patches} = localWindow();
+  let calls = 0;
+  ctx.control = () => ({stop:false, userSteps:0});
+  ctx.cloud.readMetrics = async () => {calls++;return {status:200,body:{}};};
+  assert.equal((await rehearseNativeWindow(ctx)).reason, 'window-ended');
+  const {record} = ctx.store.load();
+  assert.equal(record.closedAt - record.start, 1800000);
+  assert.equal(calls, 29 * 7);
+  assert.equal(patches.length, 6);
+});
+
+test('STOP before first change, 20 steps, 100 tokens/verdicts, late or incomplete collection all stop', async () => {
+  for (const [mode, reason] of [['stop','operator-stop'], ['steps','user-step-limit'], ['tokens','unexpected-volume'],
+    ['verdicts','unexpected-volume'], ['delay','rehearsal-failed'], ['partial','rehearsal-failed']]) {
+    const {ctx, patches, advance} = localWindow();
+    ctx.control = ({ready}) => ({stop: mode === 'stop', userSteps:ready && mode === 'steps' ? 20 : 0});
+    if (mode === 'delay') ctx.pause = async () => advance(120000);
+    ctx.cloud.readMetrics = async (_,url) => {
+      const params = new URL(url).searchParams;
+      if (mode === 'partial' && params.get('filter').includes('firestore.googleapis.com')) {
+        return {status:200,body:{unreachable:['x']}};
+      }
+      const suffix = mode === 'tokens' ? 'token_count' : 'verdict_count';
+      const metric = 'identitytoolkit.googleapis.com/recaptcha/' + suffix;
+      if (!params.get('filter').includes(metric)) return {status:200,body:{}};
+      const row = counter('100', start, params.get('interval.endTime'));
+      row.metric.type = metric;
+      row.resource = {type:'global',labels:{project_id:target.project}};
+      return {status:200,body:{timeSeries:[row]}};
+    };
+    assert.equal((await rehearseNativeWindow(ctx)).reason, reason, mode);
+    assert.equal(patches.length, mode === 'stop' ? 0 : 6);
+  }
+});
+
+test('lost ACK at each activation or restore is reconciled with readback, not a second activation', async () => {
+  for (let lost = 1; lost <= 6; lost++) {
+    const {ctx, patches, send} = localWindow();
+    ctx.modes = nativeModeAdapter(async (...args) => {
+      const response = await send(...args);
+      if (args[0] === 'PATCH' && patches.length === lost) throw Error('lost-ack');
+      return response;
+    });
+    const result = await rehearseNativeWindow(ctx);
+    assert.equal(result.reason, lost <= 3 ? 'rehearsal-failed' : 'operator-stop');
+    assert.equal(patches.length, 2 * Math.min(lost,3));
+    for (const field of ['email','auth','firestore']) assert.equal(await ctx.modes.read(field),'OFF');
+  }
+});
+
+test('interrupted restore continues other fields and reopens the durable journal for cleanup only', async t => {
+  const {ctx, patches, send} = localWindow();
+  const allowedRoot = temp(t), path = join(allowedRoot,'native.json');
+  ctx.store = openRegistrationJournal(path,{allowedRoot});
+  try {
+    assert.throws(() => openRegistrationJournal(path,{allowedRoot,recover:true}), /live-process/);
+    ctx.modes = nativeModeAdapter(async (...args) => {
+      if (args[0] === 'PATCH' && args[1].includes('firestore.') && args[2].enforcementMode === 'OFF') throw Error('offline');
+      return send(...args);
+    });
+    await assert.rejects(rehearseNativeWindow(ctx), /restore-required/);
+    assert.deepEqual(patches.slice(3), [['auth','OFF'],['email','OFF']]);
+    assert.deepEqual(ctx.store.load().record.restored, ['auth','email']);
+  } finally {ctx.store.close();}
+  ctx.store = openRegistrationJournal(path,{allowedRoot,recover:true});
+  try {
+    ctx.modes = nativeModeAdapter(send);
+    await assert.rejects(rehearseNativeWindow(ctx), /new-native-journal/);
+    assert.equal((await recoverNativeWindow(ctx)).closed, true);
+    assert.deepEqual(patches.slice(5), [['firestore','OFF']]);
+  } finally {ctx.store.close();}
+});
+
+test('recovery matrix never changes foreign enforcement and never claims incomplete restoration', async () => {
+  for (const email of ['OFF','AUDIT','ENFORCE']) for (const auth of ['OFF','UNENFORCED','ENFORCED'])
+    for (const firestore of ['OFF','UNENFORCED','ENFORCED']) {
+      const {ctx, data, patches} = localWindow();
+      ctx.control = ({ready}) => {
+        if (ready) {
+          data.cfg.recaptchaConfig.emailPasswordEnforcementState = email;
+          data.app.enforcementMode = auth;
+          data.firestore.enforcementMode = firestore;
+        }
+        return {stop: ready, userSteps: 0};
+      };
+      const foreign = Object.entries({email,auth,firestore}).filter(([,v]) => v.startsWith('ENFORC'));
+      if (foreign.length) await assert.rejects(rehearseNativeWindow(ctx), /restore-required/);
+      else assert.equal((await rehearseNativeWindow(ctx)).closed, true);
+      for (const [field] of foreign) assert(!patches.slice(3).some(([key]) => key === field));
+      for (const [key,value] of Object.entries({email,auth,firestore})) {
+        if (!value.startsWith('ENFORC')) assert.equal(await ctx.modes.read(key),'OFF');
+      }
+    }
+});
+
+test('native rehearsal checks the specific preload web, bytes, declared profile and complete CI', async t => {
+  const directory = temp(t), manifestPath = join(temp(t),'manifest.json');
+  const ci = {headSha:sourceCommit,status:'completed',conclusion:'success',
+    jobs:[{steps:required.map(name => ({name,conclusion:'success'}))}]};
+  const exec = (_,args) => args[0]==='rev-parse' ? sourceCommit : args[0]==='status' ? '' : JSON.stringify(ci);
+  const input = {root:directory, sourceCommit, ciRun:'123', manifestPath, directory, exec};
+  const profile = registrationProtectionWebConfig(businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')),
+    'active'),'compatible',{preload:true});
+  const config = {...profile,serverNickname:true};
+  writeFileSync(join(directory,'main.dart.js'),'sample');
+  writeFileSync(join(directory,'index.html'),'sample');
+  function prepare(declared, actual = declared) {
+    writeFileSync(join(directory,'app-config.json'),JSON.stringify(actual));
+    writeFileSync(manifestPath,JSON.stringify({mode:'release',sourceCommit,dirty:false,
+      config:declared,files:fingerprint(directory)}));
+  }
+  prepare(config);
+  assert.equal(verifyNativeRelease(input).configDigest, digest(config));
+  for (const other of [{...config,registrationRecaptchaPreload:false},{...config,serverNickname:false}]) {
+    prepare(other);
+    assert.throws(() => verifyNativeRelease(input), /native-preload/);
+    prepare(config,other);
+    assert.throws(() => verifyNativeRelease(input), /native-preload/);
+  }
+  prepare(config);
+  writeFileSync(join(directory,'main.dart.js'),'changed');
+  assert.throws(() => verifyNativeRelease(input), /exact-registration-artifact/);
+  ci.jobs[0].steps.pop();
+  assert.throws(() => verifyNativeRelease(input), /complete-exact-ci/);
+});
+
+test('native rehearsal rejects invalid resource names, explicit null, foreign modes and write masks', async () => {
+  const {ctx,data} = localWindow();
+  for (const [field,mode] of [['auth','ENFORCED'],['firestore','AUDIT'],['email','UNENFORCED'],['phone','OFF']]) {
+    await assert.rejects(ctx.modes.change(field,mode), /foreign-native|invalid-native/);
+  }
+  data.firestore.name = data.app.name;
+  await assert.rejects(ctx.modes.read('firestore'), /unproven/);
+  data.app.enforcementMode = null;
+  await assert.rejects(ctx.modes.read('auth'), /foreign-native/);
+  delete data.cfg.recaptchaConfig;
+  await assert.rejects(ctx.modes.read('email'), /unproven/);
+});
+
+test('native rehearsal crash at each pending intent before/after PATCH resumes only cleanup', async () => {
+  for (const crashAt of [1,2,3]) for (const applied of [true,false]) {
+    const {ctx, patches, send} = localWindow();
+    const store = ctx.store;
+    ctx.modes = nativeModeAdapter(async (...args) => {
+      if (args[0] !== 'PATCH' || patches.length + 1 !== crashAt) return send(...args);
+      if (applied) await send(...args);
+      ctx.store = {...store,save:async () => {throw Error('offline-disk');}};
+      throw Error('power-loss');
+    });
+    await assert.rejects(rehearseNativeWindow(ctx), /offline-disk/);
+    ctx.store = store;
+    ctx.modes = nativeModeAdapter(send);
+    const before = patches.length;
+    await assert.rejects(recoverNativeWindow({...ctx,runId:'1'.repeat(32)}), /invalid-native-journal/);
+    await assert.rejects(recoverNativeWindow({...ctx,release:async () => ({...await ctx.release(),
+      sourceCommit:'0'.repeat(40)})}), /restore-required/);
+    assert.equal(patches.length,before);
+    const restored = await recoverNativeWindow(ctx);
+    assert.equal(restored.reason,'interrupted');
+    assert.equal(restored.protectedStateMatched,true);
+    assert.equal(patches.length,2*before);
+    assert(patches.slice(before).every(([,mode]) => mode === 'OFF'));
+    await assert.rejects(rehearseNativeWindow(ctx), /new-native-journal/);
+  }
+});
+
+test('native rehearsal refuses corrupted journal, lost owner and writes without durable intent', async () => {
+  const {ctx, data, patches} = localWindow();
+  const valid = ctx.store;
+  ctx.store = {...valid,save:async item => {
+    if (item.record.pending) throw Error('disk');
+    return valid.save(item);
+  }};
+  assert.equal((await rehearseNativeWindow(ctx)).reason,'rehearsal-failed');
+  assert.equal(patches.length,0);
+  const edited = valid.load();
+  edited.record.end++;
+  await valid.save(edited);
+  await assert.rejects(recoverNativeWindow(ctx), /invalid-native-journal/);
+  data.policy.bindings = [];
+  await assert.rejects(rehearseNativeWindow({...ctx,store:{load:()=>null}}), /owner-authority/);
+});
+
+test('native rehearsal never takes ownership of an independent change during setup', async () => {
+  const {ctx, patches, data, send} = localWindow();
+  ctx.modes = nativeModeAdapter(async (...args) => {
+    const r = await send(...args);
+    if (args[0] === 'PATCH' && patches.length === 1) data.firestore.enforcementMode='UNENFORCED';
+    return r;
+  });
+  await assert.rejects(rehearseNativeWindow(ctx), /restore-required/);
+  assert.deepEqual(patches,[['email','AUDIT'],['email','OFF']]);
+  assert.equal(data.firestore.enforcementMode,'UNENFORCED');
+});
+
+test('native rehearsal restores the three modes and flags protected changes without overwriting them', async () => {
+  const {ctx, data, patches} = localWindow();
+  ctx.control = ({ready}) => {
+    if (ready) data.cfg.authorizedDomains.push('other.example.test');
+    return {stop:false,userSteps:0};
+  };
+  const result = await rehearseNativeWindow(ctx);
+  assert.equal(result.reason,'rehearsal-failed');
+  assert.equal(result.protectedStateMatched,false);
+  assert.equal(patches.length,6);
+  assert.equal(data.cfg.authorizedDomains.at(-1),'other.example.test');
 });
 
 function reportFixture(change=()=>{}) {

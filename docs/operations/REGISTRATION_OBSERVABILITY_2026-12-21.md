@@ -230,3 +230,51 @@ se mohou překrývat, proto je nesčítat.
    zvlášť posoudit chybějící, zamítnuté a nepřiřazené výsledky a kontrolu
    rizikových pokusů. Před vynucením je nutná další revize a rozhodnutí.
    MVP-15 zůstává otevřené.
+
+<a id="local-native-window"></a>
+
+## Místní ověření návratu tří nastavení
+
+Příprava navazuje na [úplné CI zdroje fd33cb0](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50807703179).
+Původní postup pro přechod na Identity Platform mění pouze dvě hodnoty.
+Pro nové okno se třemi režimy se nesmí použít. V simulaci by v osmi z 27
+kombinací potvrdil návrat i s Firestore mimo OFF.
+
+[Nový postup](../../tools/registration_native_window.mjs) přijímá v testech
+místní transport a hodiny. Nemá živý vstup, přihlašovací údaje ani nasazení.
+Původní příkazy `native-plan` a `native-report` zůstaly pouze čtecí.
+
+- Předpokladem je výchozí OFF pro všechna tři nastavení, připojená
+  registrační ochrana a přesný zdroj s úplným CI. Kontrola vydání porovná
+  soubory včetně `app-config.json`, manifest a očekávaný profil s přednačtením,
+  zapnutým archivem, správou firem a přezdívek. Test používá vzorový artefakt.
+  Stávající přepínač pro přednačtení nadále povoluje jen místní přípravu.
+- Od prvního záměru běží jediné 30minutové okno. Před každou změnou se
+  uloží záměr, po ní se čte výsledek. Po ověření AUDIT / UNENFORCED /
+  UNENFORCED lze otevřít novou stránku. Úspěšně načtená konfigurace vydrží
+  v paměti stránky. Ve třech simulovaných akcích s přednačteným OFF chyběl
+  token reCAPTCHA, s AUDIT byl třikrát přítomný. To nevysvětluje jednotlivý
+  historický verdikt a nenahrazuje živé měření.
+- Kontrola sedmi skupin metrik každých 60 sekund končí také při neúplných
+  datech, zpoždění, STOP, 20 krocích nebo 100 pozorovaných tokenech či
+  verdiktech. Metriky mohou přicházet se zpožděním. Dosažený práh je signál
+  pro zastavení, nikoli pevná kvóta služby.
+- Návrat čte samostatně každé nastavení, mění pouze zaznamenané režimy
+  tohoto běhu úzkou maskou a po ztrátě odpovědi čte skutečný stav. Cizí
+  vynucení ponechá. Dokončení vyžaduje tři potvrzené OFF. Změnu chráněné
+  konfigurace eviduje zvlášť. Výsledek vždy vyžaduje posouzení člověkem.
+- Při výpadku počítače se obnova sama nespustí. Po návratu přístupu lze
+  otevřít původní záznam s výhradním zámkem pouze pro úklid. Nedostupný
+  disk, CI, účet správce nebo API mohou obnovu zdržet. Před živým souhlasem
+  připravit nezávislý nouzový postup a výhradní přístup napříč pracovními
+  kopiemi. API nezajišťuje atomický zápis všech tří změn.
+
+V Node 22.23.4 prošlo 337 testů registrace včetně 12 nových v
+[sadě nástrojů](../../tools/registration_protection_dev.test.mjs). Pokryto
+27 kombinací návratu, přerušení před a po každém zapínacím zápisu,
+ztráta šesti odpovědí jednotlivě, opětovné otevření záznamu, odmítnutí
+cizího zdroje a 29 kontrol po sedmi skupinách za simulovaných 30 minut.
+DEV zůstává beze změny. Až po zvláštním schválení živého přechodu plánovat
+jednu osobní registraci, ověření, reset a přihlášení uvnitř okna spolu
+s oprávněným čtením vlastního profilu a dohodnutým úklidem.
+Upozornění čekají na zřízení adresy a samostatné ověření doručení.

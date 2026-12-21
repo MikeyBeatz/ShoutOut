@@ -22,26 +22,31 @@ function checkDescriptors({descriptors, resources}) {
   }
 }
 
-export async function nativeAuditPlan(cloud, clock = Date.now) {
-  const started = clock();
-  const [{state, inventory, firestoreMode}, native, appCheck] = await Promise.all([
-    cloud.nativeInventory(), cloud.verifyMetricDescriptors(), cloud.appCheckDescriptors(),
-  ]);
-  const now = clock();
+export function verifyNativeInventory({state, inventory, firestoreMode}, expected, started, now) {
   const times = [started, inventory.observedAt, Date.parse(state.checkedAt), now];
   if (times.some((n, i) => !Number.isSafeInteger(n) || n < 0 || (i && n < times[i-1])) ||
       now - started > 60000) throw Error('native-inventory-stale');
   invariant(state, state, {upgraded: true});
   if (inventory.projectId !== target.project || inventory.number !== target.number ||
       inventory.subtype !== 'IDENTITY_PLATFORM' || inventory.hook !== registrationDevEndpointUri ||
-      !inventory.providerInventoryComplete || inventory.emailMode !== 'OFF' ||
-      state.auth.emailMode !== 'OFF' || state.appCheckMode !== 'OFF' || firestoreMode !== 'OFF' ||
-      !state.iam.hasRole || state.identity.disabled === true || !state.billingEnabled ||
-      state.auth.permissions.disabledUserSignup || state.auth.permissions.disabledUserDeletion ||
+      !inventory.providerInventoryComplete || inventory.emailMode !== expected.email ||
+      state.auth.emailMode !== expected.email || state.appCheckMode !== expected.auth ||
+      firestoreMode !== expected.firestore || !state.iam.hasRole || state.identity.disabled === true ||
+      !state.billingEnabled || state.auth.permissions.disabledUserSignup || state.auth.permissions.disabledUserDeletion ||
       !state.auth.emailEnabled || !state.auth.passwordRequired || !state.auth.emailPrivacy) {
     throw Error('native-baseline-not-ready');
   }
   verifyManagedWebKey(state);
+}
+
+export async function nativeAuditPlan(cloud, clock = Date.now) {
+  const started = clock();
+  const [{state, inventory, firestoreMode}, native, appCheck] = await Promise.all([
+    cloud.nativeInventory(), cloud.verifyMetricDescriptors(), cloud.appCheckDescriptors(),
+  ]);
+  const now = clock();
+  verifyNativeInventory({state, inventory, firestoreMode},
+    {email: 'OFF', auth: 'OFF', firestore: 'OFF'}, started, now);
   checkDescriptors(appCheck);
   // Never publish the inventory, key names, IAM bindings, contacts or Auth config.
   return {
