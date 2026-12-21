@@ -2,13 +2,20 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {before,after,beforeEach,test} from 'node:test';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,writeBatch,runTransaction,serverTimestamp,Timestamp,updateDoc} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocFromServer,deleteDoc,writeBatch,runTransaction,serverTimestamp,Timestamp,updateDoc} from 'firebase/firestore';
 import {branchPremiumRulesCandidate} from './business_branch_premium_candidate.mjs';
+import {nicknameRulesCandidate} from './nickname_candidate.mjs';
 
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
 let env;
-before(async()=>{env=await initializeTestEnvironment({projectId:'shoutout-rules-test',firestore:{host:'127.0.0.1',port:8080,
-  rules:branchPremiumRulesCandidate(JSON.parse(readFileSync(new URL('../../config/dev.json',import.meta.url))),readFileSync(new URL('../../firestore.rules',import.meta.url),'utf8'))}});});
+before(async () => {
+  const config = JSON.parse(readFileSync(new URL('../../config/dev.json', import.meta.url)));
+  const template = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
+  const rules = nicknameRulesCandidate(branchPremiumRulesCandidate(config, template), true);
+  env = await initializeTestEnvironment({
+    projectId: 'shoutout-rules-test', firestore: { host: '127.0.0.1', port: 8080, rules },
+  });
+});
 after(async()=>{if(env){await env.clearFirestore();await env.cleanup();}});
 const db=(uid='writer',verified=true)=>env.authenticatedContext(uid,{email:`${uid}@example.test`,email_verified:verified}).firestore();
 const seed=rows=>env.withSecurityRulesDisabled(async c=>{for(const [path,data]of rows)await setDoc(doc(c.firestore(),path),data);});
@@ -100,4 +107,125 @@ test('no clientError quota reset, removal, or foreign write; other self settings
   await writeLog();await assertFails(setDoc(doc(db(),'rateLimits/foreign/actions/clientError'),oldRate()));
   await assertFails(updateDoc(doc(db(),'rateLimits/writer/actions/clientError'),{count:0}));
   await assertSucceeds(updateDoc(doc(db(),'users/writer'),{language:'en'}));
+});
+
+const controlPath = 'feedIndexControl/current';
+const ratePath = action => 'rateLimits/writer/actions/' + action;
+const reservation = (id, prior) => ({
+  lastAt: serverTimestamp(), lastEventId: id,
+  windowStartedAt: prior?.windowStartedAt ?? serverTimestamp(),
+  count: (prior?.count ?? 0) + 1,
+});
+const contentEvents = [
+  ['shout', 'publication'], ['comment', 'comment-one'], ['privateReply', 'reply-one'],
+  ['interaction', 'save_parent'], ['interaction', 'shoutReaction_parent'],
+  ['interaction', 'commentReaction_parent_one'], ['delete', 'comment-one'],
+];
+
+for (const mode of ['building', 'active', 'paused']) {
+  test('managed cards keep content quotas server-owned in ' + mode, async () => {
+    await seed([[controlPath, { ...(await get(controlPath)), mode }]]);
+    const client = db();
+    for (const [action, id] of contentEvents) {
+      const path = ratePath(action), ref = doc(client, path);
+      await assertFails(setDoc(ref, reservation(id)));
+      const prior = oldRate(2, { last: 150000 });
+      await seed([[path, prior]]);
+      await assertFails(updateDoc(ref, reservation(id, prior)));
+      await assertFails(deleteDoc(ref));
+      const current = (await assertSucceeds(getDocFromServer(ref))).data();
+      assert.equal(current.count, prior.count);
+      assert.equal(current.lastEventId, prior.lastEventId);
+      assert.ok(current.lastAt.isEqual(prior.lastAt));
+      // Reactions and saves share a path. Test each event from an empty ledger.
+      if (action === 'interaction') {
+        await env.withSecurityRulesDisabled(c => deleteDoc(doc(c.firestore(), path)));
+      }
+    }
+    await assertFails(getDocFromServer(doc(db('target'), ratePath('comment'))));
+  });
+}
+
+test('pre-card feed retains comment, deletion and save reservations only', async () => {
+  const client = db();
+  await seed([[controlPath, {schemaVersion: 1, mode: 'active', readGenerationId: 'v1'}]]);
+  for (const [action, id] of [['shout','post'], ['privateReply','reply'], ['interaction','shoutReaction_post']]) {
+    await assertFails(setDoc(doc(client, ratePath(action)), reservation(id)));
+  }
+  for (const [action, id] of [['comment','one'], ['delete','two'], ['interaction','save_post']]) {
+    await assertSucceeds(setDoc(doc(client, ratePath(action)), reservation(id)));
+  }
+  await env.withSecurityRulesDisabled(c => deleteDoc(doc(c.firestore(), controlPath)));
+  await assertSucceeds(setDoc(doc(client, ratePath('shout')), reservation('post')));
+});
+
+for (const [action, id, path, owner] of [
+  ['report', 'account_writer_target', 'accountReports/writer_target', 'reporterId'],
+  ['report', 'bug_case_1', 'bugReports/case_1', 'userId'],
+  ['clientError', 'error_1', 'clientErrorLogs/error_1', 'userId'],
+]) {
+  test('reservation requires the corresponding new document for ' + id, async () => {
+    const ref = doc(db(), ratePath(action)), prior = oldRate(2);
+    await assertFails(setDoc(ref, reservation(id)));
+    await seed([[ratePath(action), prior]]);
+    await assertFails(updateDoc(ref, reservation(id, prior)));
+    await seed([[path, { [owner]: 'writer', createdAt: prior.lastAt }]]);
+    await assertFails(updateDoc(ref, reservation(id, prior)));
+    assert.equal((await get(ratePath(action))).count, 2);
+  });
+}
+
+async function writeBug({id = 'case_1', event = 'bug_' + id, uid = 'writer', prior} = {}) {
+  const client = db(), batch = writeBatch(client);
+  batch.set(doc(client, ratePath('report')), reservation(event, prior));
+  batch.set(doc(client, 'bugReports/' + id), {
+    userId: uid, description: 'Synthetic issue', createdAt: serverTimestamp(), status: 'open',
+    expiresAt: Timestamp.fromMillis(Date.now() + 60 * 86400000),
+    screenshotPath: null, screenshotContentType: null, screenshotSize: null,
+  });
+  return batch.commit();
+}
+
+test('a bug consumes one shared report slot and replay cannot charge another', async () => {
+  await assertSucceeds(writeBug());
+  await assertFails(writeReport());
+  const prior = oldRate(1);
+  await seed([[ratePath('report'), prior]]);
+  await assertFails(writeBug({prior}));
+  assert.equal((await get(ratePath('report'))).count, 1);
+  await assertSucceeds(writeBug({id:'another_case', prior}));
+  assert.equal((await get(ratePath('report'))).count, 2);
+});
+
+test('wrong report category, document or owner rolls back the complete batch', async () => {
+  for (const event of ['account_writer_target', 'bug_other', 'bug_', 'bug_a/b', 'other']) {
+    await assertFails(writeBug({event}));
+  }
+  await assertFails(writeBug({uid:'target'}));
+  assert.equal(await get('bugReports/case_1'), undefined);
+  assert.equal(await get(ratePath('report')), undefined);
+});
+
+test('competing bug and account reports share one quota while diagnostics stay independent', async () => {
+  const results = await Promise.allSettled([writeBug(), writeReport()]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  const [bug, account] = await Promise.all([get('bugReports/case_1'), get('accountReports/writer_target')]);
+  assert.equal([bug, account].filter(Boolean).length, 1);
+  assert.equal((await get(ratePath('report'))).lastEventId, bug ? 'bug_case_1' : 'account_writer_target');
+  await assertSucceeds(writeLog());
+});
+
+test('paired writes still fit the Rules read budget for an expired ban and a new window', async () => {
+  await seed([
+    ['bans/writer', {expiresAt: Timestamp.fromMillis(Date.now() - 60000)}],
+    [ratePath('report'), oldRate(20, {start: 86460000})],
+    [ratePath('clientError'), oldRate(120, {start: 3660000})],
+  ]);
+  const client = db(), batch = writeBatch(client);
+  batch.set(doc(client, ratePath('report')), reservation('account_writer_target'));
+  batch.set(doc(client, 'accountReports/writer_target'), report());
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(writeLog({reset:true}));
+  assert.equal((await get(ratePath('report'))).count, 1);
+  assert.equal((await get(ratePath('clientError'))).count, 1);
 });

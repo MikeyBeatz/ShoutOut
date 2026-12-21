@@ -1,4 +1,8 @@
 rules_version = '2';
+// rateLimits/{uid}/actions/{action}: lastAt and windowStartedAt (timestamps),
+// count (int), lastEventId (string). Content quota follows its server writer.
+// The remaining client reservations accompany a new accountReports, bugReports
+// or clientErrorLogs document belonging to the caller in the same commit.
 // accountDeletionRequests/{uid}: server-owned pending request (userId/email:
 // string, requestedAt/retainUntil: timestamp, optional server confirmation).
 // All request fields and lifecycle transitions are immutable to clients.
@@ -538,6 +542,33 @@ service cloud.firestore {
             : 120;
     }
 
+    function newRateEvent(path, ownerField) {
+      let event = getAfter(path);
+      return !exists(path) && event != null &&
+        event.data[ownerField] == request.auth.uid &&
+        event.data.createdAt == request.time;
+    }
+
+    function pairedReportRate(id) {
+      return (id.matches('^account_[^/]+$') &&
+          newRateEvent(/databases/$(database)/documents/accountReports/$(id.replace('^account_', '')), 'reporterId')) ||
+        (id.matches('^bug_[^/]+$') &&
+          newRateEvent(/databases/$(database)/documents/bugReports/$(id.replace('^bug_', '')), 'userId'));
+    }
+
+    function clientRateAllowed(action, id) {
+      // V1 still permits comments, their deletion and saves. Reactions
+      // share the interaction ledger but move to the server with the feed.
+      return action == 'clientError'
+        ? id.matches('^[^/]+$') &&
+          newRateEvent(/databases/$(database)/documents/clientErrorLogs/$(id), 'userId')
+        : !managedFeedProjection() ||
+          (action == 'report' && pairedReportRate(id)) ||
+          ((action in ['comment', 'delete'] ||
+            (action == 'interaction' && id.matches('^save_.*'))) &&
+            !managedCardProjection());
+    }
+
     function validRateDocument(action) {
       return action in [
           'shout', 'comment', 'privateReply', 'report', 'interaction', 'delete',
@@ -556,7 +587,8 @@ service cloud.firestore {
         request.resource.data.windowStartedAt is timestamp &&
         request.resource.data.count is int &&
         request.resource.data.count >= 1 &&
-        request.resource.data.count <= rateMaximum(action);
+        request.resource.data.count <= rateMaximum(action) &&
+        clientRateAllowed(action, request.resource.data.lastEventId);
     }
 
     function validRateCreate(action) {

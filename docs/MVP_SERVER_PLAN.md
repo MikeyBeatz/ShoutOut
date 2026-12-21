@@ -277,6 +277,52 @@ limit ani vytvořit více obsahů jedním oprávněným zápisem.
 
 <a id="authority-audit"></a>
 
+<a id="au03"></a>
+
+### AU-03 · Evidence čerpání limitů ve spravovaném feedu, 21. 12. 2026
+
+Kontrola po převzetí přezdívek zjistila, že pravidla pro zápis samotné
+akce už předala rozhodování serveru, ale zápis vlastního čítače zůstal
+klientovi. Uživatel si tak mohl předčasně vyčerpat vlastní limit.
+Kontrola nedoložila navýšení kvóty, změnu počtu veřejných reakcí
+ani zásah do cizího účtu. Původní audit měl 205 úspěšných případů
+v dokončených sadách. Nová matice kontroluje samotné rezervace.
+
+Vlastník schválil změnu [Firestore Rules](../firestore.rules), regresi,
+dokumentaci, commit/push a po úplném CI pouze vydání těchto pravidel
+do `shoutout-dev-46c81`. Web, Functions, indexy, Storage, role, data,
+počet povolených akcí a délky oken se nemění.
+
+| Stav | Kdo smí zapisovat čerpání |
+|---|---|
+| Bez řízení feedu | Dosavadní validované klientské obsahové cesty zůstávají dostupné. |
+| Řízený feed před převzetím karet | Publikace, soukromé odpovědi, reakce a obsahová hlášení spravuje server. Zůstává cesta klienta pro komentáře, jejich smazání a ukládání Shoutů. |
+| Spravované karty včetně stavby a pauzy | Server zapisuje všech pět kategorií publikace, komentáře, soukromé odpovědi, interakce a mazání. Čtení vlastní kvóty se nemění. |
+| Hlášení účtu či chyby ve spravovaném feedu | Transakce musí založit správný nový dokument téhož odesílatele. Oba druhy sdílejí limit s obsahovými hlášeními. |
+| Technické logy ve všech režimech | Vlastní limit vyžaduje současný vznik nového logu téhož uživatele. |
+
+Společná validace při vytvoření i změně hlídá identitu, čas, typy,
+povolená pole a růst počtu v daném okně. Kontrola vazby porovná stav
+před transakcí a po ní, druh záznamu, ID, vlastníka a čas serveru.
+Původní kontroly na straně události vyžadují odpovídající rezervaci.
+Samotné čtení ani změna existující události k nové rezervaci nestačí.
+
+**Místní ověření.** Na Node 22.23.4 a emulátoru Firestore 1.22.0
+prošlo 171 různých testů. Z toho 40 v [sadě limitů](../tools/rules/limited_writes.integration.test.mjs)
+nad složeným kandidátem včetně přezdívek, 96 v základních pravidlech
+a převzetí obsahu, 35 ve společných kontrolách přístupů, Business a mazání.
+Opakované průchody stejných testů se nesčítají. Pokryté jsou i dva současné
+požadavky o poslední dostupnou akci, opakování po ztracené odpovědi,
+neplatná pole, nesprávný vlastník, konec banu, nové časové okno a návrat
+k předchozí generaci. Logy jsou místně v `build/au03/`.
+
+**Vydání.** Před nasazením porovnat složený profil s dosavadními pravidly
+a ověřit verzi řízení karet. Vydat pouze Firestore Rules. Při problému
+vrátit přesnou předchozí sadu bez změny dat nebo příznaků feedu.
+Produkční přijetí zůstává samostatnou podmínkou MVP-16.
+
+### Předchozí kontrola přezdívek
+
 [Audit přezdívek z 18. 12.](operations/NICKNAME_RESERVATION_AUTHORITY_2026-12-18.md)
 odhalil nesouvisející klíč AU-01 a ponechání staré rezervace AU-02.
 [Serverový zápis](operations/NICKNAME_SERVER_LOCAL_2026-12-18.md) odvozuje

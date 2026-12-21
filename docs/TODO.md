@@ -46,8 +46,8 @@ ani dočasný účet neopakovat.
 [Oprava čitelnosti zpráv](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
 je na DEV po úplném CI a kontrole 68/68 souborů.
 
-1. Dokončit zbývající [audit přímých zápisů](MVP_SERVER_PLAN.md#authority-audit).
-   Celkové MVP-15/16 zůstávají otevřené.
+1. Po úplném CI ověřit a vydat [opravu čerpání limitů AU-03](MVP_SERVER_PLAN.md#au03)
+   pouze do Firestore Rules v DEV. Produkční přijetí MVP-16 počká na dokončení aplikace.
 2. Ve společném bloku na telefonu ověřit zprávu u neplatné přezdívky
    s klávesnicí a čtečkou. Dialog zavřít bez změny účtu.
 

@@ -1,5 +1,11 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Evidence limitů obsahu 21. 12. 2026
+
+[AU-03](MVP_SERVER_PLAN.md#au03) má místní opravu a 171 úspěšných
+regresních testů v emulátoru. Zbývá úplné CI a ověření Firestore Rules
+v DEV. Žádné nové účty ani ruční publikace nejsou potřeba.
+
 ## Hlášky nad dialogy 21. 12. 2026
 
 [Oprava klienta fcc3720](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
