@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`██████████████████████████░░░░░░░░░░░░░░` **66,61 %** — vážené dokončení podúseků
+`██████████████████████████░░░░░░░░░░░░░░` **66,62 %** — vážené dokončení podúseků
 
-Hotové úseky: **253/294**. Celé milníky: **10/24**; rozpracované: 10.
+Hotové úseky: **254/294**. Celé milníky: **10/24**; rozpracované: 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -46,8 +46,10 @@ ani dočasný účet neopakovat.
 [Oprava čitelnosti zpráv](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
 je na DEV po úplném CI a kontrole 68/68 souborů.
 
-1. Po úplném CI ověřit a vydat [opravu čerpání limitů AU-03](MVP_SERVER_PLAN.md#au03)
-   pouze do Firestore Rules v DEV. Produkční přijetí MVP-16 počká na dokončení aplikace.
+[Oprava čerpání limitů AU-03](MVP_SERVER_PLAN.md#au03-dev) je ověřená v DEV.
+V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
+
+1. Vyhodnotit zbývající výsledky auditu registrací v MVP-15 podle bodu níže.
 2. Ve společném bloku na telefonu ověřit zprávu u neplatné přezdívky
    s klávesnicí a čtečkou. Dialog zavřít bez změny účtu.
 
@@ -68,7 +70,8 @@ jsou dokončené. Zdroj61ed8da/úplné CI49284390688 success a
 ověřené: Hosting65562f3983548847,68+4 veřejných hashů,38 Functions/oba joby/
 Storage Rules a přepínače zachované. Ruční dialog/cancel se spojí s existujícím
 blokem bez nových hlášení. Ochrana registrace už je v DEV aktivní.
-Zbývá dokončit audit oprávnění. Produkce se nezahajuje.
+Přímé zápisy do čítačů obsahu uzavírá AU-03. Celkový bezpečnostní audit
+a produkční ověření zůstávají samostatné.
 
 **MVP-15 – zbývající ochrana registrací.** Z [auditu 16. 12.](operations/REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result)
 zbývá vyhodnotit chybějící token a selhání v auditu. Zkontrolovat sledování

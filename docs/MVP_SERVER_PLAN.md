@@ -316,10 +316,32 @@ požadavky o poslední dostupnou akci, opakování po ztracené odpovědi,
 neplatná pole, nesprávný vlastník, konec banu, nové časové okno a návrat
 k předchozí generaci. Logy jsou místně v `build/au03/`.
 
-**Vydání.** Před nasazením porovnat složený profil s dosavadními pravidly
-a ověřit verzi řízení karet. Vydat pouze Firestore Rules. Při problému
-vrátit přesnou předchozí sadu bez změny dat nebo příznaků feedu.
-Produkční přijetí zůstává samostatnou podmínkou MVP-16.
+<a id="au03-dev"></a>
+
+**Ověřené vydání v DEV 21. 12. 2026.** [Zdroj d8939ee](https://github.com/MikeyBeatz/ShoutOut/commit/d8939eef7158f19de290b9c2c12130bae221e61d)
+prošel [úplným CI 50756379470](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50756379470)
+včetně všech 29 povinných kroků. První běh skončil obecnou chybou při
+kontrole registračního SDK. Příčina z výpisu není zřejmá. Místní izolovaný
+test SDK 12.19.0 prošel ve všech 30 scénářích a opakované CI uspělo
+na stejném commitu.
+
+Před vydáním prošla kompilace. Složená pravidla zachovala nastavení
+poboček a přezdívek. Po odečtení změn AU-03 odpovídala původní sadě.
+V 09:52 SEČ byly vydány pouze Firestore Rules do `shoutout-dev-46c81`.
+Kontrola načetla celou aktivní sadu a ověřila shodu SHA-256 po sjednocení
+konců řádků na LF. Před i po vydání byl feed v režimu `active`, schéma 2,
+s jednou zapisovanou generací karet.
+
+| Sada | ID | SHA-256 |
+|---|---|---|
+| Původní pro případ návratu | `712d4d2c-648a-4ee3-8e51-5124528ee403` | `f81997c83de2f427149cb943eb8185f450ca6e0662eb696cfb11f898ad182687` |
+| Vydaná | `c21bfa56-1e82-4bb9-b74c-13856015391d` | `4a642f103038424ed9e5e9833610f133e071f8c3e84141e8f97f08fef157c2f4` |
+
+V DEV proběhla kontrola čtením bez nových účtů a testovacích zápisů.
+Při problému vrátit původní ověřenou sadu bez změny dat a řízení feedu.
+Návrat nebyl potřeba. V MVP-16 je hotová implementace
+`content-remaining-authority` s původní váhou 22. Zbývá
+`content-production-accept` s váhou 88 po dokončení aplikace a optimalizace.
 
 ### Předchozí kontrola přezdívek
 
@@ -332,8 +354,8 @@ uzavírají obě zjištění v DEV. Celkový audit oprávnění zůstává otev�
 
 ### Zbývající přímé zápisy – audit a DEV cutover 22. listopadu
 
-Zbývající content-remaining-authority ani celkový audit bezpečnosti nejsou
-uzavřené. Před přechodem měl DEV ruleset 5dde23bc-6ede-4c90-a2e4-7e47ff3034d2
+V listopadu zůstávaly content-remaining-authority a celkový audit bezpečnosti
+otevřené. Před přechodem měl DEV ruleset 5dde23bc-6ede-4c90-a2e4-7e47ff3034d2
 shodu se zdrojem po normalizaci konců řádků. Pět izolovaných testů v emulátoru
 shoutout-rules-test prošlo s aktivní schemaVersion 2 / managed card projekcí:
 

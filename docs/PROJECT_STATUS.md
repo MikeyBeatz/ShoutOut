@@ -2,9 +2,11 @@
 
 ## Evidence limitů obsahu 21. 12. 2026
 
-[AU-03](MVP_SERVER_PLAN.md#au03) má místní opravu a 171 úspěšných
-regresních testů v emulátoru. Zbývá úplné CI a ověření Firestore Rules
-v DEV. Žádné nové účty ani ruční publikace nejsou potřeba.
+[AU-03](MVP_SERVER_PLAN.md#au03-dev) je v DEV uzavřený. Prošlo 171 místních
+regresí a úplné CI. Ověřená pravidla uzavírají zbývající přímé zápisy
+do obsahových limitů. V MVP-16 zbývá produkční přijetí až po dokončení
+aplikace a optimalizace. Další na řadě je vyhodnocení auditu registrací
+v MVP-15. Ruční kontroly na telefonu zůstávají ve společném bloku.
 
 ## Hlášky nad dialogy 21. 12. 2026
 
@@ -258,7 +260,7 @@ všech 29 povinných kontrol/build ověřených proti přesnému SHA. Zdroj je p
 závěrečný dokumentační commit doplňuje Unicode analýzu a tento výsledek.
 Žádné nové Rules ani web se nenasazují,
 živá data/účty zůstávají beze změny. Registrační pilot níže je dál odložený.
-MVP-16/content-remaining-authority zůstává otevřený, váhy se nemění.
+Tehdy otevřený bod MVP-16/content-remaining-authority uzavřelo [vydání AU-03](MVP_SERVER_PLAN.md#au03-dev).
 
 ## Registrace – příprava dokončená, živá aktivace čeká na společný pilot
 
@@ -1115,6 +1117,10 @@ mvp-24 zůstávají otevřené; známé vady mají přednost před dalším ruč
 <a id="posledni-overene-nasazeni"></a>
 
 ## Poslední ověřené nasazení
+
+[Firestore Rules d8939ee](MVP_SERVER_PLAN.md#au03-dev) na
+`shoutout-dev-46c81`, 21. 12. 2026 v 09:52 SEČ. Obsah vydaných pravidel
+odpovídá ověřenému sestavení. Web a Functions zůstaly beze změny.
 
 [DEV web fcc3720](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
 na `shoutout-dev-46c81`, 21. 12. 2026 v 01:45 SEČ. Hosting
