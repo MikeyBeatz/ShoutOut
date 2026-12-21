@@ -8,7 +8,9 @@ import {target,agent,agentRole,member,digest,sanitizeAuth,policyState,addAgentRo
 import {createRegistrationCloud,verifyReleaseGate} from './registration_protection_cloud.mjs';
 import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {reserveRetryClaim,checkRetryClaim,retryClaimName} from './registration_protection_retry_claim.mjs';
-import {readPilotAddresses} from './registration_protection_dev.mjs';
+import {main as registrationMain,readPilotAddresses} from './registration_protection_dev.mjs';
+import {nativeAuditPlan,nativeAuditReport} from './registration_native_audit.mjs';
+import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
 import {collectAuditMetrics,auditStopReason,verifyManagedWebKey} from './registration_protection_audit.mjs';
 import {registrationAlertDraft,previewRegistrationAlerts} from './registration_alerts.mjs';
 import {loadConfig,archiveWebConfig,businessIdentityWebConfig,registrationProtectionWebConfig,fingerprint,buildHostingConfig,validateConfig,main as webMain} from './web_environment.mjs';
@@ -563,6 +565,166 @@ test('real cloud metric adapter and collector share the same bounded GET contrac
   assert.equal(calls,4);assert.equal(result.tokens.status,'no-data');
   await assert.rejects(cloud.readMetrics('POST','https://monitoring.googleapis.com/'),/method/);
   await assert.rejects(cloud.readMetrics('GET','https://monitoring.googleapis.com/v3/projects/production/timeSeries'),/url/);
+});
+
+test('partial monitoring pages never reach STOP or a final report as valid counts',async()=>{
+  for(const field of ['executionErrors','unreachable'])for(const page of [1,2]) {
+    let calls=0;
+    const cloud=createRegistrationCloud({operator:owner,send:async(method,url)=>{
+      assert.equal(method,'GET');calls++;
+      if(calls===2)assert.equal(new URL(url).searchParams.get('pageToken'),'more');
+      const body=calls===1?{timeSeries:[counter('99')],nextPageToken:'more'}:{};
+      if(page===calls)body[field]=[field==='executionErrors'?{message:'private-failure'}:'region'];
+      return {status:200,body};
+    }});
+    await assert.rejects(collectAuditMetrics(cloud.readMetrics,{start,end}),
+      e=>e.message==='incomplete-metric-response');
+    assert.equal(calls,page);
+  }
+  for(const body of [null,[],{error:{}},{timeSeries:null},{executionErrors:{}},{unreachable:1},
+    {timeSeries:[{...counter(),points:[]}]},{nextPageToken:1},{nextPageToken:'repeated'}]) {
+    await assert.rejects(collectAuditMetrics(async()=>({status:200,body}),{start,end}),/incomplete-metric|pagination-loop/);
+  }
+  const result=await collectAuditMetrics(async()=>({status:200,body:{executionErrors:[],unreachable:[]}}),{start,end});
+  assert.equal(result.tokens.status,'no-data');
+});
+
+function nativeFixture() {
+  const f=fixture(),{data}=f;
+  data.cfg.subtype='IDENTITY_PLATFORM';
+  data.cfg.blockingFunctions={triggers:{beforeCreate:{functionUri:registrationDevEndpointUri}}};
+  data.cfg.recaptchaConfig={recaptchaKeys:[{type:'WEB',key:data.keys[0].name}]};
+  data.policy.bindings.push({role:agentRole,members:[member]});
+  data.firestore={name:`projects/${target.number}/services/firestore.googleapis.com`};
+  const shapes=[['services/verification_count','Service'],['resources/verification_count','Resource'],['services/verdict_count','Instance']];
+  const prefix='firebaseappcheck.googleapis.com/';
+  const labels=keys=>keys.map(key=>({key}));
+  data.descriptors=shapes.map(([suffix,type])=>({type:prefix+suffix,monitoredResourceTypes:[prefix+type],
+    metricKind:'DELTA',valueType:'INT64',labels:labels(type==='Instance'?['result','security']:['app_id','result','security'])}));
+  const reads=[];
+  const cloud=createRegistrationCloud({operator:owner,clock:f.now,send:async(method,url,body,kind)=>{
+    const p=new URL(url).pathname;
+    assert(method==='GET'||(method==='POST'&&p.endsWith(':getIamPolicy')&&kind==='read'));
+    reads.push(p);
+    const ok=body=>({status:200,body});
+    if(p.endsWith('/defaultSupportedIdpConfigs'))return ok({defaultSupportedIdpConfigs:[
+      {name:`projects/${target.number}/defaultSupportedIdpConfigs/google.com`,enabled:true,clientSecret:'NEVER_PERSIST_THIS'}]});
+    if(/\/(oauthIdpConfigs|inboundSamlConfigs|tenants)$/.test(p))return ok({});
+    if(p.endsWith('/services/firestore.googleapis.com'))return ok(data.firestore);
+    if(p.endsWith('/metricDescriptors'))return ok({metricDescriptors:data.descriptors});
+    if(p.includes('/monitoredResourceDescriptors/'))return ok({type:p.split('/monitoredResourceDescriptors/')[1],
+      labels:labels(p.endsWith('/Instance')?['service_id','app_id']:['service_id'])});
+    return f.send(method,url,body,kind);
+  }});
+  return {...f,cloud,reads};
+}
+
+test('existing Identity Platform preview binds the installed guard, without a new approval or transition',async()=>{
+  const f=nativeFixture();
+  const preview=await nativeAuditPlan(f.cloud,f.now);
+  assert.equal(preview.readOnly,true);assert.equal(preview.authorizesLiveChanges,false);
+  assert.deepEqual(preview.baseline,{email:'OFF',auth:'OFF',firestore:'OFF'});
+  assert.deepEqual(preview.flows,['signUpPassword','signInWithPassword','getOobCode']);
+  assert.equal(f.reads.filter(p=>p.endsWith('/config')).length,1);
+  assert.doesNotMatch(JSON.stringify(preview),/NEVER_PERSIST|DO_NOT_EXPORT|owner@|keys\/|approval/);
+  assert.throws(()=>validateTransitionPlan(preview,{...f.gate,now:f.now()}),/plan-gate/);
+  const {state}=await f.cloud.nativeInventory();
+  assert.throws(()=>makeTransitionPlan(state,{...f.gate,now:f.now()}),/baseline-requires-replan/);
+  for(const args of [['native-plan','--apply'],['native-plan','--prior=x'],['native-report',start,end,'--recover']])
+    await assert.rejects(registrationMain(args),/invalid-native-arguments/);
+});
+
+test('existing platform refuses foreign or missing guard, changes of target, modes, role, key, schema or time',async()=>{
+  for(const edit of [d=>delete d.cfg.blockingFunctions,d=>d.cfg.blockingFunctions.triggers.beforeCreate.functionUri+='-other',
+    d=>d.cfg.name='projects/other/config',d=>d.cfg.subtype='FIREBASE_AUTH',d=>d.cfg.recaptchaConfig.emailPasswordEnforcementState='AUDIT',
+    d=>d.app.enforcementMode='ENFORCED',d=>d.firestore.enforcementMode='UNENFORCED',d=>d.firestore.name='projects/other/services/firestore.googleapis.com',
+    d=>d.policy.bindings.pop(),d=>d.keys=[],d=>d.descriptors.pop(),d=>d.descriptors[1].labels=[]]) {
+    const f=nativeFixture();edit(f.data);
+    await assert.rejects(nativeAuditPlan(f.cloud,f.now),/registration-auth-read|native-|firestore-appcheck-target|managed-web-key|protected-state/);
+  }
+  const f=nativeFixture();let clock=f.now();
+  await assert.rejects(nativeAuditPlan(f.cloud,()=>{const n=clock;clock+=60001;return n;}),/stale/);
+});
+
+function reportFixture(change=()=>{}) {
+  const calls=[];
+  const cloud=createRegistrationCloud({operator:owner,send:async(method,url)=>{
+    assert.equal(method,'GET');
+    const params=new URL(url).searchParams,filter=params.get('filter');
+    const type=filter.match(/metric.type="([^"]+)"/)[1],service=filter.match(/service_id="([^"]+)"/)?.[1];
+    calls.push(filter);
+    const timeSeries=[];
+    function add(labels,count='1') {
+      const row=counter(count,start,end,labels);row.metric.type=type;
+      row.resource={type:filter.match(/resource.type="([^"]+)"/)?.[1]??'global',labels:{project_id:target.project}};
+      if(service)row.resource.labels.service_id=service;
+      if(type.endsWith('verdict_count')&&service) {
+        row.resource.labels.app_id=labels.app_id;delete labels.app_id;
+      }
+      timeSeries.push(row);
+    }
+    if(service) {
+      add({app_id:target.app,result:'ALLOW',security:'VALID'});
+      if(service==='firestore.googleapis.com')add({app_id:'other-app',result:'ALLOW',security:'VALID'},'2');
+    } else if(!type.endsWith('risk_scores')) {
+      const fields={provider:'passwordProvider',client_type:'web'};
+      const state=type.endsWith('token_count')?{token_state:'valid'}:{verdict_state:'passed'};
+      add({...fields,api_name:'getOobCode',...state});
+      add({...fields,api_name:'getOobCode',...state,client_type:'android'});
+      add({...fields,api_name:'signUpPassword',...state});
+      if(state.verdict_state)add({...fields,api_name:'signUpPassword',verdict_state:'failed_in_audit'});
+    }
+    const body={timeSeries};change(body,type,service);return {status:200,body};
+  }});
+  return {calls,run:()=>nativeAuditReport(cloud.readMetrics,{start,end},Date.parse(end))};
+}
+
+test('report isolates web password reset, adverse decisions, missing login and independent App Check resource formats',async()=>{
+  const f=reportFixture(),report=await f.run();
+  assert.equal(new Set(f.calls).size,7);
+  assert.deepEqual(report.auth.getOobCode.tokens,{status:'observed',expected:'1',other:'0'});
+  assert.equal(report.auth.getOobCode.verdicts.expected,'1');
+  assert.equal(report.auth.signInWithPassword.tokens.status,'no-data');
+  assert.equal(report.auth.signUpPassword.verdicts.status,'review');
+  assert.deepEqual(report.unclassified,{tokens:'1',verdicts:'1'});
+  assert.equal(report.appCheck.auth.status,'observed');
+  for(const key of ['firestoreService','firestoreResource','firestoreVerdict'])
+    assert.deepEqual(report.appCheck[key],{status:'review',expected:'1',other:'2'});
+  assert.equal(report.authorizesLiveChanges,false);
+  assert(!JSON.stringify(report).includes('other-app'));
+});
+
+test('report stops on late partial Firestore data and refuses cross-project, service, time and filter drift',async()=>{
+  for(const change of [b=>b.unreachable=['x'],b=>b.executionErrors=[{}],b=>b.timeSeries[0].resource.labels.service_id='other',
+    b=>b.timeSeries[0].resource.labels.project_id='other',b=>b.timeSeries[0].metric.type='other']) {
+    const f=reportFixture((body,type,service)=>{if(service==='firestore.googleapis.com'&&type.endsWith('verdict_count'))change(body);});
+    await assert.rejects(f.run(),/incomplete-metric-response|metric-.*-mismatch/);
+    assert.equal(f.calls.length,7);
+  }
+  for(const to of [start,'invalid',new Date(Date.parse(start)+1800001).toISOString()])
+    await assert.rejects(nativeAuditReport(()=>assert.fail(),{start,end:to},Date.parse(start)+3600000),/invalid-native-report-window/);
+  await assert.rejects(nativeAuditReport(()=>assert.fail(),{start,end},Date.parse(end)-1),/invalid-native-report-window/);
+  const noData=await nativeAuditReport(async()=>({status:200,body:{}}),{start,end},Date.parse(end));
+  assert.equal(noData.appCheck.firestoreService.status,'no-data');
+  const cloud=createRegistrationCloud({send:()=>assert.fail()});
+  const url='https://monitoring.googleapis.com/v3/projects/'+target.project+'/timeSeries?filter=';
+  await assert.rejects(cloud.readMetrics('GET',url+'metric.type="identitytoolkit.googleapis.com/recaptcha/token_count"&filter=foreign'),/filter-rejected/);
+});
+test('complete pages reach the stop boundary, a partial response never erases an earlier observation',async()=>{
+  const journal={auditStartedAt:start,auditEndsAt:'2026-12-14T15:30:00Z',userSteps:2};
+  const mid='2026-12-14T15:05:00Z';
+  const send=async(_,url)=>{
+    if(!url.includes('token_count'))return {status:200,body:{}};
+    return {status:200,body:url.includes('pageToken=next')?{timeSeries:[counter('1',mid,end)]}:
+      {timeSeries:[counter('99',start,mid)],nextPageToken:'next'}};
+  };
+  const metrics=await collectAuditMetrics(send,{start,end});
+  assert.equal(auditStopReason(journal,metrics,Date.parse(end)),'unexpected-volume');
+  assert.equal(metrics.tokens.breakdown[0].count,'100');
+  const withOverlap=reportFixture((body,type)=>{
+    if(type.endsWith('token_count'))body.timeSeries[0].points[0].interval.startTime='2026-12-14T14:59:59Z';
+  });
+  assert.deepEqual((await withOverlap.run()).overlap,['tokens']);
 });
 test('boundary buckets are reported conservatively and overlap/invalid kind fail closed',async()=>{
   const send=rows=>async(_,url)=>({status:200,body:{timeSeries:url.includes('risk_scores')?[]:rows}});

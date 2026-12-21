@@ -51,6 +51,10 @@ test('metric requests are bounded and distributions are never summed as counts',
   assert.doesNotMatch(metricQuery('risk_scores',interval),/REDUCE_SUM|ALIGN_SUM/);
   assert.throws(()=>metricQuery('user_email',interval));
   assert.throws(()=>metricQuery('token_count',{...interval,end:'2026-12-15T00:00:00Z'}));
+  for(const summarize of [summarizeCounter,summarizeRiskScores]) {
+    for(const partial of [{executionErrors:[{code:14}]},{unreachable:['region']},{nextPageToken:0}])
+      assert.throws(()=>summarize(partial),/incomplete-metric-response/);
+  }
   assert.deepEqual(summarizeCounter({}),{status:'no-data',count:'0',points:0});
   assert.equal(summarizeCounter({timeSeries:[{points:[{value:{int64Value:'9007199254740993'}}]}]}).count,'9007199254740993');
   assert.throws(()=>summarizeCounter({nextPageToken:'next'}));

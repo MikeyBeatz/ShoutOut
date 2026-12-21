@@ -73,8 +73,19 @@ export function metricQuery(metric, { start, end }) {
   return `https://monitoring.googleapis.com/v3/projects/${DEV.project}/timeSeries?${query}`;
 }
 
+// Monitoring may return HTTP 200 with partial results on any page.
+// Only the paging collector can accept a continuation token.
+export function checkMetricPage(body, {paging = false} = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.hasOwn(body, 'error') ||
+      ['executionErrors', 'unreachable'].some(key => Object.hasOwn(body, key) &&
+        (!Array.isArray(body[key]) || body[key].length !== 0)) ||
+      (Object.hasOwn(body, 'timeSeries') && !Array.isArray(body.timeSeries)) ||
+      (Object.hasOwn(body, 'nextPageToken') && (typeof body.nextPageToken !== 'string' ||
+        (!paging && body.nextPageToken)))) throw Error('incomplete-metric-response');
+}
+
 export function summarizeCounter(response) {
-  if (response.nextPageToken || response.error) throw Error('incomplete-metric-response');
+  checkMetricPage(response);
   let total = 0n, points = 0;
   for (const series of response.timeSeries || []) for (const point of series.points || []) {
     if (!/^\d+$/.test(point.value?.int64Value || '')) throw Error('counter-required');
@@ -84,7 +95,7 @@ export function summarizeCounter(response) {
 }
 
 export function summarizeRiskScores(response) {
-  if (response.nextPageToken || response.error) throw Error('incomplete-metric-response');
+  checkMetricPage(response);
   const distributions = new Map();
   let points = 0;
   for (const series of response.timeSeries || []) for (const point of series.points || []) {

@@ -29,6 +29,8 @@ const scenarios = [
   {name: 'cold-signup', expected: 'success', attempts: 2},
   {name: 'warm-signup', warm: true, expected: 'success', attempts: 1},
   {name: 'warm-audit', warm: true, expected: 'success', attempts: 1},
+  {name: 'login-audit', warm: true, expected: 'success', attempts: 1},
+  {name: 'reset-audit', warm: true, expected: 'success', attempts: 1},
   {name: 'preload-off', warm: true, expected: 'success', attempts: 1},
   {name: 'preload-failed', warm: true, expected: 'success', attempts: 2},
   {name: 'reset-cold', expected: 'success', attempts: 2},
@@ -88,7 +90,7 @@ try {
       if (action === 'recaptchaConfig') {
         configs++;
         if (scenario.name === 'config-unavailable' || (scenario.name === 'preload-failed' && configs === 1)) return fulfill({error: {code: 503, message: 'INTERNAL_ERROR'}}, 503);
-        const enforcementState = scenario.name === 'preload-off' ? 'OFF' : scenario.name === 'warm-audit' ? 'AUDIT' : 'ENFORCE';
+        const enforcementState = scenario.name === 'preload-off' ? 'OFF' : scenario.name.endsWith('-audit') ? 'AUDIT' : 'ENFORCE';
         return fulfill({recaptchaKey: 'projects/local/keys/synthetic-key', recaptchaEnforcementState: [{provider: 'EMAIL_PASSWORD_PROVIDER', enforcementState}]});
       }
       const token = body.captchaResponse ?? body.captchaResp;
@@ -133,6 +135,10 @@ try {
       if (scenario.name.includes('appcheck-missing')) assert(calls.every(c => !c.appCheck));
       else assert(calls.every(c => c.appCheck), 'App Check must be sent on every actual Auth request');
       if (scenario.name.startsWith('reset')) assert(calls.every(c => c.requestType === 'PASSWORD_RESET'));
+      if (scenario.name.endsWith('-audit')) {
+        assert.equal(calls[0].action, {'login-audit': 'accounts:signInWithPassword',
+          'reset-audit': 'accounts:sendOobCode', 'warm-audit': 'accounts:signUp'}[scenario.name]);
+      }
       if (scenario.attempts === 2) {assert.equal(calls[0].hasToken, false);assert.equal(calls[1].hasToken, true);}
       if (scenario.name === 'preload-failed') assert.equal(configs, 2);
       else if (scenario.warm) {

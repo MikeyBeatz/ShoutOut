@@ -7,6 +7,7 @@ import {makeTransitionPlan,makeAuditRetryPlan,retryEvidence,validateTransitionPl
 import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {collectAuditMetrics,auditStopReason,verifyManagedWebKey} from './registration_protection_audit.mjs';
 import {reserveRetryClaim,checkRetryClaim,retryClaimName} from './registration_protection_retry_claim.mjs';
+import {checkReportWindow,nativeAuditPlan,nativeAuditReport} from './registration_native_audit.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const sessionRoot=resolve(root,'build/registration-protection-dev');
@@ -50,6 +51,16 @@ async function retryGuard(journal,path,{consume=false,cloud,recover=false}={}) {
 }
 
 export async function main(args) {
+  // Deliberately outside the transition/journal path. No --apply, recovery,
+  // account lookup or reuse of the historical approval for these commands.
+  if(args[0]==='native-plan'||args[0]==='native-report') {
+    const [action,start,end]=args;
+    if(args.length!==(action==='native-plan'?1:3))throw Error('invalid-native-arguments');
+    if(action==='native-report')checkReportWindow({start,end});
+    const {cloud}=await openRegistrationCloud({root});
+    const result=action==='native-plan'?await nativeAuditPlan(cloud):await nativeAuditReport(cloud.readMetrics,{start,end});
+    console.log(JSON.stringify(result));return;
+  }
   const [command,...rest]=args,o=options(rest);
   if(!['inventory','plan','retry-plan','status','upgrade','identity','audit','restore','record-step'].includes(command))throw Error('invalid-command');
   mkdirSync(sessionRoot,{recursive:true});

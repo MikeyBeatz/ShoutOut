@@ -49,8 +49,10 @@ je na DEV po úplném CI a kontrole 68/68 souborů.
 [Oprava čerpání limitů AU-03](MVP_SERVER_PLAN.md#au03-dev) je ověřená v DEV.
 V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
 
-1. Projednat [návrh upozornění MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-proposal)
-   včetně prahů a doručení. Samostatně připravit ověření nativní ochrany.
+1. Navázat na [čtecí přípravu MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview).
+   Před živým auditem vymezit návrat všech tří režimů, reset hesla
+   uvnitř okna a ověření Firestore. [Tři vypnutá upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
+   čekají na zřízení adresy a společný test doručení.
 2. Ve společném bloku na telefonu ověřit zprávu u neplatné přezdívky
    s klávesnicí a čtečkou. Dialog zavřít bez změny účtu.
 

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {target,agent,agentRole,member,digest,sanitizeAuth,policyState,addAgentRole,pick,mode} from './registration_protection_state.mjs';
 import {fingerprint,validateConfig} from './web_environment.mjs';
 import {createRegistrationGuardAuthReader} from './registration_guard_auth_read.mjs';
+import {appCheckFilter,appCheckSources} from './registration_protection_audit.mjs';
 
 const endpoints={
   config:`https://identitytoolkit.googleapis.com/admin/v2/projects/${target.project}/config`,
@@ -59,8 +60,7 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
     if(r.status!==200||!r.body.etag)throw Error(`iam-policy-http-${r.status}`);return r.body;
   };
   async function write(method,url,body) { await authorizeWrite();const r=await send(method,url,body,'write');if(r.status<200||r.status>=300)throw Error(`mutation-http-${r.status}`);return r.body; }
-  const snapshot=async()=>{
-    const cfg=await read('config');
+  const snapshotFromConfig=async cfg=>{
     const [providers,quota,appCheck,key,keys,billing,iam,identity]=await Promise.all([
       read('providers'),read('quota'),read('appCheck'),read('key'),read('keys'),read('billing'),policy(),read('identity',{missing:true}),
     ]);
@@ -82,7 +82,15 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
       keys:(keys.keys??[]).map(k=>({...pick(k,['name','displayName']),web:pick(k.webSettings,['integrationType','allowedDomains','allowAllDomains'])}))};
     return result;
   };
-  return {snapshot,
+  return {snapshot:async()=>snapshotFromConfig(await read('config')),
+    async nativeInventory() {
+      // Reuse a single Auth observation for the hook and the protected hashes.
+      const {inventory,config}=await createRegistrationGuardAuthReader({send,clock}).readForMutation();
+      const name=`projects/${target.number}/services/firestore.googleapis.com`;
+      const [r,state]=await Promise.all([send('GET','https://firebaseappcheck.googleapis.com/v1/'+name),snapshotFromConfig(config)]);
+      if(r.status!==200||r.body?.name!==name)throw Error('firestore-appcheck-target');
+      return {state,inventory,firestoreMode:mode(r.body.enforcementMode)};
+    },
     guardAuthInventory: () => createRegistrationGuardAuthReader({send, clock}).inspect(),
     async inspectPilotAddresses(addresses) {
       if(!Array.isArray(addresses)||addresses.length!==2||addresses.some(e=>typeof e!=='string'||e.length>=256||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))||addresses[0].toLowerCase()===addresses[1].toLowerCase())throw Error('two-private-addresses-required');
@@ -139,7 +147,7 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
     async appCheckDescriptors() {
       const q=new URLSearchParams({filter:'metric.type = starts_with("firebaseappcheck.googleapis.com/")',pageSize:'100'});
       const r=await send('GET',`https://monitoring.googleapis.com/v3/projects/${target.project}/metricDescriptors?${q}`);
-      if(r.status!==200||r.body.nextPageToken)throw Error('appcheck-descriptors-unproven');
+      if(r.status!==200||r.body.nextPageToken||r.body.unreachable?.length||r.body.executionErrors?.length)throw Error('appcheck-descriptors-unproven');
       const descriptors=(r.body.metricDescriptors??[]).map(m=>({...pick(m,['type','metricKind','valueType','monitoredResourceTypes']),labels:(m.labels??[]).map(l=>pick(l,['key','valueType']))}));
       const resources=[];
       for(const type of new Set(descriptors.flatMap(m=>m.monitoredResourceTypes??[]))) {
@@ -160,7 +168,8 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
       if(u.origin!=='https://monitoring.googleapis.com'||u.pathname!==`/v3/projects/${target.project}/timeSeries`)throw Error('metric-url-rejected');
       const filter=u.searchParams.get('filter')??'';
       const native=/^metric.type="identitytoolkit.googleapis.com\/recaptcha\/(token_count|verdict_count|risk_scores)"$/.test(filter);
-      const appCheck=filter==='metric.type="firebaseappcheck.googleapis.com/services/verification_count" AND resource.type="firebaseappcheck.googleapis.com/Service" AND resource.labels.service_id="identitytoolkit.googleapis.com"';
+      if(u.searchParams.getAll('filter').length!==1)throw Error('metric-filter-rejected');
+      const appCheck=Object.keys(appCheckSources).some(key=>filter===appCheckFilter(key));
       if(!native&&!appCheck)throw Error('metric-filter-rejected');
       return send('GET',url);
     },
@@ -195,6 +204,7 @@ export async function openRegistrationCloud({apply=false,gate,root}) {
     const at=Date.parse(response.headers.get('date')??'');
     if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000)throw Error('server-clock-unproven');
     const text=await response.text();
+    if(!text&&response.ok&&u.hostname==='monitoring.googleapis.com')throw Error('empty-monitoring-response');
     const value=registrationCloudResponseBody(text,response.status);
     if(kind==='write'&&response.ok&&url===`https://serviceusage.googleapis.com/v1beta1/projects/${target.number}/services/identitytoolkit.googleapis.com:generateServiceIdentity`&&/^operations\/[a-zA-Z0-9._-]+$/.test(value.name??''))ownedOperations.add(value.name);
     return {status:response.status,body:value};

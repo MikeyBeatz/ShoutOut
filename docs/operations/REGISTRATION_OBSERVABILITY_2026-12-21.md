@@ -149,3 +149,84 @@ Ověřit doručení odděleně od místní simulace podmínek. Pokud nelze vyvol
 bezpečný koncový test bez nových účtů, ponechat ověření skutečného incidentu
 otevřené. Při odchylce zastavit aktivaci a vrátit pouze vlastní změny.
 Vlastní diagnostika a změny režimu Auth nejsou k této kontrole potřebné.
+
+<a id="notification-deferred"></a>
+
+## Stav upozornění v DEV po schválení 21. 12.
+
+Vlastník vybral příjemce a odložil zřízení adresy a doručovací test.
+Kontrola 12:26 UTC v `shoutout-dev-46c81` potvrdila tři vypnutá pravidla
+ze zdroje `470514e` po [úplném CI 50772395869](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50772395869).
+Prahy jsou 10 požadavků, 3 odpovědi 403 a 2 odpovědi 5xx za pět minut.
+Kanálů bylo nula. Nezakládat znovu pravidla. Po zřízení adresy zkontrolovat
+jejich shodu, připojit vybraný kanál a před zapnutím ověřit doručení.
+Kontaktní adresu do repozitáře neukládat. Upozornění zatím nikoho nevarují.
+
+<a id="native-audit-preview"></a>
+
+## Příprava auditu nad existující Identity Platform
+
+Původní `plan` připravuje prvotní přechod z Firebase Auth a `retry-plan`
+navazuje na konkrétní prosincové pokusy. Původní souhlasy, záznamy o zastavení
+a podmínky návratu zůstávají uzavřené. Pro současnou Identity Platform použít
+tyto dva [čtecí příkazy](../../tools/registration_protection_dev.mjs).
+Vyžadují stávající přihlášení Firebase CLI. Druhý příkaz uvádí historický
+příklad s časy v UTC.
+
+```powershell
+node tools/registration_protection_dev.mjs native-plan
+node tools/registration_protection_dev.mjs native-report 2026-12-16T20:44:32.790Z 2026-12-16T21:14:32.790Z
+```
+
+[Náhled](../../tools/registration_native_audit.mjs) kontroluje přesný DEV projekt,
+stávající `beforeCreate`, poskytovatele, tenanty, e-mailovou ochranu, roli
+služby, spravovaný webový klíč, dostupné metriky a původní režimy.
+Výstup nemůže spustit změnu prostředí. Oba příkazy odmítají `--apply`,
+nečtou účty, nezapisují pilotní relaci ani neposílají zprávy.
+
+[Sběr](../../tools/registration_protection_audit.mjs) kontroluje každou
+[stránku Cloud Monitoring](https://docs.cloud.google.com/monitoring/api/ref_v3/rest/v3/ListTimeSeriesResponse).
+I při HTTP 200 neúplné výsledky s `executionErrors` či `unreachable` ukončí
+sběr bez vydání dílčího součtu. V dosavadním běžícím auditu se tak uplatní
+větev `monitor-failed` a pokus o návrat. Prázdná úspěšná odpověď JSON
+`{}` znamená `no-data`. Ověřit i opožděné vzorky. Přesahy intervalů jsou
+ve výstupu `overlap`. Výsledky Firestore podle služby, zdroje a verdiktu
+se mohou překrývat, proto je nesčítat.
+
+### Ověřené výsledky
+
+- 21. 12. ve 13:03 UTC náhled nad DEV potvrdil stávající Identity Platform
+  a registrační ochranu. E-mailová reCAPTCHA, App Check pro Auth i pro
+  Firestore byly OFF. V týdnu do 21. 12. 12:38 UTC měl Auth 81 ověření
+  ALLOW/VALID cílového webu. Žádná ze tří metrik Firestore nevrátila vzorek.
+- Při přehrání prvních 30 minut auditu 16. 12. výše vyšlo pět tokenů,
+  čtyři verdikty, tři pozorování rizika a 12 platných ověření App Check
+  pro Auth. Bez přesahu intervalů. U registrací byl jeden chybějící token
+  a jeden nepříznivý verdikt. Jejich vzájemnou vazbu nelze určit.
+  [Žádost o reset](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise)
+  se sleduje samostatně jako `getOobCode`. V tomto okně chybí.
+  Počty žádostí samy nedokládají doručení e-mailu nebo úspěch změny hesla.
+- 154 cílených testů nástrojů prošlo v Node 22.23.4. Zahrnují záměnu
+  projektu, chybějící ochranu, staré oprávnění, vady první i další stránky,
+  rozlišení chybějících dat a součet 99 + 1 přes dvě stránky.
+  [Izolovaný Chrome](../../tools/run_registration_web_tests.mjs) prošel 26/26
+  scénářů s SDK 12.19.0. Při simulovaném AUDIT po přednačtení proběhly
+  registrace, přihlášení a žádost o reset každá jedním požadavkem s oběma
+  tokeny. Bez skutečných hodnocení, živých registrací a změn konfigurace.
+
+### Další krok před samostatným živým souhlasem
+
+1. Připravit přesný zdroj a ověřené sestavení s přednačtením, samostatný
+   záznam nového běhu a bezpečný návrat všech tří režimů. Dnešní zapisovací
+   nástroj vrací jen dvě nastavení. Náhled žádnou změnu nepovoluje.
+2. Navržené pozorování je AUDIT pro e-mail a UNENFORCED pro App Check
+   u Auth a Firestore. Zachovat stávající registrační ochranu, bez změn IAM,
+   limitů a pravidel. Předem vymezit cílový účet, úklid a náklady.
+3. V jednom klientském bloku ohraničeném 30 minutami ověřit registraci,
+   ověření e-mailu, reset v okně, přihlášení novým heslem a oprávněné čtení
+   Firestore. Zachovat mez 20 kroků, zastavení při 100 pozorovaných tokenech
+   nebo verdiktech a při chybě monitoringu. Zaznamenat časy bez údajů účtu.
+4. Potvrdit návrat výchozího stavu i při přerušení. Po doběhnutí metrik
+   zvlášť posoudit chybějící, zamítnuté a nepřiřazené výsledky a kontrolu
+   rizikových pokusů. Před vynucením je nutná další revize a rozhodnutí.
+   MVP-15 zůstává otevřené.

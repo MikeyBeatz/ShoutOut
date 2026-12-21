@@ -2,14 +2,21 @@
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
 
+[Příprava dalšího auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview)
+prošla 154 testy nástrojů a 26 scénáři v Chrome. Čtecí náhled ověřil
+stávající Identity Platform v DEV. Režimy e-mailové reCAPTCHA a App Check
+pro Auth a Firestore jsou OFF. Při neúplných datech se sběr zastaví.
+[Tři pravidla v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
+jsou vypnutá. Doručení je odložené do zřízení adresy. Dalším krokem je
+návrh živého auditu s návratem všech tří režimů. Bez nového nasazení.
+
 [Místní příprava](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
 zahrnuje přednačtení reCAPTCHA, diagnostiku rozhodnutí bez údajů o účtu
 a tři vypnuté návrhy upozornění. Prošlo 66 Flutter testů, 24 scénářů
 v Chrome, 33 serverových testů, 116 testů nástrojů, analýza, lint a sestavení.
-DEV zůstává na vlastní ochraně bez nativního vynucení. Čtení potvrdilo
-součty z auditu i chybějící pravidla a kanály upozornění.
+DEV zůstává na vlastní ochraně bez nativního vynucení.
 [Úplné CI 50772395869](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50772395869)
-na zdroji `470514e` prošlo napoprvé. Následuje [návrh ověření upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-proposal).
+na zdroji `470514e` prošlo napoprvé.
 Bez nových účtů, zaslaných upozornění a nasazení.
 
 ## Evidence limitů obsahu 21. 12. 2026
