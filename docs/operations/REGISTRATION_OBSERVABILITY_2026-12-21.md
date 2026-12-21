@@ -125,3 +125,27 @@ ověření doručení. Prověřit náklady a dostupnost metrik. Samostatně při
 řízené ověření nativní ochrany včetně resetu, přihlášení a rizikových
 pokusů s podmínkami návratu. Ověřit i App Check pro Firestore. Trvalé
 vynucení a produkční část zůstávají otevřené. Váhy MVP se nemění.
+
+[Implementace 470514e](https://github.com/MikeyBeatz/ShoutOut/commit/470514ed8de75da47c7a3ea17a94d70a188beeb6)
+prošla [úplným CI 50772395869](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50772395869)
+na první pokus. Ověřena shoda zdroje, větve a všech 29 povinných kroků.
+Běžný CI build ponechal přednačtení vypnuté. Sestavení se zapnutou volbou
+bylo místní a neslouží k nasazení.
+
+<a id="notification-proposal"></a>
+
+## Návrh dalšího kroku ke schválení
+
+Pro samostatnou kontrolu v DEV lze použít existující metriky Cloud Run bez
+nového nasazení aplikace a bez dalších registrací. Zkušební prahy 10 požadavků,
+3 odpovědi 403 a 2 odpovědi 5xx za pět minut jsou kandidáti pro uzavřený DEV.
+Dosavadní krátký pilot nedává podklad pro produkční prahy. Nejprve posoudit
+delší běžný provoz, cenu a zvolený kanál. Vyžádat souhlas k přesným prahům,
+příjemci a testovací zprávě. Adresu neukládat do repozitáře.
+
+Před aktivací porovnat filtry se skutečnými časovými řadami. Připravit
+vypnuté zásady a ověřit jejich načtené nastavení, identitu projektu a kanál.
+Ověřit doručení odděleně od místní simulace podmínek. Pokud nelze vyvolat
+bezpečný koncový test bez nových účtů, ponechat ověření skutečného incidentu
+otevřené. Při odchylce zastavit aktivaci a vrátit pouze vlastní změny.
+Vlastní diagnostika a změny režimu Auth nejsou k této kontrole potřebné.

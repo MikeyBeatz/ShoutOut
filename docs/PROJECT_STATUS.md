@@ -7,8 +7,10 @@ zahrnuje přednačtení reCAPTCHA, diagnostiku rozhodnutí bez údajů o účtu
 a tři vypnuté návrhy upozornění. Prošlo 66 Flutter testů, 24 scénářů
 v Chrome, 33 serverových testů, 116 testů nástrojů, analýza, lint a sestavení.
 DEV zůstává na vlastní ochraně bez nativního vynucení. Čtení potvrdilo
-součty z auditu i chybějící pravidla a kanály upozornění. Zbývá společné
-CI a upřesnění provozního návrhu. Nové účty ani nasazení neproběhly.
+součty z auditu i chybějící pravidla a kanály upozornění.
+[Úplné CI 50772395869](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50772395869)
+na zdroji `470514e` prošlo napoprvé. Následuje [návrh ověření upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-proposal).
+Bez nových účtů, zaslaných upozornění a nasazení.
 
 ## Evidence limitů obsahu 21. 12. 2026
 
