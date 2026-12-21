@@ -22,6 +22,33 @@ zdroje jsou shodné s vydaným c55d3ac, backend zůstává na c51fe72.
 Výchozí Hosting je `d7c53bb92540969c`. Přesný nový zdroj/CI a skutečný rollout
 jsou doložené v [DEV výsledku](#dev-result); samotný plán není živou akceptací.
 
+<a id="dialog-feedback"></a>
+
+## Čitelnost zpráv nad dialogy 21. 12. 2026
+
+[Pilot přezdívek](NICKNAME_GUARD_INTEGRATION.md#dev-pilot) potvrdil,
+že chyba obsazeného jména byla pod ztmavením. Dialog používal
+`ScaffoldMessenger` stránky. Přesun zprávy k poli zachová vstup a oznámí
+chybu přes živou oblast čtečky. Zpráva se při úpravě smaže. Zůstává
+zachovaný režim opakování při neurčité odpovědi. Dvě selhání staršího
+ručního potvrzení a aktivace Business se také zobrazí uvnitř okna.
+
+[Společná vrstva](../../lib/dialog_feedback.dart) vykresluje ostatní
+oznámení nad navigací a jejími dialogy i spodními panely. Stránky dostávají
+původní rozměry a informaci o klávesnici. Trvalé akce pro polohu a logo
+mají samostatné zavření. Stávající správce zpráv dál pozastavuje měření
+přečtení. Bez změny serverových zápisů, oprávnění nebo dalších účtů.
+
+[Regrese](../../test/dialog_feedback_test.dart) používá místní odpověď
+o obsazeném jménu, opravu a úspěšné uložení ve všech deseti jazycích
+a obou motivech při 360 × 640, zvětšení 140 % a simulované klávesnici.
+Ověřuje také pořadí při otevření okna před i po oznámení, jeho akci,
+zavření, odblokování měření přečtení a šířku na desktopu.
+Místně prošlo 60 cílených testů a analýza sedmi souborů.
+Skutečnou čtečku a klávesnici telefonu zahrnout do původního společného
+bloku. Stačí zadat neplatný formát jména, ověřit čitelnost a dialog zrušit.
+Není třeba založit ani přejmenovat účet.
+
 ## Potvrzený nález a oprava
 
 Paměťová diagnostika skutečných widgetů/motivů měla80 kombinací: deset jazyků,

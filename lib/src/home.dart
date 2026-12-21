@@ -1819,6 +1819,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                       );
                       if (context.mounted &&
                           error.message.toString().startsWith('location-')) {
+                        final offerSettings =
+                            error.message == 'location-permissionDeniedForever';
                         final message = switch (error.message) {
                           'location-servicesDisabled' =>
                             'Zapni polohové služby a zkus Shout publikovat znovu.',
@@ -1834,9 +1836,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(tr(context, message)),
-                            action:
-                                error.message ==
-                                    'location-permissionDeniedForever'
+                            showCloseIcon: offerSettings,
+                            action: offerSettings
                                 ? SnackBarAction(
                                     label: tr(context, 'Otevřít nastavení'),
                                     onPressed: Geolocator.openAppSettings,

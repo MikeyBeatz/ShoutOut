@@ -183,6 +183,7 @@ class _BusinessApplicationDialog extends StatefulWidget {
 class _BusinessApplicationDialogState
     extends State<_BusinessApplicationDialog> {
   bool _busy = false;
+  String? _error;
 
   @override
   Widget build(BuildContext context) {
@@ -248,6 +249,7 @@ class _BusinessApplicationDialogState
                 )
               else
                 BusinessPremiumAdminPanel(businessId: widget.application.id),
+            if (_error != null) DialogFailure(_error!),
           ],
         ),
       ),
@@ -311,7 +313,10 @@ class _BusinessApplicationDialogState
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await widget.application.reference.update({
         'status': 'checking',
@@ -322,12 +327,10 @@ class _BusinessApplicationDialogState
       if (mounted) Navigator.pop(context);
     } on FirebaseException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(tr(context, 'Ruční potvrzení se nepodařilo.')),
-          ),
-        );
-        setState(() => _busy = false);
+        setState(() {
+          _error = tr(context, 'Ruční potvrzení se nepodařilo.');
+          _busy = false;
+        });
       }
     }
   }
@@ -408,7 +411,10 @@ class _BusinessApplicationDialogState
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     final data = widget.application.data();
     final uid = widget.application.id;
     final adminUid = FirebaseAuth.instance.currentUser!.uid;
@@ -476,10 +482,10 @@ class _BusinessApplicationDialogState
       if (mounted) Navigator.pop(context);
     } on FirebaseException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr(context, 'Aktivace se nepodařila.'))),
-        );
-        setState(() => _busy = false);
+        setState(() {
+          _error = tr(context, 'Aktivace se nepodařila.');
+          _busy = false;
+        });
       }
     }
   }

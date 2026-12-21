@@ -57,6 +57,8 @@ import 'l10n/bug_report_text.dart';
 import 'l10n/operation_text.dart';
 import 'nickname_validation.dart';
 import 'nickname_client.dart';
+import 'nickname_gateway.dart' show NicknameGateway;
+import 'dialog_feedback.dart';
 import 'nickname_text.dart';
 import 'registration_timing.dart';
 import 'publication_attempt.dart';
@@ -261,6 +263,7 @@ class ShoutOutApp extends StatelessWidget {
                   Theme.of(context).brightness == Brightness.dark
                   ? _shoutBrowserBackgroundDark
                   : _shoutBrowserBackground;
+              final host = AppFeedbackHost(child: child!);
               return ColoredBox(
                 color: browserBackground,
                 child: Align(
@@ -269,11 +272,8 @@ class ShoutOutApp extends StatelessWidget {
                     width: appWidth,
                     height: constraints.maxHeight,
                     child: readSessions.configured
-                        ? ReadTrackingRoot(
-                            sessions: readSessions,
-                            child: child!,
-                          )
-                        : child,
+                        ? ReadTrackingRoot(sessions: readSessions, child: host)
+                        : host,
                   ),
                 ),
               );

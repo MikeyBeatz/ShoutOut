@@ -472,10 +472,12 @@ class ChangeNicknameDialog extends StatefulWidget {
     super.key,
     required this.currentNickname,
     required this.userId,
+    this.gateway,
   });
 
   final String currentNickname;
   final String userId;
+  final NicknameGateway? gateway;
 
   @override
   State<ChangeNicknameDialog> createState() => _ChangeNicknameDialogState();
@@ -483,22 +485,22 @@ class ChangeNicknameDialog extends StatefulWidget {
 
 class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
   final _controller = TextEditingController();
+  NicknameGateway? get _gateway =>
+      widget.gateway ?? (useServerNickname ? nicknameGateway : null);
+  String? _error;
   Timer? _availabilityTimer;
   bool? _isAvailable;
   bool _hasNicknameInput = false;
   bool _hasValidNicknameFormat = false;
   bool _saving = false;
   bool get _nicknamePending =>
-      useServerNickname &&
-      nicknameGateway.pending(widget.userId, 'rename') != null;
+      _gateway?.pending(widget.userId, 'rename') != null;
   @override
   void initState() {
     super.initState();
-    if (useServerNickname) {
-      final pending = nicknameGateway.pending(widget.userId, 'rename');
-      if (pending != null) {
-        _controller.text = pending.body['nickname'] as String;
-      }
+    final pending = _gateway?.pending(widget.userId, 'rename');
+    if (pending != null) {
+      _controller.text = pending.body['nickname'] as String;
     }
   }
 
@@ -512,6 +514,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(AppLocalizations.of(context)!.changeNickname),
+    scrollable: true,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -526,7 +529,9 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
             errorMaxLines: 5,
             labelText: tr(context, 'Přezdívka'),
             border: const OutlineInputBorder(),
-            helperText: _nicknamePending
+            helperText: _error != null
+                ? null
+                : _nicknamePending
                 ? nicknamePendingText(
                     Localizations.localeOf(context).languageCode,
                   )
@@ -540,7 +545,9 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
             ).textTheme.bodySmall?.copyWith(fontSize: 11),
           ),
         ),
-        if (_hasNicknameInput &&
+        if (_error != null)
+          DialogFailure(_error!)
+        else if (_hasNicknameInput &&
             (!_hasValidNicknameFormat || _isAvailable != null))
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,6 +601,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
     final normalized = trimmed.toLowerCase();
     final isValid = isValidNickname(trimmed);
     setState(() {
+      _error = null;
       _hasNicknameInput = trimmed.isNotEmpty;
       _hasValidNicknameFormat = isValid;
       _isAvailable = null;
@@ -601,7 +609,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
     if (!isValid || normalized == widget.currentNickname.toLowerCase()) {
       return;
     }
-    if (useServerNickname) return;
+    if (_gateway != null) return;
     _availabilityTimer = Timer(const Duration(milliseconds: 350), () async {
       final exists = await FirebaseFirestore.instance
           .collection('nicknames')
@@ -625,16 +633,20 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
       return;
     }
     final nicknameLower = nickname.toLowerCase();
-    if (!useServerNickname &&
+    final gateway = _gateway;
+    if (gateway == null &&
         nicknameLower == widget.currentNickname.toLowerCase()) {
       _showError(tr(context, 'Zadej jinou přezdívku.'));
       return;
     }
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
-      if (useServerNickname) {
-        await nicknameGateway.save(widget.userId, {
+      if (gateway != null) {
+        await gateway.save(widget.userId, {
           'mode': 'rename',
           'nickname': nickname,
         });
@@ -702,7 +714,7 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
             ? AppLocalizations.of(context)!.nicknameChangeHint
             : error is FirebaseException &&
                   error.code == 'permission-denied' &&
-                  !useServerNickname
+                  gateway == null
             ? nicknameReloadText(Localizations.localeOf(context).languageCode)
             : tr(context, 'Přezdívku se nepodařilo změnit.'),
       );
@@ -713,8 +725,6 @@ class _ChangeNicknameDialogState extends State<ChangeNicknameDialog> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    setState(() => _error = message);
   }
 }

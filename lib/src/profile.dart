@@ -946,6 +946,7 @@ Future<bool> _storeServerBusinessLogo(
       'Business logo request failed: code=${e is FirebaseException ? e.code : 'local-storage'}',
     );
     if (context.mounted && FirebaseAuth.instance.currentUser?.uid == uid) {
+      final canRetry = _businessLogos.hasPending(uid);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -954,7 +955,8 @@ Future<bool> _storeServerBusinessLogo(
               'Logo se nepodařilo uložit. Zkontroluj připojení a zkus to znovu.',
             ),
           ),
-          action: _businessLogos.hasPending(uid)
+          showCloseIcon: canRetry,
+          action: canRetry
               ? SnackBarAction(
                   label: tr(context, 'Zkusit znovu'),
                   onPressed: () async {

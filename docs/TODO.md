@@ -43,8 +43,8 @@ prošel včetně změny, kolize a vlastního smazání. AU-01 a AU-02 jsou
 v DEV vyřešené. [Pilot registrací c90](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 ani dočasný účet neopakovat.
 
-1. Dořešit čitelnost hlášky o obsazeném jménu pod ztmavením dialogu.
-   Ověřit i další dialogy včetně mobilního zobrazení.
+1. Po úplném CI vydat [opravu čitelnosti zpráv](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback)
+   pouze na DEV web. Kontrolu na telefonu spojit s původním blokem.
 2. Dokončit zbývající [audit přímých zápisů](MVP_SERVER_PLAN.md#authority-audit).
    Celkové MVP-15/16 zůstávají otevřené.
 

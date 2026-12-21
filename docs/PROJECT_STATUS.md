@@ -1,5 +1,12 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Hlášky nad dialogy 21. 12. 2026
+
+[Oprava klienta](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback)
+je připravená ve větvi `fix/dialog-feedback`. Analýza i 60 cílených testů
+prošly. Zbývá úplné CI přesného zdroje, vydání pouze webu do
+`shoutout-dev-46c81` a kontrola souborů. Registraci neopakovat.
+
 ## Serverová správa přezdívek je v DEV aktivní od 21. 12. 2026
 
 [Přechod ec95c9a](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation)
@@ -10,7 +17,7 @@ souhlasí, stav je `ready`. [Pilot jednoho osobního účtu](operations/NICKNAME
 potvrdil kolizi, změnu, omezení na 30 dní a vlastní smazání. Účet už není
 v Auth, veřejný profil je anonymizovaný a úloha dosáhla `content-archived`.
 Výmaz je naplánovaný na 19. 2. 2027. AU-01 a AU-02 jsou v DEV
-vyřešené. Hláška o obsazeném jménu zůstává špatně čitelná pod dialogem.
+vyřešené. Při pilotu byla hláška o obsazeném jménu špatně čitelná pod dialogem.
 
 Zdroj 3b68d23 prošel místní sadou 15/15 a [úplným CI 50677928890](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50677928890).
 V DEV skončilo všech deset úloh ve stavu `content-archived`. Účty v Auth
