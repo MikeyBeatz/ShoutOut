@@ -157,6 +157,7 @@ class _OwnShoutsLibraryState extends State<OwnShoutsLibrary> {
   @override
   Widget build(BuildContext context) {
     if (!_current) return const SizedBox.shrink();
+    final initialLoading = _loading && _items.isEmpty && _next == null;
     return Column(
       children: [
         Align(
@@ -170,7 +171,7 @@ class _OwnShoutsLibraryState extends State<OwnShoutsLibrary> {
             icon: const Icon(Icons.refresh),
           ),
         ),
-        if (_loading) const LinearProgressIndicator(),
+        if (_loading && !initialLoading) const LinearProgressIndicator(),
         if (_failed)
           TextButton(
             key: const ValueKey('own-shouts-retry'),
@@ -183,8 +184,8 @@ class _OwnShoutsLibraryState extends State<OwnShoutsLibrary> {
           ),
         Expanded(
           key: const ValueKey('own-shouts-content'),
-          child: _loading && _items.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+          child: initialLoading
+              ? const ContentLoading()
               : _items.isEmpty && _failed
               ? const SizedBox.shrink()
               : _items.isEmpty && _next == null

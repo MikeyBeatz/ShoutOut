@@ -1,5 +1,16 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## Načítání účtu a obsahu 22. 12. 2026
+
+Uživatel potvrdil zlepšení v Safari. Při běžném startu ho mátlo tlačítko
+„Log out“. [Animované logo a odložené akce](operations/WEB_REGRESSION_2026-12-13.md#account-loading-logo)
+jsou připravené místně včetně vstupu do moderace na webu a v nativní
+aplikaci. [Stejné logo při načítání obsahu](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo)
+se používá také ve feedu, seznamech Shoutů, Business a správě.
+Prošla analýza, 200 cílených testů a 63 kontrol v Chromu.
+DEV zatím zůstává na `4b2516b`. První načtení
+a návrat z moderace na iPhonu ověřit společně po vydání.
+
 ## Vstup do moderace na mobilním webu 22. 12. 2026
 
 Na DEV ve verzi `f9d1934` se moderace na iPhonu otevřela se zpožděním.

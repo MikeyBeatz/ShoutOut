@@ -116,7 +116,8 @@ class ModerationQueueController extends ChangeNotifier {
   String? _userId;
   int _generation = 0;
   bool _disposed = false;
-  bool _failedRefresh = true;
+  bool _firstPage = true;
+  bool get loadingFirstPage => loading && _firstPage && items.isEmpty;
   Future<void>? _flight;
 
   Future<void> refresh({ModerationQueueQuery? nextQuery}) {
@@ -134,7 +135,7 @@ class ModerationQueueController extends ChangeNotifier {
     return _flight ?? _load(refresh: false);
   }
 
-  Future<void> retry() => _failedRefresh ? refresh() : loadMore();
+  Future<void> retry() => _firstPage ? refresh() : loadMore();
   Future<void> _load({required bool refresh}) {
     if (_disposed) return Future.value();
     final uid = currentUserId();
@@ -150,7 +151,7 @@ class ModerationQueueController extends ChangeNotifier {
     final generation = _generation, selection = query;
     _userId = uid;
     final cursor = refresh ? null : _cursor;
-    _failedRefresh = refresh;
+    _firstPage = refresh;
     loading = true;
     error = null;
     notifyListeners();
@@ -192,7 +193,7 @@ class ModerationQueueController extends ChangeNotifier {
             e.message == 'Refresh the moderation queue.') {
           // A control/role revision invalidates the cursor. Keep the rows until
           // a fresh first page succeeds; retrying that old cursor cannot work.
-          _failedRefresh = true;
+          _firstPage = true;
         }
         if (e is FirebaseFunctionsException &&
             ['unauthenticated', 'permission-denied'].contains(e.code)) {

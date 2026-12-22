@@ -1,4 +1,5 @@
 import 'l10n/legal_additional.dart';
+import 'account_entry.dart';
 import 'live_data.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -73,9 +74,7 @@ class LegalAcceptanceStateView extends StatelessWidget {
   Widget build(BuildContext context) => switch (state) {
     LegalAcceptanceState.accepted => child,
     LegalAcceptanceState.required => requestAcceptance(context),
-    LegalAcceptanceState.checking => const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
-    ),
+    LegalAcceptanceState.checking => const AccountLoadingPage(),
     LegalAcceptanceState.unavailable => Scaffold(
       body: Center(
         child: Padding(

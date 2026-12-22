@@ -1735,6 +1735,9 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
               shout.isActive && !_blockedUserIds.contains(shout.authorId),
         )
         .toList();
+    final initialFeedLoading = _useSpatialFeed
+        ? _spatialLoading && _spatialSession.context == null
+        : _isLoadingShouts;
 
     return Scaffold(
       extendBodyBehindAppBar: _tab == 0,
@@ -1747,6 +1750,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                 ? () => unawaited(_refreshSpatialFeed())
                 : null,
             refreshing: _spatialLoading,
+            initialLoading: initialFeedLoading,
             onNotifications: _useSpatialFeed ? _openNotifications : null,
             child: FeedPage(
               publishedShout: published,
@@ -1754,9 +1758,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
               shouts: _useSpatialFeed ? _spatialSession.items : activeShouts,
               promotionShouts: _useSpatialFeed ? activeShouts : null,
               spatial: _useSpatialFeed ? _spatialPresentation() : null,
-              isLoading: _useSpatialFeed
-                  ? _spatialLoading && _spatialSession.context == null
-                  : _isLoadingShouts,
+              isLoading: initialFeedLoading,
               onSave: _toggleSaved,
               onReaction: _toggleReaction,
               onNotifications: _openNotifications,

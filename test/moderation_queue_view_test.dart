@@ -2,12 +2,71 @@ import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shoutout/loading_logo.dart';
 import 'package:shoutout/moderation_queue_client.dart';
 import 'package:shoutout/moderation_queue_view.dart';
 import 'package:shoutout/moderation_case_decision_panel.dart';
 import 'moderation_queue_client_test.dart' as fixture;
 
 void main() {
+  testWidgets(
+    'queue uses the logo only for the first page and keeps filters visible',
+    (tester) async {
+      var response = Completer<Map<String, dynamic>>();
+      final controller = ModerationQueueController(
+        currentUserId: () => 'a',
+        send: (_, _) => response.future,
+      )..refresh();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ModerationQueueView(
+              controller: controller,
+              locationFilter: const Text('Area'),
+              onOpen: (_) async {},
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Area'), findsOneWidget);
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('No open reports.'), findsNothing);
+
+      response.complete(fixture.page([], 1));
+      await tester.pumpAndSettle();
+      response = Completer<Map<String, dynamic>>();
+      await tester.tap(find.text('Load more'));
+      await tester.pump();
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      response.complete(fixture.page([1], 2));
+      await tester.pumpAndSettle();
+      response = Completer<Map<String, dynamic>>();
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pump();
+      expect(find.text('Synthetic'), findsOneWidget);
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      response.completeError(StateError('offline'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reports could not be loaded.'), findsOneWidget);
+      expect(find.text('Synthetic'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      response = Completer<Map<String, dynamic>>();
+      await tester.tap(find.byType(ChoiceChip).at(1));
+      await tester.pump();
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      response.complete(fixture.page([]));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoadingLogo), findsNothing);
+    },
+  );
+
   testWidgets(
     'a partly escalated case can finish its original decision without offering another effect',
     (tester) async {

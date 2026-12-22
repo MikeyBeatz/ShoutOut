@@ -8,6 +8,7 @@ import 'package:shoutout/auth_gate.dart';
 import 'package:shoutout/account_deletion.dart';
 import 'package:shoutout/account_deletion_attempt.dart';
 import 'package:shoutout/feed_access.dart';
+import 'package:shoutout/loading_logo.dart';
 
 class TestUser implements User {
   TestUser(this.uid);
@@ -61,7 +62,8 @@ void main() {
       events.add(status(uid, null, cached: true));
       await tester.pump();
       expect(feedAccess.value, isNull);
-      expect(find.text('Log out'), findsOneWidget);
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.text('Log out'), findsNothing);
       events.add(status(uid, null));
       await tester.pumpAndSettle();
       expect(feedAccess.value, uid);
@@ -203,7 +205,8 @@ void main() {
       second.add(status('second', null, pendingWrites: true));
       await tester.pump();
       await tester.pump();
-      expect(find.text('Log out'), findsOneWidget);
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.text('Log out'), findsNothing);
       expect(find.text('app content'), findsNothing);
       expect(find.text('Continue deleting the account'), findsNothing);
       second.add(status('second', null));
@@ -212,6 +215,34 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await first.close();
       await second.close();
+    },
+  );
+
+  testWidgets(
+    'a slow home check waits for the server without an automatic retry',
+    (tester) async {
+      final events = StreamController<AccountDeletionStatus>.broadcast();
+      addTearDown(events.close);
+      await tester.pumpWidget(view('first', events.stream));
+      events.add(status('first', null, cached: true));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Checking your account…').hitTestable(), findsOneWidget);
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.text('Log out'), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.text('Log out'), findsOneWidget);
+      expect(find.text('D1'), findsOneWidget);
+      expect(find.text('app content'), findsNothing);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pump();
+      expect(find.text('Log out'), findsNothing);
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      events.add(status('first', null));
+      await tester.pumpAndSettle();
+      expect(find.text('app content'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 }

@@ -7,7 +7,7 @@ class StaffWorkspace extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const AccountLoadingPage();
     }
     return StreamBuilder<AccountRole>(
       stream: _watchAccountRole(user.uid),
@@ -19,9 +19,7 @@ class StaffWorkspace extends StatelessWidget {
           );
         }
         if (!snapshot.hasData) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const AccountLoadingPage();
         }
         final role = snapshot.data!;
         if (!role.isAtLeast(AccountRole.moderator)) {
@@ -195,7 +193,7 @@ class _StaffBugReports extends StatelessWidget {
         );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const ContentLoading();
       }
       final reports = snapshot.data!.docs.toList()
         ..sort((a, b) {

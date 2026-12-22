@@ -1,5 +1,6 @@
 import 'l10n/text.dart';
 import 'package:flutter/material.dart';
+import 'loading_logo.dart';
 import 'moderation_queue_client.dart';
 
 /// A paged case list. Its controller and open callback own server/Auth policy.
@@ -124,7 +125,7 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
           ),
         ),
         if (widget.locationFilter != null) widget.locationFilter!,
-        if (c.loading) const LinearProgressIndicator(),
+        if (c.loading && !c.loadingFirstPage) const LinearProgressIndicator(),
         if (c.error != null)
           Padding(
             padding: const EdgeInsets.all(8),
@@ -140,88 +141,91 @@ class _ModerationQueueViewState extends State<ModerationQueueView> {
               ],
             ),
           ),
-        Expanded(
-          child: ListView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.all(12),
-            itemCount: c.items.length + 1,
-            itemBuilder: (context, index) {
-              if (index == c.items.length) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: c.hasMore
-                        ? FilledButton.tonalIcon(
-                            onPressed: c.loading ? null : c.loadMore,
-                            icon: const Icon(Icons.expand_more),
-                            label: Text(tr(context, 'Načíst další')),
+        if (c.loadingFirstPage)
+          const Expanded(child: ContentLoading())
+        else
+          Expanded(
+            child: ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.all(12),
+              itemCount: c.items.length + 1,
+              itemBuilder: (context, index) {
+                if (index == c.items.length) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: c.hasMore
+                          ? FilledButton.tonalIcon(
+                              onPressed: c.loading ? null : c.loadMore,
+                              icon: const Icon(Icons.expand_more),
+                              label: Text(tr(context, 'Načíst další')),
+                            )
+                          : c.items.isEmpty && !c.loading && c.error == null
+                          ? Text(tr(context, 'Žádná otevřená hlášení.'))
+                          : const SizedBox.shrink(),
+                    ),
+                  );
+                }
+                final row = c.items[index];
+                return Card(
+                  key: ValueKey(row.caseId),
+                  child: ListTile(
+                    leading: Badge(
+                      label: Text('${row.pendingCount}'),
+                      child: Icon(switch (row.targetType) {
+                        'shout' => Icons.campaign_outlined,
+                        'comment' => Icons.comment_outlined,
+                        _ => Icons.mark_chat_unread_outlined,
+                      }),
+                    ),
+                    title: Text(row.representative['reason'] as String),
+                    subtitle: Text(
+                      trArgs(context, '{value0}× nahlášeno{value1}{value2}', {
+                        'value0': row.pendingCount,
+                        'value1': row.escalatedCount > 0
+                            ? ' · ${tr(context, 'Předáno seniorovi')}'
+                            : '',
+                        'value2': row.activeJobId != null
+                            ? '\n${tr(context, 'Rozpracované rozhodnutí')}'
+                            : row.appliedDecision != null
+                            ? '\n${tr(context, 'Pokračovat v původním rozhodnutí')}'
+                            : '',
+                      }),
+                    ),
+                    trailing: _opening == row.caseId
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : c.items.isEmpty && !c.loading && c.error == null
-                        ? Text(tr(context, 'Žádná otevřená hlášení.'))
-                        : const SizedBox.shrink(),
-                  ),
-                );
-              }
-              final row = c.items[index];
-              return Card(
-                key: ValueKey(row.caseId),
-                child: ListTile(
-                  leading: Badge(
-                    label: Text('${row.pendingCount}'),
-                    child: Icon(switch (row.targetType) {
-                      'shout' => Icons.campaign_outlined,
-                      'comment' => Icons.comment_outlined,
-                      _ => Icons.mark_chat_unread_outlined,
-                    }),
-                  ),
-                  title: Text(row.representative['reason'] as String),
-                  subtitle: Text(
-                    trArgs(context, '{value0}× nahlášeno{value1}{value2}', {
-                      'value0': row.pendingCount,
-                      'value1': row.escalatedCount > 0
-                          ? ' · ${tr(context, 'Předáno seniorovi')}'
-                          : '',
-                      'value2': row.activeJobId != null
-                          ? '\n${tr(context, 'Rozpracované rozhodnutí')}'
-                          : row.appliedDecision != null
-                          ? '\n${tr(context, 'Pokračovat v původním rozhodnutí')}'
-                          : '',
-                    }),
-                  ),
-                  trailing: _opening == row.caseId
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.chevron_right),
-                  onTap: _opening != null
-                      ? null
-                      : () async {
-                          setState(() => _opening = row.caseId);
-                          try {
-                            await widget.onOpen(row);
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    tr(
-                                      context,
-                                      'Případ se nepodařilo otevřít.',
+                        : const Icon(Icons.chevron_right),
+                    onTap: _opening != null
+                        ? null
+                        : () async {
+                            setState(() => _opening = row.caseId);
+                            try {
+                              await widget.onOpen(row);
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      tr(
+                                        context,
+                                        'Případ se nepodařilo otevřít.',
+                                      ),
                                     ),
                                   ),
-                                ),
-                              );
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _opening = null);
                             }
-                          } finally {
-                            if (mounted) setState(() => _opening = null);
-                          }
-                        },
-                ),
-              );
-            },
+                          },
+                  ),
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }

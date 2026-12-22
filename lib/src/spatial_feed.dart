@@ -34,6 +34,7 @@ class FeedRefreshOverlay extends StatelessWidget {
     this.onRefresh,
     this.onNotifications,
     this.refreshing = false,
+    this.initialLoading = false,
     this.newsCount = 0,
     this.newsCurrent = true,
   });
@@ -42,6 +43,7 @@ class FeedRefreshOverlay extends StatelessWidget {
   final VoidCallback? onRefresh;
   final VoidCallback? onNotifications;
   final bool refreshing;
+  final bool initialLoading;
   final int newsCount;
   final bool newsCurrent;
 
@@ -79,8 +81,10 @@ class FeedRefreshOverlay extends StatelessWidget {
                             tooltip: MaterialLocalizations.of(
                               context,
                             ).refreshIndicatorSemanticLabel,
-                            onPressed: refreshing ? null : onRefresh,
-                            child: refreshing
+                            onPressed: refreshing || initialLoading
+                                ? null
+                                : onRefresh,
+                            child: refreshing && !initialLoading
                                 ? const SizedBox(
                                     width: 20,
                                     height: 20,

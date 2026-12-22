@@ -1,6 +1,7 @@
 import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'loading_logo.dart';
 import 'staff_user_enforcement.dart';
 
 class StaffHistoryPage {
@@ -153,6 +154,9 @@ class _PagedStaffHistoryState extends State<PagedStaffHistory> {
   @override
   Widget build(BuildContext context) {
     final p = widget.pager, offset = widget.header == null ? 0 : 1;
+    if (offset == 0 && p.loading && p.records.isEmpty && p.cursor == null) {
+      return const ContentLoading();
+    }
     return ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.all(16),

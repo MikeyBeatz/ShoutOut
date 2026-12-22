@@ -139,7 +139,7 @@ class _PagedGlobalStaffSanctions extends StatelessWidget {
       stream: _watchAccountRole(uid),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const ContentLoading();
         }
         return _PagedStaffSanctions(key: ValueKey(uid), role: snapshot.data!);
       },

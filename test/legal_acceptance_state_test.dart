@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/legal.dart';
+import 'package:shoutout/loading_logo.dart';
 
 void main() {
   LegalAcceptanceState status({
@@ -62,7 +63,8 @@ void main() {
       ),
     );
     await show(status(exists: false, cached: true));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingLogo), findsOneWidget);
+    expect(find.text('Log out'), findsNothing);
     expect(consentBuilds, 0);
     await show(status(exists: true));
     expect(find.text('application'), findsOneWidget);
@@ -73,7 +75,7 @@ void main() {
     await show(status(error: true));
     expect(find.text('consent'), findsNothing);
     expect(find.text('application'), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(LoadingLogo), findsNothing);
     expect(consentBuilds, 1);
   });
 }

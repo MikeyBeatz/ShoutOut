@@ -244,7 +244,7 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const ContentLoading();
         }
         final data = snapshot.data!;
         final enforcement = StaffEnforcementState(

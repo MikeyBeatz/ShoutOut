@@ -332,7 +332,7 @@ class _MyCommentsPageState extends State<MyCommentsPage> {
                       ),
                     )
                   : !snapshot.hasData
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const ContentLoading()
                   : FutureBuilder<List<_CommentWithShout>>(
                       future: _commentsFor(snapshot.data!),
                       builder: (context, commentsSnapshot) {
@@ -346,9 +346,7 @@ class _MyCommentsPageState extends State<MyCommentsPage> {
                           );
                         }
                         if (!commentsSnapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
+                          return const ContentLoading();
                         }
                         final comments = commentsSnapshot.data!;
                         if (comments.isEmpty) {

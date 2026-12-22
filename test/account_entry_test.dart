@@ -9,6 +9,7 @@ import 'package:shoutout/feed_access.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 import 'package:shoutout/l10n/delegates.dart';
 import 'package:shoutout/l10n/text.dart';
+import 'package:shoutout/loading_logo.dart';
 import 'account_deletion_gate_test.dart' show TestUser, status;
 
 void main() {
@@ -30,36 +31,73 @@ void main() {
     await fresh.close();
   });
 
-  Widget profile(String lang, {String viewer = uid}) => MaterialApp(
-    locale: Locale(lang),
-    localizationsDelegates: appLocalizationDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: AccountEntryStream<bool>(
-      key: ValueKey(viewer),
-      check: AccountCheck.profile,
-      stream: shared.stream,
-      isCurrent: () => current,
-      reconnect: () {
-        refreshes++;
-        return fresh.stream;
-      },
-      signOut: () => signOuts++,
-      builder: (context, snapshot, waiting) => snapshot.hasData
-          ? FeedAccessBoundary(
-              access: feedAccess,
-              uid: viewer,
-              profileConfirmed: snapshot.data!,
-              waiting: waiting,
-              child: Text('admitted-$viewer'),
-            )
-          : waiting,
-    ),
-  );
+  Widget profile(String lang, {String viewer = uid, bool staff = true}) =>
+      MaterialApp(
+        locale: Locale(lang),
+        localizationsDelegates: appLocalizationDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AccountEntryStream<bool>(
+          key: ValueKey(viewer),
+          check: AccountCheck.profile,
+          autoReconnect: staff,
+          stream: shared.stream,
+          isCurrent: () => current,
+          reconnect: () {
+            refreshes++;
+            return fresh.stream;
+          },
+          signOut: () => signOuts++,
+          builder: (context, snapshot, waiting) => snapshot.hasData
+              ? FeedAccessBoundary(
+                  access: feedAccess,
+                  uid: viewer,
+                  profileConfirmed: snapshot.data!,
+                  waiting: waiting,
+                  child: Text('admitted-$viewer'),
+                )
+              : waiting,
+        ),
+      );
 
   Future<void> tick(WidgetTester tester, [int seconds = 0]) async {
     await tester.pump(Duration(seconds: seconds));
     await tester.pump();
   }
+
+  testWidgets(
+    'home stays subscribed through the timeout and accepts a late confirmation',
+    (tester) async {
+      await tester.pumpWidget(profile('en', staff: false));
+      shared.add(false);
+      await tick(tester);
+      await tick(tester, 3);
+      expect(refreshes, 0);
+      expect(find.text('Log out'), findsNothing);
+      await tick(tester, 6);
+      expect(refreshes, 0);
+      expect(find.text('P1'), findsOneWidget);
+      expect(find.text('Log out'), findsOneWidget);
+      expect(feedAccess.value, isNull);
+      shared.add(true);
+      await tester.pumpAndSettle();
+      expect(find.text('admitted-$uid'), findsOneWidget);
+      expect(find.text('Log out'), findsNothing);
+      expect(signOuts, 0);
+    },
+  );
+
+  testWidgets('an actual failure immediately offers a way out', (tester) async {
+    await tester.pumpWidget(profile('en', staff: false));
+    await tick(tester);
+    shared.addError(StateError('offline'));
+    await tick(tester);
+    expect(find.byType(LoadingLogo), findsNothing);
+    expect(find.byType(FilledButton), findsOneWidget);
+    await tester.tap(find.text('Log out'));
+    expect(signOuts, 1);
+    expect(refreshes, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   for (final language in ['en', 'fr']) {
     testWidgets(
@@ -123,22 +161,29 @@ void main() {
         ),
       );
       await tester.pumpWidget(profile('en'));
+      await tick(tester);
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.text('Log out'), findsNothing);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       await tick(tester, 15);
       expect(refreshes, 0);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tick(tester, 3);
+      expect(find.text('Log out'), findsNothing);
+      expect(find.text('Checking your account…').hitTestable(), findsOneWidget);
       await tick(tester, 6);
       await tick(tester, 30);
       expect(refreshes, 1);
       expect(find.text('P1'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.text('Log out'), findsOneWidget);
       final button = tester.widget<FilledButton>(find.byType(FilledButton));
       button.onPressed!();
       button.onPressed!();
       await tick(tester);
       expect(refreshes, 2);
       expect(find.text('P1'), findsNothing);
+      expect(find.text('Log out'), findsNothing);
       await tick(tester, 7);
       expect(refreshes, 2);
       expect(find.text('P1'), findsOneWidget);

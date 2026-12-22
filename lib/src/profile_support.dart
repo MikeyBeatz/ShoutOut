@@ -131,7 +131,7 @@ class NotificationsPage extends StatelessWidget {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const ContentLoading();
         }
         final documents = snapshot.data!.docs;
         if (documents.isEmpty) {

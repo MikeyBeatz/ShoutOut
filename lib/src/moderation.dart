@@ -7,7 +7,7 @@ class ModerationPage extends StatelessWidget {
     stream: _watchAccountRole(FirebaseAuth.instance.currentUser!.uid),
     builder: (context, snapshot) {
       if (!snapshot.hasData) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return const AccountLoadingPage();
       }
       return _ModerationContent(role: snapshot.data!);
     },
@@ -128,7 +128,7 @@ class _BusinessApplicationListState extends State<_BusinessApplicationList> {
               );
             }
             if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const ContentLoading();
             }
             final applications = snapshot.data!.docs;
             if (applications.isEmpty) {
@@ -509,7 +509,7 @@ class _PrivateReplyReportList extends StatelessWidget {
             );
           }
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const ContentLoading();
           }
           final reports = snapshot.data!.docs;
           if (reports.isEmpty) {
@@ -638,7 +638,7 @@ class _ReportList extends StatelessWidget {
         );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const ContentLoading();
       }
       final reports = snapshot.data!.docs;
       if (reports.isEmpty) {
@@ -1608,7 +1608,7 @@ class _SanctionHistoryList extends StatelessWidget {
               );
             }
             if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const ContentLoading();
             }
             final sanctions = snapshot.data!.docs;
             if (sanctions.isEmpty) {
@@ -1673,7 +1673,7 @@ class WarningHistoryPage extends StatelessWidget {
           .liveSnapshots(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const ContentLoading();
         }
         final warnings = snapshot.data!.docs;
         if (warnings.isEmpty) {

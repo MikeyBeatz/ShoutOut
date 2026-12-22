@@ -1858,6 +1858,14 @@ const supplementalTranslations = <String, List<String>>{
     "Номер рішення",
     "Mã quyết định",
   ],
+  "Ověřujeme účet…": [
+    "Checking your account…",
+    "Dein Konto wird überprüft…",
+    "Sprawdzamy Twoje konto…",
+    "Overujeme účet…",
+    "Перевіряємо обліковий запис…",
+    "Đang kiểm tra tài khoản…",
+  ],
   "Stav účtu se nepodařilo ověřit.": [
     "The account status could not be verified.",
     "Der Kontostatus konnte nicht überprüft werden.",

@@ -200,9 +200,7 @@ class _PublicProfileSheetState extends State<_PublicProfileSheet> {
                               );
                             }
                             if (!snapshot.hasData) {
-                              return const Center(
-                                child: CircularProgressIndicator(),
-                              );
+                              return const ContentLoading();
                             }
                             final shouts = snapshot.data!;
                             if (shouts.isEmpty) {

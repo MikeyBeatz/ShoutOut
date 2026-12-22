@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'l10n/text.dart';
+import 'loading_logo.dart';
 import 'visible_page_activity.dart';
 
 bool confirmedProfile(SnapshotMetadata metadata) =>
@@ -88,6 +89,7 @@ class AccountEntryStream<T> extends StatefulWidget {
     required this.check,
     required this.stream,
     required this.reconnect,
+    this.autoReconnect = true,
     required this.isCurrent,
     required this.signOut,
     required this.builder,
@@ -96,6 +98,7 @@ class AccountEntryStream<T> extends StatefulWidget {
   final AccountCheck check;
   final Stream<T> stream;
   final Stream<T> Function() reconnect;
+  final bool autoReconnect;
   final bool Function() isCurrent;
   final VoidCallback signOut;
   final Widget Function(BuildContext, AsyncSnapshot<T>, Widget waiting) builder;
@@ -125,9 +128,10 @@ class _AccountEntryStreamState<T> extends State<AccountEntryStream<T>> {
       builder: (context, snapshot) => widget.builder(
         context,
         snapshot,
-        _EntryWait(
+        AccountLoadingPage._check(
           key: ValueKey((widget.check, attempt)),
           check: widget.check,
+          autoReconnect: widget.autoReconnect,
           failed:
               snapshot.hasError &&
                   snapshot.connectionState == ConnectionState.active ||
@@ -141,40 +145,52 @@ class _AccountEntryStreamState<T> extends State<AccountEntryStream<T>> {
   }
 }
 
-class _EntryWait extends StatefulWidget {
-  const _EntryWait({
+class AccountLoadingPage extends StatefulWidget {
+  const AccountLoadingPage({super.key})
+    : check = null,
+      failed = false,
+      first = true,
+      autoReconnect = false,
+      retry = null,
+      signOut = null;
+
+  const AccountLoadingPage._check({
     super.key,
     required this.check,
     required this.failed,
     required this.first,
+    required this.autoReconnect,
     required this.retry,
     required this.signOut,
   });
 
-  final AccountCheck check;
+  final AccountCheck? check;
   final bool failed;
   final bool first;
-  final VoidCallback retry;
-  final VoidCallback signOut;
+  final bool autoReconnect;
+  final VoidCallback? retry;
+  final VoidCallback? signOut;
 
   @override
-  State<_EntryWait> createState() => _EntryWaitState();
+  State<AccountLoadingPage> createState() => _AccountLoadingPageState();
 }
 
-class _EntryWaitState extends State<_EntryWait> {
+class _AccountLoadingPageState extends State<AccountLoadingPage> {
   late final VisiblePageActivity _visible;
   Timer? _timer;
+  bool _checking = false;
   bool _expired = false;
 
   @override
   void initState() {
     super.initState();
+    _checking = !widget.first;
     _visible = VisiblePageActivity()..addListener(_schedule);
     _schedule();
   }
 
   @override
-  void didUpdateWidget(_EntryWait oldWidget) {
+  void didUpdateWidget(AccountLoadingPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.failed != oldWidget.failed) _schedule();
   }
@@ -182,15 +198,20 @@ class _EntryWaitState extends State<_EntryWait> {
   void _schedule() {
     _timer?.cancel();
     if (!_visible.value || _expired || widget.failed) return;
-    _timer = Timer(Duration(seconds: widget.first ? 3 : 6), () {
+    if (_checking && widget.check == null) return;
+    _timer = Timer(Duration(seconds: _checking ? 6 : 3), () {
       if (!mounted || !_visible.value) return;
-      debugPrint(
-        'Account entry: stage=${widget.check.name} '
-        'event=${widget.first ? "reconnect" : "timeout"}',
-      );
-      if (widget.first) {
-        widget.retry();
+      if (!_checking && widget.autoReconnect) {
+        debugPrint(
+          'Account entry: stage=${widget.check!.name} event=reconnect',
+        );
+        widget.retry!();
+      } else if (!_checking) {
+        // Ordinary startup keeps listening without an automatic second read.
+        setState(() => _checking = true);
+        _schedule();
       } else {
+        debugPrint('Account entry: stage=${widget.check!.name} event=timeout');
         setState(() => _expired = true);
       }
     });
@@ -218,7 +239,7 @@ class _EntryWaitState extends State<_EntryWait> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  widget.check.code,
+                  widget.check!.code,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
@@ -226,13 +247,33 @@ class _EntryWaitState extends State<_EntryWait> {
                   onPressed: widget.retry,
                   child: Text(tr(context, 'Zkusit znovu')),
                 ),
-              ] else
-                const CircularProgressIndicator(),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: widget.signOut,
-                child: Text(tr(context, 'Odhlásit se')),
-              ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: widget.signOut,
+                  child: Text(tr(context, 'Odhlásit se')),
+                ),
+              ] else ...[
+                ContentLoading(
+                  label: tr(
+                    context,
+                    _checking ? 'Ověřujeme účet…' : 'Načítání…',
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Visibility(
+                  visible: _checking,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  maintainSize: true,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      tr(context, 'Ověřujeme účet…'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

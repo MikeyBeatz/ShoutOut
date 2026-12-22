@@ -682,7 +682,7 @@ class _FeedPageState extends State<FeedPage> {
           if (widget.isLoading)
             const SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator()),
+              child: ContentLoading(),
             )
           else if (shouts.isEmpty && widget.spatial?.hasMore == true)
             const SliverToBoxAdapter(child: SizedBox(height: 24))
@@ -772,7 +772,7 @@ class _FeedPageState extends State<FeedPage> {
                 ),
               ),
             ),
-          if (widget.spatial case final spatial?)
+          if (widget.spatial case final spatial? when !widget.isLoading)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 180),

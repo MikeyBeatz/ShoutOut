@@ -2119,6 +2119,11 @@ const additionalTranslations = <String, List<String>>{
     'Numéro de décision',
     'Decidonumero',
   ],
+  'Ověřujeme účet…': [
+    'Verifica dell’account in corso…',
+    'Vérification du compte…',
+    'Ni kontrolas vian konton…',
+  ],
   'Stav účtu se nepodařilo ověřit.': [
     'Impossibile verificare lo stato dell’account.',
     'Impossible de vérifier l’état du compte.',

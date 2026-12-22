@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/lifecycle_source_gateway.dart';
+import 'package:shoutout/loading_logo.dart';
 import 'package:shoutout/main.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 
@@ -307,19 +308,29 @@ void main() {
     'an empty non-final page offers continuation without automatic refill',
     (tester) async {
       late LifecycleSourceGateway g;
+      final first = Completer<Map<String, dynamic>>();
+      final next = Completer<Map<String, dynamic>>();
       var calls = 0;
       g = LifecycleSourceGateway(
         currentUserId: () => 'owner',
         view: 'home',
-        send: (_) async {
-          calls++;
-          return packet(g, [], next: cursor(g));
-        },
+        send: (_) => ++calls == 1 ? first.future : next.future,
       );
       await tester.pumpWidget(library(g));
+      await tester.pump();
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      first.complete(packet(g, [], next: cursor(g)));
       await tester.pumpAndSettle();
       expect(calls, 1);
       expect(find.byKey(const ValueKey('lifecycle-more')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('lifecycle-more')));
+      await tester.pump();
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      next.complete(packet(g, [row(50)]));
+      await tester.pumpAndSettle();
+      expect(find.text('row50'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },
   );

@@ -53,7 +53,11 @@ V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
    potvrdil čitelnost dialogu přezdívky, motivy a umístění dosahu. Počítačový
    průchod odhalil [chyby záhlaví a zvýraznění](operations/WEB_REGRESSION_2026-12-13.md#staff-navigation).
    [Úprava přenosu pro Safari](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore-dev)
-   je v DEV. Ověřit na původním iPhonu první vstup po výběru angličtiny,
+   v DEV přinesla podle uživatele zlepšení. Po vydání
+   [nového načítání účtu](operations/WEB_REGRESSION_2026-12-13.md#account-loading-logo)
+   ověřit na původním iPhonu start bez tlačítka odhlášení,
+   [logo při načítání obsahu](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo),
+   omezení pohybu a první vstup do moderace po výběru angličtiny,
    francouzštiny i kontrolního jazyka a opakovaný návrat přes nabídku.
    Spojit se zbývajícími body v
    [jednom průchodu](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)

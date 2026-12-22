@@ -44,7 +44,7 @@ class _StaffShoutsState extends State<_StaffShouts> {
           );
         }
         if (!roleSnapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const ContentLoading();
         }
         final rawScope = roleSnapshot.data!.data()?['moderationScope'];
         final scope = rawScope is Map<String, dynamic>
@@ -389,7 +389,7 @@ class _RegionalShoutList extends StatelessWidget {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const ContentLoading();
         }
         final documents = snapshot.data!.docs.where((document) {
           final preview = previewLocation;

@@ -240,6 +240,7 @@ class _LifecycleSourceLibraryState extends State<LifecycleSourceLibrary> {
     final items = _items
         .where((row) => widget.retain?.call(row) ?? true)
         .toList();
+    final initialLoading = _loading && items.isEmpty && _next == null;
     return Column(
       children: [
         Align(
@@ -253,7 +254,7 @@ class _LifecycleSourceLibraryState extends State<LifecycleSourceLibrary> {
             onPressed: _loading ? null : () => unawaited(_load(true)),
           ),
         ),
-        if (_loading) const LinearProgressIndicator(),
+        if (_loading && !initialLoading) const LinearProgressIndicator(),
         if (_failed)
           TextButton(
             key: const ValueKey('lifecycle-retry'),
@@ -263,8 +264,8 @@ class _LifecycleSourceLibraryState extends State<LifecycleSourceLibrary> {
             ),
           ),
         Expanded(
-          child: items.isEmpty && _loading
-              ? const Center(child: CircularProgressIndicator())
+          child: initialLoading
+              ? const ContentLoading()
               : items.isEmpty && _next == null
               ? (_failed
                     ? const SizedBox.shrink()

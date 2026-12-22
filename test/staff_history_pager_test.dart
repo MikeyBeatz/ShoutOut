@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shoutout/loading_logo.dart';
 import 'package:shoutout/staff_history_pager.dart';
 import 'package:shoutout/staff_user_enforcement.dart';
 
@@ -15,6 +16,50 @@ StaffSanctionRecord row(String id, int n, {bool active = false}) =>
       },
     );
 void main() {
+  testWidgets(
+    'history shows a logo only while waiting for the first standalone page',
+    (tester) async {
+      final first = Completer<StaffHistoryPage>();
+      final next = Completer<StaffHistoryPage>();
+      final pager = StaffHistoryPager(
+        currentUserId: () => 'mod',
+        loadPage: (cursor) => cursor == null ? first.future : next.future,
+      )..loadMore();
+      addTearDown(pager.dispose);
+      Widget view({Widget? header}) => MaterialApp(
+        home: Scaffold(
+          body: PagedStaffHistory(
+            pager: pager,
+            header: header,
+            cardBuilder: (record) => Text('Sanction ${record.id}'),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(view(header: const Text('User details')));
+      expect(find.text('User details'), findsOneWidget);
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pumpWidget(view());
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      first.complete(StaffHistoryPage([row('1', 1)], 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load more'));
+      await tester.pump();
+      expect(find.text('Sanction 1'), findsOneWidget);
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      next.complete(StaffHistoryPage([row('2', 2)], null));
+      await tester.pumpAndSettle();
+      expect(find.text('Sanction 2'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    },
+  );
+
   test(
     'all pages remain available and an old active pointer stays at the top',
     () async {

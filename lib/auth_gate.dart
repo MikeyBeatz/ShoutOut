@@ -78,7 +78,7 @@ class AuthGate extends StatelessWidget {
     ),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
-        return const _LoadingPage();
+        return const AccountLoadingPage();
       }
       final user = snapshot.data;
       if (user == null) {
@@ -126,7 +126,7 @@ class AccountBanGate extends StatelessWidget {
             .liveSnapshots(),
         builder: (context, snapshot) {
           if (!snapshot.hasData && !snapshot.hasError) {
-            return const _LoadingPage();
+            return const AccountLoadingPage();
           }
           if (snapshot.hasError) {
             return _BanStatusLoadFailedPage(user: user);
@@ -308,7 +308,7 @@ class BusinessApplicationGate extends StatelessWidget {
           loadFailed: true,
         );
       }
-      if (!applicationSnapshot.hasData) return const _LoadingPage();
+      if (!applicationSnapshot.hasData) return const AccountLoadingPage();
       if (!applicationSnapshot.data!.exists) {
         return child;
       }
@@ -357,7 +357,7 @@ class BusinessApplicationGate extends StatelessWidget {
               loadFailed: true,
             );
           }
-          if (!roleSnapshot.hasData) return const _LoadingPage();
+          if (!roleSnapshot.hasData) return const AccountLoadingPage();
           final role = roleSnapshot.data!.data();
           final isBusiness = role?['role'] == 'business' || role?['level'] == 2;
           if (!isBusiness) {
@@ -381,7 +381,7 @@ class BusinessApplicationGate extends StatelessWidget {
                   loadFailed: true,
                 );
               }
-              if (!profileSnapshot.hasData) return const _LoadingPage();
+              if (!profileSnapshot.hasData) return const AccountLoadingPage();
               final profile = profileSnapshot.data!.data();
               final gateState = resolveBusinessApplicationGateState(
                 applicationExists: true,
@@ -734,28 +734,28 @@ class ProfileGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = FirebaseFirestore.instance.collection('users').doc(user.uid);
     final stream = ref.liveSnapshots(includeMetadataChanges: true);
-    if (!staffEntry) {
-      return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: stream,
-        builder: (context, snapshot) => _profile(context, snapshot, null),
-      );
-    }
     final epoch = feedAccess.identityEpoch;
     return AccountEntryStream<DocumentSnapshot<Map<String, dynamic>>>(
       key: ValueKey((user.uid, epoch)),
       check: AccountCheck.profile,
       stream: stream,
-      reconnect: () => recoverStaffProfile(
-        matchesViewer: (doc) => doc.id == user.uid,
-        confirmed: (doc) => confirmedProfile(doc.metadata),
-        isCurrent: () => _currentAccountSession(user.uid, epoch),
-        live: ref.liveSnapshots(includeMetadataChanges: true, separate: true),
-        readServer: () => ref.firestore.runTransaction(
-          (transaction) => transaction.get(ref),
-          maxAttempts: 1,
-          timeout: const Duration(seconds: 6),
-        ),
-      ),
+      autoReconnect: staffEntry,
+      reconnect: () => !staffEntry
+          ? ref.liveSnapshots(includeMetadataChanges: true, separate: true)
+          : recoverStaffProfile(
+              matchesViewer: (doc) => doc.id == user.uid,
+              confirmed: (doc) => confirmedProfile(doc.metadata),
+              isCurrent: () => _currentAccountSession(user.uid, epoch),
+              live: ref.liveSnapshots(
+                includeMetadataChanges: true,
+                separate: true,
+              ),
+              readServer: () => ref.firestore.runTransaction(
+                (transaction) => transaction.get(ref),
+                maxAttempts: 1,
+                timeout: const Duration(seconds: 6),
+              ),
+            ),
       isCurrent: () => _currentAccountSession(user.uid, epoch),
       signOut: () {
         if (_currentAccountSession(user.uid, epoch)) {
@@ -769,17 +769,12 @@ class ProfileGate extends StatelessWidget {
   Widget _profile(
     BuildContext context,
     AsyncSnapshot<DocumentSnapshot<Map<String, dynamic>>> snapshot,
-    Widget? waiting,
+    Widget waiting,
   ) {
-    if (snapshot.hasError) {
-      return waiting ?? const _GateLoadError();
-    }
-    if (!snapshot.hasData) {
-      return waiting ?? const _LoadingPage();
-    }
+    if (snapshot.hasError || !snapshot.hasData) return waiting;
     final confirmed = confirmedProfile(snapshot.data!.metadata);
     if (!snapshot.data!.exists) {
-      if (!confirmed && waiting != null) return waiting;
+      if (!confirmed && staffEntry) return waiting;
       return LegalAcceptanceGate(
         user: user,
         child: NicknamePage(user: user),
@@ -819,7 +814,7 @@ class ProfileGate extends StatelessWidget {
               access: feedAccess,
               uid: user.uid,
               profileConfirmed: confirmed,
-              waiting: waiting ?? const _LoadingPage(allowSignOut: true),
+              waiting: waiting,
               child: OnboardingHelpGate(
                 userId: user.uid,
                 showInitially:
@@ -1350,46 +1345,37 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.staffEntry) {
-      final uid = widget.user.uid;
-      final epoch = feedAccess.identityEpoch;
-      return AccountEntryStream<AccountDeletionStatus>(
-        key: ValueKey((uid, epoch, widget.requestStream)),
-        check: AccountCheck.deletion,
-        stream: _requests,
-        reconnect: () {
-          _checked = false;
-          return _source(separate: true);
-        },
-        isCurrent: () => widget.requestStream == null
-            ? _currentAccountSession(uid, epoch)
-            : feedAccess.identityEpoch == epoch,
-        signOut: () {
-          if (_currentAccountSession(uid, epoch)) {
-            FirebaseAuth.instance.signOut();
-          }
-        },
-        builder: _status,
-      );
-    }
-    return StreamBuilder<AccountDeletionStatus>(
-      key: ValueKey(widget.user.uid),
+    final uid = widget.user.uid;
+    final epoch = feedAccess.identityEpoch;
+    return AccountEntryStream<AccountDeletionStatus>(
+      key: ValueKey((uid, epoch, widget.requestStream)),
+      check: AccountCheck.deletion,
+      autoReconnect: widget.staffEntry,
       stream: _requests,
-      builder: (context, snapshot) => _status(context, snapshot, null),
+      reconnect: () {
+        _checked = false;
+        return _source(separate: true);
+      },
+      isCurrent: () => widget.requestStream == null
+          ? _currentAccountSession(uid, epoch)
+          : feedAccess.identityEpoch == epoch,
+      signOut: () {
+        if (_currentAccountSession(uid, epoch)) {
+          FirebaseAuth.instance.signOut();
+        }
+      },
+      builder: _status,
     );
   }
 
   Widget _status(
     BuildContext context,
     AsyncSnapshot<AccountDeletionStatus> snapshot,
-    Widget? waiting,
+    Widget waiting,
   ) {
     // A stream error must not reopen the app after a known pending request.
     if (_pending == null) {
-      if (snapshot.hasError) {
-        return waiting ?? _BanStatusLoadFailedPage(user: widget.user);
-      }
-      if (!_checked) return waiting ?? const _LoadingPage(allowSignOut: true);
+      if (snapshot.hasError || !_checked) return waiting;
       return ListenableBuilder(
         listenable: feedAccess,
         child: widget.child,
@@ -3090,54 +3076,6 @@ class _NicknamePageState extends State<NicknamePage> {
     _nickname.text = name;
     _scheduleAvailabilityCheck(name);
   }
-}
-
-class _LoadingPage extends StatelessWidget {
-  const _LoadingPage({this.allowSignOut = false});
-  final bool allowSignOut;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          if (allowSignOut)
-            TextButton(
-              onPressed: () => FirebaseAuth.instance.signOut(),
-              child: Text(tr(context, 'Odhlásit se')),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _GateLoadError extends StatelessWidget {
-  const _GateLoadError();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_outlined, size: 56),
-            const SizedBox(height: 12),
-            Text(
-              tr(
-                context,
-                'Profil se nepodařilo načíst. Zkontroluj připojení a spusť aplikaci znovu.',
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 void _logAuthTiming(String step, Stopwatch stopwatch) {

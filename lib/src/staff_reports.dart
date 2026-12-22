@@ -184,7 +184,7 @@ class _StaffReportsState extends State<_StaffReports> {
             ),
           ),
         ),
-        if (loading) const LinearProgressIndicator(),
+        if (loading && groups.isNotEmpty) const LinearProgressIndicator(),
         if (_error != null)
           MaterialBanner(
             content: Text(tr(context, _error!)),
@@ -197,8 +197,8 @@ class _StaffReportsState extends State<_StaffReports> {
           ),
         Expanded(
           child: loading && groups.isEmpty
-              ? Center(
-                  child: Text(tr(context, 'Načítám moderátorskou frontu…')),
+              ? ContentLoading(
+                  label: tr(context, 'Načítám moderátorskou frontu…'),
                 )
               : groups.isEmpty
               ? Center(child: Text(tr(context, 'Žádná otevřená hlášení.')))

@@ -79,7 +79,7 @@ class BusinessPromotionsPage extends StatelessWidget {
                 .liveSnapshots(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return const ContentLoading();
               }
               final shouts =
                   (snapshot.data?.docs ?? const [])
@@ -218,6 +218,10 @@ class BusinessProfilePage extends StatelessWidget {
           .doc(userId)
           .liveSnapshots(),
       builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const ContentLoading();
+        }
         final data = snapshot.data?.data();
         if (data == null) {
           return Center(
@@ -344,7 +348,7 @@ class BusinessLocationsPage extends StatelessWidget {
                 );
               }
               if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                return const ContentLoading();
               }
               final locations = snapshot.data!.docs
                   .where((document) => document.data()['deleted'] != true)

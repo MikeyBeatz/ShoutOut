@@ -146,7 +146,16 @@ class _StaffArchiveState extends State<_StaffArchive> {
               child: Text(tr(context, 'Dohledat účty')),
             ),
           ],
-          if (_controller.loading) const LinearProgressIndicator(),
+          if (_controller.loading)
+            if (widget.selection != null &&
+                _controller.items.isEmpty &&
+                _controller.next == null)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: ContentLoading(),
+              )
+            else
+              const LinearProgressIndicator(),
           if (_controller.expired)
             Text(
               tr(context, 'Platnost načteného archivního podkladu skončila.'),

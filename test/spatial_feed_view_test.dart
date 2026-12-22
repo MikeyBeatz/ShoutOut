@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/feed_page_gateway.dart';
 import 'package:shoutout/feed_session.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
+import 'package:shoutout/loading_logo.dart';
 import 'package:shoutout/main.dart';
 
 Map<String, dynamic> item(int index, {double? distance}) => {
@@ -56,6 +57,32 @@ Widget harness(
 );
 
 void main() {
+  testWidgets('first load and subsequent refresh use one indicator each', (
+    tester,
+  ) async {
+    var refreshes = 0;
+    Widget view(bool initial) => MaterialApp(
+      home: Scaffold(
+        body: FeedRefreshOverlay(
+          initialLoading: initial,
+          refreshing: true,
+          onRefresh: () => refreshes++,
+          child: initial ? const ContentLoading() : const Text('Shout'),
+        ),
+      ),
+    );
+    await tester.pumpWidget(view(true));
+    expect(find.byType(LoadingLogo), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('spatial-feed-refresh')));
+    await tester.pumpWidget(view(false));
+    expect(find.text('Shout'), findsOneWidget);
+    expect(find.byType(LoadingLogo), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(refreshes, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'integrated movement preserves visible card through large insertion and refresh restores header',
     (tester) async {
@@ -224,8 +251,14 @@ void main() {
         ),
       );
       final read = decodeSpatialFeedItem({...item(1), 'read': true});
+      await tester.pumpWidget(view([], loading: true));
+      await tester.pump();
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.bySemanticsLabel('Načítání…'), findsOneWidget);
+      expect(find.byKey(const ValueKey('spatial-feed-more')), findsNothing);
       await tester.pumpWidget(view([read]));
       await tester.pump();
+      expect(find.byType(LoadingLogo), findsNothing);
       expect(find.text('Žádné nepřečtené Shouty'), findsOneWidget);
       expect(find.text('Přečtené'), findsOneWidget);
       expect(

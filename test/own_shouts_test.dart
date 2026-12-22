@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 import 'package:shoutout/main.dart';
+import 'package:shoutout/loading_logo.dart';
 import 'package:shoutout/own_shouts_gateway.dart';
 
 Map<String, dynamic> item(int index, {String owner = 'owner'}) => {
@@ -82,16 +83,26 @@ void main() {
   testWidgets(
     'an empty nonfinal page keeps continuation instead of claiming an empty history',
     (tester) async {
+      final first = Completer<Map<String, dynamic>>();
+      final next = Completer<Map<String, dynamic>>();
       final gateway = OwnShoutsGateway<Shout>(
         currentUserId: () => 'owner',
         decodeItem: decodeSpatialFeedItem,
-        send: (payload) async =>
-            payload['after'] == null ? page([], next: cursor(49)) : page([50]),
+        send: (payload) =>
+            payload['after'] == null ? first.future : next.future,
       );
       await tester.pumpWidget(view(gateway));
+      await tester.pump();
+      expect(find.byType(LoadingLogo), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      first.complete(page([], next: cursor(49)));
       await tester.pumpAndSettle();
       expect(find.text('V této části zatím nemáš žádné shouty.'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('own-shouts-more')));
+      await tester.pump();
+      expect(find.byType(LoadingLogo), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      next.complete(page([50]));
       await tester.pumpAndSettle();
       expect(find.text('Owned 50'), findsOneWidget);
     },
@@ -258,6 +269,7 @@ void main() {
       await tester.pump();
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       final pending = tester.state<ScrollableState>(find.byType(Scrollable));
+      expect(find.byType(LoadingLogo), findsNothing);
       expect(pending.position, same(position));
       expect(pending.position.pixels, before);
       expect(find.text('Owned 49').hitTestable(), findsOneWidget);

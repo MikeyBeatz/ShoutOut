@@ -269,6 +269,81 @@ angličtiny, francouzštiny a kontrolního jazyka. Vracet se položkou
 původního Profilu. Krátké načtení při startu měřit odděleně od čekání P1
 po změně jazyka. Ruční přijetí zůstává otevřené.
 
+<a id="account-loading-logo"></a>
+
+### Načítání účtu 22. 12.
+
+Po vydání pro Safari uživatel popsal zlepšení. Při běžném startu se
+stále zobrazovalo „Log out“. Bylo to tlačítko pro ruční odhlášení,
+které původní obrazovka nabízela už během čekání na potvrzení účtu.
+
+[Nová obrazovka](../../lib/account_entry.dart) při startu a vstupu do
+moderace používá [logo ShoutOut](../../lib/loading_logo.dart). Megafon se
+jemně natáčí, vnější oblouk se otočí za 2,6 s. Při omezení animací je
+značka statická. Čtečka oznámí načítání. Po třech sekundách viditelného
+čekání na stejnou kontrolu se objeví „Ověřujeme účet…“ v jazyce aplikace.
+
+Při chybě profilu (P1) nebo kontroly smazání (D1) se zobrazí možnost
+opakování a odhlášení. Při čekání bez odpovědi se tyto akce nabídnou
+po dalších šesti sekundách. Pozdější potvrzení z odběru stále platí.
+[Běžný vstup](../../lib/auth_gate.dart) automaticky neobnovuje odběr.
+V moderaci zůstává původní obnovení po třech sekundách. U ostatních
+kontrol, například souhlasu a role, se mění jen zobrazení čekání.
+
+Vstup do moderace používá stejnou obrazovku na [webu](../../lib/src/staff_workspace.dart)
+i v [nativní aplikaci](../../lib/src/moderation.dart). Při výměně kontrol
+se zachová úhel otáčení loga. Ověření účtu se nezobrazuje během načítání
+obsahu, například Shoutů ve feedu.
+
+Místně prošla analýza, 108 cílených testů a 14 kontrol v Chromu.
+[Testy loga](../../test/account_loading_test.dart) zahrnují omezení pohybu,
+rozměry 320 × 420 při dvojnásobné velikosti textu, oba motivy, deset jazyků
+a popisky pro čtečku. [Testy čekání](../../test/account_entry_test.dart)
+a [kontroly smazání](../../test/account_deletion_gate_test.dart) ověřují
+chyby, opakování i pozdní potvrzení. Místní náhled obou motivů je
+v `build/loading-check/ShoutOut-loading.gif`.
+
+Po vydání na iPhonu spojit první start s kontrolou vstupu do moderace
+a návratu přes nabídku. Při normálním startu se nemá objevit odhlášení.
+Ověřit také statickou značku při zapnutém omezení pohybu.
+
+<a id="content-loading-logo"></a>
+
+### Načítání hlavního obsahu 22. 12.
+
+[Společná značka](../../lib/loading_logo.dart) při čekání na hlavní obsah
+zůstává uprostřed dostupné plochy a v nízkém panelu se zmenší. Čtečka
+oznámí načítání v jazyce aplikace. Text „Ověřujeme účet…“ se týká pouze
+vstupních kontrol. Ve [firemním profilu](../../lib/src/business.dart)
+počká informace o nedokončeném profilu na výsledek načítání.
+
+- Ve [feedu](../../lib/src/feed.dart) ukazuje první načtení logo. Obnova
+  načteného feedu ponechá malý ukazatel v tlačítku.
+- Na stejném principu fungují Mé Shouty, uložené příspěvky, komentáře,
+  výpisy na profilech, oznámení, pobočky a propagace. [Seznamy se stránkováním](../../lib/src/lifecycle_sources.dart)
+  zachovají při pokračování posun i v případě prázdné první dávky s dalším
+  kurzorem. Během prvního načítání se nad logem nezobrazuje druhý proužek.
+- [Fronta moderace](../../lib/moderation_queue_view.dart) zachová filtry.
+  Logo se používá také při načítání samostatné historie postihů, detailu
+  uživatele a hlavního obsahu archivu. Při načítání historie pod již
+  zobrazeným detailem zůstane malý ukazatel.
+
+Tlačítka, dílčí operace v dialozích a přílohy si ponechají malé ukazatele.
+Úprava se týká obrazovek běžící aplikace Flutter. Úvodní stažení webu
+před spuštěním Flutteru a samostatná stránka pro odkazy z e-mailů zůstaly
+beze změny. Serverové požadavky na obsah i zacházení s chybami zůstávají
+stejné.
+
+Společná kontrola prošla v 19 souborech testů (200/200), v Chromu
+v devíti souborech (63/63) s místním CanvasKit v oddělené kopii.
+Analýza Flutteru a formátování 37 zdrojových a testovacích souborů
+prošly. [Kontrola feedu](../../test/spatial_feed_view_test.dart) rozlišuje
+první načtení a obnovu. [Knihovna](../../test/lifecycle_source_gateway_test.dart)
+ověřuje i prázdnou stránku s pokračováním. [Moderace](../../test/moderation_queue_view_test.dart)
+zahrnuje změnu filtru po chybě a [historie](../../test/staff_history_pager_test.dart)
+odlišuje samostatnou stránku od vložené části. Výsledky jsou místně
+v `build/loading-check/app-test.log`, `app-chrome.log` a `app-analyze.log`.
+
 <a id="dialog-feedback-dev"></a>
 
 ### Vydání hlášek do DEV 21. 12. 2026
