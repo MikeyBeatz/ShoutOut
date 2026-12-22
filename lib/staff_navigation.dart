@@ -3,6 +3,20 @@ import 'package:flutter/material.dart';
 import 'account_role.dart';
 import 'l10n/text.dart';
 
+void exitStaffWorkspace(BuildContext context) {
+  final staff = ModalRoute.of(context);
+  if (staff == null || !staff.isCurrent) return;
+  final navigator = Navigator.of(context);
+  if (staff.isFirst) {
+    // A standalone staff route has no guarded home underneath it.
+    navigator.pushReplacementNamed('/');
+    return;
+  }
+  // An open drawer consumes the first pop via its local history entry.
+  // Leave the staff route itself, preserving the existing app and its state.
+  navigator.popUntil((route) => route != staff);
+}
+
 String staffRoleLabel(BuildContext context, AccountRole role) =>
     tr(context, switch (role) {
       AccountRole.moderator => 'Moderátor',
@@ -79,7 +93,7 @@ class _StaffNavigationState extends State<StaffNavigation> {
       for (final section in sections) section: tr(context, section.label),
     };
     final title = labels[_selected]!;
-    void exitStaff() => Navigator.pushReplacementNamed(context, '/');
+    void exitStaff() => exitStaffWorkspace(context);
 
     return Scaffold(
       appBar: AppBar(

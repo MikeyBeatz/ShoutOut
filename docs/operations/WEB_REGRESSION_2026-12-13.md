@@ -205,8 +205,54 @@ odběru. Ve 30 případech dorazilo včas, v dalších 60 pomohlo právě jedno
 přímé čtení. Ve 30 z těchto 60 doběhl zápis jazyka až po zahájení
 obnovy. Test používal výběr jazyka, dlaždici a navigaci aplikace,
 simulovanou identitu, zápis, čtení a obsah sekcí. Doklady jsou
-v `build/p1-release/`. V DEV zbývá zopakovat rychlý přechod z Nastavení
-do moderace pod TestAdmin v obou jazycích na původním mobilním webu.
+v `build/p1-release/`. [Zdroj f9d1934](https://github.com/MikeyBeatz/ShoutOut/commit/f9d1934ac61b93a39f584b3708fb6917ea018f17)
+prošel [úplným CI 50926420337](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50926420337).
+Na DEV souhlasilo 68/68 souborů web.app a 4/4 kontrolních souborů druhého
+hostitele. Na iPhonu se přehled otevřel se zpožděním. Při spuštění se
+krátce zobrazila i načítací stránka. Uživatel výsledek zatím nepřijal.
+
+<a id="safari-firestore"></a>
+
+### Potvrzení profilu ve WebKitu a návrat z moderace 22. 12.
+
+V místním WebKitu 26.0 s Firebase JS 12.19.0 a emulátorem přišlo potvrzení
+zápisu jazyka, ale odběr dál hlásil čekající změnu. V angličtině to trvalo
+alespoň 21,5 s. Při zápisu tmavého motivu se stejný jev projevil i bez
+změny jazyka. Při rozděleném doručení francouzské volby odešel z místního
+serveru dokument a jeho potvrzení ve stejné milisekundě. Prohlížeč vydal
+druhou část až s dalším provozem po 5,6 s. Při společném doručení týchž
+částí se stav potvrdil 66 ms po zápisu. Doklady v `build/p1-release/`
+zahrnují `exp-shape-divided-*`, `exp-shape-joined-*` a `wk-poll90-*`.
+Výsledek odpovídá [chybě WebKitu 322545](https://bugs.webkit.org/show_bug.cgi?id=322545).
+Skutečnou verzi enginu ani časový průběh na původním iPhonu neznáme.
+
+[Firebase](https://firebase.google.com/docs/reference/js/firestore.firestoresettings)
+popisuje vynucený long polling jako experimentální řešení zadržovaných
+odpovědí s možnou režií. [Webový výběr](../../lib/firestore_transport_web.dart)
+využívá detekci Flutteru pro Safari a iOS. [Při inicializaci](../../lib/main.dart)
+se nastaví jen `webExperimentalForceLongPolling` před prvním čtením.
+Na těchto prohlížečích se změna týká všech odběrů Firestore. Ostatní weby
+ponechají výchozí automatickou detekci SDK a nativní aplikace se nemění.
+Zůstávají kontroly profilu, relace, role i záložní čtení při čekání P1.
+
+[Návrat z moderace](../../lib/staff_navigation.dart) zavře otevřenou
+zásuvku a opustí aktuální trasu. Samostatná první trasa přejde na `/`.
+Ve staré verzi po třech návratech přes nabídku zůstaly čtyři instance
+domovské stránky. Jde o samostatný problém s navigací.
+
+Prošla analýza a 87 testů včetně [návratů](../../test/staff_navigation_test.dart).
+[Devět kontrol volby přenosu](../../test/firestore_transport_browser.dart)
+prošlo v Chromu v izolované kopii s místními soubory CanvasKit z SDK.
+S vynucenou volbou dorazilo potvrzení u 90/90 dvojic jazyků. Poté aplikace
+v místním WebKitu s rozměry iPhonu 13 vybrala přenos sama. Na testovacím
+profilu z emulátoru prošlo 17/17 vstupů přes skutečné kontroly aplikace
+bez P1, po každém návratu zbyla jedna původní stránka. Čas od otevření
+moderace do přehledu byl 371–902 ms. Výsledky jsou v `build/safari-check/`.
+
+V Safari na původním iPhonu pod TestAdmin porovnat první otevření po
+výběru angličtiny, francouzštiny a kontrolního jazyka. Vracet se položkou
+„Běžná aplikace“ v nabídce a sledovat i návrat do původního Profilu. Krátké
+načtení při startu měřit odděleně od čekání P1 po změně jazyka.
 
 <a id="dialog-feedback-dev"></a>
 

@@ -40,6 +40,8 @@ import 'l10n/vietnamese_countries.dart';
 import 'app_theme.dart';
 import 'avatar_style.dart';
 import 'firebase_options.dart';
+import 'firestore_transport_stub.dart'
+    if (dart.library.js_interop) 'firestore_transport_web.dart';
 import 'web_environment.dart';
 import 'lifecycle_client_policy.dart';
 import 'archive_identity_client.dart';
@@ -197,6 +199,10 @@ Future<void> main() async {
         : DefaultFirebaseOptions.currentPlatform,
   );
   if (kIsWeb) {
+    final transport = webFirestoreSettings;
+    if (transport != null) {
+      FirebaseFirestore.instance.settings = transport;
+    }
     final siteKey = WebEnvironment.current.appCheckSiteKey;
     if (siteKey != null) {
       await FirebaseAppCheck.instance.activate(

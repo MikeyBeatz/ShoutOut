@@ -36,8 +36,7 @@ class StaffWorkspace extends StatelessWidget {
                   Text(tr(context, 'Pro tuto část nemáte oprávnění.')),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: () =>
-                        Navigator.pushReplacementNamed(context, '/'),
+                    onPressed: () => exitStaffWorkspace(context),
                     child: Text(tr(context, 'Zpět do aplikace')),
                   ),
                 ],

@@ -2,12 +2,13 @@
 
 ## Čekání na profil při otevření moderace 22. 12. 2026
 
-[Vydání fe276b2](WEB_REGRESSION_2026-12-13.md#staff-entry-dev) na
-`shoutout-dev-46c81` má verzi Hostingu `d0b3f63cc19f3a0d`. Pro
-[další opravu P1](WEB_REGRESSION_2026-12-13.md#staff-profile-read)
+[Vydání f9d1934](WEB_REGRESSION_2026-12-13.md#staff-profile-read) na
+`shoutout-dev-46c81` má verzi Hostingu `1f164b850c468cbc`. Pro
+[úpravu přenosu v Safari](WEB_REGRESSION_2026-12-13.md#safari-firestore)
 ponechat stejné volby sestavení
 `dev --archive --business-identity=active --registration-protection=compatible --nickname=active`.
-Návrat webu na `fe276b2` obnoví předchozí čekání bez přímého ověření.
+Návrat webu na `f9d1934` vrátí výchozí přenos a staré chování návratu
+z moderace. Přímé ověření profilu zůstane dostupné.
 Změna nevyžaduje převod dat ani úpravu pravidel.
 
 ## Mobilní nabídka moderace 21. 12. 2026

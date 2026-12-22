@@ -2,13 +2,12 @@
 
 ## Vstup do moderace na mobilním webu 22. 12. 2026
 
-[Vydání fe276b2](operations/WEB_REGRESSION_2026-12-13.md#staff-entry-dev)
-na DEV pomohlo určit fázi čekání. Na telefonu se po přechodu na angličtinu
-zobrazil kód P1 a přehled se později otevřel sám.
-[Doplněné ověření profilu](operations/WEB_REGRESSION_2026-12-13.md#staff-profile-read)
-prošlo místní analýzou a 146 testy. V Chromu prošlo 90 změn jazyka
-se simulovaným souběhem. Po úplném CI a vydání zbývá první vstup
-v angličtině a francouzštině na původním telefonu.
+Na DEV ve verzi `f9d1934` se moderace na iPhonu otevřela se zpožděním.
+V místním WebKitu se potvrzení odběru profilu zdrželo i při změně motivu.
+[Cílená úprava přenosu a návratu](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore)
+prošla analýzou, 87 klientskými testy, 9 kontrolami v Chromu a 17 vstupy
+v místním WebKitu bez P1 a bez hromadění domovských stránek. Po úplném CI
+a vydání ověřit první vstup v Safari na původním iPhonu.
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
 
