@@ -248,7 +248,9 @@ ověřila tehdejší stav a sběr. [Nouzový návrat 22. 12.](operations/REGISTR
 prošel místní zkouškou včetně přerušení. [Operátor auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
 včetně [obnovy ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
 je ověřený se simulovanými službami. V DEV prošla [ochrana úložiště a zkouška předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
-přes Cloud Shell na počítači včetně úklidu. Skutečná obnova při výpadku počítače,
+přes Cloud Shell na počítači včetně úklidu. [Přenosný nástroj](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
+prošel místními testy. Čeká společný nácvik v DEV bez zápisu nastavení.
+Skutečná obnova při výpadku počítače,
 sledování nárůstů v provozu, nový živý audit a vynucení zůstávají otevřené.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)

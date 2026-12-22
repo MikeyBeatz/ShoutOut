@@ -450,10 +450,10 @@ nepřenášejí.
 
 ### Obnova bez původního počítače
 
-**Pouze místní simulace.** [Operátor](../../tools/registration_native_pilot.mjs)
-umí v testech použít místo druhého disku [společný postup obnovy](../../tools/registration_native_recovery.mjs).
-Test musí výslovně dodat obě simulovaná spojení. Běžný příkaz tuto možnost
-odmítne. Pro tuto přípravu nevznikl v DEV žádný dokument ani objekt.
+[Operátor](../../tools/registration_native_pilot.mjs) s volbou
+`--private-recovery` používá místo druhého disku [společný postup obnovy](../../tools/registration_native_recovery.mjs).
+[Postup pro Cloud Shell](#portable-recovery) popisuje oddělený nácvik
+a nouzový návrat. Provedení živého auditu tím není schválené.
 
 1. [Formát záznamu](../../tools/registration_native_record.mjs) povoluje
    jen identifikátory běhu a projektu, otisky, pořadí a náhodnou značku
@@ -637,6 +637,88 @@ Obě místa ve Firestore byla volná. Ochrana zůstala `enforced` s verzí
 metadat 4. Nastavení registrace se nezměnilo. Živý audit ani obnova
 neproběhly. Převzetí skutečné zálohy při výpadku původního počítače
 zůstává neověřené.
+
+<a id="portable-recovery"></a>
+
+### Přenosný nástroj pro Cloud Shell na PC · 23. 12. 2026
+
+**Stav.** Implementace a místní testy jsou hotové. Vlastník odložil ruční
+průchod. Do jeho zahájení nevytvářet v DEV zkušební data. Předchozí
+`HANDOVER_OK` dokládá čtení dvou verzí. Nový průchod ověří i spuštění
+nástroje, předání úplného záznamu, dobu přípravy a úklid.
+
+**Příprava před testem.** Ze stejného čistého commitu, který prošel úplným
+CI, spustit v kořeni projektu [sestavení balíčku](../../tools/registration_native_pack.mjs).
+Dosadit celé SHA zdroje a číslo běhu. Program ověří zdroj, kontroly CI
+a shodu všech 35 modulů s Gitem. Výstup v `build/` neobsahuje konfiguraci
+uživatele, doklady, instalované závislosti ani přihlašovací údaje.
+
+```text
+node tools/registration_native_pack.mjs --project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh>
+```
+
+1. Ještě před založením dat přenést pouze výsledný archiv pod původním
+   názvem do domovské složky [Cloud Shellu](https://shell.cloud.google.com/?project=shoutout-dev-46c81)
+   na PC. Odděleně uchovat otisk SHA-256 a příkaz `shellCommand` ze sestavení.
+   Příkaz prověří soukromou kopii před rozbalením a vypíše nápovědu.
+   Ověřit Node 22 nebo novější, [autorizaci Cloud Shellu](https://docs.cloud.google.com/shell/docs/auth)
+   a přihlášení stejného vlastníka v `gcloud`. Obnova nepotřebuje přístup
+   k původnímu počítači, GitHubu, Firebase CLI ani instalaci npm.
+2. Teprve při připravené druhé relaci a výhradní správě spustit **jednou**
+   [nácvik](../../tools/registration_native_rehearsal.mjs) z původního počítače
+   s přihlášeným vlastníkem ve Firebase CLI a se stejným zdrojem a CI.
+
+```text
+node tools/registration_native_rehearsal.mjs --project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh> --exclusive --apply
+```
+
+Nácvik čte konfiguraci a simuluje tři změny jen v paměti. Zapisuje oddělený
+doklad `registrationNativeDrill/recoveryV1` ve Firestore a soukromé verze pod
+`registrationNativeDrill/recoveryV1/<runId>/` ve Storage. Původní místní
+doklad `native-rehearsal.json` zůstává u provozních záznamů mimo Git.
+Uchovat `runId`, `checksum` a `elapsedMs`. Vyžadovat `ready=true`, pořadí 7
+a přípravu kratší než 60 000 ms. Měří se od zahájení zápisu do dokončení
+kontrol před sledováním. Odezva skutečných změn nastavení v tom není.
+Při výpadku, překročení limitu ani při chybě nespouštět nový běh.
+
+**Převzetí.** V rozbalené složce v Cloud Shellu použít
+[příkazy obnovy](../../tools/registration_native_recovery_cli.mjs).
+Při nácviku ponechat u všech příkazů `--rehearsal`. Zápis povolit až
+po potvrzení zastavení původního procesu a výhradní správy.
+
+```text
+node tools/registration_native_recovery_cli.mjs inspect --project=shoutout-dev-46c81 --cloud-shell --rehearsal
+node tools/registration_native_recovery_cli.mjs restore --project=shoutout-dev-46c81 --cloud-shell --rehearsal --exclusive --original-stopped --apply --run-id=<ID> --checksum=<aktuální otisk>
+node tools/registration_native_recovery_cli.mjs cleanup --project=shoutout-dev-46c81 --cloud-shell --rehearsal --exclusive --original-stopped --apply --run-id=<ID> --checksum=<otisk po uzavření>
+```
+
+- `inspect` pouze čte. Porovnat běh, pořadí a otisk s posledním potvrzením.
+  Při nesouladu zjistit původ rozdílu. Nepřebírat libovolnou starší verzi.
+- `restore` po přerušení vyžaduje čerstvý otisk. U nácviku nesmí nastavení
+  zapisovat. Ověřit `closed=true` a `protectedStateMatched=true`, uchovat
+  **nový** otisk a opakovat `inspect` před úklidem.
+- [Úklid](../../tools/registration_native_cleanup.mjs) kontroluje vlastníka,
+  všechny tři režimy OFF, seznam verzí, identitu záznamů a podmínky mazání.
+  Při přerušení opakovat jen `cleanup` se stejným ID a otiskem uzavřeného
+  záznamu. Výsledek vyžaduje `clean=true`. Pád po prvním nahrání před
+  prvním dokladem může zanechat objekt bez odkazu. Bez dokladu jej nástroj
+  nesmaže. Vyžaduje samostatné doložení původu a cílený úklid.
+
+**Skutečná obnova.** Pouze pro samostatně schválený pilot v DEV s privátní
+zálohou. Stejné příkazy bez `--rehearsal` pracují výhradně s dokladem
+`registrationNativeRecovery/pilotV1`. Návrat smí vracet jen doložené změny
+do OFF. Při nejasném výsledku aktivace může původní požadavek ještě dorazit.
+Samotné čtení OFF pak nestačí k uzavření. Nácvik tuto výjimku nemá, protože
+jeho změna nikdy neopustí paměť. Obě varianty vyžadují dostupnost projektu
+a přístup vlastníka. Balíček a otisk musí být dostupné mimo původní PC
+už před případným zahájením auditu.
+
+V Node 22.23.4 prošlo 226 cílených testů. Pokryly [připojení a účet](../../tools/registration_native_session.test.mjs),
+[přenos a ztracené odpovědi](../../tools/registration_native_transport.test.mjs),
+[balení a poškození souboru](../../tools/registration_native_pack.test.mjs),
+[přerušený úklid](../../tools/registration_native_cleanup.test.mjs) i
+[převzetí v nové relaci](../../tools/registration_protection_dev.test.mjs)
+po přerušení u všech tří režimů. Služby byly simulované.
 
 ### Vydání a vstupy pro původní variantu
 

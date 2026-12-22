@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Aktualizováno 22. prosince 2026. [Priority a milníky](TODO.md) ·
+Aktualizováno 23. prosince 2026. [Priority a milníky](TODO.md) ·
 [Dokumentace](README.md) · [Podmínky vydání](LAUNCH_READINESS.md)
 
 ## Další konkrétní krok
@@ -47,15 +47,14 @@ Produkční webová aplikace dosud nebyla vydána.
 
 ## Stav přípravy auditu
 
-**MVP-15.** [Operátor auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
-a [simulace obnovy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
-prošly místně 460 testy a 21 kontrolami pravidel v emulátorech.
-V DEV prošla [samostatná zkouška předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill).
-Vlastník potvrdil `HANDOVER_OK` v Cloud Shellu z počítače.
-Telefon se pro obnovu nebude používat. Před [pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
-zbývá ověřit dostupnost operátoru a převzetí skutečného záznamu bez
-původního počítače, čas přípravy a schválit rozsah a náklady.
-Živý audit ani obnova neproběhly.
+**MVP-15.** [Přenosný nástroj obnovy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
+prošel místně 226 cílenými testy včetně přerušení a úklidu. Dřívější
+[zkouška dvou verzí v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
+skončila na počítači výsledkem `HANDOVER_OK`. Telefon se pro obnovu nepoužívá.
+Na společný termín je odložen nácvik se skutečným formátem záznamu v Cloud
+Shellu na PC. Pro něj dosud nevznikla zkušební data. Živý audit ani obnova
+neproběhly. [Pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+vyžaduje samostatné schválení rozsahu a nákladů.
 
 [Tři pravidla upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
 jsou v DEV vypnutá. Doručení čeká na zřízení a ověření `alerts@shoutout-app.eu`.

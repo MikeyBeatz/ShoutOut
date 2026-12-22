@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 22. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 23. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -36,9 +36,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Při pomalém připojení obnova dosud nemá potvrzený výsledek.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
-   Připravit [obnovu ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
-   pro použití bez původního počítače. Ověřit dostupnost operátoru,
-   aktuálního záznamu a čas přípravy. Před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+   [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
+   je připravený. Při společném testu na PC ověřit přenos balíčku, čas přípravy,
+   převzetí zkušebního záznamu a úklid. Data založit až před testem.
+   Před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
    schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
    Zapnutí vynucení závisí na výsledcích a schválení.
