@@ -52,7 +52,9 @@ function verifyCandidate({manifestPath, directory, sourceCommit}, configDigest) 
   return digest(manifest);
 }
 
-export function verifyNativeRelease(input) {
+// A storage-only drill has no web artifact. Keep all source and CI checks
+// shared, while the web release always supplies its own artifact check.
+function verifySourceAndChecks(input, checkArtifact) {
   const {root, sourceCommit, exec = execFileSync, gh = process.env.GH_BIN ?? 'gh'} = input;
   const ciRun = String(input.ciRun);
   if (!/^[1-9]\d{0,19}$/.test(ciRun)) throw Error('ci-run-required');
@@ -65,10 +67,7 @@ export function verifyNativeRelease(input) {
     }
   }
   verifySource();
-  const configDigest = digest(nicknameBuildConfig(registrationProtectionWebConfig(
-    businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active'),
-    'compatible', {preload: true}), ['--nickname=active']));
-  const artifactDigest = verifyCandidate(input, configDigest);
+  const candidate = checkArtifact?.();
   const workflow = exec('git', ['show', sourceCommit + ':' + workflowPath], options);
   const ci = JSON.parse(exec(gh, ['run', 'view', ciRun, '--repo', repo, '--json',
     'headSha,status,conclusion,jobs,url'], options));
@@ -76,6 +75,21 @@ export function verifyNativeRelease(input) {
     '--jq', '{path: .path, headSha: .head_sha}'], options));
   const requiredChecks = verifyChecks(workflow, ci, run, sourceCommit, ciRun);
   verifySource();
-  if (verifyCandidate(input, configDigest) !== artifactDigest) throw Error('exact-registration-artifact-required');
-  return {sourceCommit, artifactDigest, ciRun, ciUrl: ci.url, configDigest, requiredChecks};
+  if (candidate && checkArtifact().artifactDigest !== candidate.artifactDigest) {
+    throw Error('exact-registration-artifact-required');
+  }
+  return {sourceCommit, ...candidate, ciRun, ciUrl: ci.url, requiredChecks};
+}
+
+export function verifyDrillSource(input) {
+  return verifySourceAndChecks(input);
+}
+
+export function verifyNativeRelease(input) {
+  return verifySourceAndChecks(input, () => {
+    const configDigest = digest(nicknameBuildConfig(registrationProtectionWebConfig(
+      businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active'),
+      'compatible', {preload: true}), ['--nickname=active']));
+    return {configDigest, artifactDigest: verifyCandidate(input, configDigest)};
+  });
 }

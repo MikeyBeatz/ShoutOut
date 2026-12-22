@@ -312,6 +312,7 @@ export function fingerprint(directory) {
 }
 export function verifyBuild(config, manifest, project, directory) {
   validateConfig(config, config.environment);
+  if (config.registrationRecaptchaPreload === true) throw Error('registration-preload-native-verification-required');
   if (config.environment === 'prod' && !validateProductionWebProfile(config)) throw Error('production-managed-release-required');
   if (!project || project !== config.firebase.projectId) throw new Error('Deployment project does not match build environment.');
   if (manifest.mode !== 'release' || JSON.stringify(manifest.config) !== JSON.stringify(config)) {
@@ -345,7 +346,18 @@ export function nicknameBuildConfig(config, flags) {
   return nicknameClientCandidate(config, switches[0].slice('--nickname='.length));
 }
 
-export function buildHostingConfig(config, hosting, { archive = false, identityPhase = null, registrationPhase = null, nicknamePhase = null } = {}) {
+function assertPreloadEvidence(evidence, requireDigest) {
+  if (typeof evidence?.sourceCommit !== 'string' || !/^[0-9a-f]{40}$/.test(evidence.sourceCommit) ||
+      typeof evidence.ciRun !== 'string' || !/^[1-9]\d{0,19}$/.test(evidence.ciRun) ||
+      ((requireDigest || evidence.artifactDigest !== undefined) &&
+       (typeof evidence.artifactDigest !== 'string' || !/^[0-9a-f]{64}$/.test(evidence.artifactDigest)))) {
+    throw Error('registration-preload-exact-evidence-required');
+  }
+}
+
+export function buildHostingConfig(config, hosting, {
+  archive = false, identityPhase = null, registrationPhase = null, nicknamePhase = null, preloadEvidence = null,
+} = {}) {
   validateConfig(config, config.environment);
   const nicknameFlag = nicknamePhase === null ? '' : `--nickname=${nicknamePhase}`;
   if (nicknamePhase !== null || config.serverNickname === true) {
@@ -353,12 +365,22 @@ export function buildHostingConfig(config, hosting, { archive = false, identityP
     if (!archive || identityPhase !== 'active' || registrationPhase !== 'compatible' ||
         checked.serverNickname !== config.serverNickname) throw Error('nickname-hosting-profile-mismatch');
   }
+  let preloadFlags = '';
+  if (config.registrationRecaptchaPreload === true || preloadEvidence !== null) {
+    if (config.registrationRecaptchaPreload !== true || nicknamePhase !== 'active' ||
+        archiveDevDeploymentPhase !== 'active') throw Error('registration-preload-hosting-profile-mismatch');
+    // Firebase runs the hook through a shell. Only validated, pinned values
+    // belong here. The hook must get the actual project from GCLOUD_PROJECT.
+    assertPreloadEvidence(preloadEvidence, true);
+    const {sourceCommit, ciRun, artifactDigest} = preloadEvidence;
+    preloadFlags = ` --registration-preload --source-commit=${sourceCommit} --ci-run=${ciRun} --artifact-digest=${artifactDigest}`;
+  }
   // Never inherit a presentation or development target from another config.
   const { target, ...settings } = hosting;
   return { hosting: {
     ...settings, public: `build/web-${config.environment}`,
     site: config.hostingSite,
-    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}${registrationPhase === null ? '' : ` --registration-protection=${registrationPhase}`}${nicknameFlag ? ` ${nicknameFlag}` : ''}`],
+    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}${registrationPhase === null ? '' : ` --registration-protection=${registrationPhase}`}${nicknameFlag ? ` ${nicknameFlag}` : ''}${preloadFlags}`],
   } };
 }
 
@@ -382,6 +404,41 @@ function run(program, args) {
   if (result.error || result.status !== 0) throw new Error(`${program} failed (${result.status}).`);
 }
 
+const preloadEvidenceOption = /^--(source-commit|ci-run|artifact-digest)=/;
+
+function preloadReleaseOptions(command, environment, flags, project) {
+  const keys = flags.map(flag => flag.split('=')[0]);
+  if (environment !== 'dev' || archiveDevDeploymentPhase !== 'active' ||
+      !['--archive', '--business-identity=active', '--registration-protection=compatible',
+        '--nickname=active'].every(flag => flags.includes(flag)) ||
+      flags.includes('--debug') || flags.includes('--app-check-probe') ||
+      new Set(keys).size !== flags.length) {
+    throw Error('registration-preload-local-prepare-only-outside-exact-dev-profile');
+  }
+  const value = key => flags.find(flag => flag.startsWith(key + '='))?.slice(key.length + 1);
+  if (command === 'build') {
+    if (flags.some(flag => preloadEvidenceOption.test(flag)) || keys.includes('--project')) {
+      throw Error('registration-preload-unexpected-build-option');
+    }
+    return null;
+  }
+  assertDevelopmentProject(project);
+  if (command === 'check' && process.env.GCLOUD_PROJECT) assertDevelopmentProject(process.env.GCLOUD_PROJECT);
+  const evidence = { sourceCommit: value('--source-commit'), ciRun: value('--ci-run'),
+    artifactDigest: value('--artifact-digest') };
+  const hostingHook = command === 'check' && !keys.includes('--project');
+  assertPreloadEvidence(evidence, flags.includes('--apply') || hostingHook);
+  return evidence;
+}
+
+function preloadBuildSource() {
+  const source = spawnSync('git', ['rev-parse', 'HEAD'], {cwd:root, encoding:'utf8'});
+  const state = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], {cwd:root, encoding:'utf8'});
+  if (source.status !== 0 || !/^[0-9a-f]{40}$/.test(source.stdout.trim()) ||
+      state.status !== 0 || state.stdout.trim()) throw Error('registration-release-requires-clean-source');
+  return {sourceCommit: source.stdout.trim(), dirty: false};
+}
+
 export function main(args) {
   const [command, environment, ...flags] = args;
   const identityFlags = flags.filter(flag => flag.startsWith('--business-identity='));
@@ -390,19 +447,24 @@ export function main(args) {
   const registrationPhase = registrationFlags.length ? registrationFlags[0].slice('--registration-protection='.length) : null;
   const preload = flags.includes('--registration-preload');
   if (preload && (environment !== 'dev' || !['compatible','observe'].includes(registrationPhase) ||
-      command !== 'prepare' || flags.filter(x => x === '--registration-preload').length !== 1)) {
+      flags.filter(x => x === '--registration-preload').length !== 1)) {
     throw Error('registration-preload-local-prepare-only');
   }
+  const preloadRelease = preload && command !== 'prepare';
+  const project = flags.find(flag => flag.startsWith('--project='))?.slice(10) ??
+    (command === 'check' ? process.env.GCLOUD_PROJECT : undefined);
+  const preloadEvidence = preloadRelease ? preloadReleaseOptions(command, environment, flags, project) : null;
   const nicknamePhase = flags.find(flag => flag.startsWith('--nickname='))?.slice('--nickname='.length) ?? null;
   if (!['prepare', 'build', 'check', 'deploy'].includes(command) ||
       nicknamePhase !== null && (environment !== 'dev' || identityPhase !== 'active' || registrationPhase !== 'compatible') ||
-      flags.some(flag => !['--debug', '--apply', '--app-check-probe', '--archive', '--registration-preload'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag) && !/^--nickname=(off|compatibility|active|rollback)$/.test(flag)) ||
+      flags.some(flag => !(preloadRelease && preloadEvidenceOption.test(flag)) &&
+        !['--debug', '--apply', '--app-check-probe', '--archive', '--registration-preload'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag) && !/^--nickname=(off|compatibility|active|rollback)$/.test(flag)) ||
       registrationFlags.length > 1 || registrationPhase !== null && environment !== 'dev' ||
       identityFlags.length > 1 || identityPhase !== null && (environment !== 'dev' || !flags.includes('--archive')) ||
       (flags.includes('--app-check-probe') && (command !== 'build' || environment !== 'dev')) ||
       (command !== 'build' && flags.includes('--debug')) ||
       (command !== 'deploy' && flags.includes('--apply'))) {
-    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--nickname=off|compatibility|active|rollback (DEV only)] [--app-check-probe (build dev only)]');
+    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--nickname=off|compatibility|active|rollback (DEV only)] [--registration-preload (DEV only, check/deploy require --source-commit=SHA --ci-run=ID, --apply also requires --artifact-digest=SHA256)] [--app-check-probe (build dev only)]');
   }
   const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
   const identityConfig = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
@@ -417,7 +479,8 @@ export function main(args) {
   const definesPath = join(root, 'build', 'environments',
     preload ? 'dev.registration-preload.defines.json' : `${environment}.defines.json`);
   if (command === 'prepare' || command === 'build') {
-    if (command === 'build' && !flags.includes('--debug') && config.registrationProtectionClient) {
+    const before = preloadRelease ? preloadBuildSource() : null;
+    if (!before && command === 'build' && !flags.includes('--debug') && config.registrationProtectionClient) {
       const state = spawnSync('git',['status','--porcelain','--untracked-files=all'],{cwd:root,encoding:'utf8'});
       if (state.status !== 0 || state.stdout.trim()) throw Error('registration-release-requires-clean-source');
     }
@@ -449,35 +512,55 @@ export function main(args) {
       mkdirSync(join(directory, '__dev'), { recursive: true });
       copyFileSync(join(root, 'tools/app_check_probe.html'), join(directory, '__dev/app-check.html'));
     }
-    const source = config.registrationProtectionClient ? {
+    const source = before ? preloadBuildSource() : config.registrationProtectionClient ? {
       sourceCommit: spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),
       dirty: spawnSync('git',['status','--porcelain','--untracked-files=all'],{cwd:root,encoding:'utf8'}).stdout.trim() !== '',
     } : {};
+    if (before && source.sourceCommit !== before.sourceCommit) throw Error('registration-release-source-mismatch');
     writeJson(manifestPath, { mode: debug ? 'debug' : 'release', config, ...source, files: fingerprint(directory) });
     return;
   }
-  const project = flags.find(flag => flag.startsWith('--project='))?.slice(10) ??
-    (command === 'check' ? process.env.GCLOUD_PROJECT : undefined);
+  const finish = () => finishHosting(command, config, project, flags.includes('--apply'),
+    { archive: flags.includes('--archive'), identityPhase, registrationPhase, nicknamePhase, preloadEvidence });
+  if (preloadEvidence) {
+    // Load only for this candidate. The native verifier itself imports the
+    // web profile builders and checks source, release bytes and full CI.
+    return import('./registration_native_release.mjs').then(({verifyNativeRelease}) => {
+      const release = verifyNativeRelease({root, directory, manifestPath, ...preloadEvidence});
+      if (preloadEvidence.artifactDigest !== undefined && preloadEvidence.artifactDigest !== release.artifactDigest) {
+        throw Error('registration-preload-artifact-digest-mismatch');
+      }
+      console.log(`Verified ${release.sourceCommit} / CI ${release.ciRun} / --artifact-digest=${release.artifactDigest}`);
+      return finish();
+    });
+  }
   verifyBuild(config, readJson(manifestPath), project, directory);
+  return finish();
+}
+
+function finishHosting(command, config, project, apply, options) {
+  const environment = config.environment;
   if (command === 'check') {
-    if (process.env.RESOURCE_DIR && resolve(process.env.RESOURCE_DIR) !== directory) {
+    if (process.env.RESOURCE_DIR && resolve(process.env.RESOURCE_DIR) !== join(root, 'build', `web-${environment}`)) {
       throw new Error('Hosting resource directory does not match verified build.');
     }
     console.log(`Verified release for ${project}.`);
     return;
   }
   console.log(`Hosting only: ${project} / ${config.hostingSite} → ${config.appUrl}`);
-  if (!flags.includes('--apply')) {
+  if (!apply) {
     console.log('Preview only. Add --apply after deployment approval.');
     return;
   }
   const hosting = readJson(join(root, 'firebase.json')).hosting;
   const deploymentConfig = join(root, `.firebase-hosting-${environment}.json`);
-  writeJson(deploymentConfig, buildHostingConfig(config, hosting, { archive: flags.includes('--archive'), identityPhase, registrationPhase, nicknamePhase }));
+  writeJson(deploymentConfig, buildHostingConfig(config, hosting, options));
   run('firebase', ['deploy', '--only', 'hosting', '--project', project, '--config', deploymentConfig]);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { main(process.argv.slice(2)); }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
+  Promise.resolve().then(() => main(process.argv.slice(2))).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }

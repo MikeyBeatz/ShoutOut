@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import childProcess, { spawnSync } from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { digest } from './registration_protection_state.mjs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 
@@ -42,6 +45,174 @@ import { archiveWebConfig, assertDevelopmentProject, buildHostingConfig, devProj
 import { productionContract, validateProductionWebProfile } from '../functions/production_profile.js';
 
 const actualDev = loadConfig('dev');
+
+const preloadFlags = ['--archive', '--business-identity=active', '--registration-protection=compatible',
+  '--nickname=active', '--registration-preload'];
+const pilotSha = 'a'.repeat(40);
+const pilotChecks = ['--project=' + devProject, '--source-commit=' + pilotSha, '--ci-run=123'];
+
+test('preload release rejects incomplete profiles, invalid evidence and ambiguous targets before any launch', async t => {
+  const {web:{main}, state} = await preloadFixture(t);
+  for (const flags of [
+    ['--debug'], ['--app-check-probe'], ['--archive'], ['--registration-preload'], ['--nickname=rollback'],
+    ['--project=' + prodProject], ['--source-commit=' + pilotSha],
+  ]) assert.throws(() => main(['build', 'dev', ...preloadFlags, ...flags]), /registration-preload/);
+  for (const flag of preloadFlags.slice(0, -1)) {
+    assert.throws(() => main(['build', 'dev', ...preloadFlags.filter(item => item !== flag)]), /registration-preload/);
+  }
+  for (const flag of pilotChecks) {
+    assert.throws(() => main(['deploy', 'dev', ...preloadFlags, ...pilotChecks.filter(item => item !== flag)]));
+  }
+  for (const flags of [
+    ['--apply'], ['--artifact-digest=short'], ['--ci-run=2'], ['--project=' + devProject], ['--apply', '--apply'],
+  ]) assert.throws(() => main(['deploy', 'dev', ...preloadFlags, ...pilotChecks, ...flags]));
+  assert.throws(() => main(['deploy', 'prod', ...preloadFlags, ...pilotChecks]), /registration-preload/);
+  assert.throws(() => main(['deploy', 'dev', ...preloadFlags.slice(0, -1), ...pilotChecks]), /Usage/);
+  assert.throws(() => main(['deploy', 'dev', ...preloadFlags, '--project=' + prodProject,
+    ...pilotChecks.slice(1)]), /Development tools only/);
+  assert.equal(state.launches.length, 0);
+  assert.equal(state.calls, 0);
+});
+
+// Keep build, Hosting files and all fake processes in an isolated checkout.
+// No real Flutter, Firebase, GitHub or private local inputs are used.
+async function preloadFixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'shoutout-preload-'));
+  const {GCLOUD_PROJECT, RESOURCE_DIR} = process.env;
+  t.after(() => {
+    for (const [key, value] of Object.entries({GCLOUD_PROJECT, RESOURCE_DIR})) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+    rmSync(dir, {recursive:true, force:true});
+  });
+  delete process.env.GCLOUD_PROJECT;
+  delete process.env.RESOURCE_DIR;
+  for (const name of ['tools/web_environment.mjs', 'tools/registration_native_release.mjs',
+    'tools/registration_protection_state.mjs', 'config/dev.json', 'firebase.json',
+    'functions/production_profile.js', 'functions/production_profile_contract.js', 'functions/capacity_profile.js',
+    'functions/archive_deployment.js', 'functions/moderation_queue_deployment.js',
+    'functions/business_logo_deployment.js', 'functions/business_premium_deployment.js']) {
+    mkdirSync(join(dir, dirname(name)), {recursive:true});
+    copyFileSync(join(root, name), join(dir, name));
+  }
+  writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(dir, '.geoapify.json'), '{"GEOAPIFY_API_KEY":"synthetic"}');
+  const out = join(dir, 'build/web-dev'), manifest = join(dir, 'build/environments/dev.manifest.json');
+  const workflow = readFileSync(join(root, '.github/workflows/flutter.yml'), 'utf8');
+  const success = {status:'completed', conclusion:'success'};
+  const steps = [...workflow.matchAll(/^      - name: (.+)$/gm)].map(([,name]) => ({name:name.trim(), ...success}));
+  const state = {head:pilotSha, dirty:'', launches:[], steps, calls:0, lines:[]};
+  const exec = (command, args) => {
+    if (command === 'git') {
+      if (args[0] === 'rev-parse') return state.head;
+      if (args[0] === 'status') return state.dirty;
+      assert.equal(args[0], 'show');
+      return workflow;
+    }
+    if (args[0] === 'run') {
+      state.calls++;
+      return JSON.stringify({...success, headSha:pilotSha,
+        url:'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123', jobs:[{name:'verify', ...success, steps}]});
+    }
+    assert.equal(args[0], 'api');
+    return JSON.stringify({path:'.github/workflows/flutter.yml', headSha:pilotSha});
+  };
+  t.mock.method(console, 'log', line => state.lines.push(line));
+  t.mock.method(childProcess, 'execFileSync', exec);
+  t.mock.method(childProcess, 'spawnSync', (program, args, options) => {
+    if (program === 'where.exe') return {status:0, stdout:args[0] + '.exe'};
+    assert.equal(options.cwd, dir);
+    if (program === 'git') return {status:0, stdout:exec(program, args)};
+    const command = [program, ...args].join(' ').replaceAll('"', '');
+    state.launches.push(command);
+    if (command.includes('build web --release')) {
+      assert(command.includes('dev.registration-preload.defines.json'));
+      mkdirSync(out, {recursive:true});
+      for (const file of ['main.dart.js', 'auth-action.html', 'index.html']) writeFileSync(join(out, file), 'sample');
+      state.onBuild?.();
+    } else assert(command.includes('deploy --only hosting --project ' + devProject));
+    return {status:0};
+  });
+  syncBuiltinESMExports();
+  const web = await import(pathToFileURL(join(dir, 'tools/web_environment.mjs')));
+  assert.equal(web.root, dir);
+  const read = path => JSON.parse(readFileSync(path, 'utf8'));
+  return {dir, out, manifest, state, read, run:(command, ...extras) => web.main([command, 'dev', ...preloadFlags, ...extras]), web};
+}
+
+test('DEV preload pins the exact web and CI again in the Hosting hook, with preview as default', async t => {
+  const {dir, out, manifest, read, run, state, web} = await preloadFixture(t);
+  const defines = join(dir, 'build/environments/dev.registration-preload.defines.json');
+  web.main(['prepare', 'dev', '--registration-protection=observe', '--registration-preload']);
+  assert.equal(JSON.parse(read(defines).SHOUTOUT_CONFIG).registrationProtectionPhase, 'observe');
+  run('prepare');
+  assert.equal(state.launches.length, 0);
+  run('build');
+  const config = read(manifest).config;
+  assert.equal(config.registrationRecaptchaPreload, true);
+  assert.equal(config.serverNickname, true);
+  assert.equal(config.serverBusinessIdentityCorrections, true);
+  assert.deepEqual(config, JSON.parse(read(defines).SHOUTOUT_CONFIG));
+  assert.throws(() => web.verifyBuild(config, read(manifest), devProject, out), /native-verification-required/);
+  const pin = '--artifact-digest=' + digest(read(manifest));
+  const hostingPath = join(dir, '.firebase-hosting-dev.json');
+  await run('check', ...pilotChecks);
+  await run('deploy', ...pilotChecks);
+  assert(state.lines.some(line => line.includes(pin)));
+  assert.equal(state.launches.length, 1);
+  assert.equal(existsSync(hostingPath), false);
+  await run('deploy', ...pilotChecks, pin, '--apply');
+  assert.equal(state.launches.length, 2);
+  const {hosting} = read(hostingPath);
+  assert.equal(hosting.site, devProject);
+  assert.equal(hosting.public, 'build/web-dev');
+  assert.deepEqual(hosting.predeploy,
+    [['node tools/web_environment.mjs check dev', ...preloadFlags, ...pilotChecks.slice(1), pin].join(' ')]);
+  const hook = () => web.main(hosting.predeploy[0].split(' ').slice(2));
+  process.env.GCLOUD_PROJECT = prodProject;
+  assert.throws(hook, /Development tools only/);
+  process.env.GCLOUD_PROJECT = devProject;
+  process.env.RESOURCE_DIR = out;
+  assert.throws(() => web.main(hosting.predeploy[0].split(' ').slice(2, -1)), /exact-evidence/);
+  await hook();
+  assert.equal(state.calls, 4);
+  process.env.RESOURCE_DIR = dir;
+  await assert.rejects(hook, /resource directory/);
+  process.env.RESOURCE_DIR = out;
+  writeFileSync(join(out, 'index.html'), 'replaced');
+  await assert.rejects(hook, /exact-registration-artifact/);
+  const replaced = {...read(manifest), files:web.fingerprint(out)};
+  writeFileSync(manifest, JSON.stringify(replaced));
+  await assert.rejects(hook, /artifact-digest-mismatch/);
+  assert.equal(state.launches.length, 2);
+});
+
+test('dirty or changed source, skipped CI and untrusted predeploy values block the preload release', async t => {
+  const {manifest, read, run, state, web} = await preloadFixture(t);
+  state.dirty = '?? untracked.txt';
+  assert.throws(() => run('build'), /clean-source/);
+  state.dirty = '';
+  state.onBuild = () => { state.head = 'b'.repeat(40); };
+  assert.throws(() => run('build'), /source-mismatch/);
+  assert.equal(existsSync(manifest), false);
+  state.head = pilotSha;
+  state.onBuild = undefined;
+  run('build');
+  const evidence = {sourceCommit:pilotSha, ciRun:'123', artifactDigest:digest(read(manifest))};
+  const options = {archive:true, identityPhase:'active', registrationPhase:'compatible', nicknamePhase:'active'};
+  for (const patch of [{sourceCommit:'a'}, {ciRun:'123 & echo wrong'}, {artifactDigest:'wrong'}]) {
+    assert.throws(() => web.buildHostingConfig(read(manifest).config, {},
+      {...options, preloadEvidence:{...evidence, ...patch}}), /exact-evidence/);
+  }
+  assert.throws(() => web.buildHostingConfig(read(manifest).config, {}, options), /exact-evidence/);
+  state.steps.find(item => item.name === 'Build web').conclusion = 'skipped';
+  await assert.rejects(run('deploy', ...pilotChecks, '--artifact-digest=' + evidence.artifactDigest, '--apply'),
+    /complete-exact-ci/);
+  assert.equal(state.launches.length, 2);
+});
 
 test('archive web builds bind the committed DEV phase through deploy precheck; prod and old artifacts fail closed', () => {
   const capture = archiveWebConfig(actualDev, 'capture');

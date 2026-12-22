@@ -16,8 +16,10 @@ function owner(path) {
 }
 
 export function openNativeStore(root, options = {}) {
-  const {recover = false} = options;
-  if (typeof recover !== 'boolean' || Object.keys(options).some(k => k !== 'recover')) {
+  const {recover = false, verifyHandover} = options;
+  if (typeof recover !== 'boolean' ||
+      (verifyHandover !== undefined && (!recover || typeof verifyHandover !== 'function')) ||
+      Object.keys(options).some(k => !['recover','verifyHandover'].includes(k))) {
     throw Error('native-store-options');
   }
   const git = lstatSync(join(root, '.git'), {throwIfNoEntry: false});
@@ -30,10 +32,18 @@ export function openNativeStore(root, options = {}) {
   const opening = openRegistrationJournal(join(allowedRoot, 'native-open.json'), {allowedRoot});
   let journal, identity;
   try {
+    // Check the independently pinned record before taking over a stale PID,
+    // then recheck under the acquired lock before releasing the opening lock.
+    if (verifyHandover) {
+      const stat = lstatSync(file, {throwIfNoEntry:false});
+      if (!stat?.isFile() || stat.nlink !== 1 || stat.size > 262144 ||
+          verifyHandover(JSON.parse(readFileSync(file, 'utf8'))) !== true) throw Error('native-handover-required');
+    }
     if (recover && lstatSync(lock, {throwIfNoEntry: false})) owner(lock);
     journal = openRegistrationJournal(file, {allowedRoot, recover});
     identity = owner(lock);
     if (recover && journal.load() === null) throw Error('native-store-record-required');
+    if (verifyHandover && verifyHandover(journal.load()) !== true) throw Error('native-handover-required');
   } catch (error) {
     journal?.close();
     throw error;
@@ -65,7 +75,7 @@ export function openNativeStore(root, options = {}) {
   };
 }
 
-// Local two-store drill. Both locks belong to this host, not a distributed
+// Both locks belong to this host, not a distributed
 // lease. A live handover still needs an independent copy and a stopped writer.
 export function openMirroredNativeStore(root, backupRoot, {exclusiveAdministration} = {}) {
   if (exclusiveAdministration !== true) throw Error('native-exclusive-admin-required');

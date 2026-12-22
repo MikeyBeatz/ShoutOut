@@ -2,7 +2,7 @@ import {before, after, test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {initializeTestEnvironment, assertFails} from '@firebase/rules-unit-testing';
-import {doc, getDoc, getDocs, collection, setDoc, deleteDoc} from 'firebase/firestore';
+import {doc, getDoc, getDocs, collection, query, limit, setDoc, updateDoc, deleteDoc} from 'firebase/firestore';
 
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
 let env;
@@ -10,8 +10,10 @@ before(async () => {
   env = await initializeTestEnvironment({projectId: 'shoutout-rules-test', firestore: {host: '127.0.0.1', port: 8080,
     rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')}});
   await env.withSecurityRulesDisabled(async context => {
-    for (const [uid, level] of [['normal', 1], ['moderator', 3], ['admin', 5], ['owner', 6]]) {
-      await setDoc(doc(context.firestore(), 'accountRoles/' + uid), {level, accountStatus: 'active'});
+    for (const [uid, level, role] of [
+      ['normal', 1, 'user'], ['moderator', 3, 'moderator'], ['admin', 5, 'administrator'], ['owner', 6, 'owner'],
+    ]) {
+      await setDoc(doc(context.firestore(), 'accountRoles/' + uid), {level, role, accountStatus: 'active'});
     }
     await setDoc(doc(context.firestore(), 'registrationGuardScopes/synthetic/control/current'), {schemaVersion: 1, mode: 'enforce'});
     await setDoc(doc(context.firestore(), 'registrationGuardScopes/synthetic'), {schemaVersion: 1, retiredAt: 'synthetic'});
@@ -28,3 +30,28 @@ for (const uid of [null, 'normal', 'moderator', 'admin', 'owner']) test(`registr
   await assertFails(setDoc(doc(db, 'registrationGuardScopes/synthetic/counters/global'), {count: 0}));
   await assertFails(deleteDoc(doc(db, 'registrationGuardScopes/synthetic/ips/synthetic')));
 });
+
+for (const uid of [null, 'normal', 'owner']) {
+  test(`native registration recovery metadata is inaccessible to ${uid ?? 'unauthenticated'} client`, async () => {
+    const path = 'registrationNativeRecovery/pilotV1';
+    const pin = {runId: 'a'.repeat(32), sequence: 1, checksum: 'b'.repeat(64), generation: '1'};
+    await env.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await deleteDoc(doc(db, path));
+      if (uid) {
+        await setDoc(doc(db, 'users', uid), {nickname: uid});
+        await setDoc(doc(db, 'users', uid, 'legal', 'acceptance_2026_07_25'), {});
+      }
+    });
+    const db = uid
+      ? env.authenticatedContext(uid, {email: uid + '@example.test', email_verified: true}).firestore()
+      : env.unauthenticatedContext().firestore();
+    const metadata = doc(db, path);
+    await assertFails(setDoc(metadata, pin));
+    await env.withSecurityRulesDisabled(context => setDoc(doc(context.firestore(), path), pin));
+    await assertFails(getDoc(metadata));
+    await assertFails(getDocs(query(collection(db, 'registrationNativeRecovery'), limit(1))));
+    await assertFails(updateDoc(metadata, {sequence: 2, checksum: 'c'.repeat(64), generation: '2'}));
+    await assertFails(deleteDoc(metadata));
+  });
+}

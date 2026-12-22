@@ -1,4 +1,7 @@
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
+import {EventEmitter} from 'node:events';
+import {PassThrough} from 'node:stream';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -10,6 +13,9 @@ import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {reserveRetryClaim,checkRetryClaim,retryClaimName} from './registration_protection_retry_claim.mjs';
 import {main as registrationMain,readPilotAddresses} from './registration_protection_dev.mjs';
 import {nativeAuditPlan,nativeAuditReport} from './registration_native_audit.mjs';
+import {runNativePilot, terminalControls, verifyPilotWeb} from './registration_native_pilot.mjs';
+import {recoveryFixture} from './registration_native_recovery_fixture.mjs';
+import {createNativeCloud} from './registration_native_cloud.mjs';
 import {nativeModeAdapter, verifyNativeRelease, rehearseNativeWindow, recoverNativeWindow,
   emergencyNativeRestore} from './registration_native_window.mjs';
 import {openNativeStore, openMirroredNativeStore} from './registration_native_store.mjs';
@@ -605,7 +611,7 @@ function nativeFixture() {
   data.descriptors=shapes.map(([suffix,type])=>({type:prefix+suffix,monitoredResourceTypes:[prefix+type],
     metricKind:'DELTA',valueType:'INT64',labels:labels(type==='Instance'?['result','security']:['app_id','result','security'])}));
   const reads=[];
-  const cloud=createRegistrationCloud({operator:owner,clock:f.now,send:async(method,url,body,kind)=>{
+  const nativeRead=async(method,url,body,kind)=>{
     const p=new URL(url).pathname;
     assert(method==='GET'||(method==='POST'&&p.endsWith(':getIamPolicy')&&kind==='read'));
     reads.push(p);
@@ -618,8 +624,9 @@ function nativeFixture() {
     if(p.includes('/monitoredResourceDescriptors/'))return ok({type:p.split('/monitoredResourceDescriptors/')[1],
       labels:labels(p.endsWith('/Instance')?['service_id','app_id']:['service_id'])});
     return f.send(method,url,body,kind);
-  }});
-  return {...f,cloud,reads};
+  };
+  const cloud=createRegistrationCloud({operator:owner,clock:f.now,send:nativeRead});
+  return {...f,cloud,reads,nativeRead};
 }
 
 test('existing Identity Platform preview binds the installed guard, without a new approval or transition',async()=>{
@@ -1266,6 +1273,457 @@ test('audit time/action/volume stops are bounded and managed key needs native re
   assert.throws(()=>verifyManagedWebKey({auth:{keys:[]},keys:[]}));
   const key={name:`projects/${target.number}/keys/native`,web:{integrationType:'SCORE'}};
   assert.equal(verifyManagedWebKey({auth:{keys:[{type:'WEB',key:key.name}]},keys:[key]}).managedReferenceConfirmed,true);
+});
+
+const previewArgs = ['--project=' + target.project, '--source-commit=' + sourceCommit, '--ci-run=123',
+  '--artifact-digest=' + artifactDigest, '--hosting-version=current'];
+const launchArgs = backup => ['start', ...previewArgs, '--apply', '--exclusive', '--backup-root=' + backup,
+  '--cost-approved', '--client-ready', '--handover-verified', '--rollback-version=previous'];
+
+function pilotFixture(t) {
+  const root = temp(t), backup = temp(t);
+  for (const cwd of [root, backup]) execFileSync('git', ['init','-q'], {cwd, windowsHide:true});
+  const f = localWindow();
+  const events = [], signals = new EventEmitter(), input = new PassThrough();
+  input.isTTY = true;
+  t.after(() => input.destroy());
+  const file = join(backup, 'docs', 'local', 'registration-guard-window', 'native-window.json');
+  f.ctx.store = {load: () => JSON.parse(readFileSync(file, 'utf8'))};
+  const state = {version:'current', checks:0, sessions:0, metrics:0};
+  const send = async (method, url, body, kind) => {
+    if (method === 'PATCH') {
+      if (state.unreachable && url.includes('firestore.') && body.enforcementMode === 'OFF') {
+        throw Error('unreachable');
+      }
+      const result = await f.send(method, url, body, kind);
+      if (state.breakAfter === f.patches.length) throw Error('provider-data-must-never-be-printed');
+      return result;
+    }
+    if (url.includes('/channels/live')) {
+      const site = 'sites/' + target.project;
+      return {status:200, body:{name:site + '/channels/live', release:{type:'DEPLOY',
+        version:{name:site + '/versions/' + state.version, status:'FINALIZED'}}}};
+    }
+    if (url.includes('/timeSeries?')) {
+      state.metrics++;
+      return {status:200, body:{}};
+    }
+    return f.nativeRead(method, url, body, kind);
+  };
+  const env = {
+    root, clock:f.now, pause:async ms => { f.advance(ms); if (state.metrics >= 7) input.write('stop\n'); },
+    terminal:options => terminalControls({...options, signals, input}),
+    report:event => {
+      events.push(clone(event));
+      if (event.event === 'ready') input.write('step\n');
+    },
+    probe:() => ({distinctVolumes:true, cleaned:true, probeDigest:digest('simulated')}),
+    verify:f.ctx.release, checkWeb:async () => { state.checks++; },
+    openCloud:options => {
+      state.sessions++;
+      return createNativeCloud({...options, send, operator:owner, clock:f.now});
+    },
+  };
+  const recover = ({record, checksum}) => ['restore','--project=' + target.project,'--apply','--exclusive',
+    '--original-stopped','--backup-root=' + backup,'--run-id=' + record.runId,'--checksum=' + checksum];
+  return {env, state, input, signals, events, backup, file, recover, launch:launchArgs(backup), ...f};
+}
+
+function privatePilotFixture(t) {
+  const f = pilotFixture(t), remote = recoveryFixture();
+  const usePrivate = args => args.map(a => a.startsWith('--backup-root=') ? '--private-recovery' : a);
+  f.ctx.store = {load:remote.entry}; // The settings mock checks every PATCH against this remote intent.
+  f.env.recoverySend = remote.send;
+  f.env.probe = () => assert.fail('must not depend on a second local disk');
+  const restore = (entry = remote.entry()) => runNativePilot(usePrivate(f.recover(entry)), {
+    ...f.env, root:join(f.env.root, 'unavailable-machine'), verify:() => assert.fail(),
+    terminal:() => assert.fail(), checkWeb:() => assert.fail(),
+  });
+  return {...f, remote, start:usePrivate(f.launch), restore};
+}
+
+test('native private pilot stays disabled without explicit injected transport and all start approvals', async t => {
+  const {start, env, launch, state, remote} = privatePilotFixture(t);
+  await assert.rejects(runNativePilot(start, {...env,recoverySend:undefined}), /native-option-rejected/);
+  await assert.rejects(runNativePilot(launch, env), /native-option-rejected/);
+  for (const arg of start.slice(1)) {
+    await assert.rejects(runNativePilot(start.filter(a => a !== arg), env), /native-confirmation-required/);
+  }
+  assert.equal(state.sessions,0);
+  assert.deepEqual(remote.calls,[]);
+});
+
+test('native private pilot reconciles lost acknowledgements and binds all changes to verified objects', async t => {
+  const f = privatePilotFixture(t);
+  f.env.recoverySend = async (...args) => {
+    const reply = await f.remote.send(...args);
+    if (args[0] !== 'GET') throw Error('provider-data-must-never-be-printed');
+    return reply;
+  };
+  const result = await runNativePilot(f.start, f.env);
+  assert.equal(result.reason,'operator-stop');
+  assert.equal(result.protectedStateMatched,true);
+  assert.equal(f.state.metrics,7);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['auth','UNENFORCED'],['firestore','UNENFORCED'],
+    ['firestore','OFF'],['auth','OFF'],['email','OFF']]);
+  const entry = f.remote.entry();
+  assert.equal(entry.checksum,result.checksum);
+  assert.equal(entry.record.sequence,f.remote.writes);
+  assert.equal(f.remote.objects.size,f.remote.writes);
+  assert.equal(f.remote.calls.filter(k => k === 'write').length,f.remote.writes);
+  assert.equal(f.remote.calls.filter(k => k === 'object-create').length,f.remote.writes);
+  assert.doesNotMatch(JSON.stringify([f.events,result,...[...f.remote.objects.values()].map(x => x.bytes.toString())]),
+    /@|NEVER_PERSIST_THIS|refresh_token|provider-data/);
+  const witness = join(f.env.root,'docs','local','registration-guard-window','native-window.json');
+  assert.deepEqual(JSON.parse(readFileSync(witness)), {witness:entry});
+  const writes = f.remote.writes;
+  assert.equal((await f.restore()).alreadyClosed,true);
+  assert.equal(f.remote.writes,writes);
+  const disk = openNativeStore(f.backup);
+  try { await disk.save(entry); } finally { disk.close(); }
+  await assert.rejects(runNativePilot(f.recover(entry), {...f.env,recoverySend:undefined}), /handover-required/);
+  const other = privatePilotFixture(t);
+  await assert.rejects(runNativePilot(other.start, {...other.env,recoverySend:f.remote.send}), /new-native-journal-required/);
+  assert.equal(f.patches.length,6);
+});
+
+test('native private pilot interruption between services leaves an orphan, recovery uses only committed intents', async t => {
+  const f = privatePilotFixture(t);
+  f.env.recoverySend = async (...args) => {
+    if (args[3] === 'write' && f.remote.writes === 3) return {status:403};
+    return f.remote.send(...args);
+  };
+  await assert.rejects(runNativePilot(f.start, f.env), /recovery-mismatch/);
+  assert.equal(f.remote.objects.size,4);
+  assert.equal(f.remote.entry().record.sequence,3);
+  assert.deepEqual(f.patches,[['email','AUDIT']]);
+  f.env.recoverySend = f.remote.send;
+  const result = await f.restore();
+  assert.equal(result.reason,'interrupted');
+  assert.equal(result.protectedStateMatched,true);
+  assert.equal(f.remote.entry().record.emergency,true);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['email','OFF']]);
+});
+
+test('native private pilot interrupted after activation uses the last remote intent without a primary or CI', async t => {
+  const f = privatePilotFixture(t);
+  f.env.recoverySend = async (...args) => {
+    if (args[3] === 'object-create' && f.remote.writes === 2) throw Error('lost');
+    return f.remote.send(...args);
+  };
+  await assert.rejects(runNativePilot(f.start,f.env), /recovery-mismatch/);
+  const old = f.remote.entry();
+  assert.equal(old.record.unconfirmed,'email');
+  f.env.recoverySend = f.remote.send;
+  assert.equal((await f.restore()).closed,true);
+  await assert.rejects(f.restore(old), /recovery-mismatch/);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['email','OFF']]);
+});
+
+test('native private pilot resumes an incomplete reverse pass and never replays successful changes', async t => {
+  const f = privatePilotFixture(t);
+  f.state.unreachable = true;
+  await assert.rejects(runNativePilot(f.start,f.env), /native-restore-required/);
+  const previous = f.remote.entry();
+  assert.deepEqual(previous.record.restored,['auth','email']);
+  f.state.unreachable = false;
+  assert.equal((await f.restore()).closed,true);
+  assert.deepEqual(f.patches.slice(3),[['auth','OFF'],['email','OFF'],['firestore','OFF']]);
+});
+
+test('native private pilot retracts an unsent activation after a failed final read and restores earlier changes', async t => {
+  const f = privatePilotFixture(t);
+  let reads = 0;
+  f.env.recoverySend = async (...args) => {
+    if (args[3] === 'object-media' && f.remote.writes === 4 && ++reads === 2) throw Error('read-lost');
+    return f.remote.send(...args);
+  };
+  const result = await runNativePilot(f.start,f.env);
+  assert.equal(result.reason,'observation-failed');
+  assert.equal(result.closed,true);
+  assert.deepEqual(f.remote.entry().record.attempted,['email']);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['email','OFF']]);
+});
+
+test('native private pilot refuses a foreign mode appearing while the pending intent is checked', async t => {
+  const f = privatePilotFixture(t);
+  let reads = 0;
+  f.env.recoverySend = async (...args) => {
+    if (args[3] === 'object-media' && f.remote.writes === 2 && ++reads === 2) {
+      f.data.cfg.recaptchaConfig.emailPasswordEnforcementState = 'ENFORCE';
+    }
+    return f.remote.send(...args);
+  };
+  await assert.rejects(runNativePilot(f.start,f.env), /native-restore-required/);
+  assert.deepEqual(f.patches,[]);
+  assert.equal(f.data.cfg.recaptchaConfig.emailPasswordEnforcementState,'ENFORCE');
+});
+
+test('native private pilot measures the recovery traffic of a complete simulated window', async t => {
+  const f = privatePilotFixture(t);
+  f.env.pause = async ms => f.advance(ms);
+  const result = await runNativePilot(f.start,f.env);
+  assert.equal(result.reason,'window-ended');
+  assert.equal(result.protectedStateMatched,true);
+  assert.equal(f.state.metrics,29 * 7);
+  assert.equal(f.remote.objects.size,45);
+  const count = kind => f.remote.calls.filter(k => k === kind).length;
+  assert.equal(count('write'),45);
+  assert.equal(count('read'),199);
+  assert.equal(count('object-create'),45);
+  assert.equal(count('object-media'),96);
+  assert.equal(count('object-bucket'),96);
+  assert.equal(count('object-metadata'),96);
+});
+
+test('native private pilot enforces the setup deadline after the last remote check', async t => {
+  const f = privatePilotFixture(t);
+  let reads = 0;
+  f.env.recoverySend = async (...args) => {
+    const reply = await f.remote.send(...args);
+    if (args[3] === 'object-media' && f.remote.writes === 2 && ++reads === 2) f.advance(60000);
+    return reply;
+  };
+  const result = await runNativePilot(f.start,f.env);
+  assert.equal(result.reason,'observation-failed');
+  assert.equal(result.closed,true);
+  assert.deepEqual(f.patches,[]);
+  assert.equal(f.remote.entry().record.unconfirmed,null);
+});
+
+test('native private pilot refuses a superseded version immediately before dispatch', async t => {
+  const f = privatePilotFixture(t);
+  let reads = 0;
+  f.env.recoverySend = async (...args) => {
+    if (args[3] === 'read' && f.remote.writes === 2 && ++reads === 6) {
+      f.remote.document.updateTime = new Date(5000).toISOString();
+    }
+    return f.remote.send(...args);
+  };
+  await assert.rejects(runNativePilot(f.start,f.env), /recovery-mismatch|pin-conflict/);
+  assert.deepEqual(f.patches,[]);
+  assert.equal(f.remote.writes,2);
+});
+
+test('native private pilot cannot close an ambiguous activation on OFF or rearm it on handover', async t => {
+  const f = privatePilotFixture(t);
+  f.env.recoverySend = async (...args) => {
+    if (args[3] === 'read' && f.remote.writes === 4) throw Error('unavailable');
+    return f.remote.send(...args);
+  };
+  await assert.rejects(runNativePilot(f.start,f.env), /recovery-mismatch/);
+  assert.equal(f.remote.entry().record.unconfirmed,'auth');
+  assert.deepEqual(f.patches,[['email','AUDIT']]);
+  f.env.recoverySend = f.remote.send;
+  await assert.rejects(f.restore(), /native-restore-required/);
+  assert.equal(f.remote.entry().record.unconfirmed,'auth');
+  assert.deepEqual(f.patches,[['email','AUDIT'],['email','OFF']]);
+  f.data.app.enforcementMode = 'UNENFORCED'; // A late activation becomes observable.
+  assert.equal((await f.restore()).closed,true);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['email','OFF'],['auth','OFF']]);
+});
+
+test('native pilot rejects missing or ambiguous authorizations before any cloud access', async () => {
+  const args = launchArgs(resolve('fictional'));
+  let touched = false;
+  const fail = () => { touched = true; throw Error('unexpected'); };
+  for (const malformed of [[], ['preflight', ...previewArgs, '--apply'], [...args, '--apply'],
+    args.map(a => a.startsWith('--project=') ? '--project=shoutout-production-a1b34' : a),
+    args.map(a => a.startsWith('--rollback-version=') ? '--rollback-version=current' : a),
+    args.map(a => a.startsWith('--backup-root=') ? '--backup-root=relative' : a),
+    ...args.map((_, i) => args.filter((_, j) => i !== j))]) {
+    await assert.rejects(runNativePilot(malformed, {probe:fail, openCloud:fail}), /native-(option|command|confirmation)/);
+  }
+  assert.equal(touched,false);
+});
+
+test('native pilot preflight pins DEV and never opens a journal or input', async t => {
+  const f = pilotFixture(t);
+  await assert.rejects(runNativePilot(f.launch, {...f.env,probe:()=>({cleaned:true})}), /backup-required/);
+  assert.equal(f.state.checks,1);
+  f.env.probe = f.env.terminal = () => assert.fail();
+  const preview = await runNativePilot(['preflight', ...previewArgs], f.env);
+  assert.equal(preview.preview.authorizesLiveChanges,false);
+  assert.equal(preview.hostingVersion,'current');
+  assert.equal(f.state.checks,2);
+  assert.throws(f.ctx.store.load, /ENOENT/);
+  f.state.version = 'changed';
+  await assert.rejects(runNativePilot(['preflight', ...previewArgs], f.env), /channel-changed/);
+  f.state.version = 'current';
+  f.env.checkWeb = () => { f.state.version = 'replaced'; };
+  await assert.rejects(runNativePilot(['preflight', ...previewArgs], f.env), /channel-changed/);
+  await assert.rejects(runNativePilot(['preflight', ...previewArgs], {...f.env,
+    verify: async () => ({...await f.ctx.release(), artifactDigest:digest('other')})}), /release-mismatch/);
+  assert.deepEqual(f.patches,[]);
+});
+
+test('native pilot checks public bytes of all four entry points against the exact manifest', async t => {
+  const manifestPath = join(temp(t), 'manifest.json');
+  const names = ['index.html','app-config.json','main.dart.js','auth-action.html'];
+  const manifest = {files:Object.fromEntries(names.map(name => [name,createHash('sha256').update(name).digest('hex')]))};
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  const release = {artifactDigest:digest(manifest)}, seen = [];
+  const request = async (url, opts) => {
+    const name = names[seen.length];
+    assert.equal(url,'https://' + target.project + '.web.app/' + name);
+    assert.equal(opts.redirect,'error');
+    assert.equal(opts.credentials,'omit');
+    assert.equal(opts.cache,'no-store');
+    seen.push(name);
+    return new Response(name);
+  };
+  await verifyPilotWeb({manifestPath, release, request});
+  assert.deepEqual(seen,names);
+  for (const response of [new Response('wrong'), new Response('', {status:302})]) {
+    await assert.rejects(verifyPilotWeb({manifestPath,release,request:async () => response}),/native-web-/);
+  }
+  writeFileSync(manifestPath,'{}');
+  await assert.rejects(verifyPilotWeb({manifestPath,release,request}), /manifest-changed/);
+});
+
+test('native pilot exercises transport, seven metrics, mirrored receipts, STOP and replay refusal together', async t => {
+  const f = pilotFixture(t);
+  const result = await runNativePilot(f.launch, f.env);
+  assert.equal(result.reason,'operator-stop');
+  assert.equal(result.acceptance,'manual-review-required');
+  assert.equal(result.protectedStateMatched,true);
+  assert.equal(f.state.metrics,7);
+  assert.equal(result.userSteps,1);
+  assert.equal(Date.parse(result.observationEnd) - Date.parse(result.startedAt),61000);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['auth','UNENFORCED'],['firestore','UNENFORCED'],
+    ['firestore','OFF'],['auth','OFF'],['email','OFF']]);
+  assert.equal(f.events.filter(e => e.event === 'ready').length,1);
+  const last = f.ctx.store.load();
+  assert.equal(last.checksum,result.checksum);
+  assert.equal(last.record.kind,'dev-native-window-v1');
+  assert.equal(f.events.at(-1).checksum,last.checksum);
+  assert.doesNotMatch(JSON.stringify([f.events,last,result]), /@|NEVER_PERSIST_THIS|refresh_token|provider-data/);
+  assert.equal(f.signals.listenerCount('SIGINT'),0);
+  await assert.rejects(runNativePilot(f.launch, f.env),/new-native-journal-required/);
+  const recovery = {...f.env, verify:()=>assert.fail(), probe:()=>assert.fail(), terminal:()=>assert.fail()};
+  const closed = await runNativePilot(f.recover(last), recovery);
+  assert.equal(closed.alreadyClosed,true);
+  assert.equal(f.patches.length,6);
+});
+
+test('native pilot loss of Hosting after opening restores even when the channel stays unavailable', async t => {
+  const f = pilotFixture(t);
+  f.env.pause = async ms => { f.advance(ms); f.state.version = 'other'; };
+  const result = await runNativePilot(f.launch, f.env);
+  assert.equal(result.reason,'observation-failed');
+  assert.equal(result.protectedStateMatched,true);
+  assert.equal(f.state.metrics,0);
+  assert.deepEqual(f.patches.slice(-3),[['firestore','OFF'],['auth','OFF'],['email','OFF']]);
+});
+
+test('native pilot stops activation on a lost ACK, then reconciles the actual change and restores', async t => {
+  const f = pilotFixture(t);
+  f.state.breakAfter = 2;
+  const result = await runNativePilot(f.launch, f.env);
+  assert.equal(result.reason,'observation-failed');
+  assert.equal(f.events.some(e => e.event === 'ready'),false);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['auth','UNENFORCED'],['auth','OFF'],['email','OFF']]);
+});
+
+test('native pilot terminal rejects unattended start, bad input and steps before readiness', () => {
+  assert.throws(() => terminalControls({input:new PassThrough()}), /terminal-required/);
+  for (const trigger of ['step\n','other\n','stop\n','SIGTERM','SIGINT','close']) {
+    const input = new PassThrough(), signals = new EventEmitter();
+    input.isTTY = true;
+    const c = terminalControls({input, signals, report:()=>assert.fail()});
+    if (trigger.startsWith('SIG')) signals.emit(trigger);
+    else if (trigger === 'close') input.end();
+    else input.write(trigger);
+    if (trigger !== 'close') assert.deepEqual(c.read({ready:false}), {stop:true,userSteps:0});
+    c.close();
+    assert.equal(c.read({ready:false}).stop,true);
+    input.destroy();
+  }
+});
+
+test('native pilot checks emergency handover before stale lock recovery and only completes missing OFF', async t => {
+  const f = pilotFixture(t);
+  f.state.unreachable = true;
+  await assert.rejects(runNativePilot(f.launch,f.env), /restore-required/);
+  const last = f.ctx.store.load();
+  assert.equal(last.checksum,f.events.at(-1).checksum);
+  assert.deepEqual(last.record.restored,['auth','email']);
+  const dead = Number(execFileSync(process.execPath,['-p','process.pid'],{encoding:'utf8', windowsHide:true}));
+  const lock = f.file + '.lock';
+  const stale = JSON.stringify({nonce:'3'.repeat(32),pid:dead});
+  writeFileSync(lock,stale);
+  const recovery = {...f.env, verify:()=>assert.fail(), probe:()=>assert.fail(), terminal:()=>assert.fail()};
+  const wrong = {...last, checksum:digest('obsolete')};
+  await assert.rejects(runNativePilot(f.recover(wrong), recovery), /handover-required/);
+  assert.equal(readFileSync(lock,'utf8'), stale);
+  const mock = {...last.record,kind:'local-native-window-v2'};
+  const fake = {record:mock,checksum:digest(mock)};
+  writeFileSync(f.file, JSON.stringify(fake));
+  await assert.rejects(runNativePilot(f.recover(fake), recovery), /handover-required/);
+  assert.equal(readFileSync(lock,'utf8'), stale);
+  writeFileSync(f.file, JSON.stringify(last));
+  const before = f.patches.length;
+  f.state.unreachable = false;
+  const result = await runNativePilot(f.recover(last), recovery);
+  assert.equal(result.closed,true);
+  assert.equal(result.protectedStateMatched,true);
+  assert.deepEqual(f.patches.slice(before),[['firestore','OFF']]);
+  await assert.rejects(runNativePilot(f.recover(last), recovery), /handover-required/);
+});
+
+test('native pilot refuses to overwrite a changed emergency copy during the owner check', async t => {
+  const f = pilotFixture(t);
+  f.state.unreachable = true;
+  await assert.rejects(runNativePilot(f.launch,f.env), /restore-required/);
+  const last = f.ctx.store.load();
+  const next = {...last.record, reason:'interrupted'};
+  const foreign = {record:next,checksum:digest(next)};
+  const before = f.patches.length;
+  const openCloud = async options => {
+    const session = await f.env.openCloud(options);
+    let count = 0;
+    return {...session, cloud:{...session.cloud, async verifyOperator() {
+      if (++count === 3) writeFileSync(f.file,JSON.stringify(foreign));
+      return session.cloud.verifyOperator();
+    }}};
+  };
+  await assert.rejects(runNativePilot(f.recover(last), {...f.env,openCloud}),/restore-required|handover-changed/);
+  assert.deepEqual(f.ctx.store.load(), foreign);
+  assert.equal(f.patches.length,before);
+});
+
+test('native pilot stops in the middle of metrics instead of sending the remaining requests', async () => {
+  for (const reason of ['monitor-overrun','operator-stop','window-ended','user-step-limit']) {
+    const {ctx, advance, patches, controls} = localWindow();
+    ctx.control = () => controls;
+    let pages = 0;
+    ctx.cloud.readMetrics = async () => {
+      pages++;
+      if (reason === 'operator-stop') controls.stop = true;
+      if (reason === 'user-step-limit') controls.userSteps = 20;
+      if (reason === 'window-ended') { advance(1740000); controls.userSteps = 4; }
+      if (reason === 'monitor-overrun') advance(60000);
+      return {status:200,body:{nextPageToken:'next'}};
+    };
+    assert.equal((await rehearseNativeWindow(ctx)).reason, reason);
+    assert.equal(pages,1);
+    assert.equal(ctx.store.load().record.userSteps,controls.userSteps);
+    assert.equal(patches.length,6);
+  }
+});
+
+test('native pilot STOP just before dispatch never records an ambiguous activation', async t => {
+  const f = pilotFixture(t);
+  const openCloud = ({authorizeChange,...options}) => f.env.openCloud({...options,
+    authorizeChange: claim => {
+      if (claim.field === 'auth' && claim.value === 'UNENFORCED') f.signals.emit('SIGTERM');
+      return authorizeChange(claim);
+    }});
+  const result = await runNativePilot(f.launch,{...f.env,openCloud});
+  assert.equal(result.closed,true);
+  assert.equal(result.reason,'observation-failed');
+  assert.equal(f.ctx.store.load().record.unconfirmed,null);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['email','OFF']]);
 });
 
 function nativeStoreFixture(t) {

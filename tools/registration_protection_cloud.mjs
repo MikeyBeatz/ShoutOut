@@ -181,26 +181,43 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
   };
 }
 
-export async function openRegistrationCloud({apply=false,gate,root}) {
+// Keep the OAuth bearer and the general transport private. Native windows
+// need one additional GET to the current DEV live channel, never a site list.
+export const nativeHostingUrl = 'https://firebasehosting.googleapis.com/v1beta1/sites/' +
+  target.project + '/channels/live?fields=name,release(type,version(name,status))';
+async function openCliTransport({apply, bindNativeOperator}) {
   if(process.env.FIREBASE_AUTH_EMULATOR_HOST||process.env.FIRESTORE_EMULATOR_HOST||process.env.GOOGLE_APPLICATION_CREDENTIALS||process.env.FIREBASE_SERVICE_ACCOUNT_PATH)throw Error('existing-cli-login-only');
   const cli=createRequire(new URL('./package.json',import.meta.url)),sdk=createRequire(new URL('../functions/package.json',import.meta.url));
   const login=cli('firebase-tools/lib/auth.js'),account=login.getGlobalDefaultAccount();
   if(!account?.tokens?.refresh_token)throw Error('existing-cli-login-required');
-  const token=()=>login.getAccessToken(account.tokens.refresh_token,['https://www.googleapis.com/auth/cloud-platform','email','openid']);
-  const info=await new (sdk('google-auth-library').OAuth2Client)().getTokenInfo((await token()).access_token);
-  if(!info.email||![true,'true'].includes(info.email_verified)||!info.scopes?.includes('https://www.googleapis.com/auth/cloud-platform'))throw Error('verified-operator-required');
+  const native=typeof bindNativeOperator==='function';
+  const refresh=account.tokens.refresh_token;
+  const token=async()=>(await login.getAccessToken(refresh,['https://www.googleapis.com/auth/cloud-platform','email','openid'])).access_token;
+  const auth=new (sdk('google-auth-library').OAuth2Client)();
+  async function identify(bearer) {
+    const info=await auth.getTokenInfo(bearer);
+    if(!info.email||![true,'true'].includes(info.email_verified)||!info.scopes?.includes('https://www.googleapis.com/auth/cloud-platform'))throw Error('verified-operator-required');
+    return info.email;
+  }
+  const {email,bearer}=native ? await bindNativeOperator({token,identify,refresh}) :
+    {email:await identify(await token()),bearer:token};
   const ownedOperations=new Set();
-  const send=async(method,url,body,kind='read')=>{
+  const send=async(method,url,body,kind='read',prepared)=>{
     const u=new URL(url);
     const hosts=['identitytoolkit.googleapis.com','serviceusage.googleapis.com','firebaseappcheck.googleapis.com','recaptchaenterprise.googleapis.com','cloudbilling.googleapis.com','cloudresourcemanager.googleapis.com','iam.googleapis.com','monitoring.googleapis.com'];
     const belongs=u.pathname.includes(`/projects/${target.project}/`)||u.pathname.includes(`/projects/${target.number}/`)||u.pathname.startsWith(`/v3/projects/${target.number}:`);
     const billing=u.href===endpoints.billing;
     const ownOperation=method==='GET'&&u.hostname==='serviceusage.googleapis.com'&&ownedOperations.has(u.pathname.slice('/v1beta1/'.length))&&u.pathname.startsWith('/v1beta1/operations/');
-    if(u.protocol!=='https:'||u.username||u.password||u.hash||!hosts.includes(u.hostname)||(!belongs&&!billing&&!ownOperation))throw Error('cloud-target-rejected');
+    const hosting=native&&method==='GET'&&kind==='read'&&body===undefined&&url===nativeHostingUrl;
+    if(!hosting&&(u.protocol!=='https:'||u.username||u.password||u.hash||!hosts.includes(u.hostname)||(!belongs&&!billing&&!ownOperation)))throw Error('cloud-target-rejected');
     if(kind==='write'&&!apply)throw Error('read-only-session');
+    if(native&&kind==='write'&&(method!=='PATCH'||!prepared))throw Error('native-patch-not-prepared');
     const pilotLookup=method==='POST'&&url===`https://identitytoolkit.googleapis.com/v1/projects/${target.project}/accounts:lookup?fields=users(localId)`;
     if(kind==='read'&&!(method==='GET'||(method==='POST'&&url===endpoints.policy)||pilotLookup))throw Error('read-method-rejected');
-    const response=await fetch(url,{method,redirect:'error',headers:{Authorization:`Bearer ${(await token()).access_token}`,...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
+    // A prepared native PATCH must reach fetch synchronously after its final
+    // journal, STOP and deadline check. No token lookup on that path.
+    const credential=prepared??await bearer();
+    const response=await fetch(url,{method,redirect:'error',headers:{Authorization:`Bearer ${credential}`,...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
     const at=Date.parse(response.headers.get('date')??'');
     if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000)throw Error('server-clock-unproven');
     const text=await response.text();
@@ -209,7 +226,25 @@ export async function openRegistrationCloud({apply=false,gate,root}) {
     if(kind==='write'&&response.ok&&url===`https://serviceusage.googleapis.com/v1beta1/projects/${target.number}/services/identitytoolkit.googleapis.com:generateServiceIdentity`&&/^operations\/[a-zA-Z0-9._-]+$/.test(value.name??''))ownedOperations.add(value.name);
     return {status:response.status,body:value};
   };
-  const cloud=createRegistrationCloud({send,operator:info.email,authorizeWrite:async()=>{
+  const prepareWrite=async(method,url,body,kind)=>{
+    if(!native||method!=='PATCH'||kind!=='write')throw Error('native-patch-required');
+    const prepared=await bearer();
+    return {operator:email,dispatch:()=>send(method,url,body,kind,prepared)};
+  };
+  return {send, email, prepareWrite};
+}
+
+export async function openNativeSession({authorizeChange, recoveryOnly = true} = {}) {
+  if (typeof authorizeChange !== 'function' || typeof recoveryOnly !== 'boolean') throw Error('native-authorization-required');
+  const {createNativeCloud, bindNativeOperator} = await import('./registration_native_cloud.mjs');
+  const {send, email, prepareWrite} = await openCliTransport({apply: true, bindNativeOperator})
+    .catch(() => { throw Error('native-cli-session-unavailable'); });
+  return createNativeCloud({send, operator: email, prepareWrite, authorizeChange, recoveryOnly});
+}
+
+export async function openRegistrationCloud({apply=false,gate,root}) {
+  const {send,email}=await openCliTransport({apply});
+  const cloud=createRegistrationCloud({send,operator:email,authorizeWrite:async()=>{
     if(!apply)throw Error('read-only-session');
     const verified=verifyReleaseGate({...gate,root});
     if(verified.sourceCommit!==gate.sourceCommit||verified.artifactDigest!==gate.artifactDigest)throw Error('gate-drift');

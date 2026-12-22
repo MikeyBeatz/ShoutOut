@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {before,after,beforeEach,test} from 'node:test';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
 import {doc,setDoc,deleteDoc} from 'firebase/firestore';
-import {ref,uploadBytes,getBytes,getDownloadURL,updateMetadata,deleteObject} from 'firebase/storage';
+import {ref,uploadBytes,getBytes,getDownloadURL,getMetadata,list,updateMetadata,deleteObject} from 'firebase/storage';
 const projectId='shoutout-rules-test';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
 assert.equal(process.env.FIREBASE_STORAGE_EMULATOR_HOST,'127.0.0.1:9199');
@@ -98,3 +98,29 @@ test('support screenshot reads honor temporary/permanent bans within two bridge 
  await assertSucceeds(foreign());
  await assertFails(getBytes(ref(actor('support',false).storage(),path)));
 });
+
+for (const [uid, level, role] of [[null, null, null], ['normal', 1, 'user'], ['owner', 6, 'owner']]) {
+  test(`native registration recovery objects are inaccessible to ${uid ?? 'unauthenticated'} client`, async () => {
+    const folder = `registrationNativeRecovery/v1/${'a'.repeat(32)}`;
+    const path = `${folder}/1-${'b'.repeat(64)}.json`;
+    const upload = (target, sequence) => uploadBytes(target,
+      Buffer.from(JSON.stringify({sequence})), {contentType: 'application/json', cacheControl: 'private, no-store'});
+    if (uid) {
+      await env.withSecurityRulesDisabled(context => setDoc(doc(context.firestore(), 'accountRoles', uid),
+        {level, role, accountStatus: 'active'}));
+    }
+    const storage = (uid ? actor(uid) : env.unauthenticatedContext()).storage();
+    const object = ref(storage, path);
+    await assertFails(upload(object, 1));
+    await env.withSecurityRulesDisabled(context => upload(ref(context.storage(), path), 1));
+    for (const prefix of ['registrationNativeRecovery', 'registrationNativeRecovery/v1', folder]) {
+      await assertFails(list(ref(storage, prefix), {maxResults: 1}));
+    }
+    await assertFails(getBytes(object));
+    await assertFails(getMetadata(object));
+    await assertFails(getDownloadURL(object));
+    await assertFails(upload(object, 2));
+    await assertFails(updateMetadata(object, {cacheControl: 'public'}));
+    await assertFails(deleteObject(object));
+  });
+}

@@ -1,8 +1,10 @@
-// Local rehearsal only. No CLI, credentials, timers in the cloud or live transport.
+// Shared state machine. Live receipts are distinct from rehearsal receipts.
 // The read-only preview is never a capability to start a window.
 import {digest, target} from './registration_protection_state.mjs';
 import {auditStopReason, collectAuditMetrics} from './registration_protection_audit.mjs';
 import {nativeAuditPlan, verifyNativeInventory} from './registration_native_audit.mjs';
+import {nativePilotKind} from './registration_native_record.mjs';
+export {nativePilotKind};
 export {verifyNativeRelease} from './registration_native_release.mjs';
 
 const off = {email: 'OFF', auth: 'OFF', firestore: 'OFF'};
@@ -10,7 +12,9 @@ const observe = {email: 'AUDIT', auth: 'UNENFORCED', firestore: 'UNENFORCED'};
 const fields = Object.keys(off);
 const duration = 1800000;
 const interval = 60000;
-const kind = 'local-native-window-v2';
+const rehearsalKind = 'local-native-window-v2';
+// Only the transport may assert that a pending activation never left the host.
+export class NativeChangeNotSent extends Error {}
 
 // Fixed resource names and field masks. Never PUT an old config over new settings.
 export function nativeModeAdapter(send) {
@@ -60,22 +64,33 @@ async function inventory(ctx, expected) {
   return digest({state, protectedAuth, providers, tenantState, tenantCount});
 }
 
-async function binding(ctx) {
-  const {sourceCommit, ciRun, artifactDigest, configDigest} = await ctx.release();
+async function binding(ctx, restoring = false) {
+  const {sourceCommit, ciRun, artifactDigest, configDigest, hostingVersion} = await ctx.release({restoring});
   const operator = await ctx.cloud.verifyOperator();
   if (!/^[a-f0-9]{40}$/.test(sourceCommit) || !/^[1-9]\d*$/.test(ciRun) ||
       [operator, artifactDigest, configDigest].some(v => !/^[a-f0-9]{64}$/.test(v))) {
     throw Error('native-release-required');
   }
-  return {operator, hash: digest({target, sourceCommit, ciRun, artifactDigest, configDigest, operator})};
+  const identity = {target, sourceCommit, ciRun, artifactDigest, configDigest, operator};
+  if (ctx.live) {
+    if (typeof hostingVersion !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(hostingVersion)) {
+      throw Error('native-hosting-required');
+    }
+    identity.hostingVersion = hostingVersion;
+  }
+  return {operator, hash: digest(identity)};
 }
 
 async function save(ctx, record) {
+  if (ctx.store.stampRecord) record = ctx.store.stampRecord(record);
   await ctx.store.save({record, checksum: digest(record)});
 }
 function load(ctx) {
   const {record: r, checksum} = ctx.store.load() ?? {};
-  if (!r || digest(r) !== checksum || r.kind !== kind || r.project !== target.project || typeof r.mirrored !== 'boolean' ||
+  if (!r || digest(r) !== checksum || r.kind !== (ctx.live ? nativePilotKind : rehearsalKind) ||
+      Object.hasOwn(r, 'stamp') !== Boolean(ctx.store.stampRecord) ||
+      Object.hasOwn(r, 'sequence') !== Boolean(ctx.store.stampRecord) ||
+      r.project !== target.project || typeof r.mirrored !== 'boolean' || (ctx.live && !r.mirrored) ||
       !Number.isSafeInteger(r.start) || r.start < 0 || r.end !== r.start + duration ||
       r.runId !== ctx.runId || !/^[a-f0-9]{32}$/.test(r.runId) || !Array.isArray(r.attempted) ||
       !Array.isArray(r.restored) || r.attempted.length > fields.length ||
@@ -97,7 +112,7 @@ function load(ctx) {
 export async function recoverNativeWindow(ctx) {
   const record = load(ctx);
   if (record.mirrored && !ctx.store.mirrored) throw Error('native-handover-required');
-  return restore(ctx, async r => (await binding(ctx)).hash === r.binding, record);
+  return restore(ctx, async r => (await binding(ctx, true)).hash === r.binding, record);
 }
 
 // Explicit handover only. The independently retained latest receipt pins the
@@ -167,6 +182,21 @@ async function restore(ctx, authorized, r) {
 }
 
 export async function rehearseNativeWindow(ctx) {
+  if (ctx.live) throw Error('native-rehearsal-context-required');
+  return runWindow(ctx);
+}
+
+export async function startNativeWindow(ctx) {
+  if (ctx.live !== true || ctx.store.mirrored !== true || typeof ctx.store.assertOwned !== 'function') {
+    throw Error('native-mirrored-store-required');
+  }
+  ctx.store.assertOwned();
+  return runWindow(ctx);
+}
+
+async function runWindow(ctx) {
+  const kind = ctx.live ? nativePilotKind : rehearsalKind;
+  const failed = ctx.live ? 'observation-failed' : 'rehearsal-failed';
   if (ctx.store.load() !== null || !/^[a-f0-9]{32}$/.test(ctx.runId)) throw Error('new-native-journal-required');
   const bound = await binding(ctx);
   const preview = await nativeAuditPlan(ctx.cloud, ctx.clock);
@@ -185,12 +215,12 @@ export async function rehearseNativeWindow(ctx) {
     const now = ctx.clock();
     if (!Number.isSafeInteger(now) || now < last) throw Error('invalid-native-clock');
     last = now;
-    if (now >= r.end) return 'window-ended';
     if (!ready && now >= start + interval) return 'setup-overrun';
     const {stop, userSteps} = ctx.control({ready, now, end: r.end});
     if (typeof stop !== 'boolean' || !Number.isSafeInteger(userSteps) || userSteps < r.userSteps ||
         (!ready && userSteps > 0)) throw Error('invalid-native-control');
     r.userSteps = userSteps;
+    if (now >= r.end) return 'window-ended';
     if (stop) return 'operator-stop';
     if (userSteps >= 20) return 'user-step-limit';
     return null;
@@ -215,7 +245,15 @@ export async function rehearseNativeWindow(ctx) {
         interrupt = check(false);
         ctx.store.assertOwned?.();
       } catch {
-        interrupt = 'rehearsal-failed';
+        interrupt = failed;
+      }
+      if (!interrupt) {
+        try {
+          await ctx.modes.change(field, observe[field]);
+        } catch (error) {
+          if (!(error instanceof NativeChangeNotSent)) throw error;
+          interrupt = failed;
+        }
       }
       if (interrupt) {
         r.attempted.pop();
@@ -224,7 +262,6 @@ export async function rehearseNativeWindow(ctx) {
         await save(ctx, r);
         return interrupt;
       }
-      await ctx.modes.change(field, observe[field]);
       if (await ctx.modes.read(field) !== observe[field]) throw Error('native-change-unconfirmed');
       expected[field] = observe[field];
       r.unconfirmed = null;
@@ -249,8 +286,25 @@ export async function rehearseNativeWindow(ctx) {
       const end = new Date(last).toISOString();
       const journal = {auditStartedAt: new Date(start).toISOString(), auditEndsAt: new Date(r.end).toISOString(),
         userSteps: r.userSteps};
-      const metrics = await collectAuditMetrics(ctx.cloud.readMetrics, {start: journal.auditStartedAt, end},
-        {nativeReport: true});
+      // Pagination and seven independent series can span many requests.
+      // Stop between pages, not only after completing the whole collection.
+      let interrupted;
+      function checkpoint() {
+        interrupted = check(true) ?? (last >= due + interval ? 'monitor-overrun' : null);
+        if (interrupted) throw Error('native-monitor-interrupted');
+      }
+      let metrics;
+      try {
+        metrics = await collectAuditMetrics(async (...args) => {
+          checkpoint();
+          const page = await ctx.cloud.readMetrics(...args);
+          checkpoint();
+          return page;
+        }, {start:journal.auditStartedAt, end}, {nativeReport:true});
+      } catch (error) {
+        if (interrupted) return interrupted;
+        throw error;
+      }
       const reason = auditStopReason(journal, metrics, ctx.clock());
       r.lastPoll = {end, tokens: metrics.tokens.count, verdicts: metrics.verdicts.count};
       await save(ctx, r);
@@ -263,12 +317,16 @@ export async function rehearseNativeWindow(ctx) {
   try {
     r.reason = await observeWindow();
   } catch {
-    r.reason = 'rehearsal-failed';
+    r.reason = failed;
   }
   // Recover from the durable intent, never from an unsaved in-memory attempt.
   const stored = load(ctx);
   stored.reason = r.reason;
   stored.userSteps = r.userSteps;
+  if (ctx.live) {
+    const stopped = ctx.clock();
+    if (Number.isSafeInteger(stopped) && stopped >= last) stored.observationEnd = Math.min(stopped, r.end);
+  }
   await save(ctx, stored);
   return recoverNativeWindow(ctx);
 }
