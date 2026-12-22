@@ -34,13 +34,12 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 1. **MVP-20 – síť.** Dokončit [obnovu feedu při Slow 4G, výpadku a návratu online](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22).
    Při pomalém připojení obnova dosud nemá potvrzený výsledek.
-2. **MVP-15 – ochrana registrací.** [Místní příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
-   a [simulace obnovy ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
-   prošly testy. [Kontrola úložiště DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-readiness)
-   nepotvrdila vynucení ochrany před zveřejněním. [Čtení na iPhonu a úklid sondy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#iphone-storage-probe)
-   prošly. Po úplném CI provést schválenou [ochranu a zkoušku předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) v Cloud Shellu
-   bez změny režimů registrace. Dokončit
-   úplné CI před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal).
+2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
+   prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
+   Připravit [obnovu ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
+   pro použití bez původního počítače. Ověřit dostupnost operátoru,
+   aktuálního záznamu a čas přípravy. Před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+   schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
    Zapnutí vynucení závisí na výsledcích a schválení.
 3. **MVP-12, 17, 18 a 20 – společné průchody.** Po [mobilním ověření](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice)

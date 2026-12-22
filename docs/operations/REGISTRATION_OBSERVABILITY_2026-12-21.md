@@ -401,9 +401,10 @@ kandidátem Hosting `b30c0ad962d6d16c`, před použitím znovu ověřit.
 
 [Operátor](../../tools/registration_native_pilot.mjs), [adaptér DEV](../../tools/registration_native_cloud.mjs)
 a [kontroly sestavení](../../tools/web_environment.mjs) jsou připravené místně.
-Změny zatím neprošly úplným CI. Místní testy proběhly bez spojení s projektem,
-nasazení, změny režimů, registrace či odeslání e-mailu. Předchozí úspěšné
-CI `355866c` pokrývá starší verzi. [Rozsah pilotu](#native-pilot-proposal)
+[Úplné CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) prošlo na [zdroji dde2104](https://github.com/MikeyBeatz/ShoutOut/commit/dde210488169585425cc66d9ade02da31d62278f).
+Místní testy proběhly bez spojení s projektem, nasazení, změny režimů,
+registrace či odeslání e-mailu. Živá [zkouška předání](#dev-handover-drill)
+měla samostatný rozsah. [Rozsah pilotu](#native-pilot-proposal)
 a náklady vyžadují zvláštní souhlas.
 
 ### Původní varianta se dvěma disky
@@ -419,9 +420,9 @@ Nekopírovat do něj projekt, přihlašovací údaje ani pracovní dokumentaci.
    Otisk předat jinou důvěryhodnou cestou. Z jiného prostředí se stejnou
    zálohou ověřit `verify <záloha> <otisk>` a přístup stejného vlastníka.
    Až poté lze přes `cleanup <záloha> <otisk>` odstranit výhradně shodnou sondu.
-2. V [Cloud Shellu na iPhonu](https://apps.apple.com/us/app/google-cloud/id1005120814)
+2. V [Cloud Shellu](https://docs.cloud.google.com/shell/docs/auth) z jiného počítače
    ověřit dostupnost nástroje pro návrat, posledního záznamu i nezávislého
-   otisku po odpojení hlavního počítače.
+   otisku bez přístupu k hlavnímu počítači.
    [Omezení Cloud Shellu](https://docs.cloud.google.com/shell/docs/quotas-limits)
    vylučují spoléhání na trvale běžící proces. Bez prokázaného návratu audit nespouštět.
 
@@ -511,7 +512,7 @@ soubory uživatelů. Verze a výchozí pozastavení mazání nebyly zapnuté,
 retenční zásada nebyla nastavená a doba měkkého smazání byla nulová.
 [Ochrana před veřejným přístupem](https://docs.cloud.google.com/storage/docs/public-access-prevention)
 měla hodnotu `inherited` a účinná zásada projektu nepotvrdila vynucení.
-Připravený operátor proto skutečnou zálohu odmítne. Jednotný přístup je
+Tento stav nesplňoval podmínky pro skutečnou zálohu. Jednotný přístup byl
 vypnutý. [Test oprávnění](https://docs.cloud.google.com/storage/docs/json_api/v1/buckets/testIamPermissions)
 potvrdil čtení nastavení, vytvoření a smazání objektu. Nevrátil
 `storage.objects.get`. Čtení konkrétního soukromého objektu jeho
@@ -547,13 +548,12 @@ z obou zařízení. Neověřila spuštění operátoru v Cloud Shellu ani
 převzetí skutečného záznamu přes Firestore. Nastavení úložiště, přístupy
 a režimy registrací se nezměnily. Žádná skutečná obnova neproběhla.
 
-**Před živým použitím** doložit ochranu úložiště a převzetí stejným
-vlastníkem z druhého zařízení. Hodnota `inherited` sama nedokládá účinnou ochranu.
-Nástroj nastavení úložiště nemění. Obě služby sdílejí projekt, takže
-výpadek projektu ani ztrátu přístupu vlastníka tato varianta nepokrývá.
-Schválit připojení ke službám, náklady, zkoušku předání a úklid včetně
-objektů bez odkazu. Automatické mazání není zapnuté. Před auditem doložit
-obnovu z telefonu bez počítače a dodržení minutové meze přípravy.
+**Před živým použitím** ověřit na počítači v Cloud Shellu dostupnost
+operátoru, závislostí a aktuální zálohy i bez souborů z původního počítače.
+Telefon se už pro nouzový postup nepoužívá. Obě služby sdílejí projekt,
+takže výpadek projektu ani ztrátu přístupu vlastníka tato varianta nepokrývá.
+Ověřit minutovou mez přípravy. Schválit připojení ke službám, náklady
+a úklid včetně objektů bez odkazu. Automatické mazání není zapnuté.
 
 <a id="dev-handover-drill"></a>
 
@@ -592,9 +592,13 @@ Při obsazeném místě pilotu další kroky zastaví.
    první a druhou verzi. Dokument obsahuje ID, pořadí, otisk a generaci.
    Přerušení neumožňuje nové vytvoření. V obou souborech chybí údaje
    potřebné ke spuštění jakéhokoli návratu.
-5. Ve vlastním Cloud Shellu na telefonu spustit vygenerovanou
+5. Na počítači otevřít [Cloud Shell pro DEV](https://shell.cloud.google.com/?project=shoutout-dev-46c81)
+   pod stejným vlastníkem. Před kontrolou ověřit přihlášení příkazem
+   `gcloud projects describe shoutout-dev-46c81 --format='value(projectNumber)'`.
+   Pokračovat pouze při výsledku `696035472864`. Vložit vygenerovanou
    [čtecí kontrolu](../../tools/registration_native_drill_phone.mjs).
-   Příkaz lze znovu získat přes `phone`. Ověří účet, obě konkrétní
+   Příkaz lze znovu získat akcí `phone`, která si ponechala původní název.
+   Kontrola ověří účet, obě konkrétní
    generace a před čtením i po něm stejný druhý doklad včetně času změny.
    Stará verze jako aktuální neprojde. Obsah stažených souborů se nespouští.
    Předat jen `HANDOVER_OK` nebo `HANDOVER_CHECK`.
@@ -612,7 +616,27 @@ ověřily [ochranu](../../tools/registration_native_bucket.test.mjs),
 [data](../../tools/registration_native_drill_data.test.mjs),
 [přenos](../../tools/registration_native_drill_transport.test.mjs) a
 [celý průchod s přerušením](../../tools/registration_native_drill.test.mjs).
-Zkouška neposkytuje souhlas k živému auditu ani důkaz skutečné obnovy.
+
+**Výsledek DEV.** Pro [dde2104](https://github.com/MikeyBeatz/ShoutOut/commit/dde210488169585425cc66d9ade02da31d62278f) prošlo
+[úplné CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) po opakování na stejném zdroji.
+První pokus skončil při přípravě testu SDK. Operátor ověřil 29 povinných
+kontrol. Dne 22. 12. 2026 ve 22:22 UTC se na úložišti DEV změnila ochrana
+z `inherited` na `enforced` a verze metadat ze 3 na 4. Otisk ostatních
+kontrolovaných nastavení, přístupů a Storage Rules zůstal shodný.
+Po deseti minutách vznikly dvě soukromé verze a doklad ve Firestore
+postoupil z první na druhou. Oba anonymní pokusy o čtení vrátily HTTP 401.
+
+Při zkoušce na telefonu neměl `gcloud` v dané relaci aktivní účet.
+Uživatel zvolil pro další práci Cloud Shell v prohlížeči počítače.
+V tomto prostředí potvrdil `HANDOVER_OK`. Účet souhlasil, obě verze prošly
+kontrolou obsahu a doklad před čtením i po něm odpovídal druhé verzi.
+
+Úklid odstranil obě ověřené generace a zkušební dokument. Operátor
+potvrdil stav `clean` a nulový počet zbývajících souborů zkoušky.
+Obě místa ve Firestore byla volná. Ochrana zůstala `enforced` s verzí
+metadat 4. Nastavení registrace se nezměnilo. Živý audit ani obnova
+neproběhly. Převzetí skutečné zálohy při výpadku původního počítače
+zůstává neověřené.
 
 ### Vydání a vstupy pro původní variantu
 

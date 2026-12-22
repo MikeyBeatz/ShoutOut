@@ -247,7 +247,8 @@ upozornění. [Tři pravidla v DEV](operations/REGISTRATION_OBSERVABILITY_2026-1
 ověřila tehdejší stav a sběr. [Nouzový návrat 22. 12.](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
 prošel místní zkouškou včetně přerušení. [Operátor auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
 včetně [obnovy ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
-je ověřený se simulovanými službami. Skutečná obnova při výpadku počítače,
+je ověřený se simulovanými službami. V DEV prošla [ochrana úložiště a zkouška předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
+přes Cloud Shell na počítači včetně úklidu. Skutečná obnova při výpadku počítače,
 sledování nárůstů v provozu, nový živý audit a vynucení zůstávají otevřené.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)

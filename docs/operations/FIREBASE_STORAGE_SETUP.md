@@ -86,10 +86,12 @@ samostatným dokumentem `docs/operations/COST_SAFETY.md`.
 
 ## Zkouška předání pro MVP-15
 
-[Schválený postup pro DEV](REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
-pokrývá ochranu celého úložiště před veřejným přístupem a dvě verze
-syntetického souboru v oddělené cestě. Správa log a příloh dál používá
-ověřený přístup. Zkouška nemění pravidla, CORS ani dobu uchování.
+Dne 22. 12. 2026 se na `shoutout-dev-46c81.firebasestorage.app` zapnula
+ochrana `publicAccessPrevention=enforced` s kontrolou verze metadat 3 → 4.
+[Zkouška předání v DEV](REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
+ověřila čtení dvou soukromých verzí v Cloud Shellu z počítače.
+Anonymní čtení obou verzí skončilo HTTP 401. Po úklidu souborů a dokladu
+ochrana zůstala zapnutá. Pravidla, CORS ani doba uchování se nezměnily.
 
 ## Produkční poznámka
 

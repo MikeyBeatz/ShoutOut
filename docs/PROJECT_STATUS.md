@@ -30,34 +30,33 @@ se posuzuje zvlášť podle hlášení.
 ## Poslední ověřené nasazení
 
 Poslední doložený stav jednotlivých částí projektu `shoutout-dev-46c81`.
-Při úpravě dokumentace se živé prostředí nekontrolovalo ani neměnilo.
+Dne 22. 12. se při zkoušce předání změnila pouze ochrana úložiště DEV
+a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
 | Web | [23ed716, 22. 12.](operations/WEB_REGRESSION_2026-12-13.md#loading-logo-dev) · [CI 51041748133](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51041748133) · Hosting `b30c0ad962d6d16c`. Při vydání souhlasilo 68/68 souborů, před ruční kontrolou znovu čtyři veřejné soubory. |
 | Firestore Rules | [d8939ee, 21. 12.](MVP_SERVER_PLAN.md#au03-dev) · AU-03 uzavřel přímé zápisy do evidence čerpání limitů. |
 | Functions | [ec95c9a, 21. 12.](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation) · čtyři funkce pro správu přezdívek a návazné operace. [Pilot](operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot) potvrdil kolizi, změnu, odstup i smazání účtu. |
+| Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
 | Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) prošla s osobní i Business registrací. [Poslední inventura](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview) uvádí vypnutou e-mailovou reCAPTCHA a vynucení App Check pro Auth a Firestore. |
 
 [Konfigurace a návrat webu](operations/WEB_ENVIRONMENTS.md) ·
 [App Check pro obsahové operace](operations/SETUP_AND_OPERATIONS.md#4-app-check).
 Produkční webová aplikace dosud nebyla vydána.
 
-## Připravené místně
+## Stav přípravy auditu
 
-**MVP-15.** [Nástroje pro vydání, audit a nouzový návrat](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
-včetně [zálohy ve Storage a otisku ve Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
-prošly místně 460 testy se simulovanými službami a 21 kontrolami pravidel
-v emulátorech. Operátor zatím neprošel úplným CI a živý audit se nespustil.
-[Z iPhonu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#iphone-dev-access)
-uživatel ověřil roli vlastníka, shodu účtu s počítačem a přístup
-k údajům o aplikaci i úložišti DEV.
-[Čtecí kontrola](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-readiness)
-potvrdila volný dokument pilotu. [Čtení soukromého souboru na iPhonu a úklid](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#iphone-storage-probe)
-prošly v DEV. Úložiště má ochranu `inherited`, operátor
-vyžaduje `enforced`. Schválená [oddělená zkouška předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
-prošla místně, živá kontrola zatím jen četla nastavení. Před [pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
-doložit ochranu, schválit náklady a rozsah a ověřit předání záznamu operátoru v Cloud Shellu.
+**MVP-15.** [Operátor auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
+a [simulace obnovy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
+prošly místně 460 testy a 21 kontrolami pravidel v emulátorech.
+V DEV prošla [samostatná zkouška předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill).
+Vlastník potvrdil `HANDOVER_OK` v Cloud Shellu z počítače.
+Telefon se pro obnovu nebude používat. Před [pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+zbývá ověřit dostupnost operátoru a převzetí skutečného záznamu bez
+původního počítače, čas přípravy a schválit rozsah a náklady.
+Živý audit ani obnova neproběhly.
+
 [Tři pravidla upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
 jsou v DEV vypnutá. Doručení čeká na zřízení a ověření `alerts@shoutout-app.eu`.
 
