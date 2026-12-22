@@ -283,7 +283,7 @@ Upozornění čekají na zřízení adresy a samostatné ověření doručení.
 
 ## Nouzový návrat a příprava vydání 22. 12. 2026
 
-Ověřeno pouze místně. Žádné zapnutí sledování, nové účty, odeslání
+Ověřeno místně a v CI. Žádné zapnutí sledování, nové účty, odeslání
 e-mailu, změna vlastní ochrany ani nasazení. Příkazy `native-plan` a
 `native-report` zůstávají čtecí. Přechod se dvěma hodnotami z 16. 12.
 nepoužívat. Nevrací nastavení Firestore.
@@ -297,6 +297,13 @@ Chromu prošlo 26/26 scénářů SDK 12.19.0 včetně registrace, přihlášení
 a resetu, bez živého volání Auth či hodnocení reCAPTCHA.
 
 ### Zdroj a kontrola sestavení
+
+[Zdroj 355866c](https://github.com/MikeyBeatz/ShoutOut/commit/355866cabde7be3dc8cc31c8902439a969d380c6)
+na větvi `feature/registration-native-recovery` prošel
+[úplným CI 51099746911](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51099746911).
+Ověřena shoda SHA a workflow `.github/workflows/flutter.yml` i úspěch
+všech 29 povinných kroků v jedné úloze `verify`. Před vydáním bude třeba
+samostatně doložit konkrétní release sestavení a nezávislou zálohu.
 
 Místní release náhled v `build/mvp15-recovery-preview` má stejné vstupy
 aplikace jako [DEV 23ed716](WEB_REGRESSION_2026-12-13.md#loading-logo-dev).

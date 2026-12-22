@@ -55,14 +55,16 @@ V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
    [Úprava přenosu pro Safari](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore-dev)
    v DEV přinesla podle uživatele zlepšení. V [DEV verzi 23ed716](operations/WEB_REGRESSION_2026-12-13.md#loading-logo-dev)
    uživatel přijal vzhled [loga při načítání](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo).
-   Na původním iPhonu zbývá ověřit start bez tlačítka odhlášení,
-   omezení pohybu a první vstup do moderace po výběru angličtiny,
-   francouzštiny i kontrolního jazyka a opakovaný návrat přes nabídku.
-   Spojit se zbývajícími body v
-   [jednom průchodu](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
-   pro nabídku, klávesnici, čtečku, role a síť. Soukromé odpovědi jen při dostupném obsahu.
+   [Na iPhonu v Safari](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+   prošel start bez „Log out“, omezení pohybu, moderace po změně jazyka
+   (en/fr/cs), návrat nabídkou i čitelnost chyby s VoiceOver. Výslovnost
+   „ShoutOut“ a „Mé shouty“ v češtině prověřit po MVP.
+   [Na počítači](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
+   zbývá potvrdit navigaci, zaměření tlačítka v češtině a francouzštině,
+   oddělení účtů a obnovu feedu při změnách připojení.
 2. [Nouzová obnova MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
-   je místně ověřená. Pro [společný pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+   prošla místně i v [úplném CI 51099746911](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51099746911).
+   Pro [společný pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
    zbývá zajistit nezávislou zálohu, schválit a ověřit přesné vydání a živé
    okno s jednou registrací, resetem hesla a čtením vlastního profilu.
    [Tři vypnutá upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
@@ -111,9 +113,9 @@ produkční podmínky zůstávají otevřené. Dosavadní váhy a doložený pos
 a1e9f49/úplné CI49172092278 success,828 klientských testů a240 nových variant;
 DEV Hosting a53e2f54cf44548c a 68+4 veřejných hashů ověřených.
 Popisky identity jsou celé a sémanticky navázané; serverová konfigurace je zachovaná.
-Následuje jeden společný ruční blok; již přijaté Business/feed piloty se neopakují.
-Živá přístupnost/rozložení a společná regrese se nezavírají místními testy.
-Žádné nové účty/obsah nebo serverové změny; váhy zůstávají stejné.
+[Společná ruční kontrola](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+navazuje na přijaté piloty Business a feedu. Kontrola na telefonu proběhla
+bez nového účtu nebo obsahu. Váhy zůstávají stejné.
 
 **Business identita má dokončený DEV pilot včetně pauzy a návratu klienta.**
 [Výsledek a důkazy](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete):
@@ -212,8 +214,9 @@ popisky/stavy pro čtečku, zalamování místo zmenšování a doložený kontr
 [Úplné CI 47584932119](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47584932119)
 prošlo (785 Flutter testů); [web 99253cd je nasazený a ověřený v DEV](operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md#dev-result).
 Hosting 1a3e409b1b1c0810, 68+4 souborů ověřených, server/Rules/joby zachované.
-Telefonní prohlídku vlastník potvrdil; skutečná čtečka a společná závěrečná regrese
-zůstávají otevřené. Místní pojistka duplicity má vlastní dokončený balík
+Telefonní prohlídku vlastník potvrdil a doplnil
+[průchod s VoiceOver](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22).
+Společná závěrečná regrese zůstává otevřená. Místní pojistka duplicity má vlastní dokončený balík
 uvedený v úvodu; další krok je návrh sporů, oprav identity a podmínek jejího
 živého přechodu. Business produktové podmínky a produkční brány
 zůstávají otevřené, stejně jako celá MVP-18/MVP-19. Počítání ani váhy se nemění.

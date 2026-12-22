@@ -6,6 +6,8 @@
 ověřila předání obnovy z druhé kopie při ztrátě disku a CI, souběh
 pracovních kopií i pozdní účinek zápisu. Prošlo 349/349 testů registrace
 a 26/26 scénářů v izolovaném Chromu. Web s přednačtením se místně sestavil.
+Zdroj `355866c` prošel [úplným CI 51099746911](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51099746911)
+včetně všech 29 povinných kontrol.
 DEV zůstává na `23ed716`. Další krok je schválení přesného vydání a
 [jednoho pilotu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
 po ověření nezávislé zálohy. Bez živé změny nebo nové registrace.
@@ -17,8 +19,9 @@ používá [animované logo při vstupu](operations/WEB_REGRESSION_2026-12-13.md
 i při [načítání obsahu](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo).
 Běžné čekání na účet už nenabízí „Log out“. Prošla analýza, 200 cílených
 testů, 63 kontrol v Chromu a úplné CI. V DEV souhlasilo 68/68 souborů.
-Zbývá společná kontrola startu a moderace na iPhonu. Nativní aplikace
-se nevydávala.
+[V Safari na iPhonu](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+prošel start bez „Log out“, omezení pohybu i první otevření moderace po
+změně jazyka na angličtinu, francouzštinu a češtinu. Nativní aplikace se nevydávala.
 
 ## Vstup do moderace na mobilním webu 22. 12. 2026
 
@@ -53,13 +56,15 @@ Bez nových účtů, zaslaných upozornění a nasazení.
 [AU-03](MVP_SERVER_PLAN.md#au03-dev) je v DEV uzavřený. Prošlo 171 místních
 regresí a úplné CI. Ověřená pravidla uzavírají zbývající přímé zápisy
 do obsahových limitů. V MVP-16 zbývá produkční přijetí až po dokončení
-aplikace a optimalizace. Ruční kontroly na telefonu zůstávají ve společném bloku.
+aplikace a optimalizace.
 
 ## Hlášky nad dialogy 21. 12. 2026
 
 [Oprava klienta fcc3720](operations/WEB_REGRESSION_2026-12-13.md#dialog-feedback-dev)
 je na DEV. Prošly analýza, 60 cílených testů, 5 scénářů v Chrome a úplné CI.
-Telefon a hlasový výstup čtečky ověřit ve společném bloku bez nové registrace.
+[Kontrola na iPhonu](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+potvrdila červenou chybu i po uložení a přístupnost dialogu s VoiceOver.
+Českou výslovnost značky a „Shoutů“ prověřit po MVP.
 
 ## Serverová správa přezdívek je v DEV aktivní od 21. 12. 2026
 

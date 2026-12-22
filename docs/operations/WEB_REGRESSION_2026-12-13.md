@@ -2,6 +2,31 @@
 
 [Priority](../TODO.md) · [Testovací strategie](TESTING.md) · [Startovní brána](../LAUNCH_READINESS.md)
 
+<a id="manual-dec22"></a>
+
+## Společná ruční kontrola 22. 12. 2026
+
+Na [DEV 23ed716](https://shoutout-dev-46c81.web.app/?mvp=23ed716) odpovídají
+aktuální otisky čtyř veřejných souborů (`index.html`, `main.dart.js`,
+`app-config.json`, `auth-action.html`) manifestu vydání
+`23ed71675127aa8d3615fc03bb8108d3220866ad`. Výsledky doplňují
+[matici](#combined-dev-check). Samostatný audit registrací se nezapínal.
+
+- **iPhone, Safari, TestAdmin.** Uživatel potvrdil start bez „Log out“,
+  omezení pohybu, první vstup do moderace bez P1 a opakování po volbě
+  angličtiny, francouzštiny i češtiny, přeložené záhlaví a roli, rozložení
+  mobilní nabídky a návrat přes ni. Výsledek platí pro tento průchod.
+- **iPhone, Safari, TestBusiness.** Zpráva o krátké přezdívce zůstala
+  červená a čitelná s otevřenou klávesnicí i po potvrzení. VoiceOver
+  zpřístupnil vstup, chybu i akce. Uživatel uvedl jedinou výhradu k české
+  výslovnosti značky a slova „Shouty“.
+- **Po MVP.** Prověřit výslovnost „ŠautAut“ a „Mé šauty“ v českém hlasu
+  při zachování viditelných názvů, srozumitelného hlasového ovládání
+  a správného čtení v ostatních jazycích. [Navigace](../../lib/src/home.dart)
+  i [záhlaví](../../lib/src/saved.dart) používají překlad „Mé shouty“,
+  [nabídka moderace](../../lib/staff_navigation.dart) text „ShoutOut“.
+  V tomto průchodu se názvy neměnily.
+
 **Navazující DEV14.12.:** [zdroj61ed8da a úplné CI49284390688](SECURITY_WRITE_REVIEW_2026-12-14.md#dev-result)
 zachovává zdejší opravy a doplňuje bezpečný dialog hlášení účtu. Pro odložený
 ruční blok použít aktuální web, jednou jej obnovit; nic nového neodesílat.
@@ -45,9 +70,8 @@ a obou motivech při 360 × 640, zvětšení 140 % a simulované klávesnici.
 Ověřuje také pořadí při otevření okna před i po oznámení, jeho akci,
 zavření, odblokování měření přečtení a šířku na desktopu.
 Místně prošlo 60 cílených testů a analýza sedmi souborů.
-Skutečnou čtečku a klávesnici telefonu zahrnout do původního společného
-bloku. Stačí zadat neplatný formát jména, ověřit čitelnost a dialog zrušit.
-Není třeba založit ani přejmenovat účet.
+[Průchod s VoiceOver a klávesnicí telefonu](#manual-dec22) využil
+neplatný formát jména bez potřeby založit nebo přejmenovat účet.
 
 <a id="inline-errors"></a>
 
@@ -267,7 +291,7 @@ iPhonu pod TestAdmin porovnat v Safari první otevření moderace po výběru
 angličtiny, francouzštiny a kontrolního jazyka. Vracet se položkou
 „Běžná aplikace“ (Main app / Application standard) a sledovat návrat do
 původního Profilu. Krátké načtení při startu měřit odděleně od čekání P1
-po změně jazyka. Ruční přijetí zůstává otevřené.
+po změně jazyka. [Kontrola na 23ed716](#manual-dec22) následně prošla.
 
 <a id="account-loading-logo"></a>
 
@@ -357,11 +381,8 @@ na web.app a 4/4 na firebaseapp.com. Návratová verze `cc1e928479b48c4c`
 odpovídá `4b2516b`. Místní doklady v `build/loading-check/` zahrnují
 `ci-verified.json`, `preflight.json`, `public-proof.json` a `previous.json`.
 
-V [Safari na iPhonu](https://shoutout-dev-46c81.web.app/?mvp=23ed716)
-zbývá ověřit první start bez „Log out“, načtení hlavního obsahu,
-omezení pohybu a první vstup do moderace po změně jazyka. Při rychlé
-odpovědi může logo jen krátce proběhnout. Ověření spojit s návratem
-z moderace přes nabídku. Kontrola souborů tento ruční průchod nenahrazuje.
+[Společný průchod v Safari na iPhonu](#manual-dec22) potvrdil start,
+omezení pohybu a vstup do moderace po změně jazyka včetně návratu.
 
 <a id="dialog-feedback-dev"></a>
 
@@ -373,7 +394,8 @@ včetně všech 29 požadovaných kontrol. V izolovaném Chrome prošlo také
 5/5 scénářů. Místní testovací server vracel pro dva soubory CanvasKit
 chybu 404. Testovací rámec proto dostal shodné soubory JS a WASM z SDK
 a stejný font Roboto vložený do dočasné kopie testu. Vydávaná aplikace
-tyto úpravy neobsahuje. Hlasový výstup a fyzický telefon zbývají.
+tyto úpravy neobsahuje. Hlasový výstup na fyzickém telefonu dokládá
+[pozdější kontrola](#manual-dec22).
 
 Na `shoutout-dev-46c81` se změnil pouze `main.dart.js`. V 01:45 SEČ
 byla verze Hostingu `b5bd63e380392cb2` ve stavu FINALIZED před kontrolou
@@ -446,8 +468,8 @@ nezaměňují za roli původně plánovanou.
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, čekající žádost po přihlášení a vlastní zrušení v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývá společný průchod a kontrola synchronizace čekajícího účtu. Již přijaté piloty neopakovat. |
 | S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart) | Skutečné pomalé/offline/online chování a oddělení účtů v jednom prohlížeči; paměťové zpoždění není fyzický síťový test |
-| A-LAYOUT | [1520 layout/60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [přijatý telefon](FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted) | Telefonní průchod neurčil zařízení/prohlížeč ani všechny jazyky. Zbývá cílené vizuální potvrzení nových popisků a systémového režimu |
-| A-READER | [Reakce a původní dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart) | Skutečné čtení v browserové čtečce; není dosud prokázané NVDA/TalkBack/VoiceOver ani živé pořadí při tabulátoru |
+| A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone v Safari](#manual-dec22) | Zbývá ověřit na počítači celé popisky a zaměření tlačítek v češtině a francouzštině. |
+| A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver na iPhonu](#manual-dec22) | Zbývá průchod přes Tab a Shift+Tab po úpravě zvýraznění. Českou výslovnost značky prověřit po MVP. |
 | L10N | [Statický a rozměrový audit](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [katalog](../../test/localization_catalog_audit_test.dart) | Žádná nová rodilá/právní jazyková revize. Nula chyb katalogu není důkaz kvality libovolného právního překladu |
 
 Produkční konfigurace, prostředky, provozovatel/právní minimum, monitoring,
@@ -568,6 +590,6 @@ Návrat v tomto úseku nebyl živě přehráván. Doklady:
 `build/mvp-web-regression/rollout-gate.json`, `public-proof.json`,
 `build/environments/dev.manifest.json` a release/deploy logy.
 
-Zbývá výše uvedený společný ruční blok. Skutečná browserová čtečka,
-neprovedené mailové/rolové/zapisující scénáře a produkční akceptace
-zůstávají otevřené; nasazení není jejich potvrzení. Procenta ani váhy se nemění.
+Výsledek [společného ručního bloku](#manual-dec22) je veden odděleně.
+Neprovedené e-mailové scénáře, další role, síťové testy se zápisem
+a produkční akceptace zůstávají otevřené.
