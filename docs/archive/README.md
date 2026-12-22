@@ -4,6 +4,19 @@ Archiv zachovává historii a původní požadavky. Není zdrojem aktuálního s
 Pro navázání začít v [PROJECT_STATUS](../PROJECT_STATUS.md) a [TODO](../TODO.md),
 skutečnost ověřit v kódu, konfiguraci, testech a provozních důkazech.
 
+<a id="overview-2026-12-22"></a>
+
+## Přehledy před sjednocením dokumentace 22. prosince 2026
+
+Úplný obsah z commitu `2ea37b69c3d5c066bf8e3fec6548c5e94ae90191` zachovává
+historii před zkrácením přehledů. Textové snímky mají v [registru](snapshots.json)
+pevnou velikost a kontrolní součet. Jejich původní odkazy patří k tehdejší verzi.
+
+| Původní dokument | Bajty | SHA-256 |
+|---|---:|---|
+| [docs/PROJECT_STATUS.md](PROJECT_STATUS_2026-12-22.txt) | 95 916 | `2cd224a1a4c0c81b7bc65fccb506903f6be02dc136ae335a1a82e764df467137` |
+| [docs/TODO.md](TODO_2026-12-22.txt) | 36 910 | `1573e3d2e8383c096cdbb14c3878c16c46aca1639a2f010076376c5ea6fe80a2` |
+
 ## Úplný původní TODO před reorganizací 29. října 2026
 
 - [TODO_2026-10-29.md](TODO_2026-10-29.md) je **nezměněná úplná kopie** původního TODO.

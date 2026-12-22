@@ -41,10 +41,74 @@ export function sourceParents(text, view) {
   return rows;
 }
 
+// An MVP share belongs to the overall backlog exactly once. Existing backlog
+// weights take precedence, even where MVP uses a different share of its parent.
+function includeMvp(report, sections) {
+  const backlog = report.backlog;
+  const direct = new Map();
+  for (const row of backlog.rows) {
+    for (const part of row.parts) direct.set(part.section, row.id);
+  }
+  const coverage = { shared: 0, covered: 0, additional: 0, additionalDone: 0, weightDone: 0, weightTotal: 0 };
+  for (const row of report.mvp.rows) {
+    row.shared = new Set();
+    row.covered = [];
+    row.additionalWeight = 0;
+    row.additionalDone = 0;
+    for (const { section, weight, backlog: link } of row.parts) {
+      if (direct.has(section)) {
+        assert(link === undefined, `duplicate backlog coverage: ${section}`);
+        row.shared.add(direct.get(section));
+        coverage.shared++;
+      } else if (link === 'additional') {
+        coverage.additional++;
+        coverage.weightTotal += weight;
+        row.additionalWeight += weight;
+        if (sections.get(section).complete) {
+          coverage.additionalDone++;
+          coverage.weightDone += weight;
+          row.additionalDone += weight;
+        }
+      } else {
+        // Only a previously completed aggregate may refer to already credited
+        // work under different IDs. Never hide an open gate behind such a link.
+        const ids = link?.coveredBy;
+        assert(Array.isArray(ids) && ids.length > 0 && new Set(ids).size === ids.length && Object.keys(link).length === 1,
+          `missing or invalid backlog coverage: ${section}`);
+        const source = sections.get(section);
+        assert(source.complete, `open MVP section must have its own backlog credit: ${section}`);
+        for (const id of ids) {
+          const target = sections.get(id);
+          assert(direct.has(id) && target.complete && source.phase === target.phase,
+            `invalid backlog coverage: ${section} -> ${id}`);
+        }
+        row.covered.push({ section, parents: [...new Set(ids.map(id => direct.get(id)))] });
+        coverage.covered++;
+      }
+    }
+  }
+  backlog.coverage = coverage;
+  backlog.weightDone += coverage.weightDone;
+  backlog.weightTotal += coverage.weightTotal;
+  backlog.completeSections += coverage.additionalDone;
+  backlog.totalSections += coverage.additional;
+  assert(backlog.totalSections + coverage.covered === sections.size, 'incomplete backlog coverage');
+}
+
+function formatProgress(row) {
+  const { weightDone, weightTotal } = row;
+  const full = weightDone === weightTotal;
+  const hundredths = Math.min(full ? 10000 : 9999, Math.round(weightDone * 10000 / weightTotal));
+  const filled = Math.floor(40 * weightDone / weightTotal);
+  row.percent = hundredths / 100;
+  row.percentText = row.percent.toFixed(2).replace('.', ',');
+  row.bar = '█'.repeat(filled) + '░'.repeat(40 - filled);
+}
+
 // All weights are integer shares of one fixed parent. Subdividing an unfinished
 // share must conserve its weight; adding tasks cannot mint completed credit.
 export function calculateProgress(data, sources) {
-  assert(data?.version === 1 && data.parentWeight === parentWeight, 'unsupported schema/parent weight');
+  assert(data?.version === 2 && data.parentWeight === parentWeight, 'unsupported schema/parent weight');
   assert(Array.isArray(data.sections) && data.views && data.baseline, 'missing registry');
   const sections = new Map();
   for (const row of data.sections) {
@@ -88,6 +152,8 @@ export function calculateProgress(data, sources) {
       assert(Array.isArray(parent.parts) && parent.parts.length > 0, `empty parent ${parent.id}`);
       let total = 0, done = 0, completeSections = 0;
       for (const part of parent.parts) {
+        assert(Object.keys(part).every(key => key === 'section' || key === 'weight' || (view === 'mvp' && key === 'backlog')),
+          `invalid ${view} share fields: ${part.section}`);
         assert(sections.has(part.section), `unknown section ${part.section}`);
         assert(!used.has(part.section), `duplicate credit in ${view}: ${part.section}`);
         assert(Number.isSafeInteger(part.weight) && part.weight > 0 && part.weight <= parentWeight, `invalid weight ${part.section}`);
@@ -97,18 +163,18 @@ export function calculateProgress(data, sources) {
       assert(total === parentWeight, `weights must sum to ${parentWeight}: ${parent.id}`);
       weightDone += done;
       rows.push({ ...source.find(p => p.id === parent.id), complete: done === parentWeight,
-        weightDone: done, completeSections, totalSections: parent.parts.length });
+        parts: parent.parts, weightDone: done, completeSections, totalSections: parent.parts.length });
     }
     const weightTotal = parents.length * parentWeight;
-    const full = weightDone === weightTotal;
-    const hundredths = Math.min(full ? 10000 : 9999, Math.round(weightDone * 10000 / weightTotal));
     report[view] = { complete: rows.filter(p => p.complete).length, total: rows.length,
       partial: rows.filter(p => p.weightDone > 0 && !p.complete).length,
       completeSections: [...used].filter(id => sections.get(id).complete).length, totalSections: used.size,
-      weightDone, weightTotal, percent: hundredths / 100, percentText: (hundredths / 100).toFixed(2).replace('.', ','),
-      bar: '█'.repeat(Math.floor(40 * weightDone / weightTotal)) + '░'.repeat(40 - Math.floor(40 * weightDone / weightTotal)), rows };
+      weightDone, weightTotal, rows };
   }
   for (const id of sections.keys()) assert(referenced.has(id), `orphan section ${id}`);
+  includeMvp(report, sections);
+  formatProgress(report.mvp);
+  formatProgress(report.backlog);
   return report;
 }
 
@@ -136,10 +202,13 @@ export function validateEvidence(root, data) {
   }
 }
 
+const points = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const fraction = (done, total) => `${points(done)} / ${points(total)}`;
 const summary = (view, row) => [
-  `\`${row.bar}\` **${row.percentText} %** — vážené dokončení podúseků`,
+  `\`${row.bar}\` **${row.percentText} %** — ${fraction(row.weightDone, row.weightTotal)} bodů`,
   '',
-  `Hotové úseky: **${row.completeSections}/${row.totalSections}**. Celé ${view === 'mvp' ? 'milníky' : 'položky'}: **${row.complete}/${row.total}**; rozpracované: ${row.partial}.`,
+  `Hotovo **${row.completeSections}/${row.totalSections}** úseků. ` +
+    `Dokončeno **${row.complete}/${row.total}** ${view === 'mvp' ? 'milníků' : 'položek BL'}. Rozpracováno ${row.partial}.`,
 ].join('\n');
 function replaceBlock(text, id, value) {
   const start = `<!-- progress:${id}:start -->`, end = `<!-- progress:${id}:end -->`;
@@ -151,6 +220,18 @@ const cell = text => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 function details(data, report) {
   const lines = ['### MVP podle hlavních milníků', '', '| Milník | Dokončení | Úseky |', '|---|---:|---:|'];
   for (const row of report.mvp.rows) lines.push(`| [${row.id}: ${cell(row.title)}](TODO.md#${row.id}) | ${(row.weightDone / 100).toFixed(2).replace('.', ',')} % | ${row.completeSections}/${row.totalSections} |`);
+  const c = report.backlog.coverage;
+  lines.push('', '### Započtení MVP do celého backlogu', '',
+    `Přímo v položkách BL je ${c.shared} úseků MVP se stejným ID. Dalších ${c.covered} už pokrývají hotové položky pod jiným ID.`,
+    `Ze zbývajících ${c.additional} úseků je hotovo ${c.additionalDone}. Do celku přidávají **${fraction(c.weightDone, c.weightTotal)} bodů**.`,
+    '', '| Milník | Společná ID v položkách | Body navíc (hotovo / celkem) | Již započteno pod jiným ID |', '|---|---|---:|---|');
+  const backlogLinks = ids => [...ids].map(id => `[${id}](BACKLOG.md#${id})`).join(', ') || '—';
+  for (const row of report.mvp.rows) {
+    const covered = row.covered.map(({ section, parents }) =>
+      `\`${section}\` → ${backlogLinks(parents)}`);
+    const additional = row.additionalWeight ? fraction(row.additionalDone, row.additionalWeight) : '—';
+    lines.push(`| [${row.id}](TODO.md#${row.id}) | ${backlogLinks(row.shared)} | ${additional} | ${covered.join('<br>') || '—'} |`);
+  }
   lines.push('', '### Rozpracované backlogové položky', '', '| Položka | Dokončení | Úseky |', '|---|---:|---:|');
   for (const row of report.backlog.rows.filter(p => p.weightDone > 0 && !p.complete)) lines.push(`| [${row.id}: ${cell(row.title)}](BACKLOG.md#${row.id}) | ${(row.weightDone / 100).toFixed(2).replace('.', ',')} % | ${row.completeSections}/${row.totalSections} |`);
   lines.push('', '### Dílčí evidence mimo původní uzavřené položky', '', '| ID a úsek | Fáze | Stav | Důkazy |', '|---|---|---|---|');

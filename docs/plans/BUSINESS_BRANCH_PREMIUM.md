@@ -17,10 +17,11 @@ Souhrnný publikační čítač zůstal2 s původním lastAt, tedy bez resetu po
 Ověření mělo0 cloudových zápisů/0 Auth volání; místní důkaz je
 `build/branch-premium/pilot-cleanup-check.json`.
 
-Tento výsledek uzavírá publikace48h/72h, nárok konkrétní pobočky, jeho odebrání,
-zamčený formulář a vlastní úklid A/B. Samostatná novější oprava nezávislé
-publikační kvóty má úspěšné CI/DEV důkazy, ale ještě ne svůj klientský průchod.
-Celé Business/MVP, živý přechod identity ani všechny produkční brány se neuzavírají.
+Tento výsledek uzavírá publikace na 48 a 72 hodin, nárok konkrétní pobočky,
+jeho odebrání, zamčený formulář a vlastní úklid A/B. Následně proběhl
+[samostatný pilot nezávislých kvót C/D/E](BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete)
+i [ověření identity firmy](BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
+Zbývá společná regrese a produkční přijetí. Záznamy níže popisují mezistavy pilotu.
 
 <a id="branch-pilot-grant-disabled"></a>
 

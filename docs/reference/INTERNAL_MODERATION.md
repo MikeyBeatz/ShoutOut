@@ -57,9 +57,11 @@ právních textů a kompatibilního návratu.
 | 5 | `administrator` | Správa systému, rolí, business účtů a dohled | Role a technický dohled implementovány; část správy navržena |
 | 6 | `owner` | Nejvyšší bezpečnostní a organizační pravomoc | Role a technický dohled implementovány; část správy navržena |
 
-Role jsou ukládány v `accountRoles/{uid}`. Klient smí přečíst pouze vlastní
-roli a nesmí role vytvářet, měnit ani mazat. Vývojové přiřazení probíhá pouze
-přes Admin SDK nástroj `tools/set_role.mjs`. Kolekce `moderators` je pouze
+Role jsou uložené v `accountRoles/{uid}`. Přihlášený klient může číst vlastní
+roli, způsobilá moderace také jednotlivé role jiných účtů. Přímé klientské
+zápisy rolí v DEV blokují [pravidla Firestore](../../firestore.rules).
+Interní role spravuje nástroj Admin SDK `tools/set_role.mjs`. Business roli
+přiděluje server při schválení žádosti. Kolekce `moderators` je pouze
 dočasná kompatibilita se staršími vývojovými účty a považuje se za úroveň 3.
 
 Stav účtu, například aktivní ban, omezení tvorby nebo čekající smazání, není
@@ -69,14 +71,16 @@ role a nesmí se ukládat jako role.
 
 - Země používají ISO 3166-1 alpha-2 (`CZ`, `DE`, `US`).
 - Hlavní správní oblasti používají ISO 3166-2 (`CZ-10`, `US-CA`).
-- Google Geocoding převádí souřadnice na metadata, ale Google Place ID není
-  autoritou oprávnění ani trvalou identitou regionu.
+- V DEV doplňuje region server přes [Geoapify](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results).
+  Při chybějícím ISO kódu kraje nelze příslušnost ke kraji odvodit z názvu
+  města ani identifikátoru místa. [Výsledek pilotu](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
 - Moderátor a senior pracují v zemích a oblastech uvedených v
   `accountRoles/{uid}.moderationScope`.
 - Admin a owner mají globální náhled; admin ho používá primárně pro dohled.
-- Firestore Rules kontrolují rozsah při vytvoření postihu. Staré role bez
-  `moderationScope` jsou do migrace kompatibilní; při další správě role musí být
-  rozsah výslovně uložen.
+- [Server při rozhodnutí](../../functions/moderation_case_decision.js)
+  [ověří rozsah](../../functions/remove_reported_private_reply.js) nezávisle
+  na filtru fronty. Role 3 a 4 bez platného `moderationScope` nemohou
+  chybějící oprávnění nahradit pouhým členstvím ve staré kolekci.
 - Shout bez dokončeného serverového obohacení nemůže moderátor s omezeným
   rozsahem postihnout. Admin a owner mohou globálně řešit chybu obohacení.
 
@@ -104,8 +108,9 @@ postihů dostupných dané roli nabízí také tyto výsledky:
   autora a čas eskalace a předá případ do fronty senior moderátorů. Běžnému
   moderátorovi se takový případ už ve frontě nezobrazuje.
 
-Rozhodnutí může obsahovat interní poznámku. Schválení obsahu i uzavření všech
-hlášení probíhá atomicky, aby nevzniklo časové okno pro nové nahlášení.
+Rozhodnutí může obsahovat interní poznámku. U velkých případů server
+[dokončuje vyřízení po dávkách](../plans/MODERATION_QUEUE_COMPLETENESS.md)
+nejvýše 50 hlášení. Pokračování zachová původní rozhodnutí a neudělí postih podruhé.
 
 ## Matice oprávnění
 
@@ -140,17 +145,18 @@ Administrátor není běžný supermoderátor. Jeho hlavní odpovědností je pr
 dohled, nastavení systému, role, business účty, monitoring a řešení zneužití
 moderátorských pravomocí. Přímá moderace administrátorem je nouzová operace.
 
-Administrátor a owner mají v moderátorském rozhraní samostatnou frontu
-Business žádostí ve stavu `checking`. Schválení vyžaduje druhé potvrzení,
-atomicky vytvoří roli úrovně 2, aktivní Business profil a ověřenou první
-pobočku a zapíše neměnný audit. Nižší role frontu nevidí ani do ní nemohou
-zapisovat. Administrátor ověřuje firmu a pobočku ručně podle schválených
-kritérií; přesný postup pro veřejný web je otevřený v
-`BUSINESS_VERIFICATION.md`.
-U staré žádosti ve stavu `pending_email` může administrátor nouzově potvrdit
-přechod do ruční kontroly. Zápis uchová `emailVerificationMethod`, administrátora
-a čas; nemění ale Firebase Authentication `emailVerified`, takže skutečně
-nepotvrzený uživatel musí použít nový odkaz nebo registraci zrušit.
+Administrátor a owner mají v DEV [samostatnou sekci](../../lib/src/moderation.dart)
+pro žádosti (`pending_email`, `checking`), aktivní a pozastavené Business
+účty. [Server](../../functions/business_review.js) před schválením ověří
+skutečný stav e-mailu v Auth. Zobrazení žádosti ve frontě samo ověření
+nenahrazuje. Schválení atomicky vytvoří roli úrovně 2, aktivní profil,
+první pobočku a audit. Místo působení může být i celé město podle volby firmy.
+
+Zamítnutí i pozastavení vyžadují důvod. Zamítnutou žádost může žadatel
+opravit a znovu podat ze stejného účtu. Pozastavení zachová roli a firemní
+údaje, zablokuje nové publikování a propagaci. Účet může znovu aktivovat
+administrátor nebo owner. [Pravidla ručního posouzení](BUSINESS_VERIFICATION.md)
+a [výsledky DEV](../MVP_SERVER_PLAN.md#moderation-business-dev-results).
 
 ## Webové pracovní prostředí
 
@@ -165,12 +171,13 @@ Běžný uživatel ani business účet do pracovní části přístup nemají.
 - Evidence technických chyb je součást systémového dohledu pouze pro
   administrátora a ownera. Moderátor ani senior moderátor k ní přístup nemají;
   řeší chování uživatelů a nahlášený obsah.
-- Správa rolí a business schvalování jsou v rozhraní označené jako čekající na
-  chráněnou serverovou operaci; klient zatím žádný zápis nepředstírá.
+- Business rozhodnutí volají v DEV chráněnou funkci `reviewBusinessApplication`.
+  Správa interních rolí je samostatný proces.
 - Sekce Uživatelé umožňuje vyhledat přesné UID nebo přezdívku a zobrazit roli,
   aktivní ban či omezení, historii, snímky obsahu a audit zrušení.
 
-Na široké obrazovce se používá postranní navigace, na úzké spodní navigace.
+Na široké obrazovce se používá postranní navigace, na úzké
+[výsuvná nabídka v záhlaví](../../lib/staff_navigation.dart).
 Mobilní moderátorský vstup zůstává dostupný pro rychlé zásahy.
 
 ## Typy postihů
@@ -246,20 +253,17 @@ i když autor obsah později odstraní. Má stejné `purgeAt` jako postih a nesm
 uchováván déle než související moderátorský záznam.
 
 Aktivní omezení je současně uloženo v `contentRestrictions/{uid}` a aktivní ban
-v `bans/{uid}`. Zápis historie, aktivního postihu a uzavření hlášení probíhá
-atomicky. Firestore Rules odmítnou nový aktivní postih bez odpovídajícího
-záznamu v `sanctions`.
+v `bans/{uid}`. Zápis historie a případná změna aktivního postihu jsou
+součástí stejné serverové transakce. Přímé zápisy klienta v DEV pravidla
+odmítnou.
 
 Vlastník 23. listopadu schválil ochranu silnějšího aktivního postihu. Nové
 rozhodnutí se vždy zaznamená do historie, ale kratší nebo stejně dlouhý postih
 nepřepíše delší či trvalý aktivní ban/omezení. Ban a omezení tvorby se posuzují
 samostatně; zrušení je výslovná auditovaná akce a neobnovuje automaticky starší
-historické postihy. Toto pravidlo je zatím připravené v novém serverovém jádru,
-nikoli aktivní v DEV: [stav, testy a přechod](../MVP_SERVER_PLAN.md#moderation-sanctions-local).
-Starší klientskou cestu nelze považovat za důkaz jeho vynucení.
-
-Historie je neměnná z běžného klienta. Budoucí zrušení postihu musí vytvořit
-novou auditní událost; nesmí přepisovat původní rozhodnutí bez stopy.
+historické postihy. [Serverové vynucení](../../functions/moderation_sanctions.js)
+ověřil [pilot v DEV](../MVP_SERVER_PLAN.md#moderation-business-dev-results)
+pod TestAdmin. Regionální oprávnění se posuzují zvlášť.
 
 ### Zrušení aktivního postihu
 
@@ -272,7 +276,7 @@ Původní dokument v `sanctions` zůstává beze změny.
 - Senior moderátor může zrušit aktivní postih jiného moderátora.
 - Zrušení vyžaduje povinný důvod.
 - Nelze vytvořit druhé zrušení stejného rozhodnutí.
-- Hierarchie účtů se kontroluje také ve Firestore Rules.
+- Hierarchii při rozhodnutí kontroluje server. Přímý zápis klienta blokují Rules.
 
 ## Četnost a opakování
 
@@ -280,10 +284,11 @@ Moderátor má při rozhodování znát počet dřívějších postihů a jejich
 Současná implementace ukládá `previousSanctionsCount` do nového postihu a při
 výpočtu čte nejvýše 50 dostupných záznamů uživatele.
 
-Moderátorské rozhraní zobrazuje posledních 50 postihů napříč účty. Před novým
-varováním, omezením nebo banem ukáže potvrzení s cílovým účtem, důvodem a počtem
-dřívějších postihů. Úplné filtrování historie konkrétního účtu a souhrny podle
-časových oken jsou zatím navržené.
+Moderátorské rozhraní v DEV [stránkuje historii](../../lib/src/moderation_queue.dart)
+po nejvýše 50 postizích napříč účty i pro konkrétní účet. V detailu účtu
+zobrazuje aktivní postihy nahoře, i když jsou starší než první stránka.
+Před novým varováním, omezením nebo banem ukáže potvrzení s cílovým účtem,
+důvodem a počtem dřívějších postihů.
 
 Navržený serverový stav bude udržovat klouzavé počty za 30, 180 a 365 dní.
 Počet postihů může doporučit eskalaci, ale nesmí bez lidského posouzení

@@ -59,6 +59,20 @@
     {
       "path": "docs/archive/LOCAL_DOCUMENTS_2026-12-05.txt",
       "sha256": "f395c69ffde80a3a285021b48b002da381c8942e62111cfbe7e9b042ab057e83"
+    },
+    {
+      "path": "docs/archive/PROJECT_STATUS_2026-12-22.txt",
+      "source": "docs/PROJECT_STATUS.md",
+      "sourceCommit": "2ea37b69c3d5c066bf8e3fec6548c5e94ae90191",
+      "bytes": 95916,
+      "sha256": "2cd224a1a4c0c81b7bc65fccb506903f6be02dc136ae335a1a82e764df467137"
+    },
+    {
+      "path": "docs/archive/TODO_2026-12-22.txt",
+      "source": "docs/TODO.md",
+      "sourceCommit": "2ea37b69c3d5c066bf8e3fec6548c5e94ae90191",
+      "bytes": 36910,
+      "sha256": "1573e3d2e8383c096cdbb14c3878c16c46aca1639a2f010076376c5ea6fe80a2"
     }
   ]
 }

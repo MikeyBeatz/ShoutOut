@@ -133,6 +133,31 @@ MVP milník ani kredit do stupnice. Pokud editor drží staré diagnostiky i po
 změně konfigurace, obnovit Dart Analysis Server; jeho aktuální panel nebyl
 při této opravě ovládán, ověřený je výsledek CLI.
 
+<a id="targeted-checks"></a>
+
+## Výběr místních kontrol během vývoje
+
+Od 20. prosince 2026 vybíráme kontroly podle dopadu změny. Při překryvu
+ověříme společné scénáře jednou a zachováme všechny potřebné bezpečnostní
+a datové kontroly.
+
+| Změna | Co ověřit místně |
+|---|---|
+| Text nebo vzhled | Dotčenou obrazovku a změněné stavy. U rozložení začít na mobilní šířce, podle změny přidat motiv, delší překlad nebo větší písmo. |
+| Nová funkce | Hlavní průchod, chybový stav a přímo navazující části aplikace. |
+| Oprava chyby | Pokud možno zopakovat původní chybu a stejný scénář ověřit po opravě. Pokud se ji nepodaří vyvolat, uvést meze ověření. |
+| Oprávnění, účty, databáze nebo migrace | Důkladně ověřit dotčené cesty včetně povolených i odmítnutých akcí. Podle dopadu prověřit souběh, opakování, restart, retenci, úklid a návrat. |
+| Samotná dokumentace a evidence | Ověřit změněná pravidla proti konfiguraci, přepočítat stav a zkontrolovat odkazy podle [AGENTS.md](../../AGENTS.md). |
+
+Pokud celou sadu pokryje plánované CI, místně ji znovu nespouštíme.
+Rozsah rozšíříme například při nejasném dopadu změny sdíleného kódu,
+při chybě z CI nebo kvůli odlišnosti místního prostředí. Důvod uvedeme
+spolu s výsledkem. Kontroly specifické pro zařízení nebo prostředí, které
+CI nepokrývá, zůstávají součástí ověření.
+
+Pro společný push, práci během CI a seskupení ručních testů platí
+[kontrolní body vydání](RELEASING.md#development-checkpoints).
+
 <a id="dva-rezimy-ci"></a>
 
 ## Dva režimy CI

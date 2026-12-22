@@ -261,8 +261,10 @@ nebo uploadem je znovu ověřte u Googlu a Applu.
 ## 3. Stabilita hlavních uživatelských cest
 
 Aktuální [matice MVP-19/20](operations/WEB_REGRESSION_2026-12-13.md) je zdrojem
-opakovatelných scénářů. Převzaté DEV piloty se neopakují; checkbox této společné
-předstartovní brány není důkazem chybějícího fyzického/síťového průchodu.
+opakovatelných scénářů. [Kontrola z 22. prosince](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+uzavřela MVP-19 včetně klávesnice a VoiceOver. Obnova na pomalé síti a návrat
+online v MVP-20 zůstávají otevřené. Níže se hodnotí výsledná verze před vydáním.
+Již přijaté piloty využij jako důkazy podle rozsahu matice.
 
 - [ ] Ověřit první otevření, přihlášení, odhlášení a návrat do webové aplikace.
 - [ ] Ověřit běžnou registraci, potvrzení e-mailu, přezdívku, avatar a onboarding.
@@ -301,8 +303,10 @@ vydání podle `operations/TESTING.md` a `plans/roadmap/MOBILE_DISTRIBUTION_PLAN
   zůstává společná/cílová předstartovní kontrola, nikoli tvrzení, že funguje jen schválení.
 - [ ] Ověřit celý tok Business účtu od registrace a aktivace přes pobočky a
   vlastní logo až po publikování a bezplatnou propagaci.
-- [ ] Dokončit serverová oprávnění a limity současných bezplatných Business
-  promo funkcí; nárok a použití oddělit od budoucí ceny.
+- [ ] Doložit pro cílové prostředí [ruční prémium po pobočkách](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete),
+  [samostatné publikační kvóty](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete)
+  a [společný limit propagací firmy](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
+  Nárok a použití musí zůstat oddělené od budoucí ceny.
 - [ ] Odstranit položku **Tokeny** a skrýt **Nákupy a faktury** i nefunkční
   statistiky propagace; ověřit, že web nenabízí slepé platební cesty ani
   tokenové texty.
@@ -323,6 +327,9 @@ vydání podle `operations/TESTING.md` a `plans/roadmap/MOBILE_DISTRIBUTION_PLAN
   Founder zvýhodnění, případný větší dosah a kosmetickou nabídku.
 
 ## 5. Důvěryhodné serverové procesy
+
+Pro rozhodnutí o vydání doložit níže uvedená kritéria v cílovém prostředí.
+Výsledky v DEV jsou v [souhrnu serverových operací](PROJECT_STATUS.md#serverova-brana).
 
 - [ ] Zajistit okamžité skrytí obsahu zablokovaného nebo smazaného účtu.
 - [ ] Automatizovat dokončení žádosti o smazání účtu a 60denní retenci.

@@ -1,5 +1,12 @@
 # Vývojový a produkční web
 
+## Kandidát DEV pro audit registrací
+
+[Nástroj pro audit](REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
+používá úplný profil vydání `23ed716` s dodatečnou volbou `--registration-preload`.
+Vyžaduje čistý zdroj, přesné úplné CI a otisk sestavení i v kontrole před
+nasazením. Místní testy změnu nevydaly. Běžný profil a produkce zůstávají beze změny.
+
 ## Jednotné načítání 22. 12. 2026
 
 [Vydání 23ed716](WEB_REGRESSION_2026-12-13.md#loading-logo-dev) na

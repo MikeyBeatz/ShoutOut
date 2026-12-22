@@ -2,26 +2,17 @@
 
 Aktuální priority a milníky: [TODO](TODO.md). Poslední ověřený stav: [PROJECT_STATUS](PROJECT_STATUS.md).
 
-Tento soubor je kanonická evidence požadavků. Původních 155 úkolů
-(107 hotových, 48 otevřených) zůstává zachovaných. Dne 31. října 2026 přibyl
-nový požadavek na feed a 1. listopadu přístup k retenčnímu archivu v administraci;
-Před změnou metrik 12. listopadu zde bylo 157 úkolů: 107 hotových a 50 otevřených.
-Aktuální souhrn podle podúseků se generuje níže.
-Dne 23. listopadu 2026 přibyla položka bl-158: soukromé odpovědi v Mé shouty
-→ Komentáře, výslovně po MVP. Původních 157 položek a jejich váhy zůstaly
-zachované; celkový backlog má nyní 158 položek. Nižší procento po rozšíření
-vyjadřuje nový otevřený rozsah, nikoli ztrátu dokončené práce. MVP se nemění.
-Při reorganizaci se žádný checkbox ani jeho stav nezměnil. Hotové bloky jsou zkrácené na názvy;
-jejich úplné požadavky, rozhodnutí a ověření jsou v odkazovaném nezměněném archivu.
-Bloky s otevřeným podúkolem zůstávají celé, včetně kontextu a již hotových podúkolů.
-Serverové požadavky a podmínky dokončení jsou v [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md).
-Hlavní položky mají stálá ID; jejich checkboxy a souhrny generuje evidence
-[progress.json](progress.json). Podúseky a pravidla jsou v [PROGRESS](PROGRESS.md).
+Tento soubor je evidence požadavků. [Aktuální souhrn](#stav-dokončení-backlogu)
+i checkboxy hlavních položek vycházejí z [evidence podúseků](progress.json).
+[Metodika](PROGRESS.md) vysvětluje váhy a historický základ. Zkrácené
+požadavky mají odkazy na [původní znění](archive/README.md).
+[Serverová kritéria](MVP_SERVER_PLAN.md) a [startovní brána](LAUNCH_READINESS.md)
+se vyhodnocují samostatně podle [pravidel údržby](DOCUMENTATION_MAINTENANCE.md).
 
-Poslední kontrola 3. listopadu 2026 potvrzuje 107 hotových a 50 otevřených
-položek. Reorganizace nemění žádný checkbox. Souhrnná serverová/životní
-brána je stále otevřená: dokončený account purge v DEV nenahrazuje klientský
-přechod, fyzický Shout cleanup ani podmínky veřejného vydání. [Postup údržby](DOCUMENTATION_MAINTENANCE.md).
+Původních 155 úkolů doplnil 31. října 2026 feed a 1. listopadu přístup
+k retenčnímu archivu. Kontrola 3. listopadu evidovala 107 dokončených
+a 50 otevřených položek. Později přibyly [soukromé odpovědi v historii](#bl-158)
+a [fotografie přes R2](#bl-159), obojí po MVP. Původní váhy zůstaly zachované.
 
 ### Prezentační web před MVP
 
@@ -179,8 +170,8 @@ nenahrazují produkční, bezpečnostní a distribuční bránu MVP.
   - Zvýraznění a okénko téhož Shoutu dohromady spotřebují jedno místo; samotná
     delší platnost bez propagace se nepočítá. Limit platí napříč pobočkami.
   - [DEV limit a pilot dokončené](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
-    [Ruční prémium a nová48h pravidla](plans/BUSINESS_PREMIUM_48H.md) zachovávají limit2.
-    Nový nárok je zatím místní a vypnutý.
+    [Ruční prémium na vybraných pobočkách](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete)
+    zachovává společný limit firmy.
 - [ ] <a id="bl-027"></a> **Navrhnout Founder balíček pro nové podniky.** **Po MVP**
   - Founder entitlement vést odděleně od veřejné role a flairu; oprávněný účet
     může mít zvláštní zvýhodnění vůči budoucímu předplatnému, jehož podobu je
@@ -189,7 +180,8 @@ nenahrazují produkční, bezpečnostní a distribuční bránu MVP.
     proti duplicitním firmám a zneužití. Business tokeny se nezavádějí;
     případné kosmetické coiny jsou oddělené produktové rozhodnutí.
 - [x] <a id="bl-028"></a> **Zvýrazněné Business Shouty a propagační okénko jsou implementované.**
-  - Nová [místní varianta prémia](plans/BUSINESS_PREMIUM_48H.md) spojuje obě volby; živé zapojení zatím neproběhlo.
+  - [Ověřený formulář v DEV](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete)
+    spojuje obě možnosti do jediné volby „Propagovat Shout“.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#nové-podněty-z-uživatelského-testování).
 
 - [x] <a id="bl-029"></a> **Naplánovat pořízení evropské ochranné známky ShoutOut.**
@@ -201,16 +193,18 @@ dokument, pravidla, testy a případně veřejné právní texty.
 
 ## Stav dokončení backlogu
 
-Aktuální počet zahrnuje nové zadání feedu a správu retenčního archivu.
+Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
+Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,21 %** — vážené dokončení podúseků
+`████████████████████████████░░░░░░░░░░░░` **71,13 %** — 1 230 798 / 1 730 288 bodů
 
-Hotové úseky: **219/314**. Celé položky: **112/159**; rozpracované: 7.
+Hotovo **354/480** úseků. Dokončeno **112/159** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
-Každá původní hlavní položka má stejnou pevnou váhu; podúseky ji rozdělují.
-Samotné přidání podúseku není dokončená práce. [Metodika a důkazy](PROGRESS.md).
+Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
+Ostatní úseky MVP přispívají svojí původní vahou.
+[Započtení po milnících a důkazy](PROGRESS.md#započtení-mvp-do-celého-backlogu).
 
 | Rozsah | Orientační stav |
 |---:|---|
@@ -230,7 +224,8 @@ blokující body nelze vyvážit dokončením většího počtu méně kritický
 - [x] <a id="bl-030"></a> Geohash nových shoutů a model `geography`.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#geografie-a-globální-moderace).
 
-- [x] <a id="bl-031"></a> Google reverse-geocoding trigger s tajným serverovým API klíčem.
+- [x] <a id="bl-031"></a> Původní serverové geokódování přes Google s neveřejným klíčem.
+  - Aktivní DEV používá [Geoapify](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#geografie-a-globální-moderace).
 
 - [x] <a id="bl-032"></a> ISO země/oblasti, moderátorské rozsahy, webový filtr a kontrola postihu.
@@ -245,17 +240,17 @@ blokující body nelze vyvážit dokončením většího počtu méně kritický
   nákladových pojistek ani serverového prostorového feedu. Vývojový build byl
   25. října nasazený na Hosting `shoutout-dev-46c81` a prošel základním
   průchodem v přihlášené relaci.
-- [ ] <a id="bl-034"></a> **MVP** — Před prvním nasazením Functions nastavit a prakticky otestovat
-  nákladové pojistky podle `docs/operations/COST_SAFETY.md`: servisní kvóty, Functions
-  spend cap, rozpočtová upozornění, Pub/Sub nouzovou reakci a odpovědnou osobu.
-  Po splnění pokračovat oddělenými kontrolovanými kroky: nasadit
-  `enrichShoutGeography`, provést dávkový geografický backfill, aktivovat po
-  cenové kontrole TTL a poté implementovat serverovou expiraci Shoutů a mazání
-  účtů. Přesná výstupní kritéria jsou v `docs/operations/COST_SAFETY.md`.
+- [ ] <a id="bl-034"></a> **MVP** — Doložit a otestovat [nákladové pojistky](operations/COST_SAFETY.md)
+  včetně kvót, omezení nákladů Functions, rozpočtových upozornění,
+  nouzové reakce přes Pub/Sub a odpovědné osoby.
+  - [Původní pořadí po aktivaci Blaze](operations/COST_SAFETY.md#původní-pořadí-návrhu-po-aktivaci-blaze)
+    předcházelo vydání Functions v DEV. Geografie, expirace a mazání účtů mají
+    [vlastní výsledky](PROJECT_STATUS.md#serverova-brana). Aktivaci TTL
+    pro technické záznamy posoudit samostatně po kontrole ceny.
 - [x] <a id="bl-035"></a> **MVP** — Zapnout Geoapify reverse API, nastavit `GEOAPIFY_SERVER_KEY` jako Functions secret
   a nasadit Functions, pravidla a indexy.
-- [x] <a id="bl-036"></a> **MVP** — Spustit backfill a zkontrolovat země, kde Google neposkytne ISO 3166-2;
-  případné mapování udržovat v serverové vrstvě.
+- [x] <a id="bl-036"></a> **MVP** — Doplnit geografii starších dat a zkontrolovat země bez ISO 3166-2,
+  případné mapování udržovat v serverové vrstvě. [Výsledek DEV](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
 - [x] <a id="bl-037"></a> Po migraci rolí odstranit výjimku pro staré role bez `moderationScope`.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#geografie-a-globální-moderace).
 
@@ -299,10 +294,23 @@ odložené nápady až za hlavními uživatelskými cestami.
     světových hranic a odmítnutí neplatných souřadnic.
   - [x] <a id="bl-042"></a> Doplnit testy pravidel pro běžný účet mimo Litoměřice, výběr pobočky
     odlišné od sídla a odmítnutí pozastavené, smazané nebo neověřené pobočky.
-  - [ ] <a id="bl-043"></a> **Po MVP** — Dokončit ruční kontrolu na fyzickém zařízení s běžným účtem mimo
-    Litoměřice; dosavadní opakované pokusy uživateli procházejí.
+  - [ ] <a id="bl-043"></a> **Po MVP** — Omezit opakované výzvy k povolení polohy
+    a dokončit ruční kontrolu na fyzickém zařízení s běžným účtem mimo Litoměřice.
+    - Zachovat [současnou přesnost](../lib/src/home.dart). Při sledování
+      pohybu používáme střední přesnost, abychom omezili zbytečné obnovy
+      feedu při kolísání slabého GPS signálu. Při publikaci osobního
+      Shoutu aplikace žádá o čerstvou polohu s vysokou přesností.
+    - Při dalším spuštění využít stále platné povolení pro daný web
+      a zařízení bez další výzvy. Pokud prohlížeč umožňuje trvalou volbu,
+      usnadnit její nastavení. Při dočasném, odvolaném nebo zamítnutém
+      oprávnění respektovat aktuální stav. Délku platnosti určuje
+      [prohlížeč podle pravidel geolokace](https://www.w3.org/TR/geolocation/).
+    - Ověřit opakované otevření webu v Safari na iPhonu a v Chromu
+      s platným i jednorázovým souhlasem a po odebrání oprávnění.
   - [ ] <a id="bl-044"></a> **MVP** — Ověřit polohu a publikování běžným účtem mimo Litoměřice v
     mobilním i desktopovém prohlížeči.
+    - [Mobilní web ověřen](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice).
+      Zbývá ověřit polohu, feed a publikaci na počítači.
   - V kódu ani pravidlech není omezení na Litoměřice. Automatické testy potvrzují
     publikaci z více českých i zahraničních míst a uživatelské pokusy procházejí.
     Mobilní a desktopový prohlížeč jsou předstartovní kontrola webového MVP;
@@ -424,7 +432,7 @@ vymezené zvlášť. Dosavadní dokončené e-mailové testy se tím nepřepisuj
     a účtový úklid zůstávají možné a mohou změnit počty. [Realizace a důkazy](plans/feed/FEED_INSTALLATION_AND_ROLLOUT.md#expired-interactions).
 
 - [x] <a id="bl-072"></a> **Dokončit Business účet, provozovny a ruční aktivaci pro veřejný web.** **MVP**
-  - [DEV identita13.12.](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result) je převzatá,
+  - [DEV identita 13. 12.](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result) je převzatá,
     auditovaná a aktivní; [pilot identity/návratu je dokončený](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
     [Funkční DEV akceptace](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
     je dokončená včetně původního Business pilotu a vlastního smazání;
@@ -432,8 +440,9 @@ vymezené zvlášť. Dosavadní dokončené e-mailové testy se tím nepřepisuj
   - Současný postup a otevřená kritéria ruční kontroly jsou v
     `docs/reference/BUSINESS_VERIFICATION.md`; napojení na firemní registry bylo z plánu
     vyřazeno.
-  - Přidat do profilu konkrétní adresu/polohu provozovny, veřejný náhled a postup
-    při změně adresy; souřadnice odvozovat důvěryhodně a chránit proti podvržení.
+  - Firma volí adresu provozovny nebo obsluhovanou oblast, například město.
+    Sídlo firmy a místo působnosti pobočky se mohou lišit. Při změně adresy
+    zachovat veřejný náhled a kontrolu souřadnic. Doklad přítomnosti se nevyžaduje.
   - Jeden účet může mít více poboček pod stejným registračním číslem. V první
     verzi neimplementovat správce ani pozvánky; účet má jedno přihlášení.
   - [x] <a id="bl-073"></a> Přidat pouze business účtům dlaždici Business se schválenými profilovými
@@ -479,14 +488,16 @@ vymezené zvlášť. Dosavadní dokončené e-mailové testy se tím nepřepisuj
   - [x] <a id="bl-083"></a> Nabídnout všechny země a území podle ISO 3166 s lokalizovaným vyhledáváním;
     Česko, Německo, Polsko, Slovensko a další prioritní evropské země řadit nahoru.
   - [x] <a id="bl-084"></a> Doplnit překlady všech business obrazovek a validačních/chybových textů
-    do všech sedmi jazyků aplikace (čeština, angličtina, němčina, polština,
+    do původních sedmi jazyků aplikace (čeština, angličtina, němčina, polština,
     slovenština, ukrajinština a vietnamština); názvy zemí přebírat lokalizovaně
     z udržovaného ISO seznamu.
+    - [Pozdější rozšíření](operations/LANGUAGE_EXPANSION_2026-11-30.md)
+      přidalo italštinu, francouzštinu a esperanto.
   - [x] <a id="bl-085"></a> Přidat aktivním Business účtům vlastní logo místo systémového avatara.
     - [x] <a id="bl-086"></a> Připravit lokální editor s posunem a zoomem, kruhovým náhledem,
       kontrolou formátu, 10MB limitem a minimálním rozlišením 512 × 512 px.
       Ukládaný výsledek je nový 512 × 512 PNG bez původních metadat a částí
-      mimo výřez; všechny texty jsou dostupné v sedmi jazycích. Běžné webové
+      mimo výřez. Texty podléhají stejnému překladu jako zbytek aplikace. Běžné webové
       obrázky se dekódují přímo a browserové odstranění problematických metadat
       se používá pouze jako záložní cesta. Systémový dialog souborů otevírá
       oficiální multiplatformní `file_selector` a jeho chyby nejsou skryté.
@@ -504,13 +515,13 @@ vymezené zvlášť. Dosavadní dokončené e-mailové testy se tím nepřepisuj
     - [x] <a id="bl-088"></a> Po zapnutí Firebase Storage doplnit pravidla, cestu souboru, cache
       invalidaci a bezpečné odstranění předchozí verze a tlačítku předat hotovou
       ukládací callback funkci. Výběr, editor a 512px převod už jsou zapojené.
-  - [x] <a id="bl-089"></a> Přidat Business checkbox **Na více než 24 hodin**, po jehož zapnutí
-    pokračuje výběr po celých dnech až na 7 dní; server dovolí delší expiraci
-    pouze Business účtu.
-  - [x] <a id="bl-090"></a> Implementovat schválené Business premium funkce bez platby:
-    platnost až 7 dní zachovat zdarma, doplnit zvýrazněný Shout a propagační
-    okénko. Nárok a použití ukládat odděleně od budoucí platby, aby pozdější
-    předplatné změnilo jen serverové oprávnění, nikoli základní uživatelský tok.
+  - [x] <a id="bl-089"></a> Nabídnout pobočce s prémiem volbu **Publikovat déle než 48 hodin**
+    a výběr 3 až 7 celých dní. Původní volbu nad 24 hodin nahradila
+    [pevná základní platnost 48 hodin](plans/BUSINESS_PREMIUM_48H.md).
+  - [x] <a id="bl-090"></a> V MVP umožnit ruční odemčení prémiových funkcí bez platby
+    [pro konkrétní pobočku](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).
+    Prodloužení platnosti je nezávislé na zvýraznění spojeném s okénkem.
+    Nárok a použití evidovat odděleně od budoucí platby.
   - [x] <a id="bl-091"></a> Odstranit nefunkční položku **Tokeny** a skrýt **Nákupy a
     faktury** i prázdné metriky v **Propagaci**. Sekce bezplatné propagace
     zůstane funkční; odstranit také neplatné tokenové texty z nápovědy a

@@ -8,32 +8,40 @@ sdílí s prezentací. Samostatný je Hosting site aplikace, nikoli další proj
 
 ## Business loga
 
-[F-03 – schválená místní příprava](../plans/BUSINESS_LOGO_SAFETY.md) doplňuje
-serverové dekódování PNG, řízení jedné aktuální verze/jedné náhrady a úklid.
-Klient i kandidátní Rules jsou vypnuté, bez nasazení. Následující body
-popisují dosavadní živý tok; kontrola skutečných pixelů a spolehlivý úklid
-jeho součástí zatím nejsou.
+[Serverová správa log](../plans/BUSINESS_LOGO_SAFETY.md)
+má [dokončený pilot a úklid v DEV](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
 
-- Aktivní Business účet může uložit vlastní logo na cestu
-  `businessLogos/{uid}/logo-{version}.png`. Klient vytváří čtvercové PNG o
-  rozměrech 512 × 512 px; Storage Rules přijímají soubor do 2 MiB.
-- Logo mohou číst přihlášení uživatelé, pokud vlastník nemá veřejný marker
-  smazaného účtu. Zapsat a smazat ho může pouze vlastník
-  s aktivní Business rolí; cesta a verze se ukládají do soukromého i veřejného
-  profilu. Podrobnosti jsou v `../reference/DATA_MODEL.md`.
+1. Aktivní Business účet může i bez prémia odeslat přes `updateBusinessLogo`
+   obrázek PNG 512 × 512 px do 2 MiB. [Server](../../functions/business_logo_image.js)
+   dekóduje pixely, ověří rozměry a odstraní metadata.
+2. Server spravuje `businessLogos/{uid}/logo-{version}.png`, odkaz v obou
+   profilech, náhradu i úklid předchozí verze. [Datový model](../reference/DATA_MODEL.md#identita-a-účet)
+   popisuje vazbu na profil.
+3. Přihlášený uživatel s ověřeným e-mailem přes SDK přečte aktuální logo
+   uvedené ve veřejném profilu, pokud majitel není označen jako smazaný.
+   Při výměně nebo odebrání klient přímo do Storage nezapisuje ani nemaže.
+
+V [základní šabloně](../../storage.rules) je přepínač správy log vypnutý.
+[Aktivní varianta pravidel](../../tools/rules/business_logo_candidate.mjs)
+blokuje přímé zápisy i mazání log z klienta. Při kontrole porovnej vydanou
+verzi s připravenou variantou pro dané prostředí. Pro web je v DEV ověřené
+CORS pro GET z obou domén vývojového Hostingu.
 
 ## Obrázky k hlášením chyb
 
-- výběr obrázku z galerie a lokální náhled;
-- možnost obrázek před odesláním odebrat;
-- povinné potvrzení, že neobsahuje hesla ani zbytečné osobní údaje;
-- JPG, PNG a WebP, maximálně 2 MB a zmenšení na šířku 1920 px;
-- zobrazení průběhu uploadu;
-- cesta `bugReports/{uid}/{reportId}/screenshot` bez veřejné URL;
-- metadata obrázku ve Firestore dokumentu `bugReports/{reportId}`;
-- připravená `storage.rules`: zápis pouze vlastníkem hlášení, čtení vlastníkem,
-  administrátorem nebo ownerem a zákaz přepsání souboru;
-- Firestore pravidla pro shodu cesty, typu a velikosti a retence 60 dní.
+[Formulář](../../lib/src/profile_support.dart) umožňuje vybrat a odebrat
+obrázek, zobrazuje náhled i průběh nahrávání a vyžaduje potvrzení, že
+příloha neobsahuje hesla ani zbytečné osobní údaje. Podporuje JPG, PNG
+a WebP do 2 MiB. Při výběru požaduje šířku nejvýše 1920 px.
+
+- Nejdřív vzniká dokument `bugReports/{reportId}` včetně metadat.
+  Teprve pak klient odesílá soubor na `bugReports/{uid}/{reportId}/screenshot`.
+- [Storage Rules](../../storage.rules) kontrolují vlastníka otevřeného
+  hlášení a shodu cesty, typu a velikosti. Přepsání je zakázané.
+  Číst může ověřený vlastník hlášení nebo oprávněný administrátor či owner.
+- Při selhání nahrávání se klient pokusí odstranit soubor a vyčistit
+  metadata hlášení podle [pravidel Firestore](../../firestore.rules).
+  Úspěšný úklid po chybě není zaručený.
 
 ## Stav po aktivaci Blaze a postup pro nové prostředí
 
@@ -44,16 +52,16 @@ samostatným dokumentem `docs/operations/COST_SAFETY.md`.
 1. Ověřit Blaze, správný billing account a dokončený checklist nákladových
    pojistek. Samotné rozpočtové upozornění účtování nezastaví.
 2. Ve Firebase Console otevřít Storage → **Get Started** a založit výchozí bucket.
-   Vývojový bucket je v bezplatném umístění `US-EAST1`; evropské umístění by bylo
-   účtované, proto nebylo zvoleno.
+   Vývojový bucket používá `US-EAST1`. Náklady posoudit pro cílové prostředí.
 3. Při prvním nasazení pravidel používajících `firestore.get()` nebo
    `firestore.exists()` potvrdit výzvu Firebase CLI k přidělení role
    `roles/firebaserules.firestoreServiceAgent` Storage service agentovi. Bez této
-   role se přihlášenému Business účtu upload zamítne jako `storage/unauthorized`.
+   role se požadavky závislé na čtení Firestore mohou zamítnout.
 4. Ověřit, že název bucketu odpovídá `storageBucket` ve
    `lib/firebase_options.dart`; případnou odlišnost opravit přes FlutterFire CLI.
-5. Nasadit pravidla s explicitním prostředím:
-   `firebase deploy --only storage --project your-project-id`.
+5. Ověřit profil správy log, pravidla obou služeb a CORS pro cílové
+   domény. Vydání provést podle [pravidel vydávání](RELEASING.md) s výslovným
+   cílem a odpovídajícím sestavením pravidel.
 6. Ověřit, že `_imageAttachmentsEnabled` v `lib/src/profile_support.dart` je `true`
    pro přílohy hlášení chyb, a samostatně ověřit upload Business loga.
 7. Web sestavit s konfigurací cílového projektu; produkční aplikace patří na
@@ -62,17 +70,19 @@ samostatným dokumentem `docs/operations/COST_SAFETY.md`.
 
 ## Povinné ověření před zapnutím příloh a log
 
-- aktivní Business účet nahraje a nahradí logo; běžný uživatel ani cizí Business
-  účet ho nezapíše a přihlášený uživatel ho může zobrazit;
-- textové hlášení bez obrázku projde;
-- JPG, PNG a WebP do 2 MB projdou a zobrazí průběh;
-- nepovolený typ, prázdný soubor a soubor nad 2 MB jsou odmítnuté;
-- obrázek bez potvrzení osobních údajů se neodešle;
-- cizí uživatel, moderátor a senior moderátor soubor nepřečtou;
-- vlastník hlášení, administrátor a owner soubor přečtou;
-- při selhání Firestore zápisu se již nahraný soubor odstraní;
-- pravidelný úklid odstraní dokument i soubor po 60 dnech;
-- nastavit monitoring velikosti bucketu, počtu uploadů a nákladů.
+- Aktivní Business účet nahraje a nahradí logo přes server. Běžný účet
+  ani cizí firma logo nezapíše. Ověřený uživatel ho může zobrazit.
+- Textové hlášení projde i bez obrázku.
+- JPG, PNG a WebP do 2 MiB projdou a zobrazí průběh.
+- Nepovolený typ, prázdný soubor a soubor nad 2 MiB jsou odmítnuté.
+- Obrázek se bez potvrzení o osobních údajích neodešle.
+- Cizí uživatel, moderátor ani senior moderátor přílohu nepřečtou.
+- Vlastník hlášení, oprávněný administrátor a owner přílohu přečtou.
+- Při zamítnutí dokumentu nahrávání nezačne. Při selhání nahrávání
+  zkontrolovat výsledek pokusu o odstranění souboru i metadat.
+- Doložit pravidelný úklid dokumentu i souboru po 60 dnech.
+  Dokončení obecného úklidu záznamů aktivních účtů zatím není ověřené.
+- Nastavit monitoring velikosti bucketu, počtu nahrání a nákladů.
 
 ## Produkční poznámka
 

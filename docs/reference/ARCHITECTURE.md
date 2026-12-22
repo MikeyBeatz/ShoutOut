@@ -26,8 +26,10 @@ Oprávnění nadále vynucují serverová pravidla.
 - Flutter klient je společný pro Android, iOS a web.
 - Web na široké obrazovce drží aplikaci uprostřed v šířce nejvýše 840 px;
   okolní plocha má jemný tyrkysový odstín odlišný od pozadí aplikace.
-- Firebase Authentication zajišťuje e-mailové účty, přihlášení přes Google a
-  ověření e-mailových adres.
+- Pro webové MVP zajišťuje Firebase Authentication registraci a přihlášení
+  e-mailem a heslem, ověření adresy a reset hesla. V klientovi už je cesta
+  pro Google. [Dokončení a ověření Google a Apple](../plans/SOCIAL_SIGN_IN.md)
+  patří po MVP.
 - Cloud Firestore je hlavní databáze, realtime zdroj obrazovek a současně
   serverová validační vrstva prostřednictvím `firestore.rules`.
 - Důležité vícečetné zápisy jsou atomické transakce nebo batche. Klient například
@@ -41,10 +43,12 @@ Oprávnění nadále vynucují serverová pravidla.
   klient při zobrazení odstraní historickou předponu „firma –“, takže není nutná
   migrace databáze. Avatar se dál načítá realtime z veřejného profilu firmy.
   Běžnému Shoutu se realtime mění avatar i přezdívka.
-- Business účet je bezplatný a běžný Shout má pevně48 hodin. Ruční serverový
-  prémiový nárok konkrétní pobočky dovolí3–7 dní a jednu volbu propagace,
-  která spojuje zvýraznění s carouselem; dvě promo místa jsou společná firmě.
-  Aktivní okénka nejvýše min(osobní limit,20 km) klient promíchá a rotuje; unikátní dosah,
+- Business účet je bezplatný a běžný Shout má pevně 48 hodin. Ruční serverový
+  prémiový nárok konkrétní pobočky dovolí 3–7 dní a jednu volbu propagace,
+  která spojuje zvýraznění s carouselem. Dvě promo místa jsou společná firmě.
+  [Limit 50 Shoutů za 24 hodin a odstup 2 minuty](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete)
+  platí pro každou pobočku zvlášť. Aktivní okénka do menší z hodnot osobního
+  limitu a 20 km klient promíchá a rotuje. Unikátní dosah,
   zobrazení a rozkliknutí zůstávají v budoucí serverové vrstvě.
 - Business nabídka obsahuje profil, pobočky a historii bezplatné propagace.
   Tokenová sekce je odstraněná; nákupy a faktury ani prázdné metriky propagace
@@ -53,7 +57,7 @@ Oprávnění nadále vynucují serverová pravidla.
   zajišťují serverové transakce se soukromými claimy/control bránou. Původní
   žádost a přesné inkarnace zůstávají zachované; nejde o právní ověření firmy.
   [Datový model](DATA_MODEL.md#business-účet-a-provozovny),
-  [aktuální DEV a otevřená klientská akceptace](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
+  [uzavřený klientský pilot identity v DEV](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
 - Firestore Rules jsou součást aplikační logiky. Změna klientského zápisu bez
   odpovídající změny pravidel a jejich testů je neúplná změna.
 
@@ -81,7 +85,8 @@ main()
               ├─ neověřený e-mail → VerifyEmailPage
               └─ ověřený e-mail → BusinessApplicationGate
                  ├─ čekající Business žádost → stav ověření
-                 └─ běžný nebo aktivovaný Business účet → ProfileGate
+                 ├─ zamítnutá žádost → důvod, oprava a nové podání
+                 └─ běžný účet nebo Business profil včetně pozastaveného → ProfileGate
                     ├─ právní souhlas
                     ├─ vytvoření přezdívky, avataru a profilů
                     ├─ žádost o smazání / ban / omezení obsahu
@@ -89,7 +94,10 @@ main()
                     └─ ShoutOutHome
 ```
 
-`ProfileGate` současně synchronizuje jazyk a režim vzhledu z dokumentu uživatele.
+Volba jazyka je dostupná už při přihlášení. [Katalog](../../lib/l10n/app_localizations.dart)
+podporuje deset jazyků (`cs`, `de`, `en`, `eo`, `fr`, `it`, `pl`, `sk`, `uk`, `vi`).
+Při načtení profilu má přednost výslovná volba zařízení před jazykem z profilu.
+`ProfileGate` synchronizuje také režim vzhledu.
 Pořadí bran je bezpečnostně významné a odpovídá podmínkám `eligibleUser()` ve
 Firestore Rules.
 
@@ -144,8 +152,8 @@ neztrácejí. Celá aplikace je na širokém webu centrovaná do maximální š�
 | `lib/legal.dart` | Právní souhlasy, podmínky a zásady ochrany soukromí. |
 | `lib/l10n/` | Generované ARB překlady a přechodové slovníky `tr` / `businessTr`. |
 | `functions/callable_security.js` | Společná serverová brána pro Auth, App Check, profil, právní souhlas, ban, žádost o smazání a omezení tvorby. Přijímá také Firestore transakci jako reader, aby budoucí kontrola a zápis mohly být atomické. |
-| `functions/index.js` / `geography_host.js` | Připravený samostatný Geoapify reverse trigger; release fáze off, bez živé aktivace. |
-| `functions/create_shout.js` | Callable vytvoření Shoutu, autoritativní poloha a identita, transakční rate limit a idempotence; klient zatím nepřepnutý. |
+| `functions/index.js` / `geography_host.js` | V DEV aktivní trigger `enrichShoutGeography` pro doplnění regionu přes Geoapify. |
+| `functions/create_shout.js` | Vývojový web volá `createShout`. Server určí polohu a identitu, kontroluje limity a bezpečné opakování. |
 | `firestore.rules` | Autorizace, schéma zápisů, rate limiting a integrita čítačů. |
 | `storage.rules` | Pravidla Firebase Storage pro Business loga a screenshoty bug reportů. |
 
@@ -158,16 +166,18 @@ Aplikace zatím nepoužívá externí state-management knihovnu. Stav je rozděl
 - `ValueNotifier` pro aktuální jazyk a téma,
 - sdílené callbacky z `ShoutOutHome` pro změny Shoutu.
 
-Feed poslouchá aktivní Shouty, blokované a sledované účty. Veřejný profil a
+Vývojový web načítá stránky přes `getFeedPage`, sleduje novinky, blokované
+a sledované účty. [Přijatý průchod feedem](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete).
+Veřejný profil a
 detail sledovaného profilu používají realtime stream, aby se avatar a reakce
 změnily i při zásahu na jiném zařízení.
 
 ## Identita a role
 
 Hierarchie je pevná: user 1, business 2, moderator 3, seniorModerator 4,
-administrator 5 a owner 6. Privilegovanou roli přiděluje pouze důvěryhodný
-Admin SDK nástroj nebo budoucí backend; klient dokument `accountRoles` měnit
-nesmí. Podrobné pravomoci rolí 3–6 jsou v `INTERNAL_MODERATION.md`.
+administrator 5 a owner 6. Interní role spravuje důvěryhodný nástroj Admin SDK.
+Business roli v DEV přidělí server při schválení žádosti. Klient dokument
+`accountRoles` přímo měnit nesmí. [Pravomoci rolí 3–6](INTERNAL_MODERATION.md).
 
 Soukromý profil `users/{uid}` obsahuje nastavení účtu. Veřejný profil obsahuje
 jen přezdívku a avatar. Rezervace v `nicknames/{lowercase}` zajišťuje globální
@@ -181,8 +191,9 @@ dostupnosti.
 
 ## Poloha
 
-- Načtení feedu není blokované chybějícím oprávněním k poloze; bez ní pouze není
-  přesná vzdálenost.
+- Prostorový feed vyžaduje polohu. Bez dostupného bodu klient místo dotazu
+  zobrazí důvod a možnost opakování. Při obnově může použít poslední známou
+  polohu s upozorněním. [Načtení feedu](../../lib/src/home.dart).
 - Publikování běžného Shoutu polohu vyžaduje.
 - Do Shoutu se ukládá zaokrouhlený veřejný bod a sedmimístný geohash, ne historie
   pohybu.
@@ -191,9 +202,13 @@ dostupnosti.
 - Role 3–6 mohou v pracovním prostoru změnit bod náhledu, ale náhradní poloha
   nesmí ovlivnit publikování ani moderátorský rozsah.
 
-Geoapify a Google Geocoding řeší odlišné úlohy: Geoapify je klientské
-našeptávání adres, Google běží serverově po vytvoření Shoutu a doplňuje region
-pro moderaci.
+Geoapify klientovi našeptává adresy. V DEV po vytvoření Shoutu
+[`enrichShoutGeography`](../../functions/geography_host.js) doplňuje region
+pro moderaci přes reverzní geokódování Geoapify se samostatným serverovým
+klíčem. Shodné uložené souřadnice mohou využít sdílenou mezipaměť.
+[Nasazení a převod](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results)
+a [klientský pilot](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete)
+jsou doložené pro vývojové prostředí.
 
 ## Oznámení
 
@@ -213,8 +228,8 @@ Ověřuje vstup a ve stejné transakci
 vytváří obsah, spotřebuje limit a uloží `serverOperations/{hash}` s otiskem
 požadavku a ID výsledku. Záznam neobsahuje text ani přesné souřadnice. Stejný
 klíč se stejným obsahem vrátí původní ID, s jiným obsahem se odmítne.
-Přímé klientské zápisy stále chrání současné Rules; jejich uzavření je součást
-pozdějšího řízeného přepnutí po App Check a end-to-end ověření.
+Při aktivním řízení indexu feedu [Firestore Rules](../../firestore.rules)
+odmítnou přímé klientské vytvoření Shoutu, komentáře i soukromé odpovědi.
 
 Vývojové `toggleShoutReaction` a `toggleCommentReaction` přepínají like/dislike
 ve společném limitu `interaction`. Transakce zapisuje reakci, cílové čítače,
@@ -229,8 +244,8 @@ počtu z jiné relace i při stránkování a nezávisí na dokončení lokáln�
 ## Bezpečnostní model
 
 Pro veřejné komentáře a odpovědi používá vývojový web stejný tok přes
-`createComment`. Webový přepínač `serverCommentCreation` je ve vývoji zapnutý;
-soukromé odpovědi používají dosavadní cestu. Server načítá rodiče pouze pod
+`createComment`. Webový přepínač `serverCommentCreation` je ve vývoji zapnutý.
+Server načítá rodiče pouze pod
 daným Shoutem, odvozuje autora i příjemce oznámení a atomicky zapisuje komentář,
 čítač, limit, idempotentní receipt a oznámení podle preferencí. Retry má stejný
 výsledek a neobnovuje fyzicky smazaný komentář. Endpoint je nasazený pouze ve
@@ -250,8 +265,7 @@ spotřebuje stávající limit a podle preferencí sloučí oznámení bez priv�
 Veřejné čítače se nemění. Soukromé cílení se v klientovi při přepnutí na veřejnou
 odpověď vyčistí; klíč retry zahrnuje typ a ID cíle. Function je nasazená pouze
 ve vývoji; všechny tři cíle a přepnutí na veřejnou odpověď prošly živým
-průchodem Business a běžného účtu. Přímé vytváření v Rules zůstává otevřené
-do dokončení ostatních obsahových operací a koordinovaného přepnutí klientů.
+průchodem Business a běžného účtu.
 
 V DEV je od 31. října aktivní oddělená codebase account-deletion: Firestore
 událost založí soukromý pracovní průběh, plánovač po minutě obnovuje nejvýše
@@ -295,21 +309,24 @@ Klient je považován za nedůvěryhodný. Základní pravidla:
 - časové údaje zásadních zápisů musí být serverový `request.time`,
 - moderátor smí zasahovat pouze proti nižší roli a v přiděleném území.
 
-Přesné a konečné znění oprávnění je vždy ve `firestore.rules`; tento dokument
-vysvětluje záměr, nenahrazuje pravidla.
+Přímé klientské přístupy řídí nasazená pravidla Firestore. U operací přes
+Functions ověřuje oprávnění také samotný server. [Serverový plán](../MVP_SERVER_PLAN.md).
 
 ## Co dnes není dokončené pro produkci
 
-- produkční postup ruční kontroly Business žádosti včetně zamítnutí a
-  pozastavení; současné administrátorské rozhraní umí schválení a vývojový
-  projekt má omezený Admin SDK nástroj pro aktivaci vybraných žádostí,
-- platby,
-- push notifikace a oznámení sledujícím,
-- fyzické TTL mazání; konfigurace je připravená, ale aktivace čeká na kontrolu
-  objemu a nákladů,
-- sedmidenní fyzický úklid Shoutů a potomků; samotná exspirace statusu je v DEV,
-- klientský přechod mazání účtu a produkční aktivace; konečný account purge je v DEV,
-- obecný automatický úklid screenshotů bug reportů; account purge řeší pouze
+- [Produkční aktivace a společná regrese Business](BUSINESS_VERIFICATION.md).
+  V DEV server zajišťuje schválení, zamítnutí, opravu a nové podání,
+  pozastavení i opětovnou aktivaci. Při pozastavení zůstává role i profil,
+  nové publikování a propagace jsou zablokované.
+- Platby.
+- Push notifikace a oznámení sledujícím.
+- Fyzické TTL mazání. Konfigurace je připravená, aktivace čeká na kontrolu
+  objemu a nákladů.
+- Produkční aktivace [archivu obsahu](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results)
+  a mazání účtů. V DEV po skončení veřejné platnosti následuje 7 dní vlastní
+  historie a 60 dní neveřejného archivu. Dřívější závazný termín při smazání
+  účtu má přednost.
+- Obecný automatický úklid screenshotů bug reportů. Úklid účtu řeší pouze
   soubory smazaného účtu. Samotný upload přes Storage je aktivní.
 
 Tyto hranice musí při rekonstrukci zůstat zřetelně označené; jejich návrh je v

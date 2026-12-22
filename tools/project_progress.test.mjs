@@ -15,7 +15,7 @@ function model() {
     { id: 'accept', title: 'Live acceptance', phase: 'acceptance', complete: false, evidence: [], requires: ['deploy'] },
   ];
   const parts = sections.map(s => ({ section: s.id, weight: 2500 }));
-  return { version: 1, parentWeight: 10000, baseline: { mvp: { total: 1 }, backlog: { total: 1 } }, sections,
+  return { version: 2, parentWeight: 10000, baseline: { mvp: { total: 1 }, backlog: { total: 1 } }, sections,
     views: { mvp: [{ id: 'mvp-01', parts: structuredClone(parts) }], backlog: [{ id: 'bl-001', parts: structuredClone(parts) }] } };
 }
 const sources = () => ({ mvp: [{ id: 'mvp-01', title: 'Milestone', complete: false }], backlog: [{ id: 'bl-001', title: 'Task', complete: false }] });
@@ -45,11 +45,132 @@ test('a verified section advances both weighted views while all parent gates rem
 test('parents keep equal weight regardless of their number of sections', () => {
   const data = model(), src = sources();
   data.sections.push({ id: 'baseline', title: 'Old completion', phase: 'legacy', complete: true, evidence: ['old.txt'] });
-  data.views.mvp.push({ id: 'mvp-02', parts: [{ section: 'baseline', weight: 10000 }] });
+  data.views.mvp.push({ id: 'mvp-02', parts: [{ section: 'baseline', weight: 10000, backlog: 'additional' }] });
   src.mvp.push({ id: 'mvp-02', title: 'Legacy milestone', complete: true });
   const result = calculateProgress(data, src);
   assert.equal(result.mvp.percent, 62.5); // (25% + 100%) / 2, not two of five sections.
-  assert.equal(result.backlog.percent, 25);
+  assert.equal(result.backlog.percent, 62.5);
+  assert.equal(result.backlog.total, 1);
+  assert.equal(result.backlog.complete, 0);
+  assert.equal(result.backlog.totalSections, 5);
+});
+
+function mixedModel() {
+  const data = model();
+  data.sections.push({ id: 'later', title: 'After MVP', phase: 'remaining', complete: false, evidence: [] });
+  data.views.backlog[0].parts = [{ section: 'code', weight: 6000 }, { section: 'later', weight: 4000 }];
+  for (const part of data.views.mvp[0].parts.slice(1)) part.backlog = 'additional';
+  return data;
+}
+
+test('a shared ID uses its BL weight once, while missing MVP shares and later work both count', () => {
+  const data = mixedModel();
+  const a = calculateProgress(data, sources());
+  assert.equal(a.mvp.percent, 25);
+  assert.equal(a.backlog.weightDone, 6000);
+  assert.equal(a.backlog.weightTotal, 17500);
+  assert.equal(a.backlog.totalSections, 5);
+  assert.equal(a.backlog.percent, 34.29);
+  data.sections[1].complete = true;
+  data.sections[1].evidence = ['proof.md'];
+  const b = calculateProgress(data, sources());
+  assert.equal(b.mvp.percent, 50);
+  assert.equal(b.backlog.weightDone, 8500);
+  assert.equal(b.backlog.weightTotal, 17500);
+  assert.equal(b.backlog.rows[0].weightDone, 6000);
+  data.sections.at(-1).complete = true;
+  data.sections.at(-1).evidence = ['later.md'];
+  const c = calculateProgress(data, sources());
+  assert.equal(c.mvp.percent, 50);
+  assert.equal(c.backlog.complete, 1);
+  assert.equal(c.backlog.percent, 71.43);
+});
+
+test('splitting a supplemental share cannot change the denominator or grant credit', () => {
+  const data = mixedModel(), before = calculateProgress(data, sources());
+  data.sections.push({ id: 'extra', title: 'Another check', phase: 'verification', complete: false, evidence: [] });
+  const parts = data.views.mvp[0].parts;
+  parts[1].weight = 2000;
+  parts.push({ section: 'extra', weight: 500, backlog: 'additional' });
+  const after = calculateProgress(data, sources());
+  for (const view of ['mvp', 'backlog']) {
+    assert.equal(after[view].weightTotal, before[view].weightTotal);
+    assert.equal(after[view].weightDone, before[view].weightDone);
+  }
+});
+
+test('a previously credited aggregate needs completed direct BL evidence in the same phase', () => {
+  const data = mixedModel();
+  data.sections.push({ ...data.sections[0], id: 'aggregate' });
+  data.views.mvp[0].parts[0] = { section: 'aggregate', weight: 2500, backlog: { coveredBy: ['code'] } };
+  const { backlog } = calculateProgress(data, sources());
+  assert.equal(backlog.coverage.covered, 1);
+  assert.equal(backlog.totalSections, 5);
+  assert.equal(backlog.weightTotal, 17500);
+  assert.equal(backlog.weightDone, 6000);
+  for (const change of [
+    d => d.sections.at(-1).complete = false,
+    d => d.sections[0].complete = false,
+    d => d.sections[0].phase = 'verification',
+    ...[[], ['code', 'code'], ['unknown'], ['aggregate'], ['code', 'later']].map(ids =>
+      d => d.views.mvp[0].parts[0].backlog.coveredBy = ids),
+  ]) {
+    const changed = structuredClone(data); change(changed);
+    assert.throws(() => calculateProgress(changed, sources()), /backlog (coverage|credit)/);
+  }
+});
+
+test('unlinked, invalid and duplicate MVP coverage is rejected even when both parents sum to 10000', () => {
+  for (const change of [
+    d => delete d.views.mvp[0].parts[1].backlog,
+    d => d.views.mvp[0].parts[1].backlog = 'unknown',
+    d => d.views.mvp[0].parts[0].backlog = 'additional',
+    d => d.views.mvp[0].parts[0].backlog = { coveredBy: ['code'] },
+    d => d.views.backlog[0].parts[0].backlog = 'additional',
+    d => d.views.backlog[0].parts[0].section = 'check',
+  ]) {
+    const data = mixedModel(); change(data);
+    assert.throws(() => calculateProgress(data, sources()), /backlog coverage|share fields/);
+  }
+});
+
+test('the historical overlaps stay attached to the original completed backlog work', () => {
+  const data = JSON.parse(readFileSync(new URL('../docs/progress.json', import.meta.url), 'utf8'));
+  const links = data.views.mvp.flatMap(row => row.parts).filter(p => p.backlog?.coveredBy);
+  const legacy = (...numbers) => numbers.map(n => 'legacy-bl-' + String(n).padStart(3, '0'));
+  assert.deepEqual(Object.fromEntries(links.map(p => [p.section, p.backlog.coveredBy])), {
+    'legacy-mvp-04': legacy(98, 100, 103, 104, 105, 106, 107),
+    'legacy-mvp-05': legacy(74, 75, 76, 77, 78, 80, 128),
+    'legacy-mvp-06': legacy(37, 46, 49, 131),
+    'legacy-mvp-07': legacy(126, 134, 135),
+    'moderation-business-code': ['bl-081-work'],
+    'moderation-business-client': ['bl-081-work'],
+  });
+});
+
+test('every remaining project section advances the correct views by its exact weight in memory', () => {
+  const read = path => readFileSync(new URL('../docs/' + path, import.meta.url), 'utf8');
+  const data = JSON.parse(read('progress.json'));
+  const src = { mvp: sourceParents(read('TODO.md'), 'mvp'), backlog: sourceParents(read('BACKLOG.md'), 'backlog') };
+  const weights = view => new Map(data.views[view].flatMap(p => p.parts.map(i => [i.section, i.weight])));
+  const mvp = weights('mvp'), bl = weights('backlog');
+  let result = calculateProgress(data, src);
+  const pending = new Map(data.sections.filter(s => !s.complete).map(s => [s.id, s]));
+  while (pending.size) {
+    const section = [...pending.values()].find(s => !s.requires?.some(id => pending.has(id)));
+    assert(section, 'No resolvable dependencies');
+    const id = section.id, before = result;
+    pending.delete(id);
+    section.complete = true;
+    section.evidence = ['simulated.md'];
+    result = calculateProgress(data, src);
+    assert.equal(result.mvp.weightDone - before.mvp.weightDone, mvp.get(id) ?? 0, id);
+    assert.equal(result.backlog.weightDone - before.backlog.weightDone, bl.get(id) ?? mvp.get(id), id);
+    assert.equal(result.backlog.completeSections, before.backlog.completeSections + 1, id);
+    assert.equal(result.backlog.weightTotal, before.backlog.weightTotal, id);
+  }
+  assert.equal(result.mvp.percent, 100);
+  assert.equal(result.backlog.percent, 100);
 });
 
 test('splitting only an open share preserves percentage and completing a child moves it', () => {
@@ -68,12 +189,14 @@ test('rounding never renders 100% or a full bar before the last acceptance gate'
   for (let i = 2; i <= 10; i++) {
     const id = `mvp-${String(i).padStart(2, '0')}`, section = `done-${i}`;
     data.sections.push({ id: section, title: 'Done', phase: 'legacy', complete: true, evidence: ['old.txt'] });
-    data.views.mvp.push({ id, parts: [{ section, weight: 10000 }] }); src.mvp.push({ id, title: 'Done', complete: true });
+    data.views.mvp.push({ id, parts: [{ section, weight: 10000, backlog: 'additional' }] }); src.mvp.push({ id, title: 'Done', complete: true });
   }
   let result = calculateProgress(data, src);
   assert.equal(result.mvp.percent, 99.99); assert.equal(result.mvp.bar.replace(/░/g, '').length, 39);
+  assert.equal(result.backlog.percent, 99.99); assert.equal(result.backlog.bar.replace(/░/g, '').length, 39);
   data.sections[1].complete = true; data.sections[1].evidence = ['evidence.md'];
   result = calculateProgress(data, src); assert.equal(result.mvp.percent, 100); assert.equal(result.mvp.complete, 10);
+  assert.equal(result.backlog.percent, 100);
 });
 
 test('duplicate credit/IDs, invalid weights, missing coverage and orphan sections fail closed', () => {
@@ -129,6 +252,23 @@ test('generation detects stale summaries and parent icons, preserves requirement
   assert(todo.includes('**100,00 %**')); assert(todo.includes('1. ✅'));
   assert(readFileSync(resolve(root, 'docs/BACKLOG.md'), 'utf8').includes('- [x]'));
   assert.deepEqual(synchronizeProgress(root).stale, []);
+});
+
+test('MVP-only progress updates both backlog summaries without closing the BL checkbox', t => {
+  const root = fixture(t), data = mixedModel();
+  const save = () => writeFileSync(resolve(root, 'docs/progress.json'), JSON.stringify(data));
+  save(); synchronizeProgress(root, { write: true });
+  data.sections[1].complete = true;
+  data.sections[1].evidence = ['evidence.md#proof'];
+  save();
+  assert.equal(synchronizeProgress(root).stale.length, 3);
+  synchronizeProgress(root, { write: true });
+  const read = name => readFileSync(resolve(root, 'docs', name), 'utf8');
+  const summary = name => read(name).split('<!-- progress:backlog:start -->')[1].split('<!-- progress:backlog:end -->')[0];
+  assert.equal(summary('TODO.md'), summary('BACKLOG.md'));
+  assert.match(summary('TODO.md'), /48,57 %.*8 500 \/ 17 500/);
+  assert.match(read('BACKLOG.md'), /- \[ \] <a id="bl-001"/);
+  assert.deepEqual(synchronizeProgress(root, { write: true }).updated, []);
 });
 
 test('missing or duplicate output blocks abort before modifying any document', t => {

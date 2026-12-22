@@ -241,14 +241,14 @@ Pro nové okno se třemi režimy se nesmí použít. V simulaci by v osmi z 27
 kombinací potvrdil návrat i s Firestore mimo OFF.
 
 [Nový postup](../../tools/registration_native_window.mjs) přijímá v testech
-místní transport a hodiny. Nemá živý vstup, přihlašovací údaje ani nasazení.
+místní transport a hodiny. V této fázi ještě neměl živý vstup.
 Původní příkazy `native-plan` a `native-report` zůstaly pouze čtecí.
 
 - Předpokladem je výchozí OFF pro všechna tři nastavení, připojená
   registrační ochrana a přesný zdroj s úplným CI. Kontrola vydání porovná
   soubory včetně `app-config.json`, manifest a očekávaný profil s přednačtením,
   zapnutým archivem, správou firem a přezdívek. Test používá vzorový artefakt.
-  Stávající přepínač pro přednačtení nadále povoluje jen místní přípravu.
+  Tehdejší přepínač pro přednačtení umožňoval jen místní přípravu.
 - Od prvního záměru běží jediné 30minutové okno. Před každou změnou se
   uloží záměr, po ní se čte výsledek. Po ověření AUDIT / UNENFORCED /
   UNENFORCED lze otevřít novou stránku. Úspěšně načtená konfigurace vydrží
@@ -311,8 +311,9 @@ V porovnání s profilem DEV se mění jediná volba
 `registrationRecaptchaPreload=true`. Prošel překlad Flutter webu a kontrola
 69 souborů včetně místního `.last_build_id`. Otisk konfigurace je
 `b1099ed5f895b41da56ba693a1f4fa9987fb3ab4e1300c7c7bd53eb82f9f9ac7`.
-Tento náhled není určen k nasazení. Vydání s přednačtením bude potřebovat
-samostatné povolení v nástroji pro web. Dosud je dostupné jen `prepare`.
+Tento náhled není určen k nasazení. V době jeho sestavení byl k dispozici
+jen příkaz `prepare`. [Navazující příprava](#native-pilot-operator) doplňuje
+kontroly vydání a samostatný nástroj pro audit.
 
 [Kontrola kandidáta](../../tools/registration_native_release.mjs) vyžaduje
 čistý přesný commit, manifest režimu release, shodu konfigurace i všech
@@ -393,3 +394,230 @@ kandidátem Hosting `b30c0ad962d6d16c`, před použitím znovu ověřit.
   tok registrace, resetu a přihlášení i App Check cílového webu.
   Tři řady Firestore nesčítat. Chybějící data ani agregáty nedokládají
   výsledek konkrétního pokusu. Rozhodnutí o vynucení zůstává samostatné.
+
+<a id="native-pilot-operator"></a>
+
+## Místní příprava řízeného auditu 22. 12. 2026
+
+[Operátor](../../tools/registration_native_pilot.mjs), [adaptér DEV](../../tools/registration_native_cloud.mjs)
+a [kontroly sestavení](../../tools/web_environment.mjs) jsou připravené místně.
+Změny zatím neprošly úplným CI. Místní testy proběhly bez spojení s projektem,
+nasazení, změny režimů, registrace či odeslání e-mailu. Předchozí úspěšné
+CI `355866c` pokrývá starší verzi. [Rozsah pilotu](#native-pilot-proposal)
+a náklady vyžadují zvláštní souhlas.
+
+### Původní varianta se dvěma disky
+
+K dispozici je jediný počítač. Dva místní disky nezajistí obnovu při jeho
+výpadku. [Zkouška úložiště](../../tools/registration_native_backup.mjs)
+pracuje s náhodným zkušebním souborem. Ověří odlišné svazky, zápis, čtení
+a kontrolní součet. Fyzickou nezávislost zařízení a přístup vlastníka musí
+potvrdit správce. Záložní složkou může být samostatný prázdný repozitář Git.
+Nekopírovat do něj projekt, přihlašovací údaje ani pracovní dokumentaci.
+
+1. Na hlavním zařízení použít `node tools/registration_native_backup.mjs prepare <kořen> <záloha>`.
+   Otisk předat jinou důvěryhodnou cestou. Z jiného prostředí se stejnou
+   zálohou ověřit `verify <záloha> <otisk>` a přístup stejného vlastníka.
+   Až poté lze přes `cleanup <záloha> <otisk>` odstranit výhradně shodnou sondu.
+2. V [Cloud Shellu na iPhonu](https://apps.apple.com/us/app/google-cloud/id1005120814)
+   ověřit dostupnost nástroje pro návrat, posledního záznamu i nezávislého
+   otisku po odpojení hlavního počítače.
+   [Omezení Cloud Shellu](https://docs.cloud.google.com/shell/docs/quotas-limits)
+   vylučují spoléhání na trvale běžící proces. Bez prokázaného návratu audit nespouštět.
+
+<a id="iphone-dev-access"></a>
+
+### Ověření přístupu z iPhonu
+
+Při ruční kontrole v Cloud Shellu uživatel potvrdil číslo projektu DEV
+`696035472864`, přímou nepodmíněnou roli vlastníka v `gcloud`, Node.js
+26.15.0 a Git 2.43.0. Po přihlášení do Firebase CLI potvrdil výsledek
+`FIREBASE_DEV_OK`. Výchozí účet Firebase CLI odpovídal aktivnímu účtu
+`gcloud` a [seznam aplikací](https://firebase.google.com/docs/cli#app_management)
+projektu `shoutout-dev-46c81` obsahoval přesné ID webu z
+[konfigurace nástroje](../../tools/registration_protection_state.mjs).
+Kontrola pouze četla údaje projektu. Audit se nespustil.
+
+Při navazující zkoušce uživatel na telefonu potvrdil `PHONE_OK`.
+Jednorázová kontrola porovnala aktivní účet v Cloud Shellu s ověřeným
+vlastníkem na počítači a přečetla název [úložiště DEV](#private-recovery-readiness).
+Zbývá ověřit v náhradním prostředí samotný nástroj se závislostmi
+a převzetí aktuální zálohy. Místní soubory se do Cloud Shellu automaticky
+nepřenášejí.
+
+<a id="private-recovery-local"></a>
+
+### Obnova bez původního počítače
+
+**Pouze místní simulace.** [Operátor](../../tools/registration_native_pilot.mjs)
+umí v testech použít místo druhého disku [společný postup obnovy](../../tools/registration_native_recovery.mjs).
+Test musí výslovně dodat obě simulovaná spojení. Běžný příkaz tuto možnost
+odmítne. Pro tuto přípravu nevznikl v DEV žádný dokument ani objekt.
+
+1. [Formát záznamu](../../tools/registration_native_record.mjs) povoluje
+   jen identifikátory běhu a projektu, otisky, pořadí a náhodnou značku
+   zápisu, časové údaje, režimy, stav obnovy a souhrnné počty. Nepřenáší
+   e-mail, heslo, přístupové údaje ani původní konfiguraci. Místní kopie
+   slouží ke kontrole vlastnictví zápisu.
+2. [Storage](../../tools/registration_native_objects.mjs) používá výhradně
+   `shoutout-dev-46c81.firebasestorage.app` a cestu
+   `registrationNativeRecovery/v1/<runId>/<pořadí>-<otisk>.json`.
+   [Podmínka vytvoření](https://docs.cloud.google.com/storage/docs/request-preconditions)
+   chrání existující objekt před přepsáním. Po zápisu nástroj ověřuje generaci,
+   metadata a přesnou shodu bajtů. Vyžaduje `private, no-store`, žádný
+   sdílecí token a výslovné [zabránění veřejnému přístupu](https://docs.cloud.google.com/storage/docs/public-access-prevention)
+   v režimu `enforced`. Pro [jednotný přístup](https://docs.cloud.google.com/storage/docs/uniform-bucket-level-access)
+   kontroluje prázdný seznam ACL, u samostatného ACL pouze vlastníka.
+3. Teprve potom se v [Firestore](../../tools/registration_native_pins.mjs)
+   aktualizuje jediný dokument `registrationNativeRecovery/pilotV1` v databázi
+   `(default)` téhož DEV projektu. Obsahuje ID běhu, pořadí, SHA-256 záznamu
+   a generaci objektu. [Podmínka zápisu](https://firebase.google.com/docs/firestore/reference/rest/v1/Precondition)
+   vyžaduje pro první zápis neexistenci dokumentu a poté přesné `updateTime`.
+   Ani uzavřený běh nelze přepsat dalším pilotem. Při ztrátě odpovědi se
+   výsledek ověřuje čtením. Přerušení před potvrzením ve Firestore může
+   zanechat objekt bez odkazu. Takový objekt neopravňuje ke změně režimu.
+4. Před změnou režimu se ověří obsah objektu mezi dvěma čteními dokladu,
+   znovu vlastník a současný režim a nakonec verze dokladu. Při chybě čtení
+   před odesláním lze odvolat neodeslaný záměr jen proti téže verzi.
+   Nejistý zápis zastaví původní proces. Zápisy mezi službami netvoří
+   společnou transakci. Stále platí výhradní správa a zastavení původního
+   procesu před převzetím.
+5. Po výpadku `inspectNativeRecovery` ověří aktuální dvojici a vrátí jen
+   ID, pořadí, otisk a údaj o uzavření. [Předání](#local-emergency-return)
+   ověří stejnou identitu a aktuální otisk znovu. Může dokončit pouze
+   návrat do OFF, bez přístupu k původnímu disku a CI. Stará kopie,
+   poškozený obsah ani záznam z této cesty vložený do souborové obnovy
+   neprojdou. Nejasný výsledek aktivace vyžaduje vyšetření i při čtení OFF.
+
+Při simulaci celých 30 minut bez výpadku a bez stránkování proběhlo 29
+sběrů metrik. Samotná záloha vyžádala 45 vytvoření objektu a po 96 čteních
+nastavení úložiště, metadat a obsahu. Ve Firestore šlo o 45 zápisů a 199
+čtení. Jde o počty volání v testu. Nezahrnují ostatní operace auditu,
+ověřování vlastníka ani mimořádnou obnovu. Živou cenu a dobu odezvy neznáme.
+
+<a id="private-recovery-readiness"></a>
+
+### Kontrola připravenosti předání 22. 12. 2026
+
+Z počítače se v DEV ověřila přímá role vlastníka projektu. Firestore
+vrátil pro `registrationNativeRecovery/pilotV1` odpověď 404 s přesným
+jménem dokumentu. [Kontrola dokladu](../../tools/registration_native_pins.mjs)
+správně rozpoznala volné místo. Zkouška ho musí ponechat volné pro pilot.
+
+Úložiště `shoutout-dev-46c81.firebasestorage.app` patří projektu
+`696035472864`. Veřejné oprávnění nebylo v IAM přímo na úložišti ani ve
+výchozím seznamu přístupů nových souborů. Kontrola nepokrývala jednotlivé
+soubory uživatelů. Verze a výchozí pozastavení mazání nebyly zapnuté,
+retenční zásada nebyla nastavená a doba měkkého smazání byla nulová.
+[Ochrana před veřejným přístupem](https://docs.cloud.google.com/storage/docs/public-access-prevention)
+měla hodnotu `inherited` a účinná zásada projektu nepotvrdila vynucení.
+Připravený operátor proto skutečnou zálohu odmítne. Jednotný přístup je
+vypnutý. [Test oprávnění](https://docs.cloud.google.com/storage/docs/json_api/v1/buckets/testIamPermissions)
+potvrdil čtení nastavení, vytvoření a smazání objektu. Nevrátil
+`storage.objects.get`. Čtení konkrétního soukromého objektu jeho
+[vlastníkem](https://docs.cloud.google.com/storage/docs/access-control/lists)
+ověřuje samostatná [zkouška předání](#iphone-storage-probe).
+Při inventuře zápisy ani změny oprávnění neproběhly.
+
+Ve dvou místních procesech se po ukončení prvního podařilo přečíst
+druhou verzi simulovaného záznamu, odmítnout první verzi i poškozený obsah
+a určit nedokončený krok. Předání použilo data ze simulace v paměti.
+Tři cílené testy nouzového návratu prošly.
+
+<a id="iphone-storage-probe"></a>
+
+### Zkouška čtení jednoho souboru z iPhonu 22. 12. 2026
+
+V DEV vznikl po schválení jeden 98bajtový soubor v oddělené cestě
+`registrationNativeProbe/v1/`. Obsahoval značku zkoušky a náhodný údaj.
+Vytvoření vyžadovalo neobsazenou cestu. Z počítače se ověřila přesná
+generace, velikost, SHA-256, jediná položka ACL pro vlastníka, zákaz
+ukládání do mezipaměti a nepřítomnost sdílecího tokenu v metadatech.
+Soubor nemá formát záznamu obnovy. Jeho čtení nemůže spustit změnu
+režimů. Zkouška nepoužívá dokument `registrationNativeRecovery/pilotV1`.
+
+Uživatel v Cloud Shellu na iPhonu potvrdil `PROBE_OK`. Stažení generace
+`1797974079919805` prošlo a SHA-256 se shodoval s hodnotou z počítače.
+Po opětovné kontrole obsahu a metadat se smazala jen tato generace
+s podmínkou nezměněné verze metadat. Úložiště vrátilo HTTP 204.
+Obě následná čtení, podle generace i podle jména, vrátila HTTP 404.
+
+Zkouška prokázala přístup stejného vlastníka k soukromému souboru
+z obou zařízení. Neověřila spuštění operátoru v Cloud Shellu ani
+převzetí skutečného záznamu přes Firestore. Nastavení úložiště, přístupy
+a režimy registrací se nezměnily. Žádná skutečná obnova neproběhla.
+
+**Před živým použitím** doložit ochranu úložiště a převzetí stejným
+vlastníkem z druhého zařízení. Hodnota `inherited` sama nedokládá účinnou ochranu.
+Nástroj nastavení úložiště nemění. Obě služby sdílejí projekt, takže
+výpadek projektu ani ztrátu přístupu vlastníka tato varianta nepokrývá.
+Schválit připojení ke službám, náklady, zkoušku předání a úklid včetně
+objektů bez odkazu. Automatické mazání není zapnuté. Před auditem doložit
+obnovu z telefonu bez počítače a dodržení minutové meze přípravy.
+
+### Vydání a vstupy pro původní variantu
+
+- Stejný profil jako u [přípravy webu](WEB_ENVIRONMENTS.md) použít pro
+  `build dev --archive --business-identity=active --registration-protection=compatible --nickname=active --registration-preload`.
+  Jen čistý release zdroj. U `check` a `deploy` přidat
+  `--project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh>`.
+  Náhled vypíše otisk manifestu. Nasazení vyžaduje navíc `--apply`
+  a `--artifact-digest=<otisk>`. Tytéž kontroly proběhnou i v predeploy.
+  Ověřit dostupnost předchozího webu bez přednačtení a samostatně zaznamenat jeho verzi.
+- `node tools/registration_native_pilot.mjs preflight` používá přesné
+  argumenty projektu, zdroje, CI a otisku výše a `--hosting-version=<verze>`.
+  Ověří vlastníka, vydání, [kanál live](https://firebase.google.com/docs/reference/hosting/rest/v1beta1/sites.channels/get),
+  veřejné bajty `index.html`, `app-config.json`, `main.dart.js` a
+  `auth-action.html`, tři výchozí OFF a dostupnost popisů metrik.
+  Nevytvoří záznam pro změnu nastavení. Skutečné odpovědi služeb čekají na kontrolu.
+- `start` zopakuje ověření. K argumentům z `preflight` vyžaduje
+  `--apply --exclusive --client-ready --cost-approved --handover-verified`,
+  `--backup-root=<absolutní cesta>` a `--rollback-version=<původní verze>`.
+  Tyto volby potvrzují skutečně splněné podmínky. Návratovou verzi kontroluje
+  jen podle formátu a odlišnosti. Nasazení i návrat webu se provádějí samostatně.
+  Bezprostředně před otevřením záznamů zopakuje zkoušku svazků.
+
+### Obsluha a nouzový návrat
+
+V interaktivním terminálu průběžně uchovávat mimo hlavní počítač
+`runId` a poslední `checksum` z výstupu `receipt` odděleně od zálohy.
+Teprve po `ready` zahájit klientský průchod. Před každým krokem zadat
+`step` a po ukončení `stop`. Při dosažení limitu už nepokračovat.
+Předčasný či neznámý vstup, ztráta vstupu a Ctrl+C vyvolají zastavení.
+Kontroly času i zastavení probíhají také mezi stránkami metrik a před
+odesláním změny. Už odeslaný požadavek může doběhnout později.
+
+Změna verze Hostingu zastaví sledování. K návratu původního procesu stačí
+původní ověřený doklad vydání a opakovaná kontrola vlastníka a režimů.
+Při výpadku postupovat podle [předání](#local-emergency-return).
+`restore` vyžaduje `--project=shoutout-dev-46c81 --apply --exclusive --original-stopped`,
+`--backup-root=<absolutní cesta>`, `--run-id=<ID>` a `--checksum=<poslední otisk>`.
+Před převzetím zámku i pod ním ověří vlastníka a shodu dokladu.
+Přijme pouze záložní záznam `dev-native-window-v1` a dovolí jen
+návrat doložených změn na OFF. Při přerušení vždy vyžaduje aktuální otisk.
+
+Vyhodnotit `reason`, `closed`, `protectedStateMatched` a `outputLost`.
+Uzavření režimů samo nepotvrzuje úspěch registrace ani úklidu.
+Pro `native-report` použít doložený interval `startedAt` až `observationEnd`
+v UTC. Čas dokončení úklidu `closedAt` může ležet za koncem měření.
+Chybějící nebo prázdný interval se nesmí vydávat za platný průchod.
+
+### Důkaz místní kontroly
+
+V Node 22.23.4 prošlo 460 ze 460 testů ve 25 souborech registrace a vydání webu.
+[Společné testy](../../tools/registration_protection_dev.test.mjs) ověřily odmítnutí
+neúplného souhlasu, záměny webu, starého otisku a změny záznamu během návratu.
+Prošel STOP před odesláním, přerušení mezi stránkami metrik, ztracené potvrzení
+a samostatné dokončení jedné nedostupné služby. [Zkoušky zálohy](../../tools/registration_native_backup.test.mjs)
+použily simulaci různých svazků. [Adaptér](../../tools/registration_native_cloud.test.mjs)
+i [kontroly vydání](../../tools/web_environment.test.mjs) používaly simulované služby.
+[Testy předání](../../tools/registration_native_recovery.test.mjs),
+[objektů](../../tools/registration_native_objects.test.mjs) a
+[dokladů](../../tools/registration_native_pins.test.mjs) pokryly také souběh
+dvou obnov, výpadek mezi zápisy a zastaralou verzi. V emulátorech prošlo
+21 z 21 testů [Firestore](../../tools/rules/registration_guard.integration.test.mjs)
+a [Storage](../../tools/rules/storage.rules.test.mjs). Šest nových případů
+potvrdilo zákaz přístupu z aplikace pro nepřihlášeného klienta, uživatele
+i roli owner. Testy pravidel nekontrolují cloudové IAM ani již vydané odkazy.
+[Čtení z telefonu](#iphone-dev-access) prošlo samostatně. Skutečné vydání
+a návrat v DEV zbývá ověřit.

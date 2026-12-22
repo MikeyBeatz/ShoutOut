@@ -2,33 +2,31 @@
 
 ## Současný stav a hranice webového MVP
 
-Od13.12. má DEV také [aktivní jedinečnou identitu země + registrační číslo
-a auditované admin/owner opravy téhož profilu](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
-Převzetí dvou existujících testovacích profilů zachovalo původní žádosti/časy,
-pobočky/prémium a kvóty. [Společný klientský pilot identity a návratu je uzavřený](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete);
-jde o pojistku duplicity a správu údajů, nikoli právní ověření oprávnění za firmu.
+V DEV rozhoduje o žádosti administrátor nebo owner přes
+[`reviewBusinessApplication`](../../functions/business_review.js).
+Od 13. prosince platí [jedinečná vazba země a registračního čísla](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
+Administrátor nebo owner může s povinným důvodem
+[opravit oficiální název, zemi a registrační číslo téhož účtu](../../functions/business_identity_correction.js).
+Server v jedné transakci ověří kolizi, aktualizuje vazbu a uloží audit.
+Původní žádost, obsah, pobočky a jejich prémium se tím nepřevádějí.
+[Pilot identity a návratu](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete)
+ověřil přechod v DEV včetně dvou starších testovacích profilů.
 
-Klient vytváří `businessApplications/{uid}` s údaji firmy a povinnou první
-provozovnou. Po ověření přihlašovacího e-mailu žádost ručně posuzuje
-administrátor nebo owner. Schválení atomicky vytvoří Business roli, profil,
-první pobočku a audit; vývojový projekt má také chráněný Admin SDK nástroj.
-Skutečný tok je v `PRODUCT_FLOWS.md` a technický model v `DATA_MODEL.md`.
+Klient zakládá `businessApplications/{uid}` s údaji firmy a povinnou první
+pobočkou. Posouzení následuje po ověření přihlašovacího e-mailu.
+[Uživatelský tok](PRODUCT_FLOWS.md) a [datový model](DATA_MODEL.md#business-účet-a-provozovny)
+popisují jednotlivé stavy a jejich uložení.
 
-Serverový a klientský tok schválení, zamítnutí, opravy žádosti, pozastavení
-a opětovné aktivace je nasazený pouze v DEV a má uzavřený klientský pilot.
-[Nasazení a audit](../MVP_SERVER_PLAN.md#moderation-business-dev-results),
-[aktuální revize](../operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md).
-serverBusinessReview i Business Rules brána jsou v DEV aktivní; starou přímou
-aktivační cestu nelze považovat za současnou autoritu. Vlastník13.12. schválil
-[stručný postup ručního posouzení a pravdivé texty](../plans/BUSINESS_REVIEW_GUIDANCE.md).
-Produkční aktivace a společná regrese zůstávají otevřené. Automatické ověření
-přes ARES/VIES ani jiné registry se neplánuje.
+[Serverové rozhodování a pravidla v DEV](../MVP_SERVER_PLAN.md#moderation-business-dev-results)
+i [pokyny k ručnímu posouzení](../plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result)
+jsou nasazené. Původní přímá aktivace vývojovým nástrojem není součástí
+současného klientského toku. Automatická kontrola přes ARES či VIES se neplánuje.
+Produkční aktivace a společná regrese zůstávají otevřené.
 
-[Historický Business pilot je dokončený](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete):
-13.12. vlastník smazal původní dočasný účet běžným klientem. Server potvrdil
-odstranění Auth, maskování, `content-archived`, řádně naplánovaný purge a
-zachování původního archivu/auditu. Tato funkční DEV akceptace nenahrazuje
-produkční oprávnění ani společnou regresi všech rolí.
+[Původní Business pilot](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+skončil 13. prosince vlastním smazáním testovacího účtu. Server potvrdil
+odstranění Auth, maskování a fázi `content-archived` při zachování archivu
+a auditu. Konečný výmaz měl v okamžiku kontroly naplánovaný termín.
 
 ### Schválené a v DEV ověřené chování
 
@@ -70,12 +68,12 @@ v současném toku nevyžadují.
    žadatel upraví stejnou žádost. Duplicitní firmu neschválí ani neobejde
    serverovou pojistku. Sporný případ řeší ručně; aktivní účet může s důvodem
    pozastavit. Nevyžaduje doložení fyzické přítomnosti na vybrané adrese/městě.
-4. Současné schválení atomicky vytvoří roli 2, Business profil, první pobočku,
-   stav žádosti a audit. Nasazené serverové jádro používá verzi žádosti, ověření
-   skutečného Auth e-mailu a důvod zamítnutí/pozastavení. Oprava zůstane na
-   stejném účtu bez Business oprávnění do nového schválení. Audit má pouze
-   původní applicationId/administratorId vazby a snímky stavu/verze, nikoli
-   kopie historických identit. Tento tok má doložený DEV přechod podle úvodu.
+4. Schválení atomicky vytvoří roli Business úrovně 2, profil, první pobočku,
+   jedinečnou vazbu firmy a audit a změní stav žádosti. Server ověří revizi
+   žádosti i e-mail v Auth. Zamítnutí a pozastavení vyžadují důvod.
+   Do schválení opravené žádosti žadatel Business oprávnění nezíská.
+   Audit rozhodnutí zachovává `applicationId`, `administratorId` a snímky
+   stavu a revize žádosti. Oprava oficiální identity má vlastní audit.
 
 Stav a případný důvod rozhodnutí jsou v aplikaci. E-mail s výsledkem schválení
 ani kontrola firem přes veřejný registr nejsou implementované. To se netýká
@@ -125,36 +123,33 @@ rozlišit, kdo konkrétní změnu provedl.
 
 ## Oddělení od monetizace
 
-Vlastník6.12.2026 upřesnil [místní přechod na nárok jednotlivých poboček](../plans/BUSINESS_BRANCH_PREMIUM.md)
-a původně společný publikační limit. Dne12.12. jej upřesnil na
-[50/24h a2 minuty samostatně pro každou pobočku](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result);
-tento kontrakt je aktivní v DEV. Promo místa zůstávají společná pro firmu. Základní Business
-včetně loga je zdarma. Stripe, měsíční účtování za vybrané pobočky a faktury
-ke každé měsíční platbě zůstávají po MVP. Pobočkový přechod už je vydaný pouze
-v DEV, zdroj e48e30e; oprava administrátorského čtení Rules je ze zdroje387f641.
-[Pobočkové piloty, klientská akceptace a úklid jsou dokončené](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete),
-včetně samostatných publikačních limitů a opakování původního požadavku.
-Následující účtový nárok popisuje předchozí etapu, nikoli aktuální pobočkové oprávnění.
+Business účet včetně vlastního loga je zdarma. Schválení firmy samo
+prémium nezapíná. V DEV ho [administrátor nebo owner spravuje ručně po pobočkách](../plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).
+Vypnutí nároku neovlivní už zveřejněné Shouty.
 
-Ruční aktivace Business účtu je oddělená od [ručního prémiového nároku](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete).
-Základní Business i běžný účet nově publikují na pevných 48 hodin. Nárok
-spravovaný adminem/ownerem odemyká celkem 3–7 dní a společnou propagaci
-(zvýraznění i carousel); schválení firmy jej samo nezapne. Vypnutí nároku
-nemění dříve publikované volby. Tento tok má dokončený DEV pilot.
-Platby, ceny, fakturace a statistiky propagace navazují později podle
-[plánu monetizace](../plans/roadmap/BUSINESS_MONETIZATION.md); Business tokeny se nezavádějí.
+- Běžný účet i firma standardně publikují na pevných 48 hodin. Pobočka
+  s prémiem může nastavit celkem 3 až 7 dní a nezávisle zvolit propagaci,
+  která spojuje zvýraznění ve feedu a zařazení do propagačního okénka.
+- [Každá pobočka](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete)
+  má vlastní limit 50 Shoutů za 24 hodin a odstup alespoň 2 minut.
+  [Dvě místa pro propagaci](../plans/BUSINESS_PROMO_LIMIT.md) sdílí celá firma.
+  Samotné prodloužení platnosti místo nezabere.
+- [Platby kartou přes Stripe, měsíční předplatné vybraných poboček a faktury](../plans/roadmap/BUSINESS_MONETIZATION.md)
+  jsou v plánu po MVP. Business tokeny se nezavádějí.
 
-[Souhrnná Business regrese a otevřená kritéria z 6. prosince](../operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md)
-oddělují hotové dílčí piloty od zbývající produktové a produkční akceptace.
+[Původní pilot prémia pro celý účet](../plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete)
+a [revize z 6. prosince](../operations/BUSINESS_ACCESSIBILITY_REVIEW_2026-12-06.md)
+zachycují stav před přechodem na jednotlivé pobočky.
 
 <a id="identity-current-audit"></a>
 
 ## Výchozí kontrola identity před místním balíkem
 
-Tabulka zachycuje výchozí zdroj53794af před schválením nového balíku.
-Neproběhla živá inventura firemních identifikátorů ani nový testovací zápis.
-[Současná místní opt-in implementace a úspěšné úplné CI](../plans/BUSINESS_IDENTITY_CLAIMS.md)
-jsou ze zdrojef60f9d6; běžná cesta i živé prostředí zůstávají bez aktivace.
+Následující tabulka i místní návrh pod ní zachycují historii.
+Výchozí zdroj `53794af` předcházel [místní pojistce a CI](../plans/BUSINESS_IDENTITY_CLAIMS.md)
+ze zdroje `f60f9d6`. Tehdy kontrola nečetla živé identifikátory a neproběhlo
+žádné nasazení. Pozdější [výsledek přechodu v DEV](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete)
+je popsaný v úvodu.
 
 | Oblast | Co prokazoval výchozí zdroj |
 |---|---|
@@ -165,19 +160,17 @@ jsou ze zdrojef60f9d6; běžná cesta i živé prostředí zůstávají bez akti
 | Pozastavení | Existující serverový přechod zachová roli a dřívější obsah, ale zastaví nové firemní publikování. Sám nerozhoduje spor o vlastnictví firmy. |
 | Úklid | account_purge_policy.js uklízí vlastní Business podstromy a audity podle příjemce/aktéra. Dosud neexistuje společný firemní index, jehož vazbu by mohl uklízet. |
 
-Nejde o tvrzení, že v DEV existují duplicitní skutečné firmy: jejich hodnoty
-se touto kontrolou nečetly. Dokončené logo/prémium a otevřená pravidla identity
-jsou různé části MVP. Stav business-endtoend zůstává otevřený, bez změny vah.
+Tato kontrola kódu nedokládala duplicitu skutečných firem v DEV.
 
 <a id="identity-local-proposal"></a>
 
-## Samostatný místní blok – schválený7.12.2026
+<a id="samostatný-místní-blok--schválený7122026"></a>
 
-Navrhovaný výsledek: serverová pojistka proti schválení druhého účtu stejné
-firmy, připravená mimo aktivní provoz. Navazuje na již popsaný návrh jednoho
-Business přihlášení na firmu s více pobočkami. Vlastník schválil místní pojistku
-a testy7.12.2026; [implementace a důkazy](../plans/BUSINESS_IDENTITY_CLAIMS.md)
-zůstávají oddělené od budoucí živé aktivace.
+## Místní zadání ze 7. prosince 2026
+
+Vlastník 7. prosince 2026 schválil místní pojistku a testy.
+[Implementace a důkazy](../plans/BUSINESS_IDENTITY_CLAIMS.md) vycházejí
+z následujícího původního zadání.
 
 1. Jako konkrétní produktovou volbu navrhnout **jeden současný Business účet
    na dvojici země + registrační číslo**. Pobočky zůstávají pod ním. Souběžné
@@ -201,28 +194,14 @@ zůstávají oddělené od budoucí živé aktivace.
    s klientským rozpoznáním chyby za vypnutou volbou, kandidátními Rules,
    měřením operací, dokumentací a společným commit/push s úplným CI.
 
-Zatím pouze paměť/emulátor, bez nasazení, skutečných identifikátorů firem,
-živých dat/Auth účtů, služeb, secrets, indexových či provozních změn a bez
-úpravy retenčních lhůt. Ruční test není potřeba. Pobočkový DEV pilot zůstává
-odložený a není závislostí místní implementace.
+První souhlas zahrnoval místní testy, commit, push a CI bez živých dat,
+nasazení a změn retence. Pilot poboček byl tehdy odložený.
+[Opravy oficiální identity a převzetí profilů](../plans/BUSINESS_IDENTITY_CORRECTIONS.md)
+získaly 7. prosince samostatné schválení včetně čtecí inventury po CI.
 
-Převod sporného profilu na jiný účet a žádosti o změnu oficiální identity
-se tím automaticky neimplementují. Před případnou živou aktivací bude potřeba
-schválit konkrétní pravidla těchto postupů; první registrace se nemá stát
-neodvolatelným důkazem vlastnictví. Tento místní blok neuzavře sám celé MVP-18.
-Místní implementace/testy/commit/push/CI jsou výslovně schválené. Živý přechod,
-inventuru a změny dat tento souhlas nepokrývá; odložený pilot nemění.
-
-Navazující [opravy oficiální identity a místní převzetí](../plans/BUSINESS_IDENTITY_CORRECTIONS.md)
-byly zvlášť schválené7.12.2026, včetně čtecí DEV inventury až po úspěšném CI.
-Nejde o živé zapnutí: aktuální DEV stále používá dosavadní pravidla uvedená
-v PROJECT_STATUS. Původní žádost zůstává zachovaná, administrátorská oprava
-nemění běžná oprávnění vlastníka a neprovádí automatické převody účtů.
-
-[Úplné CI a čtecí inventura](../plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
-jsou dokončené: zdroj7356d11 / CI48651806742 success. Běžné převzetí starých
-testovacích dat potřebuje dořešit kolizi identity a legacy původ; podrobná
-inventurní metadata zůstávají jen v místním ignorovaném plánu.
-[Konkrétní navazující návrh](../plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal)
-řeší nové doložené převzetí a oddělení syntetické identity. Automatická výjimka
-pro skutečné spory, zpětný audit ani živá aktivace nevznikly.
+[Inventura po úspěšném CI 48651806742 pro zdroj `7356d11`](../plans/BUSINESS_IDENTITY_CORRECTIONS.md#ci-inventory-result)
+odhalila kolizi testovací identity a potřebu doložit původ starších profilů.
+Podrobná inventurní metadata zůstala v místním ignorovaném plánu.
+[Navazující návrh](../plans/BUSINESS_IDENTITY_CORRECTIONS.md#dev-transition-proposal)
+oddělil syntetickou identitu před [skutečným přechodem v DEV](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#dev-result).
+Nevznikla automatická výjimka pro spory ani převod účtu na jiného vlastníka.

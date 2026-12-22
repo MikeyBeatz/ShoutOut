@@ -1,7 +1,23 @@
 # Pravidla a kontrola projektové dokumentace
 
-Schválený úklid dokumentace dokončený 3. listopadu 2026. Nemění funkce aplikace,
-data, schválené produktové volby ani stavy milníků pouhým přeskládáním textu.
+Aktuální přehledy mají jedno místo v [kořenovém docs/](README.md).
+Samotná údržba dokumentace nemění rozsah produktu ani dokončení milníků.
+
+## Jedna aktuální dokumentace
+
+1. Při navázání ověř kořen příkazem `git rev-parse --show-toplevel` a větev
+   přes `git status -sb`. Při více pracovních stromech uvádí `git worktree list`
+   hlavní složku jako první. Hlavní složka může obsahovat vývojovou větev.
+2. Začni v [PROJECT_STATUS](PROJECT_STATUS.md) a [TODO](TODO.md). K dalším
+   zdrojům pokračuj přes [rozcestník](README.md). Přehledy aktualizuj
+   v hlavní složce. Sestavení, revize starších commitů a jejich dokumenty
+   v jiných pracovních stromech neslouží k průběžnému vedení stavu.
+3. Pokud se stav liší, porovnej commity, místní změny a [důkazy](progress.json).
+   Nejdřív slaď podklady se zdroji podle [pravidel práce s větvemi](operations/RELEASING.md).
+   Samotný přepočet ve staré větvi zná jen výsledky této větve.
+4. V hlavní složce přepočítej přehledy podle [metodiky](PROGRESS.md)
+   a ověř odkazy i snímky. Nezakládej další pracovní TODO ani stavový soubor.
+   Historii přesunutou z přehledů zachovej v plánu nebo v [archivu](archive/README.md).
 
 ## Odpovědnosti dokumentů
 
@@ -21,9 +37,9 @@ zapsat nejistotu, nevymýšlet nové rozhodnutí ani měnit checkbox.
 
 ## Provedený postup úklidu
 
-Mapa je výslovně schválená vlastníkem 3. listopadu 2026:
-[přesné rozdělení](DOCUMENTATION_LAYOUT_PROPOSAL.md). Přesuny lze provést
-v uvedeném rozsahu, bez dalšího dotazu na jednotlivé soubory.
+Následující počty a výsledky platí k úklidu z 3. listopadu 2026.
+Vlastník tehdy schválil [přesné rozdělení](DOCUMENTATION_LAYOUT_PROPOSAL.md)
+i přesuny v uvedeném rozsahu.
 
 1. Srovnat hlavní přehledy, účtové/feedové plány a metriky. Zachovat úplné
    původní texty před zkrácením a stabilní kotvy používané odkazy.
@@ -58,6 +74,8 @@ nejde o nové ověření živých služeb ani cen/právních podmínek externíc
 - Současně upravit příslušný úsek a důkazy v progress.json, spustit
   `node tools/project_progress.mjs --write` a kontrolu dokumentace. Podúsek
   implementace, testů, nasazení a živé akceptace se uzavírá samostatně.
+  Každý nový úsek MVP musí mít [jednu vazbu na celý backlog](PROGRESS.md#pevné-váhy-a-podúseky).
+  Pro společná kritéria použít stejné ID.
 - Dokončený milník: zkontrolovat celé kritérium, upravit jeho stav i odvozené
   metriky. Lokální příprava není dokončená cloudová funkce.
 - Historie: před odstraněním unikátní informace uložit odkazovaný snímek nebo
@@ -72,7 +90,8 @@ Audit s úplnou inventurou: `node tools/check_docs.mjs --audit --json`.
 
 Kontrola ověřuje interní Markdown odkazy, velikost písmen cest, kotvy nadpisů
 a HTML ID, dohledatelnost z README/AGENTS/hlavního rozcestníku, počty úkolů
-a milníků, pevné váhy podúseků, závislosti, podklady a čerstvost generovaných
+a milníků, pevné váhy podúseků, pokrytí všech úseků MVP v backlogu,
+závislosti, podklady a čerstvost generovaných
 souhrnů i SHA-256 registrovaných snímků. Pracuje s verzovanými a novými
 neignorovanými soubory. Neprochází docs/local, tajemství, externí webové URL
 ani obsah historických plaintext snímků. Neumí sama potvrdit pravdivost

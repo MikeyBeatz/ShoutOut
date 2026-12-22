@@ -1,8 +1,8 @@
 # Nákladové pojistky Firebase a Google Cloud
 
-[Příprava kapacitního testu](CLOUD_CAPACITY_TEST_PREPARATION.md#7-nákladová-rezervace-a-zastavení)
-obsahuje místní kalkulaci se zvláštní rezervou na retry/úklid a nezjištěnými
-cenami jako null. Žádný budget ani cloudový prostředek se tím nenastavuje.
+[Závěrečná optimalizace MVP](MVP_FINAL_OPTIMIZATION.md) zahrnuje posouzení
+nákladů. Zátěžová kampaň je zrušená. Její [původní kalkulace](CLOUD_CAPACITY_TEST_PREPARATION.md#7-nákladová-rezervace-a-zastavení)
+zachovává rezervu pro opakování a úklid i nezjištěné ceny jako `null`.
 
 **Geografie MVP-13 je dokončená v DEV, 29.11.2026.**
 [Přesné aktivace, skutečná API/cache a závěrečné důkazy](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
@@ -12,9 +12,8 @@ provozu nebo produkční kapacita; autocomplete a další klíče mohou sdílet 
 spotřebu. Klíč má pouze společný worker a geografický handler.
 Historické Google položky níže nejsou pokynem k nastavení nebo vymazání služby.
 
-[Současný kapacitní balík](CAPACITY_CURRENT_STACK_2026-11-30.md) používá pouze
-syntetický provider v emulátoru. Žádný tarif, kvótu, rozpočet ani prostředek
-nemění; pro cloudovou zátěž je dál nutný konkrétně schválený finanční rámec.
+[Místní měření z 30. listopadu](CAPACITY_CURRENT_STACK_2026-11-30.md)
+použilo syntetická data v emulátoru. Nezměnilo tarif, kvótu ani rozpočet.
 
 Tento dokument zachovává nákladový checklist a jeho historické podklady pro
 vývojový projekt `shoutout-dev-46c81`. Produkční projekt
@@ -71,6 +70,10 @@ poplatkem.
   nečerpá bezplatnou kvótu mazání.
 
 ## Povinné kroky před prvním nasazením Functions
+
+Původní kontrolní seznam pro plánování prvního nasazení. U každé položky
+je nutné odlišit tehdejší návrh a doložený výsledek v cílovém prostředí.
+Pro geografii platí [profil Geoapify](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
 
 - [ ] V Google Cloud Billing potvrdit správný billing account a rozsah pouze pro
   projekt `shoutout-dev-46c81`.

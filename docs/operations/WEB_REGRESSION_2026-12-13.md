@@ -2,6 +2,20 @@
 
 [Priority](../TODO.md) · [Testovací strategie](TESTING.md) · [Startovní brána](../LAUNCH_READINESS.md)
 
+## Poloha na mobilním webu mimo Litoměřice
+
+Dne 22. prosince 2026 uživatel potvrdil mobilní část
+[MVP-12](../TODO.md#mvp-12). V Ústí nad Labem na mobilu zveřejnil Shout.
+Po návratu do Litoměřic ho ve feedu viděl se správnou vzdáleností.
+Jde o uživatelské ověření publikace a zobrazení po změně místa.
+Přesná verze webu ani odchylka polohy v metrech nebyly uvedeny.
+
+Z [BL-044](../BACKLOG.md#bl-044) zbývá na počítači mimo Litoměřice
+ověřit skutečnou polohu, načtení feedu a publikaci běžným účtem.
+Mobilní průchod není potřeba opakovat. [Plán po MVP](../BACKLOG.md#bl-043)
+počítá s omezením opakovaných výzev k povolení polohy při zachování
+současné přesnosti.
+
 <a id="manual-dec22"></a>
 
 ## Společná ruční kontrola 22. 12. 2026

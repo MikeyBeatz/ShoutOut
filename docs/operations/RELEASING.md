@@ -73,16 +73,25 @@ Tato změna postupu nemění nastavení modelu, konfiguraci CI ani prostředky.
 - Rozsah balíku předem spojí implementaci, testy, dokumentaci a případné již
   schválené DEV ověření. Jeho rutinní technické kroky znovu neschvalovat;
   nové produktové rozhodnutí nebo podstatné rozšíření vyžaduje další souhlas.
-- Během práce průběžně spouštět cílené lokální testy a kontroly podle změny.
-  V autorizovaném rozsahu ukládat malé srozumitelné lokální commity.
+- Podle upřesnění vlastníka z 20. prosince 2026 vybírat během práce
+  [cílené místní kontroly](TESTING.md#targeted-checks). Celou sadu před CI
+  lokálně opakovat jen z konkrétního důvodu. V autorizovaném rozsahu ukládat
+  malé srozumitelné lokální commity.
 - Před společným pushem zkontrolovat konečný diff a relevantní chybové stavy,
   přepínače, úklid i návrat. Nalezenou chybu opravit a ověřit před spuštěním
   společného CI; nová chyba zjištěná později nadále vyžaduje odpovídající kontrolu.
-- Push více souvisejících commitů a úplné CI soustředit na dokončení uceleného
-  úseku. CI reaguje na push/PR, nikoli na každou místní úpravu nebo commit;
-  dokumentační změny používají lehký režim podle [TESTING](TESTING.md#dva-rezimy-ci).
-- Před nasazením musí projít úplné CI přesného nasazovaného commitu a pravidla
-  vydání; po DEV nasazení ověřit celý funkční průchod daného úseku.
+- Po dokončení souvisejících změn kódu použít jeden společný push a úplné CI.
+  GitHub spouští kontroly při pushi a u pull requestu. Pro samotnou dokumentaci
+  platí [lehký režim](TESTING.md#dva-rezimy-ci). Pokud pro přesný commit již
+  prošlo požadované úplné CI, využít jeho výsledek i před nasazením.
+- Během CI pokračovat v nezávislé schválené práci, pokud lze zachovat čistý
+  ověřovaný zdroj a jeho artefakty. Kroky závislé na výsledku počkají.
+  Při opravě změněného kódu ověřit místně dotčené scénáře a před nasazením
+  vyžadovat úspěšné úplné CI nového commitu.
+- Po nasazení do DEV ověřit celý funkční průchod. Ruční kontroly více změn
+  spojit do jednoho průchodu na stejné verzi podle zařízení a účtu. Výsledek
+  zaznamenat pro každý scénář zvlášť. Pokud další krok závisí na ručním
+  ověření, provést příslušnou kontrolu ještě před ním.
 - Bezpečnostní a datové přechody, migrace a změny oprávnění ponechat rozdělené
   tam, kde je to nutné pro ověření kompatibility či návratu. Nesouvisející
   úkoly nespojovat a kontroly neodkládat až na konec celého milníku.

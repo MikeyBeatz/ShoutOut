@@ -2,16 +2,24 @@
 
 [Hlavní rozcestník](../README.md) · [Priority](../TODO.md)
 
-- [Účet](accounts/README.md) – schválená retence a klientská návaznost.
-- [Feed](feed/README.md) – celý prostorový/read/refresh kontrakt před MVP.
-- [Geografie MVP-13](GEOGRAPHY_MVP_READINESS.md) – ověřená připravenost, archivní blokace, náklady a společný místní návrh.
-- [Úplná moderační fronta F-04](MODERATION_QUEUE_COMPLETENESS.md) – globální přehled, filtry a omezené obnovitelné zpracování.
-- [Business logo F-03](BUSINESS_LOGO_RUNTIME_READINESS.md) – trvalé opakování, kvóta a vypnutá provozní příprava.
-- [DEV přechod Business identity](BUSINESS_IDENTITY_DEV_ROLLOUT.md) – schválené převzetí dvou testovacích profilů a aktivace po auditu.
-- [Business texty a ruční posouzení](BUSINESS_REVIEW_GUIDANCE.md) – pravdivý proces registrace, rozbalovací pokyny a mobilní regrese.
-- [Dokončení historického Business pilotu](BUSINESS_PILOT_COMPLETION.md) – cílená oprava staré fixture a následné běžné smazání účtu.
-- [Bezplatný Business a ruční prémium po pobočkách](BUSINESS_BRANCH_PREMIUM.md) – nový místní kontrakt, společné publikační limity a budoucí měsíční předplatné.
-- [Navazující směry](roadmap/README.md) – produktové, distribuční a další plánované oblasti.
+Aktuální nasazení uvádí [stav projektu](../PROJECT_STATUS.md).
+Kritéria dokončení popisuje [serverový plán MVP](../MVP_SERVER_PLAN.md).
 
-Serverové podmínky zůstávají v [MVP_SERVER_PLAN](../MVP_SERVER_PLAN.md);
-historické nahrazené návrhy mají [archivní index](../archive/README.md).
+## Účty, obsah a moderace
+
+- [Životní cyklus účtu a archiv](accounts/README.md) a [ochrana registrací v DEV](../operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result).
+- [Registrace a přihlášení přes Google a Apple](SOCIAL_SIGN_IN.md) po MVP.
+- [Feed, přečtení a obnova](feed/README.md).
+- [Geografie MVP-13](GEOGRAPHY_MVP_READINESS.md) a [ověření Geoapify v DEV](GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
+- [Moderační fronta F-04](MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete) s globálním přehledem a oblastními filtry.
+
+## Business
+
+- [Ruční posouzení žádosti](BUSINESS_REVIEW_GUIDANCE.md), [jedinečnost firmy](BUSINESS_IDENTITY_CLAIMS.md), [opravy údajů](BUSINESS_IDENTITY_CORRECTIONS.md) a [ověření identity v DEV](BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).
+- [Bezpečnost loga](BUSINESS_LOGO_SAFETY.md) a [dokončený pilot loga v DEV](BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
+- [Základní platnost 48 hodin](BUSINESS_PREMIUM_48H.md) a [ruční prémium pro vybrané pobočky](BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).
+- [Publikační limity](BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete) platí pro každou pobočku zvlášť. Pobočka může publikovat 50 Shoutů za 24 hodin s odstupem alespoň 2 minut.
+  Firma má společný [limit dvou souběžných propagací](BUSINESS_PROMO_LIMIT.md).
+- [Dokončení původního Business pilotu](BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete).
+
+[Další produktové plány](roadmap/README.md) · [Nahrazené návrhy](../archive/README.md)

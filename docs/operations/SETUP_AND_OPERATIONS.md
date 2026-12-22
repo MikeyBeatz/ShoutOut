@@ -1,8 +1,8 @@
 # Vývojové prostředí, služby a nasazení
 
-Tento runbook umožňuje novému vývojáři rozběhnout současný projekt nebo vytvořit
-ekvivalentní prostředí od nuly. Příklady používají PowerShell a vývojový Firebase
-projekt `shoutout-dev-46c81`. Produkci vždy nahraďte samostatným project ID.
+Tento postup popisuje přípravu vývojového prostředí. Příklady používají
+PowerShell a vývojový Firebase projekt `shoutout-dev-46c81`. Produkční web
+má [samostatný cíl a postup vydání](WEB_ENVIRONMENTS.md).
 
 ## Podporované cíle a ověřené verze
 
@@ -131,24 +131,24 @@ ID. Ručně napsaný text bez výběru návrhu není ověřená poloha.
 Geoapify klíč tedy není tajemství schopné zůstat skryté. Nikdy ho ale necommitujte
 a v Geoapify nastavte povolené webové domény/aplikace, rozumnou denní kvótu a
 sledování spotřeby. Chybějící klíč má zobrazit řízenou chybu a nesmí dovolit
-uložit neověřenou Business pobočku.
+uložit Business pobočku bez vybrané mapové polohy. Firma může zvolit i město
+jako oblast působnosti. Tím se neověřuje fyzická přítomnost na adrese.
 
 ## Firebase projekt od nuly
 
 ### Režim před veřejným pilotem
 
-Současné prostředí zůstává uzavřeným vývojovým testem. Registrace se před
-veřejným sdílením neotevře anonymně: tester dostane odkaz individuálně a po
-ukončení testu se jeho účet odstraní nástrojem pro integrační scénář. App Check
-se nejprve sleduje v metrikách a pro webové MVP vynutí až po ověření webového
-provideru, aby se legitimní klienti nezablokovali. Android a iOS provider se
-ověří před pozdější mobilní distribucí. Před pilotem musí být
-dokončený checklist v [nákladových pojistkách](COST_SAFETY.md). Samotný
-rozpočtový alert není tvrdý limit a nenahrazuje servisní kvóty, spend cap pro
-Functions, App Check ani nouzové selektivní vypnutí. Žádná Cloud Function se
-nesmí poprvé nasadit dřív, než jsou tyto pojistky nastavené a otestované.
-Vývojové a seed účty se před produkčním spuštěním nesmějí migrovat do
-produkčního projektu.
+Vývojové prostředí slouží k uzavřenému testování. Tester dostává odkaz
+individuálně. Úklid dočasných účtů se řídí rozsahem daného scénáře.
+Vývojové účty ani testovací data do produkce nepřenášejte.
+
+V DEV funguje [vlastní ochrana registrací](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result).
+Rozlišujte [App Check pro obsahové operace](#4-app-check) a
+[připravovaný audit Auth](REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview).
+O případném vynucení na dalších službách rozhodnou výsledky metrik.
+Před veřejným provozem doložte [nákladové pojistky](COST_SAFETY.md)
+a [podmínky vydání](../LAUNCH_READINESS.md). Ověření poskytovatelů Androidu
+a iOS patří k pozdější mobilní distribuci.
 
 ### 1. Založení a registrace aplikací
 
@@ -191,29 +191,32 @@ produkční SDK konfigurace je uložená v `config/prod.json`.
 
 ### 2. Firestore, pravidla a indexy
 
-Vytvořte Firestore Native mode a nasaďte současná pravidla i indexy společně:
+Pro nové prostředí připravte Firestore v režimu Native. Před nasazením
+porovnejte cílovou konfiguraci, aktivní pravidla a indexy s plánem změn.
+[Základní konfigurace](../../firebase.json) odkazuje na šablony. Plošné
+vydání z kořene by mohlo přepsat aktivní volby pro [pobočky a přezdívky](../MVP_SERVER_PLAN.md#au03-dev)
+nebo [správu log](FIREBASE_STORAGE_SETUP.md#business-loga). Použijte ověřené
+artefakty pro dané prostředí podle [pravidel vydání](RELEASING.md).
 
-```powershell
-firebase deploy --only firestore:rules,firestore:indexes --project your-project-id
-```
+První data vznikají registrací. V DEV po ověření e-mailu posoudí administrátor
+nebo owner žádost a první pobočku podle [postupu Business](../reference/BUSINESS_VERIFICATION.md).
+Rozhodnutí zpracuje `reviewBusinessApplication`. Schválení atomicky vytvoří roli,
+profil, první pobočku a audit. Přímý zápis klienta blokují Rules. Zamítnutí
+i pozastavení vyžadují důvod. Zamítnutou žádost lze opravit a znovu podat.
+Pozastavený účet si zachová roli i profil, do opětovné aktivace nemůže nově
+publikovat ani propagovat. Viz [ověření v DEV](../MVP_SERVER_PLAN.md#moderation-business-dev-results).
 
-Schéma aplikace je bez migračního frameworku a první data vznikají registrací.
-Business profil a roli dnes může vytvořit administrátorské rozhraní atomickým
-zápisem pod kontrolou Firestore Rules; vývojový Admin SDK nástroj podle
-`tools/README.md` je omezená alternativa pro vybrané vývojové scénáře.
-Případná demo data vytvářejte jen důvěryhodnými nástroji. Přesný katalog kolekcí
-je v `../reference/DATA_MODEL.md`.
-
-Čekající Business žádost lze ve vývojovém projektu po potvrzení e-mailu a ruční
-kontrole firmy i první pobočky aktivovat příkazem `npm run activate:business`
-podle `tools/README.md`. Výchozí spuštění je pouze náhled; skutečný atomický
-zápis vyžaduje `--apply` a potvrzení project ID, UID a adresy pobočky.
+Nástroj Admin SDK `activate:business` je určen jen pro vymezené vývojové
+scénáře podle [dokumentace nástrojů](../../tools/README.md). Případná demo data
+vytvářejte jen důvěryhodnými nástroji. Přesný katalog kolekcí je v
+[datovém modelu](../reference/DATA_MODEL.md).
 
 ### 3. Authentication a e-maily
 
 - Přidejte všechny Hosting a vlastní domény mezi autorizované domény Auth.
 - Nastavte veřejný název projektu, adresu odesílatele a šablony ověření e-mailu
-  a resetu hesla pro zamýšlené jazyky.
+  a resetu hesla pro zamýšlené jazyky. [Deset jazyků klienta](../reference/ARCHITECTURE.md)
+  samo o sobě nedokládá překlad ani doručení e-mailů v každém z nich.
 - Ověřte, že odkaz z mobilního e-mailu otevře správné prostředí. Aplikace po
   návratu obnovuje uživatele i ID token; dlouhé čekání může být síť/Firebase Auth,
   ale nesmí vytvořit profil před `emailVerified == true`.
@@ -269,26 +272,34 @@ debug provider a release App Attest s fallbackem na DeviceCheck. Postup:
 
 ### 5. Cloud Function pro geografii
 
-Místně je nyní [připravená náhrada Geoapify](../plans/GEOGRAPHY_MVP_READINESS.md#local-implementation-results).
-`node tools/prepare_geography_functions.mjs` připraví pouze neaktivní artefakt
-`build/functions-geography` a `build/firebase-geography.json` (codebase geography).
-Příkaz nic nenasazuje. Secret GEOAPIFY_SERVER_KEY je deklarace, nikoli založený
-klíč. Starý `backfill:geography` záměrně skončí před credentials/API; nový operátor
-je zatím jen emulátorový. Fáze off zůstává a níže uvedená Google sekvence je historie.
+V projektu `shoutout-dev-46c81` je od [29. 11. 2026 aktivní Geoapify](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results)
+(aktivační zdroj `28aa66a`). Po vytvoření `shouts/{shoutId}` zařadí
+[`enrichShoutGeography`](../../functions/geography_host.js) v `europe-west3`
+úlohu do fronty a u nové úlohy spustí první krok. Trigger má `retry: false`.
+Samostatný serverový secret `GEOAPIFY_SERVER_KEY` je připojen jen k tomuto
+triggeru a k údržbě `cleanupOperationReceipts`. Do klienta nepatří.
 
-**Upozornění k aktuálnímu stavu 29.11.2026:** původní Google návod níže není
-pokyn k nasazení. [Ověřená připravenost MVP-13](../plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete)
-potvrdila konflikt pozdního obohacení s archivními hlášeními a správnou blokaci
-legacy backfillu při aktivním feedu. Geografický trigger v DEV není nasazený.
-Neprovádět obecné `--only functions`, neodstraňovat guard a nevytvářet
-nový secret podle historické sekvence; aktuální konkrétní přechod je v plánu.
+Převod starších dat nenašel žádný způsobilý Shout. [Následný pilot](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete)
+ověřil dvě nové publikace na stejných souřadnicích s jedinou rezervací u
+poskytovatele. Druhá použila cache. Chybějící ISO kód kraje zůstal `null`.
+Tento výsledek platí pro DEV, produkční nasazení nedokládá.
 
+`node tools/prepare_geography_functions.mjs` pouze sestaví
+`build/functions-geography` a `build/firebase-geography.json` (codebase
+`geography`). Výpis příkazu stále používá slovo `inactive`. Skutečnou fázi
+určuje [konfigurace](../../functions/geography_configuration.js) podle prostředí.
+Při vydání dodržujte [pravidla nasazení](RELEASING.md) a [cílové prostředí](WEB_ENVIRONMENTS.md).
+Nepoužívejte obecné `--only functions`.
+
+**Oddělená příprava obsahových funkcí.** Níže uvedené příklady výběru
+jednotlivých funkcí a záznamy starších nasazení slouží pro orientaci.
+Konkrétní revizi a přepínače vždy ověřte pro cílové prostředí.
 
 Obsahové callable mají oddělený vstup `functions/content.js`. Pro jejich
 samostatnou přípravu spustit `node tools/prepare_content_functions.mjs` a
 `npm --prefix build/functions-content ci`. Vznikne konfigurace
-`build/firebase-content.json` s codebase `content`, která nevyžaduje Google
-Maps secret. Po samostatném souhlasu je přesný vývojový příkaz
+`build/firebase-content.json` s codebase `content`, která nevyžaduje
+`GEOAPIFY_SERVER_KEY`. Příkladem cíleného vývojového příkazu je
 `firebase deploy --config build/firebase-content.json --only functions:content:createShout --project shoutout-dev-46c81`.
 Pro samostatné schválené nasazení veřejných komentářů použít stejný postup
 s `--only functions:content:createComment`. Obě callable jsou nasazené ve
@@ -362,29 +373,14 @@ souhlasu zapíná; produkční zůstává vypnutá. Příprava přes
 `tools/prepare_content_functions.mjs` ji pouze přibalí; neznamená souhlas
 s jejím nasazením ani s aktualizací ostatních Functions.
 
-`functions/index.js` obsahuje jedinou současnou Function
-`enrichShoutGeography`. Trigger `shouts/{shoutId}` v `europe-west1` provede
-serverový reverse geocoding přes Google Geocoding API a doplní moderátorský
-region. Jde o jinou službu než klientské Geoapify.
-
-Před tímto krokem dokončete a prakticky ověřte povinnou bránu v
-`docs/operations/COST_SAFETY.md`. Po nasazení následuje geografický backfill, kontrolovaná
-aktivace TTL a teprve potom serverová automatizace expirace a mazání účtů.
-
-1. V Google Cloud projektu povolte Geocoding API a ověřte billing.
-2. Vytvořte API key omezený pouze na Geocoding API.
-3. Uložte jej jako Functions secret a nasaďte funkci:
-
-   ```powershell
-   firebase functions:secrets:set GOOGLE_MAPS_API_KEY --project your-project-id
-   firebase deploy --only functions --project your-project-id
-   ```
-
-Projekt již používá Blaze, ale funkce zatím není nasazená. Bez ní zůstane Shout
-funkční, nové dokumenty však nebudou mít doplněné `geography` a regionální
-moderace nebude kompletní. Starší Shouty lze po aktivaci obohatit Admin SDK
-skriptem `npm run backfill:geography` v `tools/`; spouštějte jej dávkově podle
-nákladového plánu, ne současně s prvním nasazením funkce.
+**Historický návrh geografie, nepoužívat při nasazení.** Původní postup
+počítal s Google Geocoding API, `GOOGLE_MAPS_API_KEY`, regionem `europe-west1`
+a dávkovým doplněním dat před aktivací TTL. [Revize MVP-13](../plans/GEOGRAPHY_MVP_READINESS.md#readiness-complete)
+odhalila konflikt s archivními hlášeními a blokaci starého postupu při
+aktivním feedu. [Původní nástroj](../../tools/backfill_shout_geography.mjs)
+`backfill:geography` končí před načtením přihlašovacích údajů a voláním API.
+Pro případný další převod vycházejte z [plánu řízeného přechodu](../plans/GEOGRAPHY_DEV_ROLLOUT.md)
+a [nákladových kontrol](COST_SAFETY.md).
 
 ### 6. Storage pro screenshoty
 
@@ -552,7 +548,7 @@ produkční bezpečnostní a právní body v `../TODO.md`.
 |---|---|---|
 | Firebase web/Android/iOS client config | `config/*.json` (web), `firebase_options.dart`, `google-services.json`, `GoogleService-Info.plist` | ano; veřejná identifikace projektu |
 | Geoapify API key | `.geoapify.json` → `--dart-define` | ne; ve výsledném klientu je viditelný, proto restrikce a kvóty |
-| Google Maps API key | Firebase Functions secret | nikdy |
+| `GEOAPIFY_SERVER_KEY` | Firebase Functions secret pro `enrichShoutGeography` a `cleanupOperationReceipts` | nikdy |
 | service-account JSON | lokální bezpečné úložiště / CI secret | nikdy |
 | Android keystore a hesla | mimo repo + `android/key.properties` | nikdy |
 | testovací e-maily a hesla | `docs/local/` | nikdy |
@@ -589,12 +585,12 @@ Podrobnosti, datové cesty a důkazy:
   `../reference/UI_SPECIFICATION.md` a značkové tokeny `design/README.md`.
 - [ ] Geoapify autocomplete je předán přes `--dart-define`, omezený a otestovaný
   na Business registraci i CRUD provozoven.
-- [ ] Google reverse geocoding je buď nasazený se secretem, nebo je prostředí
+- [ ] Serverové geokódování Geoapify je buď nasazené se samostatným secretem, nebo je prostředí
   zřetelně označené jako bez regionálního obohacení.
 - [ ] App Check je nakonfigurovaný pro skutečné podporované klienty před
   zapnutím enforcementu.
-- [ ] Business role a profily vznikají jen administrátorským zápisem pod
-  kontrolou Rules nebo schváleným Admin SDK procesem, nikoli běžným klientem.
+- [ ] Business role a profily vznikají při serverovém schválení žádosti.
+  Rules blokují přímou aktivaci klientem.
 - [ ] Všechny kontroly z této stránky a ruční hlavní toky z
   `../reference/PRODUCT_FLOWS.md` prošly.
 - [ ] Web Hosting servíruje novou verzi bez staré cache a `/admin` funguje.

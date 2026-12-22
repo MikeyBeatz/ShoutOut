@@ -2,32 +2,32 @@
 
 ## Schválené směry příští revize UI
 
-Nový požadavek z 31. října na nepřečtené/přečtené Shouty, stabilní scroll a
-refresh s indikátorem novinek je samostatně v [návrhu feedu](../plans/feed/FEED_READ_REFRESH_PLAN.md).
-Vlastník vybral celý rozsah před MVP a unread-first pouze v Nejblíž.
-Technické volby a Spotlight mají vlastní brány; celé nové UI není implementované. Zkrácený text karty níže nesmí být při budoucí
-detekci čtení zaměněný za skutečné zobrazení celého Shoutu.
+[Původní návrh feedu](../plans/feed/FEED_READ_REFRESH_PLAN.md) je historický
+podklad. [V DEV už prošly](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete)
+stabilní relace, ruční obnova s indikátorem novinek a přednost nepřečtených
+pouze v řazení **Nejblíž**. Zkrácený text karty se sám nepočítá jako přečtení.
+
+Následující směry kombinují současné chování a návrhy další revize.
 
 - Autor komentáře je klikací přes avatar i přezdívku a otevře veřejný profil.
 - Veřejné flairy `Business`, `Moderátor`, `Admin` a `Owner` jsou malé
   obdélníkové štítky za jménem. Business autor Shoutu má současně `Business` a
   `Autor`; dlouhé jméno se před štítky zkrátí výpustkou.
-- Úvodní stránkovaný výklad nahradí interaktivní tutorial nad skutečným
-  rozhraním s konkrétními akcemi, možností přeskočit a později jej zopakovat.
+- [Interaktivní průvodce](../../lib/interactive_tutorial.dart) nad skutečným
+  rozhraním s možností přeskočení je v kódu za vypnutou volbou.
 - Revize Shout karty zachová avatar, zvětší jméno, pod něj kompaktně umístí
   vzdálenost, vložení a expiraci a zachová snadno dostupné uložení.
 - Nadpis se ověří proti skutečné šířce. Text ve feedu má nejvýše tři řádky a
-  výpustku; detail zapíná plné zobrazení nadpisu i textu. A0 je lokálně ověřená
-  i při dvojnásobném písmu; nasazení se eviduje zvlášť. Kategorie mohou být menší při zachování
+  výpustku. Detail zapíná plné zobrazení nadpisu i textu. A0 prošla v DEV,
+  dvojnásobné písmo ověřily místní testy. Kategorie mohou být menší při zachování
   čitelnosti a dotykové plochy.
 - Like/dislike zůstávají; je nutné ověřit práh skrytí a možnost vědomě rozbalit
   Shout skrytý kvůli negativním reakcím.
 
-Tento dokument popisuje informační architekturu současného klienta a výslovně
-označené změny před webovým MVP. Neurčuje každý pixel; přesné barvy, fonty,
-logo, splash, watermark a assety jsou v
-`design/README.md` a `design/brand-tokens.json`. Produktové podmínky jednotlivých
-akcí jsou v `PRODUCT_FLOWS.md`.
+Popis obrazovek níže odpovídá [vývojovému webu](../PROJECT_STATUS.md#posledni-overene-nasazeni).
+Přesné barvy, fonty, logo a assety jsou v [designu](../../design/README.md)
+a `design/brand-tokens.json`. Podmínky jednotlivých akcí jsou v
+[produktových tocích](PRODUCT_FLOWS.md).
 
 ## Globální rámec
 
@@ -45,6 +45,10 @@ akcí jsou v `PRODUCT_FLOWS.md`.
   `TextButton`; destruktivní akce vždy vyžaduje potvrzení.
 - Asynchronní obrazovka musí rozlišit načítání, prázdný stav, chybu a obsah.
   Neúspěšný formulář zachovává už vyplněné hodnoty.
+- Při startu, vstupu do moderace a prvním načtení hlavního obsahu se zobrazuje
+  [logo ShoutOut](../operations/WEB_REGRESSION_2026-12-13.md#loading-logo-dev).
+  Při omezení pohybu je statické. Běžné načítání při startu neukazuje
+  tlačítko odhlášení. Obnova zobrazeného feedu má malý ukazatel přímo v tlačítku.
 - Zvoneček otevírá centrum oznámení a badge ukazuje počet nepřečtených.
 
 ## Vstupní tok
@@ -59,21 +63,24 @@ formuláře s lokalizovanou, bezpečnou zprávou.
 
 ### Ověření e-mailu
 
-Centrální karta ukazuje cílovou adresu a čtyři akce: **Už jsem e-mail ověřil/a**,
-znovu odeslat, vrátit se a opravit e-mail, odhlásit se. Kontrola obnoví Firebase
+Centrální karta ukazuje cílovou adresu a čtyři akce **Už jsem e-mail ověřil/a**,
+**Poslat ověřovací e-mail znovu**, **Zrušit registraci a začít znovu**
+a **Odhlásit se**. Kontrola obnoví Firebase
 uživatele i token; neověřený účet nepokračuje.
 
 ### Právní souhlas a profil
 
 Právní brána zobrazí podmínky, ochranu soukromí, pravidla komunity a potvrzení
-věku. Následuje obrazovka přezdívky (maximum 24 znaků, průběžná dostupnost),
-výběr jednoho z 24 avatarů, dvou barev a směru pozadí. Uložení je atomické.
+věku. Bez přijetí zůstává dostupné odhlášení a smazání vlastního účtu.
+Následuje volba přezdívky (3–24 znaků), avatara, dvou barev a směru pozadí.
+[Server](../operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot) při uložení
+atomicky rezervuje přezdívku a vytvoří oba profily.
 
 ### Úvodní nápověda
 
-Stránkovaný průvodce má záhlaví Nápověda, indikátor stránky, Zpět/Další a na
-poslední stránce checkbox „znovu neukazovat“. Stejná nápověda je později
-dostupná z Profilu bez duplikování právních textů.
+Po dokončení profilu se při současném nastavení [vstupní brány](../../lib/auth_gate.dart)
+automatický průvodce neotevírá. Původní stránkovaná nápověda v kódu
+zůstává. Uživatel může kdykoli otevřít témata v **Profil → Nápověda**.
 
 ### Business registrace
 
@@ -91,14 +98,16 @@ Samostatná scrollovatelná stránka zachovává značkový styl registrace. Po�
 5. hlavní registrační tlačítko;
 6. text „V případě potíží kontaktujte podporu“ s kontaktní adresou.
 
-Návrh adresy je povinné vybrat; zobrazený řádek může obsahovat diakritiku a
-formát země poskytovatele. Dialog nemění šířku podle délky návrhů.
+Pro pobočku je povinný výběr návrhu Geoapify. Může jít i o celé město jako
+oblast působnosti. Dialog nemění šířku podle délky návrhů.
 
-Po odeslání používá Business účet stejnou povinnou obrazovku ověření e-mailu
-jako běžný účet. Po potvrzení odkazu následuje stavová karta čekající žádosti s
-názvem firmy, registračním číslem, kontrolou stavu, podporou a odhlášením. Do
-běžného profilového onboardingu pokračuje až po vytvoření aktivního Business
-profilu a důvěryhodném přidělení role 2.
+Po odeslání následuje ověření e-mailu a stavová karta čekající žádosti.
+Nabízí kontrolu stavu, podporu, odhlášení a zrušení registrace. Po schválení
+a ověření role 2 a aktivního profilu pokračuje uživatel do nastavení profilu.
+Při zamítnutí vidí důvod a může opravit předvyplněnou žádost a znovu ji podat.
+Při pozastavení účtu zůstává přístup k profilu a navigaci. Upozornění
+**Účet pozastaven** zpřístupní důvod přes **Detail** a účet do reaktivace
+nemůže nově publikovat ani propagovat. [Ověřený tok](../MVP_SERVER_PLAN.md#moderation-business-dev-results).
 
 ## Hlavní aplikace
 
@@ -114,15 +123,14 @@ Plovoucí tlačítko **Přidat shout** je pouze na první kartě.
 
 ### Shouty
 
-Záhlaví obsahuje značku a zvoneček. Pod ním je v jednom kompaktním řádku:
+Pod záhlavím se značkou a zvonečkem jsou dvě volby. Řazení nabízí **Nejblíž**,
+**Top**, **Končící** a **Sledované**. Kategorie nabízí všechny nebo jednu
+vybranou kategorii. Maximální vzdálenost se upravuje v [Systému](#systém).
 
-- vzdálenost 1, 3, 5, 10, 20 nebo 50 km (výchozí 5 km);
-- řazení Nejbližší, Top, Končící, Sledované;
-- kategorii Vše nebo jednu z deseti kategorií.
-
-Následuje scrollovaný seznam společných Shout karet. Bez polohy se feed načte,
-ale vzdálenost je neznámá. Prázdný, načítací a chybový stav zabírá obsahovou
-plochu pod záhlavím.
+Prostorový feed vyžaduje polohu. Bez použitelné polohy zobrazí vysvětlení
+a možnost opakování. V seznamu se načítají další stránky. Pouze **Nejblíž**
+odděluje již přečtené Shouty. Plovoucí obnova upozorní na novinky bez
+samovolného přesunu seznamu. [Chování feedu](PRODUCT_FLOWS.md#feed-a-řazení).
 
 ### Společná Shout karta
 
@@ -141,41 +149,39 @@ zobrazuje odpovídající stav místo původního textu.
 
 ### Nový Shout
 
-Schválená nová varianta5.12.2026, aktivní v DEV; klientský pilot čeká:
-[pevná48h platnost a ruční Business prémium](../plans/BUSINESS_PREMIUM_48H.md).
-Základ je pevně48 hodin bez voliče času. Business má kartu Propagační funkce:
-celé3–7 dní nebo společná propagace ve feedu i carouselu, obojí jen při ručně
-aktivním nároku. Bez nároku je karta viditelná a neaktivní. Ostatní pole,
-pobočky a limity se nemění. Nápověda rozlišuje aktivní nový a dosavadní režim.
+[Formulář](../../lib/src/create_shout.dart) používá v DEV toto pořadí.
 
-Propagační karta je při otevření formuláře sbalená a rozbalí se šipkou.
-Sbalení zachová vybranou délku i propagaci. Bez aktivního nároku, při načítání
-či chybě zůstává zašedlá a nelze ji otevřít.
+1. **Nadpis** do 60 znaků a **Text** do 220 znaků.
+2. **Kategorie**, jedna nebo dvě volby.
+3. Pouze Business má **Vybrat pobočku**. Jediná dostupná pobočka se vybere sama.
+4. Pouze Business má sbalenou kartu **Propagační funkce**. Bez aktivního
+   prémia vybrané pobočky, při načítání nebo chybě je šedá a nelze ji otevřít.
+5. Souhrn platnosti a tlačítko **Publikovat** se stavem **Publikuji…**.
 
-Následující původní popis zachovává historický režim a slouží pouze
-pro kompatibilní návrat nové varianty.
+Základ je pevně 48 hodin. Po rozbalení prémiové karty lze zvolit
+**Publikovat déle než 48 hodin** na celé 3–7 dní a nezávisle
+**Propagovat Shout** pro společné zvýraznění ve feedu a zařazení do carouselu.
+Sbalení volby zachová. Změna pobočky je vynuluje a ověří nový nárok.
+[Prémium po pobočkách](../plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete)
+a [oddělené publikační limity](../plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete)
+mají dokončené piloty v DEV.
 
+Při odmítnutí kvůli limitu se zobrazí příslušná zpráva a formulář zůstane
+vyplněný. Po úspěchu se zavře a vlastní Shout se objeví pod **Právě
+publikováno** bez ruční obnovy.
 
-Modální dialog v pořadí obsahuje:
-
-1. Nadpis 60 znaků a Text 220 znaků, oba s kapitalizací věty;
-2. volbu nejvýše dvou kategorií přes chips;
-3. pouze Business checkboxy **Zvýraznit Shout**, **Propagační okénko** a
-   **Na více než 24 hodin**;
-4. dvousloupcový výběr hodin/minut a souhrnnou Platnost;
-5. pouze Business dropdown **Vybrat pobočku**;
-6. tlačítko **Publikovat** se stavem **Publikuji…**.
-
-Pobočka je bezprostředně nad publikováním. Chyba oprávnění, sítě nebo limitu
-zobrazí zprávu nad stále otevřeným a vyplněným dialogem; tlačítko lze po
-uvolnění cooldownu použít znovu.
+**Historický režim.** Samostatné volby **Zvýraznit Shout**, **Propagační
+okénko** a **Na více než 24 hodin** s voličem hodin/minut patří k
+[původnímu režimu](../plans/BUSINESS_PREMIUM_48H.md).
 
 ### Detail Shoutu
 
 Horní část opakuje plně interaktivní kartu. Pod ní jsou veřejné komentáře,
 editor nového komentáře a kontextové akce odpovědět veřejně/soukromě, nahlásit,
 blokovat nebo podle vlastnictví/role smazat. Odpověď na komentář jasně zobrazuje
-cílovou přezdívku. Soukromé odpovědi jsou vizuálně oddělené od veřejného vlákna.
+cílovou přezdívku. Soukromé odpovědi rozlišuje tyrkysové pozadí přizpůsobené
+motivu. Vidí je jen účastníci a veřejný čítač komentářů se nezmění.
+[Výsledek ruční kontroly](../operations/WEB_REGRESSION_2026-12-13.md#manual-dec22).
 
 ### Veřejný profil
 
@@ -196,41 +202,54 @@ stav karty Mé Shouty.
 
 ### Mé shouty
 
-Samostatné záhlaví a tři segmenty:
+Obrazovka má vlastní záhlaví a tři segmenty.
 
-- **Aktivní** – vlastní živé Shouty;
-- **Expirované** – vlastní Shouty v sedmidenním klientském retenčním okně;
-- **Komentáře** – vlastní komentáře načtené collection-group dotazem a jejich
-  rodičovský Shout.
+- **Aktivní** – vlastní živé Shouty.
+- **Expirované** – vlastní Shouty pouze ke čtení po sedm dní od expirace nebo
+  dřívějšího ručního odstranění.
+- **Komentáře** – [stránkovaný seznam](../../lib/src/saved.dart) vlastních
+  komentářů s odkazem na původní Shout.
 
-Vlastník zde může Shout smazat; reakce používají stejné sdílené callbacky jako
-feed.
+Vlastník může smazat vlastní aktivní Shout. [Další uchování obsahu](PRODUCT_FLOWS.md#smazání-a-retence)
+je oddělené od dostupnosti v tomto seznamu.
 
 ## Profil a nastavení
 
-Záhlaví profilu ukazuje velký avatar, přezdívku a řádek **Členem od …**. Akce
-**Upravit profil** je samostatná dlaždice pod záhlavím. Dlaždice se skládají po
-řádcích maximálně po třech: jedna je uprostřed, dvě obsadí levou a prostřední
-pozici a tři celý řádek. Každý další řádek začíná znovu uprostřed. Pod nimi jsou
-dlaždice v tomto významu:
+Záhlaví profilu ukazuje velký avatar, přezdívku a řádek **Členem od …**.
+[Dlaždice](../../lib/src/profile.dart) se skládají běžně do tří sloupců,
+při zvětšení písma nad 1,3násobek do dvou. Pořadí akcí zůstává zachované.
 
-- **Upravit profil** – avatar, přezdívka, heslo a smazání účtu;
-- **Nápověda** – seznam rozšířených témat otevíraných ve vyskakovacích oknech;
-- **Nahlásit chybu** – samostatný vstup do textového hlášení a pozdější přílohy;
-- **Varování** – vlastní historii upozornění/postihů;
-- **Právní info** – právní dokumenty a informace, ne nápovědu;
-- **Systém** – jazyk, Notifikace a Vzhled aplikace;
-- **Business** – pouze role 2;
-- **Moderace** – pouze role 3–6, na webu vede také do `/admin`;
-- odhlášení.
+- **Upravit profil** – avatar, přezdívka, heslo a smazání účtu.
+- **Nápověda** – seznam rozšířených témat otevíraných ve vyskakovacích oknech.
+- **Nahlásit chybu** – textové hlášení s volitelným obrázkem JPG, PNG nebo WebP do 2 MiB.
+- **Varování** – historie upozornění a postihů.
+- **Právní info** – právní dokumenty a informace.
+- **Systém** – jazyk, vzdálenost příspěvků, Notifikace a Vzhled aplikace.
+- **Business** – pouze role 2.
+- **Moderace** – pouze role 3–6, na webu vede také do `/admin`.
+- **Odhlásit se** – ukončení relace.
 
 ### Upravit profil
 
 Obsahuje samostatné řádky **Změnit avatar**, **Změnit přezdívku**, **Změnit
-heslo** a **Smazat účet**. Změna přezdívky ukáže 30denní omezení před
-potvrzením. Smazání vysvětlí skrytí obsahu a přibližně 60denní retenci.
+heslo** a **Smazat účet**. Po první změně přezdívky platí 30denní odstup.
+Chyba formátu nebo kolize se zobrazí uvnitř dialogu červeně, nad ztmavením
+pozadí. [Mobilní kontrola](../operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+zahrnula otevřenou klávesnici i VoiceOver. Smazání vysvětlí skrytí obsahu
+a 60denní retenci.
 
 ### Systém
+
+- [Výběr jazyka](../../lib/app_locale.dart) nabízí CS, EN, DE, PL, SK, UK,
+  VI, IT, FR a EO. UK označuje ukrajinštinu.
+- [Maximální vzdálenost příspěvků](../../lib/feed_distance.dart) nabízí 1, 3,
+  5, 10, 20 a 50 km. Výchozí je 50 km. Nastavení se ukládá k účtu a platí
+  i při prázdném feedu.
+- Notifikace nabízí přepínače Odpovědi, Reakce, Soukromé odpovědi, Shouty
+  sledovaných a Shouty v okolí. Poslední dvě čekají na backend.
+- Vzhled vybírá Podle systému, Světlý nebo Tmavý a ukládá volbu do profilu.
+
+### Shout Flight v Nápovědě
 
 Poslední karta **Shout Flight** uvnitř dlaždice **Nápověda** otevře offline
 minihru. Nemá vysvětlující popisek, aby uživatel její význam objevil sám.
@@ -258,61 +277,57 @@ oprávnění ani serverové služby. Osobní maximum se trvale ukládá jen lok�
 zařízení, načte se i po zavření a opětovném otevření hry a nový rekord zobrazí
 gratulaci; výsledek neovlivňuje účet ani karmu.
 
-- Jazyk otevře bottom sheet se jmény jazyků a kódy CS, EN, DE, PL, SK, UK, VI.
-  `UK` je ISO 639 kód ukrajinštiny; nejde o zkratku země.
-- Notifikace nabízí switche Odpovědi, Reakce, Soukromé odpovědi, Shouty
-  sledovaných a Shouty v okolí; poslední dvě čekají na backend.
-- Vzhled vybírá Podle systému, Světlý nebo Tmavý a ukládá profil.
+[Hudba na pozadí](../../lib/flight_music.dart) se přehrává ve smyčce.
+Tlačítko reproduktoru ji ztlumí nebo znovu zapne.
 
 ### Business
 
-Současný klient role 2 nabízí pět funkčních/rezervovaných oblastí:
+[Dlaždice pro roli 2](../../lib/src/business.dart) nabízí tři oblasti.
 
-- **Business profil** – veřejný název, oficiální a registrační/fakturační údaje,
-  ikona tužky v AppBar i tlačítko Upravit údaje;
-- **Pobočky** – plus v AppBar a seznam rozbalovacích provozoven; editor má
-  název, Geoapify adresu, aktivní stav, uložit a smazat. Po uložení se sbalí;
-- **Propagace** – historie Shoutů s prodloužením, zvýrazněním nebo okénkem,
-  zatím bez ceny; prázdné statistiky čekají na serverové měření;
-- **Tokeny** – nefunkční placeholder dosavadního návrhu monetizace;
-- **Nákupy a faktury** – nefunkční placeholder budoucích firemních dokladů.
+- **Business profil** obsahuje veřejný název, oficiální a fakturační údaje.
+  Oprava oficiální identity je vyhrazena [administrátorovi a ownerovi](BUSINESS_VERIFICATION.md).
+- **Pobočky** obsahují seznam provozoven a editor s názvem, místem vybraným
+  z Geoapify, aktivním stavem a akcemi uložení a odstranění.
+- **Propagace** zobrazuje historii použitých prémiových funkcí.
 
-Před veřejným webovým MVP se **Tokeny** odstraní a **Nákupy a faktury** i
-prázdné statistiky v **Propagaci** skryjí. Zůstanou funkční Business profil,
-pobočky a historie bezplatné propagace. Budoucí správu předplatného a dokladů
-určí samostatný návrh; tokenová sekce se nevrátí.
+Tokenová sekce byla odstraněna. Nákupy, faktury ani prázdné statistiky se
+nezobrazují. [Platby a fakturace](../plans/roadmap/BUSINESS_MONETIZATION.md)
+jsou plánované po MVP.
 
-Vlastní Business logo má připravený lokální editor: přijímá JPG, PNG nebo WebP
-do 10 MB a nejméně 512 × 512 px, umožňuje posun a přiblížení ve čtvercovém
+[Vlastní logo prošlo pilotem v DEV](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
+Business jej může používat i bez prémia. [Editor](../../lib/business_logo_editor.dart)
+přijímá JPG, PNG nebo WebP do 10 MiB a nejméně 512 × 512 px.
+Umožňuje posun a přiblížení ve čtvercovém
 výřezu bez deformace původního poměru stran. Kruhová bezpečná zóna je vždy
 vykreslená nad obrázkem a oblast určená k zahození je ztmavená. Editor vytvoří
 nový PNG 512 × 512 px bez původních
 metadat. Web nejprve dekóduje běžný vstup přímo ve Flutteru; pouze pokud přímé
 načtení selže, překreslí jej přes nativní obrazový dekodér prohlížeče do čistého
 PNG. Vložená nepovinná metadata tak nejsou překážkou a browserový převod není
-společným bodem selhání všech obrázků. V úpravě avatara ho vidí pouze aktivní
-Business účet. Tlačítko **Nahrát vlastní logo** spustí výběr a editor. Akce
+společným bodem selhání všech obrázků. [Úprava avatara](../../lib/src/profile.dart)
+nabízí tlačítko **Nahrát vlastní logo** pouze roli Business. Tlačítko spustí
+výběr a editor. Oprávnění k uložení kontroluje také [server](../../functions/business_logo.js). Akce
 **Použít výřez** pouze vrátí nový kruhový náhled do karty změny avatara; profil,
-Storage ani Firestore ještě nemění. Teprve **Uložit** nahraje výsledek do Storage,
-atomicky aktualizuje soukromý a veřejný profil a odstraní předchozí verzi.
+Storage ani Firestore ještě nemění. Teprve **Uložit** předá výsledek
+[přes serverovou bránu](../../lib/business_logo_gateway.dart) k uložení do Storage,
+atomické změně obou profilů a následnému úklidu předchozí verze.
 Zavření karty bez uložení rozpracované logo zahodí a původní avatar zachová.
 Pokud profil už vlastní logo používá, karta změny avatara ho zobrazí jako úvodní
 náhled namísto dříve uloženého záložního systémového avatara. Náhled se přepne
 až po výběru jiného avatara nebo jeho barevného stylu; samotné otevření a uložení
 beze změny aktivní logo nedeaktivuje.
 Logo nahrazuje systémový avatar na profilech, Shoutech, komentářích a odpovědích.
+Při načítání nastaveného loga zůstává neutrální plocha bez původního avatara.
 Systémový výběr souboru používá oficiální multiplatformní Flutter rozhraní
 `file_selector`; případné selhání otevření dialogu zobrazí lokalizovanou chybu.
 Výběr kteréhokoli vestavěného avatara vlastní Business logo deaktivuje v soukromém
 i veřejném profilu a následně odstraní jeho soubor ze Storage.
 
-Při tvorbě Business Shoutu jsou zvýraznění a okénko samostatné checkboxy, které
-lze kombinovat; bez nich vznikne standardní karta. Delší platnost odemkne po
-24 hodinách celé dny až do 7 dní.
-Okénko obsahuje avatar účtu, titulek a vzdálenost od vybrané pobočky; až kliknutí
-otevře plný detail Shoutu. Je připnuté v horní části feedu, rotuje po 6 sekundách,
-lze ho posouvat do stran a cyklicky opakuje aktivní položky do 20 km. Pokud není
-žádná, prostor zmizí. V zaváděcí fázi jsou všechny funkce zdarma.
+Volba **Propagovat Shout** v [novém Shoutu](#nový-shout) využije jedno
+ze dvou míst společných firmě. Okénko obsahuje avatar účtu, nadpis a
+vzdálenost od pobočky. Klepnutí otevře detail. Carousel v horní části feedu
+rotuje po 6 sekundách a lze ho posouvat do stran. Respektuje osobní
+vzdálenost, nejvýše 20 km. Není-li co zobrazit, nezabírá místo.
 
 ## Centrum oznámení
 
@@ -324,19 +339,20 @@ zobrazí hlášku bez pádu nebo prázdné navigace.
 
 ## Moderátorský pracovní prostor
 
-Trasa `/#/admin` používá stejné přihlášení a globální 840px rámec. Navigace se
-sestaví podle role:
+Webová trasa `/#/admin` používá stejné přihlášení. [Navigace](../../lib/staff_navigation.dart)
+se na široké obrazovce zobrazí po straně a na úzké se otevírá ze záhlaví.
+Záhlaví a role respektují zvolený jazyk. [Ověření na iPhonu a v Chromu](../operations/WEB_REGRESSION_2026-12-13.md#manual-dec22).
 
-- přehled a regionální náhled;
-- Shouty v přiděleném území;
-- společná fronta hlášení s filtrem typu a pořadím;
-- uživatel/detail postihů;
-- pouze administrator/owner systémový dohled a technické logy.
-
-Detail případu zachová snapshot obsahu, kontext regionu, interní poznámku a
-jednu roletku rozhodnutí. Přesná matice dostupných akcí je v
-`INTERNAL_MODERATION.md`; UI nesmí zobrazit akci, kterou pravidla dané roli
-stejně zamítnou.
+- Role 3–6 mají Přehled, Shouty, Hlášení, Postihy, Hlášení chyb a Uživatele.
+- Administrátor a owner mají také **Business ověření** a v DEV
+  **Neveřejný archiv**. Technické logy jsou přístupné pouze těmto dvěma rolím.
+  Hlášení chyb od uživatelů jsou samostatná sekce.
+- [Fronta hlášení](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete)
+  seskupuje případy a stránkuje po nejvýše 50 položkách. Umožňuje volbu typu,
+  řazení a filtrování podle místa. Metadata jsou viditelná globálně.
+- Přístup k archivnímu podkladu a rozhodnutí samostatně kontroluje server
+  podle role a území. Detail případu ukazuje podklad, regionální kontext,
+  interní poznámku a volbu rozhodnutí. [Matice oprávnění](INTERNAL_MODERATION.md).
 
 ## Přístupnost a lokalizace
 

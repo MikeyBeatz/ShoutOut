@@ -33,21 +33,26 @@
 - Při změně chování aktualizuj příslušný dokument a stav v `docs/TODO.md`.
   Připravený kód, výsledky kontrol, skutečné nasazení a další krok stručně
   rozlišuj v `docs/PROJECT_STATUS.md`; dlouhou historii do přehledů nepřidávej.
-- Změnu ověř přiměřeným testem, analyzátorem nebo sestavením a uveď, co bylo a
-  nebylo ověřeno. Úspěch netvrď bez důkazu.
+- Lokálně ověřuj změněné chování a přímo dotčené návaznosti podle
+  [typu změny](docs/operations/TESTING.md#targeted-checks). U chyby nejprve
+  zopakuj problém, pokud je to možné, a potom ověř opravu stejným scénářem.
+  Celou sadu, kterou spustí CI, lokálně neopakuj bez konkrétního důvodu.
+  Uveď, co prošlo a co zůstává neověřené.
 - Související drobné změny spojuj do větších samostatně ověřitelných úseků.
   Předem vymez výsledek, hranici MVP a společný rozsah implementace, testů,
   dokumentace a případného již schváleného DEV ověření. Schválený balík dokonči
   bez opakovaného schvalování jeho rutinních technických kroků; nová produktová
   rozhodnutí a podstatná rozšíření nadále předlož uživateli.
-  Průběžně dělej cílené lokální kontroly a v autorizovaném rozsahu malé lokální
-  commity. Před společným pushem dokonči revizi diffu a relevantních chybových
-  stavů, přepínačů, úklidu a návratu. Push a úplné CI seskup k dokončení uceleného
-  úseku před nasazením; nově nalezená chyba může vyžadovat další ověření.
-  Bezpečnostní a datové přechody zachovávají samostatné potřebné kontroly;
-  ověření neodkládej až na konec celého milníku. Vylepšení, která neblokují
-  schválenou funkčnost, bezpečnost nebo startovní bránu, eviduj po MVP;
-  nerozšiřuj jimi automaticky právě prováděný balík. Podrobnosti jsou v
+  V autorizovaném rozsahu ukládej malé lokální commity. Po revizi změn,
+  chybových stavů, přepínačů, úklidu a návratu spoj související commity
+  do jednoho společného pushe. Před nasazením musí projít úplné CI přesného
+  nasazovaného commitu. Během CI pokračuj v nezávislé schválené práci,
+  pokud tím neovlivníš ověřovanou verzi. Ruční kontroly seskup podle účtu
+  a zařízení. U bezpečnosti, oprávnění a dat zachovej důkladné kontroly
+  včetně těch, které musí proběhnout před dalším krokem.
+  Vylepšení, která neblokují schválenou funkčnost, bezpečnost nebo startovní
+  bránu, eviduj po MVP. Nerozšiřuj jimi automaticky právě prováděný balík.
+  Podrobnosti jsou v
   [pravidlech kontrolních bodů](docs/operations/RELEASING.md#development-checkpoints).
 - Po každém dokončeném úseku aktualizuj stav a důkazy v `docs/progress.json`
   podle [metodiky stupnic](docs/PROGRESS.md). Spusť

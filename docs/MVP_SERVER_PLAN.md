@@ -1,11 +1,22 @@
 # Serverový a produkční plán webového MVP
 
-**13.12.: [Business texty a ruční posouzení dokončené v DEV](plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result).**
-Souhrnná kontrola doložila dosavadní technické celky a identitní pilot;
-navazuje oprava registračního slibu registru/e-mailu a rozbalovací pokyny.
-Pouze web ze zdrojec55d3ac/úplného CI49142775288 success, Hostingd7c53bb92540969c,
-68+4 veřejných hashů. Všech38 Functions, Rules/job a přepínače jsou zachované;
-žádné nové fixture/Auth nebo datové zápisy. Celá živá/produkční akceptace zůstává.
+[Použití plánu a kritéria](#aktuální-stav-a-použití-plánu) · [Obsah](#obsah) ·
+[Aktuální stav a nasazení](PROJECT_STATUS.md#posledni-overene-nasazeni) · [Priority](TODO.md)
+
+Tento plán uchovává kritéria a důkazy jednotlivých etap. Pro pokračování
+použij [souhrn serverových oblastí](PROJECT_STATUS.md#serverova-brana).
+Přepínače, další kroky a testovací účty v datovaných protokolech platí
+pro uvedenou etapu. Před produkcí platí [pořadí dokončení MVP](LAUNCH_READINESS.md#application-before-production).
+
+## Dřívější výsledky jednotlivých etap
+
+**13. 12. 2026 · [Business texty a ruční posouzení dokončené v DEV](plans/BUSINESS_REVIEW_GUIDANCE.md#dev-result).**
+Po pilotu identity se upravilo vysvětlení ručního posouzení firmy
+a pokyny v administraci. Změnu dostal pouze web ze zdroje `c55d3ac`
+po úplném CI `49142775288`. Hosting `d7c53bb92540969c` prošel kontrolou
+68 souborů a čtyř veřejných otisků. Všech 38 Functions, pravidla,
+úlohy a přepínače zůstaly zachované. Bez nových účtů a zápisů dat.
+Produkční ověření zůstává otevřené.
 
 **13.12.2026: [DEV Business identita má uzavřený klientský pilot](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete).**
 c51fe72/úplné CI49052966778 success; dva existující profily převzaté/auditované,
@@ -27,7 +38,7 @@ deleted,0 aktivních; historie 7 dní + archiv 60 a potvrzení7 dní ponechané.
 Žádný další ruční geo test; produkce,main,prostředky,Rules,retence a oba
 plánovače nezměněné. Společná regrese a produkční/startovní brána dále otevřené.
 
-Aktuálně 28. listopadu: [DEV archivní pilot a úklid uzavřené](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results).
+K 28. listopadu byly [DEV archivní pilot a úklid uzavřené](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results).
 [Souhrnná revize](operations/MVP_COMPLETED_WORK_REVIEW_2026-11-27.md) je dokončená;
 šest nálezů a otevřené brány jsou v protokolu. Vlastník následně schválil
 [opravu F-01/F-02/F-06](operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md), která
@@ -40,24 +51,30 @@ bez rozšíření oprávnění k archivnímu obsahu či rozhodnutím.
 Společná regrese zůstává navazující prací. Níže jsou i historické výsledky příprav.
 Produkční aktivace a celková MVP regrese zůstávají otevřené.
 
-Navazuje schválený [místní F-03 – bezpečné Business logo](plans/BUSINESS_LOGO_SAFETY.md):
-serverový PNG/slot/úklid, vypnutý klient a kandidátní Rules, bez nasazení.
+Na [místní přípravu F-03 pro bezpečné Business logo](plans/BUSINESS_LOGO_SAFETY.md)
+navázal [dokončený DEV pilot loga a úklid](plans/BUSINESS_LOGO_RUNTIME_READINESS.md#dev-pilot-complete).
 F-05 vlastník upřesnil na svobodný výběr adresy nebo oblasti/města firmou;
 další dokazování adresy či přítomnosti se nevyžaduje a stávající pobočky se nemění.
 
-## Pevná48h publikace a ruční Business prémium – DEV aktivní
+## Základní platnost 48 hodin a ruční Business prémium
 
-[Schválená pravidla a přechod](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results)
-jsou aktivní pouze v DEV. Runtime Functions598b87f má [úspěšné úplné CI47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
-Web bbe4b37 má [úplné CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951) success a ověřenou obnovu po publikaci; publikace A/B/C jsou potvrzené.
-Nová setBusinessPremium +createShout/cleanupOperationReceipts,8 řádků Rules a
-web mají ověřené skutečné balíčky, ukončené revize, prostředky a68+5 veřejných hashů.
-Bez automatického odemčení, nových účtů, plateb nebo změny obecných retenčních lhůt.
-Rozbalovací karta i ruční vypnutí přes TestAdmin jsou klientsky a serverově
-ověřené; C po vypnutí zachoval původní platnost i propagaci.
-[DEV pilot a úklid jsou dokončené](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete):
-A/B/C deleted, historie/archiv/potvrzení zachované, původní propagace aktivní. Oprava čtecího ověřovače2c897c5 má7 cílených regresí a samostatné CI.
-Celé MVP-18, společná regrese a první produkční brána zůstávají otevřené.
+[Vydání v DEV](plans/BUSINESS_PREMIUM_48H.md#dev-rollout-results) zahrnulo
+`setBusinessPremium`, `createShout`, `cleanupOperationReceipts` a osm řádků
+pravidel. Zdroj `598b87f` prošel [CI 47533217341](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47533217341).
+Web `bbe4b37` prošel [CI 47569614951](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47569614951)
+a ověřením obnovy po publikaci. Kontrola zahrnovala balíčky, ukončené revize,
+prostředky a 68 souborů s pěti veřejnými otisky. Při pilotu nevznikly nové
+účty, platby ani změny retenčních lhůt.
+
+[Pilot A/B/C](plans/BUSINESS_PREMIUM_48H.md#dev-pilot-complete) potvrdil
+rozbalovací kartu i ruční vypnutí přes TestAdmin. C po vypnutí zachoval
+původní platnost i propagaci. Všechny tři testy byly smazané se zachováním
+historie, archivu, potvrzení a původní propagace. Oprava ověřovače
+`2c897c5` prošla sedmi cílenými testy a samostatným CI.
+
+V navazujícím DEV přechodu se [nárok](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete)
+a [publikační limity](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete)
+oddělily po pobočkách. MVP-18, společná regrese a produkční brána zůstávají otevřené.
 
 ## Business promo: místní limit a ověření dokončené
 
@@ -67,9 +84,10 @@ je součástí MVP-18. Kombinované zvýraznění/okénko je jedno místo, samot
 platnost se nepočítá. Společný writer atomicky mění evidenci a zdroj v původním
 rozpočtu 450 zápisů; role i retence platí. Zdroj 0e2efece má
 [úspěšné úplné CI 47371549207](https://github.com/MikeyBeatz/ShoutOut/actions/runs/47371549207), včetně celé Business/Rules sady 35/35.
-Výchozí volba zůstává vypnutá. Žádné nasazení, živá migrace, Auth účty nebo
-nové služby. Vlastník nyní schválil [samostatný DEV přechod a pilot](plans/BUSINESS_PROMO_LIMIT.md#dev-transition),
-DEV nasazení a automatické provozní ověření jsou [dokončené](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results); klientský pilot potvrdil obsazení, odmítnutí a opakování po uvolnění.
+Při místní přípravě zůstal přepínač vypnutý. Následoval
+[schválený přechod](plans/BUSINESS_PROMO_LIMIT.md#dev-transition)
+a [ověřené vydání v DEV](plans/BUSINESS_PROMO_LIMIT.md#dev-rollout-results).
+Klientský pilot potvrdil obsazení, odmítnutí a opakování po uvolnění.
 [Oprava skutečné hlášky429 je nasazená a automaticky ověřená](plans/BUSINESS_PROMO_LIMIT.md#web-429-result);
 [Živá akceptace a úklid jsou dokončené](plans/BUSINESS_PROMO_LIMIT.md#dev-pilot-complete).
 A/B/C deleted, historie/archiv/potvrzení i původní obsah zachované, žádný čtvrtý
@@ -102,30 +120,26 @@ prošla archivní/emulátorová, aplikační, unit a nástrojová kontrola. Pře
 retenčních případů. Prošly také browsery, B4, moderace, B2, Storage, lint, analýza
 a webový build. Unit 222 pass /882 integračních skip není doklad spuštění skipů.
 
-Volby a transport zůstávají vypnuté; nová veřejná právní verze, skutečný secret,
-callable wrappery, počáteční pokrytí starých účtů/archivních vazeb a konkrétní DEV
-plán jsou podmínkami příští aktivace. Žádná živá data, role, termíny, Rules ani
-prostředky nebyly změněny. Nasazení/akceptace ve stupnici zůstávají otevřené.
+Tato místní etapa ještě neaktivovala transport, právní verzi, serverový
+klíč ani veřejná rozhraní. Ověření starších vazeb a plán přechodu tehdy
+zůstaly otevřené. Zachovala živá data, role, termíny, pravidla i prostředky.
+[Následný DEV přechod, pilot i úklid](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results)
+jsou dokončené. Produkční přijetí se eviduje samostatně.
 
 ## Aktuální stav a použití plánu
 
-**Místní úsek uzavřený s úplným CI:** [atomické veřejné odstranění bez postihu](#moderation-public-local-results).
-Navazující [DEV přechod, živá akceptace i úklid jsou uzavřené](#moderation-public-dev-complete);
-původní obsah a ostatní konfigurace jsou zachované. Celý moderační milník ještě není uzavřený.
-Sankce a Business byly následně [vydané v DEV](#moderation-business-dev-results).
-Datované místní výsledky níže nejsou důkazem aktuálně vypnutých přepínačů.
-
-Souhrn původně k 11. listopadu 2026; stav feedu aktualizovaný 23. listopadu.
-Níže jsou kritéria dokončení, nikoli seznam
-nových příkazů k provedení. Přesné nasazení: [PROJECT_STATUS](PROJECT_STATUS.md).
-Prioritní pořadí: [TODO](TODO.md). Stavy milníků se nemění přepsáním tohoto textu.
+Kritéria dokončení vyhodnocuj podle podkladů pro konkrétní prostředí.
+[Bezpečné odstranění obsahu](#moderation-public-local-results)
+má [dokončený DEV průchod](#moderation-public-dev-complete).
+[Sankce a Business](#moderation-business-dev-results) mají samostatné důkazy.
+Mezi vydáním v DEV a veřejnou akceptací zůstává společná regrese.
 
 | Oblast | Doložený stav | Zbývající brána |
 |---|---|---|
 | Prostředí | DEV/produkční konfigurace a oddělený app Hosting připravené. | Produkční runtime, přístupy a startovní brána. |
 | App Check/registrace | DEV web provider, ochrana obsahových callable a globální i IP limit vytváření účtů ověřené. | Produkce, metriky, sledování nárůstů a nativní vynucení. |
-| Obsahová brána | Serverové DEV operace, timed idempotence, prostorové API/indexové writery, Home i úplné vlastní Aktivní/Expirované jsou nasazené; přímé Shout create/vote zápisy uzavřené. A0–A3/B1–B4 včetně číslovky, pohybu a finální regrese mají [uzavřenou DEV akceptaci a úklid](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete). | F-02/F-05/F-06 ze souhrnné revize, produkční kapacita a ostatní níže uvedená kritéria. |
-| Antispam | Serverové limity obsahu i vlastní ochrana vytváření účtů v DEV. | Zbývající kritéria registrace a auditu zápisů. |
+| Obsahová brána | [Serverové operace a uzavření zápisů AU-03](#au03-dev) i [A0–A3/B1–B4](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete) jsou v DEV ověřené. F-02 a F-06 mají [doloženou opravu](operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md). U F-05 firma volí adresu nebo oblast. | Produkční přijetí MVP-16 po dokončení aplikace a optimalizaci. |
+| Antispam | Ověřené [limity poboček](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete) a [vlastní ochrana registrací](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result). | [Audit a vyhodnocení metrik](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md). |
 | Moderace | Serverová rozhodnutí, odstranění, sankce/revokace a Business posuzování mají vydaný DEV průchod a audit; F-01 opravené, Q-01 rozhodnuté a F-04 má uzavřený DEV pilot i úklid. | Celková regrese rolí/rozsahů/postihů a produkční brána. |
 | Mazání účtu | DEV dokončeno: serverové fáze/purge, klient, Rules cutover, společný UI/serverový test a úklid. | Produkční aktivace pod společnou vydávací bránou. |
 | Životnost Shoutů | Společný cyklus platnost → 7 dní vlastní historie → 60 dní archivu, sdílené kopie, moderace po odstranění zdroje a omezený purge mají uzavřenou DEV akceptaci i úklid. | Produkční aktivace a společná předstartovní regrese. |
@@ -169,7 +183,7 @@ hranice a upravená aplikace jej může obejít.
 - Vytvoření Shoutu, komentáře, soukromé odpovědi, hlášení a interakce spotřebuje
   atomický limit svázaný s ID konkrétního zápisu.
 - Aktuální limity: běžný účet nejvýše 1 Shout za 2 minuty a 50 za 24 hodin,
-  v aktivovaném DEV profilu každá Business pobočka také1 za2 minuty a50 za24 hodin
+  v aktivovaném DEV profilu každá Business pobočka také 1 za 2 minuty a 50 za 24 hodin
   ([kontrakt a důkazy](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#dev-result)); komentář a
   soukromá odpověď nejvýše 1 za 10 sekund a 60 za hodinu; hlášení nejvýše
   1 za minutu a 20 za 24 hodin; interakce a mazání nejvýše 120 za hodinu.
@@ -231,8 +245,10 @@ ověřily volitelné přednačtení, oddělení důvodů odmítnutí a vypnuté 
 upozornění. [Tři pravidla v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
 čekají na kanál. [Čtecí příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview)
 ověřila tehdejší stav a sběr. [Nouzový návrat 22. 12.](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
-prošel místní zkouškou včetně přerušení. Sledování nárůstů v provozu,
-nový živý audit a vynucení zůstávají otevřené.
+prošel místní zkouškou včetně přerušení. [Operátor auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
+včetně [obnovy ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
+je ověřený se simulovanými službami. Skutečná obnova při výpadku počítače,
+sledování nárůstů v provozu, nový živý audit a vynucení zůstávají otevřené.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

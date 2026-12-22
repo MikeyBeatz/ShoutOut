@@ -2,16 +2,20 @@
 
 [Hlavní rozcestník](../../README.md) · [Aktuální stav](../../PROJECT_STATUS.md)
 
-Dosavadní účtové serverové fáze jsou dokončené v DEV. Nový společný archiv a dohledání podle kontaktu mají hotovou místní přípravu; jejich živý přechod a závěrečný test zůstávají otevřené. Piloty zachovávají datované důkazy, nikoli alternativní současné nasazení.
+[Pilot společného archivu a dohledání účtu v DEV](ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results)
+je dokončený. Pouze administrátor a vlastník platformy mohou podle přesného ověřeného kontaktu
+dohledat účet a procházet jeho archivovaný veřejný obsah. Soukromá odpověď
+je pro moderaci dostupná pouze přes konkrétní hlášení.
 
-- [Odebrání oprávnění a materializace exspirace](ACCOUNT_AUTHORITY_AND_EXPIRATION.md)
-- [Archiv zpráv a komentářů smazaného účtu](ACCOUNT_CONTENT_ARCHIVE_PLAN.md)
-- [Mazání účtu – průběh a návrh DEV pilotu](ACCOUNT_DELETION_DEV_PROPOSAL.md)
-- [Dokončení mazání účtu – rozhodnutí, ochrany a pořadí](ACCOUNT_DELETION_REMAINING_PLAN.md)
-- [Veřejná identita a loga smazaného účtu](ACCOUNT_PUBLIC_IDENTITY_PLAN.md)
-- [Odebrání reakcí mazaného účtu](ACCOUNT_REACTION_REMOVAL_PLAN.md)
-- [Konečný 60denní úklid účtu](ACCOUNT_RETENTION_PURGE_PLAN.md)
-- [Integrační revize společného archivu před aktivací](CONTENT_LIFECYCLE_INTEGRATION_REVIEW.md)
-- [Archiv obsahu a dohledání účtů podle kontaktu](ARCHIVE_IDENTITY_LOOKUP.md)
-- [Příprava DEV přechodu a společná odložená akceptace](ARCHIVE_DEV_READINESS.md)
-- [Došetření starých DEV dat a návrh společného dokončení](ARCHIVE_LEGACY_DEV_ASSESSMENT.md)
+## Archiv a identita
+
+- [Dohledání účtů podle kontaktu a rozsah přístupu](ARCHIVE_IDENTITY_LOOKUP.md).
+- [Integrační revize archivu](CONTENT_LIFECYCLE_INTEGRATION_REVIEW.md), [příprava přechodu](ARCHIVE_DEV_READINESS.md) a [převzetí starších dat v DEV](ARCHIVE_LEGACY_DEV_ASSESSMENT.md).
+- [Ochrana přezdívek v DEV](../../operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot).
+
+## Mazání účtu a retence
+
+- [Průběh mazání a pilot v DEV](ACCOUNT_DELETION_DEV_PROPOSAL.md) a [pořadí kroků a pojistky](ACCOUNT_DELETION_REMAINING_PLAN.md).
+- [Odebrání oprávnění a expirace](ACCOUNT_AUTHORITY_AND_EXPIRATION.md).
+- [Veřejná identita a loga](ACCOUNT_PUBLIC_IDENTITY_PLAN.md) a [odebrání reakcí](ACCOUNT_REACTION_REMOVAL_PLAN.md).
+- [Archiv zpráv a komentářů smazaného účtu](ACCOUNT_CONTENT_ARCHIVE_PLAN.md) a [konečný úklid po 60 dnech](ACCOUNT_RETENTION_PURGE_PLAN.md).
