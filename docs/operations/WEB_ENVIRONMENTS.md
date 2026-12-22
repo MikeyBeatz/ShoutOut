@@ -1,5 +1,14 @@
 # Vývojový a produkční web
 
+## Jednotné načítání 22. 12. 2026
+
+[Vydání 23ed716](WEB_REGRESSION_2026-12-13.md#loading-logo-dev) na
+`shoutout-dev-46c81` má verzi Hostingu `b30c0ad962d6d16c`.
+Volby `dev --archive --business-identity=active --registration-protection=compatible --nickname=active`
+zůstaly stejné. Návrat na `4b2516b` (`cc1e928479b48c4c`) obnoví původní
+ukazatele i tlačítko odhlášení při čekání a zachová přenos pro Safari.
+Není potřeba měnit data, Functions ani pravidla.
+
 ## Čekání na profil při otevření moderace 22. 12. 2026
 
 [Vydání 4b2516b](WEB_REGRESSION_2026-12-13.md#safari-firestore-dev) na

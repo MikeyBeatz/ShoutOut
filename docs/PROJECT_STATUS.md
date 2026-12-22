@@ -2,14 +2,13 @@
 
 ## Načítání účtu a obsahu 22. 12. 2026
 
-Uživatel potvrdil zlepšení v Safari. Při běžném startu ho mátlo tlačítko
-„Log out“. [Animované logo a odložené akce](operations/WEB_REGRESSION_2026-12-13.md#account-loading-logo)
-jsou připravené místně včetně vstupu do moderace na webu a v nativní
-aplikaci. [Stejné logo při načítání obsahu](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo)
-se používá také ve feedu, seznamech Shoutů, Business a správě.
-Prošla analýza, 200 cílených testů a 63 kontrol v Chromu.
-DEV zatím zůstává na `4b2516b`. První načtení
-a návrat z moderace na iPhonu ověřit společně po vydání.
+[DEV web 23ed716](operations/WEB_REGRESSION_2026-12-13.md#loading-logo-dev)
+používá [animované logo při vstupu](operations/WEB_REGRESSION_2026-12-13.md#account-loading-logo)
+i při [načítání obsahu](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo).
+Běžné čekání na účet už nenabízí „Log out“. Prošla analýza, 200 cílených
+testů, 63 kontrol v Chromu a úplné CI. V DEV souhlasilo 68/68 souborů.
+Zbývá společná kontrola startu a moderace na iPhonu. Nativní aplikace
+se nevydávala.
 
 ## Vstup do moderace na mobilním webu 22. 12. 2026
 
@@ -18,9 +17,8 @@ V místním WebKitu se potvrzení odběru profilu zdrželo i při změně motivu
 [Cílená úprava přenosu a návratu](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore)
 prošla analýzou, 87 klientskými testy, 9 kontrolami v Chromu a 17 vstupy
 v místním WebKitu bez P1 a bez hromadění domovských stránek.
-[DEV web 4b2516b](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore-dev)
-je po úplném CI nasazený a ověřený. Zbývá první vstup a návrat v Safari
-na původním iPhonu.
+Po [vydání 4b2516b](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore-dev)
+uživatel potvrdil zlepšení v Safari. Změnu přenosu zachovává i nové vydání.
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
 

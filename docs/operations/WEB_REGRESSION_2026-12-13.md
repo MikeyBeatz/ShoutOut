@@ -344,6 +344,25 @@ zahrnuje změnu filtru po chybě a [historie](../../test/staff_history_pager_tes
 odlišuje samostatnou stránku od vložené části. Výsledky jsou místně
 v `build/loading-check/app-test.log`, `app-chrome.log` a `app-analyze.log`.
 
+<a id="loading-logo-dev"></a>
+
+### Vydání společného načítání do DEV 22. 12.
+
+[Zdroj 23ed716](https://github.com/MikeyBeatz/ShoutOut/commit/23ed71675127aa8d3615fc03bb8108d3220866ad)
+prošel [úplným CI 51041748133](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51041748133)
+včetně 29 povinných kontrol. Na Hostingu `shoutout-dev-46c81` se změnil
+jen `main.dart.js`. V 12:44 SEČ byla před kontrolou i po ní aktivní
+dokončená verze `b30c0ad962d6d16c`. Souhlasilo 68/68 veřejných souborů
+na web.app a 4/4 na firebaseapp.com. Návratová verze `cc1e928479b48c4c`
+odpovídá `4b2516b`. Místní doklady v `build/loading-check/` zahrnují
+`ci-verified.json`, `preflight.json`, `public-proof.json` a `previous.json`.
+
+V [Safari na iPhonu](https://shoutout-dev-46c81.web.app/?mvp=23ed716)
+zbývá ověřit první start bez „Log out“, načtení hlavního obsahu,
+omezení pohybu a první vstup do moderace po změně jazyka. Při rychlé
+odpovědi může logo jen krátce proběhnout. Ověření spojit s návratem
+z moderace přes nabídku. Kontrola souborů tento ruční průchod nenahrazuje.
+
 <a id="dialog-feedback-dev"></a>
 
 ### Vydání hlášek do DEV 21. 12. 2026
