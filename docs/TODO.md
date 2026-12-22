@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`██████████████████████████░░░░░░░░░░░░░░` **66,62 %** — vážené dokončení podúseků
+`███████████████████████████░░░░░░░░░░░░░` **68,29 %** — vážené dokončení podúseků
 
-Hotové úseky: **254/294**. Celé milníky: **10/24**; rozpracované: 10.
+Hotové úseky: **256/294**. Celé milníky: **11/24**; rozpracované: 9.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -59,9 +59,11 @@ V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
    prošel start bez „Log out“, omezení pohybu, moderace po změně jazyka
    (en/fr/cs), návrat nabídkou i čitelnost chyby s VoiceOver. Výslovnost
    „ShoutOut“ a „Mé shouty“ v češtině prověřit po MVP.
-   [Na počítači](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
-   zbývá potvrdit navigaci, zaměření tlačítka v češtině a francouzštině,
-   oddělení účtů a obnovu feedu při změnách připojení.
+   [Na počítači](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+   prošla navigace, zaměření tlačítka v češtině a francouzštině i přechod
+   na běžný účet. Oba motivy soukromých odpovědí jsou potvrzené.
+   MVP-19 je uzavřený. V MVP-20 ověřit nedokončenou obnovu feedu při
+   Slow 4G a poté ztrátu a návrat připojení.
 2. [Nouzová obnova MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
    prošla místně i v [úplném CI 51099746911](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51099746911).
    Pro [společný pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
@@ -114,8 +116,8 @@ a1e9f49/úplné CI49172092278 success,828 klientských testů a240 nových varia
 DEV Hosting a53e2f54cf44548c a 68+4 veřejných hashů ověřených.
 Popisky identity jsou celé a sémanticky navázané; serverová konfigurace je zachovaná.
 [Společná ruční kontrola](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
-navazuje na přijaté piloty Business a feedu. Kontrola na telefonu proběhla
-bez nového účtu nebo obsahu. Váhy zůstávají stejné.
+navazuje na přijaté piloty Business a feedu. Uživatel doplnil vlastní
+komentář a soukromou odpověď. Váhy zůstávají stejné.
 
 **Business identita má dokončený DEV pilot včetně pauzy a návratu klienta.**
 [Výsledek a důkazy](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete):
@@ -453,7 +455,7 @@ provozní minimum v `docs/LAUNCH_READINESS.md`.
    včetně zamítnutí a pozastavení Business účtů.
 9. ⬜ <a id="mvp-18"></a> Serverově vynutit pravidla současných bezplatných Business funkcí a
     zachovat oddělení oprávnění od budoucí ceny.
-10. ⬜ <a id="mvp-19"></a> Dokončit audit překladů, přístupnosti a rozložení webu v mobilní i
+10. ✅ <a id="mvp-19"></a> Dokončit audit překladů, přístupnosti a rozložení webu v mobilní i
     desktopové šířce pro všech deset jazyků.
 11. ⬜ <a id="mvp-20"></a> Projít všechny webové ruční regresní scénáře běžného, Business i
     moderačního účtu včetně pomalé nebo přerušované sítě.

@@ -84,8 +84,14 @@ ale po jeho dočasném rollbacku obnovit aktuální ověřený UI web4f97e3a, ab
 nevzal zpět tento již vydaný motiv/ovládání. Klientský kontrakt a app-config
 jsou mezi těmito aktivními weby stejné. Samotný pilot zůstává odložený.
 
-Ruční vizuální kontrola na dostupné existující odpovědi zůstává odložená
-do společného klientského bloku. Touto opravou nevznikají nové živé Shouty,
-soukromé zprávy, obrázky nebo Auth účty. Dříve odložený feedový pilot se
-nespouští automaticky. Celý audit přístupnosti, rozložení a MVP regrese zůstávají
-otevřené; k dosavadním stupnicím se doplní dílčí důkazy bez změny vah.
+### Ruční výsledek 22. 12. 2026
+
+[Společná kontrola na DEV 23ed716](WEB_REGRESSION_2026-12-13.md#manual-dec22)
+potvrdila čitelnost světlé i tmavé varianty. [Veřejný komentář](../../functions/create_comment.js)
+zvýší `commentsCount`. [Soukromá odpověď](../../functions/create_private_reply.js)
+se ukládá do `privateReplies` a veřejný počet nemění. V běžném detailu
+ji [klient](../../lib/src/private_replies.dart) vyhledává jen pro odesílatele
+a příjemce. Stejnou podmínku mají [Rules](../../firestore.rules) pro
+čtení jedné zprávy i seznamu. Role administrátora sama přístup nedává.
+[Moderační podklad](../../functions/content_lifecycle_evidence.js) vyžaduje
+konkrétní hlášení a příslušné oprávnění. Tato cesta se zde netestovala.

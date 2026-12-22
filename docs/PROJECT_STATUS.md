@@ -1,5 +1,14 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## MVP-19 a MVP-20 · Ruční kontrola 22. 12. 2026
+
+[Safari na iPhonu a Chrome na počítači](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
+doplnily ověření rozložení a přístupnosti na DEV `23ed716`. Uživatel
+potvrdil VoiceOver, ovládání klávesnicí, čitelnost potvrzovacího tlačítka
+a oba motivy soukromých odpovědí. MVP-19 je uzavřený. V MVP-20 uživatel
+hlásil, že při Slow 4G obnova feedu stále běžela. Síťovou část ponechat
+otevřenou do ověření chování při výpadku i návratu online.
+
 ## MVP-15 · Nouzový návrat 22. 12. 2026
 
 [Místní zkouška](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)

@@ -20,6 +20,35 @@ aktuální otisky čtyř veřejných souborů (`index.html`, `main.dart.js`,
   červená a čitelná s otevřenou klávesnicí i po potvrzení. VoiceOver
   zpřístupnil vstup, chybu i akce. Uživatel uvedl jedinou výhradu k české
   výslovnosti značky a slova „Shouty“.
+- **Počítač, Chrome.** Uživatel potvrdil průchod frontou pod TestModerator
+  i administrací pod TestAdmin. V českém a francouzském dialogu opravy
+  firmy prošly popisky, Tab a Shift+Tab včetně viditelného zaměření
+  potvrzovacího tlačítka při zvětšení na 125 %. V této verzi se sekce
+  v navigaci jmenuje „Business ověření“. Uživatel navrhl název
+  „Business správa“ a tmavě tyrkysové ohraničení ve světlém motivu.
+  Přechod na Bright_Otter_182 a návrat na kartu proběhly bez hlášené
+  chyby. Samostatný výsledek volitelného dialogu hlášení účtu uživatel
+  nerozlišil.
+- **Soukromá odpověď.** Uživatel sám přidal veřejný komentář a soukromou
+  odpověď. Potvrdil světlou a tmavou tyrkysovou variantu, viditelnost
+  pod Bright_Otter_182 a TestBusiness, skrytí před nezúčastněným TestAdmin
+  i nezměněný počet veřejných komentářů. Odpovídá to
+  [použitému motivu](PRIVATE_REPLY_UI_2026-11-30.md),
+  [dotazům účastníků](../../lib/src/private_replies.dart),
+  [pravidlům](../../firestore.rules) a odděleným zápisům
+  [komentáře](../../functions/create_comment.js) a
+  [soukromé odpovědi](../../functions/create_private_reply.js).
+  Přístup přes konkrétní hlášení se zde nezkoušel.
+- **Síť.** Při Slow 4G uživatel hlásil nedokončenou obnovu.
+  Bez potvrzení výsledku nelze uzavřít N-RECOVERY.
+  [Klient](../../lib/src/home.dart) u řazení Nejblíž postupně čeká na
+  synchronizaci přečtení, získání polohy a stránku. Jedna obnova může zahrnovat
+  [více požadavků](../../lib/feed_page_gateway.dart). Během čekání je
+  [tlačítko obnovy](../../lib/src/spatial_feed.dart) nedostupné. Samotné
+  pozorování neurčuje příčinu ani fázi prodlevy. Místně prošlo 57 testů
+  v sadách `feed_session`, `feed_deferred_read`, `feed_page_gateway`,
+  `feed_news_binding` a `private_reply_card`. Simulovaný výpadek
+  v těchto sadách nenahrazuje ověření sítě v prohlížeči.
 - **Po MVP.** Prověřit výslovnost „ŠautAut“ a „Mé šauty“ v českém hlasu
   při zachování viditelných názvů, srozumitelného hlasového ovládání
   a správného čtení v ostatních jazycích. [Navigace](../../lib/src/home.dart)
@@ -464,12 +493,12 @@ nezaměňují za roli původně plánovanou.
 | G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatická acquisition](../../test/location_acquisition_test.dart) | Společný návrat/přepnutí účtu ve finálním prostředí, ne opakování pilotu publikování |
 | G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, reset a přihlášení novým heslem v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývají neplatné, použité a expirované odkazy v reálném prostředí a [přechody vstupů a synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-observations). |
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | Zbývá společný provozní průchod při změně sítě/účtu; již přijaté stránky/cache/pohyb/číslovku neseedovat znovu |
-| G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart) | Čitelnost skutečné existující soukromé odpovědi v aktuálním prohlížeči; chybějící obsah vykázat, nevytvářet bez souhlasu |
+| G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, čekající žádost po přihlášení a vlastní zrušení v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývá společný průchod a kontrola synchronizace čekajícího účtu. Již přijaté piloty neopakovat. |
 | S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart) | Skutečné pomalé/offline/online chování a oddělení účtů v jednom prohlížeči; paměťové zpoždění není fyzický síťový test |
-| A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone v Safari](#manual-dec22) | Zbývá ověřit na počítači celé popisky a zaměření tlačítek v češtině a francouzštině. |
-| A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver na iPhonu](#manual-dec22) | Zbývá průchod přes Tab a Shift+Tab po úpravě zvýraznění. Českou výslovnost značky prověřit po MVP. |
+| A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
+| A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver a klávesnice](#manual-dec22) | Potvrzeno na iPhonu a pomocí Tab a Shift+Tab na počítači. Českou výslovnost značky prověřit po MVP. |
 | L10N | [Statický a rozměrový audit](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [katalog](../../test/localization_catalog_audit_test.dart) | Žádná nová rodilá/právní jazyková revize. Nula chyb katalogu není důkaz kvality libovolného právního překladu |
 
 Produkční konfigurace, prostředky, provozovatel/právní minimum, monitoring,
@@ -562,8 +591,8 @@ Původní neúspěšné CI nebylo podkladem pro nasazení; následovalo nové ú
 Lokální diagnostika je v `build/mvp-web-regression/`, trvalé regresní výstupy
 v `build/web-regression/`. Stav implementace, lokálních testů, přesného úplného CI,
 nasazení a ručního výsledku se zapisuje odděleně. Váhy ani počet milníků se nemění.
-`accessibility-audit`, `web-layout-accept` a čtyři části `regression-*` zůstávají
-otevřené do odpovídajícího ověření; dřívější úspěšné piloty se znovu nezapočítávají.
+[Společná kontrola](#manual-dec22) uzavřela `accessibility-audit` a
+`web-layout-accept`. Čtyři části `regression-*` mají samostatná kritéria.
 
 <a id="dev-result"></a>
 
