@@ -1,5 +1,5 @@
-// No credentials, default network client, listing or overwrite. Discovery and
-// deletion are confined to the separate, synthetic two-step handover drill.
+// No credentials, default network client or overwrite. Keep discovery and
+// deletion out of the regular reader/writer.
 import {canonical, digest, target} from './registration_protection_state.mjs';
 import {checkedPin, checkedReference} from './registration_native_pins.mjs';
 import {validateNativeEntry} from './registration_native_record.mjs';
@@ -71,6 +71,14 @@ export function drillUpload(runId, sequence, operator) {
   const entry = drillEntry(runId, sequence, operator);
   const {name} = address({runId, sequence, checksum:entry.checksum}, true);
   return multipart(name, canonical(entry));
+}
+
+export function buildNativeUpload(entry) {
+  if (arguments.length !== 1) throw Error('native-object-input');
+  const {record:{runId, sequence}, checksum} = validateNativeEntry(entry);
+  const data = canonical(entry);
+  if (Buffer.byteLength(data) > maxBytes) throw Error('native-object-size');
+  return multipart(address({runId, sequence, checksum}, false).name, data);
 }
 
 function success(response) {
@@ -183,7 +191,57 @@ export function createDrillObjects(send) {
   return objects(send, true);
 }
 
-function objects(send, drill) {
+// Listing is a source of candidates for cleanup only, never a way to
+// discover a recovery record. Require one exact name and generation per
+// result and gather all pages before allowing the first deletion.
+async function listRun(send, runId) {
+  const prefix = 'registrationNativeRecovery/v1/' + runId + '/';
+  const base = origin + path + '/o?prefix=' + encodeURIComponent(prefix) +
+    '&maxResults=100&fields=kind%2Citems%28name%2Cgeneration%29%2CnextPageToken';
+  const names = new Set(), pages = new Set(), result = [];
+  let token;
+  try {
+    await checkBucket(send);
+    do {
+      const url = token ? base + '&pageToken=' + encodeURIComponent(token) : base;
+      const body = success(await send('GET', url, undefined, 'object-list'));
+      const fields = ['kind'];
+      if (Object.hasOwn(body, 'items')) fields.push('items');
+      if (Object.hasOwn(body, 'nextPageToken')) fields.push('nextPageToken');
+      const items = Object.hasOwn(body, 'items') ? body.items : [];
+      if (!exact(body, fields) || body.kind !== 'storage#objects' || !Array.isArray(items) ||
+          items.length > 100) throw Error('native-object-page');
+      for (const item of items) {
+        if (!exact(item, ['name','generation']) || typeof item.name !== 'string' ||
+            !item.name.startsWith(prefix) || names.has(item.name)) throw Error('native-object-list');
+        const [, number, checksum] = /^([1-9]\d{0,15})-([a-f0-9]{64})\.json$/.exec(item.name.slice(prefix.length)) ?? [];
+        const pin = checkedPin({runId, sequence:Number(number), checksum, generation:item.generation});
+        if (item.name !== address(pin, false).name) throw Error('native-object-name');
+        names.add(item.name);
+        result.push(pin);
+      }
+      if (!Object.hasOwn(body, 'nextPageToken')) break;
+      token = body.nextPageToken;
+      if (typeof token !== 'string' || !/^[A-Za-z0-9_+\/-]{1,4096}={0,2}$/.test(token) ||
+          pages.has(token)) throw Error('native-object-page-token');
+      pages.add(token);
+    } while (true);
+    return result;
+  } catch { throw Error('native-object-list-unconfirmed'); }
+}
+
+export function createCleanupObjects(send, runId) {
+  if (arguments.length !== 2 || typeof send !== 'function' ||
+      typeof runId !== 'string' || !/^[a-f0-9]{32}$/.test(runId)) throw Error('native-object-input');
+  return objects(send, false, runId);
+}
+
+function objects(send, drill, cleanupRun) {
+  function pinned(input) {
+    const pin = checkedPin(input);
+    if (cleanupRun && cleanupRun !== pin.runId) throw Error('native-object-input');
+    return address(pin, drill);
+  }
   const api = {
     async create(input, entry) {
       try {
@@ -203,7 +261,7 @@ function objects(send, drill) {
     async read(input) {
       try {
         if (arguments.length !== 1) throw Error('native-object-input');
-        const item = address(checkedPin(input), drill);
+        const item = pinned(input);
         const uniform = await checkBucket(send);
         return (await download(send, item, uniform)).entry;
       } catch {
@@ -211,7 +269,7 @@ function objects(send, drill) {
       }
     },
   };
-  if (!drill) return Object.freeze(api);
+  if (!drill && !cleanupRun) return Object.freeze(api);
 
   async function find(input) {
     try {
@@ -222,10 +280,19 @@ function objects(send, drill) {
     } catch { throw Error('native-object-find-unconfirmed'); }
   }
 
+  async function confirmAbsent(input) {
+    try {
+      const item = pinned(input);
+      const {generation} = item.ref;
+      if (!missing(await lookup(send, item, generation), item.name, generation) ||
+          !missing(await lookup(send, item), item.name)) throw Error('native-object-present');
+    } catch { throw Error('native-object-absence-unconfirmed'); }
+  }
+
   async function remove(input) {
     try {
       if (arguments.length !== 1) throw Error('native-object-input');
-      const item = address(checkedPin(input), true);
+      const item = pinned(input);
       const {generation} = item.ref;
       // Check the current name against the caller's exact pin before deletion.
       // A newer generation, changed ACL, or different contents must stop cleanup.
@@ -241,10 +308,11 @@ function objects(send, drill) {
           throw Error('native-object-conflict');
         }
       }
-      if (!missing(await lookup(send, item, generation), item.name, generation) ||
-          !missing(await lookup(send, item), item.name)) throw Error('native-object-present');
+      await confirmAbsent(item.ref);
+      if (cleanupRun) return Boolean(found);
     } catch { throw Error('native-object-delete-unconfirmed'); }
   }
 
+  if (cleanupRun) return Object.freeze({read:api.read, list:() => listRun(send, cleanupRun), remove, confirmAbsent});
   return Object.freeze({...api, find, remove});
 }

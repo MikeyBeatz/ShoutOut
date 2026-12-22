@@ -6,7 +6,7 @@ const observed = {email:'AUDIT', auth:'UNENFORCED', firestore:'UNENFORCED'};
 const fields = Object.keys(observed);
 const required = ['kind','project','runId','stamp','sequence','binding','operator','baseline',
   'mirrored','start','end','attempted','restored','unconfirmed','pending','userSteps'];
-const optional = ['emergency','observationEnd','reason','lastPoll','closed','closedAt','protectedStateMatched'];
+const optional = ['emergency','observationEnd','reason','lastPoll','closed','closedAt','protectedStateMatched','rehearsal'];
 const reasons = ['interrupted','operator-stop','window-ended','user-step-limit','setup-overrun',
   'unexpected-volume','monitor-overrun','observation-failed'];
 
@@ -46,6 +46,7 @@ export function validateNativeEntry(entry) {
     (r.unconfirmed === null || (r.unconfirmed === r.attempted.at(-1) && !r.restored.includes(r.unconfirmed))));
   if (r.reason !== undefined) requireValid(reasons.includes(r.reason));
   if (r.emergency !== undefined) requireValid(r.emergency === true && r.reason);
+  if (r.rehearsal !== undefined) requireValid(r.rehearsal === true);
   if (r.restored.length) requireValid(r.reason);
   if (r.observationEnd !== undefined) {
     requireValid(r.reason && time(r.observationEnd) && r.start <= r.observationEnd && r.observationEnd <= r.end);

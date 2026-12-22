@@ -16,16 +16,17 @@ function owner(path) {
 }
 
 export function openNativeStore(root, options = {}) {
-  const {recover = false, verifyHandover} = options;
+  const {recover = false, verifyHandover, rehearsal = false} = options;
   if (typeof recover !== 'boolean' ||
       (verifyHandover !== undefined && (!recover || typeof verifyHandover !== 'function')) ||
-      Object.keys(options).some(k => !['recover','verifyHandover'].includes(k))) {
+      typeof rehearsal !== 'boolean' || (rehearsal && recover) ||
+      Object.keys(options).some(k => !['recover','verifyHandover','rehearsal'].includes(k))) {
     throw Error('native-store-options');
   }
   const git = lstatSync(join(root, '.git'), {throwIfNoEntry: false});
   if (!git?.isDirectory() && !git?.isFile()) throw Error('native-store-repository-required');
   const allowedRoot = registrationGuardJournalDirectory(root);
-  const file = join(allowedRoot, 'native-window.json'), lock = file + '.lock';
+  const file = join(allowedRoot, rehearsal ? 'native-rehearsal.json' : 'native-window.json'), lock = file + '.lock';
 
   // Serialize all acquisitions, including the dead-PID check and unlink.
   // Never automatically break this short-lived lock, even during recovery.

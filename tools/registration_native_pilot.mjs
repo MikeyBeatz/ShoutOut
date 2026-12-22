@@ -124,7 +124,7 @@ export function terminalControls({input = process.stdin, signals = process, repo
   };
 }
 
-function journalController({runId, clock, report, controls, restoring, expectedChecksum}) {
+export function journalController({runId, clock, report, controls, restoring, expectedChecksum}) {
   let store, current, dispatched, checked, confirmed;
   function attach(raw) {
     // Recovery may act only after the emergency path has saved a fresh OFF intent.
@@ -180,16 +180,18 @@ function journalController({runId, clock, report, controls, restoring, expectedC
 // Inject the transport explicitly so a test never falls through to live APIs.
 export async function runNativePilot(args, {openCloud, root = repository, clock = Date.now, pause = delay,
   verify = verifyNativeRelease, checkWeb = verifyPilotWeb, probe = probeNativeBackup,
-  terminal = terminalControls, report = () => {}, recoverySend}) {
-  // There is deliberately no command-line or environment switch into this
-  // path. It requires both injected services and an explicit test argument.
-  const privateRecovery = recoverySend !== undefined;
-  if (privateRecovery && (typeof recoverySend !== 'function' || openCloud === openNativeCloud)) {
+  terminal = terminalControls, report = () => {}, recoverySend, privateSession}) {
+  // An injected mock must never get paired with the real CLI settings client.
+  const privateRecovery = recoverySend !== undefined || privateSession !== undefined;
+  if ((recoverySend !== undefined && (privateSession || typeof recoverySend !== 'function' || openCloud === openNativeCloud)) ||
+      (privateSession !== undefined && (typeof privateSession?.shell !== 'boolean' ||
+        typeof privateSession.rehearsal !== 'boolean'))) {
     throw Error('native-option-rejected');
   }
   const {action, values} = parse(args, privateRecovery);
   const backupRoot = values['backup-root'];
   const restoring = action === 'restore';
+  if (!restoring && (privateSession?.shell || privateSession?.rehearsal)) throw Error('native-option-rejected');
   const runId = restoring ? values['run-id'] : randomBytes(16).toString('hex');
   let controls, raw, outputLost = false;
   function publish(event) {
@@ -202,12 +204,14 @@ export async function runNativePilot(args, {openCloud, root = repository, clock 
     }
     const journal = journalController({runId, clock, report:publish, controls, restoring,
       expectedChecksum:values.checksum});
-    const {cloud, modes, operator} = await openCloud({recoveryOnly:action !== 'start',
+    const {cloud, modes, operator, recoverySend:boundSend} = await openCloud({recoveryOnly:action !== 'start',
+      ...(privateSession ? {recovery:{mode:action, runId, shell:privateSession.shell, rehearsal:privateSession.rehearsal}} : {}),
       ...(privateRecovery ? {confirmIntent:journal.confirmIntent, confirmVersion:journal.confirmVersion} : {}),
       authorizeChange:action === 'preflight' ? () => false : journal.authorizeChange});
     if (!sha.test(operator) || await cloud.verifyOperator() !== operator) throw Error('native-owner-required');
-    const ctx = {live:true, clock, runId, cloud, modes};
-    const privateStore = () => openPrivateNativeStore({send:recoverySend, cloud, operator, root,
+    const ctx = {live:true, clock, runId, cloud, modes, rehearsal:privateSession?.rehearsal ?? false};
+    const privateStore = () => openPrivateNativeStore({send:privateSession ? boundSend : recoverySend,
+      rehearsal:privateSession?.rehearsal ?? false, cloud, operator, root,
       runId, restoring, expectedChecksum:values.checksum});
     let result;
     if (restoring) {
@@ -266,6 +270,7 @@ if (process.argv[1] && resolve(process.argv[1]) === script) {
   }
   try {
     const result = await runNativePilot(process.argv.slice(2), {openCloud:openNativeCloud, report,
+      ...(process.argv.slice(2).includes('--private-recovery') ? {privateSession:{shell:false,rehearsal:false}} : {}),
       terminal: options => {
         if (!process.stdout.isTTY) throw Error('native-terminal-required');
         const control = terminalControls(options);

@@ -1,6 +1,6 @@
-// One private DEV receipt per purpose. Only the separate synthetic drill can
-// be removed. The injected transport has no credentials or network fallback.
-import {target} from './registration_protection_state.mjs';
+// One private DEV receipt per purpose. Keep cleanup out of the regular
+// reader/writer. The injected transport has no credentials or network fallback.
+import {digest, target} from './registration_protection_state.mjs';
 
 const documents = `projects/${target.project}/databases/(default)/documents/`;
 const referenceKeys = ['runId', 'sequence', 'checksum'];
@@ -95,7 +95,23 @@ export function createDrillPins(send) {
   return pins(send, true);
 }
 
-function pins(send, drill) {
+// A terminal receipt retains the original generation and uses the next
+// sequence. Reconstruct it with the independently supplied final checksum
+// and operator, including if the last object has already been removed.
+export function cleanupPin(operator, value) {
+  if (arguments.length !== 2 || typeof operator !== 'string' || !/^[a-f0-9]{64}$/.test(operator)) {
+    throw Error('native-pin-invalid');
+  }
+  const pin = checkedPin(value);
+  return checkedPin({...pin, sequence:pin.sequence + 1, checksum:digest(['native-cleanup-v1', operator, pin])});
+}
+
+export function createCleanupPins(send) {
+  if (arguments.length !== 1 || typeof send !== 'function') throw Error('native-pin-transport');
+  return pins(send, false, true);
+}
+
+function pins(send, drill, cleanup = false) {
   const name = documents + (drill ? 'registrationNativeDrill/handoverV1' : 'registrationNativeRecovery/pilotV1');
   const url = 'https://firestore.googleapis.com/v1/' + name;
   let busy = false;
@@ -142,7 +158,8 @@ function pins(send, drill) {
       const condition = before ? 'updateTime=' + encodeURIComponent(version) : 'exists=false';
       let reply;
       try {
-        reply = await send('PATCH', url + '?currentDocument.' + condition, document(name, pin), 'write');
+        reply = await send('PATCH', url + '?currentDocument.' + condition, document(name, pin),
+          cleanup ? 'cleanup-write' : 'write');
       } catch (error) {
         if (rejected(error)) throw Error('native-pin-conflict');
         // Lost response. Resolve only by reading, never retry a PATCH.
@@ -189,5 +206,17 @@ function pins(send, drill) {
     } finally { busy = false; }
   }
 
+  if (cleanup) {
+    return Object.freeze({
+      get,
+      mark(operator, prior) {
+        return publish(cleanupPin(operator, prior.pin), prior);
+      },
+      remove(operator, original, marker) {
+        if (!same(cleanupPin(operator, original), checkedPin(marker.pin))) throw Error('native-pin-invalid');
+        return remove(marker);
+      },
+    });
+  }
   return Object.freeze(drill ? {get, publish, remove} : {get, publish});
 }

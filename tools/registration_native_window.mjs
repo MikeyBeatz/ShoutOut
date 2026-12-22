@@ -90,6 +90,7 @@ function load(ctx) {
   if (!r || digest(r) !== checksum || r.kind !== (ctx.live ? nativePilotKind : rehearsalKind) ||
       Object.hasOwn(r, 'stamp') !== Boolean(ctx.store.stampRecord) ||
       Object.hasOwn(r, 'sequence') !== Boolean(ctx.store.stampRecord) ||
+      (r.rehearsal === true) !== (ctx.rehearsal === true) ||
       r.project !== target.project || typeof r.mirrored !== 'boolean' || (ctx.live && !r.mirrored) ||
       !Number.isSafeInteger(r.start) || r.start < 0 || r.end !== r.start + duration ||
       r.runId !== ctx.runId || !/^[a-f0-9]{32}$/.test(r.runId) || !Array.isArray(r.attempted) ||
@@ -151,7 +152,14 @@ async function restore(ctx, authorized, r) {
       const current = await ctx.modes.read(field);
       // An OFF seen after an ambiguous activation might precede a late PATCH.
       // Keep that intent unresolved across restarts. Never retry activation.
-      if (r.unconfirmed === field && current === 'OFF') continue;
+      if (r.unconfirmed === field && current === 'OFF') {
+        // A stopped rehearsal simulated the activation in process memory only.
+        // Its separate journal and the recovery session must both attest that.
+        if (!(r.rehearsal === true && ctx.rehearsal === true && r.emergency === true)) continue;
+        r.unconfirmed = null;
+        r.pending = null;
+      }
+      if (r.rehearsal === true && current !== 'OFF') throw Error('native-rehearsal-drift');
       if (current === observe[field]) {
         if (r.unconfirmed === field) r.unconfirmed = null;
         r.pending = {field, value: 'OFF'};
@@ -187,8 +195,18 @@ export async function rehearseNativeWindow(ctx) {
 }
 
 export async function startNativeWindow(ctx) {
-  if (ctx.live !== true || ctx.store.mirrored !== true || typeof ctx.store.assertOwned !== 'function') {
+  if (ctx.rehearsal || ctx.live !== true || ctx.store.mirrored !== true || typeof ctx.store.assertOwned !== 'function') {
     throw Error('native-mirrored-store-required');
+  }
+  ctx.store.assertOwned();
+  return runWindow(ctx);
+}
+
+// Only the rehearsal driver uses this entry point. Its session has no HTTP
+// configuration writes. Stop after staging so another process can take over.
+export async function stageNativeHandover(ctx) {
+  if (!ctx.live || ctx.rehearsal !== true || !ctx.store.mirrored || !ctx.store.stampRecord) {
+    throw Error('native-rehearsal-context-required');
   }
   ctx.store.assertOwned();
   return runWindow(ctx);
@@ -207,6 +225,7 @@ async function runWindow(ctx) {
     throw Error('native-preview-stale');
   }
   const r = {kind, project: target.project, runId: ctx.runId, binding: bound.hash, operator: bound.operator, baseline,
+    ...(ctx.rehearsal ? {rehearsal:true} : {}),
     mirrored: ctx.store.mirrored === true,
     start, end: start + duration, attempted: [], restored: [], unconfirmed: null, pending: null, userSteps: 0};
   await save(ctx, r);
@@ -271,6 +290,7 @@ async function runWindow(ctx) {
     if (await inventory(ctx, observe) !== baseline || (await binding(ctx)).hash !== bound.hash) throw Error('native-setup-drift');
     let due = start + interval;
     if (ctx.clock() >= due) return 'setup-overrun';
+    if (ctx.rehearsal) return 'staged';
     for (;;) {
       const stop = check(true);
       if (stop) return stop;
@@ -318,6 +338,10 @@ async function runWindow(ctx) {
     r.reason = await observeWindow();
   } catch {
     r.reason = failed;
+  }
+  if (ctx.rehearsal) {
+    const elapsedMs = ctx.clock() - start;
+    return {reason:r.reason, elapsedMs, staged:r.reason === 'staged' && elapsedMs >= 0 && elapsedMs < interval};
   }
   // Recover from the durable intent, never from an unsaved in-memory attempt.
   const stored = load(ctx);

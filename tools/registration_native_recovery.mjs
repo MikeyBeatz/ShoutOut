@@ -1,5 +1,5 @@
-// Prepared only for injected transports. No CLI credentials, live transport,
-// cleanup or entitlement to start a second window are provided here.
+// The journal never obtains credentials or chooses the physical namespace.
+// Its bound transport and the record must agree on rehearsal vs. pilot.
 import {randomBytes} from 'node:crypto';
 import {digest} from './registration_protection_state.mjs';
 import {createNativeObjects} from './registration_native_objects.mjs';
@@ -24,10 +24,11 @@ async function latest({pins, objects}, operator, expected) {
   return {entry, head};
 }
 
-export async function inspectNativeRecovery({send, cloud}) {
+export async function inspectNativeRecovery({send, cloud, rehearsal = false}) {
   const operator = await cloud.verifyOperator();
   const {entry} = await latest(services(send), operator);
   const {runId, sequence, closed} = entry.record;
+  check((entry.record.rehearsal === true) === rehearsal && await cloud.verifyOperator() === operator);
   return {runId, sequence, checksum:entry.checksum, closed:closed === true};
 }
 
@@ -35,17 +36,18 @@ function sameWindow(a, b) {
   return ['runId','operator','binding','baseline','start','end'].every(k => a[k] === b[k]);
 }
 
-export async function openPrivateNativeStore({send, cloud, operator, root, runId, restoring, expectedChecksum}) {
+export async function openPrivateNativeStore({send, cloud, operator, root, runId, restoring, expectedChecksum, rehearsal = false}) {
   const api = services(send);
   check(typeof restoring === 'boolean' && typeof runId === 'string' && /^[a-f0-9]{32}$/.test(runId));
-  check(await cloud.verifyOperator() === operator);
+  check(typeof rehearsal === 'boolean' && await cloud.verifyOperator() === operator);
   let primary, witness = null, current = null, closed = false, busy = false, lost = false;
   if (restoring) {
     current = await latest(api, operator);
-    check(current.entry.record.runId === runId && current.entry.checksum === expectedChecksum);
+    check(current.entry.record.runId === runId && current.entry.checksum === expectedChecksum &&
+      (current.entry.record.rehearsal === true) === rehearsal);
   } else {
     check(expectedChecksum === undefined);
-    primary = openNativeStore(root);
+    primary = openNativeStore(root, {rehearsal});
     try {
       if (primary.load() !== null || await api.pins.get() !== null) throw Error('new-native-journal-required');
     } catch (error) {
@@ -94,7 +96,8 @@ export async function openPrivateNativeStore({send, cloud, operator, root, runId
       const {record, checksum} = entry;
       await exclusive(async () => {
         const previous = current?.entry.record;
-        check(record.runId === runId && record.operator === operator && record.sequence === nextSequence() &&
+        check((record.rehearsal === true) === rehearsal &&
+          record.runId === runId && record.operator === operator && record.sequence === nextSequence() &&
           (record.emergency === true) === restoring && !previous?.closed &&
           (!previous || (sameWindow(record, previous) && previous.stamp !== record.stamp)));
         if (restoring) {

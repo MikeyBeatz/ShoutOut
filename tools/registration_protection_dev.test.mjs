@@ -15,6 +15,10 @@ import {main as registrationMain,readPilotAddresses} from './registration_protec
 import {nativeAuditPlan,nativeAuditReport} from './registration_native_audit.mjs';
 import {runNativePilot, terminalControls, verifyPilotWeb} from './registration_native_pilot.mjs';
 import {recoveryFixture} from './registration_native_recovery_fixture.mjs';
+import {transportFixture} from './registration_native_transport_fixture.mjs';
+import {bindRecoverySession} from './registration_native_session.mjs';
+import {recoveryCommand} from './registration_native_recovery_cli.mjs';
+import {rehearseHandover} from './registration_native_rehearsal.mjs';
 import {createNativeCloud} from './registration_native_cloud.mjs';
 import {nativeModeAdapter, verifyNativeRelease, rehearseNativeWindow, recoverNativeWindow,
   emergencyNativeRestore} from './registration_native_window.mjs';
@@ -1328,6 +1332,139 @@ function pilotFixture(t) {
     '--original-stopped','--backup-root=' + backup,'--run-id=' + record.runId,'--checksum=' + checksum];
   return {env, state, input, signals, events, backup, file, recover, launch:launchArgs(backup), ...f};
 }
+
+// Exercise the real session wiring and physical wire format. Only the HTTP
+// boundary, the local release proof and the clock are fixtures.
+function privateWire(t, rehearsal) {
+  const f = pilotFixture(t);
+  let storage;
+  const seen = [];
+  const credentials = {email:owner, bearer:async()=> 'mock-access',
+    send:async(method,url,body,kind)=>{
+      if (url.includes('/channels/live')) {
+        const site = 'sites/' + target.project;
+        return {status:200,body:{name:site + '/channels/live',release:{type:'DEPLOY',
+          version:{name:site + '/versions/current',status:'FINALIZED'}}}};
+      }
+      if (url.includes('/timeSeries?')) {
+        f.state.metrics++;
+        return {status:200,body:{}};
+      }
+      return f.nativeRead(method,url,body,kind);
+    },
+    prepareWrite:async(...args)=>({operator:owner,dispatch:()=>f.send(...args)}),
+  };
+  const open = async ({recovery, ...options})=>{
+    seen.push(recovery.mode);
+    assert.equal(recovery.rehearsal,rehearsal);
+    storage ??= transportFixture(rehearsal,recovery.runId);
+    f.ctx.store = {load:()=>JSON.parse([...storage.files.values()].at(-1).bytes.toString())};
+    const request = async (url,{method,headers,body,redirect,signal})=>{
+      assert.equal(headers.Authorization,'Bearer mock-access');
+      assert.equal(redirect,'error');
+      assert.ok(signal);
+      if (method === 'POST') {
+        if (storage.files.size === f.state.disconnectAt) throw Error('lost-connection');
+        if (f.state.uploadMs) f.advance(f.state.uploadMs);
+      }
+      const contentType = headers['Content-Type'];
+      const response = await storage.request(method,url,{contentType,
+        media:url.includes('?alt=media&'),body:contentType === 'application/json' ? JSON.parse(body) : body});
+      const data = response.status === 204 ? null :
+        response.body instanceof Uint8Array ? response.body : JSON.stringify(response.body);
+      return new Response(data,{status:response.status,headers:{date:new Date().toUTCString()}});
+    };
+    return bindRecoverySession({credentials, recovery, options:{...options,clock:f.now}, createCloud:createNativeCloud, request});
+  };
+  const args = ['--project='+target.project,...(rehearsal ? ['--rehearsal'] : [])];
+  const command = (name,receipt)=>recoveryCommand([name,...args,'--cloud-shell',
+    ...(receipt ? ['--apply','--exclusive','--original-stopped','--run-id='+receipt.runId,'--checksum='+receipt.checksum] : [])],
+  {openCloud:open,clock:f.now});
+  const run = () => rehearseHandover([...previewArgs.slice(0,3),'--apply','--exclusive'], {
+    root:f.env.root, open, clock:f.now, verify:({sourceCommit,ciRun})=>({sourceCommit,ciRun})});
+  return {...f, command, open, run, seen, files:()=>storage.files};
+}
+
+test('portable rehearsal stages seven versions, fresh session inspects, closes and cleans without mode writes', async t=>{
+  const f = privateWire(t,true);
+  const stage = await f.run();
+  assert.equal(stage.ready,true,JSON.stringify(stage));
+  assert.equal(stage.sequence,7);
+  assert.equal(f.files().size,7);
+  const before = await f.command('inspect');
+  assert.equal(before.checksum,stage.checksum);
+  assert.equal(before.closed,false);
+  await assert.rejects(f.command('restore',{...before,checksum:'f'.repeat(64)}),/mismatch/);
+  const closed = await f.command('restore',before);
+  assert.equal(closed.closed,true);
+  assert.equal(closed.protectedStateMatched,true);
+  assert.equal((await f.command('restore',closed)).alreadyClosed,true);
+  const final = await f.command('inspect');
+  assert.equal(final.closed,true);
+  assert.equal(final.checksum,closed.checksum);
+  assert.equal((await f.command('cleanup',final)).clean,true);
+  assert.equal(f.files().size,0);
+  assert.deepEqual(f.patches,[]);
+  assert.equal(f.state.metrics,0);
+  assert.doesNotMatch(JSON.stringify([before,closed,stage]),/mock-access|NEVER_PERSIST_THIS|@/);
+});
+
+test('portable rehearsal can retire pending simulated intents after interruption at each mode', async t=>{
+  for (const sequence of [2,4,6]) {
+    const f = privateWire(t,true);
+    f.state.disconnectAt = sequence;
+    await assert.rejects(f.run(),/native-recovery-mismatch/);
+    f.state.disconnectAt = null;
+    const pending = await f.command('inspect');
+    assert.equal(pending.sequence,sequence);
+    const closed = await f.command('restore',pending);
+    assert.equal(closed.protectedStateMatched,true);
+    assert.equal((await f.command('cleanup',closed)).clean,true);
+    assert.deepEqual(f.patches,[]);
+  }
+});
+
+test('portable rehearsal counts remote durability time and refuses readiness at 60 seconds', async t=>{
+  const f = privateWire(t,true);
+  f.state.uploadMs = 10000;
+  const stage = await f.run();
+  assert.equal(stage.ready,false);
+  assert.equal(stage.reason,'setup-overrun');
+  assert.ok(stage.elapsedMs >= 60000);
+  const closed = await f.command('restore',await f.command('inspect'));
+  assert.equal((await f.command('cleanup',closed)).clean,true);
+  assert.deepEqual(f.patches,[]);
+});
+
+test('portable recovery reconciles an applied mode on a new session after losing the primary', async t=>{
+  const f = privateWire(t,false);
+  const args = f.launch.map(x=>x.startsWith('--backup-root=')?'--private-recovery':x);
+  f.state.disconnectAt = 2;
+  await assert.rejects(runNativePilot(args,{...f.env,openCloud:f.open,privateSession:{shell:false,rehearsal:false}}),
+    /native-recovery-mismatch/);
+  assert.deepEqual(f.patches,[['email','AUDIT']]);
+  f.state.disconnectAt = null;
+  const interrupted = await f.command('inspect');
+  assert.equal(interrupted.sequence,2);
+  const closed = await f.command('restore',interrupted);
+  assert.equal(closed.protectedStateMatched,true);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['email','OFF']]);
+  assert.equal((await f.command('cleanup',closed)).clean,true);
+});
+
+test('portable pilot on the non-rehearsal fixture executes both receipt checks, restores and retires', async t=>{
+  const f=privateWire(t,false);
+  const args = f.launch.map(x=>x.startsWith('--backup-root=')?'--private-recovery':x);
+  const result = await runNativePilot(args,{...f.env,openCloud:f.open,privateSession:{shell:false,rehearsal:false}});
+  assert.equal(result.closed,true);
+  assert.equal(result.protectedStateMatched,true);
+  assert.deepEqual(f.patches,[['email','AUDIT'],['auth','UNENFORCED'],['firestore','UNENFORCED'],
+    ['firestore','OFF'],['auth','OFF'],['email','OFF']]);
+  assert.equal((await f.command('inspect')).checksum,result.checksum);
+  assert.equal((await f.command('cleanup',result)).clean,true);
+  assert.deepEqual(f.seen,['start','inspect','cleanup']);
+  assert.equal(f.files().size,0);
+});
 
 function privatePilotFixture(t) {
   const f = pilotFixture(t), remote = recoveryFixture();

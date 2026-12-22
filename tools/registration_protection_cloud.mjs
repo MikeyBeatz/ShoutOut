@@ -185,14 +185,22 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
 // need one additional GET to the current DEV live channel, never a site list.
 export const nativeHostingUrl = 'https://firebasehosting.googleapis.com/v1beta1/sites/' +
   target.project + '/channels/live?fields=name,release(type,version(name,status))';
-async function openCliTransport({apply, bindNativeOperator}) {
-  if(process.env.FIREBASE_AUTH_EMULATOR_HOST||process.env.FIRESTORE_EMULATOR_HOST||process.env.GOOGLE_APPLICATION_CREDENTIALS||process.env.FIREBASE_SERVICE_ACCOUNT_PATH)throw Error('existing-cli-login-only');
+async function firebasePrincipal(bindNativeOperator) {
   const cli=createRequire(new URL('./package.json',import.meta.url)),sdk=createRequire(new URL('../functions/package.json',import.meta.url));
   const login=cli('firebase-tools/lib/auth.js'),account=login.getGlobalDefaultAccount();
   if(!account?.tokens?.refresh_token)throw Error('existing-cli-login-required');
   const native=typeof bindNativeOperator==='function';
   const refresh=account.tokens.refresh_token;
-  const token=async()=>(await login.getAccessToken(refresh,['https://www.googleapis.com/auth/cloud-platform','email','openid'])).access_token;
+  const expected=account.user?.email;
+  if(native) {
+    if(typeof expected!=='string'||!expected)throw Error('existing-cli-login-required');
+    login.setActiveAccount({}, account);
+  }
+  const token=async()=>{
+    const active=login.getGlobalDefaultAccount();
+    if(native&&(active?.user?.email!==expected||active.tokens?.refresh_token!==refresh))throw Error('native-account-changed');
+    return (await login.getAccessToken(refresh,['https://www.googleapis.com/auth/cloud-platform','email','openid'])).access_token;
+  };
   const auth=new (sdk('google-auth-library').OAuth2Client)();
   async function identify(bearer) {
     const info=await auth.getTokenInfo(bearer);
@@ -201,6 +209,16 @@ async function openCliTransport({apply, bindNativeOperator}) {
   }
   const {email,bearer}=native ? await bindNativeOperator({token,identify,refresh}) :
     {email:await identify(await token()),bearer:token};
+  if(native && email!==expected)throw Error('native-account-changed');
+  return {email,bearer};
+}
+
+async function openCliTransport({apply, bindNativeOperator, shell=false}) {
+  const native=typeof bindNativeOperator==='function';
+  if(process.env.FIREBASE_AUTH_EMULATOR_HOST||process.env.FIRESTORE_EMULATOR_HOST||process.env.GOOGLE_APPLICATION_CREDENTIALS||process.env.FIREBASE_SERVICE_ACCOUNT_PATH||
+    native&&(process.env.FIREBASE_STORAGE_EMULATOR_HOST||process.env.STORAGE_EMULATOR_HOST))throw Error('existing-cli-login-only');
+  const {email,bearer}=shell ? await (await import('./registration_native_session.mjs')).cloudShellOperator() :
+    await firebasePrincipal(bindNativeOperator);
   const ownedOperations=new Set();
   const send=async(method,url,body,kind='read',prepared)=>{
     const u=new URL(url);
@@ -231,15 +249,25 @@ async function openCliTransport({apply, bindNativeOperator}) {
     const prepared=await bearer();
     return {operator:email,dispatch:()=>send(method,url,body,kind,prepared)};
   };
-  return {send, email, prepareWrite};
+  return {send, email, prepareWrite, bearer};
 }
 
-export async function openNativeSession({authorizeChange, recoveryOnly = true} = {}) {
-  if (typeof authorizeChange !== 'function' || typeof recoveryOnly !== 'boolean') throw Error('native-authorization-required');
+export async function openNativeSession({authorizeChange, recoveryOnly = true, confirmIntent, confirmVersion, recovery} = {}) {
+  if (typeof authorizeChange !== 'function' || typeof recoveryOnly !== 'boolean' ||
+      ((confirmIntent !== undefined || confirmVersion !== undefined) &&
+       (typeof confirmIntent !== 'function' || typeof confirmVersion !== 'function')) ||
+      (recovery?.shell && !recoveryOnly)) throw Error('native-authorization-required');
   const {createNativeCloud, bindNativeOperator} = await import('./registration_native_cloud.mjs');
-  const {send, email, prepareWrite} = await openCliTransport({apply: true, bindNativeOperator})
+  const options = {authorizeChange, recoveryOnly, confirmIntent, confirmVersion};
+  const credentials = await openCliTransport({apply: !recovery || (!recovery.rehearsal &&
+    ['start','restore'].includes(recovery.mode)), bindNativeOperator, shell:recovery?.shell === true})
     .catch(() => { throw Error('native-cli-session-unavailable'); });
-  return createNativeCloud({send, operator: email, prepareWrite, authorizeChange, recoveryOnly});
+  if (recovery) {
+    const {bindRecoverySession} = await import('./registration_native_session.mjs');
+    return bindRecoverySession({credentials, createCloud:createNativeCloud, options, recovery});
+  }
+  const {send,email,prepareWrite}=credentials;
+  return createNativeCloud({send, operator:email, prepareWrite, ...options});
 }
 
 export async function openRegistrationCloud({apply=false,gate,root}) {
