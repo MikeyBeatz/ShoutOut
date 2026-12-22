@@ -84,6 +84,13 @@ samostatným dokumentem `docs/operations/COST_SAFETY.md`.
   Dokončení obecného úklidu záznamů aktivních účtů zatím není ověřené.
 - Nastavit monitoring velikosti bucketu, počtu nahrání a nákladů.
 
+## Zkouška předání pro MVP-15
+
+[Schválený postup pro DEV](REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
+pokrývá ochranu celého úložiště před veřejným přístupem a dvě verze
+syntetického souboru v oddělené cestě. Správa log a příloh dál používá
+ověřený přístup. Zkouška nemění pravidla, CORS ani dobu uchování.
+
 ## Produkční poznámka
 
 V DEV je od dokončení account purge schváleně vypnutý soft delete bucketu,

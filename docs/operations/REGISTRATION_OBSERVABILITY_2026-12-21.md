@@ -555,6 +555,65 @@ Schválit připojení ke službám, náklady, zkoušku předání a úklid včet
 objektů bez odkazu. Automatické mazání není zapnuté. Před auditem doložit
 obnovu z telefonu bez počítače a dodržení minutové meze přípravy.
 
+<a id="dev-handover-drill"></a>
+
+### Oddělená zkouška předání v DEV
+
+Vlastník schválil trvalé vynucení ochrany před veřejným přístupem na
+`shoutout-dev-46c81.firebasestorage.app` a jednu zkoušku přes dvě služby
+v běžné kvótě DEV. [Operátor](../../tools/registration_native_drill.mjs)
+nemá příkazy ke změnám registrací, obnově ani nasazení.
+[Transport](../../tools/registration_native_drill_transport.mjs) ověřuje
+přímého vlastníka. Do `registrationNativeRecovery/pilotV1` nesmí zapisovat.
+Při obsazeném místě pilotu další kroky zastaví.
+
+1. Spustit `node tools/registration_native_drill.mjs check --project=shoutout-dev-46c81`.
+   [Kontrola](../../tools/registration_native_bucket.mjs) čte nastavení,
+   přímé IAM, výchozí ACL a vydaná Storage Rules včetně aktivní správy log.
+   Nekontroluje ACL jednotlivých starších souborů ani cizí aplikace.
+2. Na čistém zdroji použít stejný příkaz s akcí `plan` místo `check`.
+   Od této chvíle ke každé akci přidat `--source-commit=<SHA> --ci-run=<běh>`.
+   [Kontrola zdroje](../../tools/registration_native_release.mjs) vyžaduje
+   úspěch úplného CI na daném SHA. Do místní evidence mimo Git v
+   `docs/local/registration-guard-window/native-drill-v1.json` se uloží
+   nový identifikátor, otisk vlastníka, zdroj a výchozí stav. Další akce
+   vyžadují i `--plan=<otisk>`. Zápisové akce navíc vyžadují `--apply`.
+3. Použít `enforce` se zápisem. Jedinou změnou úložiště je
+   `publicAccessPrevention=enforced` s [podmínkou verze metadat](https://docs.cloud.google.com/storage/docs/json_api/v1/buckets/patch).
+   Znovu ověřit konfiguraci i oprávnění. Při ztrátě potvrzení použít
+   `confirm` pouze ke čtení v cloudu. Další PATCH se neodesílá.
+   [Účinek ochrany](https://docs.cloud.google.com/storage/docs/public-access-prevention)
+   může naběhnout až za deset minut. Týká se i starších veřejných oprávnění.
+   Neodvolává podepsaná URL. Návrat na původní `inherited` by vyžadoval
+   nové posouzení, zkouška ochranu ponechá.
+4. Po deseti minutách použít jednou `prepare` se zápisem. Vzniknou dvě
+   soukromé verze `dev-handover-drill-v1` v `registrationNativeDrill/v1/`
+   a jeden dokument `registrationNativeDrill/handoverV1`, postupně pro
+   první a druhou verzi. Dokument obsahuje ID, pořadí, otisk a generaci.
+   Přerušení neumožňuje nové vytvoření. V obou souborech chybí údaje
+   potřebné ke spuštění jakéhokoli návratu.
+5. Ve vlastním Cloud Shellu na telefonu spustit vygenerovanou
+   [čtecí kontrolu](../../tools/registration_native_drill_phone.mjs).
+   Příkaz lze znovu získat přes `phone`. Ověří účet, obě konkrétní
+   generace a před čtením i po něm stejný druhý doklad včetně času změny.
+   Stará verze jako aktuální neprojde. Obsah stažených souborů se nespouští.
+   Předat jen `HANDOVER_OK` nebo `HANDOVER_CHECK`.
+6. Po výsledku nebo přerušení použít `cleanup` se zápisem. Ověřit obsah
+   před smazáním, podmínit smazání přesným časem změny dokumentu,
+   generací a verzí metadat souboru. Vyžadovat potvrzenou nepřítomnost
+   i podle jména. Při možném opožděném zápisu zopakovat jen úklid,
+   nepotvrzený stav ponechat otevřený. Po doloženém pádu původního procesu
+   je u `plan`, `confirm` a `cleanup` dostupné `--recover` pro místní zámek.
+
+Při čtecí kontrole 22. prosince v DEV prošel výchozí stav `inherited`
+s verzí metadat 3, oba dokumenty chyběly. Na náhodné neobsazené cestě
+odpovídal skutečný formát obou chyb 404 kontrole úklidu. Místní testy
+ověřily [ochranu](../../tools/registration_native_bucket.test.mjs),
+[data](../../tools/registration_native_drill_data.test.mjs),
+[přenos](../../tools/registration_native_drill_transport.test.mjs) a
+[celý průchod s přerušením](../../tools/registration_native_drill.test.mjs).
+Zkouška neposkytuje souhlas k živému auditu ani důkaz skutečné obnovy.
+
 ### Vydání a vstupy pro původní variantu
 
 - Stejný profil jako u [přípravy webu](WEB_ENVIRONMENTS.md) použít pro

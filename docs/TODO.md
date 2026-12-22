@@ -38,7 +38,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    a [simulace obnovy ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
    prošly testy. [Kontrola úložiště DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-readiness)
    nepotvrdila vynucení ochrany před zveřejněním. [Čtení na iPhonu a úklid sondy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#iphone-storage-probe)
-   prošly. Dořešit ochranu a ověřit předání záznamu operátoru v Cloud Shellu
+   prošly. Po úplném CI provést schválenou [ochranu a zkoušku předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) v Cloud Shellu
    bez změny režimů registrace. Dokončit
    úplné CI před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal).
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).

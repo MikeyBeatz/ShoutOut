@@ -55,7 +55,8 @@ k údajům o aplikaci i úložišti DEV.
 [Čtecí kontrola](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-readiness)
 potvrdila volný dokument pilotu. [Čtení soukromého souboru na iPhonu a úklid](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#iphone-storage-probe)
 prošly v DEV. Úložiště má ochranu `inherited`, operátor
-vyžaduje `enforced`. Před [pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+vyžaduje `enforced`. Schválená [oddělená zkouška předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
+prošla místně, živá kontrola zatím jen četla nastavení. Před [pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
 doložit ochranu, schválit náklady a rozsah a ověřit předání záznamu operátoru v Cloud Shellu.
 [Tři pravidla upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
 jsou v DEV vypnutá. Doručení čeká na zřízení a ověření `alerts@shoutout-app.eu`.
