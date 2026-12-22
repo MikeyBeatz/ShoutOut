@@ -6,8 +6,10 @@ Na DEV ve verzi `f9d1934` se moderace na iPhonu otevřela se zpožděním.
 V místním WebKitu se potvrzení odběru profilu zdrželo i při změně motivu.
 [Cílená úprava přenosu a návratu](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore)
 prošla analýzou, 87 klientskými testy, 9 kontrolami v Chromu a 17 vstupy
-v místním WebKitu bez P1 a bez hromadění domovských stránek. Po úplném CI
-a vydání ověřit první vstup v Safari na původním iPhonu.
+v místním WebKitu bez P1 a bez hromadění domovských stránek.
+[DEV web 4b2516b](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore-dev)
+je po úplném CI nasazený a ověřený. Zbývá první vstup a návrat v Safari
+na původním iPhonu.
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
 

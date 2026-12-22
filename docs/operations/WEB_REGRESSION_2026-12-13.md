@@ -249,10 +249,25 @@ profilu z emulátoru prošlo 17/17 vstupů přes skutečné kontroly aplikace
 bez P1, po každém návratu zbyla jedna původní stránka. Čas od otevření
 moderace do přehledu byl 371–902 ms. Výsledky jsou v `build/safari-check/`.
 
-V Safari na původním iPhonu pod TestAdmin porovnat první otevření po
-výběru angličtiny, francouzštiny a kontrolního jazyka. Vracet se položkou
-„Běžná aplikace“ v nabídce a sledovat i návrat do původního Profilu. Krátké
-načtení při startu měřit odděleně od čekání P1 po změně jazyka.
+<a id="safari-firestore-dev"></a>
+
+### Vydání pro Safari 22. 12.
+
+[Zdroj 4b2516b](https://github.com/MikeyBeatz/ShoutOut/commit/4b2516b039198588d8adeefbadeb807d5e763437)
+prošel [úplným CI 51011968771](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51011968771)
+včetně 29 povinných kontrol. Na `shoutout-dev-46c81` se změnil pouze
+`main.dart.js`. V 10:05 SEČ byla před kontrolou i po ní aktivní dokončená
+verze Hostingu `cc1e928479b48c4c`. Souhlasilo 68/68 veřejných souborů
+na web.app a 4/4 na firebaseapp.com. Doklady v `build/safari-check/` jsou
+`ci-verified.json`, `preflight.json` a `public-proof.json`. Předchozí
+ověřená verze pro návrat je `1f164b850c468cbc`.
+
+V [DEV](https://shoutout-dev-46c81.web.app/?mvp=4b2516b) na původním
+iPhonu pod TestAdmin porovnat v Safari první otevření moderace po výběru
+angličtiny, francouzštiny a kontrolního jazyka. Vracet se položkou
+„Běžná aplikace“ (Main app / Application standard) a sledovat návrat do
+původního Profilu. Krátké načtení při startu měřit odděleně od čekání P1
+po změně jazyka. Ruční přijetí zůstává otevřené.
 
 <a id="dialog-feedback-dev"></a>
 
