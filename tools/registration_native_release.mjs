@@ -1,0 +1,81 @@
+// Read-only evidence for the preload candidate. CI builds a debug web profile,
+// so the local release and its manifest must be checked independently.
+import {execFileSync} from 'node:child_process';
+import {lstatSync, readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {digest} from './registration_protection_state.mjs';
+import {archiveWebConfig, businessIdentityWebConfig, fingerprint, loadConfig, nicknameBuildConfig,
+  registrationProtectionWebConfig} from './web_environment.mjs';
+
+const repo = 'MikeyBeatz/ShoutOut';
+const workflowPath = '.github/workflows/flutter.yml';
+const complete = item => item?.status === 'completed' && item.conclusion === 'success';
+
+function verifyChecks(workflow, ci, run, sourceCommit, ciRun) {
+  // Follow the repository's named Test/analysis/lint/build checks in verify.
+  // A green documentation run skips most of these steps.
+  const section = workflow.split(/^  verify:\r?$/m)[1]?.split(/^  \S/m)[0] ?? '';
+  const checks = [...section.matchAll(/^      - name: (.+)$/gm)].map(([,name]) => name.trim())
+    .filter(name => name.startsWith('Test') ||
+      ['Analyze', 'Verify formatting', 'Lint Cloud Functions', 'Build web'].includes(name));
+  const jobs = ci?.jobs?.filter(job => job.name === 'verify') ?? [];
+  const steps = jobs[0]?.steps ?? [];
+  if (run?.path !== workflowPath || run.headSha !== sourceCommit || ci?.headSha !== sourceCommit ||
+      ci.url !== 'https://github.com/' + repo + '/actions/runs/' + ciRun || !complete(ci) ||
+      jobs.length !== 1 || !complete(jobs[0]) || new Set(checks).size !== checks.length ||
+      !['Test', 'Test development tools', 'Test Firestore Rules and server transactions',
+        'Test final account retention cleanup', 'Build web'].every(name => checks.includes(name)) ||
+      checks.some(name => {
+        const matches = steps.filter(step => step.name === name);
+        return matches.length !== 1 || !complete(matches[0]);
+      })) {
+    throw Error('complete-exact-ci-required');
+  }
+  return checks.length;
+}
+
+function verifyCandidate({manifestPath, directory, sourceCommit}, configDigest) {
+  if (!lstatSync(directory).isDirectory() || !lstatSync(manifestPath).isFile()) {
+    throw Error('exact-registration-artifact-required');
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  if (manifest.mode !== 'release' || manifest.sourceCommit !== sourceCommit || manifest.dirty !== false ||
+      !manifest.files || digest(manifest.files) !== digest(fingerprint(directory))) {
+    throw Error('exact-registration-artifact-required');
+  }
+  if (!manifest.config || digest(manifest.config) !== configDigest ||
+      ['main.dart.js', 'index.html', 'app-config.json', 'auth-action.html'].some(name => !manifest.files[name]) ||
+      Object.keys(manifest.files).some(p => /^__dev[\\/]/.test(p)) ||
+      digest(JSON.parse(readFileSync(join(directory, 'app-config.json'), 'utf8'))) !== configDigest) {
+    throw Error('native-preload-artifact-required');
+  }
+  return digest(manifest);
+}
+
+export function verifyNativeRelease(input) {
+  const {root, sourceCommit, exec = execFileSync, gh = process.env.GH_BIN ?? 'gh'} = input;
+  const ciRun = String(input.ciRun);
+  if (!/^[1-9]\d{0,19}$/.test(ciRun)) throw Error('ci-run-required');
+  const options = {cwd: root, encoding: 'utf8', windowsHide: true, timeout: 30000};
+  function verifySource() {
+    if (!/^[a-f0-9]{40}$/.test(sourceCommit) ||
+        exec('git', ['rev-parse', 'HEAD'], options).trim() !== sourceCommit ||
+        exec('git', ['status', '--porcelain', '--untracked-files=all'], options).trim()) {
+      throw Error('clean-exact-source-required');
+    }
+  }
+  verifySource();
+  const configDigest = digest(nicknameBuildConfig(registrationProtectionWebConfig(
+    businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active'),
+    'compatible', {preload: true}), ['--nickname=active']));
+  const artifactDigest = verifyCandidate(input, configDigest);
+  const workflow = exec('git', ['show', sourceCommit + ':' + workflowPath], options);
+  const ci = JSON.parse(exec(gh, ['run', 'view', ciRun, '--repo', repo, '--json',
+    'headSha,status,conclusion,jobs,url'], options));
+  const run = JSON.parse(exec(gh, ['api', 'repos/' + repo + '/actions/runs/' + ciRun,
+    '--jq', '{path: .path, headSha: .head_sha}'], options));
+  const requiredChecks = verifyChecks(workflow, ci, run, sourceCommit, ciRun);
+  verifySource();
+  if (verifyCandidate(input, configDigest) !== artifactDigest) throw Error('exact-registration-artifact-required');
+  return {sourceCommit, artifactDigest, ciRun, ciUrl: ci.url, configDigest, requiredChecks};
+}

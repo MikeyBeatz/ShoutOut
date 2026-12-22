@@ -278,3 +278,111 @@ DEV zůstává beze změny. Až po zvláštním schválení živého přechodu p
 jednu osobní registraci, ověření, reset a přihlášení uvnitř okna spolu
 s oprávněným čtením vlastního profilu a dohodnutým úklidem.
 Upozornění čekají na zřízení adresy a samostatné ověření doručení.
+
+<a id="local-emergency-return"></a>
+
+## Nouzový návrat a příprava vydání 22. 12. 2026
+
+Ověřeno pouze místně. Žádné zapnutí sledování, nové účty, odeslání
+e-mailu, změna vlastní ochrany ani nasazení. Příkazy `native-plan` a
+`native-report` zůstávají čtecí. Přechod se dvěma hodnotami z 16. 12.
+nepoužívat. Nevrací nastavení Firestore.
+
+V Node 22.23.4 prošlo 349/349 testů registrace v 19 souborech. Nové
+[regrese](../../tools/registration_protection_dev.test.mjs) zahrnují pozdní
+aktivaci, změnu role i režimu během zápisu, obnovu po restartu s jednou
+nedostupnou službou, poškozenou druhou kopii, dva pracovní stromy, souběh
+při přebírání zámku i odmítnutí staré kopie po návratu. V izolovaném
+Chromu prošlo 26/26 scénářů SDK 12.19.0 včetně registrace, přihlášení
+a resetu, bez živého volání Auth či hodnocení reCAPTCHA.
+
+### Zdroj a kontrola sestavení
+
+Místní release náhled v `build/mvp15-recovery-preview` má stejné vstupy
+aplikace jako [DEV 23ed716](WEB_REGRESSION_2026-12-13.md#loading-logo-dev).
+V porovnání s profilem DEV se mění jediná volba
+`registrationRecaptchaPreload=true`. Prošel překlad Flutter webu a kontrola
+69 souborů včetně místního `.last_build_id`. Otisk konfigurace je
+`b1099ed5f895b41da56ba693a1f4fa9987fb3ab4e1300c7c7bd53eb82f9f9ac7`.
+Tento náhled není určen k nasazení. Vydání s přednačtením bude potřebovat
+samostatné povolení v nástroji pro web. Dosud je dostupné jen `prepare`.
+
+[Kontrola kandidáta](../../tools/registration_native_release.mjs) vyžaduje
+čistý přesný commit, manifest režimu release, shodu konfigurace i všech
+souborů před a po načtení důkazu CI a přítomnost `auth-action.html` pro
+e-mailové akce. Ověřuje adresu běhu a cestu workflow z daného commitu
+i všech 29 požadovaných kontrol v jediné úspěšné úloze `verify`.
+Místní testy používají simulované odpovědi GitHubu. Před živou akcí
+zaznamenat skutečný SHA, číslo úplného CI, otisk sestavení, nasazenou verzi
+a poslední ověřený návratový web bez přednačtení. Dnes je návratovým
+kandidátem Hosting `b30c0ad962d6d16c`, před použitím znovu ověřit.
+
+### Postup při výpadku
+
+1. Předem zajistit správu jediným operátorem, nezávislé úložiště záznamu,
+   oddělené potvrzení jeho aktuálního otisku a přístup ke stejnému účtu
+   vlastníka i z náhradního počítače. Bez těchto podmínek nezačínat.
+   [Zámek](../../tools/registration_native_store.mjs) spojuje pracovní kopie
+   jednoho repozitáře přes společný adresář Git. Nekryje samostatné klony,
+   další stroje ani ruční změny z konzole. Místní zkouška použila dva
+   dočasné repozitáře na jednom počítači. Živý přenos dokladů mezi zařízeními
+   dosud ověřený není.
+2. Před každou změnou ověřit uložení záměru do obou kopií, vlastníka,
+   aktuální režim a zámek. Primární záznam je jen srovnávací kopie.
+   Soubor `docs/local/registration-guard-window/native-window.json` v druhém
+   úložišti je podkladem pro předání. Otisk sám nezaručuje původ souboru.
+   Poškození nebo ztráta zámku zastaví další změny. Při pádu uvnitř otevírání
+   se pomocný zámek `native-open.json.lock` automaticky nepřebírá.
+3. Při výpadku zastavit klientské kroky. Potvrdit ukončení původního procesu
+   a výhradní správu včetně konzole. Neobnovovat běh na původním počítači.
+   Porovnat poslední důvěryhodný doklad, ID běhu a otisk. Neodstraňovat
+   zámek na základě samotného času nebo PID jiného počítače.
+4. [Nouzová obnova](../../tools/registration_native_window.mjs) ověřuje
+   původního vlastníka a přesný DEV cíl. V testu obejde nedostupnost CI a
+   sestavení jen při explicitním předání k návratu. Pro každou doloženou
+   změnu znovu přečíst stav, uložit záměr OFF a těsně před zápisem ověřit
+   oprávnění a režim. Vrátit postupně Firestore a Auth pouze z UNENFORCED
+   přes [App Check enforcementMode](https://firebase.google.com/docs/reference/appcheck/rest/v1/projects.services/patch)
+   a e-mail pouze z AUDIT přes
+   [Identity Platform updateMask](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/projects/updateConfig)
+   `recaptchaConfig.emailPasswordEnforcementState`. Nepřepisovat celý objekt,
+   přísnější režim ani neznámou změnu. API neposkytuje jednu transakci pro
+   všechny tři hodnoty. Výhradní správa je nutná i mezi posledním čtením a zápisem.
+5. Nedostupnou službu ponechat otevřenou, ostatní dořešit samostatně.
+   Po dílčí obnově znovu ověřit aktuální otisk z důvěryhodné druhé kopie
+   proti samostatnému záznamu postupu. Starý otisk neplatí. Bez shody,
+   přístupu vlastníka nebo průkazného zastavení původního procesu
+   nepokračovat v zápisech. Při nedoložené aktivaci ani okamžité OFF
+   nestačí k uzavření. Vyšetřit čas a výsledek původního požadavku,
+   nikdy jej znovu neposílat. Při pozdním přechodu dokončit pouze návrat.
+6. Potvrdit všechna tři OFF, původní konfiguraci a vlastní ochranu.
+   Odchylku posoudit samostatně, ponechat oba záznamy. Uzavřený běh
+   nemůže znovu zapínat ani měnit pozdější nastavení. Obnova po výpadku
+   vyžaduje zásah správce. Samotné uplynutí 30 minut režimy nevypne.
+
+<a id="native-pilot-proposal"></a>
+
+### Návrh jednoho společného pilotu k samostatnému schválení
+
+- Pouze `shoutout-dev-46c81` / `696035472864`. Předem schválit náklady
+  a rozsah, ověřit dostupnost zálohy, čerstvou inventuru OFF/OFF/OFF
+  a přesné vydání s přednačtením. Zachovat stávající ochranu registrace,
+  kvóty, IAM, Rules a Functions. Upozornění a trvalé vynucení zůstanou vypnuté.
+- Nejvýše 30 minut od prvního záměru, 20 kroků, kontrola sedmi skupin
+  metrik po minutě. STOP při 100 pozorovaných tokenech nebo verdiktech,
+  chybě či zpoždění sběru a při nesrovnalosti. Při nedokončeném nastavení
+  do první minuty další aktivace nepokračuje. Ověřit náklady předem,
+  opožděné metriky neposkytují pevný limit spotřeby.
+- Až po potvrzení AUDIT/UNENFORCED/UNENFORCED otevřít nový anonymní web.
+  Vytvořit jediný osobní testovací účet, ověřit e-mail, dokončit profil
+  a odhlásit se. V témže okně sledování vyžádat
+  [reset hesla](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise),
+  skutečně změnit heslo, přihlásit se novým heslem a potvrdit serverové
+  čtení vlastního profilu. Neutrální zpráva o odeslání ani samotné
+  `getOobCode` úspěšný reset nedokládají.
+- Zaznamenat pouze časy v UTC a výsledky. Po návratu režimů a webu
+  smazat vlastní pilotní účet standardním postupem a ověřit Auth i fázi
+  `content-archived` při zachování retence. Po doběhu metrik vyhodnotit
+  tok registrace, resetu a přihlášení i App Check cílového webu.
+  Tři řady Firestore nesčítat. Chybějící data ani agregáty nedokládají
+  výsledek konkrétního pokusu. Rozhodnutí o vynucení zůstává samostatné.

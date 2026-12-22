@@ -230,8 +230,9 @@ pro Auth zůstávají OFF/OFF. [Revize 21. 12. a místní příprava](operations
 ověřily volitelné přednačtení, oddělení důvodů odmítnutí a vypnuté návrhy
 upozornění. [Tři pravidla v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
 čekají na kanál. [Čtecí příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview)
-ověřila současný stav a sběr. Sledování nárůstů v provozu, nový živý audit
-a vynucení zůstávají otevřené.
+ověřila tehdejší stav a sběr. [Nouzový návrat 22. 12.](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
+prošel místní zkouškou včetně přerušení. Sledování nárůstů v provozu,
+nový živý audit a vynucení zůstávají otevřené.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

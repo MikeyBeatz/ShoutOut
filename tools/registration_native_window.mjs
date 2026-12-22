@@ -1,36 +1,16 @@
 // Local rehearsal only. No CLI, credentials, timers in the cloud or live transport.
 // The read-only preview is never a capability to start a window.
-import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
 import {digest, target} from './registration_protection_state.mjs';
-import {verifyReleaseGate} from './registration_protection_cloud.mjs';
 import {auditStopReason, collectAuditMetrics} from './registration_protection_audit.mjs';
 import {nativeAuditPlan, verifyNativeInventory} from './registration_native_audit.mjs';
-import {archiveWebConfig, businessIdentityWebConfig, loadConfig, nicknameBuildConfig,
-  registrationProtectionWebConfig} from './web_environment.mjs';
+export {verifyNativeRelease} from './registration_native_release.mjs';
 
 const off = {email: 'OFF', auth: 'OFF', firestore: 'OFF'};
 const observe = {email: 'AUDIT', auth: 'UNENFORCED', firestore: 'UNENFORCED'};
 const fields = Object.keys(off);
 const duration = 1800000;
 const interval = 60000;
-const kind = 'local-native-window-v1';
-
-export function verifyNativeRelease(input) {
-  const gate = verifyReleaseGate(input);
-  const manifest = JSON.parse(readFileSync(input.manifestPath, 'utf8'));
-  const config = nicknameBuildConfig(registrationProtectionWebConfig(
-    businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active'),
-    'compatible', {preload: true}), ['--nickname=active']);
-  const deployedConfig = JSON.parse(readFileSync(join(input.directory, 'app-config.json'), 'utf8'));
-  if (digest(manifest) !== gate.artifactDigest || digest(config) !== digest(manifest.config) ||
-      digest(deployedConfig) !== digest(config) || !manifest.files['main.dart.js'] ||
-      !manifest.files['index.html'] || !manifest.files['app-config.json'] ||
-      Object.keys(manifest.files).some(p => /^__dev[\\/]/.test(p))) {
-    throw Error('native-preload-artifact-required');
-  }
-  return {...gate, configDigest: digest(config)};
-}
+const kind = 'local-native-window-v2';
 
 // Fixed resource names and field masks. Never PUT an old config over new settings.
 export function nativeModeAdapter(send) {
@@ -87,7 +67,7 @@ async function binding(ctx) {
       [operator, artifactDigest, configDigest].some(v => !/^[a-f0-9]{64}$/.test(v))) {
     throw Error('native-release-required');
   }
-  return digest({target, sourceCommit, ciRun, artifactDigest, configDigest, operator});
+  return {operator, hash: digest({target, sourceCommit, ciRun, artifactDigest, configDigest, operator})};
 }
 
 async function save(ctx, record) {
@@ -95,31 +75,74 @@ async function save(ctx, record) {
 }
 function load(ctx) {
   const {record: r, checksum} = ctx.store.load() ?? {};
-  if (!r || digest(r) !== checksum || r.kind !== kind || r.project !== target.project ||
+  if (!r || digest(r) !== checksum || r.kind !== kind || r.project !== target.project || typeof r.mirrored !== 'boolean' ||
       !Number.isSafeInteger(r.start) || r.start < 0 || r.end !== r.start + duration ||
       r.runId !== ctx.runId || !/^[a-f0-9]{32}$/.test(r.runId) || !Array.isArray(r.attempted) ||
       !Array.isArray(r.restored) || r.attempted.length > fields.length ||
       r.attempted.some((v, i) => v !== fields[i]) ||
-      r.restored.some(v => !r.attempted.includes(v))) throw Error('invalid-native-journal');
+      ![r.operator, r.binding, r.baseline].every(v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)) ||
+      new Set(r.restored).size !== r.restored.length ||
+      r.restored.some(v => !r.attempted.includes(v)) ||
+      (r.unconfirmed !== null && (!fields.includes(r.unconfirmed) ||
+       r.unconfirmed !== r.attempted.at(-1) || r.restored.includes(r.unconfirmed))) ||
+      (r.closed !== undefined && (r.closed !== true || r.pending !== null || r.unconfirmed !== null ||
+       r.restored.length !== r.attempted.length || typeof r.protectedStateMatched !== 'boolean'))) {
+    throw Error('invalid-native-journal');
+  }
   return r;
 }
 
 // Only the process starting a fresh window can activate. Recovery can only go OFF.
 // The caller holds one exclusive journal lock throughout each run or recovery.
 export async function recoverNativeWindow(ctx) {
-  const r = load(ctx);
-  if (r.closed) return {closed: true, reason: r.reason, alreadyClosed: true,
-    protectedStateMatched: r.protectedStateMatched, acceptance: 'manual-review-required'};
+  const record = load(ctx);
+  if (record.mirrored && !ctx.store.mirrored) throw Error('native-handover-required');
+  return restore(ctx, async r => (await binding(ctx)).hash === r.binding, record);
+}
+
+// Explicit handover only. The independently retained latest receipt pins the
+// complete journal (including the verified release, operator and exact intents).
+// No activation, CLI login, GitHub lookup or access to the primary disk here.
+export async function emergencyNativeRestore(ctx, handover) {
+  const {exclusiveAdministration, originalStopped, expectedChecksum} = handover ?? {};
+  const record = load(ctx);
+  if (exclusiveAdministration !== true || originalStopped !== true || !record.mirrored || ctx.store.mirrored ||
+      typeof ctx.store.assertOwned !== 'function' || digest(record) !== expectedChecksum ||
+      await ctx.cloud.verifyOperator() !== record.operator) {
+    throw Error('native-handover-required');
+  }
+  ctx.store.assertOwned();
+  if (digest(load(ctx)) !== expectedChecksum) throw Error('native-handover-required');
+  record.emergency = true;
+  return restore(ctx, async r => await ctx.cloud.verifyOperator() === r.operator, record);
+}
+
+async function restore(ctx, authorized, r) {
+  if (r.closed) {
+    // Closed is historical evidence only. A late or unrelated change must
+    // never allow an old receipt to change the project again.
+    if (!await authorized(r) || (await Promise.all(fields.map(k => ctx.modes.read(k)))).some(v => v !== 'OFF')) {
+      throw Error('native-restore-required');
+    }
+    return {closed: true, reason: r.reason, alreadyClosed: true,
+      protectedStateMatched: r.protectedStateMatched, acceptance: 'manual-review-required'};
+  }
   r.reason ??= 'interrupted';
   await save(ctx, r);
   for (const field of [...r.attempted].reverse()) {
     if (r.restored.includes(field)) continue;
     try {
-      if (await binding(ctx) !== r.binding) throw Error('native-binding-changed');
+      if (!await authorized(r)) throw Error('native-binding-changed');
       const current = await ctx.modes.read(field);
+      // An OFF seen after an ambiguous activation might precede a late PATCH.
+      // Keep that intent unresolved across restarts. Never retry activation.
+      if (r.unconfirmed === field && current === 'OFF') continue;
       if (current === observe[field]) {
+        if (r.unconfirmed === field) r.unconfirmed = null;
         r.pending = {field, value: 'OFF'};
         await save(ctx, r);
+        if (!await authorized(r) || await ctx.modes.read(field) !== observe[field]) continue;
+        ctx.store.assertOwned?.();
         try { await ctx.modes.change(field, 'OFF'); } catch { /* reconcile by GET below */ }
       }
       if (await ctx.modes.read(field) !== 'OFF') continue;
@@ -134,7 +157,7 @@ export async function recoverNativeWindow(ctx) {
   const confirmed = await Promise.allSettled(fields.map(k => ctx.modes.read(k)));
   const unresolved = fields.filter((k, i) => confirmed[i].value !== 'OFF' ||
     (r.attempted.includes(k) && !r.restored.includes(k)));
-  if (unresolved.length || await binding(ctx) !== r.binding) throw Error('native-restore-required');
+  if (unresolved.length || !await authorized(r)) throw Error('native-restore-required');
   const protectedStateMatched = await inventory(ctx, off) === r.baseline;
   r.closed = true;
   r.protectedStateMatched = protectedStateMatched;
@@ -153,8 +176,9 @@ export async function rehearseNativeWindow(ctx) {
       start - Date.parse(preview.checkedAt) > interval) {
     throw Error('native-preview-stale');
   }
-  const r = {kind, project: target.project, runId: ctx.runId, binding: bound, baseline,
-    start, end: start + duration, attempted: [], restored: [], pending: null, userSteps: 0};
+  const r = {kind, project: target.project, runId: ctx.runId, binding: bound.hash, operator: bound.operator, baseline,
+    mirrored: ctx.store.mirrored === true,
+    start, end: start + duration, attempted: [], restored: [], unconfirmed: null, pending: null, userSteps: 0};
   await save(ctx, r);
   let last = start;
   function check(ready) {
@@ -162,6 +186,7 @@ export async function rehearseNativeWindow(ctx) {
     if (!Number.isSafeInteger(now) || now < last) throw Error('invalid-native-clock');
     last = now;
     if (now >= r.end) return 'window-ended';
+    if (!ready && now >= start + interval) return 'setup-overrun';
     const {stop, userSteps} = ctx.control({ready, now, end: r.end});
     if (typeof stop !== 'boolean' || !Number.isSafeInteger(userSteps) || userSteps < r.userSteps ||
         (!ready && userSteps > 0)) throw Error('invalid-native-control');
@@ -174,16 +199,27 @@ export async function rehearseNativeWindow(ctx) {
   async function observeWindow() {
     const expected = {...off};
     for (const field of fields) {
-      if (await binding(ctx) !== bound || await inventory(ctx, expected) !== baseline ||
+      if ((await binding(ctx)).hash !== bound.hash || await inventory(ctx, expected) !== baseline ||
           await ctx.modes.read(field) !== 'OFF') throw Error('native-setup-drift');
       const stop = check(false);
       if (stop) return stop;
       r.attempted.push(field);
+      r.unconfirmed = field;
       r.pending = {field, value: observe[field]};
       await save(ctx, r);
-      const interrupt = check(false);
+      let interrupt;
+      try {
+        if (await ctx.cloud.verifyOperator() !== bound.operator || await ctx.modes.read(field) !== 'OFF') {
+          throw Error('native-setup-drift');
+        }
+        interrupt = check(false);
+        ctx.store.assertOwned?.();
+      } catch {
+        interrupt = 'rehearsal-failed';
+      }
       if (interrupt) {
         r.attempted.pop();
+        r.unconfirmed = null;
         r.pending = null;
         await save(ctx, r);
         return interrupt;
@@ -191,10 +227,11 @@ export async function rehearseNativeWindow(ctx) {
       await ctx.modes.change(field, observe[field]);
       if (await ctx.modes.read(field) !== observe[field]) throw Error('native-change-unconfirmed');
       expected[field] = observe[field];
+      r.unconfirmed = null;
       r.pending = null;
       await save(ctx, r);
     }
-    if (await inventory(ctx, observe) !== baseline || await binding(ctx) !== bound) throw Error('native-setup-drift');
+    if (await inventory(ctx, observe) !== baseline || (await binding(ctx)).hash !== bound.hash) throw Error('native-setup-drift');
     let due = start + interval;
     if (ctx.clock() >= due) return 'setup-overrun';
     for (;;) {
@@ -204,7 +241,7 @@ export async function rehearseNativeWindow(ctx) {
         await ctx.pause(Math.min(1000, due - last, r.end - last));
         continue;
       }
-      if (last >= due + interval || await binding(ctx) !== bound ||
+      if (last >= due + interval || (await binding(ctx)).hash !== bound.hash ||
           await inventory(ctx, observe) !== baseline) throw Error('native-monitor-drift');
       const abort = check(true);
       if (abort) return abort;

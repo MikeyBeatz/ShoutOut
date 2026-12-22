@@ -54,16 +54,17 @@ V MVP-16 zbývá produkční přijetí po dokončení aplikace a optimalizace.
    průchod odhalil [chyby záhlaví a zvýraznění](operations/WEB_REGRESSION_2026-12-13.md#staff-navigation).
    [Úprava přenosu pro Safari](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore-dev)
    v DEV přinesla podle uživatele zlepšení. V [DEV verzi 23ed716](operations/WEB_REGRESSION_2026-12-13.md#loading-logo-dev)
-   ověřit na původním iPhonu start bez tlačítka odhlášení,
-   [logo při načítání obsahu](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo),
+   uživatel přijal vzhled [loga při načítání](operations/WEB_REGRESSION_2026-12-13.md#content-loading-logo).
+   Na původním iPhonu zbývá ověřit start bez tlačítka odhlášení,
    omezení pohybu a první vstup do moderace po výběru angličtiny,
    francouzštiny i kontrolního jazyka a opakovaný návrat přes nabídku.
    Spojit se zbývajícími body v
    [jednom průchodu](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
    pro nabídku, klávesnici, čtečku, role a síť. Soukromé odpovědi jen při dostupném obsahu.
-2. [Návrat tří režimů MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-native-window)
-   je ověřený místně. Před živým souhlasem vymezit nouzovou obnovu, přesné
-   vydání a jeden pilot s resetem hesla a čtením Firestore v okně.
+2. [Nouzová obnova MVP-15](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
+   je místně ověřená. Pro [společný pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+   zbývá zajistit nezávislou zálohu, schválit a ověřit přesné vydání a živé
+   okno s jednou registrací, resetem hesla a čtením vlastního profilu.
    [Tři vypnutá upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
    čekají na zřízení adresy a společný test doručení.
 

@@ -10,7 +10,9 @@ import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {reserveRetryClaim,checkRetryClaim,retryClaimName} from './registration_protection_retry_claim.mjs';
 import {main as registrationMain,readPilotAddresses} from './registration_protection_dev.mjs';
 import {nativeAuditPlan,nativeAuditReport} from './registration_native_audit.mjs';
-import {nativeModeAdapter, verifyNativeRelease, rehearseNativeWindow, recoverNativeWindow} from './registration_native_window.mjs';
+import {nativeModeAdapter, verifyNativeRelease, rehearseNativeWindow, recoverNativeWindow,
+  emergencyNativeRestore} from './registration_native_window.mjs';
+import {openNativeStore, openMirroredNativeStore} from './registration_native_store.mjs';
 import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
 import {collectAuditMetrics,auditStopReason,verifyManagedWebKey} from './registration_protection_audit.mjs';
 import {registrationAlertDraft,previewRegistrationAlerts} from './registration_alerts.mjs';
@@ -792,24 +794,55 @@ test('recovery matrix never changes foreign enforcement and never claims incompl
     }
 });
 
-test('native rehearsal checks the specific preload web, bytes, declared profile and complete CI', async t => {
+function nativeReleaseFixture(t) {
   const directory = temp(t), manifestPath = join(temp(t),'manifest.json');
-  const ci = {headSha:sourceCommit,status:'completed',conclusion:'success',
-    jobs:[{steps:required.map(name => ({name,conclusion:'success'}))}]};
-  const exec = (_,args) => args[0]==='rev-parse' ? sourceCommit : args[0]==='status' ? '' : JSON.stringify(ci);
+  const workflow = readFileSync(new URL('../.github/workflows/flutter.yml', import.meta.url), 'utf8');
+  const success = {status:'completed', conclusion:'success'};
+  const steps = [...workflow.matchAll(/^      - name: (.+)$/gm)].map(([,name]) => ({name:name.trim(), ...success}));
+  const state = {head:sourceCommit, dirty:'', workflow,
+    ci:{headSha:sourceCommit, ...success, url:'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123',
+      jobs:[{name:'verify', ...success, steps}]},
+    run:{path:'.github/workflows/flutter.yml', headSha:sourceCommit}};
+  const exec = (command,args) => {
+    if (command === 'git') {
+      if (args[0] === 'rev-parse') return state.head;
+      if (args[0] === 'status') {
+        assert(args.includes('--untracked-files=all'));
+        return state.dirty;
+      }
+      assert.deepEqual(args,['show',sourceCommit + ':.github/workflows/flutter.yml']);
+      return state.workflow;
+    }
+    if (args[0] === 'run') {
+      assert.deepEqual(args.slice(0,5), ['run','view','123','--repo','MikeyBeatz/ShoutOut']);
+      return JSON.stringify(state.ci);
+    }
+    assert.deepEqual(args.slice(0,2),['api','repos/MikeyBeatz/ShoutOut/actions/runs/123']);
+    state.duringCi?.();
+    return JSON.stringify(state.run);
+  };
   const input = {root:directory, sourceCommit, ciRun:'123', manifestPath, directory, exec};
   const profile = registrationProtectionWebConfig(businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')),
     'active'),'compatible',{preload:true});
   const config = {...profile,serverNickname:true};
   writeFileSync(join(directory,'main.dart.js'),'sample');
   writeFileSync(join(directory,'index.html'),'sample');
+  writeFileSync(join(directory,'auth-action.html'),'sample');
   function prepare(declared, actual = declared) {
     writeFileSync(join(directory,'app-config.json'),JSON.stringify(actual));
     writeFileSync(manifestPath,JSON.stringify({mode:'release',sourceCommit,dirty:false,
       config:declared,files:fingerprint(directory)}));
   }
   prepare(config);
-  assert.equal(verifyNativeRelease(input).configDigest, digest(config));
+  return {input, state, config, prepare};
+}
+
+test('native rehearsal checks the specific preload web, bytes, declared profile and complete CI', t => {
+  const {input, config, prepare} = nativeReleaseFixture(t);
+  const result = verifyNativeRelease(input);
+  assert.equal(result.configDigest, digest(config));
+  assert.equal(result.requiredChecks, 29);
+  assert.equal(result.artifactDigest, digest(JSON.parse(readFileSync(input.manifestPath,'utf8'))));
   for (const other of [{...config,registrationRecaptchaPreload:false},{...config,serverNickname:false}]) {
     prepare(other);
     assert.throws(() => verifyNativeRelease(input), /native-preload/);
@@ -817,10 +850,67 @@ test('native rehearsal checks the specific preload web, bytes, declared profile 
     assert.throws(() => verifyNativeRelease(input), /native-preload/);
   }
   prepare(config);
-  writeFileSync(join(directory,'main.dart.js'),'changed');
+  writeFileSync(join(input.directory,'main.dart.js'),'changed');
   assert.throws(() => verifyNativeRelease(input), /exact-registration-artifact/);
-  ci.jobs[0].steps.pop();
-  assert.throws(() => verifyNativeRelease(input), /complete-exact-ci/);
+});
+
+test('native release rejects a different build, untracked source or missing action page before CI', t => {
+  const {input, state, config, prepare} = nativeReleaseFixture(t);
+  state.duringCi = () => assert.fail('Invalid local candidate reached CI');
+  state.dirty = '?? extra-file';
+  assert.throws(() => verifyNativeRelease(input), /clean-exact-source/);
+  state.dirty = '';
+  const manifest = JSON.parse(readFileSync(input.manifestPath,'utf8'));
+  for (const change of [{dirty:true}, {sourceCommit:'b'.repeat(40)}, {mode:'debug'}]) {
+    writeFileSync(input.manifestPath, JSON.stringify({...manifest, ...change}));
+    assert.throws(() => verifyNativeRelease(input), /exact-registration-artifact/);
+  }
+  rmSync(join(input.directory,'auth-action.html'));
+  prepare(config);
+  assert.throws(() => verifyNativeRelease(input), /native-preload/);
+});
+
+test('native release refuses incomplete, split or ambiguously identified CI evidence', t => {
+  const {input, state} = nativeReleaseFixture(t);
+  const original = clone(state);
+  for (const change of [
+    ({ci}) => ci.url += '4',
+    ({ci}) => ci.headSha = 'b'.repeat(40),
+    ({run}) => run.path = '.github/workflows/other.yml',
+    ({run}) => run.headSha = 'b'.repeat(40),
+    ({ci}) => ci.status = 'in_progress',
+    ({ci}) => ci.conclusion = 'failure',
+    ({ci}) => ci.jobs[0].name = 'other',
+    ({ci}) => ci.jobs[0].status = 'in_progress',
+    ({ci}) => ci.jobs[0].conclusion = 'failure',
+    ({ci}) => ci.jobs[0].steps = ci.jobs[0].steps.filter(s => required.includes(s.name)),
+    ({ci}) => ci.jobs[0].steps.find(s => s.name === 'Analyze').conclusion = 'skipped',
+    ({ci}) => ci.jobs[0].steps.find(s => s.name === 'Lint Cloud Functions').status = 'in_progress',
+    ({ci}) => ci.jobs.push({...ci.jobs[0],name:'other',steps:ci.jobs[0].steps.splice(15)}),
+    ({ci}) => ci.jobs.push(clone(ci.jobs[0])),
+    ({ci}) => ci.jobs[0].steps.push({...ci.jobs[0].steps.find(s => s.name === 'Test'),conclusion:'skipped'}),
+    s => s.workflow = s.workflow.replace('      - name: Build web','      - name: Test additional\n      - name: Build web'),
+  ]) {
+    Object.assign(state,clone(original));
+    change(state);
+    assert.throws(() => verifyNativeRelease(input), /complete-exact-ci/, String(change));
+  }
+});
+
+test('native release rechecks source and candidate bytes after reading CI metadata', t => {
+  for (const change of [
+    ({state}) => state.head = 'b'.repeat(40),
+    ({state}) => state.dirty = '?? extra-file',
+    ({input}) => writeFileSync(join(input.directory,'main.dart.js'),'changed'),
+    ({input, prepare, config}) => {
+      writeFileSync(join(input.directory,'auth-action.html'),'replaced');
+      prepare(config); // A self-consistent replacement is still a different release.
+    },
+  ]) {
+    const f = nativeReleaseFixture(t);
+    f.state.duringCi = () => change(f);
+    assert.throws(() => verifyNativeRelease(f.input), /clean-exact-source|exact-registration-artifact/);
+  }
 });
 
 test('native rehearsal rejects invalid resource names, explicit null, foreign modes and write masks', async () => {
@@ -854,6 +944,17 @@ test('native rehearsal crash at each pending intent before/after PATCH resumes o
     await assert.rejects(recoverNativeWindow({...ctx,release:async () => ({...await ctx.release(),
       sourceCommit:'0'.repeat(40)})}), /restore-required/);
     assert.equal(patches.length,before);
+    if (!applied) {
+      // The service may still apply the request after a timeout. OFF alone
+      // cannot distinguish an unsent PATCH from an unobserved one.
+      await assert.rejects(recoverNativeWindow(ctx), /restore-required/);
+      assert.equal(ctx.store.load().record.closed, undefined);
+      assert.equal(ctx.store.load().record.unconfirmed, ['email','auth','firestore'][crashAt-1]);
+      assert.equal(patches.length,2*before);
+      assert(patches.slice(before).every(([,mode]) => mode === 'OFF'));
+      await assert.rejects(rehearseNativeWindow(ctx), /new-native-journal/);
+      continue;
+    }
     const restored = await recoverNativeWindow(ctx);
     assert.equal(restored.reason,'interrupted');
     assert.equal(restored.protectedStateMatched,true);
@@ -861,6 +962,169 @@ test('native rehearsal crash at each pending intent before/after PATCH resumes o
     assert(patches.slice(before).every(([,mode]) => mode === 'OFF'));
     await assert.rejects(rehearseNativeWindow(ctx), /new-native-journal/);
   }
+});
+
+test('late activation after an apparent OFF needs cleanup, never a second activation', async () => {
+  const {ctx, data, send, patches} = localWindow();
+  ctx.modes = nativeModeAdapter(async (...args) => {
+    if (args[0] === 'PATCH' && args[1].includes('firestore.') && args[2].enforcementMode === 'UNENFORCED') {
+      throw Error('response-timeout');
+    }
+    return send(...args);
+  });
+  await assert.rejects(rehearseNativeWindow(ctx), /restore-required/);
+  await assert.rejects(recoverNativeWindow(ctx), /restore-required/);
+  assert.equal(ctx.store.load().record.unconfirmed, 'firestore');
+  assert.equal(patches.length, 4);
+  data.firestore.enforcementMode = 'UNENFORCED';
+  assert.equal((await recoverNativeWindow(ctx)).closed, true);
+  assert.deepEqual(patches.slice(4), [['firestore','OFF']]);
+  // A later admin action is not owned by the closed window.
+  data.firestore.enforcementMode = 'UNENFORCED';
+  await assert.rejects(recoverNativeWindow(ctx), /restore-required/);
+  assert.equal(patches.length, 5);
+});
+
+test('changes during durable intent writes never replace foreign modes or run past setup', async () => {
+  for (const phase of ['start', 'return', 'delay']) {
+    const {ctx, patches, data, advance} = localWindow();
+    const original = ctx.store;
+    let injected = false;
+    ctx.store = {...original, async save(item) {
+      await original.save(item);
+      const {pending} = item.record;
+      if (injected || pending?.field !== 'email' || (pending.value === 'OFF') !== (phase === 'return')) return;
+      injected = true;
+      if (phase === 'delay') advance(61000);
+      else data.cfg.recaptchaConfig.emailPasswordEnforcementState = 'ENFORCE';
+    }};
+    if (phase === 'delay') {
+      assert.equal((await rehearseNativeWindow(ctx)).reason, 'setup-overrun');
+      assert.equal(patches.length, 0);
+    } else {
+      await assert.rejects(rehearseNativeWindow(ctx), /restore-required/);
+      assert.equal(data.cfg.recaptchaConfig.emailPasswordEnforcementState, 'ENFORCE');
+      assert.equal(patches.length, phase === 'start' ? 0 : 5);
+    }
+  }
+});
+
+test('revoking the operator during a durable intent prevents dispatch', async () => {
+  const {ctx, data, patches} = localWindow();
+  const store = ctx.store;
+  ctx.store = {...store, async save(item) {
+    await store.save(item);
+    if (item.record.pending) data.policy.bindings = [];
+  }};
+  await assert.rejects(rehearseNativeWindow(ctx), /owner-authority/);
+  assert.deepEqual(patches, []);
+  assert.deepEqual(store.load().record.attempted, []);
+});
+
+test('recovery from the second copy needs no primary disk, CI, or artifact and can only turn OFF', async t => {
+  const primary = nativeStoreFixture(t), backup = nativeStoreFixture(t);
+  const {ctx, patches, data} = localWindow();
+  const options = {exclusiveAdministration:true};
+  assert.throws(() => openMirroredNativeStore(primary.root, backup.root), /exclusive-admin/);
+  assert.throws(() => openMirroredNativeStore(primary.root, primary.other, options), /locked/);
+  ctx.store = openMirroredNativeStore(primary.other, backup.root, options);
+  const file = join(backup.directory, 'native-window.json');
+  let proof;
+  ctx.control = ({ready}) => {
+    if (ready) {
+      proof = JSON.parse(readFileSync(file, 'utf8'));
+      ctx.release = async () => { throw Error('ci-and-build-unavailable'); };
+      ctx.store.close(); // the primary is lost, the backup remains intact
+    }
+    return {stop:ready,userSteps:0};
+  };
+  await assert.rejects(rehearseNativeWindow(ctx), /store-closed/);
+  assert.equal(patches.length, 3);
+  assert.doesNotMatch(JSON.stringify(proof), /NEVER_PERSIST|DO_NOT_EXPORT|owner@|keys\/|@example/);
+  ctx.store = openNativeStore(backup.other, {recover:true});
+  try {
+    await assert.rejects(recoverNativeWindow(ctx), /handover/);
+    const handover = {...options, originalStopped:true, expectedChecksum:proof.checksum};
+    for (const change of [{originalStopped:false}, {exclusiveAdministration:false}, {expectedChecksum:digest('stale')}]) {
+      await assert.rejects(emergencyNativeRestore(ctx, {...handover, ...change}), /handover/);
+    }
+    const wrong = {...ctx.cloud, verifyOperator:async () => digest('another-operator')};
+    await assert.rejects(emergencyNativeRestore({...ctx,cloud:wrong}, handover), /handover/);
+    assert.deepEqual(ctx.store.load(), proof);
+    assert.equal(patches.length, 3);
+    const savedBindings = data.policy.bindings;
+    data.policy.bindings = [];
+    await assert.rejects(emergencyNativeRestore(ctx, handover), /owner-authority/);
+    assert.deepEqual(ctx.store.load(), proof);
+    assert.equal(patches.length, 3);
+    data.policy.bindings = savedBindings;
+    const result = await emergencyNativeRestore(ctx, handover);
+    assert.deepEqual(result, {closed:true, reason:'interrupted',
+      protectedStateMatched:true, acceptance:'manual-review-required'});
+    assert.deepEqual(patches.slice(3), [['firestore','OFF'],['auth','OFF'],['email','OFF']]);
+    await assert.rejects(emergencyNativeRestore(ctx, handover), /handover/);
+    assert.equal(patches.length, 6);
+  } finally {ctx.store.close();}
+  data.firestore.enforcementMode = 'UNENFORCED';
+  ctx.store = openNativeStore(primary.root, {recover:true});
+  try {
+    assert.deepEqual(ctx.store.load().witness, proof);
+    await assert.rejects(recoverNativeWindow(ctx), /invalid-native-journal/);
+    await assert.rejects(emergencyNativeRestore(ctx, {...options, originalStopped:true,
+      expectedChecksum:proof.checksum}), /invalid-native-journal/);
+    assert.equal(data.firestore.enforcementMode, 'UNENFORCED');
+    assert.equal(patches.length, 6);
+  } finally {ctx.store.close();}
+});
+
+test('a replaced recovery copy blocks activation before the first outgoing write', async t => {
+  const primary = nativeStoreFixture(t), backup = nativeStoreFixture(t);
+  const {ctx, patches} = localWindow();
+  const file = join(backup.directory, 'native-window.json');
+  ctx.store = openMirroredNativeStore(primary.root, backup.root, {exclusiveAdministration:true});
+  ctx.control = () => {
+    if (ctx.store.load().record.pending) writeFileSync(file, '{}');
+    return {stop:false,userSteps:0};
+  };
+  try {
+    await assert.rejects(rehearseNativeWindow(ctx), /native-copy-mismatch/);
+    assert.deepEqual(patches, []);
+  } finally {ctx.store.close();}
+});
+
+test('emergency restore handles one unavailable service and retries only unresolved settings', async t => {
+  const {ctx, patches, send} = localWindow();
+  const primary = nativeStoreFixture(t), backup = nativeStoreFixture(t);
+  const options = {exclusiveAdministration:true, originalStopped:true};
+  ctx.store = openMirroredNativeStore(primary.root, backup.root, options);
+  ctx.control = ({ready}) => {
+    if (ready) ctx.release = async () => {throw Error('offline');};
+    return {stop:ready,userSteps:0};
+  };
+  try {
+    await assert.rejects(rehearseNativeWindow(ctx), /restore-required/);
+  } finally {ctx.store.close();}
+  assert.equal(patches.length, 3);
+  ctx.store = openNativeStore(backup.root, {recover:true});
+  const expectedChecksum = ctx.store.load().checksum;
+  try {
+    ctx.modes = nativeModeAdapter(async (...args) => {
+      if (args[1].includes('firestore.')) throw Error('unavailable');
+      return send(...args);
+    });
+    await assert.rejects(emergencyNativeRestore(ctx, {...options, expectedChecksum}), /restore-required/);
+    assert.deepEqual(patches.slice(3), [['auth','OFF'], ['email','OFF']]);
+  } finally {ctx.store.close();}
+  ctx.store = openNativeStore(backup.other, {recover:true});
+  try {
+    ctx.modes = nativeModeAdapter(send);
+    await assert.rejects(emergencyNativeRestore(ctx, {...options, expectedChecksum}), /handover/);
+    const current = ctx.store.load();
+    assert.equal(current.record.emergency, true);
+    const restored = await emergencyNativeRestore(ctx, {...options, expectedChecksum:current.checksum});
+    assert.equal(restored.closed, true);
+    assert.deepEqual(patches.slice(5), [['firestore','OFF']]);
+  } finally {ctx.store.close();}
 });
 
 test('native rehearsal refuses corrupted journal, lost owner and writes without durable intent', async () => {
@@ -1002,4 +1266,84 @@ test('audit time/action/volume stops are bounded and managed key needs native re
   assert.throws(()=>verifyManagedWebKey({auth:{keys:[]},keys:[]}));
   const key={name:`projects/${target.number}/keys/native`,web:{integrationType:'SCORE'}};
   assert.equal(verifyManagedWebKey({auth:{keys:[{type:'WEB',key:key.name}]},keys:[key]}).managedReferenceConfirmed,true);
+});
+
+function nativeStoreFixture(t) {
+  const root = temp(t), other = join(root, 'build', 'pilot');
+  const git = (...args) => execFileSync('git', args, {cwd: root, windowsHide: true, stdio: 'pipe'});
+  git('init', '-q');
+  git('-c', 'user.name=Local test', '-c', 'user.email=synthetic@example.test', '-c', 'commit.gpgsign=false',
+    'commit', '--allow-empty', '-qm', 'fixture');
+  git('worktree', 'add', '--detach', other, 'HEAD');
+  const directory = join(root, 'docs', 'local', 'registration-guard-window');
+  return {root, other, directory, lock: join(directory, 'native-window.json.lock')};
+}
+
+test('native store shares one fixed journal between two worktrees and excludes a live owner', async t => {
+  const {root, other} = nativeStoreFixture(t);
+  assert.throws(() => openNativeStore(temp(t)), /repository-required/);
+  assert.throws(() => openNativeStore(root, {session:'other.json'}), /store-options/);
+  assert.throws(() => openNativeStore(root, {recover:true}), /record-required/);
+  const first = openNativeStore(other);
+  try {
+    assert.equal(first.load(), null);
+    await first.save({pending:'firestore'});
+    assert.throws(() => openNativeStore(root), /already-locked/);
+    assert.throws(() => openNativeStore(root, {recover:true}), /live-process/);
+    first.assertOwned();
+  } finally { first.close(); }
+  assert.throws(() => first.assertOwned(), /closed/);
+  const second = openNativeStore(root, {recover:true});
+  try { assert.deepEqual(second.load(), {pending:'firestore'}); } finally { second.close(); }
+});
+
+test('native store serializes stale recovery even between the PID check and unlink', async t => {
+  const {root, other, lock, directory} = nativeStoreFixture(t);
+  const module = new URL('./registration_native_store.mjs', import.meta.url).href;
+  execFileSync(process.execPath, ['--input-type=module', '-e',
+    `import {openNativeStore} from ${JSON.stringify(module)};
+     await openNativeStore(${JSON.stringify(root)}).save({pending:'auth'});`], {windowsHide:true});
+  const stale = readFileSync(lock, 'utf8'), oldPid = JSON.parse(stale).pid;
+  writeFileSync(lock, JSON.stringify({pid:oldPid, nonce:['a'.repeat(32)]}));
+  assert.throws(() => openNativeStore(other, {recover:true}), /lock-invalid/);
+  writeFileSync(lock, stale);
+  const kill = process.kill;
+  let interleaved = false;
+  // Force another acquisition in the exact race window, without relying on process timing.
+  const check = t.mock.method(process, 'kill', (pid, signal) => {
+    if (pid === oldPid && signal === 0 && !interleaved) {
+      interleaved = true;
+      assert.throws(() => openNativeStore(root, {recover:true}), /already-locked/);
+      assert.throws(() => openNativeStore(root), /already-locked/);
+      assert.equal(readFileSync(lock, 'utf8'), stale);
+    }
+    return kill.call(process, pid, signal);
+  });
+  const next = openNativeStore(other, {recover:true});
+  try {
+    check.mock.restore();
+    assert.equal(interleaved, true);
+    assert.deepEqual(next.load(), {pending:'auth'});
+    assert.equal(JSON.parse(readFileSync(lock, 'utf8')).pid, process.pid);
+    next.assertOwned();
+  } finally { next.close(); }
+  const abandoned = join(directory, 'native-open.json.lock');
+  writeFileSync(abandoned, stale);
+  assert.throws(() => openNativeStore(root, {recover:true}), /already-locked/);
+  assert.equal(readFileSync(abandoned, 'utf8'), stale);
+});
+
+test('native store refuses lost ownership synchronously and never releases a foreign lock', async t => {
+  const {root, lock} = nativeStoreFixture(t);
+  const {unlinkSync} = await import('node:fs');
+  for (const action of ['load', 'save', 'assertOwned', 'close']) {
+    const store = openNativeStore(root);
+    const actual = JSON.parse(readFileSync(lock, 'utf8'));
+    const changed = JSON.stringify({...actual, nonce:actual.nonce === '0'.repeat(32) ? '1'.repeat(32) : '0'.repeat(32)});
+    writeFileSync(lock, changed);
+    assert.throws(() => store[action](), /store-lock-lost/);
+    store.close();
+    assert.equal(readFileSync(lock, 'utf8'), changed);
+    unlinkSync(lock);
+  }
 });

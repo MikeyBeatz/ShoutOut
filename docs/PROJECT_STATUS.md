@@ -1,5 +1,15 @@
 # ShoutOut – aktuální stav pro navázání práce
 
+## MVP-15 · Nouzový návrat 22. 12. 2026
+
+[Místní zkouška](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
+ověřila předání obnovy z druhé kopie při ztrátě disku a CI, souběh
+pracovních kopií i pozdní účinek zápisu. Prošlo 349/349 testů registrace
+a 26/26 scénářů v izolovaném Chromu. Web s přednačtením se místně sestavil.
+DEV zůstává na `23ed716`. Další krok je schválení přesného vydání a
+[jednoho pilotu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+po ověření nezávislé zálohy. Bez živé změny nebo nové registrace.
+
 ## Načítání účtu a obsahu 22. 12. 2026
 
 [DEV web 23ed716](operations/WEB_REGRESSION_2026-12-13.md#loading-logo-dev)
@@ -21,12 +31,6 @@ Po [vydání 4b2516b](operations/WEB_REGRESSION_2026-12-13.md#safari-firestore-d
 uživatel potvrdil zlepšení v Safari. Změnu přenosu zachovává i nové vydání.
 
 ## MVP-15 · Ochrana registrací 21. 12. 2026
-
-[Místní návrat všech tří režimů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-native-window)
-prošel 27 kombinacemi, celá sada registrace 337/337. Živý přechod a
-nouzový postup zůstávají otevřené. Tři veřejné soubory DEV odpovídají
-vydání `fcc3720`. [Spojený ruční blok](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check)
-využije čtyři existující účty. Bez změny webu, nastavení nebo účtů.
 
 [Příprava dalšího auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview)
 prošla 154 testy nástrojů a 26 scénáři v Chrome. Čtecí náhled ověřil
