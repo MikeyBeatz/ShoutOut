@@ -32,8 +32,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-20 – síť.** Dokončit [obnovu feedu při Slow 4G, výpadku a návratu online](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22).
-   Při pomalém připojení obnova dosud nemá potvrzený výsledek.
+1. **MVP-20 – síť.** Po [opravě polohy a stránkování](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23)
+   změřit v Chromu obnovu při Slow 4G, ověřit chybu po posunu při výpadku
+   a následnou obnovu po návratu online. Ruční kontrola zůstává otevřená.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)

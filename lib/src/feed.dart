@@ -362,12 +362,16 @@ class _FeedPageState extends State<FeedPage> {
         )
         .toList();
     final shouts = visibleFeedShouts;
+    final message = widget.spatial?.message;
+    final floatingFailure =
+        widget.spatial?.refreshFailed == true &&
+        (shouts.isNotEmpty || published != null);
     final childIndices = {
       for (var i = 0; i < shouts.length; i++) shouts[i].id: i * 2,
     };
     _cardAnchors.removeWhere((id, _) => !childIndices.containsKey(id));
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    final feed = AnnotatedRegion<SystemUiOverlayStyle>(
       value:
           (Theme.of(context).brightness == Brightness.dark
                   ? SystemUiOverlayStyle.light
@@ -654,7 +658,7 @@ class _FeedPageState extends State<FeedPage> {
               ),
             ),
 
-          if (widget.spatial?.message case final message?)
+          if (message != null && !floatingFailure)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -791,6 +795,15 @@ class _FeedPageState extends State<FeedPage> {
             ),
         ], shouts),
       ),
+    );
+    if (widget.spatial == null) return feed;
+    return Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        feed,
+        if (floatingFailure && message != null) _FeedRefreshFailure(message),
+      ],
     );
   }
 }

@@ -269,11 +269,43 @@ void main() {
     );
     await controller.refresh('old');
     final pending = controller.loadMore();
+    expect(controller.isLoadingMore, isTrue);
     await controller.refresh('new');
+    expect(controller.isLoadingMore, isFalse);
     stale.complete(batch(['stale'], null));
     await pending;
     expect(controller.items, ['new']);
     expect(controller.hasPreparedPage, isFalse);
+  });
+
+  test('failed refresh and late page leave the previous list intact', () async {
+    final old = Completer<FeedBatch<String>>();
+    var offline = false;
+    final controller = FeedSessionController<String, String>(
+      idOf: (id) => id,
+      load: (context, cursor) async {
+        if (offline) throw StateError('offline');
+        if (cursor == 'old') return old.future;
+        if (cursor != null) return batch(['last'], null);
+        return batch([context], context);
+      },
+    );
+    addTearDown(controller.dispose);
+    await controller.refresh('old');
+    final pending = controller.loadMore();
+    controller.cancelPending();
+    offline = true;
+    await expectLater(controller.refresh('new'), throwsStateError);
+    old.complete(batch(['late'], null));
+    await pending;
+    expect(controller.items, ['old']);
+    expect(controller.hasMore, isTrue);
+    expect(controller.isLoadingMore, isFalse);
+    expect(controller.isRefreshing, isFalse);
+    offline = false;
+    await controller.refresh('new');
+    await controller.loadMore();
+    expect(controller.items, ['new', 'last']);
   });
 
   test(

@@ -129,6 +129,8 @@ class Host {
   );
   Future<void> refresh() async {
     runtime.setActive(false);
+    gateway.cancelPending();
+    session.cancelPending();
     loading = true;
     final attempt = ++request;
     var success = false;
@@ -282,6 +284,31 @@ void main() {
       await h.close();
     },
   );
+  testWidgets('a late expiry cannot detach the refreshed news subscription', (
+    tester,
+  ) async {
+    final h = Host();
+    await h.refresh();
+    final oldNews = h.pendingNews = Completer<Object?>();
+    final stale = expectLater(
+      h.session.checkNews(),
+      throwsA(isA<FeedSessionExpired>()),
+    );
+    await h.tick(tester, 1);
+    expect(h.newsCalls, 1);
+    h.pendingNews = null;
+    await h.refresh();
+    oldNews.completeError(const FeedSessionExpired());
+    await stale;
+    h.bind();
+    expect(h.session.needsRefresh, isFalse);
+    expect(h.signals.hasListener, isTrue);
+    h.runtime.pulse(immediate: true);
+    await h.tick(tester, 1);
+    expect(h.newsCalls, 2);
+    expect(h.session.newsCount, 1);
+    await h.close();
+  });
   testWidgets(
     'switching accounts or signing out cannot expose prior news context or commit an old response',
     (tester) async {

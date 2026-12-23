@@ -115,6 +115,7 @@ class FeedSessionController<T, C extends Object> {
       _expired || (_deadline != null && _elapsed() >= _deadline!);
   bool get hasMore => _context != null && _next != null && !needsRefresh;
   bool get isRefreshing => _refreshFlight != null;
+  bool get isLoadingMore => _appendFlight != null;
   bool get hasPreparedPage => _prepared != null && !needsRefresh;
   int get newsCount => _confirmedNewsCount ?? _news.length;
   String get newsLabel => newsCount > 99 ? '99+' : '$newsCount';
@@ -168,8 +169,8 @@ class FeedSessionController<T, C extends Object> {
 
   void setActive(bool active) => _active = active;
 
-  /// Cancel in-flight work when leaving the feed, preserving committed cards,
-  /// scroll context and an already prepared page. Late responses cannot commit.
+  /// Retire pending work before a refresh starts its asynchronous preparation
+  /// or when leaving the feed. Keep committed cards and any prepared page.
   void cancelPending() {
     ++_generation;
     _refreshFlight = null;
@@ -373,12 +374,18 @@ class FeedSessionController<T, C extends Object> {
           if (batch.items.isNotEmpty) _frontier = batch.items.last;
           _next = batch.next;
           _prepared = null;
-          onChanged?.call();
         })
         .whenComplete(() {
-          if (identical(_appendFlight, flight)) _appendFlight = null;
+          if (!identical(_appendFlight, flight)) return;
+          _appendFlight = null;
+          onChanged?.call();
         });
     _appendFlight = flight;
+    // A scroll notification can arrive during layout. Defer the host rebuild
+    // and skip it if a refresh already retired this append in the same frame.
+    scheduleMicrotask(() {
+      if (identical(_appendFlight, flight)) onChanged?.call();
+    });
     return flight;
   }
 
@@ -464,7 +471,7 @@ class FeedSessionController<T, C extends Object> {
   void dispose() {
     _disposed = true;
     _newsExpiryTimer?.cancel();
-    ++_generation;
+    cancelPending();
     _items = const [];
     _itemsById.clear();
     _context = null;

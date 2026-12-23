@@ -413,6 +413,7 @@ void main() {
       StateSetter? update;
       var calls = 0;
       var failRefresh = false;
+      Completer<void>? retry;
       var notificationsOpened = 0;
       String? error;
       final gateway = FeedPageGateway<Shout>(
@@ -421,6 +422,7 @@ void main() {
         send: (payload) async {
           calls++;
           if (failRefresh) throw StateError('fixture network failure');
+          await retry?.future;
           return payload['cursor'] == null
               ? reply(List.generate(50, item), next: 'second')
               : reply(List.generate(20, (i) => item(i + 50)));
@@ -443,9 +445,9 @@ void main() {
       });
       await session.refresh(context);
       Future<void> refresh() async {
+        update?.call(() => error = null);
         try {
           await session.refresh(context);
-          error = null;
           if (scroll.hasClients) scroll.jumpTo(0);
         } catch (_) {
           error = 'Feed se nepodařilo načíst. Zkus to znovu.';
@@ -477,6 +479,7 @@ void main() {
                   loadingMore: false,
                   refreshing: false,
                   message: error,
+                  refreshFailed: error != null,
                   card: (shout) => SizedBox(
                     height: 80,
                     child: Text(shout.title, key: ValueKey('test-${shout.id}')),
@@ -550,34 +553,49 @@ void main() {
         tester.getRect(refreshButton).bottom,
         lessThan(tester.getRect(find.text('Přidat shout')).top),
       );
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
       final before = scroll.offset;
+      final lastCard = find.text('Card 69');
+      final lastCardPosition = tester.getTopLeft(lastCard);
+      final message = find.byKey(const ValueKey('spatial-feed-message'));
       failRefresh = true;
-      await tester.tap(find.byKey(const ValueKey('spatial-feed-refresh')));
+      await tester.tap(refreshButton);
       await tester.pumpAndSettle();
       expect(session.items.length, 70);
       expect(scroll.offset, before);
+      expect(tester.getTopLeft(lastCard), lastCardPosition);
       expect(error, 'Feed se nepodařilo načíst. Zkus to znovu.');
+      expect(message, findsOneWidget);
+      expect(find.bySemanticsLabel(error!), findsOneWidget);
+      expect(
+        find.ancestor(of: message, matching: find.byType(CustomScrollView)),
+        findsNothing,
+      );
+      final notice = tester.getRect(message);
+      expect(notice.top, greaterThan(refreshPosition.bottom));
+      expect(
+        notice.bottom,
+        lessThan(tester.getRect(find.text('Přidat shout')).top),
+      );
       scroll.jumpTo(0);
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('spatial-feed-message')),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-      scroll.jumpTo(before);
-      await tester.pumpAndSettle();
-      failRefresh = false;
-      await tester.tap(refreshButton);
-      await tester.pumpAndSettle();
-      expect(session.items.length, 50);
-      expect(scroll.offset, 0);
-      expect(tester.takeException(), isNull);
+      expect(message, findsOneWidget);
+      expect(tester.getRect(message), notice);
       tester.view.physicalSize = Size(
         320 * tester.view.devicePixelRatio,
         740 * tester.view.devicePixelRatio,
       );
       addTearDown(tester.view.resetPhysicalSize);
       await tester.pumpAndSettle();
+      final narrowNotice = tester.getRect(message);
+      expect(narrowNotice.left, greaterThanOrEqualTo(0));
+      expect(narrowNotice.right, lessThanOrEqualTo(320));
+      expect(
+        narrowNotice.bottom,
+        lessThan(tester.getRect(find.text('Přidat shout')).top),
+      );
+      expect(find.text('Přidat shout').hitTestable(), findsOneWidget);
       expect(refreshButton.hitTestable(), findsOneWidget);
       expect(notificationsButton.hitTestable(), findsOneWidget);
       expect(tester.getRect(refreshButton).right, lessThanOrEqualTo(320));
@@ -588,8 +606,69 @@ void main() {
         isFalse,
       );
       expect(tester.takeException(), isNull);
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      failRefresh = false;
+      retry = Completer<void>();
+      await tester.tap(refreshButton);
+      await tester.pump();
+      expect(message, findsNothing);
+      expect(scroll.offset, greaterThan(1000));
+      retry.complete();
+      await tester.pumpAndSettle();
+      expect(session.items.length, 50);
+      expect(scroll.offset, 0);
+      expect(message, findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('empty feed failures and other messages remain inline', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    for (final empty in [true, false]) {
+      final message = empty
+          ? 'Feed se nepodařilo načíst. Zkus to znovu.'
+          : 'Pro další stránku obnov feed.';
+      await tester.pumpWidget(
+        harness(
+          FeedPage(
+            shouts: empty ? const [] : [decodeSpatialFeedItem(item(1))],
+            isLoading: false,
+            onSave: (_) {},
+            onReaction: (_, {required bool like}) async {},
+            onNotifications: () {},
+            filters: FeedFilters(),
+            followedUserIds: {},
+            spatial: SpatialFeedPresentation(
+              scrollController: scroll,
+              refresh: () {},
+              changeFilters: (_) {},
+              prefetch: () {},
+              loadMore: () {},
+              hasMore: false,
+              loadingMore: false,
+              refreshing: false,
+              refreshFailed: empty,
+              message: message,
+              card: (shout) => Text(shout.title),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text(message),
+          matching: find.byType(CustomScrollView),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
 
   testWidgets(
     'a requested filter does not relabel the committed page before success',

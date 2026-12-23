@@ -76,6 +76,50 @@ ruční blok použít aktuální web, jednou jej obnovit; nic nového neodesíla
 Hosting65562f3983548847 a backend c51fe72 jsou ověřené. Tím není tento společný
 živý blok dodatečně označený za provedený.
 
+<a id="feed-refresh-dec23"></a>
+
+## Obnova feedu na pomalé síti 23. 12. 2026
+
+Při šetření [hlášení ze Slow 4G](#manual-dec22) se podařilo místně
+zopakovat dvě chyby. Z původního pozorování nelze určit, na který krok
+prohlížeč tehdy čekal.
+
+- **Poloha na webu.** `geolocator_web 4.1.4` posílal mikrosekundy do
+  [rozhraní v milisekundách](https://www.w3.org/TR/geolocation/#timeout-member).
+  V izolovaném Chromu před opravou převzalo simulované `getCurrentPosition`
+  hodnoty 8 000 000 a 15 000 000. Po opravě předává
+  [jednorázové zjištění polohy](../../lib/location_fix_web.dart) 8 000 pro
+  feed a 15 000 pro publikaci. V obou případech se simulovaný timeout
+  vrací jako `timedOut`. Čekání na povolení řídí prohlížeč. Feed si zachoval
+  střední přesnost, publikace vysokou. Sledování pohybu je beze změny.
+  Tyto limity platí pro získání polohy, celá obnova může trvat déle.
+- **Souběh se stránkováním.** Před opravou mohla stará stránka přibýt
+  během synchronizace přečtení. V obou pořadích odpovědí zůstalo po úspěšné
+  obnově spodní kolečko a neodešel další požadavek. [Obnova](../../lib/src/home.dart)
+  teď vyřadí rozpracované požadavky ještě před synchronizací a polohou.
+  [Relace](../../lib/feed_session.dart) odvozuje stav stránkování přímo
+  z probíhajícího načtení. Při zopakování obou pořadí zůstaly při čekání
+  původní karty a po obnově následoval právě jeden požadavek na další stránku.
+  Při opožděné zprávě o konci staré relace se [odběr novinek](../../test/feed_news_binding_test.dart)
+  řídí platností právě zobrazené stránky.
+- **Výpadek.** Při chybě načtení se nad stávajícími kartami zobrazí
+  [upozornění](../../lib/src/spatial_feed.dart) i po posunu seznamu.
+  Poloha seznamu se zachová. Opakování zprávu skryje a až po úspěchu
+  vrátí seznam nahoru. Prázdný feed dál ukazuje chybu přímo v seznamu.
+
+Místně prošla statická analýza a 104 testů v devíti souvisejících sadách,
+včetně [souběhu odpovědí](../../test/feed_page_gateway_test.dart),
+[neúspěšné obnovy](../../test/feed_session_test.dart) a
+[zobrazení na 320 px](../../test/spatial_feed_view_test.dart).
+Parametry polohy ověřila samostatná stránka v místním Chromu bez Firebase.
+[Prohlížečová sada](../../test/feed_startup_visibility_browser.dart)
+navíc pokrývá čekání na povolení, souřadnice i chyby prohlížeče.
+
+**Zbývá N-RECOVERY.** Při společném testu v Chromu pod Bright_Otter_182
+změřit čas a výsledek jedné obnovy při Slow 4G. Po posunu mezi kartami
+zvolit Offline, zkontrolovat viditelnou chybu a zachovaný seznam.
+Vrátit No throttling a ověřit úspěšnou obnovu bez opětovného načtení webu.
+
 ## Schválený balík a hranice
 
 Vlastník 13. 12. schválil společnou opravu čitelnosti popisků firemní identity,

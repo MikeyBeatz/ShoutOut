@@ -64,8 +64,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       <String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>{};
   bool _spatialLoading = false;
   bool _refreshAfterPause = false;
-  bool _spatialLoadingMore = false;
-  bool _spatialFailed = false;
+  String? _spatialFailure;
+  bool get _spatialFailed => _spatialFailure != null;
   String? _spatialMessage;
   int _spatialRequest = 0;
   Set<String> _blockedUserIds = {};
@@ -389,10 +389,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     // deletion normally resumes on Profile, so refresh when Feed is visible.
     _refreshAfterPause = true;
     _spatialSession.setActive(false);
-    _spatialGateway.cancelPending();
-    _spatialSession.cancelPending();
-    _spatialRequest++;
-    _spatialLoading = _spatialLoadingMore = false;
+    _cancelSpatialRequests();
     _syncMovement();
   }
 
@@ -800,6 +797,13 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     await _loadSpatialFeed(requested);
   }
 
+  void _cancelSpatialRequests() {
+    ++_spatialRequest;
+    _spatialGateway.cancelPending();
+    _spatialSession.cancelPending();
+    _spatialLoading = false;
+  }
+
   Future<void> _loadSpatialFeed([FeedFilters? requested]) async {
     if (!_feedActive || !FeedDistanceScope.isReady(context)) return;
     // Hidden startup resumes from the visibility listener, without showing a
@@ -808,16 +812,19 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     _refreshAfterPause = false;
     _movement.setActive(false);
     _newsRuntime?.setActive(false);
+    // A previous page could otherwise append while we wait for read sync or
+    // location, even when the new refresh never reaches the page request.
+    _cancelSpatialRequests();
+    final attempt = _spatialRequest;
     final unreadFirst =
         WebEnvironment.current.serverUnreadFeed &&
         (requested ?? _feedFilters).order == FeedOrder.nearest;
     if (!unreadFirst) unawaited(readSessions.synchronize());
-    final attempt = ++_spatialRequest;
     final viewer = FirebaseAuth.instance.currentUser?.uid;
     final nextFilters = requested ?? _feedFilters;
     setState(() {
       _spatialLoading = true;
-      _spatialFailed = false;
+      _spatialFailure = null;
       _spatialMessage = null;
     });
     var stage = 'read-sync';
@@ -890,8 +897,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     } catch (error) {
       if (!_currentSpatialRequest(attempt, viewer)) return;
       setState(() {
-        _spatialFailed = true;
-        _spatialMessage = error is FeedSessionExpired
+        _spatialFailure = error is FeedSessionExpired
             ? 'Pro další stránku obnov feed.'
             : 'Feed se nepodařilo načíst. Zkus to znovu.';
       });
@@ -931,7 +937,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       // Preserve feed/order and the last confirmed number. Unverified counts
       // have a separate visual state; no body refresh or B2 sync is triggered.
       debugPrint('Feed news failed: code=${liveDataFailureCode(error)}');
-      if (error is FeedSessionExpired) _newsRuntime?.clear();
+      // The expired check may belong to a page replaced during refresh.
+      if (mounted && error is FeedSessionExpired) _syncSpatialNews();
       if (propagate) rethrow;
     }
     if (mounted) setState(() {});
@@ -957,11 +964,10 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         _tab != 0 ||
         _spatialFailed ||
         _spatialLoading ||
-        _spatialLoadingMore) {
+        _spatialSession.isLoadingMore) {
       return;
     }
     final attempt = _spatialRequest;
-    if (!prefetchOnly) setState(() => _spatialLoadingMore = true);
     try {
       if (prefetchOnly) {
         await _spatialSession.prefetch();
@@ -971,15 +977,10 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     } catch (error) {
       if (!mounted || attempt != _spatialRequest) return;
       setState(() {
-        _spatialFailed = true;
-        _spatialMessage = error is FeedSessionExpired
+        _spatialFailure = error is FeedSessionExpired
             ? 'Pro další stránku obnov feed.'
             : 'Feed se nepodařilo načíst. Zkus to znovu.';
       });
-    } finally {
-      if (mounted && attempt == _spatialRequest && !prefetchOnly) {
-        setState(() => _spatialLoadingMore = false);
-      }
     }
   }
 
@@ -987,11 +988,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     if (_useSpatialFeed) {
       _spatialSession.setActive(_feedActive && index == 0 && _newsForeground);
       if (index != 0) {
-        _spatialGateway.cancelPending();
-        _spatialSession.cancelPending();
-        ++_spatialRequest;
-        _spatialLoading = false;
-        _spatialLoadingMore = false;
+        _cancelSpatialRequests();
       }
     }
     setState(() => _tab = index);
@@ -1017,11 +1014,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     _syncMovement();
     _spatialSession.setActive(active);
     if (!active) {
-      _spatialGateway.cancelPending();
-      _spatialSession.cancelPending();
-      ++_spatialRequest;
-      _spatialLoading = false;
-      _spatialLoadingMore = false;
+      setState(_cancelSpatialRequests);
       _syncSpatialNews();
     } else if (_publishedFeed.needsRefresh) {
       unawaited(_publishedFeed.resume());
@@ -1099,7 +1092,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         !_newsForeground ||
         _tab != 0 ||
         _spatialLoading ||
-        _spatialLoadingMore ||
+        _spatialSession.isLoadingMore ||
         ModalRoute.of(context)?.isCurrent != true ||
         _spatialSession.isRefreshing ||
         _spatialSession.needsRefresh ||
@@ -1222,11 +1215,12 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     prefetch: () => unawaited(_spatialMore(prefetchOnly: true)),
     loadMore: () => unawaited(_spatialMore()),
     hasMore: _spatialSession.hasMore && !_spatialFailed,
-    loadingMore: _spatialLoadingMore,
+    loadingMore: _spatialSession.isLoadingMore,
     refreshing: _spatialLoading,
+    refreshFailed: _spatialFailed,
     message: _spatialSession.needsRefresh
         ? 'Pro další stránku obnov feed.'
-        : _spatialMessage,
+        : _spatialFailure ?? _spatialMessage,
     card: (shout) => _SpatialShoutCard(
       key: ValueKey(shout.id),
       shout: shout,

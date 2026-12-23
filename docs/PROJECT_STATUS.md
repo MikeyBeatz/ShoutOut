@@ -5,11 +5,11 @@ Aktualizováno 23. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-20 – dokončit [kontrolu obnovy feedu na pomalé síti](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22).**
-V Chromu pod Bright_Otter_182 uživatel při Slow 4G stále viděl načítání.
-Doba čekání, výsledek požadavku ani příčina nejsou doložené. Při dalším
-průchodu zaznamenat čas a výsledek jedné obnovy, chování při výpadku
-a návrat online. Nakonec vrátit „No throttling“. Síťový test zůstává otevřený.
+**MVP-20 – [obnova feedu na pomalé síti](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23).**
+Místně prošlo 104 testů, analýza i kontrola limitů polohy v Chromu.
+Oprava ruší staré stránkování při obnově a ukazuje chybu nad kartami.
+Po úplném CI vydat pouze DEV web. Na společný termín zůstává měření
+Slow 4G, výpadek po posunu a návrat online v Chromu pod Bright_Otter_182.
 
 ## Co prošlo na webu
 

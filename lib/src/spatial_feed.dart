@@ -104,6 +104,50 @@ class FeedRefreshOverlay extends StatelessWidget {
         );
 }
 
+/// Keep the failure above the create button without moving the retained cards.
+/// Covered text must not count as read while the notice is visible.
+class _FeedRefreshFailure extends StatelessWidget {
+  const _FeedRefreshFailure(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return IgnorePointer(
+      child: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(12, 64, 12, 88),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ReadOccluder(
+            child: Semantics(
+              container: true,
+              liveRegion: true,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 440),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  tr(context, message),
+                  key: const ValueKey('spatial-feed-message'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: colors.onErrorContainer),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One view over the shared managed session. Counters/private interactions do
 /// not change selection order; confirmed movement can merge a new ordered page.
 class SpatialFeedPresentation {
@@ -118,6 +162,7 @@ class SpatialFeedPresentation {
     required this.loadingMore,
     required this.refreshing,
     this.message,
+    this.refreshFailed = false,
     this.movementEnabled = false,
     this.movementRevision = 0,
     this.refreshRevision = 0,
@@ -133,6 +178,7 @@ class SpatialFeedPresentation {
   final bool loadingMore;
   final bool refreshing;
   final String? message;
+  final bool refreshFailed;
   final bool movementEnabled;
   final int movementRevision, refreshRevision;
   final ValueChanged<String?>? ensureCoverage;

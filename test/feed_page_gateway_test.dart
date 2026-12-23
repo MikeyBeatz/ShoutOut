@@ -296,6 +296,67 @@ void main() {
     },
   );
 
+  for (final duringPreparation in [true, false]) {
+    test(
+      'refresh retires a pending append before its first request, '
+      'old page arrives ${duringPreparation ? "during preparation" : "during the new append"}',
+      () async {
+        final oldPage = Completer<Object?>();
+        final newPage = Completer<Object?>();
+        final requests = <Object?>[];
+        final gateway = FeedPageGateway<String>(
+          currentUserId: () => 'reader',
+          decodeItem: (item) => item['id'] as String,
+          send: (request) async {
+            final cursor = request['cursor'];
+            requests.add(cursor);
+            if (cursor == 'old-next') return oldPage.future;
+            if (cursor == 'new-next') return newPage.future;
+            final id = requests.length == 1 ? 'old' : 'new';
+            return reply([id], next: '$id-next', baseline: id);
+          },
+        );
+        addTearDown(gateway.dispose);
+        final changes = <bool>[];
+        late final FeedSessionController<String, SpatialFeedContext> controller;
+        controller = FeedSessionController(
+          load: gateway.load,
+          idOf: (id) => id,
+          onChanged: () => changes.add(controller.isLoadingMore),
+        );
+        addTearDown(controller.dispose);
+        await controller.refresh(near);
+        final stale = expectLater(controller.loadMore(), throwsStateError);
+        expect(controller.isLoadingMore, isTrue);
+        await Future<void>.value();
+        expect(changes.last, isTrue);
+        gateway.cancelPending();
+        controller.cancelPending();
+        expect(controller.isLoadingMore, isFalse);
+        Future<void> finishOldPage() async {
+          oldPage.complete(reply(['stale'], baseline: 'old'));
+          await stale;
+          expect(controller.hasPreparedPage, isFalse);
+        }
+
+        if (duringPreparation) await finishOldPage();
+        expect(controller.items, ['old']);
+        await controller.refresh(near);
+        expect(controller.isLoadingMore, isFalse);
+        final current = controller.loadMore();
+        if (!duringPreparation) await finishOldPage();
+        expect(controller.isLoadingMore, isTrue);
+        expect(controller.items, ['new']);
+        newPage.complete(reply(['next'], baseline: 'new'));
+        await current;
+        expect(controller.isLoadingMore, isFalse);
+        expect(changes.last, isFalse);
+        expect(controller.items, ['new', 'next']);
+        expect(requests, [null, 'old-next', null, 'new-next']);
+      },
+    );
+  }
+
   test(
     'server expiry marks the session for refresh without discarding existing cards',
     () async {
