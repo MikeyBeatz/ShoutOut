@@ -1,16 +1,29 @@
 # Vývojový a produkční web
 
+<a id="feed-refresh-dev"></a>
+
+## Obnova feedu 23. 12. 2026
+
+[Vydání 98d4d3d](WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23) na
+`shoutout-dev-46c81` má verzi Hostingu `7c0099d23024bd23`. Profil
+`dev --archive --business-identity=active --registration-protection=compatible --nickname=active`
+zůstal stejný. Pro případ návratu se ověřilo sestavení
+[23ed716](WEB_REGRESSION_2026-12-13.md#loading-logo-dev), verze
+`b30c0ad962d6d16c`, i čtyři kontrolní soubory na obou adresách.
+Návrat webu by obnovil také původní dlouhé čekání na polohu a chybu
+souběhu se stránkováním. Změny dat, Functions ani pravidel nejsou potřeba.
+
 ## Kandidát DEV pro audit registrací
 
 [Nástroj pro audit](REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
-používá úplný profil vydání `23ed716` s dodatečnou volbou `--registration-preload`.
+používá úplný profil [běžného DEV webu](#feed-refresh-dev) s dodatečnou volbou `--registration-preload`.
 Vyžaduje čistý zdroj, přesné úplné CI a otisk sestavení i v kontrole před
 nasazením. Místní testy změnu nevydaly. Běžný profil a produkce zůstávají beze změny.
 
 ## Jednotné načítání 22. 12. 2026
 
 [Vydání 23ed716](WEB_REGRESSION_2026-12-13.md#loading-logo-dev) na
-`shoutout-dev-46c81` má verzi Hostingu `b30c0ad962d6d16c`.
+`shoutout-dev-46c81` mělo verzi Hostingu `b30c0ad962d6d16c`.
 Volby `dev --archive --business-identity=active --registration-protection=compatible --nickname=active`
 zůstaly stejné. Návrat na `4b2516b` (`cc1e928479b48c4c`) obnoví původní
 ukazatele i tlačítko odhlášení při čekání a zachová přenos pro Safari.

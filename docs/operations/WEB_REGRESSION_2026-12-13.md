@@ -20,8 +20,8 @@ současné přesnosti.
 
 ## Společná ruční kontrola 22. 12. 2026
 
-Na [DEV 23ed716](https://shoutout-dev-46c81.web.app/?mvp=23ed716) odpovídají
-aktuální otisky čtyř veřejných souborů (`index.html`, `main.dart.js`,
+Na [DEV 23ed716](#loading-logo-dev) odpovídaly při této zkoušce
+otisky čtyř veřejných souborů (`index.html`, `main.dart.js`,
 `app-config.json`, `auth-action.html`) manifestu vydání
 `23ed71675127aa8d3615fc03bb8108d3220866ad`. Výsledky doplňují
 [matici](#combined-dev-check). Samostatný audit registrací se nezapínal.
@@ -115,7 +115,19 @@ Parametry polohy ověřila samostatná stránka v místním Chromu bez Firebase.
 [Prohlížečová sada](../../test/feed_startup_visibility_browser.dart)
 navíc pokrývá čekání na povolení, souřadnice i chyby prohlížeče.
 
-**Zbývá N-RECOVERY.** Při společném testu v Chromu pod Bright_Otter_182
+**Vydání na DEV.** Pro [zdroj 98d4d3d](https://github.com/MikeyBeatz/ShoutOut/commit/98d4d3dc18e372ea6d5bccef59a8ad1aadf1833e)
+prošlo [úplné CI 51268662744](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51268662744)
+včetně sady v Chromu. Před nasazením bylo ověřeno všech 29 povinných
+kroků, čistý zdroj, shoda konfigurace s předchozím vydáním i SHA-256 manifestu
+`7baa98fa6378551dd90ebd3a469ecf0c367d681e0429d0fc0104db27130a38e4`.
+Na `shoutout-dev-46c81` se změnil pouze Hosting. Verze `7c0099d23024bd23`
+byla dokončená před kontrolou souborů i po ní. Na web.app souhlasilo
+68/68 veřejných souborů, na firebaseapp.com také `index.html`, `main.dart.js`,
+`app-config.json` a `flutter_bootstrap.js`. Místní doklady jsou v
+`build/feed-refresh-98d4d3d/`. [Profil a návrat](WEB_ENVIRONMENTS.md#feed-refresh-dev).
+
+**Zbývá N-RECOVERY.** Při společném testu na [DEV webu](https://shoutout-dev-46c81.web.app/?mvp=98d4d3d)
+v Chromu pod Bright_Otter_182
 změřit čas a výsledek jedné obnovy při Slow 4G. Po posunu mezi kartami
 zvolit Offline, zkontrolovat viditelnou chybu a zachovaný seznam.
 Vrátit No throttling a ověřit úspěšnou obnovu bez opětovného načtení webu.

@@ -322,8 +322,9 @@ e-mailové akce. Ověřuje adresu běhu a cestu workflow z daného commitu
 i všech 29 požadovaných kontrol v jediné úspěšné úloze `verify`.
 Místní testy používají simulované odpovědi GitHubu. Před živou akcí
 zaznamenat skutečný SHA, číslo úplného CI, otisk sestavení, nasazenou verzi
-a poslední ověřený návratový web bez přednačtení. Dnes je návratovým
-kandidátem Hosting `b30c0ad962d6d16c`, před použitím znovu ověřit.
+a poslední ověřený návratový web bez přednačtení. Před použitím ověřit
+[aktuální DEV web](../PROJECT_STATUS.md#posledni-overene-nasazeni), aby
+návrat zachoval i pozdější opravy feedu.
 
 ### Postup při výpadku
 

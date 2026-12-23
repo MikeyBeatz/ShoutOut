@@ -7,8 +7,8 @@ Aktualizováno 23. prosince 2026. [Priority a milníky](TODO.md) ·
 
 **MVP-20 – [obnova feedu na pomalé síti](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23).**
 Místně prošlo 104 testů, analýza i kontrola limitů polohy v Chromu.
-Oprava ruší staré stránkování při obnově a ukazuje chybu nad kartami.
-Po úplném CI vydat pouze DEV web. Na společný termín zůstává měření
+Na DEV je po úplném CI opravený souběh obnovy se stránkováním a při
+výpadku je chyba viditelná nad kartami. Na společný termín zůstává měření
 Slow 4G, výpadek po posunu a návrat online v Chromu pod Bright_Otter_182.
 
 ## Co prošlo na webu
@@ -35,7 +35,7 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [23ed716, 22. 12.](operations/WEB_REGRESSION_2026-12-13.md#loading-logo-dev) · [CI 51041748133](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51041748133) · Hosting `b30c0ad962d6d16c`. Při vydání souhlasilo 68/68 souborů, před ruční kontrolou znovu čtyři veřejné soubory. |
+| Web | [98d4d3d, 23. 12.](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23) · [CI 51268662744](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51268662744) · Hosting `7c0099d23024bd23`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
 | Firestore Rules | [d8939ee, 21. 12.](MVP_SERVER_PLAN.md#au03-dev) · AU-03 uzavřel přímé zápisy do evidence čerpání limitů. |
 | Functions | [ec95c9a, 21. 12.](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation) · čtyři funkce pro správu přezdívek a návazné operace. [Pilot](operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot) potvrdil kolizi, změnu, odstup i smazání účtu. |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
