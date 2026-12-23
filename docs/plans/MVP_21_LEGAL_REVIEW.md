@@ -8,7 +8,7 @@
 
 **Co brání vydání.** Před zveřejněním je potřeba vyřešit skutečnou dostupnost obsahu po expiraci, ochranu oznamovatelů, důvod a rozsah archivace, výmaz vedlejších kopií a informování před prvními přenosy. Pouhá výměna vzorových podmínek tyto problémy nevyřeší.
 
-Výchozí stav a čísla řádků odpovídají zdroji `395aa6ad6ee758dd11f7b1eced44094dae95d140`. Navazující [místní opravy](#local-fix) jsou vedené odděleně od [skutečného stavu DEV](../PROJECT_STATUS.md). Rozbor nenahrazuje stanovisko právníka, kontrolu smluv ani audit skutečné produkce. Právní verze a retenční lhůty zůstávají stejné.
+Výchozí stav a čísla řádků odpovídají zdroji `395aa6ad6ee758dd11f7b1eced44094dae95d140`. Na [místní opravy](#local-fix) navazuje [ověřené vydání do DEV](#dev-release). Rozbor nenahrazuje stanovisko právníka, kontrolu smluv ani audit skutečné produkce. Právní verze a retenční lhůty zůstávají stejné.
 
 ## 1. Současný stav
 
@@ -221,7 +221,7 @@ Podklad tvoří [čl. 12–23 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/o
 | Ruční smazání a konec historie | Po smazání cizí čtení odmítnuto, autor povolen. Po skončení historie odmítnut i autor. Celkem pět stavů a 20 kontrol viditelnosti. | Udržet tento výsledek a [stávající regresní kontroly](../../tools/rules/content_lifecycle.integration.test.mjs). |
 | Varování, omezení a zákaz na syntetických dokumentech | Dotčený účet získal vlastní sankci i s identifikátorem hlášení obsahujícím UID. Cizí běžný účet nesměl číst sankci, moderátor mohl. Dotčený nedostal původní hlášení. [Aktivní fronta](../../functions/moderation_case_decision.js) ř. 196–220 předává ID jednoho hlášení do zápisu. | Dotčený smí číst odůvodnění a vlastní práva. Interní identifikátory a poznámky zůstanou jen u oprávněného zpracování. Ověřit i staré záznamy, vlastní zjištění bez hlášení a opakování rozhodnutí. |
 
-Šlo o ověření oprávnění nad modelovými dokumenty. Není prokázáno zobrazení jména či e-mailu v aplikaci, přístup v konkrétním nasazení ani skutečné zneužití.
+Šlo o ověření oprávnění nad modelovými dokumenty. [Kontrola před vydáním](#dev-release) potvrdila původní znění pravidel v DEV. Skutečné čtení cizích údajů, zobrazení jména či e-mailu v aplikaci ani zneužití tím doložené nejsou.
 
 <a id="local-fix"></a>
 
@@ -243,7 +243,45 @@ Podklad tvoří [čl. 12–23 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/o
 
 **Otevření z upozornění.** V aktivním režimu čte klient Shout a případný cílový komentář v jediné transakci bez zápisů a bez automatického opakování. Před obnovením spojení stejná instance SDK v emulátoru platnou dvojici získala, po skončení platnosti byl odmítnut Shout i samostatné čtení komentáře stejnou cestou. Ověřeno v aktivním a návratovém režimu. Při souběžné změně dat může transakce skončit nedostupností cíle. Výsledek nezaručuje stejný čas vyhodnocení u již běžícího odběru.
 
-**Podmínky ověření v DEV.** Po revizi a úplném CI přesného zdroje ověřit společně Firestore Rules, `getLifecycleSourcePage`, `getSavedShouts`, `getFeedPage` a web. V jednom klientu ponechat otevřený detail přes přirozený konec platnosti. Odděleně ověřit ukrytí textu, výsledek dalšího čtení serveru přes původní spojení i nové připojení, vlastní historii a účastnické odpovědi. Ověřit též oddělení uživatelského oznámení od interního postihu. Pokud server dál vrací cizí text, neuzavírat ověření a navrhnout pro dotčené čtení serverový postup nezávislý na stáří spojení. Při návratu zachovat zpřísněná pravidla a serverové kontroly. Bez navrácení starého oprávnění k interním postihům.
+<a id="dev-release"></a>
+
+### Ověřené vydání do DEV 23. prosince 2026
+
+Vydán pouze projekt `shoutout-dev-46c81`, zdroj
+[`b5cdaa2b9e68f977af757732432de77c078dd5ea`](https://github.com/MikeyBeatz/ShoutOut/commit/b5cdaa2b9e68f977af757732432de77c078dd5ea).
+V prvním běhu po dokončení 589 testů vypršel šestiminutový limit kroku
+s emulátorem. [Úplné CI stejného zdroje](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51309390593/attempts/2)
+prošlo na druhý pokus beze změny workflow. Před nasazením prošlo i šest
+scénářů v emulátoru s přesnou variantou pravidel pro DEV, včetně tří typů postihu.
+
+| Část | Ověřený výsledek |
+|---|---|
+| `getLifecycleSourcePage` | `getlifecyclesourcepage-00003-zol` |
+| `getSavedShouts` | `getsavedshouts-00006-rif` |
+| `getFeedPage` | `getfeedpage-00015-beq` |
+| Firestore Rules | Aktivní verze `6fcffc7d-fe66-4188-b126-9bdc61895dea`. SHA-256 po sjednocení konců řádků na LF je `6254f2fa56898291a2873b60742ed6fd8026a907bd9e313063a9ae79898dab34`. |
+| [Web a návrat](../operations/WEB_ENVIRONMENTS.md#mvp21-dev) | Hosting `ca34233fa5499dc4`. Před kontrolou i po ní byla stejná verze. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. SHA-256 místního manifestu je `c65b2c4a4a5f6ff0ef7c830f64df2e36568738a181c1bc0ce8a8b951af153f8e`. |
+
+U každé funkce v `europe-west3` souhlasilo 125/125 souborů zdrojového balíčku,
+provozní nastavení a IAM. Nové revize převzaly 100 % provozu a před vydáním
+pravidel bylo potvrzené odstavení předchozích revizí. Nasazení nevyžadovalo
+změnu účtů, obsahu, indexů ani retence. Místní doklady o kontrolách jsou
+v `build/mvp21-b5cdaa2/`.
+
+**Rozsah dřívějšího nastavení.** Předchozí aktivní pravidla
+`c21bfa56-1e82-4bb9-b74c-13856015391d` umožňovala dotčenému účtu získat
+vlastní interní postih. U cizího veřejného obsahu kontrolovala historii
+a stav smazání bez přímé kontroly obou termínů veřejné platnosti.
+Porovnání verzí nedokládá, kdo data skutečně četl.
+
+**Zbývá ověřit v DEV.** V jednom klientu ponechat otevřený detail přes
+přirozený konec platnosti. Odděleně ověřit ukrytí textu, výsledek dalšího
+čtení serveru přes původní spojení i nové připojení, vlastní historii
+a účastnické odpovědi. Ověřit též oddělení uživatelského oznámení od
+interního postihu. Pokud server dál vrací cizí text, neuzavírat ověření
+a navrhnout pro dotčené čtení serverový postup nezávislý na stáří spojení.
+Při návratu zachovat zpřísněná pravidla a serverové kontroly včetně
+ochrany interních postihů.
 
 ### Navržené společné úseky
 

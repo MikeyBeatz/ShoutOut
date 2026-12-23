@@ -126,11 +126,14 @@ byla dokončená před kontrolou souborů i po ní. Na web.app souhlasilo
 `app-config.json` a `flutter_bootstrap.js`. Místní doklady jsou v
 `build/feed-refresh-98d4d3d/`. [Profil a návrat](WEB_ENVIRONMENTS.md#feed-refresh-dev).
 
-**Zbývá N-RECOVERY.** Při společném testu na [DEV webu](https://shoutout-dev-46c81.web.app/?mvp=98d4d3d)
+**Zbývá N-RECOVERY.** Při společném testu na [DEV webu](https://shoutout-dev-46c81.web.app/?mvp=b5cdaa2)
 v Chromu pod Bright_Otter_182
 změřit čas a výsledek jedné obnovy při Slow 4G. Po posunu mezi kartami
 zvolit Offline, zkontrolovat viditelnou chybu a zachovaný seznam.
 Vrátit No throttling a ověřit úspěšnou obnovu bez opětovného načtení webu.
+Při přepnutí na TestBusiness nesmějí zůstat údaje předchozího účtu.
+Je-li dostupný cizí Shout krátce před vypršením, spojit s kontrolou
+[otevřeného detailu](../plans/MVP_21_LEGAL_REVIEW.md#dev-release).
 
 ## Schválený balík a hranice
 

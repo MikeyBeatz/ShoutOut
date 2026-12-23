@@ -32,7 +32,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-20 – síť.** Na [DEV 98d4d3d s opravou polohy a stránkování](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23)
+1. **MVP-20 – síť.** Na [DEV b5cdaa2](https://shoutout-dev-46c81.web.app/?mvp=b5cdaa2)
+   po [opravě polohy a stránkování](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23)
    změřit v Chromu obnovu při Slow 4G, ověřit chybu po posunu při výpadku
    a následnou obnovu po návratu online. Ruční kontrola zůstává otevřená.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
@@ -49,9 +50,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
    Zahrnout neplatné, použité a expirované e-mailové odkazy, návrat
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
-4. **MVP-21 a 22 – provozní příprava.** Ověřit schválené
-   [opravy čtení po expiraci a ochrany oznamovatelů](plans/MVP_21_LEGAL_REVIEW.md#local-fix)
-   v CI a poté v DEV, včetně otevřeného spojení. Doplnit provozovatele, podporu,
+4. **MVP-21 a 22 – provozní příprava.** Po [vydání oprav do DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-release)
+   ověřit konec platnosti v otevřeném detailu i na serveru, oddělení oznámení
+   od interního postihu a dřívější dopad. Doplnit provozovatele, podporu,
    právní kontrolu a postup vyřízení žádostí. Připravit dohled, rozpočet,
    zálohování, obnovu a návrat podle [startovní brány](LAUNCH_READINESS.md).
 5. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést

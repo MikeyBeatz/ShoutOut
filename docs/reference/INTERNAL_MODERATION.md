@@ -253,12 +253,13 @@ ukládá do snímku identifikátory a odkaz na důkaz. Jinak může snímek obsa
 i samotný obsah. Pole snímku zaniká se záznamem postihu. Odkaz neprodlužuje
 vlastní retenční lhůtu archivního důkazu.
 
-V [místní opravě MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#local-fix) čte
+Podle [pravidel MVP-21 v DEV](../plans/MVP_21_LEGAL_REVIEW.md#dev-release) čte
 `sanctions/{id}` jen oprávněná moderace. I identifikátor `sourceReportId`
 může obsahovat UID oznamovatele. Dotčený uživatel čte vlastní varování
 z `warnings/{id}` nebo údaje o aktivním omezení či zákazu z dokumentů níže.
 Odůvodnění vidí i dotčený uživatel. Neuvádět v něm totožnost oznamovatele
-ani interní poznámky. Ověření nasazených pravidel v DEV zbývá.
+ani interní poznámky. V DEV zbývá ověřit oddělení uživatelského oznámení
+od interního záznamu při skutečném přihlášení.
 
 Aktivní omezení je současně uloženo v `contentRestrictions/{uid}` a aktivní ban
 v `bans/{uid}`. Zápis historie a případná změna aktivního postihu jsou

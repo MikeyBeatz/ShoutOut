@@ -1,5 +1,18 @@
 # Vývojový a produkční web
 
+<a id="mvp21-dev"></a>
+
+## Platnost veřejného obsahu a ochrana oznamovatelů 23. 12. 2026
+
+[Vydání b5cdaa2](../plans/MVP_21_LEGAL_REVIEW.md#dev-release) na
+`shoutout-dev-46c81` má verzi Hostingu `ca34233fa5499dc4`. Zachovává profil
+`dev --archive --business-identity=active --registration-protection=compatible --nickname=active`.
+Předchozí [web 98d4d3d](#feed-refresh-dev) a jeho manifest byly ověřeny
+před změnou. Návrat samotného webu by mohl ponechat už doručený text
+na obrazovce po expiraci. Zachovat nové serverové kontroly a Firestore
+Rules. Při vadě klienta přednostně opravit aktuální verzi a zopakovat
+kontrolu otevřeného detailu i oznámení.
+
 <a id="feed-refresh-dev"></a>
 
 ## Obnova feedu 23. 12. 2026

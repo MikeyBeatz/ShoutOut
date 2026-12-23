@@ -5,15 +5,14 @@ Aktualizováno 23. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-21 – [místní opravy po auditu](plans/MVP_21_LEGAL_REVIEW.md#local-fix).**
-Klient, serverové čtení a pravidla omezují přístup po expiraci. Interní postih
-včetně odkazu na oznamovatele čte jen oprávněná moderace. Prošlo 107 testů
-klienta, 42 serveru a 44 pravidel. Při samostatné zkoušce emulátor použil
-u otevřeného spojení starší čas a dokument ještě vrátil. Nové čtení
+**MVP-21 – [opravy po auditu jsou v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-release).**
+Klient, server a pravidla omezují přístup po expiraci. Interní postih
+včetně odkazu na oznamovatele čte jen oprávněná moderace. Při otevřeném
+spojení emulátor použil starší čas a dokument ještě vrátil. Nové čtení
 z upozornění přes transakci ve stejném spojení prošlý obsah správně odmítlo.
-Schváleno společné vydání do DEV po úplném CI přesného zdroje.
-Zbývá ověřit nasazení, otevřený odběr a skutečný dopad v DEV.
-Právní kontrola veřejných textů zůstává samostatná.
+V DEV zbývá rozlišit skrytí textu na webu a skutečný výsledek čtení
+přes původní i nové spojení, ověřit uživatelské oznámení a posoudit dřívější
+dopad. Právní kontrola veřejných textů zůstává samostatná.
 
 ## Odložená ruční kontrola
 
@@ -47,9 +46,9 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [98d4d3d, 23. 12.](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23) · [CI 51268662744](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51268662744) · Hosting `7c0099d23024bd23`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
-| Firestore Rules | [d8939ee, 21. 12.](MVP_SERVER_PLAN.md#au03-dev) · AU-03 uzavřel přímé zápisy do evidence čerpání limitů. |
-| Functions | [ec95c9a, 21. 12.](operations/NICKNAME_GUARD_INTEGRATION.md#dev-activation) · čtyři funkce pro správu přezdívek a návazné operace. [Pilot](operations/NICKNAME_GUARD_INTEGRATION.md#dev-pilot) potvrdil kolizi, změnu, odstup i smazání účtu. |
+| Web | [b5cdaa2, 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release) · [CI 51309390593](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51309390593/attempts/2) · Hosting `ca34233fa5499dc4`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
+| Firestore Rules | [b5cdaa2, 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release) · Ověřena pravidla platnosti veřejného obsahu a soukromí oznamovatelů. Ochrana zápisů [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstala zachována. |
+| Functions | [b5cdaa2, 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release) · `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage`. Ověřeny balíčky, provoz a odstavení starých revizí. |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
 | Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) prošla s osobní i Business registrací. [Poslední inventura](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview) uvádí vypnutou e-mailovou reCAPTCHA a vynucení App Check pro Auth a Firestore. |
 
