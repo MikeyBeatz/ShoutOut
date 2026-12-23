@@ -47,6 +47,7 @@ class Shout {
     required this.createdAt,
     num? feedCreatedAtMillis,
     required this.expiresAt,
+    this.publicUntil,
     this.likes = 0,
     this.dislikes = 0,
     this.comments = 0,
@@ -110,6 +111,7 @@ class Shout {
       distanceKm: distanceKm,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       expiresAt: (data['expiresAt'] as Timestamp).toDate(),
+      publicUntil: (data['publicUntil'] as Timestamp?)?.toDate(),
       likes: data['likesCount'] as int? ?? 0,
       dislikes: data['dislikesCount'] as int? ?? 0,
       comments: data['commentsCount'] as int? ?? 0,
@@ -152,6 +154,9 @@ class Shout {
   // Preserve the server's sub-millisecond tie-break key through display decode.
   final num feedCreatedAtMillis;
   final DateTime expiresAt;
+  final DateTime? publicUntil;
+  DateTime get publicDeadline =>
+      publicUntil?.isBefore(expiresAt) == true ? publicUntil! : expiresAt;
   int likes;
   int dislikes;
   int comments;
@@ -177,8 +182,8 @@ class Shout {
   }
 
   ShoutStatus get effectiveStatus {
-    if (status == ShoutStatus.deleted) return ShoutStatus.deleted;
-    return expiresAt.isAfter(DateTime.now())
+    if (status != ShoutStatus.active) return status;
+    return publicDeadline.isAfter(DateTime.now())
         ? ShoutStatus.active
         : ShoutStatus.expired;
   }

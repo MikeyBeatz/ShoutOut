@@ -41,6 +41,21 @@ void main() {
     },
   );
 
+  test('an earlier public deadline overrides an active cached status', () {
+    final item = row(history: false);
+    final data = item['data'] as Map;
+    final end = DateTime.now().millisecondsSinceEpoch - 1;
+    data['status'] = 'active';
+    data['publicUntil'] = end;
+    data['historyUntil'] = end + 604800000;
+    final shout = decodeSpatialFeedItem(item);
+    expect(shout.publicDeadline.millisecondsSinceEpoch, end);
+    expect(shout.isActive, isFalse);
+    expect(shout.readOnlyHistory, isFalse);
+    expect(shout.historyUntil?.millisecondsSinceEpoch, end + 604800000);
+    expect(shout.expiresAt.isAfter(DateTime.now()), isTrue);
+  });
+
   test('history deadline is required and must be finite', () {
     for (final value in [null, double.nan, -1, 'later']) {
       final data = row();

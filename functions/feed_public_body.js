@@ -3,6 +3,15 @@ import { HttpsError } from 'firebase-functions/v2/https';
 const fail = (code, message) => { throw new HttpsError(code, message); };
 const plain = value => value && typeof value === 'object' && !Array.isArray(value);
 
+// Only for public readers. Owner history and audited evidence have separate
+// deadlines. Legacy sources without any lifecycle fields use planned expiry.
+export function publicFeedDeadline(data) {
+  if (data?.status !== 'active' || data.contentPurged === true || !(data.expiresAt instanceof Timestamp)) return 0;
+  if (data.publicUntil instanceof Timestamp) return Math.min(data.expiresAt.toMillis(), data.publicUntil.toMillis());
+  if (data.publicUntil !== undefined || data.historyUntil !== undefined || data.contentArchiveKey !== undefined) return 0;
+  return data.expiresAt.toMillis();
+}
+
 export function publicFeedBody(data) {
   if (typeof data.authorId !== 'string' || typeof data.authorNickname !== 'string' || typeof data.title !== 'string' ||
       typeof data.text !== 'string' || !(data.createdAt instanceof Timestamp) || !(data.expiresAt instanceof Timestamp)) {

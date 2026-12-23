@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDocFromServer, deleteDoc, collection, query, where, limit, limitToLast, orderBy, getDocs, onSnapshot, Timestamp, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDocFromServer, deleteDoc, collection, query, where, limit, limitToLast, orderBy, getDocs, onSnapshot, Timestamp, serverTimestamp, disableNetwork, enableNetwork, runTransaction } from 'firebase/firestore';
 import { archiveLegalRulesCandidate } from './archive_legal_candidate.mjs';
 import { archiveReleaseConfiguration } from '../archive_dev_release.mjs';
 
@@ -16,7 +16,8 @@ for (const phase of ['active', 'rollback', 'capture']) {
     const env = await initializeTestEnvironment({ projectId: 'shoutout-rules-test', firestore: { host: '127.0.0.1', port: 8080, rules } });
     const nonce = randomUUID(), owner = `source-owner-${nonce}`, reader = `source-reader-${nonce}`, admin = `source-admin-${nonce}`;
     const root = `shouts/${nonce}`, paths = new Set(), now = Date.now();
-    const body = { authorId: owner, status: 'active', historyUntil: Timestamp.fromMillis(now + 8 * 86400000) };
+    const body = { authorId: owner, status: 'active', publicUntil: Timestamp.fromMillis(now + 86400000),
+      expiresAt: Timestamp.fromMillis(now + 86400000), historyUntil: Timestamp.fromMillis(now + 8 * 86400000) };
     const add = async (path, data) => {
       paths.add(path); await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), path), data));
     };
@@ -43,7 +44,7 @@ for (const phase of ['active', 'rollback', 'capture']) {
       }
       await add(root, body);
       for (let i = 0; i < 50; i++) await add(`${root}/comments/c${String(i).padStart(2, '0')}`, {
-        authorId: `comment-author-${i}-${nonce}`, text: 'Synthetic public comment', createdAt: Timestamp.fromMillis(now + i),
+        authorId: i === 0 ? reader : `comment-author-${i}-${nonce}`, text: 'Synthetic public comment', createdAt: Timestamp.fromMillis(now + i),
       });
       await add(`${root}/privateReplies/reply`, { authorId: reader, recipientId: owner, text: 'Participant-only reply' });
       const r = client(reader), o = client(owner), a = client(admin), anon = env.unauthenticatedContext().firestore();
@@ -53,6 +54,54 @@ for (const phase of ['active', 'rollback', 'capture']) {
       await assertFails(getDocs(query(collection(r, `${root}/comments`), limit(51))));
       await assertFails(setDoc(doc(r, root), { ...body, authorId: reader }));
       await assertFails(setDoc(doc(r, `${root}/comments/c00`), { authorId: reader, text: 'Hijack' }));
+      if (profile.reader) {
+        const fromNotification = () => runTransaction(r, async tx => {
+          const parent = await tx.get(doc(r, root));
+          const comment = await tx.get(doc(r, `${root}/comments/c00`));
+          return parent.exists() && comment.exists();
+        }, { maxAttempts: 1 });
+        assert.equal(await assertSucceeds(fromNotification()), true);
+        // The server clock can cross publicUntil before status is changed.
+        // A public comment is governed by the parent even if its own author is the reader.
+        const ended = Timestamp.fromMillis(now - 86400000);
+        for (const status of ['active', 'expired']) {
+          await add(root, { ...body, status, publicUntil: ended, expiresAt: ended,
+            historyUntil: Timestamp.fromMillis(now + 6 * 86400000) });
+          await checkPublic(r, false);
+          await checkPublic(a, false);
+          await checkPublic(o, true);
+          await assertSucceeds(getDocFromServer(doc(r, `${root}/privateReplies/reply`)));
+          await assertFails(getDocFromServer(doc(a, `${root}/privateReplies/reply`)));
+        }
+        // A new connection and a reconnected client must both reject a
+        // deadline equal to the last commit. Emulator 1.22 keeps request.time
+        // fixed for a previously opened Listen RPC (MVP-21, local-fix).
+        await add(root, { ...body, publicUntil: serverTimestamp() });
+        // Same connected SDK instance, before any reconnect. A transaction
+        // evaluates a new request rather than reusing the old Listen time.
+        await assertFails(fromNotification());
+        await assertFails(runTransaction(r, tx => tx.get(doc(r, `${root}/comments/c00`)), { maxAttempts: 1 }));
+        await checkPublic(client(reader), false);
+        await disableNetwork(r);
+        await enableNetwork(r);
+        await checkPublic(r, false);
+        await checkPublic(o, true);
+        // A shorter public lifetime, an invalid timestamp or an inconsistent status
+        // must never grant the longer author history to other readers.
+        const { publicUntil, ...withoutEnd } = body;
+        for (const [label, row] of Object.entries({
+          missing: withoutEnd, malformed: { ...body, publicUntil: 'invalid' },
+          elapsedPublic: { ...body, publicUntil: ended }, elapsedExpiry: { ...body, expiresAt: ended },
+          expired: { ...body, status: 'expired' }, invalid: { ...body, status: 'invalid' },
+          purged: { ...body, publicUntil, contentPurged: true },
+        })) {
+          await add(root, row);
+          for (const path of [root, `${root}/comments/c00`]) {
+            try { await assertFails(getDocFromServer(doc(r, path))); }
+            catch (error) { throw new Error(`Expected denial for ${label} on ${path}`, { cause: error }); }
+          }
+        }
+      }
       await add(root, { ...body, status: 'deleted' });
       await checkPublic(r, !profile.reader);
       await checkPublic(a, !profile.reader); // Staff uses the audited archive API, not a public-source bypass.
@@ -96,7 +145,11 @@ for (const phase of ['active', 'rollback', 'capture']) {
   });
 }
 
-test('an open detail denies subsequent source events when the public parent becomes unavailable', async () => {
+for (const transition of ['account deletion', 'expiry']) {
+  test(`an open detail denies subsequent source events after ${transition}`, () => checkOpenDetail(transition));
+}
+
+async function checkOpenDetail(transition) {
   const source = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
   const config = JSON.parse(readFileSync(new URL('../../config/dev.json', import.meta.url), 'utf8'));
   const env = await initializeTestEnvironment({ projectId: 'shoutout-rules-test', firestore: {
@@ -108,7 +161,9 @@ test('an open detail denies subsequent source events when the public parent beco
   try {
     await add(`users/${uid}`, { nickname: 'Synthetic' });
     await add(`users/${uid}/legal/acceptance_2026_11_27`, {});
-    await add(root, { authorId: owner, status: 'active', historyUntil: Timestamp.fromMillis(Date.now() + 86400000) });
+    const body = { authorId: owner, status: 'active', publicUntil: Timestamp.fromMillis(Date.now() + 3600000),
+      expiresAt: Timestamp.fromMillis(Date.now() + 3600000), historyUntil: Timestamp.fromMillis(Date.now() + 86400000) };
+    await add(root, body);
     await add(`${root}/comments/comment`, { authorId: owner, text: 'Synthetic', createdAt: Timestamp.now() });
     const db = env.authenticatedContext(uid, { email: 'synthetic@example.test', email_verified: true }).firestore();
     let first;
@@ -122,7 +177,8 @@ test('an open detail denies subsequent source events when the public parent beco
       promise.then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
     });
     assert.equal(await within(loaded), 1);
-    await add(`accountDeletionRequests/${owner}`, { userId: owner, status: 'pending' });
+    if (transition === 'expiry') await add(root, { ...body, publicUntil: Timestamp.fromMillis(body.publicUntil.toMillis() - 7200000) });
+    else await add(`accountDeletionRequests/${owner}`, { userId: owner, status: 'pending' });
     // Trigger a real source event too: the emulator does not reliably
     // re-evaluate active targets on a dependent document's change alone.
     await add(`${root}/comments/comment`, { authorId: owner, text: 'Unavailable update', createdAt: Timestamp.now() });
@@ -132,7 +188,7 @@ test('an open detail denies subsequent source events when the public parent beco
     await env.withSecurityRulesDisabled(async c => { for (const path of paths.reverse()) await deleteDoc(doc(c.firestore(), path)); });
     await env.cleanup();
   }
-});
+}
 
 test('inactive lifecycle preserves reads; the candidate gate denies every expired source and all direct archive access', async () => {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
@@ -168,7 +224,9 @@ test('inactive lifecycle preserves reads; the candidate gate denies every expire
         await assertFails(getDocs(query(collection(client, 'shouts'), where('authorId', '==', uid), where('historyUntil', '>', Timestamp.fromMillis(Date.now() + 60000)), limit(50))));
         await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), root), { authorId: 'foreign', status: 'deleted', historyUntil: Timestamp.fromMillis(Date.now() + 3600000) }));
         await assertFails(getDocFromServer(doc(client, root)));
-        await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), root), { authorId: 'foreign', status: 'active', historyUntil: Timestamp.fromMillis(Date.now() + 3600000) }));
+        await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), root), { authorId: 'foreign', status: 'active',
+          publicUntil: Timestamp.fromMillis(Date.now() + 60000), expiresAt: Timestamp.fromMillis(Date.now() + 60000),
+          historyUntil: Timestamp.fromMillis(Date.now() + 3600000) }));
         await assertSucceeds(getDocFromServer(doc(client, root)));
       }
       await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), root), { authorId: uid, historyUntil: Timestamp.fromMillis(1) }));

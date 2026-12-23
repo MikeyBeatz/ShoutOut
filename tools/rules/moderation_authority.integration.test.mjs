@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, where, query, limit, orderBy } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, where, query, limit, orderBy } from 'firebase/firestore';
 import { moderationAuthorityCandidate } from './moderation_authority_candidate.mjs';
 import { legacyModerationRules } from './business_authority_candidate.mjs';
 import { sanctionContentOperation, revokeSanctionOperation, managedModerationAuthorityEnabled } from '../../functions/moderation_sanctions.js';
@@ -149,11 +149,47 @@ test('own warnings and staff history/queues stay queryable while unrelated and a
   await assertFails(getDoc(doc(client('mod'), 'shouts/parent/privateReplies/private')));
   await assertFails(getDoc(doc(client('other'), 'users/author')));
 });
+for (const [decision, notice] of [['warning', 'warnings'], ['restrict1d', 'contentRestrictions'], ['ban1d', 'bans']]) {
+  test(`the target receives the ${decision} reason but not the reporter or evidence`, async () => {
+    const reportId = 'reporter_parent', note = 'Synthetic checked reason';
+    const payload = request('mod', { expectedTargetUserId: 'author', mode: 'report', targetType: 'shout', shoutId: 'parent',
+      reportIds: [reportId], sourceReportId: reportId, decision, note }, decision);
+    const result = await sanctionContentOperation(payload, db);
+    assert.deepEqual(await sanctionContentOperation(payload, db), result);
+    const id = result.sanctionId, audit = `sanctions/${id}`, target = client('author');
+    const own = (await assertSucceeds(getDocFromServer(doc(target, notice, decision === 'warning' ? id : 'author')))).data();
+    assert.equal(own.reason, note);
+    assert.equal(own.sanctionId, id);
+    assert.equal(JSON.stringify(own).includes('reporter'), false);
+    for (const field of ['sourceReportId', 'sourceReportIds', 'contentSnapshot']) assert.equal(Object.hasOwn(own, field), false);
+    const internal = await assertSucceeds(getDocFromServer(doc(client('mod'), audit)));
+    assert.equal(internal.get('sourceReportId'), reportId);
+    await assertFails(getDocFromServer(doc(target, audit)));
+    await assertFails(getDocs(query(collection(target, 'sanctions'), where('userId', '==', 'author'), limit(50))));
+    await assertFails(getDocFromServer(doc(target, 'reports', reportId)));
+    await assertFails(getDocFromServer(doc(client('reporter'), audit)));
+    if (decision !== 'warning') {
+      await revokeSanctionOperation(request('mod', { sanctionId: id, note: 'Synthetic reviewed revocation' }, 'revoke'), db);
+      await assertFails(getDocFromServer(doc(target, audit)));
+      await assertSucceeds(getDocFromServer(doc(client('senior'), audit)));
+    }
+  });
+}
+test('pre-existing sanction snapshots remain internal even without the managed writer', async () => {
+  await baseline.clearFirestore();
+  await seed(baseline);
+  const path = 'sanctions/legacy';
+  await baseline.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), path),
+    { userId: 'author', sourceReportId: 'reporter_parent', contentSnapshot: { text: 'internal' } }));
+  await assertFails(getDocFromServer(doc(client('author', baseline), path)));
+  await assertSucceeds(getDocFromServer(doc(client('mod', baseline), path)));
+});
 test('trusted server sanctions and revocation still commit audit atomically; clients cannot forge receipts', async () => {
   const createdAt = (await db.doc('shouts/parent').get()).get('createdAt').toMillis();
   for (const decision of ['warning', 'ban1d', 'restrict1d']) {
     const result = await sanctionContentOperation(request('mod', { expectedTargetUserId: 'author', mode: 'observation', targetType: 'shout', shoutId: 'parent', expectedCreatedAt: createdAt, decision, note: 'Synthetic checked reason' }, decision), db);
     assert.equal((await db.doc(`sanctions/${result.sanctionId}`).get()).get('moderatorId'), 'mod');
+    await assertFails(getDocFromServer(doc(client('author'), 'sanctions', result.sanctionId)));
     if (decision !== 'warning') await revokeSanctionOperation(request('mod', { sanctionId: result.sanctionId, note: 'Synthetic reviewed revocation' }, `revoke-${decision}`), db);
   }
   for (const uid of ['mod', 'owner', 'author']) {

@@ -74,6 +74,47 @@ test('deleted own promotion stays read-only for seven days; foreign deleted/expi
   assert.equal((await f.load('home', {}, { clock: () => new Date(f.now + lifecycleDay) })).items.length, 0);
 });
 
+test('public cutoff hides a foreign parent in own comments, preserving only the Shout owner history', { skip: !enabled }, async t => {
+  const f = await fixture(t, 2), end = f.now + lifecycleDay;
+  for (const root of f.refs) await f.db.runTransaction(tx => tx.create(root.collection('comments').doc('mine'), {
+    authorId: f.uid, text: 'My comment', createdAt: Timestamp.fromMillis(f.now),
+  }));
+  const at = ms => ({ clock: () => new Date(ms) });
+  assert.equal((await f.load('comments', {}, at(end - 1))).items.length, 2);
+  const own = (await f.load('comments', {}, at(end))).items;
+  assert.deepEqual(own.map(i => i.id), [f.refs[0].id]);
+  assert.equal(own[0].data.readOnlyHistory, true);
+  assert.equal((await f.load('business', {}, at(end))).items.length, 1);
+  assert.equal((await f.load('comments', {}, at(end + 7 * lifecycleDay))).items.length, 0);
+  await f.refs[1].update({ status: 'expired' });
+  assert.deepEqual((await f.load('comments')).items.map(i => i.id), [f.refs[0].id]);
+});
+
+test('foreign parents expiring during comment assembly leave a usable sparse cursor', { skip: !enabled }, async t => {
+  const f = await fixture(t, 2);
+  await f.db.runTransaction(tx => tx.create(f.refs[0].collection('comments').doc('kept'), {
+    authorId: f.uid, text: 'Owner history', createdAt: Timestamp.fromMillis(f.now),
+  }));
+  await f.db.runTransaction(tx => {
+    for (let i = 0; i < 50; i++) tx.create(f.refs[1].collection('comments').doc('mine-' + i), {
+      authorId: f.uid, text: 'Unavailable parent', createdAt: Timestamp.fromMillis(f.now + i + 1),
+    });
+  });
+  let time = f.now;
+  const db = new Proxy(f.raw, { get(target, key) {
+    if (key === 'runTransaction') return async (...args) => {
+      const result = await target.runTransaction(...args);
+      time += lifecycleDay;
+      return result;
+    };
+    return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
+  } });
+  const first = await page(request(f.uid, 'comments'), db, { enabled: true, clock: () => new Date(time) });
+  assert.deepEqual(first.items, []); assert(first.next);
+  const second = await f.load('comments', { after: first.next }, { clock: () => new Date(time) });
+  assert.deepEqual(second.items.map(i => i.id), [f.refs[0].id]); assert.equal(second.next, null);
+});
+
 test('missing comment parents produce an empty non-final page, not an error or an unbounded refill', { skip: !enabled }, async t => {
   const f = await fixture(t, 1);
   const batch = f.raw.batch();

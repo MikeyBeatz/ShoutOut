@@ -77,6 +77,77 @@ Widget library(LifecycleSourceGateway g, {int Function()? nowMillis}) =>
     );
 
 void main() {
+  test('only the author retains a parent through the history window', () {
+    final other = row(0, author: 'other', comment: 'mine');
+    final own = row(1, comment: 'alsoMine');
+    final gateway = LifecycleSourceGateway(
+      currentUserId: () => 'owner',
+      view: 'comments',
+      send: (_) async => {},
+    );
+    final body = Map<String, dynamic>.from(other['data'] as Map);
+    final end = body['publicUntil'] as int;
+    expect(gateway.visibleUntil(other), end);
+    expect(gateway.visibleUntil(own), body['historyUntil']);
+    for (final status in ['active', 'expired']) {
+      expect(
+        mergeLifecycleSourceSignal(
+          other,
+          {...body, 'status': status},
+          view: 'comments',
+          viewer: 'owner',
+          nowMillis: end,
+        ),
+        isNull,
+      );
+    }
+    expect(
+      mergeLifecycleSourceSignal(
+        other,
+        {'authorId': 'owner', 'createdAt': epoch, 'text': 'Late update'},
+        view: 'comments',
+        viewer: 'owner',
+        nowMillis: end,
+        comment: true,
+      ),
+      isNull,
+    );
+    expect(
+      mergeLifecycleSourceSignal(
+        own,
+        {...own['data'] as Map, 'status': 'expired'},
+        view: 'comments',
+        viewer: 'owner',
+        nowMillis: end,
+      )!['data']['readOnlyHistory'],
+      isTrue,
+    );
+  });
+
+  testWidgets('a foreign parent disappears even without a new snapshot', (
+    tester,
+  ) async {
+    late LifecycleSourceGateway gateway;
+    final foreign = row(1, author: 'other', comment: 'mine');
+    final own = row(2, comment: 'alsoMine');
+    var now = (foreign['data'] as Map)['publicUntil'] as int;
+    gateway = LifecycleSourceGateway(
+      currentUserId: () => 'owner',
+      view: 'comments',
+      send: (_) async => packet(gateway, [foreign, own]),
+    );
+    now -= 100;
+    await tester.pumpWidget(library(gateway, nowMillis: () => now));
+    await tester.pumpAndSettle(const Duration(milliseconds: 1));
+    expect(find.text('row1'), findsOneWidget);
+    expect(find.text('row2'), findsOneWidget);
+    now += 100;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('row1'), findsNothing);
+    expect(find.text('row2'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test(
     'selection digest matches the server contract without carrying body/identity grants',
     () {

@@ -18,7 +18,7 @@ after(async () => { if (app) { await db.terminate(); await deleteApp(app); } });
 const point = { latitude: 50.08, longitude: 14.44 };
 const context = { point, radiusKm: 5, order: 'nearest', category: null };
 
-async function fixture(t, count = 120, readOrdering = null) {
+async function fixture(t, count = 120, readOrdering = null, lifetime = 7200000) {
   const uid = randomUUID(), generation = `page-${uid.slice(0, 8)}`, roots = [], key = randomBytes(32);
   const control = db.doc('feedIndexControl/current'), base = db.doc(`feedIndexGenerations/${generation}`);
   assert.equal((await control.get()).exists, false); assert.equal((await db.collection('feedIndexGenerations').limit(1).get()).size, 0);
@@ -29,7 +29,7 @@ async function fixture(t, count = 120, readOrdering = null) {
     const location = { latitude: point.latitude + i * .0001, longitude: point.longitude };
     return { id: `${uid}-${String(i).padStart(3, '0')}`, authorId: `${uid}-author-${i % 3}`, authorNickname: `Author ${i % 3}`,
       title: `Title ${i}`, text: `Full body ${i}`, status: 'active', location,
-      geohash: encodeGeohash(location.latitude, location.longitude), createdAt: now - 1000, expiresAt: now + 7200000,
+      geohash: encodeGeohash(location.latitude, location.longitude), createdAt: now - 1000, expiresAt: now + lifetime,
       categories: [i % 2 ? 'Dotaz' : 'Pomoc'], likesCount: i % 7, dislikesCount: 0, commentsCount: 0, savesCount: 0,
       privateFixture: 'Must not be returned', geography: { countryCode: 'CZ', internalFixture: 'Never public' } };
   });
@@ -65,6 +65,12 @@ async function fixture(t, count = 120, readOrdering = null) {
   };
   return f;
 }
+
+test('legacy replies drop bodies that expire after hydration while validating the actor', { skip: !enabled }, async t => {
+  const f = await fixture(t, 2, null, 30000);
+  const result = await f.page({ context }, { observeMetrics: m => { if (m.sourceReads) f.now = f.rows[0].expiresAt; } });
+  assert.equal(result.items.length, 0);
+});
 
 async function confirmReads(f, rows) {
   await db.runTransaction(async tx => {

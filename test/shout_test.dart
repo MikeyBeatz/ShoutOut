@@ -253,6 +253,15 @@ void main() {
   });
 
   group('Shout status', () {
+    test('server expiry takes precedence over a slower device clock', () {
+      final shout = _shout(
+        expiresAt: DateTime.now().add(const Duration(minutes: 1)),
+        status: ShoutStatus.expired,
+      );
+      expect(shout.effectiveStatus, ShoutStatus.expired);
+      expect(shout.isActive, isFalse);
+    });
+
     test('future shout is active', () {
       final shout = _shout(
         expiresAt: DateTime.now().add(const Duration(days: 1)),

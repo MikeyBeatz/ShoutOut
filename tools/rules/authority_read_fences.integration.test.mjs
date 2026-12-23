@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { before, after, beforeEach, test } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDocFromServer, setDoc, updateDoc, deleteDoc, deleteField, collection, query, limit, getDocs,
+import { doc, getDocFromServer, setDoc, updateDoc, deleteDoc, deleteField, collection, query, where, limit, getDocs,
   writeBatch, Timestamp, serverTimestamp } from 'firebase/firestore';
 import { archiveReleaseConfiguration } from '../archive_dev_release.mjs';
 
@@ -72,6 +72,22 @@ test('anonymous listing, role self-grants and foreign Business edits remain deni
   await assertFails(updateDoc(doc(actor('ordinary'), 'accountRoles/ordinary'), { level: 6 }));
   await assertFails(setDoc(doc(actor('ordinary'), 'accountRoles/ordinary'), { level: 6 }));
   await assertFails(updateDoc(doc(actor(), 'businessProfiles/target'), { billingEmail: 'changed@example.test' }));
+});
+
+test('active archive: losing a staff role also closes access to a pre-existing sanction on that account', async () => {
+  await staff(3);
+  const path = 'sanctions/historical';
+  await seed([[path, { userId: 'staff', sourceReportId: 'reporter_shout', status: 'active' }],
+    ['warnings/historical', { userId: 'staff', sanctionId: 'historical', reason: 'Notice' }]]);
+  const account = actor();
+  await assertSucceeds(getDocFromServer(doc(account, path)));
+  for (const level of [2, 1]) {
+    await seed([['accountRoles/staff', { level }]]);
+    await assertFails(getDocFromServer(doc(account, path)));
+    await assertFails(getDocs(query(collection(account, 'sanctions'), where('userId', '==', 'staff'), limit(50))));
+    const notice = await assertSucceeds(getDocFromServer(doc(account, 'warnings/historical')));
+    assert.equal(notice.get('reason'), 'Notice');
+  }
 });
 
 async function notices() {

@@ -54,6 +54,17 @@ test('deleted, expired, blocked and erased-author sources are not returned; pend
   await assert.rejects(page(f.request(), db), { code: 'failed-precondition' });
 });
 
+test('saved pages respect public cutoff and expiry during final actor validation', { skip: !enabled }, async t => {
+  const f = await fixture(t, 5), start = Date.now(), end = start + 500;
+  await f.refs[0].update({ publicUntil: Timestamp.fromMillis(start) });
+  await f.refs[1].update({ expiresAt: Timestamp.fromMillis(end) });
+  await f.refs[3].update({ publicUntil: 'invalid' });
+  await f.refs[4].update({ historyUntil: Timestamp.fromMillis(start + 86400000) });
+  let calls = 0;
+  const result = await page(f.request(), db, { clock: () => new Date(++calls < 3 ? start : end) });
+  assert.deepEqual(result.items.map(item => item.id), [f.refs[2].id]);
+});
+
 test('removing the page anchor bookmark does not lose the following saved page', { skip: !enabled }, async t => {
   const f = await fixture(t), first = await page(f.request(), db);
   await db.doc(first.next).delete();

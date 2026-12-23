@@ -206,44 +206,73 @@ class _NotificationTile extends StatelessWidget {
 
   Future<void> _openTarget(BuildContext context) async {
     final data = document.data();
-    if (data['readAt'] == null) {
-      await document.reference.update({'readAt': FieldValue.serverTimestamp()});
-    }
-    final shoutId = data['targetShoutId'] as String?;
-    if (shoutId == null) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || document.reference.parent.parent?.id != uid) return;
+    final epoch = feedAccess.identityEpoch;
+    bool current() =>
+        FirebaseAuth.instance.currentUser?.uid == uid &&
+        feedAccess.identityEpoch == epoch;
     try {
+      if (data['readAt'] == null) {
+        await document.reference.update({
+          'readAt': FieldValue.serverTimestamp(),
+        });
+      }
+      final shoutId = data['targetShoutId'] as String?;
+      if (shoutId == null || !context.mounted || !current()) return;
       final firestore = FirebaseFirestore.instance;
-      final uid = FirebaseAuth.instance.currentUser!.uid;
       final shoutReference = firestore.collection('shouts').doc(shoutId);
-      final shoutDocument = await shoutReference.get();
-      if (!shoutDocument.exists) {
-        if (context.mounted) _showUnavailable(context);
+      final focusCommentId = data['targetCommentId'] as String?;
+      Future<DocumentSnapshot<Map<String, dynamic>>?> readConfirmed(
+        Transaction? tx,
+        DocumentReference<Map<String, dynamic>> ref,
+      ) async {
+        if (tx == null) return ref.get();
+        final snapshot = await tx.get(ref);
+        if (snapshot.metadata.isFromCache ||
+            snapshot.metadata.hasPendingWrites) {
+          return null;
+        }
+        return snapshot;
+      }
+
+      Future<(Shout, Timestamp?)?> readTarget(Transaction? tx) async {
+        final snapshot = await readConfirmed(tx, shoutReference);
+        if (!current() || snapshot == null || !snapshot.exists) return null;
+        final shout = Shout.fromDocument(snapshot);
+        if (!shout.isActive) return null;
+        if (focusCommentId == null) return (shout, null);
+        final ref = shoutReference.collection('comments').doc(focusCommentId);
+        final comment = await readConfirmed(tx, ref);
+        if (comment == null) return null;
+        return (shout, comment.data()?['createdAt'] as Timestamp?);
+      }
+
+      // Use a fresh server request for the parent and optional comment.
+      // A server-only get can reuse an earlier Listen RPC's request time.
+      final target = _useLifecycleSources
+          ? await firestore.runTransaction(readTarget, maxAttempts: 1)
+          : await readTarget(null);
+      if (!current() || !context.mounted) return;
+      if (target == null || !target.$1.isActive) {
+        _showUnavailable(context);
         return;
       }
-      final shout = Shout.fromDocument(shoutDocument);
-      if (!shout.isActive) {
-        if (context.mounted) _showUnavailable(context);
-        return;
-      }
+      final (shout, focusCommentCreatedAt) = target;
       final results = await Future.wait([
         shoutReference.collection('saves').doc(uid).get(),
         shoutReference.collection('reactions').doc(uid).get(),
       ]);
+      if (!context.mounted || !current()) return;
       shout.isSaved = results[0].exists;
       final reactionType = results[1].data()?['type'] as String?;
       shout.isLiked = reactionType == 'like';
       shout.isDisliked = reactionType == 'dislike';
 
-      final focusCommentId = data['targetCommentId'] as String?;
-      Timestamp? focusCommentCreatedAt;
-      if (focusCommentId != null) {
-        final comment = await shoutReference
-            .collection('comments')
-            .doc(focusCommentId)
-            .get();
-        focusCommentCreatedAt = comment.data()?['createdAt'] as Timestamp?;
+      if (!shout.isActive) {
+        _showUnavailable(context);
+        return;
       }
-      if (!context.mounted) return;
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -259,7 +288,7 @@ class _NotificationTile extends StatelessWidget {
         ),
       );
     } on FirebaseException {
-      if (context.mounted) _showUnavailable(context);
+      if (context.mounted && current()) _showUnavailable(context);
     }
   }
 

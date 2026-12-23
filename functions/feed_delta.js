@@ -9,6 +9,7 @@ import { FeedSessionExpired, feedSessionLifetimeMillis } from './feed_session_po
 import { createFeedGenerationStore } from './feed_runtime.js';
 import { validateFeedIndexControl } from './feed_index_admin_guard.js';
 import { bodyProjection, bodyDigest } from './feed_body_contract.js';
+import { publicFeedDeadline } from './feed_public_body.js';
 import { publicCardState } from './feed_card_state.js';
 import { readPublicAuthorAvailability } from './public_author_availability.js';
 import { distanceKm } from './feed_spatial.js';
@@ -108,7 +109,7 @@ async function deltaOperation(request, db, { key, enabled = false, clock = () =>
     const deadline = context.expiresAt;
     const alive = () => { if (!Number.isSafeInteger(deadline) || now() >= deadline) throw new FeedSessionExpired(); };
     alive();
-    const result = await db.runTransaction(async tx => {
+    const { sourceDeadline, ...result } = await db.runTransaction(async tx => {
       await actor(tx); const current = await generation(tx, binding);
       if (!preserveRetiredCursor && current.control.cardReadGenerationId !== binding.generation) return { redirect: await capability(tx, current.control) };
       const store = createFeedGenerationStore(db, binding.generation, { cardProjection: true, contentIdentity: true });
@@ -130,18 +131,22 @@ async function deltaOperation(request, db, { key, enabled = false, clock = () =>
           distanceKm: distanceKm(c.point, row.location), state: minimalState(row) };
       });
       const sources = missing.length ? await tx.getAll(...missing.map(id => db.doc(`shouts/${id}`))) : [];
+      let earliest = deadline;
       const bodies = sources.map(doc => {
         const descriptor = descriptors.find(row => row.id === doc.id);
-        if (!doc.exists || bodyProjection(doc.data()).version !== descriptor.bodyVersion ||
-            readContentHash(doc.get('title'), doc.get('text')) !== descriptor.frozenContentHash) throw new FeedSessionExpired();
-        descriptor.state = publicCardState(doc.id, doc.data());
-        return { id: doc.id, bodyVersion: descriptor.bodyVersion, body: bodyProjection(doc.data()).body };
+        const source = doc.data();
+        earliest = Math.min(earliest, publicFeedDeadline(source));
+        if (earliest <= now()) throw new FeedSessionExpired();
+        const projection = bodyProjection(source);
+        if (projection.version !== descriptor.bodyVersion ||
+            readContentHash(source.title, source.text) !== descriptor.frozenContentHash) throw new FeedSessionExpired();
+        descriptor.state = publicCardState(doc.id, source);
+        return { id: doc.id, bodyVersion: descriptor.bodyVersion, body: projection.body };
       });
-      return { rows: descriptors, bodies, live: liveContext(binding.generation, binding.incarnation, current.control.revision) };
+      return { sourceDeadline: earliest, rows: descriptors, bodies, live: liveContext(binding.generation, binding.incarnation, current.control.revision) };
     }, { readOnly: true });
     alive();
     if (result.redirect) return result;
-    if (result.rows.some(row => row.state.expiresAt <= now())) throw new FeedSessionExpired();
     const proof = token ?? bodyCodec.start({ uid, project: db.projectId, readTime: snapshot.readTime,
       context: { ...context, kind: 'complete' }, now: context.startedAt });
     let newsSignals = null;
@@ -152,6 +157,10 @@ async function deltaOperation(request, db, { key, enabled = false, clock = () =>
       }
     }
     alive();
+    // Signal capture is asynchronous. Check every row after that final wait,
+    // including warm rows and the earlier public deadline of hydrated bodies.
+    const cutoff = now();
+    if (sourceDeadline <= cutoff || result.rows.some(row => row.state.expiresAt <= cutoff)) throw new FeedSessionExpired();
     return { schema: 1, project: db.projectId, uid, generation: binding.generation,
       incarnation: JSON.stringify(binding.incarnation), context: bodyDigest([baseline, snapshot]), expiresAt: deadline,
       token: proof, unreadFirst: context.reading === true, ...result,

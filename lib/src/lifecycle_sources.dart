@@ -81,6 +81,7 @@ class _LifecycleSources extends StatefulWidget {
 
 class _LifecycleSourcesState extends State<_LifecycleSources> {
   late LifecycleSourceGateway _gateway;
+  late final int _epoch;
   void _connect() => _gateway = _lifecycleGateway(
     widget.view,
     authorId: widget.authorId,
@@ -91,6 +92,7 @@ class _LifecycleSourcesState extends State<_LifecycleSources> {
   @override
   void initState() {
     super.initState();
+    _epoch = feedAccess.identityEpoch;
     _connect();
   }
 
@@ -107,19 +109,24 @@ class _LifecycleSourcesState extends State<_LifecycleSources> {
   }
 
   @override
-  Widget build(BuildContext context) => LifecycleSourceLibrary(
-    gateway: _gateway,
-    emptyText: widget.emptyText,
-    itemBuilder: (context, row, remove) => _LifecycleLiveSourceRow(
-      key: ObjectKey(row),
-      view: widget.view,
-      row: row,
-      onUnavailable: remove,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: feedAccess,
+    builder: (context, child) =>
+        feedAccess.identityEpoch == _epoch ? child! : const SizedBox.shrink(),
+    child: LifecycleSourceLibrary(
+      gateway: _gateway,
+      emptyText: widget.emptyText,
+      itemBuilder: (context, row, remove) => _LifecycleLiveSourceRow(
+        key: ObjectKey(row),
+        view: widget.view,
+        row: row,
+        onUnavailable: remove,
+        retain: widget.retain,
+        point: widget.point,
+        itemBuilder: widget.itemBuilder,
+      ),
       retain: widget.retain,
-      point: widget.point,
-      itemBuilder: widget.itemBuilder,
     ),
-    retain: widget.retain,
   );
 }
 
@@ -186,7 +193,7 @@ class _LifecycleSourceLibraryState extends State<LifecycleSourceLibrary> {
     final end = _items
         .map(widget.gateway.visibleUntil)
         .reduce((a, b) => a < b ? a : b);
-    _expiry = Timer(Duration(milliseconds: (end - now).ceil() + 1), () {
+    _expiry = Timer(Duration(milliseconds: (end - now).ceil()), () {
       if (mounted && _current) setState(_expire);
     });
   }
@@ -492,16 +499,9 @@ class _LifecycleLiveSourceRowState extends State<_LifecycleLiveSourceRow> {
   void _schedule() {
     _expiry?.cancel();
     final body = _row['data'] as Map;
-    final end =
-        body[['profile', 'staff', 'home'].contains(widget.view)
-                ? 'publicUntil'
-                : 'historyUntil']
-            as num;
+    final end = lifecycleSourceDeadline(body, widget.view, _uid);
     final wait = (end - DateTime.now().millisecondsSinceEpoch).ceil();
-    _expiry = Timer(
-      Duration(milliseconds: wait < 0 ? 0 : wait + 1),
-      _unavailable,
-    );
+    _expiry = Timer(Duration(milliseconds: wait < 0 ? 0 : wait), _unavailable);
   }
 
   @override

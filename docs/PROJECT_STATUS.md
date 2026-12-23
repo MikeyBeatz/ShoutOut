@@ -5,6 +5,18 @@ Aktualizováno 23. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
+**MVP-21 – [místní opravy po auditu](plans/MVP_21_LEGAL_REVIEW.md#local-fix).**
+Klient, serverové čtení a pravidla omezují přístup po expiraci. Interní postih
+včetně odkazu na oznamovatele čte jen oprávněná moderace. Prošlo 107 testů
+klienta, 42 serveru a 44 pravidel. Při samostatné zkoušce emulátor použil
+u otevřeného spojení starší čas a dokument ještě vrátil. Nové čtení
+z upozornění přes transakci ve stejném spojení prošlý obsah správně odmítlo.
+Schváleno společné vydání do DEV po úplném CI přesného zdroje.
+Zbývá ověřit nasazení, otevřený odběr a skutečný dopad v DEV.
+Právní kontrola veřejných textů zůstává samostatná.
+
+## Odložená ruční kontrola
+
 **MVP-20 – [obnova feedu na pomalé síti](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23).**
 Místně prošlo 104 testů, analýza i kontrola limitů polohy v Chromu.
 Na DEV je po úplném CI opravený souběh obnovy se stránkováním a při

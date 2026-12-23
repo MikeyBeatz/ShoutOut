@@ -1,6 +1,21 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
+/// Owning a comment does not confer access to the parent author's history.
+/// Public views never expose history, even to the author.
+bool _ownsHistory(String view, String? viewer, Map body) =>
+    (view == 'comments' || view == 'business') &&
+    viewer != null &&
+    body['authorId'] == viewer;
+
+num lifecycleSourceDeadline(Map body, String view, String? viewer) {
+  if (_ownsHistory(view, viewer, body)) return body['historyUntil'] as num;
+  if (body['status'] != 'active' || body['readOnlyHistory'] == true) return 0;
+  final end = body['publicUntil'] as num;
+  final expiresAt = body['expiresAt'];
+  return expiresAt is num && expiresAt < end ? expiresAt : end;
+}
+
 /// Merge only a point-read signal for the already selected incarnation.
 /// Unknown fields cannot enter the list through the live SDK channel.
 Map<String, dynamic>? mergeLifecycleSourceSignal(
@@ -13,6 +28,7 @@ Map<String, dynamic>? mergeLifecycleSourceSignal(
 }) {
   if (signal == null) return null;
   final body = row['data'] as Map;
+  if (lifecycleSourceDeadline(body, view, viewer) <= nowMillis) return null;
   if (comment) {
     final before = row['comment'] as Map;
     if (signal['authorId'] != viewer ||
@@ -48,7 +64,7 @@ Map<String, dynamic>? mergeLifecycleSourceSignal(
       history <= nowMillis ||
       !['active', 'expired', 'deleted'].contains(signal['status']) ||
       signal['status'] == 'deleted' && signal['authorId'] != viewer ||
-      ['profile', 'staff', 'home'].contains(view) &&
+      !_ownsHistory(view, viewer, signal) &&
           (signal['status'] != 'active' || end <= nowMillis)) {
     return null;
   }
@@ -169,10 +185,7 @@ class LifecycleSourceGateway {
       ? '${row['id']}/comments/${(row['comment'] as Map)['id']}'
       : row['id'] as String;
   num visibleUntil(Map<String, dynamic> row) =>
-      (row['data'] as Map)[['profile', 'staff', 'home'].contains(view)
-              ? 'publicUntil'
-              : 'historyUntil']
-          as num;
+      lifecycleSourceDeadline(row['data'] as Map, view, currentUserId());
 
   Future<LifecycleSourceBatch> load({
     Map<String, dynamic>? after,

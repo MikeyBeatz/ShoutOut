@@ -53,7 +53,7 @@ export async function getLifecycleSourcePageOperation(request, db, { enabled = c
   if (!enabled) fail('failed-precondition', 'Content lifecycle is not enabled.');
   assertFeedRuntimeTarget(db);
   const { uid } = requireCallableIdentity(request), input = validateLifecycleSourceInput(request.data, uid);
-  return db.runTransaction(async tx => {
+  const { rows, next } = await db.runTransaction(async tx => {
     await requireEligibleActor({ request, db, reader: tx, now: nowAt(clock).toDate() });
     let role, level;
     if (input.view === 'staff') {
@@ -113,7 +113,9 @@ export async function getLifecycleSourcePageOperation(request, db, { enabled = c
         fail('data-loss', 'Invalid source lifecycle binding.');
       }
       if (input.view === 'staff') assertPrivateReportScope(role, level, body);
-      const activeOnly = !['comments', 'business'].includes(input.view);
+      // The page contains the full parent. Writing a comment never grants
+      // access to somebody else's seven-day Shout history.
+      const activeOnly = body.authorId !== uid || !['comments', 'business'].includes(input.view);
       if (activeOnly && (body.status !== 'active' || header.publicUntil.toMillis() <= nowAt(clock).toMillis())) continue;
       if (header.historyUntil.toMillis() <= nowAt(clock).toMillis()) continue;
       if (input.point && (!Number.isFinite(body.location?.latitude) || !Number.isFinite(body.location?.longitude))) continue;
@@ -123,16 +125,17 @@ export async function getLifecycleSourcePageOperation(request, db, { enabled = c
           comment.createdAt.toMillis() < header.sourceCreatedAt.toMillis() || comment.createdAt.toMillis() > header.publicUntil.toMillis())) fail('data-loss', 'Invalid own comment.');
       selected.push({ source, root, body, header, comment, activeOnly });
     }
-    const now = nowAt(clock).toMillis(), items = selected.filter(s => s.header.historyUntil.toMillis() > now &&
-      (!s.activeOnly || s.header.publicUntil.toMillis() > now)).map(({ source, root, body, header, comment }) => ({
-      id: root.id, distanceKm: input.point && Number.isFinite(body.location?.latitude) && Number.isFinite(body.location?.longitude)
-        ? distanceKm(input.point, body.location) : 0,
-      data: { ...publicFeedBody(body), publicUntil: header.publicUntil.toMillis(), historyUntil: header.historyUntil.toMillis(),
-        ...(header.publicUntil.toMillis() <= now ? { readOnlyHistory: true } : {}) },
-      ...(comment ? { comment: { id: source.id, text: comment.text, createdAt: comment.createdAt.toMillis() } } : {}),
-    }));
     const last = page.docs.at(-1);
-    return { version: 1, view: input.view, userId: uid, selection: input.selection, items,
+    return { rows: selected,
       next: page.size === 50 ? { v: 1, userId: uid, view: input.view, selection: input.selection, path: last.ref.path, createdAt: stamp(last.get('createdAt')) } : null };
   });
+  // Transaction retries and commit may carry a row across its deadline.
+  const now = nowAt(clock).toMillis(), items = rows.filter(s => s.header.historyUntil.toMillis() > now &&
+    (!s.activeOnly || s.header.publicUntil.toMillis() > now)).map(({ source, root, body, header, comment }) => ({
+    id: root.id, distanceKm: input.point ? distanceKm(input.point, body.location) : 0,
+    data: { ...publicFeedBody(body), publicUntil: header.publicUntil.toMillis(), historyUntil: header.historyUntil.toMillis(),
+      ...(header.publicUntil.toMillis() <= now ? { readOnlyHistory: true } : {}) },
+    ...(comment ? { comment: { id: source.id, text: comment.text, createdAt: comment.createdAt.toMillis() } } : {}),
+  }));
+  return { version: 1, view: input.view, userId: uid, selection: input.selection, items, next };
 }

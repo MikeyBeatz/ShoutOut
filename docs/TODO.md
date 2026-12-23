@@ -49,7 +49,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
    Zahrnout neplatné, použité a expirované e-mailové odkazy, návrat
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
-4. **MVP-21 a 22 – provozní příprava.** Doplnit provozovatele, podporu,
+4. **MVP-21 a 22 – provozní příprava.** Ověřit schválené
+   [opravy čtení po expiraci a ochrany oznamovatelů](plans/MVP_21_LEGAL_REVIEW.md#local-fix)
+   v CI a poté v DEV, včetně otevřeného spojení. Doplnit provozovatele, podporu,
    právní kontrolu a postup vyřízení žádostí. Připravit dohled, rozpočet,
    zálohování, obnovu a návrat podle [startovní brány](LAUNCH_READINESS.md).
 5. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést

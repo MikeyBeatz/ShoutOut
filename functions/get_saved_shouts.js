@@ -1,8 +1,8 @@
-import { FieldPath, Timestamp } from 'firebase-admin/firestore';
+import { FieldPath } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { requireEligibleActor } from './callable_security.js';
 import { assertFeedRuntimeTarget } from './feed_index_paths.js';
-import { publicFeedBody } from './get_feed_page.js';
+import { publicFeedBody, publicFeedDeadline } from './feed_public_body.js';
 import { distanceKm } from './feed_spatial.js';
 import { readPublicAuthorAvailability } from './public_author_availability.js';
 
@@ -21,21 +21,23 @@ export async function getSavedShoutsOperation(request, db, { clock = () => new D
         input.after.split('/')[3] === identity.uid)) throw new HttpsError('invalid-argument', 'Invalid saved Shout page.');
   let query = db.collectionGroup('saves').where('userId', '==', identity.uid).orderBy(FieldPath.documentId()).limit(50);
   if (input.after) query = query.startAfter(db.doc(input.after));
-  const result = await db.runTransaction(async tx => {
+  const { rows, next } = await db.runTransaction(async tx => {
     const page = await tx.get(query), sources = page.docs.filter(doc => /^shouts\/[^/]+\/saves\/[^/]+$/.test(doc.ref.path) && doc.id === identity.uid);
     const docs = sources.length ? await tx.getAll(...sources.map(doc => doc.ref.parent.parent)) : [];
     const blocked = new Set((await tx.get(db.doc(`users/${identity.uid}`).collection('blocked').limit(200))).docs.map(doc => doc.id));
     const now = clock().getTime();
-    const candidates = docs.filter(doc => doc.exists && doc.get('status') === 'active' && doc.get('contentPurged') !== true &&
-      doc.get('expiresAt') instanceof Timestamp && doc.get('expiresAt').toMillis() > now && !blocked.has(doc.get('authorId')));
-    const { unavailable } = await readPublicAuthorAvailability(tx, db, candidates.map(doc => doc.get('authorId')));
-    const items = candidates.filter(doc => !unavailable.has(doc.get('authorId')))
-      .map(doc => ({ id: doc.id, distanceKm: input.point && Number.isFinite(doc.get('location')?.latitude) && Number.isFinite(doc.get('location')?.longitude)
-        ? distanceKm(input.point, doc.get('location')) : 0, data: publicFeedBody(doc.data()) }));
-    return { version: 1, items, next: page.size === 50 ? page.docs.at(-1).ref.path : null };
+    const candidates = docs.map(doc => ({ id: doc.id, data: doc.data() }))
+      .filter(({ data }) => publicFeedDeadline(data) > now && !blocked.has(data.authorId));
+    const { unavailable } = await readPublicAuthorAvailability(tx, db, candidates.map(({ data }) => data.authorId));
+    return { rows: candidates.filter(({ data }) => !unavailable.has(data.authorId)),
+      next: page.size === 50 ? page.docs.at(-1).ref.path : null };
   }, { readOnly: true });
   // Preserve the current actor check after network waits. Source/author data
   // above share one snapshot; a new caller ban must still reject the reply.
   await requireEligibleActor({ request, db, now: clock() });
-  return result;
+  const now = clock().getTime();
+  const items = rows.filter(({ data }) => publicFeedDeadline(data) > now)
+    .map(({ id, data }) => ({ id, distanceKm: input.point && Number.isFinite(data.location?.latitude) && Number.isFinite(data.location?.longitude)
+      ? distanceKm(input.point, data.location) : 0, data: publicFeedBody(data) }));
+  return { version: 1, items, next };
 }

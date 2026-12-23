@@ -7,6 +7,7 @@ Kritéria dokončení popisuje [serverový plán MVP](../MVP_SERVER_PLAN.md).
 
 ## Účty, obsah a moderace
 
+- [MVP-21 – právní audit, internetové vzory a návrh úprav pro českou s.r.o.](MVP_21_LEGAL_REVIEW.md)
 - [Životní cyklus účtu a archiv](accounts/README.md) a [ochrana registrací v DEV](../operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result).
 - [Registrace a přihlášení přes Google a Apple](SOCIAL_SIGN_IN.md) po MVP.
 - [Feed, přečtení a obnova](feed/README.md).

@@ -47,6 +47,9 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
   bool _sendingComment = false;
   PublicationAttempt _commentAttempt = PublicationAttempt();
   Stream<LiveShoutState>? _liveShout;
+  late final _comments = _commentsQuery().liveSnapshots();
+  late final _role = _watchAccountRole(FirebaseAuth.instance.currentUser!.uid);
+  final _privateListKey = GlobalKey();
   bool _contentPurged = false;
   bool _interactionReady = feedDeltaRuntime == null;
 
@@ -116,30 +119,40 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.shout.readOnlyHistory
-      ? ShoutInteractionGate(
-          expiresAt:
-              widget.shout.historyUntil ??
-              DateTime.fromMillisecondsSinceEpoch(0),
-          enabled: true,
-          builder: (context, retained) => retained
-              ? _page(context, false)
-              : Scaffold(
-                  appBar: AppBar(title: Text(tr(context, 'Shout'))),
-                  body: _purgedCard(),
-                ),
-        )
-      : ShoutInteractionGate(
-          expiresAt: widget.shout.expiresAt,
-          enabled: widget.shout.status == ShoutStatus.active,
-          builder: (context, open) => _page(context, open && !_contentPurged),
-        );
+  Widget build(BuildContext context) {
+    if (_useLifecycleSources) {
+      return ShoutContentGate(
+        shout: widget.shout,
+        access: feedAccess,
+        builder: _page,
+        unavailable: _unavailable,
+      );
+    }
+    return widget.shout.readOnlyHistory
+        ? ShoutInteractionGate(
+            expiresAt:
+                widget.shout.historyUntil ??
+                DateTime.fromMillisecondsSinceEpoch(0),
+            enabled: true,
+            builder: (context, retained) => retained
+                ? _page(context, false)
+                : Scaffold(
+                    appBar: AppBar(title: Text(tr(context, 'Shout'))),
+                    body: _purgedCard(),
+                  ),
+          )
+        : ShoutInteractionGate(
+            expiresAt: widget.shout.expiresAt,
+            enabled: widget.shout.status == ShoutStatus.active,
+            builder: (context, open) => _page(context, open && !_contentPurged),
+          );
+  }
 
   bool get _canInteract =>
       !_contentPurged &&
       !widget.shout.readOnlyHistory &&
       widget.shout.status == ShoutStatus.active &&
-      widget.shout.expiresAt.isAfter(DateTime.now());
+      widget.shout.publicDeadline.isAfter(DateTime.now());
 
   Widget _purgedCard() => Card(
     child: ListTile(
@@ -148,13 +161,55 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
     ),
   );
 
-  Widget _reactionCard() {
+  Widget _privateReplies(bool interactionsOpen) => PrivateReplyList(
+    key: _privateListKey,
+    interactionsOpen: interactionsOpen,
+    shoutId: widget.shout.id,
+    onReply: _replyPrivately,
+    onReport: _reportPrivateReply,
+    onJumpToComment: _jumpToComment,
+  );
+
+  Widget _unavailable(BuildContext context, bool expired) => Scaffold(
+    appBar: AppBar(title: Text(tr(context, 'Shout'))),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _purgedCard(),
+        // Participant queries have their own permission and history deadline.
+        // Never start them just because an unopened public body expired.
+        if (expired &&
+            !_contentPurged &&
+            _privateListKey.currentContext != null)
+          ShoutInteractionGate(
+            expiresAt:
+                widget.shout.historyUntil ??
+                widget.shout.publicDeadline.add(_expiredShoutRetention),
+            enabled: true,
+            builder: (_, retained) =>
+                retained ? _privateReplies(false) : const SizedBox.shrink(),
+          ),
+      ],
+    ),
+  );
+
+  bool _accessLost(Object? error) =>
+      _useLifecycleSources &&
+      error != null &&
+      const {
+        'permission-denied',
+        'unauthenticated',
+        'not-found',
+      }.contains(liveDataFailureCode(error));
+
+  Widget _page(BuildContext context, bool interactionsOpen) {
     if (_liveShout == null) {
-      return _contentPurged ? _purgedCard() : _shoutCard();
+      return _scaffold(context, interactionsOpen);
     }
     return StreamBuilder<LiveShoutState>(
       stream: _liveShout,
       builder: (context, snapshot) {
+        if (_accessLost(snapshot.error)) _contentPurged = true;
         final value = snapshot.data;
         if (value != null) {
           _interactionReady = true;
@@ -165,12 +220,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
               _ => ShoutStatus.active,
             };
           }
-          if (value.contentPurged && !_contentPurged) {
-            _contentPurged = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) setState(() {});
-            });
-          }
+          if (value.contentPurged) _contentPurged = true;
           widget.shout
             ..likes = value.likes
             ..dislikes = value.dislikes
@@ -183,7 +233,16 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
               ..isSaved = value.saved;
           }
         }
-        return _contentPurged ? _purgedCard() : _shoutCard();
+        if (_contentPurged) return _unavailable(context, false);
+        if (_useLifecycleSources &&
+            !widget.shout.readOnlyHistory &&
+            !widget.shout.isActive) {
+          return _unavailable(
+            context,
+            widget.shout.effectiveStatus == ShoutStatus.expired,
+          );
+        }
+        return _scaffold(context, interactionsOpen);
       },
     );
   }
@@ -219,7 +278,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
     super.dispose();
   }
 
-  Widget _page(BuildContext context, bool interactionsOpen) => Scaffold(
+  Widget _scaffold(BuildContext context, bool interactionsOpen) => Scaffold(
     resizeToAvoidBottomInset: true,
     appBar: AppBar(
       title: Text(tr(context, 'Shout')),
@@ -227,7 +286,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
         if (!_contentPurged &&
             widget.shout.authorId != FirebaseAuth.instance.currentUser?.uid)
           StreamBuilder<AccountRole>(
-            stream: _watchAccountRole(FirebaseAuth.instance.currentUser!.uid),
+            stream: _role,
             builder: (context, snapshot) {
               final role = snapshot.data ?? AccountRole.user;
               if (!role.isAtLeast(AccountRole.moderator)) {
@@ -284,8 +343,9 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
       ],
     ),
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: _commentsQuery().liveSnapshots(),
+      stream: _comments,
       builder: (context, snapshot) {
+        if (_accessLost(snapshot.error)) return _purgedCard();
         final comments = snapshot.data?.docs ?? [];
         _commentIds = comments.map((comment) => comment.id).toList();
         if (!_initialFocusScheduled &&
@@ -300,7 +360,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
           controller: _commentsScrollController,
           padding: const EdgeInsets.all(16),
           children: [
-            _reactionCard(),
+            _shoutCard(),
             const SizedBox(height: 16),
             Text(
               '${tr(context, 'Komentáře')} (${comments.length})',
@@ -337,13 +397,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
                 },
               );
             }),
-            PrivateReplyList(
-              interactionsOpen: interactionsOpen,
-              shoutId: widget.shout.id,
-              onReply: _replyPrivately,
-              onReport: _reportPrivateReply,
-              onJumpToComment: _jumpToComment,
-            ),
+            _privateReplies(interactionsOpen),
           ],
         );
       },

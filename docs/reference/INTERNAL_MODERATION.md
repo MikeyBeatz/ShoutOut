@@ -247,10 +247,18 @@ vlastního zjištění moderátora (`sourceType: moderatorObservation`). Přím�
 moderace je dostupná přes tlačítko se štítem v detailu Shoutu a u komentáře.
 Moderátor musí vybrat druh postihu a ručně uvést konkrétní důvod.
 
-Záznam uchovává také `sourceContentType`, `sourceContentId` a neměnný
-`contentSnapshot` posuzovaného Shoutu nebo komentáře. Snímek slouží jako důkaz,
-i když autor obsah později odstraní. Má stejné `purgeAt` jako postih a nesmí být
-uchováván déle než související moderátorský záznam.
+Záznam uchovává také `sourceContentType`, `sourceContentId` a `contentSnapshot`.
+[Server](../../functions/moderation_sanctions.js) při dostupném archivním důkazu
+ukládá do snímku identifikátory a odkaz na důkaz. Jinak může snímek obsahovat
+i samotný obsah. Pole snímku zaniká se záznamem postihu. Odkaz neprodlužuje
+vlastní retenční lhůtu archivního důkazu.
+
+V [místní opravě MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#local-fix) čte
+`sanctions/{id}` jen oprávněná moderace. I identifikátor `sourceReportId`
+může obsahovat UID oznamovatele. Dotčený uživatel čte vlastní varování
+z `warnings/{id}` nebo údaje o aktivním omezení či zákazu z dokumentů níže.
+Odůvodnění vidí i dotčený uživatel. Neuvádět v něm totožnost oznamovatele
+ani interní poznámky. Ověření nasazených pravidel v DEV zbývá.
 
 Aktivní omezení je současně uloženo v `contentRestrictions/{uid}` a aktivní ban
 v `bans/{uid}`. Zápis historie a případná změna aktivního postihu jsou

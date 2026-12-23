@@ -1,5 +1,5 @@
 import { packDeltaPosition } from './feed_delta_position.js';
-import { publicFeedBody } from './feed_public_body.js';
+import { publicFeedBody, publicFeedDeadline } from './feed_public_body.js';
 export { publicFeedBody } from './feed_public_body.js';
 import { createHash } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -136,7 +136,7 @@ export async function getFeedPageOperation(request, db, { key, workNodes = 32, c
     const page = await store.portablePage(snapshot, position, { uid: identity.uid, assertSessionAlive: alive, nodes: workNodes,
       ...(useCard && consolidateAuthorChecks ? { finishReady: selectedReply } : {}),
       ...(reading ? { readIds: reading.readIds, classifyRead: reading.classify } : {}) });
-    let items = [];
+    let sources = [];
     const current = useCard && page.state !== 'preparing' ? null : await privateIds();
     if (page.state === 'preparing' && [...(page.position?.pending ?? []), ...(page.position?.candidates ?? [])]
       .some(row => current.blocked.includes(row.authorId))) throw new FeedSessionExpired();
@@ -147,9 +147,7 @@ export async function getFeedPageOperation(request, db, { key, workNodes = 32, c
       const hydrated = await store.hydratePortable(snapshot, page.rows.map(row => row.id), now(), { blocked: current.blocked });
       const selected = new Map(page.rows.map(row => [row.id, row]));
       // Never label a changed body with the old version's frozen read group.
-      items = hydrated.items.filter(item => !reading || item.row.contentHash === selected.get(item.id).contentHash)
-        .map(item => ({ id: item.id, distanceKm: distanceKm(snapshot.context.point, item.row.location), data: publicFeedBody(item.data),
-          ...(reading ? { read: reading.readIds.has(item.id) } : {}) }));
+      sources = hydrated.items.filter(item => !reading || item.row.contentHash === selected.get(item.id).contentHash);
       observeMetrics({ ...page.metrics, ...hydrated.metrics, ...reading?.metrics });
     }
     if (page.state === 'preparing') observeMetrics({ ...page.metrics, ...reading?.metrics });
@@ -157,6 +155,10 @@ export async function getFeedPageOperation(request, db, { key, workNodes = 32, c
     // Recheck caller eligibility after network waits too; account deletion or
     // a ban during page assembly must not return newly selected full bodies.
     await requireEligibleActor({ request, db, now: new Date(now()) }); alive();
+    const cutoff = now();
+    const items = sources.filter(item => publicFeedDeadline(item.data) > cutoff)
+      .map(item => ({ id: item.id, distanceKm: distanceKm(snapshot.context.point, item.row.location), data: publicFeedBody(item.data),
+        ...(reading ? { read: reading.readIds.has(item.id) } : {}) }));
     const reply = { version: useCard ? 2 : 1, state: page.state === 'preparing' ? 'preparing' : 'ready', baseline,
       ...(reading ? { readOrdering: 'unread-first' } : {}),
       expiresAt: decoded.expiresAt, items,

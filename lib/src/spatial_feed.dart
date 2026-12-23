@@ -209,14 +209,18 @@ Shout decodeSpatialFeedItem(Map<String, dynamic> item) {
   }
   final data = Map<String, dynamic>.from(body);
   final createdAtMillis = data['createdAt'];
-  for (final field in ['createdAt', 'expiresAt']) {
+  for (final field in [
+    'createdAt',
+    'expiresAt',
+    if (data.containsKey('publicUntil')) 'publicUntil',
+  ]) {
     final millis = data[field];
     if (millis is! num || !millis.isFinite || millis < 0) {
       throw StateError('Invalid feed timestamp');
     }
     data[field] = Timestamp.fromMillisecondsSinceEpoch(millis.toInt());
   }
-  if (data['readOnlyHistory'] == true) {
+  if (data['readOnlyHistory'] == true || data.containsKey('historyUntil')) {
     final end = data['historyUntil'];
     if (end is! num || !end.isFinite || end < 0 || end > 253402300799999) {
       throw StateError('Invalid history deadline');
@@ -420,7 +424,7 @@ class _SpatialShoutCardState extends State<_SpatialShoutCard> {
     }
     if (widget.requireSaved) {
       return ShoutInteractionGate(
-        expiresAt: widget.shout.expiresAt,
+        expiresAt: widget.shout.publicDeadline,
         enabled: widget.shout.status == ShoutStatus.active,
         builder: (context, open) {
           if (!open || widget.blocked) {

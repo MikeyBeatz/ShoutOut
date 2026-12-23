@@ -25,7 +25,11 @@ rules_version = '2';
 // Private reply deletion is intentionally a separate lifecycle cutover.
 // Moderation authority prototype: sanctions, active bindings, revocations,
 // clearances and content-report decisions become server-owned when the
-// checked static gate is enabled. Existing validators/read queries stay intact.
+// checked static gate is enabled. sanctions/{id} is the private staff record
+// (report reference, evidence). Affected users read separate notices from
+// warnings/{id}, bans/{uid} and contentRestrictions/{uid}.
+// For managed Shouts, publicUntil and expiresAt bound public access. The
+// parent's authorId owns read-only history until historyUntil (timestamps).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -89,14 +93,19 @@ service cloud.firestore {
           lifecycleHistoryReadable(get(/databases/$(database)/documents/shouts/$(shoutId)).data));
     }
 
-    // Public source copies share the server source reader's Shout-parent
-    // fence. A deleted Shout remains in its owner's history only.
-    // Private replies deliberately keep the separate participant/history gate.
+    // Expiration can precede the status update. The parent's deadline also
+    // governs public comments, even for the commenter. Private replies use
+    // their separate participant/history check.
     function lifecyclePublicSourceReadable(data) {
       return !managedContentLifecycle() ||
         (lifecycleHistoryReadable(data) &&
-          availableAccountTarget(data.get('authorId', '')) &&
-          (data.get('status', '') != 'deleted' || data.get('authorId', '') == request.auth.uid));
+          data.get('contentPurged', false) == false &&
+          data.authorId is string && data.authorId.size() > 0 &&
+          availableAccountTarget(data.authorId) &&
+          ((data.authorId == request.auth.uid && data.status in ['active', 'expired', 'deleted']) ||
+            (data.status == 'active' &&
+              data.publicUntil is timestamp && request.time < data.publicUntil &&
+              data.expiresAt is timestamp && request.time < data.expiresAt)));
     }
 
     function lifecyclePublicThreadReadable(shoutId) {
@@ -737,8 +746,9 @@ service cloud.firestore {
     }
 
     match /sanctions/{sanctionId} {
-      allow get: if signedIn() &&
-        (resource.data.userId == request.auth.uid || eligibleModerator());
+      // Reading even a single field grants the full document, including the
+      // reporter-linked sourceReportId on both old and new decisions.
+      allow get: if eligibleModerator();
       allow list: if eligibleModerator() && limited(50);
       allow create: if !managedModerationAuthority() && eligibleModerator() &&
         request.resource.data.keys().hasOnly([

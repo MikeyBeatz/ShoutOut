@@ -1,5 +1,61 @@
 part of '../main.dart';
 
+/// Existing routes can outlive both a public deadline and an account.
+/// Only an explicit owner history projection extends the reading window.
+class ShoutContentGate extends StatefulWidget {
+  const ShoutContentGate({
+    super.key,
+    required this.shout,
+    required this.access,
+    required this.builder,
+    required this.unavailable,
+  });
+
+  final Shout shout;
+  final FeedAccess access;
+  final Widget Function(BuildContext, bool interactive) builder;
+  final Widget Function(BuildContext, bool expired) unavailable;
+
+  @override
+  State<ShoutContentGate> createState() => _ShoutContentGateState();
+}
+
+class _ShoutContentGateState extends State<ShoutContentGate> {
+  late final int _epoch;
+
+  @override
+  void initState() {
+    super.initState();
+    _epoch = widget.access.identityEpoch;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.access,
+    builder: (context, _) {
+      final viewer = widget.access.value;
+      final shout = widget.shout;
+      final history = shout.readOnlyHistory;
+      if (viewer == null ||
+          _epoch != widget.access.identityEpoch ||
+          (history &&
+              (shout.authorId != viewer || shout.historyUntil == null))) {
+        return widget.unavailable(context, false);
+      }
+      return ShoutInteractionGate(
+        expiresAt: history ? shout.historyUntil! : shout.publicDeadline,
+        enabled: history || shout.status == ShoutStatus.active,
+        builder: (context, visible) => visible
+            ? widget.builder(context, !history)
+            : widget.unavailable(
+                context,
+                !history && shout.status != ShoutStatus.deleted,
+              ),
+      );
+    },
+  );
+}
+
 class RatedShoutCard extends StatefulWidget {
   const RatedShoutCard({
     super.key,
@@ -89,21 +145,34 @@ class ShoutCard extends StatelessWidget {
       expiresAt: shout.expiresAt,
     ),
     confirmedRead: shout.feedRead == true,
-    builder: (context, read) => ShoutInteractionGate(
-      expiresAt: shout.expiresAt,
-      enabled: shout.status == ShoutStatus.active && !shout.readOnlyHistory,
-      builder: (context, open) => InteractionFeedbackBuilder(
-        id: shout.id,
-        feedback:
-            feedback ?? (_useInteractionFeedback ? interactionFeedback : null),
-        builder: (context, feedback) => _buildCard(
-          context,
-          open && interactionReady,
-          read: read,
-          feedback: feedback,
-        ),
-      ),
-    ),
+    builder: (context, read) {
+      Widget card(BuildContext context, bool open) =>
+          InteractionFeedbackBuilder(
+            id: shout.id,
+            feedback:
+                feedback ??
+                (_useInteractionFeedback ? interactionFeedback : null),
+            builder: (context, feedback) => _buildCard(
+              context,
+              open && interactionReady,
+              read: read,
+              feedback: feedback,
+            ),
+          );
+      if (_useLifecycleSources) {
+        return ShoutContentGate(
+          shout: shout,
+          access: feedAccess,
+          builder: card,
+          unavailable: (_, _) => const SizedBox.shrink(),
+        );
+      }
+      return ShoutInteractionGate(
+        expiresAt: shout.expiresAt,
+        enabled: shout.status == ShoutStatus.active && !shout.readOnlyHistory,
+        builder: card,
+      );
+    },
   );
 
   Widget _buildCard(
@@ -461,6 +530,17 @@ class BusinessSpotlightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!_useLifecycleSources) return _card(context);
+    return ShoutContentGate(
+      shout: shout,
+      access: feedAccess,
+      builder: (context, open) =>
+          open ? _card(context) : const SizedBox.shrink(),
+      unavailable: (_, _) => const SizedBox.shrink(),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     final theme = Theme.of(context);
     void openDetail() => Navigator.push(
       context,

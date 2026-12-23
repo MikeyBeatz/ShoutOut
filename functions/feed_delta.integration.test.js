@@ -79,6 +79,14 @@ async function fixture(t, count = 120) {
   return f;
 }
 
+test('cold and refill reject a source past public cutoff even with a still-active index header', { skip: !enabled }, async t => {
+  const f = await fixture(t, 1), warm = await f.page();
+  await db.doc(`shouts/${f.rows[0].id}`).update({ publicUntil: Timestamp.fromMillis(f.now) });
+  const expired = error => error.code === 'failed-precondition' && error.details?.reason === 'feed-session-expired';
+  await assert.rejects(f.step({ mode: 'complete', token: warm.bodyPage.token, missing: [f.rows[0].id] }), expired);
+  await assert.rejects(f.page({ cold: true }), expired);
+});
+
 test('delta is off by default before database access', async () => {
   const db = new Proxy({}, { get() { throw new Error('unexpected-access'); } });
   const request = { auth: { uid: 'fixture', token: { email: 'fixture@example.test', email_verified: true } }, app: { appId: 'fixture' }, data: {} };

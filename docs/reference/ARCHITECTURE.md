@@ -325,7 +325,11 @@ Functions ověřuje oprávnění také samotný server. [Serverový plán](../MV
 - Produkční aktivace [archivu obsahu](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results)
   a mazání účtů. V DEV po skončení veřejné platnosti následuje 7 dní vlastní
   historie a 60 dní neveřejného archivu. Dřívější závazný termín při smazání
-  účtu má přednost.
+  účtu má přednost. [Místní oprava MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#local-fix)
+  váže veřejný detail a komentáře na konec veřejné platnosti rodiče.
+  Vlastní komentář neuděluje přístup k historii cizího Shoutu.
+  Soukromé odpovědi mají samostatnou kontrolu účastníků.
+  Přechod přes konec platnosti s otevřeným spojením zbývá ověřit v DEV.
 - Obecný automatický úklid screenshotů bug reportů. Úklid účtu řeší pouze
   soubory smazaného účtu. Samotný upload přes Storage je aktivní.
 
