@@ -98,6 +98,95 @@ void main() {
   }
 
   testWidgets(
+    'web one-shot fixes pass millisecond deadlines to navigator and preserve browser errors',
+    (tester) async {
+      addTearDown(() => clean(tester));
+      final requests =
+          <
+            ({
+              JSFunction success,
+              JSFunction error,
+              web.PositionOptions options,
+            })
+          >[];
+      void capture(
+        JSFunction success,
+        JSFunction error,
+        web.PositionOptions options,
+      ) {
+        requests.add((success: success, error: error, options: options));
+      }
+
+      // Shadow the browser API before constructing the real acquisition path.
+      // No device location or permission prompt is involved.
+      final navigator = web.window.navigator;
+      defineProperty(
+        navigator,
+        'geolocation'.toJS,
+        {
+              'configurable': true,
+              'value': {'getCurrentPosition': capture.toJS},
+            }.jsify()!
+            as JSObject,
+      );
+      addTearDown(() {
+        deleteProperty(navigator, 'geolocation'.toJS);
+      });
+      final acquisition = LocationAcquisition();
+      addTearDown(acquisition.dispose);
+      final feed = acquisition.acquire();
+      expect(identical(feed, acquisition.acquire()), isTrue);
+      final publish = acquisition.acquire(
+        accuracy: LocationAccuracy.high,
+        timeout: const Duration(seconds: 15),
+      );
+      expect(requests, hasLength(2));
+      expect(requests.first.options.timeout, 8000);
+      expect(requests.first.options.enableHighAccuracy, isFalse);
+      expect(requests.last.options.timeout, 15000);
+      expect(requests.last.options.enableHighAccuracy, isTrue);
+      expect(
+        requests.map((request) => request.options.maximumAge),
+        everyElement(0),
+      );
+      await tester.pump(const Duration(seconds: 16));
+      requests.first.error.callAsFunction(null, {'code': 3}.jsify());
+      requests.last.success.callAsFunction(
+        null,
+        {
+          'timestamp': 1700000000000,
+          'coords': {
+            'latitude': 50.25,
+            'longitude': 14.5,
+            'accuracy': 12.5,
+            'altitude': null,
+            'altitudeAccuracy': null,
+            'heading': null,
+            'speed': null,
+          },
+        }.jsify(),
+      );
+      expect((await feed).result, LocationRefreshResult.timedOut);
+      final position = (await publish).position!;
+      expect(position.latitude, 50.25);
+      expect(position.longitude, 14.5);
+      expect(position.accuracy, 12.5);
+      expect(position.timestamp.millisecondsSinceEpoch, 1700000000000);
+      expect(position.altitude, 0);
+
+      for (final (code, result) in [
+        (1, LocationRefreshResult.permissionDenied),
+        (2, LocationRefreshResult.unavailable),
+      ]) {
+        final retry = acquisition.acquire();
+        requests.last.error.callAsFunction(null, {'code': code}.jsify());
+        expect((await retry).result, result);
+      }
+      expect(requests, hasLength(4));
+    },
+  );
+
+  testWidgets(
     'permission focus changes retain one browser fix and continue the visible read barrier',
     (tester) async {
       addTearDown(() => clean(tester));

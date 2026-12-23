@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'location_fix_stub.dart'
+    if (dart.library.js_interop) 'location_fix_web.dart';
+
 enum LocationRefreshResult {
   available,
   servicesDisabled,
@@ -31,11 +34,12 @@ class LocationAcquisition {
     this.isWeb = kIsWeb,
     GeolocatorPlatform? platform,
     Object? Function()? currentScope,
-  }) : _platform = platform ?? GeolocatorPlatform.instance,
+  }) : _platform =
+           platform ?? (isWeb && kIsWeb ? null : GeolocatorPlatform.instance),
        _currentScope = currentScope ?? (() => null);
 
   final bool isWeb;
-  final GeolocatorPlatform _platform;
+  final GeolocatorPlatform? _platform;
   final Object? Function() _currentScope;
   final _pending =
       <(Object?, LocationAccuracy, Duration), Future<LocationResolution>>{};
@@ -72,15 +76,21 @@ class LocationAcquisition {
     LocationAccuracy accuracy,
   ) async {
     try {
+      final platform = _platform;
+      if (platform == null) {
+        return LocationResolution.available(
+          await browserLocationFix(accuracy, timeout),
+        );
+      }
       if (!isWeb) {
-        if (!await _platform.isLocationServiceEnabled()) {
+        if (!await platform.isLocationServiceEnabled()) {
           return const LocationResolution.failure(
             LocationRefreshResult.servicesDisabled,
           );
         }
-        var permission = await _platform.checkPermission();
+        var permission = await platform.checkPermission();
         if (permission == LocationPermission.denied) {
-          permission = await _platform.requestPermission();
+          permission = await platform.requestPermission();
         }
         if (permission == LocationPermission.deniedForever) {
           return const LocationResolution.failure(
@@ -93,10 +103,8 @@ class LocationAcquisition {
           );
         }
       }
-      // The browser obtains permission and the fix in this single request.
-      // Its native deadline excludes the permission/visibility wait. Do not
-      // wrap it in a Dart timer or discard a fix via requestPermission().
-      final pending = _platform.getCurrentPosition(
+      // Injected web platforms also own their permission and fix deadline.
+      final pending = platform.getCurrentPosition(
         locationSettings: LocationSettings(
           accuracy: accuracy,
           timeLimit: isWeb ? timeout : null,

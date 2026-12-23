@@ -32,6 +32,25 @@ void main() {
   );
 
   test(
+    'injected web fixes share only identical deadlines and keep subsecond precision',
+    () async {
+      final platform = LocationPlatformProbe();
+      final loader = LocationAcquisition(isWeb: true, platform: platform);
+      addTearDown(loader.dispose);
+      const short = Duration(milliseconds: 1250);
+      final normal = loader.acquire();
+      final custom = loader.acquire(timeout: short);
+      expect(identical(custom, loader.acquire(timeout: short)), isTrue);
+      expect(platform.settings.map((setting) => setting.timeLimit), [
+        const Duration(seconds: 8),
+        short,
+      ]);
+      expect((await normal).result, LocationRefreshResult.available);
+      expect((await custom).result, LocationRefreshResult.available);
+    },
+  );
+
+  test(
     'completed fixes are not cached and a high-accuracy publication does not join a feed request',
     () async {
       final feed = Completer<Position>(), publication = Completer<Position>();
