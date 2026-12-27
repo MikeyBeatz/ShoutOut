@@ -126,14 +126,42 @@ byla dokončená před kontrolou souborů i po ní. Na web.app souhlasilo
 `app-config.json` a `flutter_bootstrap.js`. Místní doklady jsou v
 `build/feed-refresh-98d4d3d/`. [Profil a návrat](WEB_ENVIRONMENTS.md#feed-refresh-dev).
 
-**Zbývá N-RECOVERY.** Při společném testu na [DEV webu](https://shoutout-dev-46c81.web.app/?mvp=b5cdaa2)
-v Chromu pod Bright_Otter_182
-změřit čas a výsledek jedné obnovy při Slow 4G. Po posunu mezi kartami
-zvolit Offline, zkontrolovat viditelnou chybu a zachovaný seznam.
-Vrátit No throttling a ověřit úspěšnou obnovu bez opětovného načtení webu.
-Při přepnutí na TestBusiness nesmějí zůstat údaje předchozího účtu.
-Je-li dostupný cizí Shout krátce před vypršením, spojit s kontrolou
-[otevřeného detailu](../plans/MVP_21_LEGAL_REVIEW.md#dev-release).
+<a id="network-dec27"></a>
+
+## Ruční kontrola sítě 27. prosince 2026
+
+Uživatel prošel v Chromu na počítači [DEV b5cdaa2](https://shoutout-dev-46c81.web.app/?mvp=b5cdaa2)
+pod Bright_Otter_182 a poté přešel na TestBusiness. Před testem souhlasily
+`index.html`, `app-config.json`, `flutter_bootstrap.js` a `main.dart.js`
+s manifestem [vydané verze](../plans/MVP_21_LEGAL_REVIEW.md#dev-release).
+Při prvním průchodu nebyl ve feedu žádný aktivní Shout.
+
+| Krok | Pozorování |
+|---|---|
+| Slow 4G | Tlačítko obnovy se přestalo otáčet po několika sekundách. Dřívější dlouhé čekání se při tomto pokusu neopakovalo. |
+| Offline | Do sekundy od stisknutí obnovy se přímo ve feedu zobrazilo „Feed se nepodařilo načíst. Zkus to znovu.“ |
+| No throttling | Obnova proběhla úspěšně. Uživatel při návratu online neviděl chybu v konzoli. |
+| Změna účtu | Změnil se ručně nastavený motiv a aplikace znovu načetla obsah. Uživatel nehlásil zbytky údajů předchozího účtu. |
+
+**Výpadek s jednou kartou.** Pro druhý průchod vlastník schválil jeden
+běžný 48hodinový Shout „Test připojení MVP“ pod TestBusiness. Při obnově
+v režimu Offline pod Bright_Otter_182 zůstal příspěvek viditelný a zobrazila
+se chyba načtení feedu. Uživatel označil text za příliš obecný.
+Po návratu online chyba zmizela a uživatel potvrdil funkční obnovu.
+Uživatel potvrdil i smazání testovacího Shoutu pod TestBusiness.
+
+[Obnova a stránkování](../../lib/src/home.dart) používají pro různé příčiny
+stejnou výchozí zprávu. [Synchronizace přečtení](../../lib/read_tracking_controller.dart)
+může předat obecnou chybu místo příčiny uložené v [`lastError`](../../lib/read_sync_controller.dart).
+Přesná fáze a chybový kód tohoto pokusu nejsou doložené.
+
+**Posun seznamu.** Jedna karta se vešla do okna. Při běžném používání
+s delším seznamem ještě ověřit, že po výpadku zůstane chyba viditelná
+i po posunu a karta nezmění pozici. Po úspěšné obnově má seznam přejít
+nahoru. [Test se 70 kartami](../../test/spatial_feed_view_test.dart)
+pokrývá tento stav automaticky. Slow 4G ani přepnutí účtu kvůli tomu
+neopakovat. [Kontrola otevřeného detailu při expiraci](../plans/MVP_21_LEGAL_REVIEW.md#dev-release)
+má samostatná kritéria.
 
 ## Schválený balík a hranice
 
@@ -569,7 +597,7 @@ nezaměňují za roli původně plánovanou.
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, čekající žádost po přihlášení a vlastní zrušení v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývá společný průchod a kontrola synchronizace čekajícího účtu. Již přijaté piloty neopakovat. |
 | S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
-| N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart) | Skutečné pomalé/offline/online chování a oddělení účtů v jednom prohlížeči; paměťové zpoždění není fyzický síťový test |
+| N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27) | Pomalé připojení, výpadek, návrat online a změna účtu ověřeny na prázdném feedu. Při výpadku zůstala viditelná i testovací karta, po obnovení chyba zmizela. Při delším seznamu zbývá ověřit zachování pozice. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
 | A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver a klávesnice](#manual-dec22) | Potvrzeno na iPhonu a pomocí Tab a Shift+Tab na počítači. Českou výslovnost značky prověřit po MVP. |
 | L10N | [Statický a rozměrový audit](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [katalog](../../test/localization_catalog_audit_test.dart) | Žádná nová rodilá/právní jazyková revize. Nula chyb katalogu není důkaz kvality libovolného právního překladu |

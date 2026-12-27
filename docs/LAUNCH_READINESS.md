@@ -262,8 +262,9 @@ nebo uploadem je znovu ověřte u Googlu a Applu.
 
 Aktuální [matice MVP-19/20](operations/WEB_REGRESSION_2026-12-13.md) je zdrojem
 opakovatelných scénářů. [Kontrola z 22. prosince](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
-uzavřela MVP-19 včetně klávesnice a VoiceOver. Obnova na pomalé síti a návrat
-online v MVP-20 zůstávají otevřené. Níže se hodnotí výsledná verze před vydáním.
+uzavřela MVP-19 včetně klávesnice a VoiceOver. [Kontrola sítě v Chromu](operations/WEB_REGRESSION_2026-12-13.md#network-dec27)
+potvrdila zachování příspěvku při výpadku. Posun vyžaduje delší seznam.
+Níže se hodnotí výsledná verze před vydáním.
 Již přijaté piloty využij jako důkazy podle rozsahu matice.
 
 - [ ] Ověřit první otevření, přihlášení, odhlášení a návrat do webové aplikace.

@@ -8,7 +8,7 @@ Datované protokoly dokládají výsledek konkrétní etapy.
 ## Prostředí a kontrola změn
 
 - [Vývojové prostředí a služby](SETUP_AND_OPERATIONS.md), [DEV a produkční web](WEB_ENVIRONMENTS.md) a [prezentační web](PRESENTATION_SITE.md).
-- [Cílené kontroly](TESTING.md#targeted-checks), [webová regrese a síť](WEB_REGRESSION_2026-12-13.md#manual-dec22) a [diagnostika konzole](CONSOLE_WARNINGS.md).
+- [Cílené kontroly](TESTING.md#targeted-checks), [webová regrese a síť](WEB_REGRESSION_2026-12-13.md#network-dec27) a [diagnostika konzole](CONSOLE_WARNINGS.md).
 - [Nákladové pojistky](COST_SAFETY.md) a [Firebase Storage pro loga a hlášení chyb](FIREBASE_STORAGE_SETUP.md).
 - [Produkční inventura](PRODUCTION_READINESS_2026-12-14.md) a [místní příprava produkčního profilu](PRODUCTION_RUNTIME_PROFILE.md).
 

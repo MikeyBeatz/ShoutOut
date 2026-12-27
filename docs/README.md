@@ -38,7 +38,7 @@ konkrétní verzi. Datované protokoly popisují stav v době kontroly.
 - [Dokončený průchod A0–A3 a B1–B4](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete),
   [start viditelné stránky](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted)
   a [vzdálenost v nastavení](operations/FEED_DISTANCE_SETTINGS_2026-12-06.md#phone-accepted).
-- [Webová regrese a otevřená kontrola pomalé sítě](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22).
+- [Webová regrese a kontrola výpadku připojení](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
 - [Závěrečná optimalizace](operations/MVP_FINAL_OPTIMIZATION.md) a [historie zrušené zátěžové kampaně](operations/README.md#výkon-a-náklady).
 
 ## Business promo a ruční prémium

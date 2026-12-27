@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 23. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 27. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -32,10 +32,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-20 – síť.** Na [DEV b5cdaa2](https://shoutout-dev-46c81.web.app/?mvp=b5cdaa2)
-   po [opravě polohy a stránkování](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23)
-   změřit v Chromu obnovu při Slow 4G, ověřit chybu po posunu při výpadku
-   a následnou obnovu po návratu online. Ruční kontrola zůstává otevřená.
+1. **MVP-20 – síť.** Po [úspěšné obnově s jednou kartou](operations/WEB_REGRESSION_2026-12-13.md#network-dec27)
+   při nejbližší příležitosti s delším seznamem ověřit zachování pozice
+   po posunu. Další příspěvky kvůli této kontrole nezakládat.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)

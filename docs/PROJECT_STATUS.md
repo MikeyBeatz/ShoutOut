@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Aktualizováno 23. prosince 2026. [Priority a milníky](TODO.md) ·
+Aktualizováno 27. prosince 2026. [Priority a milníky](TODO.md) ·
 [Dokumentace](README.md) · [Podmínky vydání](LAUNCH_READINESS.md)
 
 ## Další konkrétní krok
@@ -14,13 +14,15 @@ V DEV zbývá rozlišit skrytí textu na webu a skutečný výsledek čtení
 přes původní i nové spojení, ověřit uživatelské oznámení a posoudit dřívější
 dopad. Právní kontrola veřejných textů zůstává samostatná.
 
-## Odložená ruční kontrola
+## Ruční kontrola sítě
 
-**MVP-20 – [obnova feedu na pomalé síti](operations/WEB_REGRESSION_2026-12-13.md#feed-refresh-dec23).**
-Místně prošlo 104 testů, analýza i kontrola limitů polohy v Chromu.
-Na DEV je po úplném CI opravený souběh obnovy se stránkováním a při
-výpadku je chyba viditelná nad kartami. Na společný termín zůstává měření
-Slow 4G, výpadek po posunu a návrat online v Chromu pod Bright_Otter_182.
+**MVP-20 – [Chrome v DEV 27. 12.](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).**
+V prázdném feedu obnova při Slow 4G skončila po několika sekundách.
+Offline se do sekundy ukázala chyba. Po návratu online se feed načetl
+a při přepnutí účtu se změnil motiv. Při výpadku s jedním Shoutem zůstala
+karta viditelná a po úspěšné obnově zmizela obecná hláška o chybě.
+Uživatel testovací Shout smazal. Jedna karta se vešla do okna, proto
+ruční kontrola posunu zůstává odložená.
 
 ## Co prošlo na webu
 
