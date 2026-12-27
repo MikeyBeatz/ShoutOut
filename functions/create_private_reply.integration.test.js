@@ -65,6 +65,10 @@ test('concurrent retries create one private message, rate and notice with canoni
   assert.equal(receipt.recipientId, undefined);
   const notice = (await noticeRef(owner, shoutRef.id).get()).data();
   assert.equal(notice.eventCount, 1);
+  assert.equal(Object.hasOwn(notice, 'targetTitle'), false);
+  assert(!JSON.stringify(notice).includes('Veřejný nadpis'));
+  assert(!JSON.stringify(notice).includes(request.data.text));
+  assert.equal(notice.targetShoutId, shoutRef.id);
   assert.equal(notice.targetPrivateReplyId, id);
   assert.equal(notice.text, undefined);
   await assert.rejects(createPrivateReplyOperation({ ...request, data: { ...request.data, text: 'Changed' } }, db, clock), code('already-exists'));
@@ -134,15 +138,22 @@ test('private notification preferences and aggregation preserve privacy and rese
     await db.doc(`users/${owner}/settings/notifications`).set({ privateReplies: enabled });
     await createPrivateReplyOperation(request, db, clock);
     const notice = noticeRef(owner, shoutRef.id);
-    if (enabled) await notice.update({ readAt: Timestamp.fromDate(now) });
-    await createPrivateReplyOperation({ ...request, data: { ...request.data, idempotencyKey: timedKey('next') } },
-      db, () => new Date(now.getTime() + 10000));
+    if (enabled) await notice.update({ targetTitle: 'Starý nadpis', readAt: Timestamp.fromDate(now) });
+    const next = { ...request, data: { ...request.data, idempotencyKey: timedKey('next') } };
+    const later = () => new Date(now.getTime() + 10000);
+    const result = await createPrivateReplyOperation(next, db, later);
     const snapshot = await notice.get();
     assert.equal(snapshot.exists, enabled);
     if (enabled) {
       assert.equal(snapshot.data().eventCount, 2);
       assert.equal(snapshot.data().readAt, null);
       assert.equal(snapshot.data().text, undefined);
+      assert.equal(Object.hasOwn(snapshot.data(), 'targetTitle'), false);
+      assert.equal(snapshot.data().targetPrivateReplyId, result.privateReplyId);
+      const readAt = Timestamp.fromDate(later());
+      await notice.update({ readAt });
+      assert.deepEqual(await createPrivateReplyOperation(next, db, later), result);
+      assert.deepEqual((await notice.get()).data(), { ...snapshot.data(), readAt });
     }
   }
 });

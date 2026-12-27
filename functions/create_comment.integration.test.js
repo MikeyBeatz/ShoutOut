@@ -81,7 +81,9 @@ test('concurrent comment retries charge one limit, counter and notification even
   const notice = (await notification(owner, 'comment', shoutRef.id).get()).data();
   assert.equal(notice.eventCount, 1);
   assert.equal(notice.actorNickname, 'Serverový autor');
-  assert.equal(notice.targetTitle, 'Serverový nadpis');
+  assert.equal(Object.hasOwn(notice, 'targetTitle'), false);
+  assert(!JSON.stringify(notice).includes('Serverový nadpis'));
+  assert.equal(notice.targetShoutId, shoutRef.id);
   assert.equal(notice.targetCommentId, commentId);
   await assert.rejects(createCommentOperation({ ...request, data: { ...request.data, text: 'Jiný' } }, db, clock), code('already-exists'));
   await shoutRef.update({ status: 'deleted' });
@@ -97,6 +99,10 @@ test('reply uses parent from the same Shout and notifies the two distinct recipi
   const comment = (await shoutRef.collection('comments').doc(commentId).get()).data();
   assert.equal(comment.replyToNickname, 'Původní autor');
   const replyNotice = (await notification(parentAuthor, 'reply', shoutRef.id).get()).data();
+  assert.equal(Object.hasOwn(replyNotice, 'targetTitle'), false);
+  assert(!JSON.stringify(replyNotice).includes('Serverový nadpis'));
+  assert.equal(replyNotice.targetShoutId, shoutRef.id);
+  assert.equal(replyNotice.targetCommentId, commentId);
   assert.equal(replyNotice.parentCommentId, 'parent');
   assert.equal(replyNotice.eventCount, 1);
   assert.equal((await notification(owner, 'comment', shoutRef.id).get()).data().eventCount, 1);
@@ -116,21 +122,30 @@ test('notification preferences, self-replies and owner replies avoid duplicate n
   }
 });
 
-test('a later comment aggregates the notice while a retry cannot create it again', { skip: !enabled }, async () => {
-  const { owner, shoutRef, request } = await fixture();
+test('a later reply clears legacy titles in both notices and a retry preserves their read state', { skip: !enabled }, async () => {
+  const { owner, parentAuthor, shoutRef, request } = await fixture();
+  await shoutRef.collection('comments').doc('parent').set({ authorId: parentAuthor, authorNickname: 'Původní autor' });
+  request.data.replyToCommentId = 'parent';
   await createCommentOperation(request, db, clock);
-  const noticeRef = notification(owner, 'comment', shoutRef.id);
-  await noticeRef.update({ readAt: Timestamp.fromDate(now) });
+  const notices = [notification(owner, 'comment', shoutRef.id), notification(parentAuthor, 'reply', shoutRef.id)];
+  for (const ref of notices) await ref.update({ targetTitle: 'Starý nadpis', readAt: Timestamp.fromDate(now) });
   const next = { ...request, data: { ...request.data, idempotencyKey: timedKey('next'), text: 'Další' } };
   const later = () => new Date(now.getTime() + 10000);
   const result = await createCommentOperation(next, db, later);
-  assert.equal((await noticeRef.get()).data().eventCount, 2);
-  assert.equal((await noticeRef.get()).data().readAt, null);
+  const readAt = Timestamp.fromDate(later());
+  const updated = await db.getAll(...notices);
+  for (const notice of updated) {
+    assert.equal(Object.hasOwn(notice.data(), 'targetTitle'), false);
+    assert.equal(notice.get('eventCount'), 2);
+    assert.equal(notice.get('readAt'), null);
+    assert.equal(notice.get('targetCommentId'), result.commentId);
+    await notice.ref.update({ readAt });
+  }
   assert.equal((await shoutRef.get()).data().commentsCount, 2);
   await shoutRef.collection('comments').doc(result.commentId).delete();
   assert.deepEqual(await createCommentOperation(next, db, later), result);
   assert.equal((await shoutRef.collection('comments').doc(result.commentId).get()).exists, false);
-  assert.equal((await noticeRef.get()).data().eventCount, 2);
+  for (const notice of updated) assert.deepEqual((await notice.ref.get()).data(), { ...notice.data(), readAt });
 });
 
 test('expired/deleted Shout and missing parent fail without consuming a rate or counter', { skip: !enabled }, async () => {

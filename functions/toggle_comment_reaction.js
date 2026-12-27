@@ -89,7 +89,7 @@ export async function toggleCommentReactionOperation(request, db, clock = () => 
     if (publicProfile?.exists) {
       transaction.set(db.doc(`users/${data.authorId}/notifications/commentReaction_${result.type}_${input.shoutId}_${input.commentId}`), {
         kind: 'commentReaction', actorId: uid, actorNickname: publicProfile.data().nickname,
-        targetShoutId: input.shoutId, targetTitle: shoutTitle, targetCommentId: input.commentId,
+        targetShoutId: input.shoutId, targetTitle: FieldValue.delete(), targetCommentId: input.commentId,
         reactionType: result.type, eventCount: FieldValue.increment(1), createdAt: now, readAt: null,
       }, { merge: true });
     }

@@ -87,7 +87,9 @@ test('comment add, switch and removal are atomic and notify the comment author o
   for (const type of ['like', 'dislike']) {
     const n = (await notice(f, type).get()).data();
     assert.equal(n.actorNickname, 'Public reactor');
-    assert.equal(n.targetTitle, f.shoutData.title);
+    assert.equal(Object.hasOwn(n, 'targetTitle'), false);
+    assert(!JSON.stringify(n).includes(f.shoutData.title));
+    assert.equal(n.targetShoutId, f.shoutRef.id);
     assert.equal(n.targetCommentId, f.commentRef.id);
     assert.equal(n.eventCount, 1);
   }
@@ -96,10 +98,17 @@ test('comment add, switch and removal are atomic and notify the comment author o
 
 test('concurrent retry is one toggle; replay cannot overwrite newer comment reactions', { skip: !enabled }, async () => {
   const f = await fixture();
+  const ref = notice(f, 'like');
+  await ref.set({ eventCount: 4, targetTitle: 'Previous title', readAt: Timestamp.fromDate(now) });
   const results = await Promise.all(Array.from({ length: 3 }, () => toggle(f.request, db, at())));
   for (const result of results) assert.deepEqual(result, { type: 'like', likes: 3, dislikes: 3 });
   assert.equal((await rate(f.uid).get()).data().count, 1);
-  assert.equal((await notice(f, 'like').get()).data().eventCount, 1);
+  const merged = (await ref.get()).data();
+  assert.equal(merged.eventCount, 5);
+  assert.equal(Object.hasOwn(merged, 'targetTitle'), false);
+  assert.equal(merged.readAt, null);
+  const readAt = Timestamp.fromMillis(now.getTime() + 500);
+  await ref.update({ readAt });
   await toggle(change(f.request, 'newer', 'dislike'), db, at(1000));
   assert.deepEqual(await toggle(f.request, db, at(2000)), results[0]);
   assert.equal((await f.commentRef.get()).data().dislikesCount, 4);
@@ -107,6 +116,7 @@ test('concurrent retry is one toggle; replay cannot overwrite newer comment reac
   for (const data of [{ ...f.request.data, button: 'dislike' }, { ...f.request.data, commentId: 'different' }]) {
     await assert.rejects(toggle({ ...f.request, data }, db, at(3000)), e => e.code === 'already-exists');
   }
+  assert.deepEqual((await ref.get()).data(), { ...merged, readAt });
   await db.doc(`bans/${f.uid}`).set({});
   await assert.rejects(toggle(f.request, db, at(3000)), e => e.code === 'permission-denied');
 });

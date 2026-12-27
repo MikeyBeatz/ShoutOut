@@ -128,7 +128,7 @@ export async function toggleShoutReactionOperation(request, db, clock = () => ne
     if (publicProfile?.exists) {
       transaction.set(db.doc(`users/${data.authorId}/notifications/reaction_${result.type}_${input.shoutId}`), {
         kind: 'reaction', actorId: uid, actorNickname: publicProfile.data().nickname,
-        targetShoutId: input.shoutId, targetTitle: data.title, reactionType: result.type,
+        targetShoutId: input.shoutId, targetTitle: FieldValue.delete(), reactionType: result.type,
         eventCount: FieldValue.increment(1), createdAt: now, readAt: null,
       }, { merge: true });
     }

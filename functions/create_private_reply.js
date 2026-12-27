@@ -129,7 +129,7 @@ export async function createPrivateReplyOperation(request, db, clock = () => new
     if (enabled !== false) {
       transaction.set(db.doc(`users/${recipientId}/notifications/privateReply_${input.shoutId}`), {
         kind: 'privateReply', actorId: uid, actorNickname: authorNickname, targetShoutId: input.shoutId,
-        targetTitle: shout.title, targetPrivateReplyId: key,
+        targetTitle: FieldValue.delete(), targetPrivateReplyId: key,
         eventCount: FieldValue.increment(1), createdAt: now, readAt: null,
       }, { merge: true });
     }

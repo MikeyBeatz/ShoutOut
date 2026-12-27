@@ -124,7 +124,7 @@ export async function createCommentOperation(request, db, clock = () => new Date
       if (enabled === false) continue;
       transaction.set(db.doc(`users/${recipient.uid}/notifications/${recipient.kind}_${input.shoutId}`), {
         kind: recipient.kind, actorId: uid, actorNickname: authorNickname,
-        targetShoutId: input.shoutId, targetTitle: shout.title, targetCommentId: key,
+        targetShoutId: input.shoutId, targetTitle: FieldValue.delete(), targetCommentId: key,
         ...(recipient.kind === 'reply' ? { parentCommentId: input.replyToCommentId } : {}),
         eventCount: FieldValue.increment(1), createdAt: now, readAt: null,
       }, { merge: true });

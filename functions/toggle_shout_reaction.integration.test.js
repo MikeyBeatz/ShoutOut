@@ -68,18 +68,29 @@ test('add, switch and remove atomically update counters while only additions not
     const n = (await notice(owner, type, shoutRef.id).get()).data();
     assert.equal(n.eventCount, 1);
     assert.equal(n.actorNickname, 'Public author');
+    assert.equal(Object.hasOwn(n, 'targetTitle'), false);
+    assert(!JSON.stringify(n).includes('Target'));
+    assert.equal(n.targetShoutId, shoutRef.id);
   }
 });
 
 test('concurrent retry applies one toggle and a later replay cannot reverse a newer action', { skip: !enabled }, async () => {
   const { uid, owner, shoutRef, request } = await fixture();
+  const ref = notice(owner, 'like', shoutRef.id);
+  await ref.set({ eventCount: 4, targetTitle: 'Previous title', readAt: Timestamp.fromDate(now) });
   const results = await Promise.all(Array.from({ length: 4 }, () => toggleShoutReactionOperation(request, db, at())));
   for (const result of results) assert.deepEqual(result, { type: 'like', likes: 3, dislikes: 3 });
   assert.equal((await rate(uid).get()).data().count, 1);
-  assert.equal((await notice(owner, 'like', shoutRef.id).get()).data().eventCount, 1);
+  const merged = (await ref.get()).data();
+  assert.equal(merged.eventCount, 5);
+  assert.equal(Object.hasOwn(merged, 'targetTitle'), false);
+  assert.equal(merged.readAt, null);
+  const readAt = Timestamp.fromMillis(now.getTime() + 500);
+  await ref.update({ readAt });
   await assert.rejects(toggleShoutReactionOperation(change(request, 'first', 'dislike'), db, at(1000)), (e) => e.code === 'already-exists');
   await toggleShoutReactionOperation(change(request, 'second', 'dislike'), db, at(1000));
   assert.deepEqual(await toggleShoutReactionOperation(request, db, at(2000)), results[0]);
+  assert.deepEqual((await ref.get()).data(), { ...merged, readAt });
   assert.equal((await shoutRef.collection('reactions').doc(uid).get()).data().type, 'dislike');
   assert.equal((await shoutRef.get()).data().likesCount, 2);
   assert.equal((await rate(uid).get()).data().count, 2);
