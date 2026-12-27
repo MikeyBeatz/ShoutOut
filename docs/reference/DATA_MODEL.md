@@ -398,7 +398,7 @@ konkrétní save.
 Cesta je `users/{recipientUid}/notifications/{notificationId}`. Společná pole:
 
 - `kind`, `actorId`, `actorNickname`;
-- `targetShoutId`, `targetTitle`;
+- `targetShoutId` pro otevření cíle, pokud jej neodstranil úklid účtu;
 - `eventCount`, `createdAt`, `readAt`;
 - podle druhu `reactionType`, `targetCommentId`, `parentCommentId` nebo
   `targetPrivateReplyId`.
@@ -415,6 +415,12 @@ První událost vytvoří `eventCount: 1`. Další událost stejné série prove
 zvýší počet, uloží posledního aktéra a čas a vrátí `readAt` na `null`. Oznámení
 vzniká ve stejné transakci/batchi jako zdrojová akce a vlastní akce uživatele ho
 nevytváří. Příjemce smí měnit pouze `readAt`.
+
+Při [serverovém i přímém zápisu](../plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy)
+se v žádné z pěti sérií neukládá název Shoutu. Pole `targetTitle` ve starém
+souhrnu se při další události odstraní v téže transakci. Při opakování
+již potvrzené akce se souhrn nemění. Starší dokumenty mohou toto pole stále
+obsahovat. Klient ho pro zobrazení ani pro otevření cíle nepoužívá.
 
 ## Rate limiting
 

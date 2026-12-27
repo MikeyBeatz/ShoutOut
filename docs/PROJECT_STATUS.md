@@ -1,16 +1,19 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Aktualizováno 27. prosince 2026. [Priority a milníky](TODO.md) ·
+Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 [Dokumentace](README.md) · [Podmínky vydání](LAUNCH_READINESS.md)
 
 ## Další konkrétní krok
 
-**MVP-20/21 – [historie a důvody postihů](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).**
-Místně prošlo 11 integračních testů `getOwnShouts` a 46 cílených testů
-moderace a překladů. Server po posledním čekání znovu kontroluje lhůty.
-Web odděluje interní poznámku od důvodu postihu. Oznámení může i po expiraci
-obsahovat název Shoutu. Rozhodnutí o těchto kopiích zůstává otevřené.
-[Funkce a web jsou ověřené v DEV](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev).
+**MVP-20/21 – [oznámení bez uloženého názvu](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy).**
+Čtyři serverové operace, přímé zápisy klienta a Firestore Rules jsou
+připravené místně. Prošlo 34 integračních testů, 16 kontrol přístupů,
+9 kontrol původních zápisů a 22 klientských testů. Dvě kontroly přístupů
+prošly i nad přesnou konfigurací DEV. Před [společným průchodem](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
+ověřit vydání do DEV. Zbývá rozhodnout o historických kopiích.
+
+[Oprava historie a důvodů postihů](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev)
+je ověřená v DEV.
 V DEV zbývá rozlišit skrytí textu na webu a skutečný výsledek čtení
 přes původní i nové spojení, ověřit uživatelské oznámení a posoudit dřívější
 dopad. Pro další změny platí [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).

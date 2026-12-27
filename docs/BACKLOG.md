@@ -589,8 +589,10 @@ zůstat použitelné a bezpečné; placené kroky se přidají podle
     komentář, soukromou odpověď a like/dislike komentáře. Zápis je povolen jen
     společně s ověřenou zdrojovou událostí a respektuje preference příjemce.
   - [x] <a id="bl-106"></a> Slučovat opakované události stejného typu u stejného Shoutu nebo
-    komentáře, zvyšovat počet, zobrazit zkrácený nadpis a každou další událostí
-    vrátit oznámení mezi nejnovější a nepřečtená.
+    komentáře, zvyšovat počet a každou další událostí vrátit oznámení mezi
+    nejnovější a nepřečtená. Původní zkrácený nadpis v seznamu nahrazuje
+    [popis události bez kopie názvu](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy).
+    Nadpis je vidět v dostupném detailu.
   - [x] <a id="bl-107"></a> Kliknutím na oznámení otevřít živý detail cílového Shoutu, u komentářů
     posunout a zvýraznit konkrétní komentář; nedostupný, smazaný nebo expirovaný
     obsah nahradit srozumitelnou hláškou.

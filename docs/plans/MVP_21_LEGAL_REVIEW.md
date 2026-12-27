@@ -373,19 +373,17 @@ odeslané operace zachová původní znění. Provozní kontrola se vztahuje tak
 na [obnovu a změnu účtu](../../test/moderation_sanction_test.dart).
 Moderátor zodpovídá za text vložený ručně. Dřívější záznamy se nemění.
 
-**Otevřeno, body 2, 5 a 7.** Emulátor s pravidly vydanými 23. 12.
+**Výchozí stav, body 2, 5 a 7.** Emulátor s pravidly vydanými 23. 12.
 a syntetickým oznámením pro soukromou odpověď odmítl příjemci transakční
 čtení cizího Shoutu den po expiraci. Přímé čtení i seznam jeho oznámení ale
 vrátily vlastní kopii celého `targetTitle`. Cizí účet oznámení nepřečetl.
-[Klient](../../lib/src/profile_support.dart) zobrazuje až 30 znaků.
-Název zapisují [komentáře](../../functions/create_comment.js),
+Klient verze `b91980a` zobrazoval až 30 znaků.
+Název zapisovaly [komentáře](../../functions/create_comment.js),
 [soukromé odpovědi](../../functions/create_private_reply.js),
 [reakce na komentáře](../../functions/toggle_comment_reaction.js)
 i [reakce na Shout](../../functions/toggle_shout_reaction.js).
 [Úklid účtu](../../functions/account_purge_policy.js) umí titul odstranit.
-Konec veřejné platnosti sám tento úklid nespouští. Vlastník před spuštěním
-rozhodne o minimalizaci názvu v nových oznámeních a o starších kopiích.
-Tato kontrola nezměnila zápisy, pravidla ani existující data.
+Konec veřejné platnosti sám tento úklid nespouští.
 
 **Dřívější dopad, body 5 a 9.** Uložený doklad pravidel DEV z 30. 8. a
 stav před vydáním 23. 12. připouštějí přímé čtení vlastního interního
@@ -400,6 +398,72 @@ prošly kontrolou balíčků i konfigurace. Vydání nezměnilo pravidla,
 uložená oznámení ani historické postihy. V [přihlášeném průchodu](../operations/WEB_REGRESSION_2026-12-13.md#moderation-privacy-dec27)
 ještě ověřit skutečné znění doručeného varování a nepřístupnost interního
 záznamu pro dotčený účet.
+
+<a id="notification-title-privacy"></a>
+
+### Oznámení bez kopie názvu Shoutu
+
+**Rozsah k 28. prosinci 2026.** Vlastník schválil odstranění ukládání
+názvů a obecnou zprávu pro nedostupný obsah. Pro body 2, 5 a 7 kontrolního
+seznamu se mění rozsah údajů v [oznámení](../reference/DATA_MODEL.md#oznámení).
+Účel, příjemci, lhůty, oprávnění a archivní důkazy zůstávají stejné.
+Rozhodnutí o neaktualizovaných starších kopiích je otevřené.
+
+**Místní výsledek.** Čtyři serverové operace již nevkládají název
+do žádného z pěti typů. Při další události odstraní staré pole v témže
+zápisu, který zvyšuje počet a označí sérii jako nepřečtenou. Nevzniká
+další čtení cílového obsahu pro seznam. Opakování potvrzeného požadavku,
+odvolání reakce ani změna stavu přečtení nejsou novou událostí.
+[Klient](../../lib/src/profile_support.dart) ignoruje i starou kopii.
+Po klepnutí zobrazí obsah jen v dostupném detailu. Když po úklidu chybí
+cílové ID, zobrazí stejnou hlášku jako u nedostupného Shoutu.
+
+Před opravou selhalo 9 ze 34 scénářů. Po opravě prošlo všech 34
+integračních testů pro [komentáře a odpovědi](../../functions/create_comment.integration.test.js),
+[soukromé odpovědi](../../functions/create_private_reply.integration.test.js),
+[reakce na Shout](../../functions/toggle_shout_reaction.integration.test.js)
+a [reakce na komentáře](../../functions/toggle_comment_reaction.integration.test.js).
+Ověřeno i slučování, preference, souběh a opakování po přečtení. Prošlo
+16 [kontrol přístupů](../../tools/rules/authority_read_fences.integration.test.mjs)
+včetně vlastního výpisu, zákazu cizího čtení a omezení změn na `readAt`.
+Na webu se před opravou zobrazil nadpis ze starého dokumentu. Po opravě
+prošlo 22 testů [zobrazení](../../test/notification_privacy_test.dart)
+a [lokalizace](../../test/localization_catalog_audit_test.dart) v deseti jazycích.
+Při doplňující kontrole [čtení cíle](../../tools/rules/content_lifecycle.integration.test.mjs)
+první místní emulátor uvázl na zámku transakce. Po novém spuštění
+prošly všechny tři varianty viditelnosti (`active`, `rollback`, `capture`).
+U aktivního režimu se po expiraci ověřovalo i otevření z oznámení
+ve stejné relaci. Nejde o výsledek živého účtu v DEV.
+
+**Přímé zápisy klienta.** Při absenci `feedIndexControl/current` používají
+[reakce na Shout](../../lib/src/home.dart), [reakce na komentář](../../lib/src/comments.dart)
+a [komentáře a odpovědi](../../lib/src/shout_detail.dart) při sloučení
+stejné odstranění pole jako server. [Pravidla](../../firestore.rules)
+ověřují existenci Shoutu, typ a délku názvu u zdroje. Výsledný dokument
+události nesmí obsahovat ani správný název. Samostatnou změnou `readAt`
+příjemce nesmí upravovat žádné jiné pole, a to ani u staré kopie.
+
+Před změnou pravidel selhaly čtyři z devíti [cílených kontrol](../../tools/rules/firestore.rules.test.mjs).
+Po změně prošlo všech devět včetně odmítnutí chybného cíle, skoku počtu
+a vypnutých preferencí. U všech pěti druhů se ověřilo vytvoření i sloučení.
+Dvě kontroly přístupů se zopakovaly i s [přesným profilem DEV](../../tools/nickname_dev_release.mjs).
+Proti předchozí verzi se změnil jen blok oznámení.
+
+**Přechod a návrat.** V DEV jsou pro tyto operace zapnuté serverové cesty.
+Starý klient v režimu přímých zápisů by s polem `targetTitle` neprošel
+pravidly a musel by se aktualizovat. Při chybě klienta zachovat opravené
+serverové zápisy a pravidla. Návrat starých serverových zápisů by znovu
+ukládal názvy. Před
+[společnou kontrolou](../operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
+ověřit všechny čtyři aktivní revize, pravidla a skutečně zveřejněný web.
+
+**Staré kopie.** Dokud se konkrétní série neaktualizuje, původní příjemce
+může nadpis stále získat přímým čtením dokumentu nebo seznamu. Není zjištěno,
+kolik takových dokumentů je v DEV. Před případným hromadným úklidem zjistit
+rozsah bez vypisování názvů, stanovit cílový projekt a schválit změnu dat.
+Případně odstranit pouze pole `targetTitle` s kontrolou verze dokumentu,
+zachovat identifikátory, počty, aktéry i časové údaje a poté znovu ověřit
+zbylé kopie. Úklid účtu odstraňuje i cílové ID, takže se sem nehodí.
 
 ### Navržené společné úseky
 

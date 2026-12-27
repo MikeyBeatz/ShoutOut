@@ -634,6 +634,8 @@ automatické testy; jejich očekávání se nepřenášejí do ručního průcho
 | Moderace | Globální metadata a územní filtr fronty; otevření podkladu/rozhodnutí samostatně podle role a oblasti, [reader](../../functions/moderation_queue_reader.js), [rozhodnutí](../../functions/moderation_case_decision.js) |
 | Business | Ruční zamítnutí/oprava/schválení/pozastavení/reaktivace, důvěryhodná identita, bez automatického registru/plateb, [aktuální pravidla](../reference/BUSINESS_VERIFICATION.md) |
 
+<a id="regression-evidence"></a>
+
 ## Matice důkazů a zbývajícího ověření
 
 „Přijato“ znamená doložený konkrétní průchod. „Automatické“ znamená uvedenou
@@ -659,6 +661,40 @@ optimalizace a startovní brána zůstávají vlastními MVP-21–24 kroky.
 Tento balík jimi nenahrazuje MVP-19/20 a nezavírá neprovedené živé scénáře.
 
 ## Jeden závěrečný ruční blok
+
+<a id="notification-privacy-check"></a>
+
+### Společný průchod po úpravě oznámení
+
+Připraveno 28. prosince 2026 pro MVP-20 a MVP-21. Spustit po ověření
+vydání klienta, Firestore Rules a čtyř zapisujících funkcí v DEV. Použít jeden
+prohlížeč, stejnou verzi webu a existující testovací účty. Před každým
+krokem zkontrolovat přezdívku v Profilu. Zaznamenat účet, verzi a výsledek
+jednotlivých kontrol. Při chybě zastavit dotčenou část. Neopisovat soukromé
+texty, adresy ani přihlašovací údaje.
+
+| Pořadí | Co zkontrolovat při jednom přihlášení | Co potvrzuje úspěch |
+|---|---|---|
+| 1. TestBusiness | Otevřít zvonek a seznam. Je-li dostupné dříve přečtené oznámení, vyzkoušet jeho odkaz. | Seznam nezobrazuje název ani úryvek Shoutu. U dostupného cíle se otevře správný detail, případně konkrétní komentář. U chybějícího, smazaného nebo expirovaného Shoutu se zobrazí hláška o nedostupnosti. |
+| 2. TestModerator | Ověřit svou frontu a oblast. Pouze u určeného testovacího případu s dostupnými volbami provést [kontrolu přepnutí důvodu](#moderation-privacy-dec27). Zavřít bez uložení. | Interní poznámka se nepřenese do důvodu varování. Při návratu k původní volbě je rozepsaná poznámka zachovaná. |
+| 3. TestAdmin | Zkontrolovat vstup do moderace a oddělení účtů. Pouze u existujícího testovacího rozhodnutí ověřit interní záznam. | Oprávněný pracovník vidí správný případ. Nezakládat rozhodnutí ani neměnit stav případu. |
+| 4. Bright_Otter_182 | Zkontrolovat zmizení přístupu k moderaci a oznámení předchozího účtu. Zkusit dosud neověřenou variantu odkazu. Pokud je příjemcem určeného varování, porovnat zobrazený důvod s případem z kroku 3. | Uživatel vidí vlastní seznam. Varování obsahuje jen důvod určený uživateli, bez identifikátoru oznamovatele, poznámky a textu hlášení. |
+
+Použít jen dostupná testovací data a již přečtené položky. Klepnutí na
+nepřečtenou položku ji označí za přečtenou. Chybějící typ cíle, případ nebo
+roli označit jako neověřené. Bez samostatného schválení nevytvářet obsah,
+hlášení, účty ani postihy. Při změně účtu vždy ověřit, že předchozí obsah
+zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
+
+**Co vyžaduje samostatný důkaz.** Viditelná hláška sama nedokládá
+[odmítnutí přístupu na serveru](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
+Zvlášť doložit čtení před a po expiraci ve stejném i novém spojení, přístup
+k internímu postihu a [stav starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy).
+Pro kontrolu návratu do čekající žádosti je nutný účet v tomto stavu.
+Schválený TestBusiness ho nenahradí. Další podmínky [G-AUTH a S-ROLE](#regression-evidence)
+zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,
+lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
+ověřit také [BL-044](../BACKLOG.md#bl-044).
 
 <a id="combined-dev-check"></a>
 
