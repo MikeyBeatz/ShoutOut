@@ -11,6 +11,47 @@ const db = app ? getFirestore(app) : null;
 after(async () => { if (app) { await db.terminate(); await deleteApp(app); } });
 const now = 1794300000000, clock = () => new Date(now);
 
+async function pageAcrossFinalCheck(uid, section, end, contentLifecycleEnabled = true) {
+  let time = now - 1, gates = 0;
+  const guarded = new Proxy(db, { get(target, key) {
+    if (key === 'getAll') return async (...args) => {
+      const snapshots = await target.getAll(...args);
+      if (++gates === 2) time = end;
+      return snapshots;
+    };
+    return typeof target[key] === 'function' ? target[key].bind(target) : target[key];
+  } });
+  const result = await page(request(uid, section), guarded, { clock: () => new Date(time), contentLifecycleEnabled });
+  assert.equal(gates, 2);
+  return result;
+}
+
+for (const section of ['active', 'expired']) {
+  test(`own ${section} rows respect the lifecycle deadline during final actor validation`, { skip: !enabled }, async t => {
+    const f = await fixture(t, 2), batch = db.batch();
+    for (const [i, ref] of f.refs.entries()) {
+      const cutoff = now + i * 1000 - (section === 'expired' ? ownShoutRetentionMillis : 0);
+      batch.update(ref, { status: section === 'active' ? 'active' : 'deleted', publicUntil: Timestamp.fromMillis(cutoff),
+        historyUntil: Timestamp.fromMillis(cutoff + ownShoutRetentionMillis) });
+    }
+    await batch.commit();
+    for (const offset of [-1, 0, 250]) {
+      const result = await pageAcrossFinalCheck(f.uid, section, now + offset);
+      assert.deepEqual(result.items.map(item => item.id), offset < 0 ? f.refs.map(ref => ref.id) : [f.refs[1].id]);
+    }
+  });
+}
+
+test('own legacy pages recheck expiry during final actor validation and keep the inclusive seventh day', { skip: !enabled }, async t => {
+  const f = await fixture(t, 2);
+  await f.refs[0].update({ expiresAt: Timestamp.fromMillis(now) });
+  await f.refs[1].update({ expiresAt: Timestamp.fromMillis(now - ownShoutRetentionMillis), status: 'expired' });
+  assert.deepEqual((await pageAcrossFinalCheck(f.uid, 'active', now, false)).items, []);
+  const inclusive = await pageAcrossFinalCheck(f.uid, 'expired', now, false);
+  assert.deepEqual(inclusive.items.map(item => item.id), [f.refs[1].id]);
+  assert.deepEqual((await pageAcrossFinalCheck(f.uid, 'expired', now + 1, false)).items, []);
+});
+
 test('inactive lifecycle preserves legacy history; opted-in history includes manual deletion until the strict seventh-day boundary', { skip: !enabled }, async t => {
   const f = await fixture(t, 3), batch = db.batch();
   batch.update(f.refs[0], { status: 'deleted', publicUntil: Timestamp.fromMillis(now - 1), historyUntil: Timestamp.fromMillis(now + ownShoutRetentionMillis - 1) });
@@ -33,6 +74,15 @@ test('lifecycle history preserves fifty-item pagination and account-bound cursor
   const second = await page(request(f.uid, 'expired', first.next), db, { clock, contentLifecycleEnabled: true });
   assert.equal(first.items.length, 50); assert.equal(second.items.length, 1); assert.equal(second.next, null);
   assert.deepEqual([...first.items, ...second.items].map(i => i.id), f.refs.map(r => r.id));
+
+  const end = now + ownShoutRetentionMillis - 1;
+  await f.refs[50].update({ publicUntil: Timestamp.fromMillis(now), historyUntil: Timestamp.fromMillis(end + 1) });
+  const filtered = await pageAcrossFinalCheck(f.uid, 'expired', end);
+  assert.deepEqual(filtered.items, []);
+  assert.deepEqual(filtered.next, first.next);
+  const remaining = await page(request(f.uid, 'expired', filtered.next), db, { clock: () => new Date(end), contentLifecycleEnabled: true });
+  assert.deepEqual(remaining.items.map(i => i.id), [f.refs[50].id]);
+  assert.equal(remaining.next, null);
 });
 function request(uid, section = 'active', after = null) {
   return { auth: { uid, token: { email: 'own@example.test', email_verified: true } }, app: { appId: 'fixture' },

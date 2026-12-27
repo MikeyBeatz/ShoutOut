@@ -59,22 +59,30 @@ export async function getOwnShoutsOperation(request, db, { clock = () => new Dat
   const { uid } = requireCallableIdentity(request), input = inputFor(request.data, uid), now = Timestamp.fromDate(clock());
   await requireEligibleActor({ request, db, now: now.toDate() });
   const page = await ownShoutsQuery(db, uid, input.section, now, input.after, { contentLifecycleEnabled }).get();
-  const items = page.docs.filter(doc => doc.get('contentPurged') !== true).map(doc => {
+  const rows = page.docs.filter(doc => doc.get('contentPurged') !== true).map(doc => {
     const data = doc.data(), location = data.location;
     if (contentLifecycleEnabled && (!(data.publicUntil instanceof Timestamp) || !(data.historyUntil instanceof Timestamp) ||
         data.historyUntil.toMillis() !== data.publicUntil.toMillis() + ownShoutRetentionMillis ||
         !(data.expiresAt instanceof Timestamp) || data.publicUntil.toMillis() > data.expiresAt.toMillis())) {
       throw new HttpsError('data-loss', 'Invalid own history deadline.');
     }
-    return { id: doc.id, distanceKm: input.point && Number.isFinite(location?.latitude) && Number.isFinite(location?.longitude)
+    const item = { id: doc.id, distanceKm: input.point && Number.isFinite(location?.latitude) && Number.isFinite(location?.longitude)
       ? distanceKm(input.point, location) : 0, data: { ...publicFeedBody(data),
         ...(contentLifecycleEnabled && input.section === 'expired' ? { readOnlyHistory: true,
           historyUntil: data.historyUntil.toMillis(), publicUntil: data.publicUntil.toMillis() } : {}) } };
+    return { item, publicUntil: contentLifecycleEnabled ? data.publicUntil.toMillis() : item.data.expiresAt };
   });
-  const last = page.docs.at(-1), stamp = value => [value.seconds, value.nanoseconds];
-  // This unsigned cursor only skips inside the caller's own indexed query.
-  // Recheck eligibility after network waits; no session or key is provisioned.
+  // The final account check can itself cross a deadline.
   await requireEligibleActor({ request, db, now: clock() });
+  const servedAt = clock().getTime();
+  const items = rows.filter(({ item, publicUntil }) => {
+    if (input.section === 'active') return publicUntil > servedAt;
+    // Only the legacy history query includes the exact seventh-day boundary.
+    return publicUntil <= servedAt && (contentLifecycleEnabled
+      ? item.data.historyUntil > servedAt : publicUntil >= servedAt - ownShoutRetentionMillis);
+  }).map(({ item }) => item);
+  // Advance inside the caller's own query even when the entire page expired.
+  const last = page.docs.at(-1), stamp = value => [value.seconds, value.nanoseconds];
   return { version: 1, items, next: page.size === 50 ? { userId: uid, section: input.section, id: last.id,
     createdAt: stamp(last.get('createdAt')), expiresAt: stamp(last.get(contentLifecycleEnabled ? 'publicUntil' : 'expiresAt')) } : null };
 }
