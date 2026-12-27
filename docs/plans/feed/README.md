@@ -12,7 +12,7 @@ Výchozí hranice je 50 km, nižší zvolenou hranici dodrží i prázdný feed.
 - [Synchronizace přečtení B2](B2_DEV_ROLLOUT.md#b2-acceptance-complete) a [přednost nepřečtených B3](B3_DEV_ROLLOUT.md#b3-acceptance-complete).
 - [Přenos změn a novinky](FEED_DELTA_REFRESH_PLAN.md), [uložení stavu](FEED_STATE_STORAGE_PROPOSAL.md) a [metadata a mezipaměť B4](B4_DEV_ROLLOUT.md#delta-acceptance-complete).
 - [Úsporné čtení v DEV](../../operations/FEED_READ_DEV_ROLLOUT_2026-11-30.md), [odložená přečtení](../../operations/FEED_DEFERRED_READ_2026-11-30.md) a [start viditelné karty](../../operations/FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted).
-- [Ověření pomalé sítě a návratu online](../../operations/WEB_REGRESSION_2026-12-13.md#manual-dec22) a [závěrečná optimalizace MVP](../../operations/MVP_FINAL_OPTIMIZATION.md).
+- [Ověření pomalé sítě a návratu online](../../operations/WEB_REGRESSION_2026-12-13.md#network-dec27) a [závěrečná optimalizace MVP](../../operations/MVP_FINAL_OPTIMIZATION.md).
 
 ## Prostorový index
 

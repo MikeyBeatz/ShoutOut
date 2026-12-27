@@ -2,13 +2,70 @@
 
 23. prosince 2026 · [Tematické plány](README.md) · [Kritérium MVP-21](../TODO.md#mvp-21) · [Startovní brána](../LAUNCH_READINESS.md)
 
-[Rizika a zkoušky](#overeni) · [Internetové vzory](#vzory) · [Návrh textů](#operator) · [Vyřízení žádostí](#prava)
+[Kontrolní seznam pro vývoj](#development-checklist) · [Rizika a zkoušky](#overeni) · [Internetové vzory](#vzory) · [Návrh textů](#operator) · [Vyřízení žádostí](#prava)
 
 **Rozhodnutí k přípravě.** Pro českou s.r.o. doporučuji jednu českou sadu podmínek, informací o soukromí a pravidel komunity. K ní veřejnou stránku kontaktů, oznámení nezákonného obsahu a možnosti přezkumu. Pro další země přidávat jen potřebné odchylky po kontrole místního práva. První trh ČR je pracovní předpoklad. Název společnosti, sídlo, cílové země, velikost skupiny ani smlouvy se službami zatím nejsou doložené.
 
 **Co brání vydání.** Před zveřejněním je potřeba vyřešit skutečnou dostupnost obsahu po expiraci, ochranu oznamovatelů, důvod a rozsah archivace, výmaz vedlejších kopií a informování před prvními přenosy. Pouhá výměna vzorových podmínek tyto problémy nevyřeší.
 
 Výchozí stav a čísla řádků odpovídají zdroji `395aa6ad6ee758dd11f7b1eced44094dae95d140`. Na [místní opravy](#local-fix) navazuje [ověřené vydání do DEV](#dev-release). Rozbor nenahrazuje stanovisko právníka, kontrolu smluv ani audit skutečné produkce. Právní verze a retenční lhůty zůstávají stejné.
+
+<a id="development-checklist"></a>
+
+## Kontrolní seznam pro vývoj a vydání
+
+Doplněno 27. prosince 2026. **Při návrhu** označit dotčené body a popsat
+změnu proti dnešnímu stavu. **Před vydáním** ověřit výsledek proti kódu,
+konfiguraci, uživatelským textům a dostupným dokladům. Níže je opakovaně
+použitelná pomůcka. Výsledek patří do plánu konkrétní funkce, bez osobních
+údajů a bez další kopie tohoto seznamu.
+
+| Kontrola | Co doložit u dotčené funkce |
+|---|---|
+| 1. Země a uživatelé | Kdo službu provozuje, pro koho je funkce dostupná a ve kterých zemích. Začít společným rámcem EU, přidat národní pravidla a účinnost ke dni vydání. Odlišit zemi od jazyka rozhraní. Zahrnout nezletilé, osoby bez účtu a osoby zachycené cizím obsahem. |
+| 2. Tok údajů | Od prvního otevření stránky po výmaz vypsat zdroj, pole, odvozené údaje, účel, příjemce a kopie. Zahrnout i neodeslaný formulář, polohu, lokální úložiště, logy, podporu, archiv a zálohy. Zaznamenat, co lze vynechat, zhrubnit či skrýt už ve výchozím stavu. |
+| 3. Odpovědnost a právní základ | Pro každý účel určit, kdo rozhoduje a kdo pracuje jen podle pokynů. Ověřit právní titul, nezbytnost a podmínky pro citlivé údaje. U oprávněného zájmu doložit poměření, u souhlasu volbu a odvolání. Oddělit přijetí podmínek, informování, volitelný souhlas a oprávnění zařízení. |
+| 4. Informování a zařízení | Co uživatel vidí před prvním sběrem nebo odesláním, co se stane při odmítnutí a jak je informována třetí osoba. U cookies, IndexedDB a SDK ověřit nutnost nebo příslušnou volbu před spuštěním. Porovnat skutečné přenosy při prvním spuštění, odmítnutí a odhlášení. |
+| 5. Přístup a riziko | Kdo smí číst, měnit, exportovat a mazat. Prověřit přímé čtení i seznam, sdílený odkaz, změnu účtu, odebrání role a expiraci v otevřené relaci. Zvážit zneužití, zabezpečení, reakci na incident a potřebu posouzení vlivu (DPIA). Při pravděpodobném vysokém riziku provést DPIA před zpracováním. |
+| 6. Dodavatelé a předání | Služba, smlouva, další zpracovatelé, umístění dat a vzdálený přístup podpory. Prověřit případná předání mimo EHP, potřebné záruky, ukončení služby a výmaz. Samotná volba evropského regionu nestačí k závěru o všech přístupech. |
+| 7. Životnost a práva | Ke každé kopii určit počátek a konec lhůty, rozdíl mezi skrytím a výmazem, úklid po chybě i obnově ze zálohy. Určit, jak dohledat, opravit, předat či odstranit údaje a vyřídit námitku nebo omezení bez prozrazení údajů jiných lidí. |
+| 8. Obsah a propagace | Ověřit práva k obsahu a podobiznám, veřejnost, řazení, placené zvýhodnění, přístupnost, hlášení i bez účtu, důvody rozhodnutí, soukromí oznamovatele a dostupný přezkum. Posoudit typ služby a použitelné výjimky pro každou povinnost zvlášť. |
+| 9. Vydání | Sladit texty a překlady s chováním klienta i serveru. Rozhodnout, zda je nutné nové informování, přijetí podmínek nebo samostatná volba. Uchovat doklad staré verze. Vymezit odpovědnou osobu, zbývající riziko, bezpečný návrat a rozhodnutí o vydání. |
+
+**Do plánu funkce zaznamenat** datum a verzi, zemi, číslo bodu, výsledek
+(`ověřeno`, `otevřeno`, `netýká se` s důvodem), důkaz nebo předpis,
+odpovědnou roli a další krok. Při změně země, zákona, dodavatele, účelu,
+přístupu nebo lhůty znovu posoudit dotčené body. Rozlišit oznámení záměru,
+návrh, výsledek testu a právní kontrolu.
+
+| Ukázka záznamu | Stav a důkaz | Další krok |
+|---|---|---|
+| 27. 12. 2026 · DEV `b5cdaa2` · ČR · bod 5 · expirace veřejného textu | Otevřeno. [Vydání opravy](#dev-release) je ověřené. Chybí výsledek čtení přes původní spojení po expiraci. | Vývoj při ověření DEV porovná zobrazení, původní spojení a nové připojení. |
+
+Podklady pro body 1–8 jsou v oddílech 1–3 a [postupu pro žádosti](#prava).
+Základ tvoří [GDPR, zejména čl. 5–6, 9, 12–22, 25–28, 30, 32–36 a 44–49](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=cs),
+[ePrivacy, čl. 5 odst. 3 a čl. 13](https://eur-lex.europa.eu/eli/dir/2002/58/2009-12-19/eng)
+a [DSA](https://eur-lex.europa.eu/eli/reg/2022/2065/oj?locale=cs).
+Po MVP navazují [fotografie a CDN](roadmap/SHOUT_PHOTOS_R2.md#photo-privacy)
+a [spolupráce s veřejnými institucemi](roadmap/PUBLIC_INSTITUTIONS_EU.md).
+U propagace prověřit už v MVP skutečný způsob zvýrazňování a případnou
+protihodnotu. Při zavedení placeného předplatného přezkoumat
+[reklamu, cílení a případnou politickou povahu sdělení](roadmap/PUBLIC_INSTITUTIONS_EU.md#public-promotion)
+i u soukromých zadavatelů. Zvláštní pravidla pro výdaje veřejné správy
+posuzovat jen u dotčených subjektů.
+
+<a id="counsel-review"></a>
+
+### Předání právníkovi před veřejným spuštěním
+
+Vlastník potvrdil, že finální verzi projde se svým právníkem. K posouzení
+předat přesnou verzi podmínek, zásad soukromí a pravidel komunity, skutečnou
+firmu a ověřené kontakty, první země, popis zpracování a lhůt, smlouvy
+s dodavateli, výsledky ověření a otevřená rozhodnutí. Výslovně projednat
+polohu, věk, soukromé kopie a dohledání identity, moderaci a propagaci.
+Zapsat datum, posuzovanou verzi, rozsah, závěry a vypořádání připomínek.
+Kontrola zatím není doložená. Pozdější funkce posoudit před jejich vlastním
+uvedením, bez předčasného popisu jako součásti současné služby.
 
 ## 1. Současný stav
 
@@ -282,6 +339,63 @@ interního postihu. Pokud server dál vrací cizí text, neuzavírat ověření
 a navrhnout pro dotčené čtení serverový postup nezávislý na stáří spojení.
 Při návratu zachovat zpřísněná pravidla a serverové kontroly včetně
 ochrany interních postihů.
+
+<a id="owner-history-and-reasons"></a>
+
+### Kontrola historie, postihů a oznámení 27. prosince 2026
+
+Vývoj a moderace, DEV pro ČR. Výchozí web `b5cdaa2`, oprava serveru
+`7760405`. Pro [kontrolní seznam](#development-checklist) se nemění trh,
+účel, dodavatelé, role, uložené lhůty ani verze přijetí podmínek.
+Otevřené otázky právního základu a přezkumu zůstávají u vlastníka a právníka.
+
+**Ověřeno místně, body 5 a 7.** [Mé Shouty](../../functions/get_own_shouts.js)
+vybíraly vlastní dokumenty podle času na začátku požadavku. Závěrečné ověření
+účtu mohlo doběhnout až po konci veřejné platnosti nebo sedmidenní historie.
+V emulátoru s fiktivními daty se při začátku 1 ms před termínem a dokončení
+přesně na hranici nebo 250 ms po ní vracel text ve čtyřech z deseti variant.
+Po opravě se čas kontroluje po posledním čekání na databázi. Prošlo všech
+deset variant a [11 integračních testů](../../functions/get_own_shouts.integration.test.js).
+Před opravou čtyři regrese selhaly. I po vyřazení celé stránky se pokračuje
+od posledního z 50 původních řádků. Starší režim dál zahrnuje přesný sedmý den.
+Tento dotaz vrací pouze vlastní Shouty. Otevřený detail cizího příspěvku
+vyžaduje samostatnou živou kontrolu.
+
+**Ověřeno místně, body 2, 4, 5 a 8.** Při přechodu z interní poznámky
+na varování se v [panelu rozhodování](../../lib/moderation_case_decision_panel.dart)
+původně přenesl stejný text. [Regrese](../../test/moderation_queue_view_test.dart)
+to před opravou zopakovala. Každý účel má nyní vlastní rozepsaný text.
+Při postihu se odešle jen výslovně napsaný důvod. Běžné rozhodnutí může
+odeslat interní poznámku. Do nového důvodu se nekopíruje text hlášení ani
+ve starších formulářích. [Dialog](../../lib/moderation_sanction_dialog.dart)
+upozorní na čitelnost důvodu dotčeným účtem i u zrušení. Opakování již
+odeslané operace zachová původní znění. Provozní kontrola se vztahuje také
+na [obnovu a změnu účtu](../../test/moderation_sanction_test.dart).
+Moderátor zodpovídá za text vložený ručně. Dřívější záznamy se nemění.
+
+**Otevřeno, body 2, 5 a 7.** Emulátor s pravidly vydanými 23. 12.
+a syntetickým oznámením pro soukromou odpověď odmítl příjemci transakční
+čtení cizího Shoutu den po expiraci. Přímé čtení i seznam jeho oznámení ale
+vrátily vlastní kopii celého `targetTitle`. Cizí účet oznámení nepřečetl.
+[Klient](../../lib/src/profile_support.dart) zobrazuje až 30 znaků.
+Název zapisují [komentáře](../../functions/create_comment.js),
+[soukromé odpovědi](../../functions/create_private_reply.js),
+[reakce na komentáře](../../functions/toggle_comment_reaction.js)
+i [reakce na Shout](../../functions/toggle_shout_reaction.js).
+[Úklid účtu](../../functions/account_purge_policy.js) umí titul odstranit.
+Konec veřejné platnosti sám tento úklid nespouští. Vlastník před spuštěním
+rozhodne o minimalizaci názvu v nových oznámeních a o starších kopiích.
+Tato kontrola nezměnila zápisy, pravidla ani existující data.
+
+**Dřívější dopad, body 5 a 9.** Uložený doklad pravidel DEV z 30. 8. a
+stav před vydáním 23. 12. připouštějí přímé čtení vlastního interního
+postihu. [Listopadový pilot](../MVP_SERVER_PLAN.md#moderation-business-dev-results)
+dokládá varování z hlášení a dva zákazy z vlastního zjištění. Testovací
+[účet byl smazán](BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete).
+Doklady nelze použít jako souvislou historii nasazení ani jako důkaz, kdo
+interní dokument skutečně otevřel. Rozsah dřívějšího čtení zůstává neznámý.
+Před vydáním ověřit cílový commit, původní konfiguraci a návrat. Při vadě
+zachovat zpřísněná pravidla a ochranu původních důkazů.
 
 ### Navržené společné úseky
 

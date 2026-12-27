@@ -263,7 +263,8 @@ nebo uploadem je znovu ověřte u Googlu a Applu.
 Aktuální [matice MVP-19/20](operations/WEB_REGRESSION_2026-12-13.md) je zdrojem
 opakovatelných scénářů. [Kontrola z 22. prosince](operations/WEB_REGRESSION_2026-12-13.md#manual-dec22)
 uzavřela MVP-19 včetně klávesnice a VoiceOver. [Kontrola sítě v Chromu](operations/WEB_REGRESSION_2026-12-13.md#network-dec27)
-potvrdila zachování příspěvku při výpadku. Posun vyžaduje delší seznam.
+spolu s [automatickou kontrolou posunu](../test/spatial_feed_view_test.dart)
+uzavřela síťovou část MVP-20 v DEV.
 Níže se hodnotí výsledná verze před vydáním.
 Již přijaté piloty využij jako důkazy podle rozsahu matice.
 
@@ -283,7 +284,8 @@ Již přijaté piloty využij jako důkazy podle rozsahu matice.
 - [ ] Ověřit Business pobočky, jejich názvy, adresy a polohu Shoutů.
 - [ ] Ověřit zvýraznění, propagační okénko a prodlouženou platnost.
 - [ ] Ověřit Business ověření, hlášení chyb, postihy, jejich zrušení a audit.
-- [ ] Otestovat pomalé a přerušované připojení.
+- [ ] Na výsledné verzi ověřit pomalé a přerušované připojení včetně
+  zápisu při výpadku. Zohlednit [přijaté výsledky z DEV](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
 - [ ] Otestovat světlý, tmavý a systémový režim a všech deset jazyků.
 - [ ] Doložit klávesnicový a skutečný čtečkový průchod podle matice; automatickou
   sémantiku nezaměňovat za živé čtení v prohlížeči.
@@ -345,7 +347,9 @@ Výsledky v DEV jsou v [souhrnu serverových operací](PROJECT_STATUS.md#servero
 ## 6. Právní a provozní připravenost
 
 - [ ] Doplnit skutečného provozovatele, funkční kontaktní adresu a podporu.
-- [ ] Zkontrolovat podmínky, zásady ochrany osobních údajů a pravidla komunity.
+- [ ] Projít s právníkem [finální podklady](plans/MVP_21_LEGAL_REVIEW.md#counsel-review)
+  včetně podmínek, zásad ochrany osobních údajů a pravidel komunity.
+  Zaznamenat rozsah, verzi a vypořádání připomínek před veřejným vydáním.
 - [ ] Sladit právní texty se skutečným zpracováním dat a retencí.
 - [ ] Připravit proces pro přístup, opravu, export a odstranění osobních dat.
 - [ ] Určit odpovědnost za hlášení, moderaci, Business ověřování a incidenty.

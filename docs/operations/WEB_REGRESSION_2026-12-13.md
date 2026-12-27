@@ -54,7 +54,7 @@ otisky čtyř veřejných souborů (`index.html`, `main.dart.js`,
   [soukromé odpovědi](../../functions/create_private_reply.js).
   Přístup přes konkrétní hlášení se zde nezkoušel.
 - **Síť.** Při Slow 4G uživatel hlásil nedokončenou obnovu.
-  Bez potvrzení výsledku nelze uzavřít N-RECOVERY.
+  N-RECOVERY zůstalo otevřené do [ověření 27. prosince](#network-dec27).
   [Klient](../../lib/src/home.dart) u řazení Nejblíž postupně čeká na
   synchronizaci přečtení, získání polohy a stránku. Jedna obnova může zahrnovat
   [více požadavků](../../lib/feed_page_gateway.dart). Během čekání je
@@ -150,18 +150,65 @@ se chyba načtení feedu. Uživatel označil text za příliš obecný.
 Po návratu online chyba zmizela a uživatel potvrdil funkční obnovu.
 Uživatel potvrdil i smazání testovacího Shoutu pod TestBusiness.
 
-[Obnova a stránkování](../../lib/src/home.dart) používají pro různé příčiny
-stejnou výchozí zprávu. [Synchronizace přečtení](../../lib/read_tracking_controller.dart)
-může předat obecnou chybu místo příčiny uložené v [`lastError`](../../lib/read_sync_controller.dart).
+Ve verzi `b5cdaa2` používaly obnova a stránkování pro různé příčiny
+stejnou výchozí zprávu. Synchronizace přečtení mohla předat obecnou chybu
+místo příčiny uložené v [`lastError`](../../lib/read_sync_controller.dart).
 Přesná fáze a chybový kód tohoto pokusu nejsou doložené.
 
-**Posun seznamu.** Jedna karta se vešla do okna. Při běžném používání
-s delším seznamem ještě ověřit, že po výpadku zůstane chyba viditelná
-i po posunu a karta nezmění pozici. Po úspěšné obnově má seznam přejít
-nahoru. [Test se 70 kartami](../../test/spatial_feed_view_test.dart)
-pokrývá tento stav automaticky. Slow 4G ani přepnutí účtu kvůli tomu
-neopakovat. [Kontrola otevřeného detailu při expiraci](../plans/MVP_21_LEGAL_REVIEW.md#dev-release)
+**Posun seznamu.** Jedna karta se vešla do okna, proto se při ručním
+průchodu seznam neposouval. [Automatický test se 70 kartami](../../test/spatial_feed_view_test.dart)
+při simulovaném výpadku ověřil viditelnost chyby, zachování pozice seznamu
+i poslední karty a návrat nahoru po úspěšné obnově.
+[Výsledek z 23. prosince](#feed-refresh-dec23) pro tento krok stačí.
+
+**Přijetí N-RECOVERY.** Vlastník 27. prosince schválil uzavření síťové
+části MVP-20 na základě obou průchodů. Ruční opakování posunu není potřeba.
+Při závěrečné regresi před vydáním zbývá posoudit zápis při výpadku.
+[Dřívější zkouška B2](../plans/feed/B2_DEV_ROLLOUT.md#b2-acceptance-complete)
+ověřila opakování čekajícího zápisu přečtení po přerušení přenosu a restartu.
+Při prosincové kontrole se nový zápis během výpadku nezkoušel.
+[Otevřený detail při expiraci](../plans/MVP_21_LEGAL_REVIEW.md#dev-release)
 má samostatná kritéria.
+
+<a id="feed-failure-messages"></a>
+
+## Rozlišení chyb feedu 27. prosince 2026
+
+[Obnova a stránkování](../../lib/src/home.dart) používají ve všech deseti
+jazycích společné rozlišení chyb. Při neúspěšné [synchronizaci přečtení](../../lib/read_tracking_controller.dart)
+se příčina předá jen pro stejnou aktivní relaci, účet a projekt.
+
+| Příčina | Česká hláška |
+|---|---|
+| `network-request-failed` nebo `internal`, `unknown` či `unavailable` při hlášeném režimu offline na webu | Zkontroluj připojení k internetu. |
+| `TimeoutException` nebo `deadline-exceeded` | Načítání trvá příliš dlouho. Zkus to znovu. |
+| `ReadSyncUnavailable` nebo zbývající `unavailable` | Služba je dočasně nedostupná. Zkus to později. |
+| Ostatní chyby bez vlastní hlášky | Feed se nepodařilo načíst. Zkus to znovu. |
+
+[Stav prohlížeče](../../lib/read_state_platform_web.dart) pomáhá vybrat text
+až po selhání požadavku. Sám obnovu nezastaví. Zprávy o poloze a vypršení
+relace zůstávají samostatné. Změna je připravená místně bez nového testu
+podle rozhodnutí uživatele. [Ruční kontrola](#network-dec27) proběhla před úpravou.
+
+<a id="moderation-privacy-dec27"></a>
+
+## Společná kontrola moderace a historie 27. prosince 2026
+
+[Původní přenos rozepsané poznámky do důvodu](../../test/moderation_queue_view_test.dart)
+byl zopakován před opravou. Po úpravě prošly výměna typu rozhodnutí oběma
+směry, kontrola odeslaného textu, obnovení po nejistém výsledku a změna účtu.
+[Samostatný dialog](../../test/moderation_sanction_test.dart) kontroluje
+prázdný důvod u nového postihu a zamčený důvod při opakování zrušení.
+Včetně klienta fronty, správy uživatelů a katalogu překladů prošlo 46 testů.
+Matice rozložení v deseti jazycích měla 1 520 variant bez chyby vykreslení.
+Ve 202 variantách ostatních obrazovek zaznamenala zkrácený text.
+Ve scénářích `moderation-case` a `sanction` se žádný text nezkrátil.
+
+Pro příští společnou kontrolu v DEV využít [výsledek auditu](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
+Prázdná fronta ani samotné otevření panelu neověří doručené varování.
+Samostatné ověření dříve použitého resetu dokládá [BL-057](../BACKLOG.md#bl-057)
+bez verze klienta. Pro [BL-058](../BACKLOG.md#bl-058) musí odkaz zůstat
+nepoužitý a přirozeně vypršet. Nezapisovat adresu ani kód odkazu.
 
 ## Schválený balík a hranice
 
@@ -593,11 +640,11 @@ nezaměňují za roli původně plánovanou.
 |---|---|---|
 | G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatická acquisition](../../test/location_acquisition_test.dart) | Společný návrat/přepnutí účtu ve finálním prostředí, ne opakování pilotu publikování |
 | G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, reset a přihlášení novým heslem v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývají neplatné, použité a expirované odkazy v reálném prostředí a [přechody vstupů a synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-observations). |
-| G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | Zbývá společný provozní průchod při změně sítě/účtu; již přijaté stránky/cache/pohyb/číslovku neseedovat znovu |
+| G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, čekající žádost po přihlášení a vlastní zrušení v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývá společný průchod a kontrola synchronizace čekajícího účtu. Již přijaté piloty neopakovat. |
 | S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
-| N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27) | Pomalé připojení, výpadek, návrat online a změna účtu ověřeny na prázdném feedu. Při výpadku zůstala viditelná i testovací karta, po obnovení chyba zmizela. Při delším seznamu zbývá ověřit zachování pozice. |
+| N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27), [posun seznamu](../../test/spatial_feed_view_test.dart) | Přijato v DEV. Slow 4G, výpadek, návrat online, zachování karty a změna účtu byly ověřeny ručně. Posun pokrývá automatický test. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
 | A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver a klávesnice](#manual-dec22) | Potvrzeno na iPhonu a pomocí Tab a Shift+Tab na počítači. Českou výslovnost značky prověřit po MVP. |
 | L10N | [Statický a rozměrový audit](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [katalog](../../test/localization_catalog_audit_test.dart) | Žádná nová rodilá/právní jazyková revize. Nula chyb katalogu není důkaz kvality libovolného právního překladu |

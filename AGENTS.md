@@ -21,6 +21,11 @@
   `docs/reference/ARCHITECTURE.md` a `docs/operations/SETUP_AND_OPERATIONS.md`.
 - Před změnou vyhledej existující implementaci, testy a podobné vzory. Nedoplňuj
   nové role, limity, ceny, oprávnění ani produktová pravidla bez podkladu.
+- U změn práce s osobními údaji, obsahem, propagací nebo veřejnými institucemi
+  projdi při návrhu i před vydáním [kontrolní seznam MVP-21](docs/plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
+  V příslušném plánu uveď dopady, důkazy a otevřené otázky pro právníka.
+  Vycházej z pravidel EU a ověř odchylky cílového státu. Dřívější rozbor
+  použij znovu, pokud se nezměnily předpisy, země, účel ani skutečné zpracování.
 
 ## Práce se změnami
 

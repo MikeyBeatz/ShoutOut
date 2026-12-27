@@ -87,6 +87,40 @@ neschvaluje. Odstraněný závadný obsah nesmí zůstávat veřejně dostupný.
   konkrétní službu nyní nevybírat ani neaktivovat.
 - Zajistit, aby odstraněný závadný obsah nebyl nadále veřejně dostupný přes CDN.
 
+<a id="photo-privacy"></a>
+
+### Co prověřit před zavedením fotografií v jednotlivých zemích
+
+Součást návrhu po MVP podle [kontrolního seznamu](../MVP_21_LEGAL_REVIEW.md#development-checklist).
+Otevřené otázky předložit právníkovi ještě před zpřístupněním fotografií.
+
+- **Autor a vyobrazené osoby.** Oddělit oprávnění autora ke zveřejnění,
+  úpravě a distribuci přes CDN od práv lidí na snímku. Uvést, jak nahlásit
+  cizí snímek i bez účtu. Ověřit místní ochranu podoby, výjimky a ochranu dětí
+  včetně školních a obecních akcí. Prověřit soulad s pravidly komunity.
+  Viz [směrnice 2001/29/ES, čl. 2–5](https://eur-lex.europa.eu/legal-content/CS/TXT/?uri=CELEX%3A32001L0029)
+  a pro ČR [občanský zákoník, § 84–90](https://e-sbirka.gov.cz/sb/2012/89).
+  Podle skutečného rozsahu a účelu sdílení posoudit i
+  [směrnici 2019/790, čl. 2 bod 6 a čl. 17](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32019L0790).
+- **Soukromí už při výběru.** Před odesláním vysvětlit publikum snímku,
+  vazbu na polohu Shoutu a riziko dalšího sdílení. Ověřit na vzorku, že ani
+  náhledy či metadata neobsahují původní GPS, identifikátory zařízení nebo
+  jméno souboru s osobními údaji. I po odstranění EXIF mohou osobu nebo místo
+  prozradit obličeje, značky aut, čísla domů a listiny přímo v obraze.
+- **Citlivý obsah.** Posoudit údaje o třetích osobách a obsah odhalující
+  například zdravotní stav. Běžná fotka obličeje sama o sobě neznamená
+  biometrickou identifikaci. Případné rozpoznávání osob nebo automatickou
+  moderaci posoudit zvlášť před zapojením, včetně účelu, dodavatele a rizik
+  podle [GDPR, bod 51 odůvodnění a čl. 4, 9, 14 a 35](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=cs).
+- **Přístup a výmaz.** Popsat, kdo se dostane k souboru v R2, náhledům,
+  CDN, logům a případnému moderačnímu podkladu. Na zkušebním obrázku
+  prověřit starou URL i již naplněnou cache bez přihlášení, z jiného účtu,
+  po skrytí, expiraci, smazání a při selhání úklidu. Obrázek nesmí obejít
+  oprávnění Shoutu. Rozlišit zákaz nového stažení od kopií již uložených
+  příjemcem. Doložit zneplatnění cache i skutečný výmaz podle schválených lhůt.
+- **Přístupnost.** Podstatná informace má být dostupná i v textu. V návrhu
+  vyřešit popis fotografie pro čtečku a jeho stejnou ochranu při mazání.
+
 ## 8. Provozní náklady
 
 - Minimalizovat uložená data, čtecí/zápisové operace R2 a přenosy.
@@ -119,7 +153,8 @@ Na základě analýzy předložit společně:
 1. Technickou architekturu včetně uploadu, validace, distribuce a cache.
 2. Potřebné změny aplikace, datových metadat a backendu.
 3. Potřebnou konfiguraci Firebase a Cloudflare včetně správy tajných údajů.
-4. Bezpečnostní rizika a ochrany, moderaci, mazání a návaznost retence.
+4. Bezpečnostní rizika a ochrany, moderaci, mazání, návaznost retence
+   a [posouzení soukromí a práv ke snímkům](#photo-privacy).
 5. Odhad nákladů s předpoklady a ověřenými cenami v době návrhu.
 6. Implementační etapy, testování, nasazení a postup návratu.
 

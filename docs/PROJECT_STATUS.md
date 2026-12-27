@@ -5,24 +5,34 @@ Aktualizováno 27. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-21 – [opravy po auditu jsou v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-release).**
-Klient, server a pravidla omezují přístup po expiraci. Interní postih
-včetně odkazu na oznamovatele čte jen oprávněná moderace. Při otevřeném
-spojení emulátor použil starší čas a dokument ještě vrátil. Nové čtení
-z upozornění přes transakci ve stejném spojení prošlý obsah správně odmítlo.
+**MVP-20/21 – [historie a důvody postihů](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).**
+Místně prošlo 11 integračních testů `getOwnShouts` a 46 cílených testů
+moderace a překladů. Server po posledním čekání znovu kontroluje lhůty.
+Web odděluje interní poznámku od důvodu postihu. Oznámení může i po expiraci
+obsahovat název Shoutu. Rozhodnutí o těchto kopiích zůstává otevřené.
+Po úplném CI ověřit vydání funkce a webu proti
+[dosavadní verzi DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-release).
 V DEV zbývá rozlišit skrytí textu na webu a skutečný výsledek čtení
 přes původní i nové spojení, ověřit uživatelské oznámení a posoudit dřívější
-dopad. Právní kontrola veřejných textů zůstává samostatná.
+dopad. Pro další změny platí [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
+Finální verzi projde vlastník před spuštěním se svým právníkem.
+[Fotografie](BACKLOG.md#bl-159) a [veřejné instituce](BACKLOG.md#bl-160)
+zůstávají v plánu po MVP.
 
-## Ruční kontrola sítě
+## Uzavřená síťová část MVP-20
 
 **MVP-20 – [Chrome v DEV 27. 12.](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).**
 V prázdném feedu obnova při Slow 4G skončila po několika sekundách.
 Offline se do sekundy ukázala chyba. Po návratu online se feed načetl
 a při přepnutí účtu se změnil motiv. Při výpadku s jedním Shoutem zůstala
 karta viditelná a po úspěšné obnově zmizela obecná hláška o chybě.
-Uživatel testovací Shout smazal. Jedna karta se vešla do okna, proto
-ruční kontrola posunu zůstává odložená.
+Uživatel testovací Shout smazal. Pro ověření pozice seznamu přijal
+[automatický test se 70 kartami](../test/spatial_feed_view_test.dart).
+
+Místní úprava
+[hlášek feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages)
+rozlišuje výpadek připojení, překročení času a nedostupnost služby.
+Nové texty zatím neprošly testem ani vydáním na DEV.
 
 ## Co prošlo na webu
 

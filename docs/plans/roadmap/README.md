@@ -9,6 +9,7 @@ Po webovém MVP jsou v plánu zejména tyto změny.
 - [Testování a distribuce nativních mobilních aplikací](MOBILE_DISTRIBUTION_PLAN.md).
 - [Soukromé odpovědi v Mé shouty → Komentáře](PRIVATE_REPLY_HISTORY.md).
 - [Návrh fotografií v Shoutech přes Cloudflare R2 a CDN](SHOUT_PHOTOS_R2.md).
+- [Spolupráce s obcemi, městy a veřejnými institucemi v Evropě](PUBLIC_INSTITUTIONS_EU.md).
 
 ## Další témata
 

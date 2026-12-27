@@ -23,6 +23,13 @@ konkrétní verzi. Datované protokoly popisují stav v době kontroly.
 - [Archiv](archive/README.md) obsahuje neměnné snímky včetně [přehledů před zkrácením](archive/README.md#overview-2026-12-22).
 - [Tematické plány](plans/README.md) propojují rozhodnutí, implementaci a výsledky.
 
+## Soukromí a pravidla pro vývoj
+
+- [Kontrolní seznam pro změny funkcí](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+  v právním auditu MVP-21 a [podklady pro právníka před spuštěním](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).
+- Po MVP doplnit [ochranu lidí na fotografiích](plans/roadmap/SHOUT_PHOTOS_R2.md#photo-privacy)
+  a [podmínky spolupráce s obcemi a úřady v Evropě](plans/roadmap/PUBLIC_INSTITUTIONS_EU.md).
+
 ## Účtový životní cyklus
 
 - [Registrace v DEV](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)

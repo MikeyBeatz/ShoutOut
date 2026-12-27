@@ -261,6 +261,13 @@ Odůvodnění vidí i dotčený uživatel. Neuvádět v něm totožnost oznamova
 ani interní poznámky. V DEV zbývá ověřit oddělení uživatelského oznámení
 od interního záznamu při skutečném přihlášení.
 
+V [úpravě z 27. prosince](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
+má rozhodovací formulář oddělené texty. Při přepínání mezi akcemi zůstává
+interní poznámka v příslušném poli. Do důvodu postihu napiš vlastní
+vysvětlení určené dotčenému uživateli. Při zrušení postihu je důvod také
+čitelný dotčeným účtem. Při nejistém výsledku se opakuje původní žádost
+se stejným textem. Opakování nepoužívej ke změně rozhodnutí.
+
 Aktivní omezení je současně uloženo v `contentRestrictions/{uid}` a aktivní ban
 v `bans/{uid}`. Zápis historie a případná změna aktivního postihu jsou
 součástí stejné serverové transakce. Přímé zápisy klienta v DEV pravidla

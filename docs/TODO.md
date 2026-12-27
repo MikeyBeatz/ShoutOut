@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`███████████████████████████░░░░░░░░░░░░░` **69,33 %** — 166 397 / 240 000 bodů
+`████████████████████████████░░░░░░░░░░░░` **70,37 %** — 168 897 / 240 000 bodů
 
-Hotovo **257/294** úseků. Dokončeno **11/24** milníků. Rozpracováno 9.
+Hotovo **258/294** úseků. Dokončeno **11/24** milníků. Rozpracováno 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,13 %** — 1 230 798 / 1 730 288 bodů
+`████████████████████████████░░░░░░░░░░░░` **70,87 %** — 1 233 298 / 1 740 288 bodů
 
-Hotovo **354/480** úseků. Dokončeno **112/159** položek BL. Rozpracováno 8.
+Hotovo **355/481** úseků. Dokončeno **112/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,9 +32,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-20 – síť.** Po [úspěšné obnově s jednou kartou](operations/WEB_REGRESSION_2026-12-13.md#network-dec27)
-   při nejbližší příležitosti s delším seznamem ověřit zachování pozice
-   po posunu. Další příspěvky kvůli této kontrole nezakládat.
+1. **MVP-20 – web.** [Síťová část je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
+   Zbývají průchody běžného, Business a moderačního účtu v bodě 3.
+   Po CI vydat v DEV [opravu historie a důvodů postihu](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
+   společně s [hláškami feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages).
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
@@ -51,9 +52,12 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** Po [vydání oprav do DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-release)
    ověřit konec platnosti v otevřeném detailu i na serveru, oddělení oznámení
-   od interního postihu a dřívější dopad. Doplnit provozovatele, podporu,
-   právní kontrolu a postup vyřízení žádostí. Připravit dohled, rozpočet,
-   zálohování, obnovu a návrat podle [startovní brány](LAUNCH_READINESS.md).
+   od interního postihu a dřívější dopad. Rozhodnout o uložených názvech
+   v oznámeních. Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+   doplnit provozovatele, podporu a postup vyřízení žádostí. Finální verzi
+   před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).
+   Připravit dohled, rozpočet, zálohování, obnovu a návrat podle
+   [startovní brány](LAUNCH_READINESS.md).
 5. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést
    [optimalizaci výkonu a nákladů](operations/MVP_FINAL_OPTIMIZATION.md)
    a společnou regresi výsledné verze v DEV. Zátěžová kampaň je zrušená.
@@ -136,6 +140,7 @@ lze hotové dílčí kroky dohledat v [podrobné stupnici](PROGRESS.md).
   Větší dosah a zvýhodnění Founder zůstávají k rozhodnutí.
 - [Fotografie přes Cloudflare R2](plans/roadmap/SHOUT_PHOTOS_R2.md)
   a [osobní přehled soukromých odpovědí](plans/roadmap/PRIVATE_REPLY_HISTORY.md).
+- [Zapojení měst, obcí, úřadů a státních institucí v Evropě](plans/roadmap/PUBLIC_INSTITUTIONS_EU.md).
 - [Vydání pro Android a iOS](plans/roadmap/MOBILE_DISTRIBUTION_PLAN.md),
   push oznámení, rozesílání sledujícím a [gamifikace](plans/roadmap/GAMIFICATION_MODEL.md).
 

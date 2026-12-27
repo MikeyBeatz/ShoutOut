@@ -11,8 +11,9 @@ se vyhodnocují samostatně podle [pravidel údržby](DOCUMENTATION_MAINTENANCE.
 
 Původních 155 úkolů doplnil 31. října 2026 feed a 1. listopadu přístup
 k retenčnímu archivu. Kontrola 3. listopadu evidovala 107 dokončených
-a 50 otevřených položek. Později přibyly [soukromé odpovědi v historii](#bl-158)
-a [fotografie přes R2](#bl-159), obojí po MVP. Původní váhy zůstaly zachované.
+a 50 otevřených položek. Později přibyly [soukromé odpovědi v historii](#bl-158),
+[fotografie přes R2](#bl-159) a [veřejné instituce](#bl-160).
+Všechny tři položky patří po MVP. Původní váhy zůstaly zachované.
 
 ### Prezentační web před MVP
 
@@ -197,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,13 %** — 1 230 798 / 1 730 288 bodů
+`████████████████████████████░░░░░░░░░░░░` **70,87 %** — 1 233 298 / 1 740 288 bodů
 
-Hotovo **354/480** úseků. Dokončeno **112/159** položek BL. Rozpracováno 8.
+Hotovo **355/481** úseků. Dokončeno **112/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -819,4 +820,13 @@ projektu aplikace; distribuční a nákladové podrobnosti zůstávají v
   - Nejdřív analyzovat současný kód/Storage a předložit architekturu, potřebné
     změny a konfiguraci, rizika, náklady a etapy. Implementaci zahájit až
     po schválení návrhu; návaznost na neveřejný archiv zůstává k projednání.
-    [Úplné zadání a postup](plans/roadmap/SHOUT_PHOTOS_R2.md).
+    [Úplné zadání a postup](plans/roadmap/SHOUT_PHOTOS_R2.md) zahrnují
+    [soukromí, práva ke snímkům a zneplatnění odkazů](plans/roadmap/SHOUT_PHOTOS_R2.md#photo-privacy).
+
+- [ ] <a id="bl-160"></a> **Po MVP zapojit města, obce, radnice, státní instituce a úřady v Evropě.**
+  - Před oslovením ověřit pravidla pro daný kanál a stát. Navrhnout ověření
+    instituce a oprávnění zástupců, přístupnost, práci se zprávami občanů
+    a oddělení od úředních postupů a přístupu k neveřejným údajům.
+  - Posoudit národní odchylky, způsob spolupráce a případnou propagaci.
+    Předložit rozsah pilotu ke schválení a doložit jeho výsledek podle
+    [evropského plánu pro veřejné instituce](plans/roadmap/PUBLIC_INSTITUTIONS_EU.md).
