@@ -16,6 +16,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
   query,
   serverTimestamp,
@@ -566,9 +567,9 @@ test('raw notification writers respect purge preferences and the final anonymous
     batch.set(doc(db, 'shouts', 'shout-1', 'reactions', 'writer'), { userId: 'writer', type: 'like', updatedAt: serverTimestamp() });
     batch.update(doc(db, 'shouts', 'shout-1'), { likesCount: 1, dislikesCount: 0 });
     batch.set(doc(db, 'users', 'recipient', 'notifications', 'reaction_like_shout-1'), {
-      kind: 'reaction', actorId: 'writer', actorNickname: 'SafeWriter', targetShoutId: 'shout-1', targetTitle: 'Retention fixture',
-      reactionType: 'like', eventCount: 1, createdAt: serverTimestamp(), readAt: null,
-    });
+      kind: 'reaction', actorId: 'writer', actorNickname: 'SafeWriter', targetShoutId: 'shout-1',
+      reactionType: 'like', targetTitle: deleteField(), eventCount: increment(1), createdAt: serverTimestamp(), readAt: null,
+    }, { merge: true });
     if (state === 'active') await assertSucceeds(batch.commit()); else await assertFails(batch.commit());
   }
 });
@@ -1291,7 +1292,7 @@ describe('notifications and preferences', () => {
       });
     });
     const db = authenticatedDb('reader');
-    const title = (await getDoc(doc(db, 'shouts', 'shout-1'))).data().title;
+    await assertSucceeds(getDoc(doc(db, 'shouts', 'shout-1')));
     const settings = await assertSucceeds(getDoc(doc(db, 'users', 'author', 'settings', 'notifications')));
     assert.equal(settings.data().reactions, false);
     const reaction = withNotice => {
@@ -1301,8 +1302,8 @@ describe('notifications and preferences', () => {
       batch.update(doc(db, 'shouts', 'shout-1'), { likesCount: 1 });
       if (withNotice) batch.set(doc(db, 'users', 'author', 'notifications', 'reaction_like_shout-1'), {
         kind: 'reaction', actorId: 'reader', actorNickname: 'SafeReader', targetShoutId: 'shout-1',
-        targetTitle: title, reactionType: 'like', eventCount: 1, createdAt: serverTimestamp(), readAt: null,
-      });
+        targetTitle: deleteField(), reactionType: 'like', eventCount: increment(1), createdAt: serverTimestamp(), readAt: null,
+      }, { merge: true });
       return batch;
     };
     await assertFails(reaction(true).commit());
@@ -1776,181 +1777,157 @@ describe('comments, reactions, saves and reports', () => {
     await assertSucceeds(validBatch.commit());
   });
 
+  // Each negative case retries the same atomic client write, changing only
+  // one notification or one recipient preference before the valid commit.
+  async function checkNotificationBatch({ db, actorId, actorNickname, stage, notices, previousCount = 0 }) {
+    const path = notice => `users/${notice.recipient}/notifications/${notice.id}`;
+    const fields = notice => ({
+      actorId, actorNickname, targetShoutId: 'shout-1', ...notice.data,
+      createdAt: serverTimestamp(), readAt: null, eventCount: increment(1),
+    });
+    if (previousCount) {
+      await testEnvironment.withSecurityRulesDisabled(async context => {
+        const admin = context.firestore();
+        for (const notice of notices) {
+          await setDoc(doc(admin, path(notice)), {
+            ...fields(notice), actorId: 'reader', actorNickname: 'SafeReader',
+            targetTitle: 'Bezpečný test', readAt: now(), eventCount: previousCount,
+          });
+        }
+      });
+    }
+    function commit(changed, patch) {
+      const batch = writeBatch(db);
+      stage(batch);
+      for (const notice of notices) {
+        batch.set(doc(db, path(notice)), {
+          ...fields(notice), ...(changed === notice ? patch : { targetTitle: deleteField() }),
+        }, { merge: true });
+      }
+      return batch.commit();
+    }
+    for (const notice of notices) {
+      // Omitting the deletion would leave an existing copy on merge.
+      if (previousCount) await assertFails(commit(notice, {}));
+      for (const targetTitle of ['Bezpečný test', 'Podvržený nadpis']) {
+        await assertFails(commit(notice, { targetTitle }));
+      }
+      await assertFails(commit(notice, { targetTitle: deleteField(), ...notice.wrongTarget }));
+      await assertFails(commit(notice, { targetTitle: deleteField(), eventCount: increment(2) }));
+      const settings = `users/${notice.recipient}/settings/notifications`;
+      await assertSucceeds(setDoc(doc(authenticatedDb(notice.recipient), settings), {
+        replies: true, reactions: true, privateReplies: true, followedProfiles: true, nearbyShouts: true,
+        [notice.preference]: false,
+      }));
+      await assertFails(commit());
+      await testEnvironment.withSecurityRulesDisabled(context => deleteDoc(doc(context.firestore(), settings)));
+    }
+    await assertSucceeds(commit());
+    for (const notice of notices) {
+      const saved = await assertSucceeds(getDoc(doc(authenticatedDb(notice.recipient), path(notice))));
+      assert.equal(Object.hasOwn(saved.data(), 'targetTitle'), false);
+      assert.equal(saved.data().eventCount, previousCount + 1);
+      assert.equal(saved.data().readAt, null);
+      assert.equal(saved.data().actorNickname, actorNickname);
+      assert.equal(saved.data().targetShoutId, 'shout-1');
+      assert.equal(saved.data().kind, notice.data.kind);
+    }
+  }
+
   test('reaction updates both the reaction and trusted count', async () => {
     await seedEligibleUser('reader', 'SafeReader');
     await seedEligibleUser('reader2', 'SafeReaderTwo');
     await seedEligibleUser('author', 'ShoutAuthor');
     await seedShout({ authorId: 'author', authorNickname: 'ShoutAuthor' });
-    const db = authenticatedDb('reader');
-    const eventId = 'shoutReaction_shout-1';
-    const batch = writeBatch(db);
-    batch.set(
-      doc(db, 'rateLimits', 'reader', 'actions', 'interaction'),
-      rateData(eventId),
-    );
-    batch.set(doc(db, 'shouts', 'shout-1', 'reactions', 'reader'), {
-      userId: 'reader',
-      type: 'like',
-      updatedAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'shouts', 'shout-1'), { likesCount: 1 });
-    batch.set(
-      doc(
-        db,
-        'users',
-        'author',
-        'notifications',
-        'reaction_like_shout-1',
-      ),
-      {
-        kind: 'reaction',
-        actorId: 'reader',
-        actorNickname: 'SafeReader',
-        targetShoutId: 'shout-1',
-        targetTitle: 'Bezpečný test',
-        reactionType: 'like',
-        eventCount: 1,
-        createdAt: serverTimestamp(),
-        readAt: null,
-      },
-    );
-    await assertSucceeds(batch.commit());
-    await assertSucceeds(getDoc(doc(
-      authenticatedDb('author'),
-      'users',
-      'author',
-      'notifications',
-      'reaction_like_shout-1',
-    )));
-
-    const secondDb = authenticatedDb('reader2');
-    const secondBatch = writeBatch(secondDb);
-    secondBatch.set(
-      doc(secondDb, 'rateLimits', 'reader2', 'actions', 'interaction'),
-      rateData(eventId),
-    );
-    secondBatch.set(doc(secondDb, 'shouts', 'shout-1', 'reactions', 'reader2'), {
-      userId: 'reader2',
-      type: 'like', updatedAt: serverTimestamp(),
-    });
-    secondBatch.update(doc(secondDb, 'shouts', 'shout-1'), { likesCount: 2 });
-    secondBatch.set(
-      doc(secondDb, 'users', 'author', 'notifications', 'reaction_like_shout-1'),
-      {
-        kind: 'reaction', actorId: 'reader2', actorNickname: 'SafeReaderTwo',
-        targetShoutId: 'shout-1', targetTitle: 'Bezpečný test',
-        reactionType: 'like', eventCount: 2,
-        createdAt: serverTimestamp(), readAt: null,
-      },
-    );
-    await assertSucceeds(secondBatch.commit());
-    const aggregate = await getDoc(doc(
-      authenticatedDb('author'), 'users', 'author', 'notifications',
-      'reaction_like_shout-1',
-    ));
-    assert.equal(aggregate.data().eventCount, 2);
-    assert.equal(aggregate.data().actorNickname, 'SafeReaderTwo');
+    for (const [actorId, actorNickname, previousCount] of [['reader', 'SafeReader', 0], ['reader2', 'SafeReaderTwo', 1]]) {
+      const db = authenticatedDb(actorId);
+      await checkNotificationBatch({
+        db, actorId, actorNickname, previousCount,
+        stage(batch) {
+          batch.set(doc(db, 'rateLimits', actorId, 'actions', 'interaction'), rateData('shoutReaction_shout-1'));
+          batch.set(doc(db, 'shouts', 'shout-1', 'reactions', actorId), {
+            userId: actorId, type: 'like', updatedAt: serverTimestamp(),
+          });
+          batch.update(doc(db, 'shouts', 'shout-1'), { likesCount: previousCount + 1 });
+        },
+        notices: [{
+          recipient: 'author', id: 'reaction_like_shout-1', preference: 'reactions',
+          data: { kind: 'reaction', reactionType: 'like' }, wrongTarget: { targetShoutId: 'other' },
+        }],
+      });
+      assert.equal((await getDoc(doc(db, 'shouts', 'shout-1'))).data().likesCount, previousCount + 1);
+    }
   });
 
-  test('comments, replies, private replies and comment reactions create trusted notifications', async () => {
-    await seedEligibleUser('writer', 'SafeWriter');
-    await seedEligibleUser('author', 'ShoutAuthor');
-    await seedEligibleUser('commenter', 'SafeCommenter');
-    await seedShout({ authorId: 'author', authorNickname: 'ShoutAuthor' });
-    await testEnvironment.withSecurityRulesDisabled(async (context) => {
-      await setDoc(
-        doc(context.firestore(), 'shouts', 'shout-1', 'comments', 'parent'),
-        {
+  for (const previousCount of [0, 4]) {
+    const name = previousCount
+      ? 'legacy notifications clear earlier titles and preserve counts on merge'
+      : 'comments, replies, private replies and comment reactions create trusted notifications';
+    test(name, async () => {
+      await seedEligibleUser('writer', 'SafeWriter');
+      await seedEligibleUser('author', 'ShoutAuthor');
+      await seedEligibleUser('commenter', 'SafeCommenter');
+      await seedShout({ authorId: 'author', authorNickname: 'ShoutAuthor' });
+      await testEnvironment.withSecurityRulesDisabled(async context => {
+        await setDoc(doc(context.firestore(), 'shouts/shout-1/comments/parent'), {
           authorId: 'commenter', authorNickname: 'SafeCommenter',
           text: 'Parent', createdAt: now(), likesCount: 0, dislikesCount: 0,
+        });
+      });
+      const db = authenticatedDb('writer');
+      const writer = { db, actorId: 'writer', actorNickname: 'SafeWriter', previousCount };
+      await checkNotificationBatch({
+        ...writer,
+        stage(batch) {
+          batch.set(doc(db, 'rateLimits/writer/actions/comment'), rateData('comment-notified'));
+          batch.set(doc(db, 'shouts/shout-1/comments/comment-notified'), {
+            authorId: 'writer', authorNickname: 'SafeWriter', text: 'Reply',
+            createdAt: serverTimestamp(), likesCount: 0, dislikesCount: 0,
+            replyToCommentId: 'parent', replyToNickname: 'SafeCommenter',
+          });
+          batch.update(doc(db, 'shouts/shout-1'), { commentsCount: 1 });
         },
-      );
+        notices: [{
+          recipient: 'author', id: 'comment_shout-1', preference: 'replies',
+          data: { kind: 'comment', targetCommentId: 'comment-notified' }, wrongTarget: { targetCommentId: 'parent' },
+        }, {
+          recipient: 'commenter', id: 'reply_shout-1', preference: 'replies',
+          data: { kind: 'reply', targetCommentId: 'comment-notified', parentCommentId: 'parent' },
+          wrongTarget: { parentCommentId: 'other' },
+        }],
+      });
+      await checkNotificationBatch({
+        ...writer,
+        stage(batch) {
+          batch.set(doc(db, 'rateLimits/writer/actions/privateReply'), rateData('private-1'));
+          batch.set(doc(db, 'shouts/shout-1/privateReplies/private-1'), {
+            authorId: 'writer', authorNickname: 'SafeWriter', recipientId: 'author',
+            recipientNickname: 'ShoutAuthor', participants: ['writer', 'author'],
+            text: 'Private', createdAt: serverTimestamp(), targetType: 'shout',
+          });
+        },
+        notices: [{
+          recipient: 'author', id: 'privateReply_shout-1', preference: 'privateReplies',
+          data: { kind: 'privateReply', targetPrivateReplyId: 'private-1' }, wrongTarget: { targetPrivateReplyId: 'other' },
+        }],
+      });
+      await checkNotificationBatch({
+        ...writer,
+        stage(batch) {
+          batch.set(doc(db, 'rateLimits/writer/actions/interaction'), rateData('commentReaction_shout-1_parent'));
+          batch.set(doc(db, 'shouts/shout-1/comments/parent/reactions/writer'), {
+            type: 'like', updatedAt: serverTimestamp(), userId: 'writer',
+          });
+          batch.update(doc(db, 'shouts/shout-1/comments/parent'), { likesCount: 1, dislikesCount: 0 });
+        },
+        notices: [{
+          recipient: 'commenter', id: 'commentReaction_like_shout-1_parent', preference: 'reactions',
+          data: { kind: 'commentReaction', targetCommentId: 'parent', reactionType: 'like' },
+          wrongTarget: { targetCommentId: 'comment-notified' },
+        }],
+      });
     });
-
-    const db = authenticatedDb('writer');
-    const commentBatch = writeBatch(db);
-    commentBatch.set(
-      doc(db, 'rateLimits', 'writer', 'actions', 'comment'),
-      rateData('comment-notified'),
-    );
-    commentBatch.set(
-      doc(db, 'shouts', 'shout-1', 'comments', 'comment-notified'),
-      {
-        authorId: 'writer', authorNickname: 'SafeWriter', text: 'Reply',
-        createdAt: serverTimestamp(), likesCount: 0, dislikesCount: 0,
-        replyToCommentId: 'parent', replyToNickname: 'SafeCommenter',
-      },
-    );
-    commentBatch.update(doc(db, 'shouts', 'shout-1'), { commentsCount: 1 });
-    commentBatch.set(
-      doc(db, 'users', 'author', 'notifications', 'comment_shout-1'),
-      {
-        kind: 'comment', actorId: 'writer', actorNickname: 'SafeWriter',
-        targetShoutId: 'shout-1', targetTitle: 'Bezpečný test',
-        targetCommentId: 'comment-notified', eventCount: 1,
-        createdAt: serverTimestamp(), readAt: null,
-      },
-    );
-    commentBatch.set(
-      doc(db, 'users', 'commenter', 'notifications', 'reply_shout-1'),
-      {
-        kind: 'reply', actorId: 'writer', actorNickname: 'SafeWriter',
-        targetShoutId: 'shout-1', targetTitle: 'Bezpečný test',
-        targetCommentId: 'comment-notified', parentCommentId: 'parent',
-        eventCount: 1, createdAt: serverTimestamp(), readAt: null,
-      },
-    );
-    await assertSucceeds(commentBatch.commit());
-
-    const privateBatch = writeBatch(db);
-    privateBatch.set(
-      doc(db, 'rateLimits', 'writer', 'actions', 'privateReply'),
-      rateData('private-1'),
-    );
-    privateBatch.set(
-      doc(db, 'shouts', 'shout-1', 'privateReplies', 'private-1'),
-      {
-        authorId: 'writer', authorNickname: 'SafeWriter', recipientId: 'author',
-        recipientNickname: 'ShoutAuthor', participants: ['writer', 'author'],
-        text: 'Private', createdAt: serverTimestamp(), targetType: 'shout',
-      },
-    );
-    privateBatch.set(
-      doc(db, 'users', 'author', 'notifications', 'privateReply_shout-1'),
-      {
-        kind: 'privateReply', actorId: 'writer', actorNickname: 'SafeWriter',
-        targetShoutId: 'shout-1', targetTitle: 'Bezpečný test',
-        targetPrivateReplyId: 'private-1', eventCount: 1,
-        createdAt: serverTimestamp(), readAt: null,
-      },
-    );
-    await assertSucceeds(privateBatch.commit());
-
-    const reactionBatch = writeBatch(db);
-    reactionBatch.set(
-      doc(db, 'rateLimits', 'writer', 'actions', 'interaction'),
-      rateData('commentReaction_shout-1_parent'),
-    );
-    reactionBatch.set(
-      doc(db, 'shouts', 'shout-1', 'comments', 'parent', 'reactions', 'writer'),
-      { type: 'like', updatedAt: serverTimestamp(), userId: 'writer' },
-    );
-    reactionBatch.update(
-      doc(db, 'shouts', 'shout-1', 'comments', 'parent'),
-      { likesCount: 1, dislikesCount: 0 },
-    );
-    reactionBatch.set(
-      doc(db, 'users', 'commenter', 'notifications',
-        'commentReaction_like_shout-1_parent'),
-      {
-        kind: 'commentReaction', actorId: 'writer', actorNickname: 'SafeWriter',
-        targetShoutId: 'shout-1', targetTitle: 'Bezpečný test',
-        targetCommentId: 'parent', reactionType: 'like', eventCount: 1,
-        createdAt: serverTimestamp(), readAt: null,
-      },
-    );
-    await assertSucceeds(reactionBatch.commit());
-  });
+  }
 
   test('server-format private replies are readable only by their two participants', async () => {
     await seedEligibleUser('writer', 'SafeWriter');

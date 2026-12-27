@@ -218,8 +218,14 @@ class _NotificationTile extends StatelessWidget {
           'readAt': FieldValue.serverTimestamp(),
         });
       }
-      final shoutId = data['targetShoutId'] as String?;
-      if (shoutId == null || !context.mounted || !current()) return;
+      if (!context.mounted || !current()) return;
+      final shoutId = data['targetShoutId'];
+      if (shoutId is! String ||
+          shoutId.trim().isEmpty ||
+          shoutId.contains('/')) {
+        _showUnavailable(context);
+        return;
+      }
       final firestore = FirebaseFirestore.instance;
       final shoutReference = firestore.collection('shouts').doc(shoutId);
       final focusCommentId = data['targetCommentId'] as String?;
@@ -303,6 +309,11 @@ class _NotificationTile extends StatelessWidget {
     final data = document.data();
     final fallback = data['actorNickname'] as String? ?? tr(context, 'Někdo');
     final actorId = data['actorId'] as String? ?? '';
+    NotificationEventCard card(String actor) => NotificationEventCard(
+      data: data,
+      actor: actor,
+      onTap: () => _openTarget(context),
+    );
     if (actorId.isNotEmpty &&
         ((data['eventCount'] as int? ?? 1) <= 1 ||
             data['kind'] == 'followedShout')) {
@@ -310,25 +321,33 @@ class _NotificationTile extends StatelessWidget {
         userId: actorId,
         fallbackNickname: fallback,
         fallbackAvatarStyle: AvatarStyle.fallback,
-        builder: (context, identity) => _buildWithActor(
-          context,
-          identity.isDeleted ? identity.nickname : fallback,
-        ),
+        builder: (context, identity) =>
+            card(identity.isDeleted ? identity.nickname : fallback),
       );
     }
-    return _buildWithActor(context, fallback);
+    return card(fallback);
   }
+}
 
-  Widget _buildWithActor(BuildContext context, String actor) {
-    final data = document.data();
+class NotificationEventCard extends StatelessWidget {
+  const NotificationEventCard({
+    super.key,
+    required this.actor,
+    required this.data,
+    required this.onTap,
+  });
+
+  final String actor;
+  final Map<String, dynamic> data;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     final kind = data['kind'] as String? ?? '';
     final reactionType = data['reactionType'] as String?;
     final count = data['eventCount'] as int? ?? 1;
-    final rawTitle = data['targetTitle'] as String? ?? '';
-    final title = rawTitle.length > 30
-        ? '${rawTitle.substring(0, 30).trimRight()}…'
-        : rawTitle;
-    final target = title.isEmpty ? '' : ' „$title“';
+    // Older inbox documents can contain a title long after access ended.
+    // Only the freshly authorized detail may show the content.
     final createdAt = (data['createdAt'] as Timestamp?)?.toDate().toLocal();
     final read = data['readAt'] != null;
     final (icon, message) = switch (kind) {
@@ -337,34 +356,34 @@ class _NotificationTile extends StatelessWidget {
             ? Icons.thumb_down_outlined
             : Icons.thumb_up_outlined,
         count > 1
-            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému Shoutu' : 'uživatelů dalo like tvému Shoutu'), dislike: reactionType == 'dislike')}$target.'
-            : '$actor ${tr(context, reactionType == 'dislike' ? 'dal dislike tvému Shoutu' : 'dal like tvému Shoutu')}$target.',
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému Shoutu' : 'uživatelů dalo like tvému Shoutu'), dislike: reactionType == 'dislike')}.'
+            : '$actor ${tr(context, reactionType == 'dislike' ? 'dal dislike tvému Shoutu' : 'dal like tvému Shoutu')}.',
       ),
       'comment' => (
         Icons.chat_bubble_outline,
         count > 1
-            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů komentovalo tvůj Shout'), dislike: reactionType == 'dislike')}$target.'
-            : '$actor ${tr(context, 'okomentoval tvůj Shout')}$target.',
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů komentovalo tvůj Shout'), dislike: reactionType == 'dislike')}.'
+            : '$actor ${tr(context, 'okomentoval tvůj Shout')}.',
       ),
       'commentReaction' => (
         reactionType == 'dislike'
             ? Icons.thumb_down_outlined
             : Icons.thumb_up_outlined,
         count > 1
-            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému komentáři' : 'uživatelů dalo like tvému komentáři'), dislike: reactionType == 'dislike')}$target.'
-            : '$actor ${tr(context, reactionType == 'dislike' ? 'dal dislike tvému komentáři' : 'dal like tvému komentáři')}$target.',
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, reactionType == 'dislike' ? 'uživatelů dalo dislike tvému komentáři' : 'uživatelů dalo like tvému komentáři'), dislike: reactionType == 'dislike')}.'
+            : '$actor ${tr(context, reactionType == 'dislike' ? 'dal dislike tvému komentáři' : 'dal like tvému komentáři')}.',
       ),
       'reply' => (
         Icons.reply,
         count > 1
-            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů odpovědělo na tvůj komentář'), dislike: reactionType == 'dislike')}$target.'
-            : '$actor ${tr(context, 'odpověděl na tvůj komentář')}$target.',
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů odpovědělo na tvůj komentář'), dislike: reactionType == 'dislike')}.'
+            : '$actor ${tr(context, 'odpověděl na tvůj komentář')}.',
       ),
       'privateReply' => (
         Icons.lock_outline,
         count > 1
-            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů ti poslalo soukromou odpověď'), dislike: reactionType == 'dislike')}$target.'
-            : '$actor ${tr(context, 'ti poslal soukromou odpověď')}$target.',
+            ? '${notificationCountText(Localizations.localeOf(context).languageCode, count, kind, many: tr(context, 'uživatelů ti poslalo soukromou odpověď'), dislike: reactionType == 'dislike')}.'
+            : '$actor ${tr(context, 'ti poslal soukromou odpověď')}.',
       ),
       'followedShout' => (
         Icons.person_outline,
@@ -390,7 +409,7 @@ class _NotificationTile extends StatelessWidget {
                 size: 10,
                 color: Theme.of(context).colorScheme.primary,
               ),
-        onTap: () => _openTarget(context),
+        onTap: onTap,
       ),
     );
   }

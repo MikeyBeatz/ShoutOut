@@ -99,7 +99,7 @@ async function notices() {
     ['shouts/audit', { authorId: 'recipient', title: 'Audit', status: 'expired', expiresAt: Timestamp.fromMillis(0), historyUntil: old, likesCount: 1 }],
     ['shouts/audit/reactions/writer', { userId: 'writer', type: 'like', updatedAt: old }],
     ['rateLimits/writer/actions/interaction', { lastAt: old, windowStartedAt: old, lastEventId: 'old', count: 1 }]]);
-  return { kind: 'reaction', actorId: 'writer', actorNickname: 'writer', targetShoutId: 'audit', targetTitle: 'Audit',
+  return { kind: 'reaction', actorId: 'writer', actorNickname: 'writer', targetShoutId: 'audit',
     reactionType: 'like', eventCount: 1, createdAt: serverTimestamp(), readAt: null };
 }
 test('managed mode denies raw event creation/replay for ordinary and pending recipients', async () => {
@@ -112,7 +112,7 @@ test('managed mode denies raw event creation/replay for ordinary and pending rec
     batch.set(doc(db, 'users/recipient/notifications/reaction_like_audit'), notice); return batch.commit();
   };
   await assertFails(attempt());
-  for (const data of [{ ...notice, actorId: 'recipient' }, { readAt: serverTimestamp() }]) {
+  for (const data of [{ ...notice, targetTitle: 'Audit' }, { ...notice, actorId: 'recipient' }, { readAt: serverTimestamp() }]) {
     await assertFails(setDoc(doc(db, 'users/recipient/notifications/reaction_like_audit'), data));
   }
   await seed([['accountDeletionRequests/recipient', { userId: 'recipient', status: 'pending' }]]);
@@ -121,10 +121,22 @@ test('managed mode denies raw event creation/replay for ordinary and pending rec
 
 test('server notifications remain readable and only their eligible recipient marks readAt', async () => {
   const notice = await notices(), path = 'users/recipient/notifications/reaction_like_audit';
-  await seed([[path, { ...notice, createdAt: Timestamp.now() }]]);
-  const own = doc(actor('recipient'), path);
-  await assertSucceeds(getDocFromServer(own)); await assertSucceeds(updateDoc(own, { readAt: serverTimestamp() }));
-  for (const changes of [{ eventCount: 2 }, { actorId: 'recipient' }, { createdAt: serverTimestamp() },
+  const legacyPath = 'users/recipient/notifications/comment_audit';
+  await seed([[path, { ...notice, createdAt: Timestamp.now() }],
+    [legacyPath, { ...notice, kind: 'comment', targetCommentId: 'comment', targetTitle: 'Old', createdAt: Timestamp.now() }]]);
+  const recipient = actor('recipient'), other = actor('writer'), own = doc(recipient, path);
+  const inbox = db => query(collection(db, 'users/recipient/notifications'), limit(50));
+  assert.equal((await assertSucceeds(getDocs(inbox(recipient)))).size, 2);
+  await assertFails(getDocs(inbox(other)));
+  for (const target of [own, doc(recipient, legacyPath)]) {
+    await assertFails(getDocFromServer(doc(other, target.path)));
+    await assertSucceeds(updateDoc(target, { readAt: serverTimestamp() }));
+    const data = (await assertSucceeds(getDocFromServer(target))).data();
+    assert.ok(data.readAt instanceof Timestamp);
+    assert.equal(data.targetTitle, target.path === legacyPath ? 'Old' : undefined);
+  }
+  await assertFails(updateDoc(doc(recipient, legacyPath), { readAt: serverTimestamp(), targetTitle: deleteField() }));
+  for (const changes of [{ targetTitle: 'Audit' }, { eventCount: 2 }, { actorId: 'recipient' }, { createdAt: serverTimestamp() },
     { readAt: 'wrong-type' }, { kind: deleteField() }, { actorNickname: 'x'.repeat(100000) },
     { readAt: serverTimestamp(), text: 'x'.repeat(100000) }]) {
     await assertFails(updateDoc(own, changes));

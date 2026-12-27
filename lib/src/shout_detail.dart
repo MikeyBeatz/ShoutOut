@@ -651,7 +651,12 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
         await firestore.runTransaction((transaction) async {
           final profile = await transaction.get(profileRef);
           final rateSnapshot = await transaction.get(rateRef);
-          final shoutSnapshot = await transaction.get(shoutRef);
+          if (!(await transaction.get(shoutRef)).exists) {
+            throw FirebaseException(
+              plugin: 'cloud_firestore',
+              code: 'not-found',
+            );
+          }
           final notificationSettings = await transaction.get(
             notificationSettingsRef,
           );
@@ -683,7 +688,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
               'actorId': user.uid,
               'actorNickname': authorNickname,
               'targetShoutId': widget.shout.id,
-              'targetTitle': shoutSnapshot.data()!['title'],
+              'targetTitle': FieldValue.delete(),
               'targetPrivateReplyId': replyRef.id,
               'eventCount': FieldValue.increment(1),
               'createdAt': FieldValue.serverTimestamp(),
@@ -785,7 +790,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
                 'actorId': user.uid,
                 'actorNickname': authorNickname,
                 'targetShoutId': widget.shout.id,
-                'targetTitle': shoutSnapshot.data()!['title'],
+                'targetTitle': FieldValue.delete(),
                 'targetCommentId': commentRef.id,
                 'eventCount': FieldValue.increment(1),
                 'createdAt': FieldValue.serverTimestamp(),
@@ -811,7 +816,7 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
                 'actorId': user.uid,
                 'actorNickname': authorNickname,
                 'targetShoutId': widget.shout.id,
-                'targetTitle': shoutSnapshot.data()!['title'],
+                'targetTitle': FieldValue.delete(),
                 'targetCommentId': commentRef.id,
                 'parentCommentId': _replyToCommentId,
                 'eventCount': FieldValue.increment(1),

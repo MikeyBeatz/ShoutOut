@@ -1656,7 +1656,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
               'actorId': uid,
               'actorNickname': actorProfileSnapshot!.data()!['nickname'],
               'targetShoutId': shout.id,
-              'targetTitle': shoutSnapshot.data()!['title'],
+              'targetTitle': FieldValue.delete(),
               'reactionType': nextType,
               'eventCount': FieldValue.increment(1),
               'createdAt': FieldValue.serverTimestamp(),

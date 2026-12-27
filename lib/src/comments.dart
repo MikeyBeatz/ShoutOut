@@ -307,9 +307,10 @@ class _CommentTileState extends State<CommentTile> {
         final actorProfileSnapshot = !notificationsEnabled
             ? null
             : await transaction.get(actorProfileReference);
-        final shoutSnapshot = actorProfileSnapshot?.exists != true
-            ? null
-            : await transaction.get(shoutReference);
+        if (actorProfileSnapshot?.exists == true &&
+            !(await transaction.get(shoutReference)).exists) {
+          throw FirebaseException(plugin: 'cloud_firestore', code: 'not-found');
+        }
         var likes = commentSnapshot.data()?['likesCount'] as int? ?? 0;
         var dislikes = commentSnapshot.data()?['dislikesCount'] as int? ?? 0;
         if (currentType == type) {
@@ -350,7 +351,7 @@ class _CommentTileState extends State<CommentTile> {
             'actorId': uid,
             'actorNickname': actorProfileSnapshot!.data()!['nickname'],
             'targetShoutId': shoutReference.id,
-            'targetTitle': shoutSnapshot!.data()!['title'],
+            'targetTitle': FieldValue.delete(),
             'targetCommentId': widget.comment.id,
             'reactionType': type,
             'eventCount': FieldValue.increment(1),

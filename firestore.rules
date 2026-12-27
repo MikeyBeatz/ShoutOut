@@ -1549,11 +1549,11 @@ service cloud.firestore {
             consumedRate('interaction', 'shoutReaction_' + shoutId) &&
             request.resource.data.keys().hasOnly([
               'kind', 'actorId', 'actorNickname', 'targetShoutId',
-              'targetTitle', 'reactionType', 'eventCount', 'createdAt', 'readAt'
+              'reactionType', 'eventCount', 'createdAt', 'readAt'
             ]) &&
             request.resource.data.keys().hasAll([
               'kind', 'actorId', 'actorNickname', 'targetShoutId',
-              'targetTitle', 'reactionType', 'eventCount', 'createdAt', 'readAt'
+              'reactionType', 'eventCount', 'createdAt', 'readAt'
             ]) &&
             request.resource.data.kind == 'reaction' &&
             request.resource.data.actorId == request.auth.uid &&
@@ -1607,7 +1607,7 @@ service cloud.firestore {
             notificationEnabled('privateReplies') &&
             request.resource.data.keys().hasOnly([
               'kind', 'actorId', 'actorNickname', 'targetShoutId',
-              'targetTitle', 'targetPrivateReplyId', 'eventCount',
+              'targetPrivateReplyId', 'eventCount',
               'createdAt', 'readAt'
             ]) && commonNotificationFields('privateReply', shoutId);
         }
@@ -1627,7 +1627,7 @@ service cloud.firestore {
             notificationEnabled('reactions') &&
             request.resource.data.keys().hasOnly([
               'kind', 'actorId', 'actorNickname', 'targetShoutId',
-              'targetTitle', 'targetCommentId', 'reactionType', 'eventCount',
+              'targetCommentId', 'reactionType', 'eventCount',
               'createdAt', 'readAt'
             ]) &&
             request.resource.data.targetCommentId == commentId &&
@@ -1636,17 +1636,16 @@ service cloud.firestore {
         }
 
         function commonNotificationFields(kind, shoutId) {
+          // Validate the source even for nested events. No title is stored in the inbox.
+          let source = get(/databases/$(database)/documents/shouts/$(shoutId));
           return request.resource.data.kind == kind &&
             request.resource.data.actorId == request.auth.uid &&
             request.resource.data.actorNickname == get(
               /databases/$(database)/documents/publicProfiles/$(request.auth.uid)
             ).data.nickname &&
             request.resource.data.targetShoutId == shoutId &&
-            request.resource.data.targetTitle == get(
-              /databases/$(database)/documents/shouts/$(shoutId)
-            ).data.title &&
-            request.resource.data.targetTitle is string &&
-            request.resource.data.targetTitle.size() <= 60 &&
+            source != null && source.data.title is string &&
+            source.data.title.size() <= 60 &&
             request.resource.data.eventCount is int &&
             request.resource.data.eventCount >= 1 &&
             request.resource.data.createdAt == request.time &&
@@ -1657,10 +1656,10 @@ service cloud.firestore {
           return request.resource.data.keys().hasOnly(
               reply
                 ? ['kind', 'actorId', 'actorNickname', 'targetShoutId',
-                   'targetTitle', 'targetCommentId', 'parentCommentId',
+                   'targetCommentId', 'parentCommentId',
                    'eventCount', 'createdAt', 'readAt']
                 : ['kind', 'actorId', 'actorNickname', 'targetShoutId',
-                   'targetTitle', 'targetCommentId', 'eventCount',
+                   'targetCommentId', 'eventCount',
                    'createdAt', 'readAt']
             ) &&
             request.resource.data.targetCommentId == commentId &&
