@@ -394,8 +394,12 @@ dokládá varování z hlášení a dva zákazy z vlastního zjištění. Testov
 [účet byl smazán](BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete).
 Doklady nelze použít jako souvislou historii nasazení ani jako důkaz, kdo
 interní dokument skutečně otevřel. Rozsah dřívějšího čtení zůstává neznámý.
-Před vydáním ověřit cílový commit, původní konfiguraci a návrat. Při vadě
-zachovat zpřísněná pravidla a ochranu původních důkazů.
+
+**Vydání DEV.** [Web a `getOwnShouts` ze zdroje b91980a](../operations/WEB_ENVIRONMENTS.md#mvp20-21-dev)
+prošly kontrolou balíčků i konfigurace. Vydání nezměnilo pravidla,
+uložená oznámení ani historické postihy. V [přihlášeném průchodu](../operations/WEB_REGRESSION_2026-12-13.md#moderation-privacy-dec27)
+ještě ověřit skutečné znění doručeného varování a nepřístupnost interního
+záznamu pro dotčený účet.
 
 ### Navržené společné úseky
 

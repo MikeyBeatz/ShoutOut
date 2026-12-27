@@ -1,5 +1,30 @@
 # Vývojový a produkční web
 
+<a id="mvp20-21-dev"></a>
+
+## Mé Shouty, moderační důvody a hlášky feedu 27. 12. 2026
+
+V DEV `shoutout-dev-46c81` byl v 22:15 UTC ověřen
+[zdroj `b91980a0d4c9d896f60aadcd0783a412113d8ffa`](https://github.com/MikeyBeatz/ShoutOut/commit/b91980a0d4c9d896f60aadcd0783a412113d8ffa).
+[Úplné CI 52175507651](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52175507651)
+prošlo na první pokus. Před nasazením se ověřila shoda zdroje, pracovní
+kopie a obou balíčků. Místní doklady jsou v `build/mvp20-21-b91980a/`.
+
+| Část | Ověřený výsledek |
+|---|---|
+| `getOwnShouts` v `europe-west3` | `getownshouts-00005-dul` obsluhuje 100 % provozu. Starší revize jsou odstavené. Souhlasilo všech 125 souborů včetně konfigurace. SHA-256 archivu `c05f574efe4514732bb0a9821f6336dd2f06d5603e733d88484fb3ce5239b9f6`. Požadavek bez přihlášení a App Check skončil HTTP 401 bez dat. |
+| Provozní nastavení | Node 22, CPU 1, 256 MiB, min 0, max 1, souběh 1, limit 15 s. Ověřené nastavení funkce, přístupy ke službě a Firestore Rules zůstaly stejné. |
+| [Web DEV](https://shoutout-dev-46c81.web.app/?mvp=b91980a) | Hosting `905eeefa4ed0513d` se stejným profilem jako [23. 12.](#mvp21-dev). Z manifestu souhlasilo 69 místních souborů, veřejně 68/68 na web.app a 4/4 kontrolních na firebaseapp.com. SHA-256 manifestu `0208fdc456159993a1ec9dca6fffa84f29d2fc98ff764e9f321a921a78b40dfc`. |
+
+**Případný návrat.** Předchozí Hosting `ca34233fa5499dc4` má ověřenou
+místní kopii. U funkce `getownshouts-00004-veb` všech 103 porovnaných
+modulů odpovídalo `68f7908`. Starý web může přenést interní poznámku
+do důvodu a stará funkce může vrátit text po konci historie. Při vadě
+zachovat obě ochrany, opravit jen dotčenou část a znovu ověřit
+[hraniční časy](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
+a [průchod moderace](WEB_REGRESSION_2026-12-13.md#moderation-privacy-dec27).
+Návrat se neprováděl. Přihlášený průchod zůstává otevřený.
+
 <a id="mvp21-dev"></a>
 
 ## Platnost veřejného obsahu a ochrana oznamovatelů 23. 12. 2026

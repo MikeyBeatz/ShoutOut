@@ -34,8 +34,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 1. **MVP-20 – web.** [Síťová část je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
    Zbývají průchody běžného, Business a moderačního účtu v bodě 3.
-   Po CI vydat v DEV [opravu historie a důvodů postihu](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
-   společně s [hláškami feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages).
+   [Vydání DEV](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev) zahrnuje opravu
+   historie, důvodů postihu i [hlášek feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages).
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
@@ -50,7 +50,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
    Zahrnout neplatné, použité a expirované e-mailové odkazy, návrat
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
-4. **MVP-21 a 22 – provozní příprava.** Po [vydání oprav do DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-release)
+4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
    ověřit konec platnosti v otevřeném detailu i na serveru, oddělení oznámení
    od interního postihu a dřívější dopad. Rozhodnout o uložených názvech
    v oznámeních. Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)

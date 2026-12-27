@@ -187,8 +187,9 @@ se příčina předá jen pro stejnou aktivní relaci, účet a projekt.
 
 [Stav prohlížeče](../../lib/read_state_platform_web.dart) pomáhá vybrat text
 až po selhání požadavku. Sám obnovu nezastaví. Zprávy o poloze a vypršení
-relace zůstávají samostatné. Změna je připravená místně bez nového testu
-podle rozhodnutí uživatele. [Ruční kontrola](#network-dec27) proběhla před úpravou.
+relace zůstávají samostatné. [Vydání DEV](WEB_ENVIRONMENTS.md#mvp20-21-dev)
+zahrnuje nové texty. [Ruční kontrola](#network-dec27) proběhla před úpravou.
+Podle rozhodnutí uživatele se kvůli změně hlášek neopakuje.
 
 <a id="moderation-privacy-dec27"></a>
 
@@ -204,7 +205,11 @@ Matice rozložení v deseti jazycích měla 1 520 variant bez chyby vykreslení.
 Ve 202 variantách ostatních obrazovek zaznamenala zkrácený text.
 Ve scénářích `moderation-case` a `sanction` se žádný text nezkrátil.
 
-Pro příští společnou kontrolu v DEV využít [výsledek auditu](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
+Při společném průchodu na [vydaném webu](WEB_ENVIRONMENTS.md#mvp20-21-dev)
+ověřit [výsledek auditu](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
+V testovacím případu při přechodu z interní poznámky na varování musí být
+důvod prázdný. Při návratu k původní volbě má poznámka zůstat rozepsaná.
+Bez schváleného testovacího případu a účtu rozhodnutí neodesílat.
 Prázdná fronta ani samotné otevření panelu neověří doručené varování.
 Samostatné ověření dříve použitého resetu dokládá [BL-057](../BACKLOG.md#bl-057)
 bez verze klienta. Pro [BL-058](../BACKLOG.md#bl-058) musí odkaz zůstat

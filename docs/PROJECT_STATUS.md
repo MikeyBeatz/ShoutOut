@@ -10,8 +10,7 @@ Místně prošlo 11 integračních testů `getOwnShouts` a 46 cílených testů
 moderace a překladů. Server po posledním čekání znovu kontroluje lhůty.
 Web odděluje interní poznámku od důvodu postihu. Oznámení může i po expiraci
 obsahovat název Shoutu. Rozhodnutí o těchto kopiích zůstává otevřené.
-Po úplném CI ověřit vydání funkce a webu proti
-[dosavadní verzi DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-release).
+[Funkce a web jsou ověřené v DEV](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev).
 V DEV zbývá rozlišit skrytí textu na webu a skutečný výsledek čtení
 přes původní i nové spojení, ověřit uživatelské oznámení a posoudit dřívější
 dopad. Pro další změny platí [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
@@ -29,10 +28,9 @@ karta viditelná a po úspěšné obnově zmizela obecná hláška o chybě.
 Uživatel testovací Shout smazal. Pro ověření pozice seznamu přijal
 [automatický test se 70 kartami](../test/spatial_feed_view_test.dart).
 
-Místní úprava
-[hlášek feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages)
+Web DEV v [hláškách feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages)
 rozlišuje výpadek připojení, překročení času a nedostupnost služby.
-Nové texty zatím neprošly testem ani vydáním na DEV.
+Nové texty se podle dohody samostatně ručně netestují.
 
 ## Co prošlo na webu
 
@@ -58,9 +56,9 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [b5cdaa2, 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release) · [CI 51309390593](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51309390593/attempts/2) · Hosting `ca34233fa5499dc4`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
+| Web | [b91980a, 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev) · [CI 52175507651](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52175507651) · Hosting `905eeefa4ed0513d`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
 | Firestore Rules | [b5cdaa2, 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release) · Ověřena pravidla platnosti veřejného obsahu a soukromí oznamovatelů. Ochrana zápisů [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstala zachována. |
-| Functions | [b5cdaa2, 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release) · `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage`. Ověřeny balíčky, provoz a odstavení starých revizí. |
+| Functions | [b91980a, 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev) · `getOwnShouts`, ověřen balíček, provoz a odstavení starých revizí. [Vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release) zůstává pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage`. |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
 | Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) prošla s osobní i Business registrací. [Poslední inventura](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview) uvádí vypnutou e-mailovou reCAPTCHA a vynucení App Check pro Auth a Firestore. |
 
