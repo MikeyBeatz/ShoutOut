@@ -330,6 +330,8 @@ void main() {
     required bool Function() pending,
     bool Function()? current,
     String reason = 'Concrete reason',
+    String initialReason = '',
+    bool revoke = false,
     void Function(bool?)? result,
   }) async {
     await tester.pumpWidget(
@@ -342,11 +344,11 @@ void main() {
                   context: context,
                   barrierDismissible: false,
                   builder: (_) => ModerationSanctionDialog(
-                    title: 'Potvrdit postih',
+                    title: revoke ? 'Zrušit postih' : 'Potvrdit postih',
                     userId: 'author',
-                    actions: const ['warning'],
-                    label: (_) => 'Varování',
-                    initialReason: reason,
+                    actions: [revoke ? 'revoke' : 'warning'],
+                    label: (_) => revoke ? 'Zrušit aktivní postih' : 'Varování',
+                    initialReason: initialReason,
                     isCurrent: current ?? () => true,
                     hasPending: pending,
                     onSubmit: submit,
@@ -362,7 +364,32 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    if (reason.isNotEmpty && !pending()) {
+      await tester.enterText(find.byType(TextField), reason);
+      await tester.pumpAndSettle();
+    }
   }
+
+  testWidgets('a pending revocation keeps its user-readable reason locked', (
+    tester,
+  ) async {
+    final submitted = <String>[];
+    await open(
+      tester,
+      revoke: true,
+      initialReason: 'Original reason',
+      pending: () => true,
+      submit: (action, reason) async => submitted.add('$action/$reason'),
+    );
+    expect(find.text('Reason for revocation'), findsOneWidget);
+    expect(find.textContaining('reporter’s identity'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.enabled, isFalse);
+    expect(field.controller!.text, 'Original reason');
+    await tester.tap(find.text('Retry original decision'));
+    await tester.pumpAndSettle();
+    expect(submitted, ['revoke/Original reason']);
+  });
 
   testWidgets(
     'confirmation remains busy and blocks cancellation until the result arrives',
@@ -436,11 +463,18 @@ void main() {
     await open(
       tester,
       reason: '',
+      initialReason: 'Synthetic report details',
       pending: () => false,
       submit: (_, _) async {
         sends++;
       },
       result: (v) => result = v,
+    );
+    expect(find.text('Reason for sanction'), findsOneWidget);
+    expect(find.textContaining('reporter’s identity'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
     );
     await tester.tap(find.text('Confirm decision'));
     await tester.pumpAndSettle();

@@ -120,6 +120,7 @@ import 'own_shouts_gateway.dart';
 import 'lifecycle_source_gateway.dart';
 import 'saved_shouts_gateway.dart';
 import 'shout_interaction_gate.dart';
+import 'read_state_platform.dart' show browserReportsOffline;
 import 'read_state_store.dart';
 import 'read_tracking_controller.dart';
 import 'read_tracking_widgets.dart';

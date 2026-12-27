@@ -6,4 +6,5 @@ ReadStateStore createReadStateStore(ReadScope scope) =>
 Future<void> maintainReadNamespaces() async {}
 ValueListenable<bool> get browserReadActivity => _activity;
 ValueListenable<bool> get browserPageVisibility => _activity;
+bool get browserReportsOffline => false;
 final _activity = ValueNotifier(true);

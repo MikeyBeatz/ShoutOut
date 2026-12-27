@@ -1,6 +1,48 @@
 import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 
+class ModerationSanctionReasonField extends StatelessWidget {
+  const ModerationSanctionReasonField({
+    super.key,
+    required this.controller,
+    this.enabled = true,
+    this.revocation = false,
+  });
+
+  final TextEditingController controller;
+  final bool enabled, revocation;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        tr(
+          context,
+          'Důvod může číst i dotčený uživatel. Neuváděj totožnost oznamovatele ani interní poznámky.',
+        ),
+      ),
+      const SizedBox(height: 8),
+      TextField(
+        controller: controller,
+        enabled: enabled,
+        maxLength: 500,
+        maxLines: 3,
+        decoration: InputDecoration(
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          label: Text(
+            revocation
+                ? tr(context, 'Důvod zrušení')
+                : tr(context, 'Důvod postihu'),
+            softWrap: true,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 /// Keeps the decision visible while the server confirms it. An uncertain
 /// request locks its original reason/action and offers an explicit retry.
 class ModerationSanctionDialog extends StatefulWidget {
@@ -38,7 +80,10 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
   @override
   void initState() {
     super.initState();
-    _reason = TextEditingController(text: widget.initialReason);
+    // Only the original frozen request can supply a reason for a retry.
+    _reason = TextEditingController(
+      text: widget.hasPending() ? widget.initialReason : '',
+    );
     _action = widget.initialAction ?? widget.actions.first;
   }
 
@@ -130,17 +175,10 @@ class _ModerationSanctionDialogState extends State<ModerationSanctionDialog> {
                     },
             ),
             const SizedBox(height: 12),
-            TextField(
+            ModerationSanctionReasonField(
               controller: _reason,
               enabled: !_busy && !widget.hasPending(),
-              maxLength: 500,
-              maxLines: 3,
-              decoration: InputDecoration(
-                floatingLabelBehavior: FloatingLabelBehavior.always,
-                errorMaxLines: 5,
-                helperMaxLines: 5,
-                labelText: tr(context, 'Důvod rozhodnutí'),
-              ),
+              revocation: _action == 'revoke',
             ),
             if (_error != null)
               Text(

@@ -386,16 +386,18 @@ class _UserSanctionCard extends StatelessWidget {
       if (completed && context.mounted) onRevoked();
       return;
     }
+    final actor = FirebaseAuth.instance.currentUser?.uid;
+    if (actor == null) return;
     final reasonController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(tr(context, 'Zrušit postih')),
-        content: TextField(
-          controller: reasonController,
-          maxLength: 500,
-          maxLines: 3,
-          decoration: InputDecoration(labelText: tr(context, 'Důvod zrušení')),
+        content: SingleChildScrollView(
+          child: ModerationSanctionReasonField(
+            controller: reasonController,
+            revocation: true,
+          ),
         ),
         actions: [
           TextButton(
@@ -415,7 +417,11 @@ class _UserSanctionCard extends StatelessWidget {
     );
     final reason = reasonController.text.trim();
     reasonController.dispose();
-    if (confirmed != true || reason.isEmpty) return;
+    if (confirmed != true ||
+        reason.isEmpty ||
+        FirebaseAuth.instance.currentUser?.uid != actor) {
+      return;
+    }
     final data = sanction.data;
     final firestore = FirebaseFirestore.instance;
     final batch = firestore.batch();
@@ -425,7 +431,7 @@ class _UserSanctionCard extends StatelessWidget {
       'originalType': data['type'],
       'reason': reason,
       'createdAt': FieldValue.serverTimestamp(),
-      'revokedBy': FirebaseAuth.instance.currentUser!.uid,
+      'revokedBy': actor,
       'purgeAt': data['purgeAt'],
     });
     final activeCollection = data['type'] == 'accountBan'

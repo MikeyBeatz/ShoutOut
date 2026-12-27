@@ -1,5 +1,24 @@
 part of '../main.dart';
 
+String _feedFailureMessage(Object error) {
+  final cause = error is FeedReadSyncFailure ? error.cause : error;
+  if (cause is FeedSessionExpired) return 'Pro další stránku obnov feed.';
+  final code = cause is FirebaseException ? cause.code : null;
+  // Web callables can report a failed connection as an internal error.
+  if (code == 'network-request-failed' ||
+      (const {'internal', 'unknown', 'unavailable'}.contains(code) &&
+          browserReportsOffline)) {
+    return 'Zkontroluj připojení k internetu.';
+  }
+  if (cause is TimeoutException || code == 'deadline-exceeded') {
+    return 'Načítání trvá příliš dlouho. Zkus to znovu.';
+  }
+  if (cause is ReadSyncUnavailable || code == 'unavailable') {
+    return 'Služba je dočasně nedostupná. Zkus to později.';
+  }
+  return 'Feed se nepodařilo načíst. Zkus to znovu.';
+}
+
 class ShoutOutHome extends StatefulWidget {
   const ShoutOutHome({super.key});
 
@@ -897,9 +916,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     } catch (error) {
       if (!_currentSpatialRequest(attempt, viewer)) return;
       setState(() {
-        _spatialFailure = error is FeedSessionExpired
-            ? 'Pro další stránku obnov feed.'
-            : 'Feed se nepodařilo načíst. Zkus to znovu.';
+        _spatialFailure = _feedFailureMessage(error);
       });
       debugPrint(
         'Feed request failed: code=${liveDataFailureCode(error)} stage=$stage',
@@ -977,9 +994,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     } catch (error) {
       if (!mounted || attempt != _spatialRequest) return;
       setState(() {
-        _spatialFailure = error is FeedSessionExpired
-            ? 'Pro další stránku obnov feed.'
-            : 'Feed se nepodařilo načíst. Zkus to znovu.';
+        _spatialFailure = _feedFailureMessage(error);
       });
     }
   }

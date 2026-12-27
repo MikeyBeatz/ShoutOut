@@ -778,6 +778,7 @@ class _ReportList extends StatelessWidget {
     List<QueryDocumentSnapshot<Map<String, dynamic>>>? relatedReports,
   }) async {
     final data = report.data();
+    final actor = FirebaseAuth.instance.currentUser?.uid;
     final sanctionTarget = _contentReportTarget(collection, data);
     _checkPendingContentSanction(sanctionTarget, action);
     if (_useServerContentSanctions &&
@@ -790,7 +791,6 @@ class _ReportList extends StatelessWidget {
         sourceReportId: report.id,
         reportedPrivateAuthorId: data['authorId'] as String?,
         action: action,
-        reasonHint: data['reason'] as String? ?? '',
       );
     }
     if (_useServerContentReportDecisions || _useServerPublicReportRemoval) {
@@ -835,18 +835,19 @@ class _ReportList extends StatelessWidget {
         (action == 'warning' ||
             action.startsWith('restrict') ||
             action.startsWith('ban'))) {
-      if (!context.mounted) return false;
-      final confirmed = await _confirmSanction(
+      if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != actor) {
+        return false;
+      }
+      final reason = await _confirmSanction(
         context: context,
         userId: authorId,
-        reason: data['reason'] as String? ?? action,
         action: action,
       );
-      if (!confirmed) return false;
+      if (reason == null) return false;
       await _recordSanction(
         report: report,
         userId: authorId,
-        reason: data['reason'] as String? ?? action,
+        reason: reason,
         action: action,
         sourceContentType: collection == 'reports' ? 'shout' : 'comment',
         sourceContentId: target.id,
@@ -865,52 +866,38 @@ class _ReportList extends StatelessWidget {
     return true;
   }
 
-  Future<bool> _confirmSanction({
+  Future<String?> _confirmSanction({
     required BuildContext context,
     required String userId,
-    required String reason,
     required String action,
   }) async {
+    final actor = FirebaseAuth.instance.currentUser?.uid;
+    if (actor == null) return null;
+    bool isCurrent() => FirebaseAuth.instance.currentUser?.uid == actor;
     final previous = await FirebaseFirestore.instance
         .collection('sanctions')
         .where('userId', isEqualTo: userId)
         .limit(_moderationPageSize)
         .get();
-    if (!context.mounted) return false;
-    final description = _sanctionActionLabel(action);
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(tr(context, 'Potvrdit postih')),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(description),
-                const SizedBox(height: 8),
-                Text(trArgs(context, 'Uživatel: {value0}', {'value0': userId})),
-                Text(
-                  trArgs(context, 'Dřívější postihy: {value0}', {
-                    'value0': previous.size,
-                  }),
-                ),
-                const SizedBox(height: 8),
-                Text(trArgs(context, 'Důvod: {value0}', {'value0': reason})),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(tr(context, 'Zrušit')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(tr(context, 'Potvrdit')),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    if (!context.mounted || !isCurrent()) return null;
+    String? reason;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => ModerationSanctionDialog(
+        title: 'Potvrdit postih',
+        userId: userId,
+        previousCount: previous.size,
+        actions: [action],
+        label: _sanctionActionLabel,
+        initialReason: '',
+        isCurrent: isCurrent,
+        hasPending: () => false,
+        onSubmit: (_, value) async {
+          reason = value;
+        },
+      ),
+    );
+    return confirmed == true && isCurrent() ? reason : null;
   }
 
   Future<void> _recordSanction({
@@ -1396,12 +1383,16 @@ Future<void> _showDirectModerationDialog(
     }
     return;
   }
+  final actor = FirebaseAuth.instance.currentUser?.uid;
+  if (actor == null) return;
   final previous = await FirebaseFirestore.instance
       .collection('sanctions')
       .where('userId', isEqualTo: userId)
       .limit(_moderationPageSize)
       .get();
-  if (!context.mounted) return;
+  if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != actor) {
+    return;
+  }
   final actions = <String>[
     'warning',
     'restrict1d',
@@ -1452,15 +1443,7 @@ Future<void> _showDirectModerationDialog(
                 },
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: reasonController,
-                maxLength: 500,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: tr(context, 'Důvod postihu'),
-                  hintText: tr(context, 'Popište konkrétní porušení pravidel.'),
-                ),
-              ),
+              ModerationSanctionReasonField(controller: reasonController),
             ],
           ),
         ),
@@ -1483,7 +1466,12 @@ Future<void> _showDirectModerationDialog(
   );
   final reason = reasonController.text.trim();
   reasonController.dispose();
-  if (confirmed != true || reason.isEmpty || !context.mounted) return;
+  if (confirmed != true ||
+      reason.isEmpty ||
+      !context.mounted ||
+      FirebaseAuth.instance.currentUser?.uid != actor) {
+    return;
+  }
   try {
     await _recordDirectSanction(
       userId: userId,

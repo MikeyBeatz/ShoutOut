@@ -206,6 +206,14 @@ typedef ReadSyncFactory =
       void Function(List<ReadUpload>),
     );
 
+/// A failed sync still blocks the feed, but the UI can explain the cause.
+class FeedReadSyncFailure extends StateError {
+  FeedReadSyncFailure(this.cause)
+    : super('Feed reading synchronization did not complete');
+
+  final Object? cause;
+}
+
 class ReadSessions extends ValueNotifier<ReadTrackingController?> {
   ReadSessions({this.storeFactory = createReadStateStore, this.syncFactory})
     : super(null);
@@ -307,20 +315,18 @@ class ReadSessions extends ValueNotifier<ReadTrackingController?> {
   /// Valid deferred uploads are checked again against each available page.
   Future<void> synchronizeForFeed(String uid) async {
     final controller = value, project = _project;
+    final sync = controller?.sync;
     if (!_active ||
-        controller?.scope.userId != uid ||
-        controller?.sync == null) {
+        controller == null ||
+        controller.scope.userId != uid ||
+        sync == null) {
       throw StateError('Confirmed feed reading state is unavailable');
     }
-    await controller!.sync!.synchronize(
-      beforeCapture: controller.flushBoundary,
-    );
-    if (!_active ||
-        value != controller ||
-        _project != project ||
-        !controller.sync!.feedSnapshotReady) {
+    await sync.synchronize(beforeCapture: controller.flushBoundary);
+    if (!_active || value != controller || _project != project) {
       throw StateError('Feed reading synchronization did not complete');
     }
+    if (!sync.feedSnapshotReady) throw FeedReadSyncFailure(sync.lastError);
   }
 
   Future<void> confirmFeedPage(

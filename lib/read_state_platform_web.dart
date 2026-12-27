@@ -12,6 +12,9 @@ Future<void> maintainReadNamespaces() async {
   await pruneIndexedReadNamespaces(DateTime.now());
 }
 
+// A hint for a failed request only. Never prevent a refresh based on it.
+bool get browserReportsOffline => !web.window.navigator.onLine;
+
 ValueListenable<bool> get browserPageVisibility =>
     _visibility ??= _createVisibility();
 ValueNotifier<bool>? _visibility;

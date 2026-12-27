@@ -49,7 +49,6 @@ Future<bool> _showServerContentSanction(
   List<String>? reportIds,
   String? sourceReportId,
   String? action,
-  String reasonHint = '',
 }) async {
   final actor = FirebaseAuth.instance.currentUser?.uid;
   if (actor == null) {
@@ -120,7 +119,7 @@ Future<bool> _showServerContentSanction(
           previousCount: previousCount,
           actions: choices,
           label: _sanctionActionLabel,
-          initialReason: pending?.payload['note'] as String? ?? reasonHint,
+          initialReason: pending?.payload['note'] as String? ?? '',
           initialAction: pending?.payload['decision'] as String? ?? action,
           isCurrent: () => FirebaseAuth.instance.currentUser?.uid == actor,
           hasPending: () => _moderationSanctions.pending(actor, scope) != null,
@@ -158,7 +157,6 @@ Future<bool> _sanctionReportedContent(
   required String sourceReportId,
   String? reportedPrivateAuthorId,
   required String action,
-  required String reasonHint,
 }) async {
   final pending = _pendingContentSanction(target);
   if (pending != null) {
@@ -172,12 +170,15 @@ Future<bool> _sanctionReportedContent(
       action: action,
     );
   }
+  final actor = FirebaseAuth.instance.currentUser?.uid;
   final source = await _loadSanctionSubject(
     target,
     fromReport: true,
     reportedPrivateAuthorId: reportedPrivateAuthorId,
   );
-  if (!context.mounted) return false;
+  if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != actor) {
+    return false;
+  }
   return _showServerContentSanction(
     context,
     role: role,
@@ -187,7 +188,6 @@ Future<bool> _sanctionReportedContent(
     reportIds: reportIds,
     sourceReportId: sourceReportId,
     action: action,
-    reasonHint: reasonHint,
   );
 }
 

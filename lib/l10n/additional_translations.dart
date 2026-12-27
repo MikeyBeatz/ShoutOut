@@ -3,6 +3,12 @@ import 'auth_protection_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  "Interní poznámka": ["Nota interna", "Note interne", "Interna noto"],
+  "Důvod může číst i dotčený uživatel. Neuváděj totožnost oznamovatele ani interní poznámky.": [
+    "Anche la persona interessata può leggere la motivazione. Ometti l’identità di chi ha inviato la segnalazione e le note interne.",
+    "La personne concernée peut aussi lire ce motif. N’indique ni l’identité de l’auteur du signalement ni les notes internes.",
+    "Ankaŭ la koncerna uzanto povas legi la kialon. Ne menciu la identecon de la raportinto aŭ internajn notojn.",
+  ],
   "Pokyny k posouzení": [
     "Indicazioni per la valutazione",
     "Consignes d’examen",
@@ -37,6 +43,21 @@ const additionalTranslations = <String, List<String>>{
     "Impossibile caricare le impostazioni. Riprova.",
     "Impossible de charger les paramètres. Réessayez.",
     "Ne eblis ŝargi la agordojn. Provu denove.",
+  ],
+  "Zkontroluj připojení k internetu.": [
+    "Verifica la connessione a Internet.",
+    "Vérifiez votre connexion Internet.",
+    "Kontrolu vian retkonekton.",
+  ],
+  "Načítání trvá příliš dlouho. Zkus to znovu.": [
+    "Il caricamento richiede troppo tempo. Riprova.",
+    "Le chargement prend trop de temps. Réessayez.",
+    "La ŝargado daŭras tro longe. Reprovu.",
+  ],
+  "Služba je dočasně nedostupná. Zkus to později.": [
+    "Il servizio è temporaneamente indisponibile. Riprova più tardi.",
+    "Le service est temporairement indisponible. Réessayez plus tard.",
+    "La servo provizore ne disponeblas. Reprovu poste.",
   ],
   "Líbí se mi": ["Mi piace", "J’aime", "Mi ŝatas"],
   "Nelíbí se mi": ["Non mi piace", "Je n’aime pas", "Mi malŝatas"],

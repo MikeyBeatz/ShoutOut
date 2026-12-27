@@ -288,9 +288,6 @@ class _StaffReportCard extends StatelessWidget {
         sourceReportId: representative.id,
         reportedPrivateAuthorId: representative.data()['authorId'] as String?,
         action: action,
-        reasonHint: note.trim().isNotEmpty
-            ? note
-            : representative.data()['reason'] as String? ?? '',
       );
       if (!completed) throw _ModerationDecisionCancelled();
       return;
@@ -350,17 +347,16 @@ class _StaffReportCard extends StatelessWidget {
         return;
       }
       final helper = _ReportList(collection: 'commentReports', role: role);
-      final confirmed = await helper._confirmSanction(
+      final reason = await helper._confirmSanction(
         context: context,
         userId: data['authorId'] as String,
-        reason: data['reason'] as String? ?? action,
         action: action,
       );
-      if (!confirmed) return;
+      if (reason == null) throw _ModerationDecisionCancelled();
       await helper._recordSanction(
         report: representative,
         userId: data['authorId'] as String,
-        reason: data['reason'] as String? ?? action,
+        reason: reason,
         action: action,
         sourceContentType: 'privateReply',
         sourceContentId: data['privateReplyId'] as String,
@@ -374,7 +370,8 @@ class _StaffReportCard extends StatelessWidget {
       collection: group.collection,
       role: role,
     )._act(context, representative, action);
-    if (completed) await _resolveRemainingReports(representative.id);
+    if (!completed) throw _ModerationDecisionCancelled();
+    await _resolveRemainingReports(representative.id);
   }
 
   String get _clearanceId {
@@ -527,6 +524,7 @@ List<DropdownMenuItem<String>> staffReportDecisionItems({
 
 class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
   final _noteController = TextEditingController();
+  late final String? _actor;
   String? _decision;
   bool _saving = false;
   String? _error;
@@ -556,6 +554,7 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
   @override
   void initState() {
     super.initState();
+    _actor = FirebaseAuth.instance.currentUser?.uid;
     final pending = _pendingRemoval;
     if (pending != null) {
       _decision = 'remove';
@@ -569,7 +568,6 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
     final sanction = _pendingSanction;
     if (sanction != null) {
       _decision = sanction.payload['decision'] as String;
-      _noteController.text = sanction.payload['note'] as String;
     }
   }
 
@@ -583,13 +581,18 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
     final decision = _decision;
     if (decision == null || _saving) return;
     final actor = FirebaseAuth.instance.currentUser?.uid;
-    if (actor == null) return;
+    if (actor == null || actor != _actor) return;
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      await widget.onDecision(decision, _noteController.text.trim());
+      await widget.onDecision(
+        decision,
+        moderationSanctionActions.contains(decision)
+            ? ''
+            : _noteController.text.trim(),
+      );
       if (mounted && FirebaseAuth.instance.currentUser?.uid == actor) {
         widget.onCompleted();
       }
@@ -638,20 +641,22 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
             ? null
             : (value) => setState(() => _decision = value),
       ),
-      const SizedBox(height: 10),
-      TextField(
-        controller: _noteController,
-        enabled:
-            !_saving &&
-            _pendingRemoval == null &&
-            _pendingDecision == null &&
-            _pendingSanction == null,
-        maxLength: 500,
-        maxLines: 2,
-        decoration: InputDecoration(
-          labelText: tr(context, 'Interní poznámka nebo důvod předání'),
+      if (!moderationSanctionActions.contains(_decision)) ...[
+        const SizedBox(height: 10),
+        TextField(
+          controller: _noteController,
+          enabled:
+              !_saving &&
+              _pendingRemoval == null &&
+              _pendingDecision == null &&
+              _pendingSanction == null,
+          maxLength: 500,
+          maxLines: 2,
+          decoration: InputDecoration(
+            labelText: tr(context, 'Interní poznámka nebo důvod předání'),
+          ),
         ),
-      ),
+      ],
       if (_error != null)
         Text(
           tr(context, _error!),

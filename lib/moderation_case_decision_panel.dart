@@ -1,6 +1,7 @@
 import 'l10n/text.dart';
 import 'package:flutter/material.dart';
 import 'moderation_queue_client.dart';
+import 'moderation_sanction_dialog.dart';
 import 'moderation_sanction_gateway.dart';
 
 class ModerationCaseDecisionPanel extends StatefulWidget {
@@ -28,7 +29,9 @@ class ModerationCaseDecisionPanel extends StatefulWidget {
 
 class _ModerationCaseDecisionPanelState
     extends State<ModerationCaseDecisionPanel> {
-  final _note = TextEditingController();
+  final _internalNote = TextEditingController();
+  final _reason = TextEditingController();
+  late final String? _actor;
   String? _decision, _error;
   bool _saving = false;
   int _processed = 0, _total = 0;
@@ -36,17 +39,19 @@ class _ModerationCaseDecisionPanelState
   void initState() {
     super.initState();
     final uid = widget.currentUserId();
-    _decision =
-        widget.record.appliedDecision ??
-        (uid == null
-            ? null
-            : widget.client.pendingDecision(
-                uid,
-                widget.record.caseId,
-                incarnation: widget.record.incarnation,
-              ));
-    if (uid != null) {
-      _note.text =
+    _actor = uid;
+    if (uid == null) return;
+    final pending = widget.client.pendingDecision(
+      uid,
+      widget.record.caseId,
+      incarnation: widget.record.incarnation,
+    );
+    _decision = widget.record.appliedDecision ?? pending;
+    if (pending != null && pending == _decision) {
+      final draft = moderationSanctionActions.contains(pending)
+          ? _reason
+          : _internalNote;
+      draft.text =
           widget.client.pendingNote(
             uid,
             widget.record.caseId,
@@ -58,13 +63,14 @@ class _ModerationCaseDecisionPanelState
 
   @override
   void dispose() {
-    _note.dispose();
+    _internalNote.dispose();
+    _reason.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final uid = widget.currentUserId();
-    if (_saving || uid == null) return;
+    if (_saving || uid == null || uid != _actor) return;
     final continuing = widget.record.activeJobId != null;
     final decision = _decision;
     if (!continuing && decision == null) return;
@@ -73,18 +79,16 @@ class _ModerationCaseDecisionPanelState
       widget.record.caseId,
       incarnation: widget.record.incarnation,
     );
+    final sanction = moderationSanctionActions.contains(decision);
+    final note = sanction ? _reason.text : _internalNote.text;
     if (!continuing &&
         pending == null &&
         widget.record.appliedDecision == null &&
-        moderationSanctionActions.contains(decision) &&
-        _note.text.trim().isEmpty) {
-      setState(() => _error = 'Vyplň důvod postihu.');
-      return;
-    }
-    if (!continuing &&
-        pending == null &&
-        widget.record.appliedDecision == null &&
-        moderationSanctionActions.contains(decision)) {
+        sanction) {
+      if (note.trim().isEmpty) {
+        setState(() => _error = 'Vyplň důvod postihu.');
+        return;
+      }
       final confirmation = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -138,9 +142,9 @@ class _ModerationCaseDecisionPanelState
           userId: uid,
           record: widget.record,
           decision: decision!,
-          note: widget.record.appliedDecision != null
+          note: widget.record.appliedDecision != null && pending == null
               ? 'Dokončení původního rozhodnutí.'
-              : _note.text,
+              : note,
           onProgress: progress,
         );
       }
@@ -162,13 +166,12 @@ class _ModerationCaseDecisionPanelState
   Widget build(BuildContext context) {
     final record = widget.record;
     final uid = widget.currentUserId();
-    final pending = uid == null
-        ? null
-        : widget.client.pendingDecision(
-            uid,
-            record.caseId,
-            incarnation: record.incarnation,
-          );
+    if (uid == null || uid != _actor) return const SizedBox.shrink();
+    final pending = widget.client.pendingDecision(
+      uid,
+      record.caseId,
+      incarnation: record.incarnation,
+    );
     final recovery = record.appliedDecision != null,
         continuing = record.activeJobId != null;
     if (record.escalatedCount > 0 &&
@@ -215,22 +218,28 @@ class _ModerationCaseDecisionPanelState
             items: widget.decisionItems(_decision),
             onChanged: _saving || recovery || pending != null
                 ? null
-                : (value) => setState(() => _decision = value),
+                : (value) => setState(() {
+                    _decision = value;
+                    _error = null;
+                  }),
           ),
         if (!continuing && !recovery)
-          TextField(
-            controller: _note,
-            enabled: !_saving && pending == null,
-            maxLength: 500,
-            maxLines: 2,
-            decoration: InputDecoration(
-              floatingLabelBehavior: FloatingLabelBehavior.always,
-              label: Text(
-                tr(context, 'Interní poznámka nebo důvod'),
-                softWrap: true,
+          if (moderationSanctionActions.contains(_decision))
+            ModerationSanctionReasonField(
+              controller: _reason,
+              enabled: !_saving && pending == null,
+            )
+          else
+            TextField(
+              controller: _internalNote,
+              enabled: !_saving && pending == null,
+              maxLength: 500,
+              maxLines: 2,
+              decoration: InputDecoration(
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                label: Text(tr(context, 'Interní poznámka'), softWrap: true),
               ),
             ),
-          ),
         if (_saving) ...[
           const LinearProgressIndicator(),
           Text(

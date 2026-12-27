@@ -1,6 +1,22 @@
 // Supplements verified existing catalogs; stored keys and action codes stay unchanged.
 // Columns: English, German, Polish, Slovak, Ukrainian, Vietnamese.
 const supplementalTranslations = <String, List<String>>{
+  "Interní poznámka": [
+    "Internal note",
+    "Interne Notiz",
+    "Notatka wewnętrzna",
+    "Interná poznámka",
+    "Внутрішня примітка",
+    "Ghi chú nội bộ",
+  ],
+  "Důvod může číst i dotčený uživatel. Neuváděj totožnost oznamovatele ani interní poznámky.": [
+    "The affected user can also read this reason. Leave out the reporter’s identity and internal notes.",
+    "Auch die betroffene Person kann die Begründung lesen. Gib weder die Identität der meldenden Person noch interne Notizen an.",
+    "Osoba, której dotyczy decyzja, również może przeczytać uzasadnienie. Pomiń dane osoby zgłaszającej i notatki wewnętrzne.",
+    "Dôvod si môže prečítať aj dotknutý používateľ. Neuvádzaj totožnosť oznamovateľa ani interné poznámky.",
+    "Користувач, якого стосується рішення, також може прочитати обґрунтування. Не вказуй дані автора скарги чи внутрішні примітки.",
+    "Người dùng liên quan cũng có thể đọc lý do này. Không tiết lộ danh tính người báo cáo hay ghi chú nội bộ.",
+  ],
   "Pokyny k posouzení": [
     "Review guidance",
     "Hinweise zur Prüfung",
@@ -56,6 +72,30 @@ const supplementalTranslations = <String, List<String>>{
     "Nastavenie sa nepodarilo načítať. Skús to znova.",
     "Не вдалося завантажити налаштування. Спробуйте ще раз.",
     "Không tải được cài đặt. Vui lòng thử lại.",
+  ],
+  "Zkontroluj připojení k internetu.": [
+    "Check your internet connection.",
+    "Prüfe deine Internetverbindung.",
+    "Sprawdź połączenie z internetem.",
+    "Skontroluj pripojenie k internetu.",
+    "Перевір підключення до інтернету.",
+    "Hãy kiểm tra kết nối Internet.",
+  ],
+  "Načítání trvá příliš dlouho. Zkus to znovu.": [
+    "Loading is taking too long. Try again.",
+    "Das Laden dauert zu lange. Versuche es erneut.",
+    "Wczytywanie trwa zbyt długo. Spróbuj ponownie.",
+    "Načítanie trvá príliš dlho. Skús to znova.",
+    "Завантаження триває надто довго. Спробуй ще раз.",
+    "Quá trình tải mất quá nhiều thời gian. Hãy thử lại.",
+  ],
+  "Služba je dočasně nedostupná. Zkus to později.": [
+    "The service is temporarily unavailable. Try again later.",
+    "Der Dienst ist vorübergehend nicht verfügbar. Versuche es später erneut.",
+    "Usługa jest tymczasowo niedostępna. Spróbuj później.",
+    "Služba je dočasne nedostupná. Skús to neskôr.",
+    "Служба тимчасово недоступна. Спробуй пізніше.",
+    "Dịch vụ tạm thời không khả dụng. Hãy thử lại sau.",
   ],
   "Líbí se mi": [
     "Like",

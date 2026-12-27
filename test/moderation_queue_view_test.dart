@@ -159,10 +159,11 @@ void main() {
     'sanction validates reason, confirms once and retries one frozen intent with progress',
     (tester) async {
       var starts = 0, completed = 0;
+      var uid = 'a';
       final step = Completer<Map<String, dynamic>>();
       final payloads = <Map<String, dynamic>>[];
       final client = ModerationCaseDecisionClient(
-        currentUserId: () => 'a',
+        currentUserId: () => uid,
         issuedAt: (_) async => DateTime.utc(2026),
         newNonce: () => 'b' * 32,
         send: (operation, payload) async {
@@ -179,38 +180,70 @@ void main() {
           return step.future;
         },
       );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ModerationCaseDecisionPanel(
-              record: ModerationCaseRecord.fromJson(fixture.row(1)),
-              isSenior: true,
-              currentUserId: () => 'a',
-              client: client,
-              failureText: (_, _) => 'Synthetic failure',
-              onComplete: () => completed++,
-              decisionItems: (_) => const [
-                DropdownMenuItem(value: 'warning', child: Text('Varování')),
-              ],
-            ),
+      Widget panel() => MaterialApp(
+        home: Scaffold(
+          body: ModerationCaseDecisionPanel(
+            record: ModerationCaseRecord.fromJson(fixture.row(1)),
+            isSenior: true,
+            currentUserId: () => uid,
+            client: client,
+            failureText: (_, _) => 'Synthetic failure',
+            onComplete: () => completed++,
+            decisionItems: (_) => const [
+              DropdownMenuItem(value: 'approve', child: Text('Approve')),
+              DropdownMenuItem(value: 'warning', child: Text('Varování')),
+            ],
           ),
         ),
       );
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Varování').last);
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(panel());
+      Future<void> select(String label) async {
+        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      final field = find.byType(TextField);
+      String draft() => tester.widget<TextField>(field).controller!.text;
+      await select('Approve');
+      expect(find.text('Internal note'), findsOneWidget);
+      await tester.enterText(field, 'Internal details');
+      await select('Varování');
+      expect(draft(), isEmpty);
+      expect(find.text('Reason for sanction'), findsOneWidget);
+      expect(find.textContaining('reporter’s identity'), findsOneWidget);
       await tester.tap(find.text('Save decision'));
       await tester.pumpAndSettle();
       expect(find.text('Enter a reason for the sanction.'), findsOneWidget);
       expect(starts, 0);
-      await tester.enterText(find.byType(TextField), 'Synthetic reason');
+      await tester.enterText(field, 'Synthetic reason');
+      await select('Approve');
+      expect(draft(), 'Internal details');
+      expect(find.text('Enter a reason for the sanction.'), findsNothing);
+      await select('Varování');
+      expect(draft(), 'Synthetic reason');
       await tester.tap(find.text('Save decision'));
       await tester.pumpAndSettle();
       expect(find.text('Confirm sanction'), findsOneWidget);
       await tester.tap(find.text('Confirm decision'));
       await tester.pumpAndSettle();
       expect(find.text('Synthetic failure'), findsOneWidget);
+      expect(payloads.single['note'], 'Synthetic reason');
+      expect(payloads.single.values, isNot(contains('Internal details')));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(panel());
+      expect(draft(), 'Synthetic reason');
+      expect(tester.widget<TextField>(field).enabled, isFalse);
+      expect(find.text('Reason for sanction'), findsOneWidget);
+      uid = 'other';
+      await tester.tap(find.text('Continue decision'));
+      await tester.pumpWidget(panel());
+      expect(field, findsNothing);
+      expect(starts, 1);
+      uid = 'a';
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(panel());
       await tester.tap(find.text('Continue decision'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 20));
