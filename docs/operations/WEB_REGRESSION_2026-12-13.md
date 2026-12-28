@@ -780,6 +780,14 @@ odpovídaly manifestu všechny kontrolované soubory včetně stránky
 oba původní profily, aktivní pobočka Ústí a povolený příjem oznámení
 o komentářích. Název nového testovacího Shoutu se dosud nevyskytoval.
 
+**První registrace v Chromu.** Podání žádosti v 17:43:49 UTC a potvrzení
+e-mailu v 17:44:46 UTC odpovídají údajům ve Firestore. V 17:56:36 UTC
+byl v Auth ověřený kontakt a žádost měla stav `checking` s první pobočkou.
+Nevznikla role ani Business nebo osobní profil. Uživatel viděl čekání na
+ověření. Záznam sítě ukazoval 0 ze 79 požadavků, ale na snímku nelze
+potvrdit uzavření regulárního výrazu. Obě jména požadavků ověřit jednotlivě
+v zachovaném záznamu. Návrat po přihlášení zatím není doložený.
+
 **Rozlišení výsledků.** U každého doručeného odkazu zaznamenat pouze typ
 obsluhy, čas a výsledek. [Firebase může stejnou chybou odmítnout neplatný,
 použitý i expirovaný odkaz](https://firebase.google.com/docs/reference/rest/auth#section-verify-password-reset-code).
