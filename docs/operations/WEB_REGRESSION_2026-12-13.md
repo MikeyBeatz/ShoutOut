@@ -765,7 +765,9 @@ V samostatném webovém sestavení s umělým oznámením prošla v izolovaném
 Chromu při 390 × 844 stejná série deseti klepnutí. Kontrola ověřila jeden
 pokus, text zprávy, barvu pozadí i textu v obou motivech při změně za běhu
 a prázdnou plochu po uplynutí času. Aplikace se při zkoušce nepřipojila
-k Firebase.
+k Firebase. Po [vydání na web DEV](WEB_ENVIRONMENTS.md#app-feedback-dev)
+byla ověřena shoda sestavení a načtení přihlášení v obou motivech.
+Klepnutí pod přihlášeným účtem se po tomto vydání neopakovalo.
 
 <a id="combined-dev-check"></a>
 

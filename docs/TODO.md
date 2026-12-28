@@ -34,7 +34,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 1. **MVP-20 – web.** [Síťová část je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
    [TestBusiness potvrdil hlášku u chybějícího Shoutu](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28).
-   Po úplném CI vydat [sjednocené spodní hlášky](operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28) na web DEV.
+   [Sjednocené spodní hlášky](operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28) jsou [ověřené a vydané na webu DEV](operations/WEB_ENVIRONMENTS.md#app-feedback-dev).
    Zbývající scénáře bez vhodných dat spojit s bodem 3.
    [Vydání DEV](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev) zahrnuje opravu
    historie, důvodů postihu i [hlášek feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages).

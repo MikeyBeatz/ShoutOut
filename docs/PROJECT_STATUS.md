@@ -5,12 +5,11 @@ Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-20/21 – oznámení a hlášky.** Po [průchodu čtyř účtů](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28)
-uživatel pod TestBusiness potvrdil zprávu u chybějícího Shoutu na
-[DEV `892fbf5`](operations/WEB_ENVIRONMENTS.md#notification-target-dev).
-[Společný standard spodních hlášek](reference/ARCHITECTURE.md#app-feedback)
-prošel [místní kontrolou v obou motivech](operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28).
-Zbývá úplné CI a vydání webu DEV.
+**MVP-20/21 – oznámení a hlášky.** [TestBusiness potvrdil hlášku u chybějícího Shoutu](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28).
+[Společný standard](reference/ARCHITECTURE.md#app-feedback) a sloučení
+opakovaných klepnutí prošly [místní kontrolou v obou motivech](operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28)
+a úplným CI. [Web DEV `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev) je nasazený a ověřený.
+Při společném průchodu ověřit otevření aktivního cíle, až bude dostupný.
 [Rozhodnutí o historických kopiích](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy)
 zůstává otevřené.
 
@@ -61,7 +60,7 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [3f3d027, 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev) · [CI 52188701725](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52188701725) · Hosting `4825a9d3a36e896f`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
+| Web | [4006858, 28. 12. 2026](operations/WEB_ENVIRONMENTS.md#app-feedback-dev) · [CI 52272726307](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52272726307) · Hosting `eca227f656cddc0f`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
 | Firestore Rules | [3f3d027, 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev) · Změnil se pouze blok oznámení. [Ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
 | Functions | [3f3d027, 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev) · Ověřeny čtyři funkce oznámení a odstavení starých revizí. Pro `getOwnShouts` platí [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |

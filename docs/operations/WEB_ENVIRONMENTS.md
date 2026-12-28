@@ -1,5 +1,28 @@
 # Vývojový a produkční web
 
+<a id="app-feedback-dev"></a>
+
+## Společné spodní hlášky 28. 12. 2026
+
+V 10:40 UTC byla na webu a v projektu `shoutout-dev-46c81` ověřena verze
+`eca227f656cddc0f` ze [zdroje `40068589743f4f071e287ef3dbb5927abde64980`](https://github.com/MikeyBeatz/ShoutOut/commit/40068589743f4f071e287ef3dbb5927abde64980).
+[Úplné CI 52272726307](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52272726307) prošlo
+na první pokus včetně 29 požadovaných kontrol.
+
+- [Web DEV](https://shoutout-dev-46c81.web.app/?mvp=4006858) používá [společná pravidla hlášek](../reference/ARCHITECTURE.md#app-feedback).
+  [Zkouška deseti klepnutí](WEB_REGRESSION_2026-12-13.md#feedback-dec28) proběhla místně s umělým oznámením.
+- Oproti [předchozí verzi](#notification-target-dev) se z 69 souborů
+  změnil jen `main.dart.js`. Na obou adresách souhlasily součty všech
+  kontrolovaných souborů (68/68 na web.app a 4/4 na firebaseapp.com).
+- V izolovaném Chromu při rozměrech 390 × 844 se v obou motivech zobrazilo
+  přihlášení bez výjimky aplikace. Zkouška proběhla bez zadávání údajů
+  a bez přístupu k účtu.
+- SHA-256 manifestu je `b2054494392eca87668102835d82b28b5248691f09d7ecc3f7d61f1d2340c573`.
+  Místní doklady a návratové sestavení jsou v `build/app-feedback-4006858/`.
+- Změnil se pouze Hosting. Návrat na `d581cccd2a383424` by zachoval
+  zprávu o nedostupném cíli, ale vrátil by řazení zpráv do fronty
+  a samostatný požadavek při každém klepnutí.
+
 <a id="notification-target-dev"></a>
 
 ## Odezva po otevření oznámení 28. 12. 2026
