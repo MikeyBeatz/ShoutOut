@@ -65,6 +65,10 @@ byl v DEV ověřen samostatně.
   prázdný text, nedostupného příjemce a ochranu před dvojím odesláním.
 - [ ] V detailu pouze ke čtení skrýt celý formulář včetně štítku odpovědi.
   Ověřit i přechod otevřeného detailu do tohoto stavu a čitelnost historie.
+- [ ] Při [mazání vlastního komentáře](WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28)
+  ukázat průběh přímo na tlačítku jako u Shoutu. Ověřit pomalou odpověď,
+  opakovaný stisk, obnovení tlačítka při chybě a zmizení komentáře před
+  dokončením požadavku.
 
 ## Co závěr doloží
 

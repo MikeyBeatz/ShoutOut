@@ -11,12 +11,11 @@ profilu a předčasných požadavků na feed a přečtení. Použitý odkaz byl
 odmítnut. [Business část MVP-20 je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28).
 Po přepnutí účtů se z oznámení otevřel aktivní komentář. Server potvrdil
 přečtení bez kopie názvu či textu a následný úklid komentáře a Shoutu.
-Poslední odkaz ponechat nepoužitý do kontroly přirozené expirace.
-Poté zrušit dočasnou registraci a ověřit výsledek.
+[Neplatný odkaz](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
+stránka ShoutOutu odmítla. Druhý odkaz z 19:08 SEČ ponechat nepoužitý
+do kontroly přirozené expirace. Poté zrušit dočasnou registraci a ověřit výsledek.
 [Upozornění Chromu u formulářů](operations/WEB_REGRESSION_2026-12-13.md#registration-autofill-dec28)
 se podařilo zopakovat místně, všech pět kontrol heslových polí prošlo.
-Izolovaný Chrome skončil u neplatného odkazu před
-ověřením kódu. Na výsledek v běžném prohlížeči se čeká.
 
 **MVP-20/21 – oznámení a varování.** Samostatně zbývá
 [zobrazení varování bez interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check).

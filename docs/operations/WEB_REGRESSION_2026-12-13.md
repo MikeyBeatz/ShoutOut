@@ -647,7 +647,7 @@ nezaměňují za roli původně plánovanou.
 | ID / oblast | Existující podklad | Zbývající hranice |
 |---|---|---|
 | G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatické získání polohy](../../test/location_acquisition_test.dart) | [Návrat a přepnutí účtu v DEV](#business-inbox-result-dec28) ověřeny ve stejném okně Chromu. |
-| G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) a [použitý odkaz, vstupy a čekání po opravě synchronizace](#business-email-inbox-dec28) | Zbývá neplatný a přirozeně expirovaný odkaz v reálném prostředí. |
+| G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [použitý odkaz, vstupy a čekání po opravě synchronizace](#business-email-inbox-dec28) a [neplatný odkaz v DEV](#reset-invalid-dec28) | Zbývá přirozená expirace posledního nepoužitého odkazu a zrušení testovací žádosti. |
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | [Přepnutí na schválenou firmu, načtení feedu a otevření komentáře z oznámení](#business-inbox-result-dec28) ověřeny v DEV. |
@@ -816,13 +816,25 @@ dokumenty, počet událostí 1, čas vytvoření 18:15:09 UTC a čas přečtení
 18:15:45 UTC. Neobsahovalo pole `targetTitle`, `text`, `body`,
 `commentText` ani `targetText`.
 
-**Úklid a výsledek B-FLOW.** V 18:20:07 UTC chyběl původní dokument
+**Úklid a výsledek B-FLOW.** Autoři odstranili nejdřív komentář a pak
+Shout. Uživatel potvrdil historii pouze ke čtení. V 18:20:07 UTC chyběl původní dokument
 komentáře, počítadlo bylo nulové a Shout měl stav `deleted`. Veřejná
 platnost skončila, lhůta historie běžela a archiv Shoutu odpovídal
 originálu. Přečtené oznámení zůstalo bez kopie obsahu. Kontrola doplňuje
 [dřívější kroky Business účtu](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
 a uzavírá Business část MVP-20 v DEV. Přirozená expirace odkazu pro
 obnovu hesla patří samostatně do G-AUTH.
+
+**Pozorování při úklidu.** Po kliknutí na smazání komentáře chyběla
+odezva, dokud komentář nezmizel. [Komentář](../../lib/src/comments.dart)
+používá `IconButton`. [Karta Shoutu](../../lib/src/shout_cards.dart) používá
+[AsyncActionIconButton](../../lib/src/create_shout.dart), který při zapnuté
+odezvě dočasně nahradí ikonu indikátorem a zablokuje další stisk.
+[Klient mazání komentářů](../../lib/comment_deletion_gateway.dart) už sdílí
+rozpracovaný požadavek při souběhu. Viditelnou odezvu řešit spolu s
+[úpravou komentářů](MVP_FINAL_OPTIMIZATION.md#comment-writing). Aplikace se při testu neměnila.
+
+<a id="reset-invalid-dec28"></a>
 
 #### Neplatný a přirozeně expirovaný odkaz
 
@@ -838,6 +850,16 @@ neplatným kódem zastavila na bezpečnostním ověření. Konfigurace se
 načetla, požadavek na ověření resetu neodešel. Pole pro nové heslo zůstalo
 skryté a byl dostupný návrat. Tento pokus neprokazuje odmítnutí kódu
 službou Auth ani výsledek [výchozí obsluhy odkazů DEV](../reference/PRODUCT_FLOWS.md).
+
+**Chrome uživatele v DEV.** Při otevření stejného záměrně neplatného
+odkazu na stránce ShoutOutu uživatel viděl hlášku o neplatnosti a tlačítko
+pro návrat do aplikace. Tím je doložené chování [vlastní stránky](../../web/auth-action.html).
+Skutečné e-maily v DEV nadále používají výchozí stránku Firebase.
+
+**Druhý reset.** Uživatel potvrdil doručení nové žádosti v 19:08 SEČ
+(18:08 UTC), po předchozí úspěšné změně hesla. Odkaz ponechal neotevřený.
+Jeho první otevření po uplynutí platnosti a následné zrušení dočasné
+registrace zatím ověřeny nebyly.
 
 <a id="registration-autofill-dec28"></a>
 

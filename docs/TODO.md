@@ -32,7 +32,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-20 – web.** Dokončit [kontrolu odkazů pro obnovu hesla](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28).
+1. **MVP-20 – web.** Dokončit [kontrolu přirozené expirace odkazu pro obnovu hesla](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
+   a následně zrušit dočasnou registraci.
    [Přepnutí z čekající žádosti na aktivní firmu a otevření komentáře z oznámení](operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28)
    prošly v DEV.
    [Síťová část je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
@@ -54,8 +55,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    zbývá mimo Litoměřice ověřit polohu, feed a publikaci běžným účtem
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
    [Použitý odkaz i návrat do čekající žádosti](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28)
-   byly ověřeny. Zbývá neplatný a přirozeně expirovaný odkaz
-   a regionální oprávnění.
+   a [neplatný odkaz](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
+   jsou ověřené. Ve správě zbývá ověřit regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).
