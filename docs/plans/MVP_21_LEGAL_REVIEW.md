@@ -455,8 +455,16 @@ pravidly a musel by se aktualizovat. Při chybě klienta zachovat opravené
 serverové zápisy a pravidla. Návrat starých serverových zápisů by znovu
 ukládal názvy. Dne 28. prosince 2026 prošlo [ověření všech čtyř aktivních
 revizí, pravidel a webu v DEV](../operations/WEB_ENVIRONMENTS.md#notifications-dev).
-[Společná kontrola přihlášených účtů](../operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
-zůstává otevřená.
+
+**28. 12. 2026 · ČR · DEV `3f3d027` · body 2, 5 a 9.**
+[Průchod čtyř účtů a místní reprodukce](../operations/WEB_REGRESSION_2026-12-13.md#notification-dec28)
+potvrdily skrytí názvu u komentáře a odhalily chybějící odezvu při odmítnutí
+čtení. Vývoj má u chybějícího i nepřístupného cíle zobrazit stejnou zprávu
+bez obsahu a důvodu odepření. Při technickém selhání má nabídnout opakování.
+Po změně účtu se nesmí zobrazit výsledek požadavku předchozího uživatele.
+Ověření opravy zůstává otevřené. Změna se týká jen odezvy klienta.
+Země, účel, přístupy a lhůty se nemění. Vlastník s právníkem před spuštěním
+posoudí další postup u starších kopií názvů a případný dřívější dopad.
 
 **Staré kopie.** Dokud se konkrétní série neaktualizuje, původní příjemce
 může nadpis stále získat přímým čtením dokumentu nebo seznamu. Není zjištěno,

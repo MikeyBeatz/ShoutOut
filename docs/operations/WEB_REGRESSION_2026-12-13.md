@@ -666,9 +666,8 @@ Tento balík jimi nenahrazuje MVP-19/20 a nezavírá neprovedené živé scéná
 
 ### Společný průchod po úpravě oznámení
 
-Připraveno pro MVP-20 a MVP-21. Dne 28. prosince 2026 prošla [technická
-kontrola vydání](WEB_ENVIRONMENTS.md#notifications-dev). Přihlášený průchod
-na [webu DEV](https://shoutout-dev-46c81.web.app/?mvp=3f3d027) čeká. Použít jeden
+Po [technické kontrole vydání](WEB_ENVIRONMENTS.md#notifications-dev)
+proběhl [průchod čtyř účtů v DEV](#notification-dec28). Pro MVP-20 a MVP-21 používat jeden
 prohlížeč, stejnou verzi webu a existující testovací účty. Před každým
 krokem zkontrolovat přezdívku v Profilu. Zaznamenat účet, verzi a výsledek
 jednotlivých kontrol. Při chybě zastavit dotčenou část. Neopisovat soukromé
@@ -696,6 +695,47 @@ Schválený TestBusiness ho nenahradí. Další podmínky [G-AUTH a S-ROLE](#reg
 zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,
 lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
 ověřit také [BL-044](../BACKLOG.md#bl-044).
+
+<a id="notification-dec28"></a>
+
+### Výsledek v Chromu 28. 12. 2026
+
+Uživatel prošel v jednom anonymním okně na počítači [web DEV ze zdroje
+`3f3d027`](WEB_ENVIRONMENTS.md#notifications-dev). Zkoušel dříve přečtené položky.
+
+| Účet | Pozorování |
+|---|---|
+| TestBusiness | U komentáře viděl jméno, druh události a čas bez názvu nebo úryvku Shoutu. Po kliknutí se neotevřel detail ani se neukázala hláška. Čtyři přečtená oznámení odkazovala na tři různé Shouty. V kolekci `shouts` už chyběly všechny tři dokumenty. |
+| TestModerator | Fronta byla prázdná. Filtr země `CZ` a návrat na Celý svět fungovaly. V nabídce chyběly Neveřejný archiv i Business ověření. |
+| TestAdmin | Obě položky v nabídce byly dostupné. Fronta neobsahovala žádná otevřená hlášení. Archiv se neotevíral. |
+| Bright_Otter_182 | Po změně účtu zmizel přístup k moderaci i oznámením předchozího účtu. U existujícího neaktivního Shoutu se po kliknutí objevila zpráva o nedostupnosti. |
+
+**Místní reprodukce před opravou.** V izolovaném Chromu s FlutterFire,
+Firebase JS SDK 12.19.0 a pravidly DEV v emulátoru prošlo čtení vlastního
+aktivního i expirovaného Shoutu. [Model](../../lib/src/shout_model.dart)
+označil expirovaný jako nedostupný. U chybějícího a cizího expirovaného
+Shoutu skončilo čtení v transakci chybou `permission-denied`. Webová knihovna
+ji předala jako `Error` z JavaScriptu. [Klient](../../lib/src/profile_support.dart)
+zachytával jen `FirebaseException`, takže se hláška nezobrazila. Původní
+[test karty](../../test/notification_privacy_test.dart) kontroloval pouze
+vyvolání akce po kliknutí.
+
+**Místní ověření opravy.** Klient uchová kód výjimky ještě před návratem
+z transakce. Zamítnutou transakci ukončí bez dalšího čtení. Chybějící
+a nepřístupný cíl mají stejnou hlášku. Technická chyba vyzve k opakování.
+Po změně účtu nebo ukončení obrazovky se opožděná chyba nezobrazí.
+Prošla cílená analýza a 34 testů včetně [12 zkoušek otevření](../../test/notification_target_test.dart),
+karet a kontroly překladů. V izolovaném Chromu nad emulátorem se po
+klepnutí na skutečnou dlaždici zobrazila hláška u chybějícího Shoutu
+i u vlastního a cizího expirovaného Shoutu. U aktivního proběhlo předání
+správného ID do detailu. První pomocné sestavení nemělo konfiguraci
+pro vykreslení samotného detailu.
+
+**Další kontrola.** Po vydání opravy stačí pod TestBusiness jednou otevřít
+přečtené oznámení s chybějícím cílem. Očekáváme „Tento Shout už není dostupný.“
+Odděleně zůstávají bez živého ověření odkaz na aktivní detail, regionální
+rozhodnutí a porovnání interní poznámky s varováním příjemce. Pro tyto
+kroky nebyly v průchodu k dispozici vhodné případy.
 
 <a id="combined-dev-check"></a>
 

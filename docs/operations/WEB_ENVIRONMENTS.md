@@ -37,8 +37,9 @@ rozvrhy a pravidla úložiště.
 má ověřenou místní kopii. Přečte záznam bez názvu, ale může stále ukázat
 historické názvy. Při vadě klienta zachovat opravené zápisy i pravidla
 a vydat opravu. Starší server by znovu ukládal názvy. Návrat ani hromadná
-změna uložených dat neproběhly. [Kontrola s přihlášením](WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
-a [rozhodnutí o starších kopiích](../plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy) zůstávají otevřené.
+změna uložených dat neproběhly. [Kontrola s přihlášením](WEB_REGRESSION_2026-12-13.md#notification-dec28)
+odhalila chybějící odezvu na odstraněný Shout. [Rozhodnutí o starších kopiích](../plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy)
+zůstává otevřené.
 
 **Dvě zastavení CI.** [První běh](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52188701725/job/161383052068)
 v 23:59 UTC odhalil závislost [testu úklidu](../../functions/retention_cleanup.integration.test.js)

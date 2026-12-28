@@ -33,8 +33,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 ## Nejbližší práce
 
 1. **MVP-20 – web.** [Síťová část je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
-   Zbývá [společný průchod účtů a oznámení](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
-   na [ověřeném webu DEV](operations/WEB_ENVIRONMENTS.md#notifications-dev) v návaznosti na bod 3.
+   Po [průchodu účtů a oznámení](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28)
+   opravit odezvu na chybějící Shout a ověřit ji v DEV pod TestBusiness.
+   Zbývající scénáře bez vhodných dat spojit s bodem 3.
    [Vydání DEV](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev) zahrnuje opravu
    historie, důvodů postihu i [hlášek feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages).
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
