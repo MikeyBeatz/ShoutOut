@@ -5,11 +5,10 @@ Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-20/21 – soukromí oznámení.** V DEV je pět historických názvů
-u dvou příjemců. [Schválený úklid](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
-prošel v emulátoru. Po úplném CI ověřit verze, odstranit pouze pět polí
-a znovu ověřit výsledek. [Web DEV `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)
-se nemění.
+**MVP-20/21 – čtení po expiraci.** Po [úplném CI zdroje `b6d252e`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52286627569)
+proběhl [úklid DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).
+Všech pět oznámení zůstalo, kopií názvů je nula.
+[Web DEV `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev) se nezměnil.
 
 [Oprava historie a důvodů postihů](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev)
 je ověřená v DEV.
@@ -17,6 +16,8 @@ je ověřená v DEV.
 včas skryl a varování neobsahovalo interní podklady. Původní spojení
 v emulátoru však po expiraci vrátilo i dosud nenačtený Shout. V DEV ověřit
 původní a nové spojení, viditelnost varování a otevření aktivního cíle.
+Pro čtyři účty zatím chybí vhodná data. Nový obsah a postihy nejsou
+součástí schváleného úklidu.
 Dřívější dopad zůstává k posouzení. Pro další změny platí
 [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
 Finální verzi projde vlastník před spuštěním se svým právníkem.

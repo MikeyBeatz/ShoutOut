@@ -498,7 +498,17 @@ verzí, chybné hodnoty i opakování po ztrátě výsledku. U syntetických dat
 se porovnala všechna ostatní pole včetně přezdívky a vnořených hodnot.
 Ověření čtení po expiraci a doručení varování má [samostatný výsledek](../operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
 
-**Provedení čeká na úplné CI.** Při nejasné odpovědi nejdřív znovu ověřit
+**Provedeno a ověřeno v DEV.** Pro čistý zdroj
+`b6d252ef1716a0b505d98e147709a59e47c97ae4` prošlo
+[úplné CI 52286627569](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52286627569)
+včetně všech 29 požadovaných kontrol. V 12:14:52 UTC souhlasily před zápisem
+obě sady otisků. Jediná transakce odstranila pět polí `targetTitle`.
+Ve 12:15:09 UTC souhlasil kontrolní otisk metadat a všech pět dokumentů
+bylo bez pole. Nezávislý součet ve 12:15:20 UTC potvrdil pět oznámení
+u dvou příjemců, žádný název ani prázdné pole. Web, Functions a pravidla
+zůstaly beze změny. Tím je tento jednorázový úklid uzavřen.
+
+**Meze a návrat.** Při nejasné odpovědi nejdřív znovu ověřit
 stav pouze čtením. Při neshodě nic dalšího nezapisovat. Smazaný název
 z archivu neobnovovat. Účel, příjemci, lhůty, role, obsah archivu
 a znění podmínek se nemění. Zásah se nevztahuje na zařízení příjemců,

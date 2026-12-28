@@ -420,7 +420,9 @@ Při [serverovém i přímém zápisu](../plans/MVP_21_LEGAL_REVIEW.md#notificat
 se v žádné z pěti sérií neukládá název Shoutu. Pole `targetTitle` ve starém
 souhrnu se při další události odstraní v téže transakci. Při opakování
 již potvrzené akce se souhrn nemění. Starší dokumenty mohou toto pole stále
-obsahovat. Klient ho pro zobrazení ani pro otevření cíle nepoužívá.
+obsahovat. [Kontrola DEV dne 28. 12. 2026](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+po jednorázovém úklidu potvrdila, že žádné z pěti oznámení pole neobsahuje.
+Klient ho pro zobrazení ani pro otevření cíle nepoužívá.
 
 ## Rate limiting
 

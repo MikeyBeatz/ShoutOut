@@ -55,8 +55,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
    ověřit v DEV chování původního spojení po expiraci a doručení varování
    po [místním ověření](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
-   Po úplném CI dokončit [úklid pěti starších kopií názvů](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
-   a samostatně posoudit dřívější dopad.
+   [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+   je ověřený. Samostatně posoudit dřívější dopad.
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
    doplnit provozovatele, podporu a postup vyřízení žádostí. Finální verzi
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).

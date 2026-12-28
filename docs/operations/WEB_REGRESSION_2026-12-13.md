@@ -676,8 +676,22 @@ datům v emulátoru Firestore 1.22.0. V DEV nevznikl testovací obsah ani postih
 | Nové čtení | Transakce na původní instanci odmítla Shout i komentář. Nové spojení a obnovené spojení zamítly přímá čtení i seznam. Historie autora zůstala dostupná. Soukromá odpověď byla přístupná oběma účastníkům, třetí osobě byla odepřena. |
 | [Rozhodnutí moderační fronty](../../tools/rules/moderation_authority.integration.test.mjs) | Od podání hlášení přes rozhodnutí i jeho opakování vzniklo jediné varování. Příjemce získal v seznamu i detailu stejný důvod, ID uživatele, moderátora a postihu a čas. Hlášení, oznamovatel a archivní obsah se do varování nepřenesly. Přímé čtení interních podkladů příjemcem bylo odmítnuto. Oznamovatel ani jiný běžný účet nezískali cizí varování. |
 
-**Otevřené riziko pro MVP-21.** Výsledek původního spojení je výslovná
-diagnostika, úspěch ostatních kontrol nepotvrzuje odepření na tomto kanálu.
+**Dostupnost živých dat 28. 12. v 11:37 UTC.** Souhrnné dotazy v DEV
+nenašly Shout s budoucím `publicUntil`. Jediné varování nepatřilo žádnému
+ze čtyř účtů společného průchodu. Obsahovalo všech pět očekávaných polí.
+Pro ID oznamovatele, zdroj hlášení, interní poznámku a kontrolované odkazy
+na podklady byly součty nulové. Kontrola nepřečetla obsah odůvodnění
+ani neověřila čtení přihlášeným uživatelem. [Serverové knihovny](https://firebase.google.com/docs/firestore/security/rules-conditions)
+ověřují oprávnění pomocí IAM. Nový živý případ ani postih
+nebyly součástí tohoto úseku.
+
+**Otevřené riziko pro MVP-21.** [Úplné CI ze zdroje `b6d252e`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52286627569/job/161699592656)
+zopakovalo v emulátoru čtení po expiraci včetně dosud neotevřeného Shoutu.
+[Čas pravidel](https://firebase.google.com/docs/reference/rules/rules.firestore.Request#time)
+označuje přijetí požadavku službou. Samotná definice nerozhoduje, jak
+služba vyhodnotí další čtení na běžícím kanálu.
+Test výsledek původního spojení samostatně zaznamenává. Úspěch ostatních
+kontrol nepotvrzuje odepření na tomto kanálu.
 V DEV zbývá [ověřit původní a nové spojení](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
 a stránku Moje varování přes Profil → Varování. Samotné skrytí textu
 neprokazuje ukončení přístupu. Čtení názvů ve starých oznámeních řeší
@@ -712,7 +726,8 @@ zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
 **Co vyžaduje samostatný důkaz.** Viditelná hláška sama nedokládá
 [odmítnutí přístupu na serveru](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
 Zvlášť doložit čtení před a po expiraci ve stejném i novém spojení, přístup
-k internímu postihu a [stav starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy).
+k internímu postihu. [Úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+byl v DEV ověřen samostatně.
 Pro kontrolu návratu do čekající žádosti je nutný účet v tomto stavu.
 Schválený TestBusiness ho nenahradí. Další podmínky [G-AUTH a S-ROLE](#regression-evidence)
 zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,
