@@ -667,7 +667,9 @@ Tento balík jimi nenahrazuje MVP-19/20 a nezavírá neprovedené živé scéná
 
 Oba integrační testy používají složená pravidla se stejným otiskem jako
 [vydání DEV](WEB_ENVIRONMENTS.md#notifications-dev). Běžely proti syntetickým
-datům v emulátoru Firestore 1.22.0. V DEV nevznikl testovací obsah ani postih.
+datům v emulátoru Firestore 1.22.0. Při místním ověření nevznikl v DEV
+testovací obsah ani postih. Pozdější [časová zkouška v DEV](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-result)
+použila dva schválené Shouty bez postihu.
 
 | Kontrola | Výsledek |
 |---|---|
@@ -692,7 +694,7 @@ označuje přijetí požadavku službou. Samotná definice nerozhoduje, jak
 služba vyhodnotí další čtení na běžícím kanálu.
 Test výsledek původního spojení samostatně zaznamenává. Úspěch ostatních
 kontrol nepotvrzuje odepření na tomto kanálu.
-V DEV zbývá [ověřit původní a nové spojení](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
+V DEV zbývá [vyhodnotit původní a novou relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-result)
 a stránku Moje varování přes Profil → Varování. Samotné skrytí textu
 neprokazuje ukončení přístupu. Čtení názvů ve starých oznámeních řeší
 [oddělený úklid](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).

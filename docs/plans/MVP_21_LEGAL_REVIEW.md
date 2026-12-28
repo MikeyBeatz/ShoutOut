@@ -40,8 +40,7 @@ návrh, výsledek testu a právní kontrolu.
 
 | Ukázka záznamu | Stav a důkaz | Další krok |
 |---|---|---|
-| 27. 12. 2026 · DEV `b5cdaa2` · ČR · bod 5 · expirace veřejného textu | Otevřeno. [Vydání opravy](#dev-release) je ověřené. Chybí výsledek čtení přes původní spojení po expiraci. | Vývoj při ověření DEV porovná zobrazení, původní spojení a nové připojení. |
-| 28. 12. 2026 · ČR · body 2, 5, 7 a 9 · [zkouška expirace](#dev-expiry-pilot) | Schválené dva syntetické Shouty, komentář a soukromá odpověď. Účel, příjemci, běžné lhůty a podmínky se nemění. Místní kontroly prošly. | Vývoj porovná otevřenou relaci, nového klienta a historii v DEV. Případný dopad na dřívější data posoudí vlastník s právníkem před vydáním. |
+| 27.–28. 12. 2026 · ČR · body 2, 5, 7 a 9 · [zkouška expirace](#dev-expiry-pilot) | [Vydání opravy](#dev-release), příprava klienta a [serverový průběh](#dev-expiry-result) ověřeny v DEV. Účel, příjemci, běžné lhůty a podmínky se nemění. | Vývoj vyhodnotí čtení v prohlížeči. Případný dopad na dřívější data posoudí vlastník s právníkem před vydáním. |
 
 Podklady pro body 1–8 jsou v oddílech 1–3 a [postupu pro žádosti](#prava).
 Základ tvoří [GDPR, zejména čl. 5–6, 9, 12–22, 25–28, 30, 32–36 a 44–49](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=cs),
@@ -332,8 +331,8 @@ vlastní interní postih. U cizího veřejného obsahu kontrolovala historii
 a stav smazání bez přímé kontroly obou termínů veřejné platnosti.
 Porovnání verzí nedokládá, kdo data skutečně četl.
 
-**Zbývá ověřit v DEV.** V jednom klientu ponechat otevřený detail přes
-přirozený konec platnosti. Odděleně ověřit ukrytí textu, výsledek dalšího
+**Vyhodnocení v DEV.** Podle [výsledku zkoušky](#dev-expiry-result)
+odděleně vyhodnotit ukrytí textu, výsledek dalšího
 čtení serveru přes původní spojení i nové připojení, vlastní historii
 a účastnické odpovědi. Ověřit též oddělení uživatelského oznámení od
 interního postihu. Pokud server dál vrací cizí text, neuzavírat ověření
@@ -589,7 +588,34 @@ Při doplňující zkoušce na emulátoru s týmž předstihem se spustila kontr
 2 005 ms po přirozeném vypršení krátkého okna. Otevřený klient získal A,
 komentář, jeho seznam i B bez předchozí kopie. Transakce a nový klient
 veřejný obsah nezískali. Účastník měl přístup k soukromé odpovědi a autor
-ke všem čtyřem dokumentům. Výsledek živé zkoušky v DEV zatím chybí.
+ke všem čtyřem dokumentům.
+
+<a id="dev-expiry-result"></a>
+### Výsledek časové zkoušky v DEV 28. 12. 2026
+
+[Úplné CI 52308677691](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52308677691)
+potvrdilo zdroj `227a847f98c936d0bb80f4e431b6ce2eb27ae0eb`.
+Nasazený web [`4006858`](../operations/WEB_ENVIRONMENTS.md#app-feedback-dev)
+a pravidla `25262b0b-5d26-4bb4-988e-378d5e9a4860` souhlasily s ověřeným
+vydáním. Nástroj nic nenasazoval. Jedna transakce připravila přesně
+dva Shouty, veřejný komentář a soukromou odpověď. U obou účtů se ověřily
+původní archivní vazby. A má v počítadle jeden veřejný komentář.
+[Soukromá odpověď](../../functions/create_private_reply.js) na rozdíl od
+[veřejného komentáře](../../functions/create_comment.js) čítač nemění.
+
+| Čas UTC nebo odstup od termínu | Ověřeno |
+|---|---|
+| 14:21:00,376 → 14:36:00,376 | Stejný začátek a konec pro A i B podle Firestore. Zápis potvrzen ve 14:21:04,360. Kalibrace PC +2 715 ms, po expiraci odchylka v rozmezí +2 727 až +2 781 ms. |
+| 838 s před termínem | Klient pod Bright_Otter_182 potvrdil přípravu. Po obnově byly ve feedu dva příspěvky a v A komentář i soukromá odpověď. |
+| −36,665 s, +0,871 s a +5,319 s | Oba Shouty měly na serveru stále původní stav `active` bez následného zápisu. |
+| +8,825 s a +9,165 s | Údržba změnila B a poté A na `expired`. Komentář a odpověď zůstaly beze změny. |
+| +28,002 s | Ověřeny dva termíny, obě vlákna a čtyři archivní záznamy. Historie do 4. 1. 2027, archiv do 5. 3. 2027, vždy 14:36:00,376 UTC. Jde o termíny údržby. Samotné budoucí odstranění zatím nebylo pozorováno. |
+
+**Zbývající důkaz.** Před expirací byl potvrzen stav `READY`. Ze serverové
+časové osy nelze odvodit výsledek čtení cizího účtu. Chybí výpisy
+`open` a `fresh`, pozorování obrazovky v okamžiku expirace a historie
+pod TestBusiness. Původní pokus znovu nezakládat. Čtení po přepnutí
+na `expired` nemůže dodatečně ověřit interval před zásahem údržby.
 
 ### Navržené společné úseky
 

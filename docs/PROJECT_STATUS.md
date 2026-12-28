@@ -15,12 +15,11 @@ je ověřená v DEV.
 [Místně](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local) se text
 včas skryl a varování neobsahovalo interní podklady. Původní spojení
 v emulátoru však po expiraci vrátilo i dosud nenačtený Shout.
-[Patnáctiminutová zkouška v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-pilot)
-má připravený nástroj, 18 cílených testů a dvě úspěšné integrace na emulátoru.
-Po prvním CI zjistila čtecí kontrola předstih PC přibližně 2,6 s.
-Přepočet času byl ověřen místně. Po CI opravy a přípravě klienta
-zbývá živé porovnání původní a nové relace
-a kontrola historie autora. Zkouška nezakládá oznámení ani postihy.
+[Po úplném CI `227a847`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52308677691)
+proběhla [patnáctiminutová zkouška v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-result).
+Čtení před termínem, přechod A i B do historie a všechny čtyři archivní
+vazby jsou potvrzené. Vyhodnotit výpisy otevřené a nové relace, skrytí
+veřejného textu a historii v prohlížeči. Pokus znovu nezakládat.
 Viditelnost varování a otevření aktivního cíle zůstávají samostatně.
 Dřívější dopad zůstává k posouzení. Pro další změny platí
 [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
