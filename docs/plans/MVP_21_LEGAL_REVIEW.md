@@ -533,7 +533,7 @@ propagace, nových účtů, úpravy oprávnění nebo nasazení.
 úplné CI stejného commitu. Před zápisem ověřit také původ webu a aktivní Rules.
 
 1. `node tools/expiry_pilot.mjs inspect shoutout-dev-46c81 <CI>` pouze čte.
-   Ověřit volné cesty, soulad hodin PC se serverem, oba účty a pobočky.
+   Ověřit volné cesty, rozmezí odchylky hodin PC od serveru, oba účty a pobočky.
    Na stejném PC připravit anonymní Chrome s přihlášeným Bright_Otter_182,
    viditelnou kartou, otevřenou konzolí a připojením bez omezení.
 2. Teprve pak jednou `node tools/expiry_pilot.mjs seed shoutout-dev-46c81 <CI> --client-ready`.
@@ -570,13 +570,26 @@ odběr. Porovnat čas měření s odchylkou hodin a časem přechodu `active`
 na `expired`. Výsledek až po zásahu údržby sám neprokazuje včasné omezení.
 Při rozporu ponechat bod otevřený a zaznamenat přesný rozsah bez obsahu.
 
-**Místní výsledek.** Prošlo 16 testů [příkazů](../../tools/expiry_pilot.test.mjs),
+**Místní výsledek.** Prošlo 18 testů [příkazů](../../tools/expiry_pilot.test.mjs),
 [ověření zdroje](../../tools/expiry_pilot_release.test.mjs) a
 [čtecí kontroly](../../tools/expiry_client_probe.test.mjs).
 Na emulátoru prošla [souběžná příprava a opakování](../../tools/rules/expiry_pilot.integration.test.mjs)
 i [příprava otevřené relace a čtení novým klientem](../../tools/rules/expiry_probe.integration.test.mjs).
-Druhý test používá odlišné časy v připravených datech. Přirozená expirace
-v jedné otevřené relaci v DEV zatím není ověřená.
+Druhý test používá odlišné časy v připravených datech.
+
+**Čas měření 28. 12.** Po [CI prvního zdroje `eb01a61`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52302400585)
+vrátila čtecí kontrola DEV prázdné cesty a předstih PC 2 582 až 2 667 ms.
+V testu s předstihem 2 625 ms začalo původní měření 625 ms před termínem.
+Nástroj nyní odvodí posun ze středu intervalu podle `readTime` Firestore.
+Uloží jej s časem pokusu a ověří znovu po zápisu i při následné kontrole.
+Nejistota vůči oběma mezím musí zůstat pod sekundou. Posun se uplatní
+výhradně při plánování a měření v prohlížeči na témže PC.
+
+Při doplňující zkoušce na emulátoru s týmž předstihem se spustila kontrola
+2 005 ms po přirozeném vypršení krátkého okna. Otevřený klient získal A,
+komentář, jeho seznam i B bez předchozí kopie. Transakce a nový klient
+veřejný obsah nezískali. Účastník měl přístup k soukromé odpovědi a autor
+ke všem čtyřem dokumentům. Výsledek živé zkoušky v DEV zatím chybí.
 
 ### Navržené společné úseky
 

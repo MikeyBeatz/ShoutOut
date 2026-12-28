@@ -54,7 +54,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
    provést [krátkou zkoušku expirace v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-pilot)
-   v otevřené a nové relaci. Samostatně ověřit doručení varování
+   v otevřené a nové relaci s ověřeným časem serveru. Samostatně ověřit doručení varování
    po [místním ověření](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.

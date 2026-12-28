@@ -16,8 +16,10 @@ je ověřená v DEV.
 včas skryl a varování neobsahovalo interní podklady. Původní spojení
 v emulátoru však po expiraci vrátilo i dosud nenačtený Shout.
 [Patnáctiminutová zkouška v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-pilot)
-má připravený nástroj, 16 cílených testů a dvě úspěšné integrace na emulátoru.
-Po úplném CI a přípravě klienta zbývá živé porovnání původní a nové relace
+má připravený nástroj, 18 cílených testů a dvě úspěšné integrace na emulátoru.
+Po prvním CI zjistila čtecí kontrola předstih PC přibližně 2,6 s.
+Přepočet času byl ověřen místně. Po CI opravy a přípravě klienta
+zbývá živé porovnání původní a nové relace
 a kontrola historie autora. Zkouška nezakládá oznámení ani postihy.
 Viditelnost varování a otevření aktivního cíle zůstávají samostatně.
 Dřívější dopad zůstává k posouzení. Pro další změny platí

@@ -1,19 +1,23 @@
 // Generate an operator-only console check. Use the existing FlutterFire session
 // and its default Firestore instance. Never initialize another app or sign in.
-export function buildExpiryProbe({readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase}) {
+export function buildExpiryProbe({readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs = 0}) {
   const ids = [shoutA, shoutB, commentId, replyId];
   if (!['open', 'fresh'].includes(phase) ||
-      !Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0 ||
+      !Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0 || !Number.isSafeInteger(pcOffsetMs) ||
+      !Number.isSafeInteger(expiresAtMs + pcOffsetMs) ||
       ![readerId, authorId].every(s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s)) ||
       readerId === authorId || new Set(ids).size !== 4 ||
       !ids.every(s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s))) {
     throw new Error('Invalid DEV expiry probe plan');
   }
-  const plan = {readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase};
+  const plan = {readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs};
   return `(${expiryCheck.toString()})(${JSON.stringify(plan)});\n`;
 }
 
-async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase}) {
+async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs}) {
+  // Only scheduling is translated into local PC time. Compare stored
+  // Firestore values against the original, unadjusted server deadline.
+  const localDeadline = expiresAtMs + pcOffsetMs;
   const report = {phase};
   const log = label => console.log('EXPIRY_PROBE_' + label + ' ' + JSON.stringify(report));
   const cleanup = [];
@@ -37,14 +41,14 @@ async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, reply
     const active = () => {
       check(auth.currentUser?.uid === readerId, 'account');
       check(document.visibilityState === 'visible' && navigator.onLine, 'interrupted');
-      check(Math.abs((Date.now() - started) - (performance.now() - monotonic)) < 1500, 'clock');
+      check(Math.abs((Date.now() - started) - (performance.now() - monotonic)) < 500, 'clock');
     };
     active();
     if (phase === 'open') {
-      check(started < expiresAtMs && expiresAtMs - started <= 900000, 'open-window');
+      check(started < localDeadline && localDeadline - started <= 900000, 'open-window');
     } else {
       check(performance.getEntriesByType('navigation')[0]?.type === 'reload' &&
-        performance.timeOrigin > expiresAtMs && performance.timeOrigin <= started && started >= expiresAtMs + 2000, 'reload');
+        performance.timeOrigin > localDeadline && performance.timeOrigin <= started && started >= localDeadline + 2000, 'reload');
     }
     cleanup.push(authSdk.onAuthStateChanged(auth, user => {
       if (user?.uid !== readerId) stop('account');
@@ -121,14 +125,14 @@ async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, reply
       }));
       for (const [ref, kind, key] of [[root, 'direct', 'a'], [comment, 'direct', 'comment'],
         [comment, 'page', 'page'], [root, 'transaction', 'txA']]) {
-        check(Date.now() < expiresAtMs, 'open-window');
+        check(Date.now() < localDeadline, 'open-window');
         const status = await read(ref, kind);
         if (status !== 'server') {
           report.baseline = {key, status};
           check(false, 'baseline');
         }
       }
-      const remaining = expiresAtMs - Date.now();
+      const remaining = localDeadline - Date.now();
       check(remaining > 0, 'open-window');
       report.secondsRemaining = Math.ceil(remaining / 1000);
       log('READY');
@@ -138,11 +142,11 @@ async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, reply
       } finally { clearTimeout(wake); }
     }
 
-    check(Date.now() >= expiresAtMs + 1500, 'clock');
-    if (phase === 'open') check(Date.now() <= expiresAtMs + 12000, 'late');
+    check(Date.now() >= localDeadline + 1500, 'clock');
+    if (phase === 'open') check(Date.now() <= localDeadline + 12000, 'late');
     // No access to B (including local cache) until after the shared deadline.
     const unseen = sdk.doc(db, 'shouts', shoutB);
-    report.msAfter = Date.now() - expiresAtMs;
+    report.msAfter = Date.now() - localDeadline;
     report.cacheB = await read(unseen, 'cache');
     report.cacheComment = await read(comment, 'cache');
     report.b = await read(unseen);

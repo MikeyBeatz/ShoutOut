@@ -15,7 +15,7 @@ const paths = {a, b: 'shouts/' + plan.shoutB, comment: a + '/comments/' + plan.c
 const end = plan.expiresAtMs;
 
 // Run exactly what is pasted, with no network, persistent stores or Firebase credentials.
-async function exercise({phase = 'open', before = {}, after = {}, change, interrupt, now, mutate} = {}) {
+async function exercise({phase = 'open', before = {}, after = {}, change, interrupt, now, mutate, pcOffsetMs = 0} = {}) {
   let time = now ?? (phase === 'open' ? end - 60000 : end + 10000);
   const start = time, timers = new Map(), logs = [], calls = [], closed = [];
   let sequence = 0, authEvent, watchEvent, watchError;
@@ -53,8 +53,8 @@ async function exercise({phase = 'open', before = {}, after = {}, change, interr
     document: Object.assign(new EventTarget(), {visibilityState: 'visible'}),
     navigator: {onLine: true}, window: new EventTarget(),
     console: {log: line => logs.push(line)},
-    Date: {now: () => time},
-    performance: {now: () => time - start, timeOrigin: start - 100, getEntriesByType: () => [{type: 'reload'}]},
+    Date: {now: () => time + pcOffsetMs},
+    performance: {now: () => time - start, timeOrigin: start + pcOffsetMs - 100, getEntriesByType: () => [{type: 'reload'}]},
     setTimeout(fn, delay) { timers.set(++sequence, {fn, delay}); return sequence; },
     clearTimeout(id) { timers.delete(id); },
     firebase_core: {getApps: () => [app]},
@@ -97,7 +97,7 @@ async function exercise({phase = 'open', before = {}, after = {}, change, interr
     },
   };
   change?.(context, app, auth);
-  const pending = runInNewContext(buildExpiryProbe({...plan, phase}), context);
+  const pending = runInNewContext(buildExpiryProbe({...plan, phase, pcOffsetMs}), context);
   await setImmediate();
   if (interrupt) {
     interrupt({context, authEvent, watchEvent, watchError});
@@ -125,6 +125,16 @@ test('only two distinct Shouts and their exact synthetic children can be address
     assert.throws(() => buildExpiryProbe({...plan, ...invalid}), /Invalid DEV/);
   }
   assert.doesNotMatch(buildExpiryProbe(plan), /getIdToken|signIn|signOut|fetch\(|localStorage|sessionStorage|setDoc|updateDoc|deleteDoc|enableNetwork|disableNetwork/);
+});
+
+test('clock calibration never moves the server deadlines or issues early reads on a fast PC', async () => {
+  for (const pcOffsetMs of [2625, -2900]) {
+    const {result, calls} = await exercise({pcOffsetMs});
+    assert.equal(calls.find(c => c.label === 'direct:b').time, end + 2000);
+    assert.equal(result.outcome, 'public-denied');
+    assert.equal((await exercise({pcOffsetMs, phase: 'fresh', now: end + 2100})).result.outcome, 'public-denied');
+  }
+  assert.throws(() => buildExpiryProbe({...plan, pcOffsetMs: NaN}), /Invalid DEV/);
 });
 
 test('the open check waits through expiry, checks B cache first and reads only the known IDs once per method', async () => {

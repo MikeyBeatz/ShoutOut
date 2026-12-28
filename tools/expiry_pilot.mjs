@@ -205,6 +205,15 @@ export function parseExpiryOptions(args) {
   return { action, ci };
 }
 
+// Firestore readTime falls between request and response. Limit uncertainty,
+// not the absolute difference between the two machines' clocks.
+export function calibrateExpiryClock([low, high], previous) {
+  check(Number.isSafeInteger(low) && Number.isSafeInteger(high) && low <= high, 'clock');
+  const offset = previous === undefined ? Math.round((low + high) / 2) : previous;
+  check(Number.isSafeInteger(offset) && Math.abs(low - offset) < 1000 && Math.abs(high - offset) < 1000, 'clock');
+  return offset;
+}
+
 async function main(args) {
   const { action, ci } = parseExpiryOptions(args);
   const { sha, checkSource } = checkExpiryRelease(ci);
@@ -222,22 +231,25 @@ async function main(args) {
     };
     let status = await inspect();
     if (action === 'seed' && status.state === 'empty') {
-      check(status.pcOffsetMs.every(delta => Math.abs(delta) < 1000), 'clock');
+      const pcOffsetMs = calibrateExpiryClock(status.pcOffsetMs);
       checkSource();
       const identityRuntime = await openExpiryIdentity(db);
       const start = status.serverMs;
       mkdirSync(directory, { recursive: true });
       // One local intent even if the process stops between commit and acknowledgement.
       // An ambiguous outcome requires status, never a new deadline.
-      persist('intent.json', JSON.stringify({ sha, ci, start, ids }));
+      persist('intent.json', JSON.stringify({ sha, ci, start, ids, pcOffsetMs }));
       await evaluate(db, profiles, births, false, { start, identityRuntime, checkSource });
       status = await inspect();
       check(status.state !== 'empty' && status.createdAtMs === start, 'commit');
     }
     if (status.state !== 'empty' && action !== 'inspect') {
       const { buildExpiryProbe } = await import('./expiry_client_probe.mjs');
-      mkdirSync(directory, { recursive: true });
-      for (const phase of ['open', 'fresh']) persist(phase + '.js', buildExpiryProbe({ phase,
+      const intent = JSON.parse(readFileSync(resolve(directory, 'intent.json'), 'utf8'));
+      check(intent.sha === sha && intent.ci === ci && intent.start === status.createdAtMs &&
+        digest(intent.ids) === digest(ids) && Number.isSafeInteger(intent.pcOffsetMs), 'previous-intent');
+      const pcOffsetMs = calibrateExpiryClock(status.pcOffsetMs, intent.pcOffsetMs);
+      for (const phase of ['open', 'fresh']) persist(phase + '.js', buildExpiryProbe({ phase, pcOffsetMs,
         authorId: profiles[0].id, readerId: profiles[1].id, ...ids, expiresAtMs: status.expiresAtMs }));
     }
     console.log('EXPIRY_STATUS', JSON.stringify(status));

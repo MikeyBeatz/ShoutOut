@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseExpiryOptions, inspectExpiryEmulator, validExpiryStatus } from './expiry_pilot.mjs';
+import { parseExpiryOptions, inspectExpiryEmulator, validExpiryStatus, calibrateExpiryClock } from './expiry_pilot.mjs';
+
+test('bounded Firestore clock offset survives a repeat, excessive uncertainty and drift stop the probe', () => {
+  assert.equal(calibrateExpiryClock([2581, 2668]), 2625);
+  assert.equal(calibrateExpiryClock([-2900, -2700]), -2800);
+  assert.equal(calibrateExpiryClock([2577, 2654], 2625), 2625);
+  for (const bounds of [[0, 2000], [1, 0], [NaN, 0], [Infinity, Infinity]]) {
+    assert.throws(() => calibrateExpiryClock(bounds), /clock/);
+  }
+  assert.throws(() => calibrateExpiryClock([0, 100], 2625), /clock/);
+});
 
 test('strict action, target, release and readiness contract, no custom paths or dates', async () => {
   const dev = 'shoutout-dev-46c81', ci = '123', flag = '--client-ready';
