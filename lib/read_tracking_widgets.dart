@@ -82,8 +82,6 @@ class ReadNavigationObserver extends NavigatorObserver {
   }
 }
 
-final readNavigationObserver = ReadNavigationObserver();
-
 class ReadTrackingScope extends InheritedWidget {
   const ReadTrackingScope({
     super.key,
@@ -162,9 +160,11 @@ class ReadTrackingRoot extends StatefulWidget {
   const ReadTrackingRoot({
     super.key,
     required this.sessions,
+    this.navigation,
     required this.child,
   });
   final ReadSessions sessions;
+  final ReadNavigationObserver? navigation;
   final Widget child;
   @override
   State<ReadTrackingRoot> createState() => _ReadTrackingRootState();
@@ -234,14 +234,27 @@ class _ReadTrackingRootState extends State<ReadTrackingRoot>
     }
   }
 
+  // During an account switch the new root mounts before the old one is
+  // disposed. Relinquish foreground ownership before its successor mounts.
+  @override
+  void deactivate() {
+    widget.sessions.setForeground(false);
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _syncActivity();
+  }
+
   @override
   void dispose() {
     widget.sessions.removeListener(_changed);
     _pageActivity.dispose();
-    widget.sessions.setForeground(false);
     _observed?.removeListener(_fault);
     WidgetsBinding.instance.removeObserver(this);
-    readNavigationObserver.clear();
+    widget.navigation?.clear();
     readVisibility.overlays -= _pauses.length;
     _pauses.clear();
     readVisibility.changed();

@@ -1,5 +1,17 @@
 part of '../main.dart';
 
+// Capture the owner when the screen is created, not when it is disposed.
+// The same account can sign back in before a pending read completes.
+class _StaffSession {
+  final _actor = _admittedUserId();
+  final _epoch = feedAccess.identityEpoch;
+
+  String? currentUserId() {
+    if (_epoch != feedAccess.identityEpoch) return null;
+    return _admittedUserId() == _actor ? _actor : null;
+  }
+}
+
 class _ServerStaffReports extends StatefulWidget {
   const _ServerStaffReports({required this.role});
   final AccountRole role;
@@ -8,10 +20,10 @@ class _ServerStaffReports extends StatefulWidget {
 }
 
 class _ServerStaffReportsState extends State<_ServerStaffReports> {
-  late final _actor = FirebaseAuth.instance.currentUser?.uid;
+  final _session = _StaffSession();
   late final _controller = ModerationQueueController(
     send: _moderationQueueTransport,
-    currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+    currentUserId: _session.currentUserId,
   );
   @override
   void initState() {
@@ -27,15 +39,12 @@ class _ServerStaffReportsState extends State<_ServerStaffReports> {
 
   @override
   void dispose() {
-    if (_actor != null && FirebaseAuth.instance.currentUser?.uid != _actor) {
-      _moderationCaseDecisions.forgetUser(_actor);
-    }
     _controller.dispose();
     super.dispose();
   }
 
   Future<void> _open(ModerationCaseRecord record) async {
-    final actor = FirebaseAuth.instance.currentUser?.uid;
+    final actor = _session.currentUserId();
     if (actor == null) return;
     try {
       final collection = switch (record.targetType) {
@@ -56,7 +65,7 @@ class _ServerStaffReportsState extends State<_ServerStaffReports> {
           .where('status', whereIn: const ['open', 'escalated'])
           .limit(50)
           .get();
-      if (!mounted || actor != FirebaseAuth.instance.currentUser?.uid) return;
+      if (!mounted || actor != _session.currentUserId()) return;
       if (rows.docs.isEmpty) {
         await _controller.refresh();
         return;
@@ -74,7 +83,7 @@ class _ServerStaffReportsState extends State<_ServerStaffReports> {
             record: record,
             isSenior: widget.role.isAtLeast(AccountRole.seniorModerator),
             client: _moderationCaseDecisions,
-            currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+            currentUserId: _session.currentUserId,
             decisionItems: (pending) => staffReportDecisionItems(
               context: context,
               serverDecisions: true,
@@ -91,13 +100,11 @@ class _ServerStaffReportsState extends State<_ServerStaffReports> {
           ),
         ),
       );
-      if (completed == true &&
-          mounted &&
-          actor == FirebaseAuth.instance.currentUser?.uid) {
+      if (completed == true && mounted && actor == _session.currentUserId()) {
         await _controller.refresh();
       }
     } catch (e) {
-      if (mounted && actor == FirebaseAuth.instance.currentUser?.uid) {
+      if (mounted && actor == _session.currentUserId()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -168,9 +175,10 @@ class _PagedStaffSanctions extends StatefulWidget {
 }
 
 class _PagedStaffSanctionsState extends State<_PagedStaffSanctions> {
+  final _session = _StaffSession();
   late final _pager = StaffHistoryPager(
     loadPage: _loadPage,
-    currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+    currentUserId: _session.currentUserId,
     activeIds: widget.enforcement?.activeSanctionIds ?? const {},
   );
   @override
@@ -186,7 +194,13 @@ class _PagedStaffSanctionsState extends State<_PagedStaffSanctions> {
   }
 
   Future<StaffHistoryPage> _loadPage(Object? cursor) async {
-    final actor = FirebaseAuth.instance.currentUser?.uid;
+    void checkSession() {
+      if (!mounted || _session.currentUserId() == null) {
+        throw StateError('The signed-in account changed.');
+      }
+    }
+
+    checkSession();
     final db = FirebaseFirestore.instance;
     Query<Map<String, dynamic>> query = db.collection('sanctions');
     if (widget.userId != null) {
@@ -203,6 +217,7 @@ class _PagedStaffSanctionsState extends State<_PagedStaffSanctions> {
     final page = await query
         .limit(50)
         .get(const GetOptions(source: Source.server));
+    checkSession();
     final documents = {for (final d in page.docs) d.id: d.data()};
     // Existing active pointers stay at the top even outside the loaded page.
     // Supplement by exact IDs; never scan or silently truncate the full history.
@@ -216,6 +231,7 @@ class _PagedStaffSanctionsState extends State<_PagedStaffSanctions> {
             .where(FieldPath.documentId, whereIn: ids)
             .limit(ids.length)
             .get(const GetOptions(source: Source.server));
+        checkSession();
         for (final row in active.docs) {
           if (row.data()['userId'] == widget.userId) {
             documents[row.id] = row.data();
@@ -234,12 +250,10 @@ class _PagedStaffSanctionsState extends State<_PagedStaffSanctions> {
           .where(FieldPath.documentId, whereIn: chunk)
           .limit(chunk.length)
           .get(const GetOptions(source: Source.server));
+      checkSession();
       for (final row in rows.docs) {
         revocations[row.id] = row.data();
       }
-    }
-    if (actor == null || FirebaseAuth.instance.currentUser?.uid != actor) {
-      throw StateError('The signed-in account changed.');
     }
     return StaffHistoryPage([
       for (final e in documents.entries)

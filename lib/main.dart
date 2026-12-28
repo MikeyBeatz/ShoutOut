@@ -187,6 +187,13 @@ ButtonStyle _keyboardOutline(Color color) => ButtonStyle(
 final _lightOutline = _keyboardOutline(_shoutText);
 final _darkOutline = _keyboardOutline(const Color(0xFFE1E9EB));
 
+// Identity is retired at the source of the Auth stream, before the next
+// listener callback or widget frame. A returning UID must be admitted again.
+String? _admittedUserId() {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  return uid == feedAccess.value ? uid : null;
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
@@ -239,10 +246,7 @@ Future<void> main() async {
         ? (scope, store, onMerged) {
             final gateway = ReadSyncGateway(
               scope: scope,
-              currentUserId: () =>
-                  FirebaseAuth.instance.currentUser?.uid == feedAccess.value
-                  ? feedAccess.value
-                  : null,
+              currentUserId: _admittedUserId,
               invoke: (name, data) async =>
                   (await FirebaseFunctions.instanceFor(region: 'europe-west3')
                           .httpsCallable(
@@ -268,8 +272,57 @@ Future<void> main() async {
   runApp(const ShoutOutApp());
 }
 
-class ShoutOutApp extends StatelessWidget {
+class ShoutOutApp extends StatefulWidget {
   const ShoutOutApp({super.key});
+
+  @override
+  State<ShoutOutApp> createState() => _ShoutOutAppState();
+}
+
+class _ShoutOutAppState extends State<ShoutOutApp> {
+  late final StreamSubscription<User?> _users;
+  String? _viewer;
+  var _navigation = ReadNavigationObserver();
+
+  @override
+  void initState() {
+    super.initState();
+    _viewer = FirebaseAuth.instance.currentUser?.uid;
+    _users = watchAppUser().listen(
+      (user) => _changeViewer(user?.uid),
+      onError: (Object _) => _changeViewer(null),
+    );
+  }
+
+  void _changeViewer(String? next) {
+    final previous = _viewer;
+    _viewer = next;
+    // First sign-in can still be completing a Business application. A token
+    // refresh, verification or reauthentication is not a new account either.
+    if (previous == null || previous == next) return;
+    _moderationCaseDecisions.forgetUser(previous);
+    appLocale.signedOut();
+    // Replace the entire stack and its messenger, even for non-poppable
+    // dialogs. Updating AuthGate alone only changes the page underneath.
+    setState(() => _navigation = ReadNavigationObserver());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_users.cancel());
+    final uid = _viewer;
+    if (uid != null) _moderationCaseDecisions.forgetUser(uid);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ShoutOutView(key: ObjectKey(_navigation), navigation: _navigation);
+}
+
+class ShoutOutView extends StatelessWidget {
+  const ShoutOutView({super.key, this.navigation});
+  final ReadNavigationObserver? navigation;
 
   @override
   Widget build(BuildContext context) {
@@ -278,9 +331,9 @@ class ShoutOutApp extends StatelessWidget {
       builder: (context, locale, _) => ValueListenableBuilder<ThemeMode>(
         valueListenable: appThemeMode,
         builder: (context, themeMode, _) => MaterialApp(
-          navigatorObservers: readSessions.configured
-              ? [readNavigationObserver]
-              : const [],
+          navigatorObservers: [
+            if (readSessions.configured && navigation != null) navigation!,
+          ],
           debugShowCheckedModeBanner: false,
           builder: (context, child) => LayoutBuilder(
             builder: (context, constraints) {
@@ -300,7 +353,11 @@ class ShoutOutApp extends StatelessWidget {
                     width: appWidth,
                     height: constraints.maxHeight,
                     child: readSessions.configured
-                        ? ReadTrackingRoot(sessions: readSessions, child: host)
+                        ? ReadTrackingRoot(
+                            sessions: readSessions,
+                            navigation: navigation,
+                            child: host,
+                          )
                         : AppFeedbackMessenger(child: host),
                   ),
                 ),

@@ -355,7 +355,8 @@ class _UserSanctionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = sanction.data;
-    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return const SizedBox.shrink();
     final canRevoke =
         sanction.revocation == null &&
         currentSanctionIds.contains(sanction.id) &&

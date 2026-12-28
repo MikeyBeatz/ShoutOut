@@ -255,7 +255,7 @@ Future<Map<String, dynamic>> _moderationQueueTransport(
 
 final _moderationCaseDecisions = ModerationCaseDecisionClient(
   send: _moderationQueueTransport,
-  currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
+  currentUserId: _admittedUserId,
   issuedAt: _serverContentOperations.issuedAt,
 );
 

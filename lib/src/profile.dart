@@ -443,6 +443,11 @@ String _systemSettingsTitle(BuildContext context) =>
     };
 
 Future<void> _selectThemeMode(BuildContext context, String userId) async {
+  final epoch = feedAccess.identityEpoch;
+  bool isCurrent() =>
+      context.mounted &&
+      epoch == feedAccess.identityEpoch &&
+      FirebaseAuth.instance.currentUser?.uid == userId;
   final selected = await showDialog<ThemeMode>(
     context: context,
     builder: (dialogContext) => SimpleDialog(
@@ -460,7 +465,7 @@ Future<void> _selectThemeMode(BuildContext context, String userId) async {
           .toList(),
     ),
   );
-  if (selected == null) return;
+  if (selected == null || !isCurrent()) return;
   final previous = appThemeMode.value;
   appThemeMode.value = selected;
   try {
@@ -468,6 +473,7 @@ Future<void> _selectThemeMode(BuildContext context, String userId) async {
       'themeMode': profileValueFromThemeMode(selected),
     });
   } catch (_) {
+    if (!isCurrent() || appThemeMode.value != selected) return;
     appThemeMode.value = previous;
     if (context.mounted) {
       ScaffoldMessenger.of(

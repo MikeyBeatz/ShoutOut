@@ -46,7 +46,7 @@ void _phone(WidgetTester tester) {
 Widget _shippedPage(ThemeMode mode) => Builder(
   builder: (context) {
     final locales =
-        const ShoutOutApp().build(context) as ValueListenableBuilder<Locale?>;
+        const ShoutOutView().build(context) as ValueListenableBuilder<Locale?>;
     final themes =
         locales.builder(context, const Locale('cs'), locales.child)
             as ValueListenableBuilder<ThemeMode>;

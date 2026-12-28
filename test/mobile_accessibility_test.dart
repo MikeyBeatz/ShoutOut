@@ -22,7 +22,7 @@ Widget app(
 ) => Builder(
   builder: (context) {
     final locales =
-        const ShoutOutApp().build(context) as ValueListenableBuilder<Locale?>;
+        const ShoutOutView().build(context) as ValueListenableBuilder<Locale?>;
     final modes =
         locales.builder(context, locale, locales.child)
             as ValueListenableBuilder<ThemeMode>;

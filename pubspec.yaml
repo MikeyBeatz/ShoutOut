@@ -55,6 +55,8 @@ dependencies:
 
 dev_dependencies:
   analyzer: ^12.1.0
+  cloud_firestore_platform_interface: ^8.0.5
+  firebase_auth_platform_interface: ^9.0.5
   test: ^1.31.0
   flutter_test:
     sdk: flutter

@@ -41,6 +41,31 @@ import 'auth_protection.dart';
 import 'registration_diagnostics.dart';
 import 'password_visibility.dart';
 
+// The navigator and both entry routes must observe the same ordered events.
+// In particular, keep the sign-out in A -> null -> A, even within one frame.
+Stream<User?> watchAppUser() => liveStreams.watch(
+  ('auth', FirebaseAuth.instance),
+  () => FirebaseAuth.instance.userChanges().map((user) {
+    nicknameGateway.retainViewer(user?.uid);
+    if (useServerBusinessReview) {
+      businessReviewClient.retainViewer(user?.uid);
+      businessIdentityCorrectionClient.retainViewer(user?.uid);
+      businessPremiumClient.retainViewer(user?.uid);
+      businessBranchPremiumClient.retainViewer(user?.uid);
+    }
+    liveStreams.retainViewer(FirebaseAuth.instance.app.name, user?.uid);
+    final app = FirebaseAuth.instance.app;
+    businessLogoByteCache.retainViewer(
+      '${app.name}/${app.options.projectId}',
+      user?.uid,
+    );
+    interactionFeedback.retainViewer(user?.uid);
+    feedAccess.retainIdentity(user?.emailVerified == true ? user?.uid : null);
+    unawaited(resumeBusinessLogo(user?.uid));
+    return user;
+  }),
+);
+
 class AuthGate extends StatelessWidget {
   const AuthGate({
     super.key,
@@ -52,30 +77,7 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => StreamBuilder<User?>(
-    stream: liveStreams.watch(
-      ('auth', FirebaseAuth.instance),
-      () => FirebaseAuth.instance.userChanges().map((user) {
-        nicknameGateway.retainViewer(user?.uid);
-        if (useServerBusinessReview) {
-          businessReviewClient.retainViewer(user?.uid);
-          businessIdentityCorrectionClient.retainViewer(user?.uid);
-          businessPremiumClient.retainViewer(user?.uid);
-          businessBranchPremiumClient.retainViewer(user?.uid);
-        }
-        liveStreams.retainViewer(FirebaseAuth.instance.app.name, user?.uid);
-        final app = FirebaseAuth.instance.app;
-        businessLogoByteCache.retainViewer(
-          '${app.name}/${app.options.projectId}',
-          user?.uid,
-        );
-        interactionFeedback.retainViewer(user?.uid);
-        feedAccess.retainIdentity(
-          user?.emailVerified == true ? user?.uid : null,
-        );
-        unawaited(resumeBusinessLogo(user?.uid));
-        return user;
-      }),
-    ),
+    stream: watchAppUser(),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return const AccountLoadingPage();
@@ -796,8 +798,11 @@ class ProfileGate extends StatelessWidget {
       snapshot.data!.data()?['themeMode'] as String?,
     );
     if (appThemeMode.value != themeMode) {
+      final epoch = feedAccess.identityEpoch;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        appThemeMode.value = themeMode;
+        if (context.mounted && _currentAccountSession(user.uid, epoch)) {
+          appThemeMode.value = themeMode;
+        }
       });
     }
     return DeletionRequestGate(

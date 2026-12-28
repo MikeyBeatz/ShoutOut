@@ -11,7 +11,7 @@ import 'flight_music_test.dart' show FakePlayback;
 // Reuse the actual application's themes without mounting Firebase's AuthGate.
 Widget flightApp(BuildContext context, ThemeMode mode) {
   final locales =
-      const ShoutOutApp().build(context) as ValueListenableBuilder<Locale?>;
+      const ShoutOutView().build(context) as ValueListenableBuilder<Locale?>;
   final modes =
       locales.builder(context, const Locale('cs'), null)
           as ValueListenableBuilder<ThemeMode>;
