@@ -728,10 +728,13 @@ Prošla cílená analýza a 34 testů včetně [12 zkoušek otevření](../../te
 karet a kontroly překladů. V izolovaném Chromu nad emulátorem se po
 klepnutí na skutečnou dlaždici zobrazila hláška u chybějícího Shoutu
 i u vlastního a cizího expirovaného Shoutu. U aktivního proběhlo předání
-správného ID do detailu. První pomocné sestavení nemělo konfiguraci
-pro vykreslení samotného detailu.
+správného ID do detailu. Po doplnění konfigurace pomocného sestavení
+a místního přihlášení se v samostatných profilech Chromu s emulátory
+Auth a Firestore potvrdily všechny čtyři případy včetně vykreslení nadpisu
+a textu aktivního Shoutu. Při přerušení spojení s emulátorem po načtení
+seznamu se zobrazilo „Shout se nepodařilo otevřít. Zkus to znovu.“
 
-**Další kontrola.** Po vydání opravy stačí pod TestBusiness jednou otevřít
+**Další kontrola.** Na [opraveném webu DEV](WEB_ENVIRONMENTS.md#notification-target-dev) stačí pod TestBusiness jednou otevřít
 přečtené oznámení s chybějícím cílem. Očekáváme „Tento Shout už není dostupný.“
 Odděleně zůstávají bez živého ověření odkaz na aktivní detail, regionální
 rozhodnutí a porovnání interní poznámky s varováním příjemce. Pro tyto

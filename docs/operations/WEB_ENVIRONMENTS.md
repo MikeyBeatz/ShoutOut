@@ -1,5 +1,25 @@
 # Vývojový a produkční web
 
+<a id="notification-target-dev"></a>
+
+## Odezva po otevření oznámení 28. 12. 2026
+
+V 02:35 UTC byl v projektu a na webu `shoutout-dev-46c81` ověřen
+[zdroj `892fbf599334ab06e00dca6f5fcff374e46bb50c`](https://github.com/MikeyBeatz/ShoutOut/commit/892fbf599334ab06e00dca6f5fcff374e46bb50c).
+[Úplné CI 52205780460](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52205780460)
+prošlo na první pokus včetně 29 požadovaných kontrol. Zůstala stejná
+konfigurace a z 69 souborů se změnil jen `main.dart.js`.
+
+- [Web DEV](https://shoutout-dev-46c81.web.app/?mvp=892fbf5) má verzi
+  `d581cccd2a383424`. S vydaným sestavením souhlasilo 68/68 veřejných
+  souborů na web.app a 4/4 kontrolních na firebaseapp.com.
+- SHA-256 manifestu je `a98a0ac337673641672b4c286eeec5f8fde97871cc8358ba13021b2abe8a24ed`.
+  Místní doklady jsou v `build/notification-target-892fbf5/`.
+- Pro návrat je ověřená [předchozí verze](#notifications-dev)
+  `4825a9d3a36e896f`. Zachovala by skrytí názvu, ale u chybějících
+  příspěvků by se vrátilo kliknutí bez odezvy. Vydání změnilo pouze
+  Hosting. [Výsledek kontrol oznámení](WEB_REGRESSION_2026-12-13.md#notification-dec28).
+
 <a id="notifications-dev"></a>
 
 ## Oznámení bez názvu Shoutu 28. 12. 2026
