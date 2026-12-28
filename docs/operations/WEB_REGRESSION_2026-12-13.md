@@ -725,8 +725,8 @@ zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
 
 **Co vyžaduje samostatný důkaz.** Viditelná hláška sama nedokládá
 [odmítnutí přístupu na serveru](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
-Zvlášť doložit čtení před a po expiraci ve stejném i novém spojení, přístup
-k internímu postihu. [Úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+Zvlášť doložit [čtení před a po expiraci ve stejné i nové relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-pilot)
+a přístup k internímu postihu. [Úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
 byl v DEV ověřen samostatně.
 Pro kontrolu návratu do čekající žádosti je nutný účet v tomto stavu.
 Schválený TestBusiness ho nenahradí. Další podmínky [G-AUTH a S-ROLE](#regression-evidence)

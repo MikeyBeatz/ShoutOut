@@ -14,10 +14,12 @@ Všech pět oznámení zůstalo, kopií názvů je nula.
 je ověřená v DEV.
 [Místně](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local) se text
 včas skryl a varování neobsahovalo interní podklady. Původní spojení
-v emulátoru však po expiraci vrátilo i dosud nenačtený Shout. V DEV ověřit
-původní a nové spojení, viditelnost varování a otevření aktivního cíle.
-Pro čtyři účty zatím chybí vhodná data. Nový obsah a postihy nejsou
-součástí schváleného úklidu.
+v emulátoru však po expiraci vrátilo i dosud nenačtený Shout.
+[Patnáctiminutová zkouška v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-pilot)
+má připravený nástroj, 16 cílených testů a dvě úspěšné integrace na emulátoru.
+Po úplném CI a přípravě klienta zbývá živé porovnání původní a nové relace
+a kontrola historie autora. Zkouška nezakládá oznámení ani postihy.
+Viditelnost varování a otevření aktivního cíle zůstávají samostatně.
 Dřívější dopad zůstává k posouzení. Pro další změny platí
 [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
 Finální verzi projde vlastník před spuštěním se svým právníkem.

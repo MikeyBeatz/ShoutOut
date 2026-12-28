@@ -41,6 +41,7 @@ návrh, výsledek testu a právní kontrolu.
 | Ukázka záznamu | Stav a důkaz | Další krok |
 |---|---|---|
 | 27. 12. 2026 · DEV `b5cdaa2` · ČR · bod 5 · expirace veřejného textu | Otevřeno. [Vydání opravy](#dev-release) je ověřené. Chybí výsledek čtení přes původní spojení po expiraci. | Vývoj při ověření DEV porovná zobrazení, původní spojení a nové připojení. |
+| 28. 12. 2026 · ČR · body 2, 5, 7 a 9 · [zkouška expirace](#dev-expiry-pilot) | Schválené dva syntetické Shouty, komentář a soukromá odpověď. Účel, příjemci, běžné lhůty a podmínky se nemění. Místní kontroly prošly. | Vývoj porovná otevřenou relaci, nového klienta a historii v DEV. Případný dopad na dřívější data posoudí vlastník s právníkem před vydáním. |
 
 Podklady pro body 1–8 jsou v oddílech 1–3 a [postupu pro žádosti](#prava).
 Základ tvoří [GDPR, zejména čl. 5–6, 9, 12–22, 25–28, 30, 32–36 a 44–49](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=cs),
@@ -514,6 +515,68 @@ z archivu neobnovovat. Účel, příjemci, lhůty, role, obsah archivu
 a znění podmínek se nemění. Zásah se nevztahuje na zařízení příjemců,
 zálohy ani produkci. Vlastník s právníkem před spuštěním vyhodnotí
 dřívější dostupnost a postup při případné obnově dat.
+
+<a id="dev-expiry-pilot"></a>
+### Patnáctiminutová zkouška expirace v DEV
+
+**Rozsah.** Po [místním výsledku](../operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local)
+ověřit, zda se skutečné čtení cizího veřejného obsahu zastaví v okamžiku
+`publicUntil`. Pouze projekt `shoutout-dev-46c81`, databáze `(default)`.
+TestBusiness je autorem A (Ústí) a B (Litoměřice). Bright_Otter_182 je
+čtenář a autor celkem jednoho veřejného komentáře a jedné soukromé odpovědi
+na A. Ve feedu DEV se mohou oba Shouty běžně zobrazit. Bez osobních textů,
+propagace, nových účtů, úpravy oprávnění nebo nasazení.
+
+**Postup.** [Nástroj](../../tools/expiry_pilot.mjs) se spouští z kořene
+čisté větve `fix/dev-expiry-pilot` s Node podle `.nvmrc`.
+[Kontrola zdroje a účtů](../../tools/expiry_pilot_release.mjs) vyžaduje úspěšné
+úplné CI stejného commitu. Před zápisem ověřit také původ webu a aktivní Rules.
+
+1. `node tools/expiry_pilot.mjs inspect shoutout-dev-46c81 <CI>` pouze čte.
+   Ověřit volné cesty, soulad hodin PC se serverem, oba účty a pobočky.
+   Na stejném PC připravit anonymní Chrome s přihlášeným Bright_Otter_182,
+   viditelnou kartou, otevřenou konzolí a připojením bez omezení.
+2. Teprve pak jednou `node tools/expiry_pilot.mjs seed shoutout-dev-46c81 <CI> --client-ready`.
+   Stávající klíč archivní identity se použije pouze v paměti operátoru.
+   Jedna transakce připraví oba kořeny se společným serverovým časem,
+   oba potomky, tři indexové generace, karty, signál novinek, dvě vlákna
+   a čtyři archivní vazby. Přímá příprava nevyvolá běžnou publikaci
+   přes formulář, nezakládá potvrzení akcí, kvóty, oznámení ani postihy.
+   Výchozích 48 hodin pro běžné publikace se nemění.
+3. V adresáři `build/expiry-pilot-bb2281f/` jsou místní soubory.
+   Po potvrzení zápisu v konzoli spustit [čtecí kontrolu](../../tools/expiry_client_probe.mjs)
+   z `open.js`, počkat na `EXPIRY_PROBE_READY`, otevřít detail A a sledovat
+   skrytí textu při expiraci. Kartu nezakrývat, B přímo neotevírat.
+   Kontrola drží odběr vlastní soukromé odpovědi a po termínu prověří
+   B v mezipaměti před čtením, přímé čtení A, B a komentáře, dotaz omezený
+   na tento komentář a transakční čtení. Po `EXPIRY_PROBE_RESULT` obnovit
+   stránku přes Ctrl+R a použít `fresh.js`. Porovnat jen stavové kódy.
+   Při ztrátě spojení, změně účtu, `EXPIRY_PROBE_FAILED` či blokovaném
+   vložení zastavit. Neobcházet ochranu prohlížeče.
+4. Pod TestBusiness ověřit A a B v Expirovaných pouze ke čtení.
+   `node tools/expiry_pilot.mjs status shoutout-dev-46c81 <CI>` kontroluje
+   stav, vazby a původní termíny, obnoví místní čtecí soubory.
+   Při nejasném výsledku zápisu použít jen tento krok. Pevná ID a místní
+   `intent.json` chrání před opakováním. Čas neprodlužovat, dokumenty
+   nepřepisovat. Po skončení odstranit místní soubory sondy, ponechat
+   doklad pokusu bez UID. Zdroj i archiv uklidí stávající údržba po
+   7 dnech historie a dalších 60 dnech archivu.
+
+**Hodnocení.** Vyžadovat úspěch kontrol před termínem, následné odmítnutí
+veřejných čtení v obou relacích a dostupnost soukromé odpovědi účastníkovi.
+Zvlášť hodnotit B bez kopie v cache a výsledek transakce. Původní instance
+SDK nedokládá totožnost fyzického spojení. U A může SDK využít už běžící
+odběr. Porovnat čas měření s odchylkou hodin a časem přechodu `active`
+na `expired`. Výsledek až po zásahu údržby sám neprokazuje včasné omezení.
+Při rozporu ponechat bod otevřený a zaznamenat přesný rozsah bez obsahu.
+
+**Místní výsledek.** Prošlo 16 testů [příkazů](../../tools/expiry_pilot.test.mjs),
+[ověření zdroje](../../tools/expiry_pilot_release.test.mjs) a
+[čtecí kontroly](../../tools/expiry_client_probe.test.mjs).
+Na emulátoru prošla [souběžná příprava a opakování](../../tools/rules/expiry_pilot.integration.test.mjs)
+i [příprava otevřené relace a čtení novým klientem](../../tools/rules/expiry_probe.integration.test.mjs).
+Druhý test používá odlišné časy v připravených datech. Přirozená expirace
+v jedné otevřené relaci v DEV zatím není ověřená.
 
 ### Navržené společné úseky
 
