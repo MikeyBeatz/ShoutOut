@@ -84,7 +84,7 @@ class NotificationButton extends StatelessWidget {
   }
 }
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({
     super.key,
     required this.onSave,
@@ -93,6 +93,13 @@ class NotificationsPage extends StatelessWidget {
 
   final ValueChanged<Shout> onSave;
   final Future<void> Function(Shout shout, {required bool like}) onReaction;
+
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  final _openings = NotificationOpenings();
 
   CollectionReference<Map<String, dynamic>> get _reference {
     final uid = FirebaseAuth.instance.currentUser!.uid;
@@ -155,6 +162,8 @@ class NotificationsPage extends StatelessWidget {
                 itemCount: documents.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 6),
                 itemBuilder: (context, index) => NotificationTile(
+                  key: ValueKey(documents[index].reference.path),
+                  openings: _openings,
                   source: NotificationSource(
                     documents[index],
                     useLifecycleSources: _useLifecycleSources,
@@ -163,8 +172,8 @@ class NotificationsPage extends StatelessWidget {
                     FirebaseAuth.instance.currentUser?.uid,
                     feedAccess.identityEpoch,
                   ),
-                  onSave: onSave,
-                  onReaction: onReaction,
+                  onSave: widget.onSave,
+                  onReaction: widget.onReaction,
                 ),
               ),
             ),
@@ -209,6 +218,7 @@ class NotificationSource {
   final QueryDocumentSnapshot<Map<String, dynamic>> _document;
   final bool _transactional;
   FirebaseFirestore get _store => _document.reference.firestore;
+  String get id => _document.id;
   String? get ownerId => _document.reference.parent.parent?.id;
   Map<String, dynamic> get data => _document.data();
 
@@ -246,26 +256,72 @@ class NotificationSource {
   }
 }
 
+/// Survives inbox snapshot updates, including the write to readAt.
+/// Only the most recently selected item may open a route or report an error.
+class NotificationOpenings {
+  final _pending = <(String, int, String), bool Function()>{};
+  bool Function()? _selected;
+
+  Future<void> _open(
+    (String, int, String) item,
+    bool Function() alive,
+    Future<void> Function(bool Function() selected) load,
+  ) async {
+    final previous = _pending[item];
+    if (previous != null && previous()) {
+      _selected = previous;
+      return;
+    }
+    _selected = _pending[item] = alive;
+    try {
+      await load(() => identical(_selected, alive));
+    } finally {
+      if (identical(_pending[item], alive)) _pending.remove(item);
+      if (identical(_selected, alive)) _selected = null;
+    }
+  }
+}
+
 class NotificationTile extends StatelessWidget {
   const NotificationTile({
     super.key,
+    required this.openings,
     required this.source,
     required this.currentViewer,
     required this.onSave,
     required this.onReaction,
   });
 
+  final NotificationOpenings openings;
   final NotificationSource source;
   final (String?, int) Function() currentViewer;
   final ValueChanged<Shout> onSave;
   final Future<void> Function(Shout shout, {required bool like}) onReaction;
 
   Future<void> _openTarget(BuildContext context) async {
-    final data = source.data;
     final viewer = currentViewer();
     final uid = viewer.$1;
     if (uid == null || source.ownerId != uid) return;
-    bool current() => currentViewer() == viewer;
+    final route = ModalRoute.of(context);
+    bool alive() => context.mounted && currentViewer() == viewer;
+    await openings._open((uid, viewer.$2, source.id), alive, (selected) {
+      return _loadTarget(
+        context,
+        uid,
+        alive,
+        () => selected() && route?.isCurrent != false,
+      );
+    });
+  }
+
+  Future<void> _loadTarget(
+    BuildContext context,
+    String uid,
+    bool Function() alive,
+    bool Function() selected,
+  ) async {
+    bool current() => alive() && selected();
+    final data = source.data;
     String? transactionFailureCode;
     var markingRead = data['readAt'] == null;
     late final Shout shout;
@@ -292,7 +348,9 @@ class NotificationTile extends StatelessWidget {
       Future<(Shout, Timestamp?)?> load(NotificationRead read) async {
         try {
           final fields = await read(path);
-          if (!current() || fields == null) return null;
+          // A → B → A may reselect this lookup before the transaction commits.
+          // Changing the selection must not turn a valid result into "missing".
+          if (!alive() || fields == null) return null;
           final parent = Shout.fromData(shoutId, fields);
           if (!parent.isActive) return null;
           if (focusCommentId == null) return (parent, null);

@@ -5,13 +5,12 @@ Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-20/21 – otevření starého oznámení.** Při [průchodu čtyř účtů](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28)
-na [DEV `3f3d027`](operations/WEB_ENVIRONMENTS.md#notifications-dev) prošlo
-oddělení nabídek a účtů. Seznam skryl název Shoutu. Kliknutí na chybějící
-cíl pod TestBusiness ale zůstalo bez odezvy. Oprava prošla 34 cílenými
-testy, zkouškou v Chromu s emulátory a úplným CI. Na [ověřeném webu
-DEV `892fbf5`](operations/WEB_ENVIRONMENTS.md#notification-target-dev)
-zbývá pod TestBusiness zopakovat toto kliknutí.
+**MVP-20/21 – oznámení a hlášky.** Po [průchodu čtyř účtů](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28)
+uživatel pod TestBusiness potvrdil zprávu u chybějícího Shoutu na
+[DEV `892fbf5`](operations/WEB_ENVIRONMENTS.md#notification-target-dev).
+[Společný standard spodních hlášek](reference/ARCHITECTURE.md#app-feedback)
+prošel [místní kontrolou v obou motivech](operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28).
+Zbývá úplné CI a vydání webu DEV.
 [Rozhodnutí o historických kopiích](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy)
 zůstává otevřené.
 

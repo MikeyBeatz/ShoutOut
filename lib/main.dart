@@ -301,7 +301,7 @@ class ShoutOutApp extends StatelessWidget {
                     height: constraints.maxHeight,
                     child: readSessions.configured
                         ? ReadTrackingRoot(sessions: readSessions, child: host)
-                        : host,
+                        : AppFeedbackMessenger(child: host),
                   ),
                 ),
               );

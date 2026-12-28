@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'l10n/text.dart';
 import 'package:flutter/rendering.dart';
+import 'dialog_feedback.dart';
 import 'read_exposure.dart';
 import 'read_state_platform.dart';
 import 'read_state_store.dart';
@@ -241,7 +242,26 @@ class _ReadTrackingRootState extends State<ReadTrackingRoot>
     _observed?.removeListener(_fault);
     WidgetsBinding.instance.removeObserver(this);
     readNavigationObserver.clear();
+    readVisibility.overlays -= _pauses.length;
+    _pauses.clear();
+    readVisibility.changed();
     super.dispose();
+  }
+
+  final _pauses = <Object>{};
+  void _pause(Future<Object?> closed) {
+    final token = Object();
+    _pauses.add(token);
+    readVisibility.overlays++;
+    readVisibility.changed();
+    unawaited(
+      closed.whenComplete(() {
+        if (_pauses.remove(token)) {
+          readVisibility.overlays--;
+          readVisibility.changed();
+        }
+      }),
+    );
   }
 
   @override
@@ -251,7 +271,11 @@ class _ReadTrackingRootState extends State<ReadTrackingRoot>
         builder: (context, controller, child) => ReadTrackingScope(
           controller: controller,
           child: ScrollNotificationObserver(
-            child: _ReadMessenger(key: _messenger, child: child!),
+            child: AppFeedbackMessenger(
+              key: _messenger,
+              onShown: _pause,
+              child: child!,
+            ),
           ),
         ),
         child: widget.child,
@@ -270,59 +294,6 @@ const _storageFailure = {
       'Не вдалося зберегти стан прочитання на цьому пристрої. Спробуй ще раз.',
   'vi': 'Không thể lưu trạng thái đã đọc trên thiết bị này. Hãy thử lại.',
 };
-
-class _ReadMessenger extends ScaffoldMessenger {
-  const _ReadMessenger({super.key, required super.child});
-  @override
-  ScaffoldMessengerState createState() => _ReadMessengerState();
-}
-
-class _ReadMessengerState extends ScaffoldMessengerState {
-  final _pauses = <Object>{};
-  void _pause(Future<Object?> closed) {
-    final token = Object();
-    _pauses.add(token);
-    readVisibility.overlays++;
-    readVisibility.changed();
-    unawaited(
-      closed.whenComplete(() {
-        if (_pauses.remove(token)) {
-          readVisibility.overlays--;
-          readVisibility.changed();
-        }
-      }),
-    );
-  }
-
-  @override
-  void dispose() {
-    readVisibility.overlays -= _pauses.length;
-    _pauses.clear();
-    readVisibility.changed();
-    super.dispose();
-  }
-
-  @override
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackBar(
-    SnackBar snackBar, {
-    AnimationStyle? snackBarAnimationStyle,
-  }) {
-    final result = super.showSnackBar(
-      snackBar,
-      snackBarAnimationStyle: snackBarAnimationStyle,
-    );
-    _pause(result.closed);
-    return result;
-  }
-
-  @override
-  ScaffoldFeatureController<MaterialBanner, MaterialBannerClosedReason>
-  showMaterialBanner(MaterialBanner materialBanner) {
-    final result = super.showMaterialBanner(materialBanner);
-    _pause(result.closed);
-    return result;
-  }
-}
 
 /// Register non-route floating UI which can cover the text underneath it.
 class ReadOccluder extends StatefulWidget {

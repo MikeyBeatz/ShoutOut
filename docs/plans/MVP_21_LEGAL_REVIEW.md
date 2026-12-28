@@ -462,8 +462,10 @@ potvrdily skrytí názvu u komentáře a odhalily chybějící odezvu při odmí
 čtení. [Klient `892fbf5`](../operations/WEB_ENVIRONMENTS.md#notification-target-dev)
 u chybějícího i nepřístupného cíle zobrazuje stejnou zprávu bez obsahu
 a důvodu odepření. Při technickém selhání vybídne k opakování. Místní
-testy ověřily i zahození opožděné odpovědi po změně účtu. Změna se týká
-jen odezvy klienta.
+testy ověřily i zahození opožděné odpovědi po změně účtu. TestBusiness
+potvrdil odezvu na chybějící cíl. [Sjednocení hlášek](../operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28)
+mění zobrazení a slučuje souběžná otevření stejné položky v relaci.
+Nepřidává do zprávy žádný údaj o cíli.
 Země, účel, přístupy a lhůty se nemění. Vlastník s právníkem před spuštěním
 posoudí další postup u starších kopií názvů a případný dřívější dopad.
 

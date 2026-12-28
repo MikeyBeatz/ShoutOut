@@ -1,4 +1,79 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+/// One transient message for the whole app, including sheets and dialogs.
+/// A new action must keep its own callback, even when its label is unchanged.
+class AppFeedbackMessenger extends ScaffoldMessenger {
+  const AppFeedbackMessenger({super.key, required super.child, this.onShown});
+
+  final ValueChanged<Future<Object?>>? onShown;
+
+  @override
+  ScaffoldMessengerState createState() => _AppFeedbackMessengerState();
+}
+
+class _AppFeedbackMessengerState extends ScaffoldMessengerState {
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _active;
+  String? _message;
+
+  void _shown(Future<Object?> closed) {
+    (widget as AppFeedbackMessenger).onShown?.call(closed);
+  }
+
+  @override
+  void removeCurrentSnackBar({
+    SnackBarClosedReason reason = SnackBarClosedReason.remove,
+  }) {
+    // An explicit removal can be followed by the same message synchronously.
+    _active = null;
+    _message = null;
+    super.removeCurrentSnackBar(reason: reason);
+  }
+
+  @override
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackBar(
+    SnackBar snackBar, {
+    AnimationStyle? snackBarAnimationStyle,
+  }) {
+    final message = switch (snackBar) {
+      SnackBar(action: null, content: Text(:final data)) => data,
+      _ => null,
+    };
+    final active = _active;
+    if (active != null && message != null && message == _message) {
+      return active;
+    }
+
+    // Close the previous controller before Flutter can queue a successor.
+    // Each distinct overlay must have a matching close for read tracking.
+    removeCurrentSnackBar();
+    final next = super.showSnackBar(
+      snackBar,
+      snackBarAnimationStyle: snackBarAnimationStyle,
+    );
+    _active = next;
+    _message = message;
+    _shown(next.closed);
+    unawaited(
+      next.closed.then((_) {
+        if (identical(_active, next)) {
+          _active = null;
+          _message = null;
+        }
+      }),
+    );
+    return next;
+  }
+
+  @override
+  ScaffoldFeatureController<MaterialBanner, MaterialBannerClosedReason>
+  showMaterialBanner(MaterialBanner materialBanner) {
+    final result = super.showMaterialBanner(materialBanner);
+    _shown(result.closed);
+    return result;
+  }
+}
 
 /// The top-level Scaffold paints the existing messenger's notifications after
 /// the Navigator (including its modal barriers). Keep the original MediaQuery
@@ -10,16 +85,28 @@ class AppFeedbackHost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final theme = Theme.of(context);
+    final foreground = theme.colorScheme.onPrimaryContainer;
     // Close-button tooltips need an Overlay outside the page navigator.
-    return Overlay.wrap(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        resizeToAvoidBottomInset: false,
-        extendBody: true,
-        bottomNavigationBar: media.viewInsets.bottom > 0
-            ? SizedBox(height: media.viewInsets.bottom)
-            : null,
-        body: MediaQuery(data: media, child: child),
+    return SnackBarTheme(
+      data: theme.snackBarTheme.copyWith(
+        backgroundColor: theme.colorScheme.primaryContainer,
+        contentTextStyle: theme.textTheme.bodyMedium?.copyWith(
+          color: foreground,
+        ),
+        actionTextColor: foreground,
+        closeIconColor: foreground,
+      ),
+      child: Overlay.wrap(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: false,
+          extendBody: true,
+          bottomNavigationBar: media.viewInsets.bottom > 0
+              ? SizedBox(height: media.viewInsets.bottom)
+              : null,
+          body: MediaQuery(data: media, child: child),
+        ),
       ),
     );
   }

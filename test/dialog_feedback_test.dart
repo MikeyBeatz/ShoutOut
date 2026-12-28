@@ -150,14 +150,14 @@ void main() {
         ).showSnackBar(const SnackBar(content: Text('notice')));
         await tester.pumpAndSettle();
         final banner = find.text('notice');
-        expect(_renderedColor(tester, banner), colors.onInverseSurface);
+        expect(_renderedColor(tester, banner), colors.onPrimaryContainer);
         expect(_renderedColor(tester, banner), isNot(colors.error));
         expect(
           tester
               .element(banner)
               .findAncestorWidgetOfExactType<Material>()!
               .color,
-          colors.inverseSurface,
+          colors.primaryContainer,
         );
       },
     );
@@ -255,6 +255,168 @@ void main() {
       },
     );
   }
+
+  testWidgets('ten identical notices share the first timeout without a queue', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_shippedPage(ThemeMode.light));
+    await tester.pumpAndSettle();
+    final messenger = ScaffoldMessenger.of(tester.element(find.text('page')));
+    final closed = <SnackBarClosedReason>[];
+    void notify(String message) {
+      messenger
+          .showSnackBar(
+            SnackBar(
+              content: Text(message),
+              duration: const Duration(seconds: 2),
+            ),
+          )
+          .closed
+          .then(closed.add);
+    }
+
+    for (var i = 0; i < 5; i++) {
+      notify('Unavailable');
+    }
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1500));
+    for (var i = 0; i < 5; i++) {
+      notify('Unavailable');
+    }
+    await tester.pump();
+    expect(find.text('Unavailable'), findsOneWidget);
+    expect(closed, isEmpty);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(closed, List.filled(10, SnackBarClosedReason.timeout));
+  });
+
+  testWidgets('a visible notice follows the shipped light and dark palettes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_shippedPage(ThemeMode.light));
+    await tester.pumpAndSettle();
+    final page = find.text('page');
+    final messenger = ScaffoldMessenger.of(tester.element(page));
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Connection failed'),
+        action: SnackBarAction(label: 'Retry', onPressed: () {}),
+        showCloseIcon: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    void checkPalette(Brightness brightness) {
+      final colors = Theme.of(tester.element(page)).colorScheme;
+      expect(colors.brightness, brightness);
+      final notice = find.text('Connection failed');
+      expect(
+        tester.element(notice).findAncestorWidgetOfExactType<Material>()!.color,
+        colors.primaryContainer,
+      );
+      expect(_renderedColor(tester, notice), colors.onPrimaryContainer);
+      expect(
+        _renderedColor(tester, find.text('Retry')),
+        colors.onPrimaryContainer,
+      );
+      expect(
+        tester
+            .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.close))
+            .color,
+        colors.onPrimaryContainer,
+      );
+    }
+
+    checkPalette(Brightness.light);
+    await tester.pumpWidget(_shippedPage(ThemeMode.dark));
+    await tester.pumpAndSettle();
+    checkPalette(Brightness.dark);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets(
+    'rapid replacements complete all controllers and release read tracking',
+    (tester) async {
+      final sessions = ReadSessions()..configure('dev');
+      addTearDown(sessions.dispose);
+      await tester.pumpWidget(_app(const Text('page'), sessions: sessions));
+      await tester.pumpAndSettle();
+      final messenger = ScaffoldMessenger.of(tester.element(find.text('page')));
+      final closed = <int>[];
+      void notify(int id, String message) {
+        messenger
+            .showSnackBar(SnackBar(content: Text(message)))
+            .closed
+            .then((_) => closed.add(id));
+      }
+
+      notify(1, 'A');
+      notify(2, 'B');
+      notify(3, 'A');
+      await tester.pumpAndSettle();
+      expect(closed, [1, 2]);
+      expect(find.text('A'), findsOneWidget);
+      expect(find.text('B'), findsNothing);
+      expect(readVisibility.overlays, 1);
+      // Old closed callbacks must not clear the latest 'A' or its timer.
+      notify(4, 'A');
+      await tester.pump();
+      expect(closed, [1, 2]);
+      expect(readVisibility.overlays, 1);
+      notify(5, 'C');
+      await tester.pump();
+      expect(find.text('C'), findsOneWidget);
+      expect(closed, [1, 2, 3, 4]);
+      expect(readVisibility.overlays, 1);
+      notify(6, 'D');
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('D'), findsOneWidget);
+      expect(closed, [1, 2, 3, 4, 5]);
+      expect(readVisibility.overlays, 1);
+      messenger.removeCurrentSnackBar();
+      notify(7, 'D');
+      await tester.pumpAndSettle();
+      expect(find.text('D'), findsOneWidget);
+      expect(closed, [1, 2, 3, 4, 5, 6]);
+      expect(readVisibility.overlays, 1);
+      messenger.hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      expect(closed, [1, 2, 3, 4, 5, 6, 7]);
+      expect(readVisibility.overlays, 0);
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('only the most recent action runs when both labels match', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_shippedPage(ThemeMode.light));
+    await tester.pumpAndSettle();
+    final messenger = ScaffoldMessenger.of(tester.element(find.text('page')));
+    final calls = <int>[];
+    void offer(int id) => messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Save failed'),
+        action: SnackBarAction(label: 'Retry', onPressed: () => calls.add(id)),
+        showCloseIcon: true,
+      ),
+    );
+
+    offer(1);
+    await tester.pumpAndSettle();
+    offer(2);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(calls, [2]);
+    expect(find.byType(SnackBar), findsNothing);
+  });
 
   testWidgets(
     'shipped layout keeps an existing notice above a new modal, then releases taps',

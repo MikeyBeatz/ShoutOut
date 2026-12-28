@@ -272,8 +272,9 @@ Oba stavy včetně ikon teď používají společnou barvu chyb v
 [motivu aplikace](../../lib/main.dart). Světlý motiv používá `#C11224`,
 tmavý `#FF7078`. Stejné odstíny přebírají ostatní formulářové chyby
 a stavové ikony používající `colorScheme.error`. Úspěch zůstává zelený.
-Spodní oznámení používají původní kontrastní dvojici barev a pozadí
-upozornění na omezenou tvorbu má výslovně zachované původní odstíny.
+Spodní oznámení tehdy používala původní kontrastní dvojici barev.
+Od 28. 12. je upravuje [společný standard](../reference/ARCHITECTURE.md#app-feedback).
+Pozadí upozornění na omezenou tvorbu si zachovává původní odstíny.
 
 Místně prošlo 52 testů v sedmi souborech a analýza čtyř souborů.
 [Test vykreslení](../../test/dialog_feedback_test.dart) kontroluje v obou
@@ -734,11 +735,37 @@ Auth a Firestore potvrdily všechny čtyři případy včetně vykreslení nadpi
 a textu aktivního Shoutu. Při přerušení spojení s emulátorem po načtení
 seznamu se zobrazilo „Shout se nepodařilo otevřít. Zkus to znovu.“
 
-**Další kontrola.** Na [opraveném webu DEV](WEB_ENVIRONMENTS.md#notification-target-dev) stačí pod TestBusiness jednou otevřít
-přečtené oznámení s chybějícím cílem. Očekáváme „Tento Shout už není dostupný.“
+**Potvrzení na DEV.** Na [opraveném webu DEV](WEB_ENVIRONMENTS.md#notification-target-dev)
+uživatel pod TestBusiness potvrdil zobrazení zprávy o nedostupném Shoutu.
+Při rychlém klikání se hlášky řadily za sebe a barvy neodpovídaly motivu.
 Odděleně zůstávají bez živého ověření odkaz na aktivní detail, regionální
 rozhodnutí a porovnání interní poznámky s varováním příjemce. Pro tyto
 kroky nebyly v průchodu k dispozici vhodné případy.
+
+<a id="feedback-dec28"></a>
+
+### Společné spodní hlášky 28. 12. 2026
+
+Místní zkouška v obou motivech použila deset klepnutí po 40 ms na jednu
+položku před dokončením čtení. Před změnou vzniklo deset pokusů o načtení
+a deset hlášek za sebou. Po změně vznikl jeden pokus a jedna hláška
+v barvách aktuálního motivu. Výsledek platí pro překrývající se pokusy
+u stejné položky. Po dokončení lze čtení opakovat.
+
+[Společná pravidla](../reference/ARCHITECTURE.md#app-feedback) platí
+i mimo oznámení. Místní testy pokryly výměnu zpráv, změnu motivu za běhu,
+akce, zavření, klávesnici a obnovení měření přečtení. U oznámení také
+změnu účtu, opětovné vykreslení položky, střídání A → B → A během čtení
+a opožděnou odpověď po odchodu. Kontrola vzhledu a opakování byla automatická.
+
+Místně prošla analýza šesti souborů a 67 cílených testů v repozitáři
+spolu se dvěma zkouškami opakovaného klepnutí v obou motivech.
+Přímé `flutter test --platform chrome` se zastavilo při načítání.
+V samostatném webovém sestavení s umělým oznámením prošla v izolovaném
+Chromu při 390 × 844 stejná série deseti klepnutí. Kontrola ověřila jeden
+pokus, text zprávy, barvu pozadí i textu v obou motivech při změně za běhu
+a prázdnou plochu po uplynutí času. Aplikace se při zkoušce nepřipojila
+k Firebase.
 
 <a id="combined-dev-check"></a>
 

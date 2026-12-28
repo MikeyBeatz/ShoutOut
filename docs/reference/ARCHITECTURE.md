@@ -101,6 +101,36 @@ Při načtení profilu má přednost výslovná volba zařízení před jazykem 
 Pořadí bran je bezpečnostně významné a odpovídá podmínkám `eligibleUser()` ve
 Firestore Rules.
 
+<a id="app-feedback"></a>
+
+## Hlášky v aplikaci
+
+| Situace | Způsob zobrazení |
+|---|---|
+| Krátké potvrzení nebo výsledek akce | Spodní `SnackBar` nad navigací, dialogem i klávesnicí. |
+| Uživatel může hned něco udělat | Stejná hláška s `SnackBarAction` a možností zavření. Například otevřít nastavení polohy nebo zkusit znovu uložit logo. |
+| Je nutné opravit vstup | Chyba u pole nebo `DialogFailure` uvnitř otevřeného dialogu. Používá červenou barvu motivu a zůstává u chybného údaje. |
+| Stav trvá nebo brání použití obrazovky | Stav přímo na obrazovce, případně trvalý panel. Zmizí po vyřešení příčiny nebo podle pravidel příslušné obrazovky. |
+
+Pro spodní hlášku stačí `ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)))`
+s přeloženým textem. [Společný správce a vzhled](../../lib/dialog_feedback.dart)
+platí pro všechny obrazovky s měřením přečtení i bez něj. Obrazovky nepřidávají
+vlastní frontu, časovač ani barvy. Pozadí používá `primaryContainer`, text,
+akce a zavření `onPrimaryContainer`. Změna motivu upraví i právě viditelnou zprávu.
+
+- Stejná viditelná zpráva bez akce se neopakuje ani neprodlužuje.
+  Po zmizení ji lze zobrazit znovu.
+- Jiná zpráva předchozí ihned nahradí. U zprávy s akcí platí vždy poslední
+  nabídnutá akce, i když má stejný popisek.
+- [Měření přečtení](../../lib/read_tracking_widgets.dart) pokračuje až
+  po zavření překrývajících prvků. Výměna dokončí `closed` původní zprávy.
+- Požadavky na data řídí jejich původce. Například [oznámení](../../lib/src/profile_support.dart)
+  sdílejí rozpracované otevření stejné položky v jedné relaci. Odezva patří
+  pouze poslední volbě na aktuální obrazovce.
+
+[Testy hlášek](../../test/dialog_feedback_test.dart) a [testy otevření oznámení](../../test/notification_target_test.dart)
+ověřují tato pravidla.
+
 ## Hlavní navigace
 
 `ShoutOutHome` drží stav hlavních záložek a sdílené callbacky pro reakce a
