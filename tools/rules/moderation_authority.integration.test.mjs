@@ -9,6 +9,7 @@ import { legacyModerationRules } from './business_authority_candidate.mjs';
 import { branchPremiumRulesCandidate } from './business_branch_premium_candidate.mjs';
 import { nicknameRulesCandidate } from './nickname_candidate.mjs';
 import { createContentLifecycleDatabase } from '../../functions/content_lifecycle.js';
+import { getLifecycleReportEvidenceOperation } from '../../functions/content_lifecycle_evidence.js';
 import { createModerationQueueDatabase } from '../../functions/moderation_queue.js';
 import { createModerationQueueHandlers } from '../../functions/moderation_queue_runtime.js';
 import { createContentReportOperation } from '../../functions/create_content_report.js';
@@ -185,7 +186,7 @@ for (const [decision, notice] of [['warning', 'warnings'], ['restrict1d', 'conte
     }
   });
 }
-test('managed queue delivers one warning while the report and archived evidence stay internal under DEV Rules', async () => {
+async function reportedShoutFixture() {
   const shoutId = 'queue-source', reason = 'Synthetic confidential report', note = 'Synthetic explanation for the author';
   const control = { schemaVersion: 1, mode: 'active', revision: 1 };
   await db.doc('contentLifecycleControl/current').set(control);
@@ -195,12 +196,80 @@ test('managed queue delivers one warning while the report and archived evidence 
   const sourceRef = db.doc(`shouts/${shoutId}`);
   await managed.runTransaction(tx => tx.create(sourceRef, {
     authorId: 'author', title: 'Synthetic title', text: 'Synthetic archived source', status: 'active',
-    geography: { schemaVersion: 1, countryCode: 'CZ' }, createdAt: Timestamp.now(), expiresAt: Timestamp.fromDate(future(2)),
+    geography: { schemaVersion: 1, countryCode: 'CZ', subdivisionCode: 'CZ-42' }, createdAt: Timestamp.now(), expiresAt: Timestamp.fromDate(future(2)),
   }));
   const { reportId } = await createContentReportOperation(request('reporter',
     { targetType: 'shout', shoutId, reason }, 'queue-report'), managed);
   const call = (uid, data) => ({ auth: { uid, token }, app: { appId: 'test' }, data: { expectedUserId: uid, ...data } });
-  const page = uid => queue.page(call(uid, { category: 'shout', order: 'newest', area: { kind: 'all', value: '' } }));
+  const page = (uid, area = { kind: 'all', value: '' }) => queue.page(call(uid, { category: 'shout', order: 'newest', area }));
+  return { sourceRef, reportId, reason, note, managed, queue, call, page };
+}
+test('a region filter grants no authority and losing scope stops a pending warning and its replay', async () => {
+  const { sourceRef, reportId, managed, queue, call, page, note } = await reportedShoutFixture();
+  // This account has the same role as mod, but is assigned only to DE.
+  const foreign = 'outside';
+  await db.doc('users/' + foreign).set({ nickname: foreign });
+  await db.doc('users/' + foreign + '/legal/acceptance_2026_07_25').set({});
+  await db.doc('users/' + foreign + '/legal/acceptance_2026_11_27').set({});
+  await db.doc('accountRoles/' + foreign).set({ level: 3, moderationScope: { global: false, countries: ['DE'], subdivisions: [] } });
+  const role = db.doc('accountRoles/mod');
+  const setRegion = (countries, subdivisions) => role.update({ moderationScope: { global: false, countries, subdivisions } });
+  const evidence = uid => getLifecycleReportEvidenceOperation(call(uid, { targetType: 'shout', reportId }), managed);
+  const archive = db.doc('contentLifecycleArchive/' + (await sourceRef.get()).get('contentArchiveKey'));
+  const audits = archive.collection('accessAudits');
+  const denied = { code: 'permission-denied' };
+  await setRegion([], ['CZ-42']);
+  const { items } = await page(foreign, { kind: 'country', value: 'CZ' });
+  assert.equal(items.length, 1);
+  assert.deepEqual((await page('mod')).items, items);
+  assert.equal(items[0].representativeReport.id, reportId);
+  const { caseId, incarnation, revision } = items[0];
+  const input = { caseId, expectedIncarnation: incarnation, expectedRevision: revision, decision: 'warning', note };
+  const decision = request('mod', input, 'regional-warning');
+  const caseRef = db.doc('moderationCases/' + caseId);
+  const original = await caseRef.get();
+  await assert.rejects(evidence(foreign), denied);
+  await assert.rejects(queue.start(request(foreign, input, 'outside-warning')), denied);
+  assert.ok(original.updateTime.isEqual((await caseRef.get()).updateTime));
+  assert.equal((await db.collection('moderationCaseDecisions').get()).size, 0);
+  assert.equal((await audits.get()).size, 0);
+
+  // The evidence belongs to CZ-42. A neighbouring region alone must not match.
+  await setRegion([], ['CZ-41']);
+  await assert.rejects(evidence('mod'), denied);
+  await setRegion([], ['CZ-42']);
+  const view = await evidence('mod');
+  assert.equal(view.targetData.text, 'Synthetic archived source');
+  const reads = await audits.get();
+  assert.equal(reads.size, 1);
+  assert.equal(reads.docs[0].get('actorId'), 'mod');
+  assert.equal(reads.docs[0].get('reportId'), reportId);
+  const { jobId } = await queue.start(decision);
+  const step = () => queue.step(call('mod', { jobId }));
+  await assert.rejects(queue.step(call(foreign, { jobId })), denied);
+  await setRegion(['DE'], []);
+  await assert.rejects(step(), denied);
+  await assert.rejects(queue.start(decision), denied);
+  assert.equal((await db.doc('reports/' + reportId).get()).get('status'), 'open');
+  for (const name of ['sanctions', 'warnings']) assert.equal((await db.collection(name).get()).size, 0);
+
+  // Only the same authorized request may resume. No second effect after a lost response.
+  await setRegion(['CZ'], []);
+  assert.equal((await queue.start(decision)).jobId, jobId);
+  assert.equal((await step()).effectComplete, true);
+  await assert.rejects(queue.step(call(foreign, { jobId })), denied);
+  const done = await step();
+  assert.deepEqual(done, { status: 'complete', caseId, decision: 'warning', count: 1 });
+  await setRegion([], ['CZ-41']);
+  await assert.rejects(step(), denied);
+  await assert.rejects(queue.start(decision), denied);
+  await setRegion([], ['CZ-42']);
+  assert.deepEqual(await step(), done);
+  for (const name of ['sanctions', 'warnings']) assert.equal((await db.collection(name).get()).size, 1);
+});
+test('managed queue delivers one warning while the report and archived evidence stay internal under DEV Rules', async () => {
+  const { sourceRef, reportId, reason, note, queue, call, page } = await reportedShoutFixture();
+  await db.doc('accountRoles/mod').update({ moderationScope: { global: false, countries: ['CZ'], subdivisions: [] } });
   await assert.rejects(page('author'), { code: 'permission-denied' });
   const { items } = await page('mod');
   assert.equal(items.length, 1);
@@ -208,6 +277,7 @@ test('managed queue delivers one warning while the report and archived evidence 
   assert.deepEqual(representativeReport, { collection: 'reports', id: reportId, reason });
   const decision = request('mod', { caseId, expectedIncarnation: incarnation, expectedRevision: revision,
     decision: 'warning', note }, 'queue-warning');
+  await assert.rejects(queue.start({ ...decision, auth: { uid: 'author', token } }), { code: 'unauthenticated' });
   const { jobId } = await queue.start(decision);
   const continuation = call('mod', { jobId });
   const effect = await queue.step(continuation);
@@ -225,6 +295,7 @@ test('managed queue delivers one warning while the report and archived evidence 
   assert.equal(report.get('reporterId'), 'reporter');
   assert.equal(report.get('reason'), reason);
   assert.equal(report.get('resolution'), 'sanctioned');
+  assert.equal(report.get('moderatorNote'), note);
   const archiveKey = report.get('contentArchiveKey');
   assert.equal(archiveKey, (await sourceRef.get()).get('contentArchiveKey'));
   const archivePath = `contentLifecycleArchive/${archiveKey}`;
@@ -240,6 +311,10 @@ test('managed queue delivers one warning while the report and archived evidence 
   const internal = await assertSucceeds(detail(moderator, sanction));
   assert.equal(internal.get('sourceReportId'), reportId);
   assert.equal(internal.get('contentSnapshot.contentArchiveKey'), archiveKey);
+  assert.equal(internal.get('reason'), note);
+  assert.equal(internal.get('purgeAt').toMillis() - internal.get('createdAt').toMillis(), 180 * 86400000);
+  assert.equal((await db.doc('bans/author').get()).exists, false);
+  assert.equal((await db.doc('contentRestrictions/author').get()).exists, false);
   assert.equal(internal.get('createdAt').toMillis(), own.createdAt.toMillis());
   assert.deepEqual((await assertSucceeds(listForAuthor(moderator, 'sanctions'))).docs.map(d => d.id), [id]);
   assert.deepEqual((await assertSucceeds(detail(moderator, warning))).data(), own);
@@ -252,7 +327,7 @@ test('managed queue delivers one warning while the report and archived evidence 
     await assertFails(detail(f, sanction));
     await assertFails(listForAuthor(f, 'sanctions'));
     await assertFails(detail(f, reportPath));
-    await assertFails(getDocsFromServer(query(collection(f, 'reports'), where('shoutId', '==', shoutId), limit(50))));
+    await assertFails(getDocsFromServer(query(collection(f, 'reports'), where('shoutId', '==', sourceRef.id), limit(50))));
     await assertFails(detail(f, archivePath));
   }
 });
