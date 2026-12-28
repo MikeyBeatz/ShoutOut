@@ -34,7 +34,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 1. **MVP-20 – web.** [Síťová část je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
    Zbývá [společný průchod účtů a oznámení](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
-   v návaznosti na bod 3.
+   na [ověřeném webu DEV](operations/WEB_ENVIRONMENTS.md#notifications-dev) v návaznosti na bod 3.
    [Vydání DEV](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev) zahrnuje opravu
    historie, důvodů postihu i [hlášek feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages).
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
@@ -53,9 +53,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
    ověřit konec platnosti v otevřeném detailu i na serveru, oddělení oznámení
-   od interního postihu a dřívější dopad. Ověřit vydání
-   [oznámení bez názvu Shoutu](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy)
-   a rozhodnout o starších kopiích. Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+   od interního postihu a dřívější dopad. Rozhodnout o
+   [starších kopiích názvů v oznámeních](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy).
+   Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
    doplnit provozovatele, podporu a postup vyřízení žádostí. Finální verzi
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).
    Připravit dohled, rozpočet, zálohování, obnovu a návrat podle

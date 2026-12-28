@@ -217,7 +217,7 @@ podle typu a cíle: každý Shout má vlastní série reakcí, komentářů, odp
 soukromých odpovědí; každý komentář má vlastní série like/dislike. Další událost
 zvýší `eventCount`, změní posledního aktéra, čas a vrátí záznam mezi nepřečtené.
 
-Seznam [oznámení](DATA_MODEL.md#oznámení) v místní úpravě zobrazuje druh
+Seznam [oznámení](DATA_MODEL.md#oznámení) zobrazuje druh
 události, aktéra nebo počet a čas. Nadpis z příspěvku se do seznamu nepřebírá.
 Kliknutí načte živý Shout, otevře detail a případně zvýrazní poslední komentář.
 Pokud už cíl není dostupný, aplikace zobrazí hlášku o nedostupnosti.

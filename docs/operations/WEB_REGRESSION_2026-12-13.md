@@ -666,8 +666,9 @@ Tento balík jimi nenahrazuje MVP-19/20 a nezavírá neprovedené živé scéná
 
 ### Společný průchod po úpravě oznámení
 
-Připraveno 28. prosince 2026 pro MVP-20 a MVP-21. Spustit po ověření
-vydání klienta, Firestore Rules a čtyř zapisujících funkcí v DEV. Použít jeden
+Připraveno pro MVP-20 a MVP-21. Dne 28. prosince 2026 prošla [technická
+kontrola vydání](WEB_ENVIRONMENTS.md#notifications-dev). Přihlášený průchod
+na [webu DEV](https://shoutout-dev-46c81.web.app/?mvp=3f3d027) čeká. Použít jeden
 prohlížeč, stejnou verzi webu a existující testovací účty. Před každým
 krokem zkontrolovat přezdívku v Profilu. Zaznamenat účet, verzi a výsledek
 jednotlivých kontrol. Při chybě zastavit dotčenou část. Neopisovat soukromé

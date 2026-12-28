@@ -453,9 +453,10 @@ Proti předchozí verzi se změnil jen blok oznámení.
 Starý klient v režimu přímých zápisů by s polem `targetTitle` neprošel
 pravidly a musel by se aktualizovat. Při chybě klienta zachovat opravené
 serverové zápisy a pravidla. Návrat starých serverových zápisů by znovu
-ukládal názvy. Před
-[společnou kontrolou](../operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
-ověřit všechny čtyři aktivní revize, pravidla a skutečně zveřejněný web.
+ukládal názvy. Dne 28. prosince 2026 prošlo [ověření všech čtyř aktivních
+revizí, pravidel a webu v DEV](../operations/WEB_ENVIRONMENTS.md#notifications-dev).
+[Společná kontrola přihlášených účtů](../operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
+zůstává otevřená.
 
 **Staré kopie.** Dokud se konkrétní série neaktualizuje, původní příjemce
 může nadpis stále získat přímým čtením dokumentu nebo seznamu. Není zjištěno,

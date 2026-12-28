@@ -1,5 +1,56 @@
 # Vývojový a produkční web
 
+<a id="notifications-dev"></a>
+
+## Oznámení bez názvu Shoutu 28. 12. 2026
+
+V DEV `shoutout-dev-46c81` byl v 00:52 UTC ověřen
+[zdroj `3f3d027e398f5adc1f1551d5fcd020172f790906`](https://github.com/MikeyBeatz/ShoutOut/commit/3f3d027e398f5adc1f1551d5fcd020172f790906).
+[Úplné CI 52188701725](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52188701725)
+prošlo na třetí pokus na stejném commitu včetně všech 29 požadovaných kroků.
+Místní doklady o shodě balíčků, nastavení a provozu jsou v `build/notification-3f3d027/`.
+
+| Funkce | Původní revize | Ověřená revize se 100 % provozu |
+|---|---|---|
+| `createComment` | `createcomment-00008-qip` | `createcomment-00009-cab` |
+| `createPrivateReply` | `createprivatereply-00007-wuh` | `createprivatereply-00008-qoq` |
+| `toggleShoutReaction` | `toggleshoutreaction-00013-rig` | `toggleshoutreaction-00014-dar` |
+| `toggleCommentReaction` | `togglecommentreaction-00010-zoh` | `togglecommentreaction-00011-yog` |
+
+Každý nasazený archiv odpovídá 125 očekávaným souborům včetně konfigurace.
+SHA-256 společného balíčku je `94a72addeae133b22d1b4c6be25c2426a07bb2f2f481296dc02d6c0888fe61a7`.
+Všechny dřívější revize mají odstavenou infrastrukturu. Zůstaly původní
+provozní účty, oprávnění služeb, verze archivního klíče, Node 22 v
+`europe-west3`, CPU 1, 256 MiB, min 0, max 1, souběh 1 a limit 15 s.
+Při srovnání před a po se shodovaly revize ostatních 36 funkcí, oba
+rozvrhy a pravidla úložiště.
+
+- Firestore Rules `25262b0b-5d26-4bb4-988e-378d5e9a4860` mají po sjednocení konců řádků
+  na LF SHA-256 `9165b405c22f91d1bcd5494bc30afc9ab61b698a7cc47aa636c529a3978802bc`.
+  Proti sadě `6fcffc7d-fe66-4188-b126-9bdc61895dea` se změnila jen pravidla oznámení.
+- [Web DEV](https://shoutout-dev-46c81.web.app/?mvp=3f3d027) má verzi
+  `4825a9d3a36e896f`. Souhlasilo 69 místních souborů, 68/68 veřejných
+  na web.app a 4/4 kontrolních na firebaseapp.com. SHA-256 manifestu
+  `0b69d3f2d7145a4a13363ed7ebdeac713cd735c2a3f52aba52379bacc333acaf`. Profil vydání zůstal stejný.
+
+**Rozsah a návrat.** [Předchozí web](#mvp20-21-dev) `905eeefa4ed0513d`
+má ověřenou místní kopii. Přečte záznam bez názvu, ale může stále ukázat
+historické názvy. Při vadě klienta zachovat opravené zápisy i pravidla
+a vydat opravu. Starší server by znovu ukládal názvy. Návrat ani hromadná
+změna uložených dat neproběhly. [Kontrola s přihlášením](WEB_REGRESSION_2026-12-13.md#notification-privacy-check)
+a [rozhodnutí o starších kopiích](../plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy) zůstávají otevřené.
+
+**Dvě zastavení CI.** [První běh](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52188701725/job/161383052068)
+v 23:59 UTC odhalil závislost [testu úklidu](../../functions/retention_cleanup.integration.test.js)
+na denní době. Přechod o minutu přes půlnoc odstranil celé dva bloky
+(`deleted=2`, `pruned=0`). Mimo půlnoc odstranil dvě položky z bloků
+(`deleted=0`, `pruned=2`). Emulátor v obou případech potvrdil nulu
+zbývajících položek. Pro budoucí opravu testu oddělit obě varianty s pevným
+časem. [Druhý běh](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52188701725/job/161392888951)
+zastavil zámek emulátoru při [souběžné instalaci ochrany registrací](../../functions/registration_guard_installation.integration.test.js).
+Samostatný test prošel. Testy, retence a limity CI se kvůli těmto dvěma
+výsledkům neměnily.
+
 <a id="mvp20-21-dev"></a>
 
 ## Mé Shouty, moderační důvody a hlášky feedu 27. 12. 2026
