@@ -270,6 +270,232 @@ void main() {
       await pending;
     },
   );
+  test(
+    'a late step cannot publish progress or clear another account note',
+    () async {
+      var uid = 'first';
+      final record = ModerationCaseRecord.fromJson(row(1));
+      final started = Completer<void>();
+      final delayed = Completer<Map<String, dynamic>>();
+      final steps = <String>[];
+      final progress = <int>[];
+      final client = ModerationCaseDecisionClient(
+        currentUserId: () => uid,
+        issuedAt: (_) async => DateTime.utc(2026),
+        newNonce: () => (uid == 'first' ? 'a' : 'b') * 32,
+        send: (op, payload) async {
+          final actor = payload['expectedUserId'] as String;
+          if (op == 'startModerationCaseDecision') {
+            return {
+              'status': 'processing',
+              'jobId': (actor == 'first' ? 'c' : 'd') * 64,
+            };
+          }
+          expect(op, 'stepModerationCaseDecision');
+          steps.add(actor);
+          if (actor == 'first') {
+            started.complete();
+            return delayed.future;
+          }
+          throw FirebaseFunctionsException(
+            code: 'unavailable',
+            message: 'Synthetic',
+          );
+        },
+      );
+      Future<void> submit() => client.decide(
+        userId: uid,
+        record: record,
+        decision: 'approve',
+        note: 'Synthetic $uid',
+        onProgress: (done, _) => progress.add(done),
+      );
+      final first = submit();
+      await started.future;
+      uid = 'second';
+      expect(client.pendingNote(uid, record.caseId), isNull);
+      await expectLater(submit(), throwsA(isA<FirebaseFunctionsException>()));
+      final rejected = expectLater(first, throwsStateError);
+      delayed.complete({
+        'status': 'processing',
+        'processedCount': 1,
+        'totalCount': 2,
+      });
+      await rejected;
+      expect(progress, isEmpty);
+      expect(steps, ['first', 'second']);
+      expect(client.pendingNote('first', record.caseId), isNull);
+      expect(client.pendingNote(uid, record.caseId), 'Synthetic second');
+      client.forgetUser(uid);
+      expect(client.pendingNote(uid, record.caseId), isNull);
+    },
+  );
+  test(
+    'signing back in while waiting for Auth time prevents the old start',
+    () async {
+      final time = Completer<DateTime>();
+      final record = ModerationCaseRecord.fromJson(row(1));
+      var starts = 0;
+      final client = ModerationCaseDecisionClient(
+        currentUserId: () => 'a',
+        issuedAt: (_) => time.future,
+        newNonce: () => 'b' * 32,
+        send: (_, _) async {
+          starts++;
+          return {'status': 'complete'};
+        },
+      );
+      final old = client.decide(
+        userId: 'a',
+        record: record,
+        decision: 'approve',
+        note: 'Old',
+      );
+      expect(client.pendingNote('a', record.caseId), 'Old');
+      client.forgetUser('a');
+      expect(client.pendingNote('a', record.caseId), isNull);
+      final rejected = expectLater(old, throwsStateError);
+      time.complete(DateTime.utc(2026));
+      await rejected;
+      expect(starts, 0);
+    },
+  );
+  for (final stage in ['start', 'step', 'resume']) {
+    test(
+      'late $stage stops after same UID returns and permits explicit resume',
+      () async {
+        String? uid = 'a';
+        final record = ModerationCaseRecord.fromJson(row(1));
+        final job = 'c' * 64;
+        final sent = Completer<void>();
+        final delayed = Completer<Map<String, dynamic>>();
+        final progress = <int>[];
+        var starts = 0, steps = 0;
+        final client = ModerationCaseDecisionClient(
+          currentUserId: () => uid,
+          issuedAt: (_) async => DateTime.utc(2026),
+          newNonce: () => 'b' * 32,
+          send: (op, payload) async {
+            if (op == 'startModerationCaseDecision') {
+              starts++;
+              if (stage != 'start') {
+                return {'status': 'processing', 'jobId': job};
+              }
+            } else {
+              expect(op, 'stepModerationCaseDecision');
+              expect(payload, {'expectedUserId': 'a', 'jobId': job});
+              steps++;
+              if (sent.isCompleted) return {'status': 'complete'};
+            }
+            sent.complete();
+            return delayed.future;
+          },
+        );
+        Future<void> resume() => client.resume(
+          userId: 'a',
+          jobId: job,
+          caseId: record.caseId,
+          incarnation: record.incarnation,
+          onProgress: (done, _) => progress.add(done),
+        );
+        final old = stage == 'resume'
+            ? resume()
+            : client.decide(
+                userId: 'a',
+                record: record,
+                decision: 'approve',
+                note: 'Old',
+                onProgress: (done, _) => progress.add(done),
+              );
+        await sent.future;
+        uid = null;
+        client.forgetUser('a');
+        uid = 'a';
+        final rejected = expectLater(old, throwsStateError);
+        delayed.complete({
+          'status': 'processing',
+          'jobId': job,
+          'processedCount': 1,
+          'totalCount': 2,
+        });
+        await rejected;
+        expect(progress, isEmpty);
+        expect(client.pendingDecision('a', record.caseId), isNull);
+        expect(steps, stage == 'start' ? 0 : 1);
+        await Future.wait([resume(), resume()]);
+        expect(steps, stage == 'start' ? 1 : 2);
+        expect(starts, stage == 'resume' ? 0 : 1);
+      },
+    );
+  }
+  for (final signOut in [false, true]) {
+    test(
+      'late resume cannot clear a newer attempt on the same case (sign out: $signOut)',
+      () async {
+        final record = ModerationCaseRecord.fromJson(row(1));
+        final delayed = Completer<Map<String, dynamic>>();
+        final client = ModerationCaseDecisionClient(
+          currentUserId: () => 'a',
+          issuedAt: (_) async => DateTime.utc(2026),
+          newNonce: () => 'b' * 32,
+          send: (op, _) async {
+            if (op == 'stepModerationCaseDecision') return delayed.future;
+            throw FirebaseFunctionsException(
+              code: 'unavailable',
+              message: 'Synthetic',
+            );
+          },
+        );
+        Future<void> resume() => client.resume(
+          userId: 'a',
+          jobId: 'c' * 64,
+          caseId: record.caseId,
+          incarnation: record.incarnation,
+        );
+        final old = resume();
+        if (signOut) client.forgetUser('a');
+        await expectLater(
+          client.decide(
+            userId: 'a',
+            record: record,
+            decision: 'approve',
+            note: 'New',
+          ),
+          throwsA(isA<FirebaseFunctionsException>()),
+        );
+        final result = signOut ? expectLater(old, throwsStateError) : old;
+        delayed.complete({'status': 'complete'});
+        await result;
+        expect(client.pendingNote('a', record.caseId), 'New');
+        // The current user can still finish the job after a lost start reply.
+        await resume();
+        expect(client.pendingNote('a', record.caseId), isNull);
+      },
+    );
+  }
+  test('a session ending during progress prevents the next step', () async {
+    var steps = 0;
+    final client = ModerationCaseDecisionClient(
+      currentUserId: () => 'a',
+      issuedAt: (_) async => DateTime.utc(2026),
+      send: (_, _) async {
+        if (++steps > 1) return {'status': 'complete'};
+        return {'status': 'processing', 'processedCount': 1, 'totalCount': 2};
+      },
+    );
+    await expectLater(
+      client.resume(
+        userId: 'a',
+        jobId: 'c' * 64,
+        onProgress: (done, total) {
+          expect([done, total], [1, 2]);
+          client.forgetUser('a');
+        },
+      ),
+      throwsStateError,
+    );
+    expect(steps, 1);
+  });
   test('permission rejection clears previously loaded metadata', () async {
     var calls = 0;
     final c = ModerationQueueController(

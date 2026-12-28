@@ -231,6 +231,18 @@ class _CaseAttempt {
   Future<void>? flight;
 }
 
+class _DecisionSession {
+  _DecisionSession(this.uid);
+  final String uid;
+  final pending = <String, _CaseAttempt>{};
+  final jobs = <String, Future<void>>{};
+
+  void clear(_CaseAttempt attempt) {
+    final id = attempt.payload['caseId'];
+    if (identical(pending[id], attempt)) pending.remove(id);
+  }
+}
+
 /// The complete logical intent is frozen while its result is uncertain.
 /// Server-issued Auth time is reused through the existing timed-key gateway.
 class ModerationCaseDecisionClient {
@@ -244,7 +256,7 @@ class ModerationCaseDecisionClient {
   final String? Function() currentUserId;
   final Future<DateTime> Function(String) issuedAt;
   final String Function() newNonce;
-  final _pending = <(String, String), _CaseAttempt>{};
+  final _sessions = <String, _DecisionSession>{};
   static String _nonce() {
     final random = Random.secure();
     return List.generate(
@@ -262,14 +274,21 @@ class ModerationCaseDecisionClient {
     String caseId,
     String? incarnation,
   ) {
-    final payload = _pending[(uid, caseId)]?.payload;
+    final payload = _sessions[uid]?.pending[caseId]?.payload;
     return incarnation == null || payload?['expectedIncarnation'] == incarnation
         ? payload
         : null;
   }
 
-  void forgetUser(String uid) =>
-      _pending.removeWhere((key, _) => key.$1 == uid);
+  // A new sign-in can have the same UID before a pending request returns.
+  void forgetUser(String uid) => _sessions.remove(uid)?.pending.clear();
+
+  void _guard(_DecisionSession session) {
+    if (!identical(_sessions[session.uid], session) ||
+        currentUserId() != session.uid) {
+      throw StateError('The signed-in account changed.');
+    }
+  }
 
   Future<void> decide({
     required String userId,
@@ -281,18 +300,20 @@ class ModerationCaseDecisionClient {
     if (currentUserId() != userId) {
       return Future.error(StateError('The signed-in account changed.'));
     }
-    final scope = (userId, record.caseId);
-    if (_pending[scope]?.payload['expectedIncarnation'] != record.incarnation) {
-      _pending.remove(scope);
+    final session = _sessions[userId] ??= _DecisionSession(userId);
+    final pending = session.pending;
+    if (pending[record.caseId]?.payload['expectedIncarnation'] !=
+        record.incarnation) {
+      pending.remove(record.caseId);
     }
-    final previous = _pending[scope];
+    final previous = pending[record.caseId];
     if (previous != null &&
         (previous.payload['decision'] != decision ||
             previous.payload['note'] != note.trim())) {
       return Future.error(StateError('Continue the original decision first.'));
     }
-    final attempt = _pending.putIfAbsent(
-      scope,
+    final attempt = pending.putIfAbsent(
+      record.caseId,
       () => _CaseAttempt({
         'expectedUserId': userId,
         'caseId': record.caseId,
@@ -304,37 +325,29 @@ class ModerationCaseDecisionClient {
       }),
     );
     return attempt.flight ??= _run(
-      scope,
+      session,
       attempt,
       onProgress,
     ).whenComplete(() => attempt.flight = null);
   }
 
   Future<void> _run(
-    (String, String) scope,
+    _DecisionSession session,
     _CaseAttempt attempt,
     void Function(int, int)? progress,
   ) async {
-    final (uid, _) = scope;
-    void clear() {
-      if (identical(_pending[scope], attempt)) _pending.remove(scope);
-    }
-
-    void guard() {
-      if (currentUserId() != uid) {
-        throw StateError('The signed-in account changed.');
-      }
-    }
-
+    final uid = session.uid;
     try {
-      guard();
-      Map<String, dynamic>? state;
+      _guard(session);
       if (attempt.jobId == null) {
+        late final Map<String, dynamic> state;
         final timed = TimedOperationGateway(
           currentUserId: currentUserId,
           issuedAt: issuedAt,
           newNonce: newNonce,
           send: (operation, payload) async {
+            // Auth time may have arrived after sign-out and a new sign-in.
+            _guard(session);
             state = await send(operation, payload);
           },
         );
@@ -344,39 +357,22 @@ class ModerationCaseDecisionClient {
           operation: 'startModerationCaseDecision',
           payload: attempt.payload,
         );
-        guard();
-        if (state?['status'] == 'complete') {
-          clear();
+        _guard(session);
+        if (state['status'] == 'complete') {
+          session.clear(attempt);
           return;
         }
-        if (!_hex(state?['jobId'])) {
+        if (!_hex(state['jobId'])) {
           throw const FormatException('Invalid moderation job');
         }
-        attempt.jobId = state!['jobId'] as String;
+        attempt.jobId = state['jobId'] as String;
       }
-      for (;;) {
-        guard();
-        state = await send('stepModerationCaseDecision', {
-          'expectedUserId': uid,
-          'jobId': attempt.jobId,
-        });
-        guard();
-        if (state!['status'] == 'complete') {
-          clear();
-          return;
-        }
-        if (state!['status'] != 'processing' ||
-            state!['processedCount'] is! int ||
-            state!['totalCount'] is! int) {
-          throw const FormatException('Invalid moderation progress');
-        }
-        progress?.call(
-          state!['processedCount'] as int,
-          state!['totalCount'] as int,
-        );
-      }
+      await _finish(session, attempt.jobId!, progress);
+      _guard(session);
+      session.clear(attempt);
     } catch (e) {
-      if (currentUserId() != uid) clear();
+      if (currentUserId() != uid) session.clear(attempt);
+      _guard(session);
       // Even a role rejection can occur after an applied effect; keep its job.
       // Only a definitive start rejection with no committed job drops intent.
       if (attempt.jobId == null &&
@@ -387,7 +383,7 @@ class ModerationCaseDecisionClient {
             'unauthenticated',
             'failed-precondition',
           ].contains(e.code)) {
-        clear();
+        session.clear(attempt);
       }
       if (e is FirebaseFunctionsException &&
           e.code == 'failed-precondition' &&
@@ -395,7 +391,7 @@ class ModerationCaseDecisionClient {
             'operation-expired',
             'The decision is no longer available.',
           ].contains(e.message)) {
-        clear();
+        session.clear(attempt);
       }
       rethrow;
     }
@@ -409,28 +405,53 @@ class ModerationCaseDecisionClient {
     void Function(int, int)? onProgress,
   }) async {
     if (!_hex(jobId)) throw const FormatException('Invalid moderation job');
+    if (currentUserId() != userId) {
+      throw StateError('The signed-in account changed.');
+    }
+    final session = _sessions[userId] ??= _DecisionSession(userId);
+    // A lost start reply can leave an intent without a job ID. Only release
+    // attempts that already belonged to this case when the user resumed it.
+    final original = session.pending.values.where((attempt) {
+      if (attempt.jobId != null) return attempt.jobId == jobId;
+      return attempt.payload['caseId'] == caseId &&
+          attempt.payload['expectedIncarnation'] == incarnation;
+    }).toList();
+    await _finish(session, jobId, onProgress);
+    _guard(session);
+    for (final attempt in original) {
+      if (attempt.jobId == null || attempt.jobId == jobId) {
+        session.clear(attempt);
+      }
+    }
+  }
+
+  Future<void> _finish(
+    _DecisionSession session,
+    String jobId,
+    void Function(int, int)? onProgress,
+  ) => session.jobs[jobId] ??= _steps(session, jobId, onProgress).whenComplete(
+    () {
+      session.jobs.remove(jobId);
+    },
+  );
+
+  Future<void> _steps(
+    _DecisionSession session,
+    String jobId,
+    void Function(int, int)? onProgress,
+  ) async {
     for (;;) {
-      if (currentUserId() != userId) {
-        throw StateError('The signed-in account changed.');
+      _guard(session);
+      final Map<String, dynamic> result;
+      try {
+        result = await send('stepModerationCaseDecision', {
+          'expectedUserId': session.uid,
+          'jobId': jobId,
+        });
+      } finally {
+        _guard(session);
       }
-      final result = await send('stepModerationCaseDecision', {
-        'expectedUserId': userId,
-        'jobId': jobId,
-      });
-      if (currentUserId() != userId) {
-        throw StateError('The signed-in account changed.');
-      }
-      if (result['status'] == 'complete') {
-        _pending.removeWhere(
-          (scope, attempt) =>
-              scope.$1 == userId &&
-              (attempt.jobId == jobId ||
-                  caseId == scope.$2 &&
-                      incarnation != null &&
-                      attempt.payload['expectedIncarnation'] == incarnation),
-        );
-        return;
-      }
+      if (result['status'] == 'complete') return;
       if (result['status'] != 'processing' ||
           result['processedCount'] is! int ||
           result['totalCount'] is! int) {
