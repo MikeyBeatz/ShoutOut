@@ -515,8 +515,29 @@ a znění podmínek se nemění. Zásah se nevztahuje na zařízení příjemců
 zálohy ani produkci. Vlastník s právníkem před spuštěním vyhodnotí
 dřívější dostupnost a postup při případné obnově dat.
 
+<a id="historical-read-paths"></a>
+#### Co mohl získat dřívější klient DEV
+
+Kontrola zdroje z 28. 12. vychází z [doloženého vydání `98d4d3d`](../operations/WEB_ENVIRONMENTS.md#feed-refresh-dev)
+před zpřísněním pravidel 23. 12. Rozlišuje přenos do prohlížeče, zobrazení
+na obrazovce a skutečné přečtení člověkem.
+
+| Cesta | Co dokládá vydaný kód | Meze důkazu |
+|---|---|---|
+| [Zvonek na feedu](https://github.com/MikeyBeatz/ShoutOut/blob/98d4d3dc18e372ea6d5bccef59a8ad1aadf1833e/lib/src/profile_support.dart#L22-L37) | Pro výpočet počtu nepřečtených klient odebíral až 50 posledních oznámení včetně přečtených. Pokud dokument obsahoval `targetTitle`, mohl se celý název dostat do zařízení už bez otevření seznamu. | Omezení zobrazení na 30 znaků se týkalo textu položky. Počet skutečně přijatých názvů z inventury nezjistíme. |
+| [Otevření cíle](https://github.com/MikeyBeatz/ShoutOut/blob/98d4d3dc18e372ea6d5bccef59a8ad1aadf1833e/lib/src/profile_support.dart#L207-L226) | Klient mohl uložit `readAt` před získáním Shoutu. Platnost posuzoval až po načtení dokumentu. Existovalo i [hromadné označení](https://github.com/MikeyBeatz/ShoutOut/blob/98d4d3dc18e372ea6d5bccef59a8ad1aadf1833e/lib/src/profile_support.dart#L105-L117). | Samotné `readAt` nedokládá otevření detailu. Hláška o nedostupnosti nevylučuje předchozí přenos dat. |
+| [Moje varování](https://github.com/MikeyBeatz/ShoutOut/blob/98d4d3dc18e372ea6d5bccef59a8ad1aadf1833e/lib/src/moderation.dart#L1661-L1696) | Obrazovka četla vlastní `warnings`. [Tehdejší pravidla](https://github.com/MikeyBeatz/ShoutOut/blob/98d4d3dc18e372ea6d5bccef59a8ad1aadf1833e/firestore.rules#L739-L743) navíc povolovala dotčenému účtu přímé načtení konkrétního interního postihu. | Návštěva obrazovky sama nedokládá čtení interního dokumentu. |
+
+Při posouzení dřívějšího dopadu zahrnout i doručení do zařízení bez
+kliknutí. Pět odstraněných polí u dvou příjemců vyjadřuje stav uložených
+oznámení při inventuře. Rozsah skutečných přenosů zůstává neznámý.
+
 <a id="dev-expiry-pilot"></a>
 ### Patnáctiminutová zkouška expirace v DEV
+
+Následuje záznam původního běhu `bb2281f` ze zdroje `227a847`.
+Tento běh skončil. Pro nový vzorek platí pouze
+[postup otevřené relace](#dev-expiry-open-followup).
 
 **Rozsah.** Po [místním výsledku](../operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local)
 ověřit, zda se skutečné čtení cizího veřejného obsahu zastaví v okamžiku
@@ -642,6 +663,76 @@ Pozorování ukrytí veřejného textu během původní relace nebylo doloženo.
 na `expired` nemůže dodatečně ověřit interval před zásahem údržby.
 Pro případný další schválený průchod ponechat kartu viditelnou až do
 výsledku včetně okamžiku expirace. Stav `READY` nepředávat během měření.
+
+<a id="open-expiry-timing"></a>
+#### Jak rozlišit expiraci a zásah údržby
+
+V [místní simulaci klienta](../../tools/expiry_client_probe.test.mjs)
+stačilo zahájit čtení 60, 90 nebo 120 sekund před expirací. Pro každý
+začátek a posun hodin PC o −2 800, 0 a +2 750 ms kontrola rozlišila tři
+výsledky. Veřejné čtení bylo odmítnuté, server vydal B nebo měl klient B
+už v mezipaměti a výsledek byl neprůkazný. Všech 27 kombinací prošlo.
+
+U [původní kontroly](https://github.com/MikeyBeatz/ShoutOut/blob/227a847f98c936d0bb80f4e431b6ce2eb27ae0eb/tools/expiry_client_probe.mjs#L149-L163)
+jsme v paměti porovnali okamžité odpovědi a zpoždění každého serverového
+čtení po termínu o 1 350 ms. Oba výpisy uváděly `msAfter = 2000`
+a `public-denied`. Poslední ze šesti veřejných čtení přitom skončilo
+ve 2,0 s a ve 10,1 s. Tyto časy pocházejí ze simulace.
+
+Pro průkazné ověření musí veřejná čtení začít po termínu a skončit
+před první změnou A nebo B údržbou i po zohlednění nejistoty hodin.
+Lze to doložit i následným serverovým čtením obou dosud nezměněných
+aktivních dokumentů. Při překryvu zůstane tento krok otevřený.
+Jedna instance SDK nedokládá nepřerušené fyzické spojení.
+
+<a id="dev-expiry-open-followup"></a>
+#### Jedna otevřená relace v DEV · vzorek `8c0d12e`
+
+**Rozsah 28. 12. 2026.** Vlastník schválil pouze novou pevnou dvojici
+na 15 minut, celkem jeden komentář a jednu soukromou odpověď na A ve
+stejném [rozsahu účtů a poboček](#dev-expiry-pilot). Označení vzorku
+odkazuje na předchozí doklad. Zdroj nástroje se ověřuje samostatně přes
+úplné CI. Původní cesty, doklad, povolení k účtům a lhůty se nemění.
+Žádné nové nasazení, varování, hlášení ani změna aplikace.
+
+1. Na čisté větvi `fix/dev-expiry-pilot` po úplném CI přesného zdroje
+   zkontrolovat verzi webu a pravidel. Spustit
+   `node tools/expiry_pilot.mjs inspect shoutout-dev-46c81 <CI>`.
+   Ověřit volné cesty, účty, pobočky a přesnost hodin.
+2. Až uživatel potvrdí připravený Chrome pod Bright_Otter_182 na témže PC,
+   spustit jednou `node tools/expiry_pilot.mjs seed shoutout-dev-46c81 <CI> --client-ready=8c0d12e`.
+   Začátek zvolit přibližně 20 s po celé minutě, aby po termínu zbyl
+   prostor před dalším během údržby. Ověřit archivní vazby a termíny.
+   Při nejasném výsledku použít pouze `status`, bez opakování zápisu.
+3. V posledních dvou minutách v jedné viditelné kartě obnovit feed
+   tlačítkem a otevřít jen „MVP expirace A 8c0d12e“. B neotvírat.
+   V konzoli jednou spustit `build/expiry-pilot-8c0d12e/open.js`.
+   Při blokovaném vložení nepokračovat. Po `READY` zůstat na detailu
+   a sledovat, zda se text při expiraci skryje bez zásahu. Teprve po
+   `RESULT` či `FAILED` předat tento řádek a pozorování obrazovky.
+   Při přerušení zaznamená sonda druh události, pokud jej zná.
+4. Nezávisle na odpovědi uživatele krátce po termínu a pak po zásahu údržby
+   ověřit `node tools/expiry_pilot.mjs status shoutout-dev-46c81 <CI>`.
+   [Porovnání](../../tools/expiry_pilot.mjs) `classifyOpenExpiry(status, report)`
+   vyžaduje stejný vzorek a termín, ověření hodin podle uloženého dokladu,
+   čtyři archivní vazby a snímek dosud nezměněných aktivních zdrojů
+   po skončení veřejných čtení. Počítá s rezervou 1 500 ms na obou
+   koncích intervalu. Pozdější čas změny sám nedokládá první změnu.
+   Úspěch vyžaduje šest odmítnutí, B bez kopie v cache a dostupnost
+   soukromé odpovědi účastníkovi. Při vydání veřejného obsahu zaznamenat
+   konkrétní cestu bez textu. Při nejasném časování bod ponechat otevřený.
+5. Odstranit místní `open.js` po ověření shody a zachovat `intent.json`.
+   Oba Shouty mají běžných sedm dní historie a dalších 60 dní archivu.
+   [Novou relaci a historii autora](#dev-expiry-client) znovu netestovat.
+
+**Místní ověření.** Prošlo 23 cílených testů a dvě integrační kontroly
+v emulátoru, včetně odlišení starého příkazu, souběhu a ztracené odpovědi.
+Při samostatném přirozeném vypršení v emulátoru se otevřenému klientovi
+od +2 003 do +2 158 ms vrátily A, B bez kopie v cache, komentář a jeho
+seznam. Obě veřejné transakce byly odmítnuté. V nové relaci se od +2 197
+do +2 412 ms odmítlo všech šest čtení. Soukromá odpověď byla v obou
+případech dostupná účastníkovi. Autor přečetl všechny čtyři dokumenty.
+Z těchto místních výsledků nelze určit chování služby v DEV.
 
 ### Navržené společné úseky
 

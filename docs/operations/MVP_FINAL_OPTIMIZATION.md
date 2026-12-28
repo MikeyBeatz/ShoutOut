@@ -48,6 +48,23 @@ hotového MVP. Tento plán sám nepovoluje placené běhy, nasazení, změnu pro
 mazání generací/dat nebo obnovení zrušené kampaně. Běžné cílené ověření oprav
 zůstává součástí vývoje a nečeká až na tento blok.
 
+<a id="comment-writing"></a>
+### Psaní komentářů a soukromých odpovědí
+
+Vlastník 28. 12. 2026 přesunul úpravu psaní do závěrečné optimalizace
+před MVP. [Při kontrole expirace](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
+zůstalo v historii neaktivní pole a v aktivním detailu chybělo tlačítko
+odeslání. Přístup k obsahu po expiraci se dál ověřuje samostatně.
+
+- [ ] Na telefonu i počítači projít psaní veřejného komentáře a soukromé
+  odpovědi v [detailu Shoutu](../../lib/src/shout_detail.dart). Před odesláním
+  má být jasné, zda je zpráva veřejná a komu směřuje soukromá odpověď.
+- [ ] Vrátit vedle vstupu tlačítko s papírovou vlaštovkou a přeloženým
+  popiskem „Odeslat“. Společně ověřit ovládání dotykem i klávesnicí,
+  prázdný text, nedostupného příjemce a ochranu před dvojím odesláním.
+- [ ] V detailu pouze ke čtení skrýt celý formulář včetně štítku odpovědi.
+  Ověřit i přechod otevřeného detailu do tohoto stavu a čitelnost historie.
+
 ## Co závěr doloží
 
 Výsledkem je optimalizovaná aplikace s ověřenými běžnými uživatelskými cestami

@@ -25,6 +25,8 @@ test('expiry pair uses the live writers, one deadline and no replay after a lost
   const result = await Promise.all([inspectExpiryEmulator(f, start), inspectExpiryEmulator(f, start)]);
   assert.deepEqual(result.map(r => r.state).sort(), ['created', 'open']);
   const before = await docs();
+  assert.deepEqual(before.slice(0, 2).map(d => d.get('title')), ['MVP expirace A 8c0d12e', 'MVP expirace B 8c0d12e']);
+  assert.deepEqual(before.slice(2).map(d => d.get('text')), ['MVP expiry 8c0d12e public comment', 'MVP expiry 8c0d12e private reply']);
   const status = await inspectExpiryEmulator(f);
   assert.equal(status.archives, 4);
   assert.equal(status.unchanged, true);

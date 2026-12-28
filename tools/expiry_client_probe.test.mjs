@@ -15,7 +15,8 @@ const paths = {a, b: 'shouts/' + plan.shoutB, comment: a + '/comments/' + plan.c
 const end = plan.expiresAtMs;
 
 // Run exactly what is pasted, with no network, persistent stores or Firebase credentials.
-async function exercise({phase = 'open', before = {}, after = {}, change, interrupt, now, mutate, pcOffsetMs = 0} = {}) {
+async function exercise({phase = 'open', before = {}, after = {}, change, interrupt, now, mutate, pcOffsetMs = 0,
+  readDelay = 0, participantDelay = 0} = {}) {
   let time = now ?? (phase === 'open' ? end - 60000 : end + 10000);
   const start = time, timers = new Map(), logs = [], calls = [], closed = [];
   let sequence = 0, authEvent, watchEvent, watchError;
@@ -39,6 +40,7 @@ async function exercise({phase = 'open', before = {}, after = {}, change, interr
     assert.ok(key);
     const label = kind + ':' + key;
     calls.push({label, time});
+    if (time >= end && kind !== 'cache') time += key === 'reply' ? participantDelay : readDelay;
     const status = (time < end ? before : after)[label] ??
       (kind === 'cache' ? key === 'b' ? 'miss' : 'cache' : time < end || key === 'reply' ? 'server' : 'denied');
     if (status === 'stuck') return new Promise(() => {});
@@ -145,7 +147,8 @@ test('the open check waits through expiry, checks B cache first and reads only t
   assert.deepEqual(calls.filter(c => c.time < end).map(c => c.label), ['direct:a', 'direct:comment', 'page:comment', 'tx:a']);
   assert.deepEqual(calls.filter(c => c.time >= end).map(c => c.label), ['cache:b', 'cache:comment', 'direct:b',
     'direct:a', 'direct:comment', 'page:comment', 'tx:a', 'tx:comment', 'tx:reply']);
-  assert.deepEqual(result, {phase: 'open', secondsRemaining: 60, msAfter: 2000, cacheB: 'miss', cacheComment: 'cache',
+  assert.deepEqual(result, {phase: 'open', pilot: '8c0d12e', expiresAtMs: end, secondsRemaining: 60,
+    msAfter: 2000, publicFinishedAfterMs: 2000, cacheB: 'miss', cacheComment: 'cache',
     b: 'denied', a: 'denied', comment: 'denied', page: 'denied', txA: 'denied', txComment: 'denied',
     txParticipant: 'server', outcome: 'public-denied'});
 });
@@ -155,11 +158,51 @@ test('denial before the deadline fails the baseline independently, without a pos
     const {logs, calls, result} = await exercise({before: {[label]: 'denied'}});
     assert.equal(logs.length, 1);
     assert.match(logs[0], /^EXPIRY_PROBE_FAILED /);
-    assert.deepEqual(result, {phase: 'open', baseline: {key, status: 'denied'}, reason: 'baseline'});
+    assert.deepEqual(result, {phase: 'open', pilot: '8c0d12e', expiresAtMs: end, baseline: {key, status: 'denied'}, reason: 'baseline'});
     assert.equal(calls.at(-1).label, label);
     assert.ok(calls.every(c => c.time < end));
   }
   assert.equal((await exercise({before: {watch: 'denied'}})).result.reason, 'watch-lost');
+});
+
+test('short open runs distinguish cache hits and public reads, even with a PC clock offset', async () => {
+  for (const seconds of [60, 90, 120]) {
+    for (const pcOffsetMs of [-2800, 0, 2750]) {
+      for (const [outcome, after] of [['public-denied', {}], ['public-readable', {'direct:b': 'server'}],
+        ['inconclusive', {'cache:b': 'cache'}]]) {
+        const {result, calls} = await exercise({pcOffsetMs, now: end - seconds * 1000, after});
+        assert.equal(result.secondsRemaining, seconds);
+        assert.equal(result.outcome, outcome);
+        assert.equal(calls.find(c => c.label === 'cache:b').time, end + 2000);
+      }
+    }
+  }
+});
+
+test('finish covers all six public reads, excluding the participant, even on a slow connection', async () => {
+  for (const readDelay of [0, 1350]) {
+    const {result, calls} = await exercise({pcOffsetMs: 2750, readDelay, participantDelay: 3200});
+    assert.equal(result.msAfter, 2000);
+    assert.equal(result.publicFinishedAfterMs, 2000 + readDelay * 6);
+    assert.equal(result.publicFinishedAfterMs, calls.at(-1).time - end);
+    assert.equal(result.outcome, 'public-denied');
+  }
+  const interrupted = await exercise({after: {'tx:comment': 'unavailable'}});
+  assert.equal(interrupted.result.publicFinishedAfterMs, undefined);
+  assert.equal(interrupted.result.outcome, undefined);
+  assert.equal((await exercise({now: end - 1500})).result.reason, 'open-window');
+});
+
+test('interruption identifies only the event and never reports a completed observation', async () => {
+  for (const event of ['offline', 'pagehide', 'visibilitychange']) {
+    const {result, closed} = await exercise({interrupt: ({context}) => {
+      (event === 'visibilitychange' ? context.document : context.window).dispatchEvent(new Event(event));
+    }});
+    assert.equal(result.reason, 'interrupted');
+    assert.equal(result.event, event);
+    assert.equal(result.outcome, undefined);
+    assert.deepEqual(closed, ['auth', 'watch']);
+  }
 });
 
 test('a server result on any public target survives denial on the other paths', async () => {

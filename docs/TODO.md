@@ -54,9 +54,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
    po [ověření nové relace v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
-   dořešit přístup v otevřené relaci mezi expirací a zápisem údržby.
-   Historie autora potvrzena. Vypořádat viditelnost pole v historii
-   a chybějící tlačítko odeslání. Samostatně ověřit doručení varování
+   ověřit [otevřenou relaci mezi expirací a zápisem údržby](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-followup).
+   Historie autora je potvrzená. Samostatně ověřit doručení varování
    po [místním ověření](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.
@@ -67,7 +66,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [startovní brány](LAUNCH_READINESS.md).
 5. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést
    [optimalizaci výkonu a nákladů](operations/MVP_FINAL_OPTIMIZATION.md)
-   a společnou regresi výsledné verze v DEV. Zátěžová kampaň je zrušená.
+   včetně [úpravy psaní komentářů a odpovědí](operations/MVP_FINAL_OPTIMIZATION.md#comment-writing).
+   Poté společně prověřit výslednou verzi v DEV. Zátěžová kampaň je zrušená.
 6. **Produkční ověření a vydání.** Teprve poté dokončit oddělení prostředí,
    doručování e-mailů, provozní ověření serveru a přijetí zbývajících
    milníků. Ověřit CI a produkční sestavení, vyřešit blokující vady

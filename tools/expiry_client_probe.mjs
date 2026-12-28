@@ -1,5 +1,7 @@
 // Generate an operator-only console check. Use the existing FlutterFire session
 // and its default Firestore instance. Never initialize another app or sign in.
+export const expiryPilotId = '8c0d12e';
+
 export function buildExpiryProbe({readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs = 0}) {
   const ids = [shoutA, shoutB, commentId, replyId];
   if (!['open', 'fresh'].includes(phase) ||
@@ -10,15 +12,15 @@ export function buildExpiryProbe({readerId, authorId, shoutA, shoutB, commentId,
       !ids.every(s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s))) {
     throw new Error('Invalid DEV expiry probe plan');
   }
-  const plan = {readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs};
+  const plan = {pilot: expiryPilotId, readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs};
   return `(${expiryCheck.toString()})(${JSON.stringify(plan)});\n`;
 }
 
-async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs}) {
+async function expiryCheck({pilot, readerId, authorId, shoutA, shoutB, commentId, replyId, expiresAtMs, phase, pcOffsetMs}) {
   // Only scheduling is translated into local PC time. Compare stored
   // Firestore values against the original, unadjusted server deadline.
   const localDeadline = expiresAtMs + pcOffsetMs;
-  const report = {phase};
+  const report = {phase, pilot, expiresAtMs};
   const log = label => console.log('EXPIRY_PROBE_' + label + ' ' + JSON.stringify(report));
   const cleanup = [];
   let interrupted, failure;
@@ -54,7 +56,10 @@ async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, reply
       if (user?.uid !== readerId) stop('account');
     }, () => stop('account')));
     for (const [target, event] of [[window, 'offline'], [window, 'pagehide'], [document, 'visibilitychange']]) {
-      const halt = () => stop('interrupted');
+      const halt = () => {
+        if (!failure) report.event = event;
+        stop('interrupted');
+      };
       target.addEventListener(event, halt);
       cleanup.push(() => target.removeEventListener(event, halt));
     }
@@ -133,7 +138,8 @@ async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, reply
         }
       }
       const remaining = localDeadline - Date.now();
-      check(remaining > 0, 'open-window');
+      // Allow for uncertainty of the operator clock and drift during the page lifetime.
+      check(remaining > 1500, 'open-window');
       report.secondsRemaining = Math.ceil(remaining / 1000);
       log('READY');
       let wake;
@@ -142,11 +148,11 @@ async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, reply
       } finally { clearTimeout(wake); }
     }
 
-    check(Date.now() >= localDeadline + 1500, 'clock');
-    if (phase === 'open') check(Date.now() <= localDeadline + 12000, 'late');
     // No access to B (including local cache) until after the shared deadline.
     const unseen = sdk.doc(db, 'shouts', shoutB);
     report.msAfter = Date.now() - localDeadline;
+    check(report.msAfter > 1500, 'clock');
+    if (phase === 'open') check(report.msAfter <= 12000, 'late');
     report.cacheB = await read(unseen, 'cache');
     report.cacheComment = await read(comment, 'cache');
     report.b = await read(unseen);
@@ -155,6 +161,9 @@ async function expiryCheck({readerId, authorId, shoutA, shoutB, commentId, reply
     report.page = await read(comment, 'page');
     report.txA = await read(root, 'transaction');
     report.txComment = await read(comment, 'transaction');
+    // End the public interval before the separate, permitted participant read.
+    report.publicFinishedAfterMs = Date.now() - localDeadline;
+    check(report.publicFinishedAfterMs >= report.msAfter, 'clock');
     report.txParticipant = await read(reply, 'transaction');
     active();
     const publicReads = [report.b, report.a, report.comment, report.page, report.txA, report.txComment];

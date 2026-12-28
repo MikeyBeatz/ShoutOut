@@ -733,7 +733,7 @@ zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
 
 **Co vyžaduje samostatný důkaz.** Viditelná hláška sama nedokládá
 [odmítnutí přístupu na serveru](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
-Zvlášť doložit [čtení přes termín v původní relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
+Zvlášť doložit [čtení přes termín v otevřené relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-followup)
 a přístup k internímu postihu. [Úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
 byl v DEV ověřen samostatně.
 Pro kontrolu návratu do čekající žádosti je nutný účet v tomto stavu.
@@ -741,6 +741,22 @@ Schválený TestBusiness ho nenahradí. Další podmínky [G-AUTH a S-ROLE](#reg
 zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,
 lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
 ověřit také [BL-044](../BACKLOG.md#bl-044).
+
+**Možné spojení G-AUTH a B-FLOW při dalším termínu.**
+[Čekající žádost i osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+už prošly před [opravou synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result).
+Po samostatném výběru a schválení testovacího účtu lze využít jednu
+čekající Business žádost s dostupnou poštou. Během čekání i po opětovném
+přihlášení ověřit, že se nespustí `getReadStatePage` ani `getFeedPage`.
+U schváleného účtu poté ověřit načtení feedu. Zaznamenat jen verzi,
+počet požadavků a výsledek, bez síťových adres a údajů účtu.
+
+U stejného testovacího účtu lze doplnit verzi klienta k [použitému odkazu](../BACKLOG.md#bl-057)
+a ověřit neplatný odkaz. Pro [přirozenou expiraci](../BACKLOG.md#bl-058)
+ponechat poslední odkaz nepoužitý. Do kontroly neposílat nový reset,
+neměnit heslo ani nerušit žádost. Zaznamenat, kdo odkaz obsloužil.
+[Přechod na vlastní doménu](../BACKLOG.md#bl-059) má samostatná kritéria.
+Tento plán se nespouští při kontrole expirace Shoutů.
 
 <a id="notification-dec28"></a>
 

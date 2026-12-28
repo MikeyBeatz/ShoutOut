@@ -21,10 +21,14 @@ proběhla [patnáctiminutová zkouška v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-e
 vazby jsou potvrzené. V [nové relaci](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
 bylo všech šest veřejných čtení odmítnuto a účastník získal soukromou odpověď.
 Původní relace skončila `interrupted` před měřením. Ověření čtení mezi
-expirací a zápisem údržby zůstává otevřené. Pokus znovu nezakládat.
-TestBusiness potvrdil historii obou Shoutů s komentáři. V historii
-zůstává neaktivní pole pro komentář. U aktivního detailu chybí tlačítko
-odeslání. Skrytí veřejného textu v otevřeném detailu zatím dokládá místní test komponent.
+expirací a zápisem údržby zůstává otevřené. Původní pokus neopakovat.
+Pro [jediný nový vzorek](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-followup)
+prošlo 23 testů a dvě kontroly v emulátoru. Před zápisem v DEV ověřit
+úplné CI, připravenost klienta a nové cesty.
+TestBusiness potvrdil historii obou Shoutů s komentáři. Skrytí veřejného
+textu v otevřeném detailu zatím dokládá místní test komponent.
+[Psaní komentářů, tlačítko odeslání a skrytí pole v historii](operations/MVP_FINAL_OPTIMIZATION.md#comment-writing)
+patří podle rozhodnutí vlastníka do závěrečné optimalizace před MVP.
 Viditelnost varování a otevření aktivního cíle zůstávají samostatně.
 Dřívější dopad zůstává k posouzení. Pro další změny platí
 [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).

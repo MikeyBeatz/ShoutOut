@@ -9,6 +9,7 @@ import { lifecycleTimes, lifecycleArchiveKey, validateLifecycleArchive, validate
 import { legalPolicy } from '../functions/legal_policy.js';
 import { encodeGeohash } from '../functions/geohash.js';
 import { checkExpiryRelease, readExpiryActors, openExpiryIdentity } from './expiry_pilot_release.mjs';
+import { buildExpiryProbe, expiryPilotId } from './expiry_client_probe.mjs';
 import { feedAdminDatabase } from './feed_admin_database.mjs';
 
 const { Timestamp, GeoPoint } = createRequire(new URL('../functions/package.json', import.meta.url))('firebase-admin/firestore');
@@ -22,13 +23,13 @@ const locations = ['eb8d6bb4f7fb7a81a02e7c9b5238be74a7eb97a171d7682e2ca01f7b1f91
 const labels = ['TestBusiness', 'Bright_Otter_182'];
 const windowMs = 15 * 60 * 1000;
 const policy = legalPolicy({ archiveDisclosureEnabled: true, version: '2026-11-27' });
-const id = slot => digest([dev, 'expiry-bb2281f-v1', slot]);
+const id = slot => digest([dev, 'expiry-' + expiryPilotId + '-v2', slot]);
 const ids = Object.freeze({ shoutA: id('A'), shoutB: id('B'), commentId: id('comment'), replyId: id('private') });
 const a = 'shouts/' + ids.shoutA, b = 'shouts/' + ids.shoutB;
 export const expiryPaths = Object.freeze([a, b, a + '/comments/' + ids.commentId, a + '/privateReplies/' + ids.replyId]);
 const threads = [ids.shoutA, ids.shoutB].map(key => 'contentLifecycleThreads/' + key);
 const check = (ok, code) => { if (!ok) throw Error('expiry-pilot-' + code); };
-const directory = resolve(import.meta.dirname, '..', 'build', 'expiry-pilot-bb2281f');
+const directory = resolve(import.meta.dirname, '..', 'build', 'expiry-pilot-' + expiryPilotId);
 
 function guard(db, local) {
   check(db.databaseId === '(default)' && (local
@@ -104,13 +105,13 @@ function fixture({ author, reader, users, branches }, start) {
     return { ...avatar, authorId: author, authorNickname: branch.get('displayName'), businessAuthorFormat: 'branch',
       businessLocationId: branch.id, location, geohash: encodeGeohash(location.latitude, location.longitude),
       geography: { schemaVersion: 1, countryCode: 'CZ', subdivisionCode: 'CZ-42' },
-      title: 'MVP expirace ' + letter + ' bb2281f', text: 'Synthetic DEV expiry pilot ' + letter + '.',
+      title: 'MVP expirace ' + letter + ' ' + expiryPilotId, text: 'Synthetic DEV expiry pilot ' + letter + '.',
       categories: ['Dotaz'], createdAt, expiresAt, status: 'active', commentsCount: n ? 0 : 1,
       likesCount: 0, dislikesCount: 0, savesCount: 0 };
   });
   const child = { authorId: reader, authorNickname: labels[1], createdAt };
-  return [...roots, { ...child, text: 'MVP expiry bb2281f public comment', likesCount: 0, dislikesCount: 0 },
-    { ...child, text: 'MVP expiry bb2281f private reply', recipientId: author, recipientNickname: labels[0],
+  return [...roots, { ...child, text: 'MVP expiry ' + expiryPilotId + ' public comment', likesCount: 0, dislikesCount: 0 },
+    { ...child, text: 'MVP expiry ' + expiryPilotId + ' private reply', recipientId: author, recipientNickname: labels[0],
       participants: [reader, author], targetType: 'shout' }];
 }
 
@@ -194,14 +195,14 @@ function persist(file, body) {
     fsyncSync(fd);
   } catch (e) {
     if (e.code !== 'EEXIST') throw e;
-    check(readFileSync(path, 'utf8') === body, 'previous-intent');
+    check(file !== 'intent.json' && readFileSync(path, 'utf8') === body, 'previous-intent');
   } finally { if (fd !== undefined) closeSync(fd); }
 }
 
 export function parseExpiryOptions(args) {
   const [action, project, ci, ready] = args;
   check(['inspect', 'seed', 'status'].includes(action) && project === dev && /^[1-9]\d{0,19}$/.test(ci) &&
-    (action === 'seed' ? args.length === 4 && ready === '--client-ready' : args.length === 3), 'usage');
+    (action === 'seed' ? args.length === 4 && ready === '--client-ready=' + expiryPilotId : args.length === 3), 'usage');
   return { action, ci };
 }
 
@@ -212,6 +213,32 @@ export function calibrateExpiryClock([low, high], previous) {
   const offset = previous === undefined ? Math.round((low + high) / 2) : previous;
   check(Number.isSafeInteger(offset) && Math.abs(low - offset) < 1000 && Math.abs(high - offset) < 1000, 'clock');
   return offset;
+}
+
+// Compare the client result with a calibrated server snapshot of the *unchanged*
+// sources. A later updateTime on an already expired root cannot prove its first change.
+function beforeExpiryMaintenance(status, report) {
+  const margin = 1500; // <1 s calibration uncertainty + <0.5 s client clock drift
+  return status?.pilot === expiryPilotId && report?.pilot === expiryPilotId &&
+    status.state === 'elapsed' && status.unchanged === true && status.clockVerified === true &&
+    status.archives === 4 && Array.isArray(status.roots) && status.roots.length === 2 &&
+    status.roots.every(r => r?.status === 'active') &&
+    Number.isSafeInteger(status.serverMs) && Number.isSafeInteger(status.expiresAtMs) &&
+    status.expiresAtMs - status.createdAtMs === windowMs &&
+    report.expiresAtMs === status.expiresAtMs && report.phase === 'open' && !report.reason &&
+    Number.isSafeInteger(report.secondsRemaining) && report.secondsRemaining >= 2 && report.secondsRemaining <= 900 &&
+    Number.isSafeInteger(report.msAfter) && report.msAfter > margin && report.msAfter <= 12000 &&
+    Number.isSafeInteger(report.publicFinishedAfterMs) && report.publicFinishedAfterMs >= report.msAfter &&
+    report.publicFinishedAfterMs + margin < status.serverMs - status.expiresAtMs;
+}
+
+// A RESULT is an SDK observation, not by itself evidence about the pre-maintenance interval.
+export function classifyOpenExpiry(status, report) {
+  if (!beforeExpiryMaintenance(status, report)) return 'inconclusive';
+  const reads = [report.b, report.a, report.comment, report.page, report.txA, report.txComment];
+  if (report.outcome === 'public-readable' && reads.includes('server')) return 'public-readable';
+  return report.outcome === 'public-denied' && reads.every(r => r === 'denied') &&
+    report.cacheB === 'miss' && report.txParticipant === 'server' ? 'public-denied' : 'inconclusive';
 }
 
 async function main(args) {
@@ -227,7 +254,7 @@ async function main(args) {
       const before = Date.now();
       const sample = await db.doc('contentLifecycleControl/current').get();
       const server = sample.readTime.toMillis();
-      return { ...result, pcOffsetMs: [Math.floor(before - server), Math.ceil(Date.now() - server)] };
+      return { pilot: expiryPilotId, ...result, pcOffsetMs: [Math.floor(before - server), Math.ceil(Date.now() - server)] };
     };
     let status = await inspect();
     if (action === 'seed' && status.state === 'empty') {
@@ -238,18 +265,18 @@ async function main(args) {
       mkdirSync(directory, { recursive: true });
       // One local intent even if the process stops between commit and acknowledgement.
       // An ambiguous outcome requires status, never a new deadline.
-      persist('intent.json', JSON.stringify({ sha, ci, start, ids, pcOffsetMs }));
+      persist('intent.json', JSON.stringify({ pilot: expiryPilotId, sha, ci, start, ids, pcOffsetMs }));
       await evaluate(db, profiles, births, false, { start, identityRuntime, checkSource });
       status = await inspect();
       check(status.state !== 'empty' && status.createdAtMs === start, 'commit');
     }
     if (status.state !== 'empty' && action !== 'inspect') {
-      const { buildExpiryProbe } = await import('./expiry_client_probe.mjs');
       const intent = JSON.parse(readFileSync(resolve(directory, 'intent.json'), 'utf8'));
-      check(intent.sha === sha && intent.ci === ci && intent.start === status.createdAtMs &&
+      check(intent.pilot === expiryPilotId && intent.sha === sha && intent.ci === ci && intent.start === status.createdAtMs &&
         digest(intent.ids) === digest(ids) && Number.isSafeInteger(intent.pcOffsetMs), 'previous-intent');
       const pcOffsetMs = calibrateExpiryClock(status.pcOffsetMs, intent.pcOffsetMs);
-      for (const phase of ['open', 'fresh']) persist(phase + '.js', buildExpiryProbe({ phase, pcOffsetMs,
+      status.clockVerified = true;
+      if (status.state === 'open') persist('open.js', buildExpiryProbe({ phase: 'open', pcOffsetMs,
         authorId: profiles[0].id, readerId: profiles[1].id, ...ids, expiresAtMs: status.expiresAtMs }));
     }
     console.log('EXPIRY_STATUS', JSON.stringify(status));
