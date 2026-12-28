@@ -52,8 +52,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 3. **MVP-12, 17, 18 a 20 – společné průchody.** Po [mobilním ověření](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice)
    zbývá mimo Litoměřice ověřit polohu, feed a publikaci běžným účtem
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
-   Zahrnout neplatné, použité a expirované e-mailové odkazy, návrat
-   do čekající Business žádosti, změnu účtu a regionální oprávnění.
+   [Použitý odkaz i návrat do čekající žádosti](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28)
+   byly ověřeny. Zbývá neplatný a přirozeně expirovaný odkaz, změna
+   účtu a regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).

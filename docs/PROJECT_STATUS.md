@@ -8,9 +8,11 @@ Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 **MVP-20 – [čekající Business žádost, obnova hesla a aktivní oznámení](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28).**
 Na stávajícím webu DEV souhlasilo 5/5 kontrolovaných souborů. Ověřena
 volná adresa, původní testovací účty, pobočka a nastavení oznámení.
-Testovací firma po ověření e-mailu čeká na schválení bez role a profilu.
-Zbývá doložit návrat po přihlášení a zkontrolovat požadavky na feed
-a přečtení v zachovaném záznamu. Izolovaný Chrome skončil u neplatného odkazu před
+Po přihlášení i po obnově hesla firma čekala bez role, profilu a předčasných
+požadavků na feed a přečtení. Použitý odkaz byl odmítnut.
+[Upozornění Chromu u formulářů](operations/WEB_REGRESSION_2026-12-13.md#registration-autofill-dec28)
+se podařilo zopakovat místně, všech pět kontrol heslových polí prošlo.
+Izolovaný Chrome skončil u neplatného odkazu před
 ověřením kódu. Na výsledek v běžném prohlížeči se čeká.
 
 **MVP-20/21 – oznámení a varování.** Samostatně zbývá

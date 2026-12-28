@@ -647,10 +647,10 @@ nezaměňují za roli původně plánovanou.
 | ID / oblast | Existující podklad | Zbývající hranice |
 |---|---|---|
 | G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatická acquisition](../../test/location_acquisition_test.dart) | Společný návrat/přepnutí účtu ve finálním prostředí, ne opakování pilotu publikování |
-| G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, reset a přihlášení novým heslem v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývají neplatné, použité a expirované odkazy v reálném prostředí a [přechody vstupů a synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-observations). |
+| G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) a [použitý odkaz, vstupy a čekání po opravě synchronizace](#business-email-inbox-dec28) | Zbývá neplatný a přirozeně expirovaný odkaz v reálném prostředí. |
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
-| B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu, čekající žádost po přihlášení a vlastní zrušení v DEV](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) | Zbývá společný průchod a kontrola synchronizace čekajícího účtu. Již přijaté piloty neopakovat. |
+| B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | Dokončit společný průchod přepnutím na schválenou firmu s funkčním feedem a aktivním cílem oznámení. |
 | S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27), [posun seznamu](../../test/spatial_feed_view_test.dart) | Přijato v DEV. Slow 4G, výpadek, návrat online, zachování karty a změna účtu byly ověřeny ručně. Posun pokrývá automatický test. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
@@ -784,9 +784,20 @@ o komentářích. Název nového testovacího Shoutu se dosud nevyskytoval.
 e-mailu v 17:44:46 UTC odpovídají údajům ve Firestore. V 17:56:36 UTC
 byl v Auth ověřený kontakt a žádost měla stav `checking` s první pobočkou.
 Nevznikla role ani Business nebo osobní profil. Uživatel viděl čekání na
-ověření. Záznam sítě ukazoval 0 ze 79 požadavků, ale na snímku nelze
-potvrdit uzavření regulárního výrazu. Obě jména požadavků ověřit jednotlivě
-v zachovaném záznamu. Návrat po přihlášení zatím není doložený.
+ověření. Uživatel ověřil oba filtry jednotlivě v zachovaném záznamu.
+Pro `getReadStatePage` i `getFeedPage` byl seznam prázdný. Při kontrole
+v 18:05:02 UTC už Auth doložil přihlášení po ověření e-mailu a žádost
+zůstala ve stavu `checking` bez přidělení role či vytvoření profilu.
+
+**Návrat po ověření a změně hesla.** Při [průchodu 20. 12.](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+proběhlo přihlášení k čekající firmě před [opravou synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result).
+Při dnešní kontrole uživatel na webu `4006858` potvrdil čekání bez
+požadavků na obě služby po novém přihlášení i po obnově hesla.
+Přepínání viditelnosti hesla fungovalo. Opětovné otevření použitého
+odkazu z pošty skončilo odmítnutím. V Auth je změna hesla v 18:04:26 UTC
+a další přihlášení po ní. V 18:06:45 UTC žádost stále čekala bez role
+a bez profilu. Opakování odkazu doplňuje verzi klienta k [BL-057](../BACKLOG.md#bl-057).
+Přirozené vypršení dosud nepoužitého odkazu má vlastní podmínku [BL-058](../BACKLOG.md#bl-058).
 
 **Rozlišení výsledků.** U každého doručeného odkazu zaznamenat pouze typ
 obsluhy, čas a výsledek. [Firebase může stejnou chybou odmítnout neplatný,
@@ -800,6 +811,30 @@ neplatným kódem zastavila na bezpečnostním ověření. Konfigurace se
 načetla, požadavek na ověření resetu neodešel. Pole pro nové heslo zůstalo
 skryté a byl dostupný návrat. Tento pokus neprokazuje odmítnutí kódu
 službou Auth ani výsledek [výchozí obsluhy odkazů DEV](../reference/PRODUCT_FLOWS.md).
+
+<a id="registration-autofill-dec28"></a>
+
+#### Upozornění Chromu při registraci
+
+V izolovaném Chromu 159 s Flutterem 3.44.8 jsme na
+[skutečných formulářích bez Firebase](../../test/support/registration_autofill_web.dart)
+zopakovali všechny čtyři typy upozornění. Zdroj formulářů souhlasil s
+`4006858`. Při [místní kontrole](../../tools/run_registration_autofill.mjs)
+jsme navíc v paměti zaznamenali typy upozornění a atributy vstupů při
+průchodu klávesou Tab. Nepoužili jsme uložené účty ani přihlašovací údaje.
+
+| Zjištění | Ověřené chování |
+|---|---|
+| Chybějící `id` a `name` | [IČO a název pobočky](../../lib/business_registration.dart) měly při zaměření `autocomplete=off` a oba identifikátory prázdné. |
+| Duplicitní `id` | Flutter Web použil shodný typ automatického doplnění také jako `id` a `name`. Dvě [adresy](../../lib/address_autocomplete.dart) měly `street-address`, heslo a jeho potvrzení při osobní i Business registraci `new-password`. |
+| Nestandardní `autocomplete` | U města se do HTML dostalo `addressCity`. Flutter 3.44.8 převádí `streetAddressLevel2` na [webovou hodnotu `address-level2`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete). |
+| `Intl.v8BreakIterator` | Projevilo se i na samotném přihlášení. V ověřeném sestavení volá Flutter kód pro dělení textu na řádcích 168877–168879 souboru `main.dart.js` konstruktor přes řádek 7884. |
+
+Všech pět heslových polí prošlo psaním, přepínáním viditelnosti,
+změnou šířky a kontrolou zachování textu a kurzoru. Při průchodu přes
+Tab se neobjevila výjimka. Skutečné doplnění uložené adresy nebo hesla
+správcem hesel zůstává neověřené. Počet hlášených prvků neurčuje počet
+samostatných závad. V rámci tohoto průchodu se vstupy ani SDK nemění.
 
 <a id="notification-dec28"></a>
 
