@@ -210,6 +210,8 @@ const slovakTranslations = <String, String>{
   'Odkazovaný komentář už není dostupný.':
       'Prepojený komentár už nie je dostupný.',
   'Tento Shout už není dostupný.': 'Tento Shout už nie je dostupný.',
+  'Shout se nepodařilo otevřít. Zkus to znovu.':
+      'Shout sa nepodarilo otvoriť. Skús to znova.',
   'Shout s nízkým hodnocením': 'Nízke hodnotenie shout',
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'Toto shout bola zrútená z dôvodu výrazne negatívnych hodnotení.',

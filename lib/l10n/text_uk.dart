@@ -214,6 +214,8 @@ const ukrainianTranslations = <String, String>{
   'Odkazovaný komentář už není dostupný.':
       'Пов’язаний коментар більше не доступний.',
   'Tento Shout už není dostupný.': 'Цей Shout більше недоступний.',
+  'Shout se nepodařilo otevřít. Zkus to znovu.':
+      'Не вдалося відкрити Shout. Спробуй ще раз.',
   'Shout s nízkým hodnocením': 'Низький рейтинг shout',
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'Це shout було згорнуто через сильно негативні рейтинги.',

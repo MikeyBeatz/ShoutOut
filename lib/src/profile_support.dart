@@ -154,8 +154,15 @@ class NotificationsPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                 itemCount: documents.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (context, index) => _NotificationTile(
-                  document: documents[index],
+                itemBuilder: (context, index) => NotificationTile(
+                  source: NotificationSource(
+                    documents[index],
+                    useLifecycleSources: _useLifecycleSources,
+                  ),
+                  currentViewer: () => (
+                    FirebaseAuth.instance.currentUser?.uid,
+                    feedAccess.identityEpoch,
+                  ),
                   onSave: onSave,
                   onReaction: onReaction,
                 ),
@@ -193,109 +200,158 @@ class _NotificationsEmptyState extends StatelessWidget {
   );
 }
 
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({
-    required this.document,
+typedef NotificationRead = Future<Map<String, dynamic>?> Function(String path);
+
+class NotificationSource {
+  NotificationSource(this._document, {required bool useLifecycleSources})
+    : _transactional = useLifecycleSources;
+
+  final QueryDocumentSnapshot<Map<String, dynamic>> _document;
+  final bool _transactional;
+  FirebaseFirestore get _store => _document.reference.firestore;
+  String? get ownerId => _document.reference.parent.parent?.id;
+  Map<String, dynamic> get data => _document.data();
+
+  Future<void> markRead() =>
+      _document.reference.update({'readAt': FieldValue.serverTimestamp()});
+
+  Future<T> readTarget<T>(Future<T> Function(NotificationRead read) load) {
+    if (!_transactional) {
+      return load((path) async => (await _store.doc(path).get()).data());
+    }
+    // A server-only get can reuse an earlier Listen RPC's request time.
+    // Check the Shout and optional comment in one fresh transaction.
+    return _store.runTransaction((tx) {
+      return load((path) async {
+        final snapshot = await tx.get(_store.doc(path));
+        if (snapshot.metadata.isFromCache ||
+            snapshot.metadata.hasPendingWrites) {
+          throw StateError('Unconfirmed notification target');
+        }
+        return snapshot.data();
+      });
+    }, maxAttempts: 1);
+  }
+
+  Future<void> loadViewerState(Shout shout, String uid) async {
+    final ref = _store.collection('shouts').doc(shout.id);
+    final results = await Future.wait([
+      ref.collection('saves').doc(uid).get(),
+      ref.collection('reactions').doc(uid).get(),
+    ]);
+    shout.isSaved = results[0].exists;
+    final reactionType = results[1].data()?['type'] as String?;
+    shout.isLiked = reactionType == 'like';
+    shout.isDisliked = reactionType == 'dislike';
+  }
+}
+
+class NotificationTile extends StatelessWidget {
+  const NotificationTile({
+    super.key,
+    required this.source,
+    required this.currentViewer,
     required this.onSave,
     required this.onReaction,
   });
 
-  final QueryDocumentSnapshot<Map<String, dynamic>> document;
+  final NotificationSource source;
+  final (String?, int) Function() currentViewer;
   final ValueChanged<Shout> onSave;
   final Future<void> Function(Shout shout, {required bool like}) onReaction;
 
   Future<void> _openTarget(BuildContext context) async {
-    final data = document.data();
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null || document.reference.parent.parent?.id != uid) return;
-    final epoch = feedAccess.identityEpoch;
-    bool current() =>
-        FirebaseAuth.instance.currentUser?.uid == uid &&
-        feedAccess.identityEpoch == epoch;
+    final data = source.data;
+    final viewer = currentViewer();
+    final uid = viewer.$1;
+    if (uid == null || source.ownerId != uid) return;
+    bool current() => currentViewer() == viewer;
+    String? transactionFailureCode;
+    var markingRead = data['readAt'] == null;
+    late final Shout shout;
+    late final Timestamp? focusCommentCreatedAt;
+    final Object? focusCommentId = data['targetCommentId'];
     try {
-      if (data['readAt'] == null) {
-        await document.reference.update({
-          'readAt': FieldValue.serverTimestamp(),
-        });
+      if (markingRead) {
+        await source.markRead();
+        markingRead = false;
       }
       if (!context.mounted || !current()) return;
       final shoutId = data['targetShoutId'];
       if (shoutId is! String ||
           shoutId.trim().isEmpty ||
-          shoutId.contains('/')) {
+          shoutId.contains('/') ||
+          (focusCommentId != null &&
+              (focusCommentId is! String ||
+                  focusCommentId.trim().isEmpty ||
+                  focusCommentId.contains('/')))) {
         _showUnavailable(context);
         return;
       }
-      final firestore = FirebaseFirestore.instance;
-      final shoutReference = firestore.collection('shouts').doc(shoutId);
-      final focusCommentId = data['targetCommentId'] as String?;
-      Future<DocumentSnapshot<Map<String, dynamic>>?> readConfirmed(
-        Transaction? tx,
-        DocumentReference<Map<String, dynamic>> ref,
-      ) async {
-        if (tx == null) return ref.get();
-        final snapshot = await tx.get(ref);
-        if (snapshot.metadata.isFromCache ||
-            snapshot.metadata.hasPendingWrites) {
-          return null;
+      final path = 'shouts/$shoutId';
+      Future<(Shout, Timestamp?)?> load(NotificationRead read) async {
+        try {
+          final fields = await read(path);
+          if (!current() || fields == null) return null;
+          final parent = Shout.fromData(shoutId, fields);
+          if (!parent.isActive) return null;
+          if (focusCommentId == null) return (parent, null);
+          final comment = await read('$path/comments/$focusCommentId');
+          return (parent, comment?['createdAt'] as Timestamp?);
+        } on FirebaseException catch (error) {
+          // FlutterFire Web can wrap a failed callback in a JS Error.
+          // Keep the typed code here, but still abort the transaction.
+          transactionFailureCode = error.code;
+          rethrow;
         }
-        return snapshot;
       }
 
-      Future<(Shout, Timestamp?)?> readTarget(Transaction? tx) async {
-        final snapshot = await readConfirmed(tx, shoutReference);
-        if (!current() || snapshot == null || !snapshot.exists) return null;
-        final shout = Shout.fromDocument(snapshot);
-        if (!shout.isActive) return null;
-        if (focusCommentId == null) return (shout, null);
-        final ref = shoutReference.collection('comments').doc(focusCommentId);
-        final comment = await readConfirmed(tx, ref);
-        if (comment == null) return null;
-        return (shout, comment.data()?['createdAt'] as Timestamp?);
-      }
-
-      // Use a fresh server request for the parent and optional comment.
-      // A server-only get can reuse an earlier Listen RPC's request time.
-      final target = _useLifecycleSources
-          ? await firestore.runTransaction(readTarget, maxAttempts: 1)
-          : await readTarget(null);
+      final target = await source.readTarget(load);
       if (!current() || !context.mounted) return;
       if (target == null || !target.$1.isActive) {
         _showUnavailable(context);
         return;
       }
-      final (shout, focusCommentCreatedAt) = target;
-      final results = await Future.wait([
-        shoutReference.collection('saves').doc(uid).get(),
-        shoutReference.collection('reactions').doc(uid).get(),
-      ]);
+      (shout, focusCommentCreatedAt) = target;
+      await source.loadViewerState(shout, uid);
       if (!context.mounted || !current()) return;
-      shout.isSaved = results[0].exists;
-      final reactionType = results[1].data()?['type'] as String?;
-      shout.isLiked = reactionType == 'like';
-      shout.isDisliked = reactionType == 'dislike';
 
       if (!shout.isActive) {
         _showUnavailable(context);
         return;
       }
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ShoutDetailPage(
-            shout: shout,
-            onSave: () => onSave(shout),
-            onReaction: (like) => onReaction(shout, like: like),
-            focusCommentId: focusCommentCreatedAt == null
-                ? null
-                : focusCommentId,
-            focusCommentCreatedAt: focusCommentCreatedAt,
+    } catch (error) {
+      if (!context.mounted || !current()) return;
+      final code = transactionFailureCode ?? liveDataFailureCode(error);
+      if (!markingRead &&
+          (code == 'permission-denied' || code == 'not-found')) {
+        _showUnavailable(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(context, 'Shout se nepodařilo otevřít. Zkus to znovu.'),
+            ),
           ),
-        ),
-      );
-    } on FirebaseException {
-      if (context.mounted && current()) _showUnavailable(context);
+        );
+      }
+      return;
     }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShoutDetailPage(
+          shout: shout,
+          onSave: () => onSave(shout),
+          onReaction: (like) => onReaction(shout, like: like),
+          focusCommentId: focusCommentCreatedAt == null
+              ? null
+              : focusCommentId as String?,
+          focusCommentCreatedAt: focusCommentCreatedAt,
+        ),
+      ),
+    );
   }
 
   void _showUnavailable(BuildContext context) {
@@ -306,7 +362,7 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = document.data();
+    final data = source.data;
     final fallback = data['actorNickname'] as String? ?? tr(context, 'Někdo');
     final actorId = data['actorId'] as String? ?? '';
     NotificationEventCard card(String actor) => NotificationEventCard(

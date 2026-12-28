@@ -211,6 +211,8 @@ const vietnameseTranslations = <String, String>{
   'Odkazovaný komentář už není dostupný.':
       'Nhận xét được liên kết không còn tồn tại.',
   'Tento Shout už není dostupný.': 'Shout này không còn khả dụng.',
+  'Shout se nepodařilo otevřít. Zkus to znovu.':
+      'Không thể mở Shout. Hãy thử lại.',
   'Shout s nízkým hodnocením': 'Đánh giá thấp shout',
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'Cái này shout đã bị sụp đổ vì xếp hạng tiêu cực mạnh mẽ.',

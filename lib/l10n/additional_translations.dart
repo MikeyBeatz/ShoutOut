@@ -1507,6 +1507,11 @@ const additionalTranslations = <String, List<String>>{
     'Ce Shout n’est plus disponible.',
     'Ĉi tiu Shout ne plu disponeblas.',
   ],
+  'Shout se nepodařilo otevřít. Zkus to znovu.': [
+    'Impossibile aprire lo Shout. Riprova.',
+    'Impossible d’ouvrir le Shout. Réessaie.',
+    'Ne eblis malfermi la Shout. Provu denove.',
+  ],
   'Shout s nízkým hodnocením': [
     'Shout con valutazioni negative',
     'Shout mal noté',

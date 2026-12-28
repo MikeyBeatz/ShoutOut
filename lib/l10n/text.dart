@@ -252,6 +252,8 @@ const _english = <String, String>{
   'Odkazovaný komentář už není dostupný.':
       'The linked comment is no longer available.',
   'Tento Shout už není dostupný.': 'This Shout is no longer available.',
+  'Shout se nepodařilo otevřít. Zkus to znovu.':
+      'Couldn’t open the Shout. Try again.',
   'Shout s nízkým hodnocením': 'Low-rated shout',
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'This shout was collapsed because of strongly negative ratings.',
@@ -634,6 +636,8 @@ const _german = <String, String>{
   'Odkazovaný komentář už není dostupný.':
       'Der verlinkte Kommentar ist nicht mehr verfügbar.',
   'Tento Shout už není dostupný.': 'Dieser Shout ist nicht mehr verfügbar.',
+  'Shout se nepodařilo otevřít. Zkus to znovu.':
+      'Der Shout konnte nicht geöffnet werden. Versuch es noch einmal.',
   'Shout s nízkým hodnocením': 'Shout mit niedriger Bewertung',
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'Dieser Shout wurde wegen stark negativer Bewertungen eingeklappt.',
@@ -1013,6 +1017,8 @@ const _polish = <String, String>{
   'Odkazovaný komentář už není dostupný.':
       'Komentarz, do którego prowadzi link, nie jest już dostępny.',
   'Tento Shout už není dostupný.': 'Ten Shout nie jest już dostępny.',
+  'Shout se nepodařilo otevřít. Zkus to znovu.':
+      'Nie udało się otworzyć Shouta. Spróbuj ponownie.',
   'Shout s nízkým hodnocením': 'Shout z niską oceną',
   'Tento Shout byl sbalen kvůli výrazně negativnímu hodnocení.':
       'Ten shout został zwinięty z powodu bardzo negatywnych ocen.',
