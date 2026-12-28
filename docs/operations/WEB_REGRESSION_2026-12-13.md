@@ -646,11 +646,11 @@ nezaměňují za roli původně plánovanou.
 
 | ID / oblast | Existující podklad | Zbývající hranice |
 |---|---|---|
-| G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatická acquisition](../../test/location_acquisition_test.dart) | Společný návrat/přepnutí účtu ve finálním prostředí, ne opakování pilotu publikování |
+| G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatické získání polohy](../../test/location_acquisition_test.dart) | [Návrat a přepnutí účtu v DEV](#business-inbox-result-dec28) ověřeny ve stejném okně Chromu. |
 | G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) a [použitý odkaz, vstupy a čekání po opravě synchronizace](#business-email-inbox-dec28) | Zbývá neplatný a přirozeně expirovaný odkaz v reálném prostředí. |
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
-| B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | Dokončit společný průchod přepnutím na schválenou firmu s funkčním feedem a aktivním cílem oznámení. |
+| B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | [Přepnutí na schválenou firmu, načtení feedu a otevření komentáře z oznámení](#business-inbox-result-dec28) ověřeny v DEV. |
 | S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27), [posun seznamu](../../test/spatial_feed_view_test.dart) | Přijato v DEV. Slow 4G, výpadek, návrat online, zachování karty a změna účtu byly ověřeny ručně. Posun pokrývá automatický test. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
@@ -739,24 +739,19 @@ Zbývá ověřit, že příjemce varování nezíská interní postih.
 [Čtení přes termín v otevřené relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
 a [úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
 byly v DEV ověřeny samostatně.
-Pro kontrolu návratu do čekající žádosti je nutný účet v tomto stavu.
-Schválený TestBusiness ho nenahradí. Další podmínky [G-AUTH a S-ROLE](#regression-evidence)
+Další podmínky [G-AUTH a S-ROLE](#regression-evidence)
 zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,
 lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
 ověřit také [BL-044](../BACKLOG.md#bl-044).
 
 **Spojení G-AUTH a B-FLOW.** [Průchod na webu DEV](#business-email-inbox-dec28)
-využívá jednu čekající žádost a kontrolu na aktivním účtu.
+spojil jednu čekající žádost a kontrolu na aktivním účtu.
 [Čekající žádost i osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 už prošly před [opravou synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result).
-Po samostatném výběru a schválení testovacího účtu lze využít jednu
-čekající Business žádost s dostupnou poštou. Během čekání i po opětovném
-přihlášení ověřit, že se nespustí `getReadStatePage` ani `getFeedPage`.
-U schváleného účtu poté ověřit načtení feedu. Zaznamenat jen verzi,
-počet požadavků a výsledek, bez síťových adres a údajů účtu.
+Proto jsme nyní ověřili i nepřítomnost předčasných volání v čekajícím
+stavu a [funkční feed po přepnutí účtu](#business-inbox-result-dec28).
 
-U stejného testovacího účtu lze doplnit verzi klienta k [použitému odkazu](../BACKLOG.md#bl-057)
-a ověřit neplatný odkaz. Pro [přirozenou expiraci](../BACKLOG.md#bl-058)
+Pro [přirozenou expiraci](../BACKLOG.md#bl-058)
 ponechat poslední odkaz nepoužitý. Do kontroly neposílat nový reset,
 neměnit heslo ani nerušit žádost. Zaznamenat, kdo odkaz obsloužil.
 [Přechod na vlastní doménu](../BACKLOG.md#bl-059) má samostatná kritéria.
@@ -798,6 +793,38 @@ odkazu z pošty skončilo odmítnutím. V Auth je změna hesla v 18:04:26 UTC
 a další přihlášení po ní. V 18:06:45 UTC žádost stále čekala bez role
 a bez profilu. Opakování odkazu doplňuje verzi klienta k [BL-057](../BACKLOG.md#bl-057).
 Přirozené vypršení dosud nepoužitého odkazu má vlastní podmínku [BL-058](../BACKLOG.md#bl-058).
+
+<a id="business-inbox-result-dec28"></a>
+
+#### Otevření aktivního komentáře z oznámení
+
+**Přepnutí na schválenou firmu.** Pod TestBusiness se feed načetl.
+Ve stejném okně se při filtru `getFeedPage` zobrazily tři odpovědi
+HTTP 200 a úvodní požadavek `preflight` s HTTP 204. Filtr tedy při
+aktivním účtu zachytil volání, která u čekající žádosti chyběla.
+Tato kontrola sama neurčuje důvod počtu volání. V 18:11:58 UTC
+vznikl jediný Shout `MVP Inbox 90a8`. Server v 18:13:22 UTC potvrdil
+platnost 48 hodin, aktivní stav bez propagace, archivní vazbu,
+nulový počet komentářů a nepřítomnost oznámení o komentáři.
+
+**Oznámení.** Bright_Otter_182 přidal jeden veřejný komentář. Po návratu
+na TestBusiness uživatel potvrdil, že v seznamu nebyl název ani úryvek
+Shoutu. Po kliknutí se otevřel správný detail s komentářem a po návratu
+zmizela tečka. Kontrola v 18:17:05 UTC doložila jeden komentář s vazbou
+na archiv. Oznámení mělo správného autora události a odkazy na oba
+dokumenty, počet událostí 1, čas vytvoření 18:15:09 UTC a čas přečtení
+18:15:45 UTC. Neobsahovalo pole `targetTitle`, `text`, `body`,
+`commentText` ani `targetText`.
+
+**Úklid a výsledek B-FLOW.** V 18:20:07 UTC chyběl původní dokument
+komentáře, počítadlo bylo nulové a Shout měl stav `deleted`. Veřejná
+platnost skončila, lhůta historie běžela a archiv Shoutu odpovídal
+originálu. Přečtené oznámení zůstalo bez kopie obsahu. Kontrola doplňuje
+[dřívější kroky Business účtu](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+a uzavírá Business část MVP-20 v DEV. Přirozená expirace odkazu pro
+obnovu hesla patří samostatně do G-AUTH.
+
+#### Neplatný a přirozeně expirovaný odkaz
 
 **Rozlišení výsledků.** U každého doručeného odkazu zaznamenat pouze typ
 obsluhy, čas a výsledek. [Firebase může stejnou chybou odmítnout neplatný,
@@ -877,9 +904,9 @@ seznamu se zobrazilo „Shout se nepodařilo otevřít. Zkus to znovu.“
 **Potvrzení na DEV.** Na [opraveném webu DEV](WEB_ENVIRONMENTS.md#notification-target-dev)
 uživatel pod TestBusiness potvrdil zobrazení zprávy o nedostupném Shoutu.
 Při rychlém klikání se hlášky řadily za sebe a barvy neodpovídaly motivu.
-Odděleně zůstávají bez živého ověření odkaz na aktivní detail, regionální
-rozhodnutí a porovnání interní poznámky s varováním příjemce. Pro tyto
-kroky nebyly v průchodu k dispozici vhodné případy.
+[Odkaz na aktivní detail](#business-inbox-result-dec28) jsme později
+ověřili na novém komentáři. Bez živého ověření zůstávají regionální
+rozhodnutí a porovnání interní poznámky s varováním příjemce.
 
 <a id="feedback-dec28"></a>
 
