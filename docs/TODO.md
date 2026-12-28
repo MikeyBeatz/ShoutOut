@@ -52,11 +52,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
    Zahrnout neplatné, použité a expirované e-mailové odkazy, návrat
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
-4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
-   po [ověření nové relace v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
-   ověřit [otevřenou relaci mezi expirací a zápisem údržby](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-followup).
-   Historie autora je potvrzená. Samostatně ověřit doručení varování
-   po [místním ověření](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
+4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
+   [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
+   i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).
+   Zbývá [otevření aktivního cíle oznámení a doručení varování bez interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check).
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)

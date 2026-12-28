@@ -167,8 +167,8 @@ Při závěrečné regresi před vydáním zbývá posoudit zápis při výpadku
 [Dřívější zkouška B2](../plans/feed/B2_DEV_ROLLOUT.md#b2-acceptance-complete)
 ověřila opakování čekajícího zápisu přečtení po přerušení přenosu a restartu.
 Při prosincové kontrole se nový zápis během výpadku nezkoušel.
-[Otevřený detail při expiraci](../plans/MVP_21_LEGAL_REVIEW.md#dev-release)
-má samostatná kritéria.
+[Otevřený detail při expiraci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
+prošel samostatnou kontrolou v DEV.
 
 <a id="feed-failure-messages"></a>
 
@@ -673,7 +673,7 @@ použila dva schválené Shouty bez postihu.
 
 | Kontrola | Výsledek |
 |---|---|
-| [Plná karta a časová kontrola detailu](../../test/shout_content_expiry_test.dart) | Bez dalšího snímku dat zmizel název, text i ovládání cizího příspěvku. Test zahrnuje shodné termíny, dřívější `publicUntil` i starší dokument bez něj. Vlastní historie zůstala jen ke čtení do `historyUntil`. Ověřeny komponenty ve Flutteru, celý otevřený webový detail dosud čeká. |
+| [Plná karta a časová kontrola detailu](../../test/shout_content_expiry_test.dart) | Bez dalšího snímku dat zmizel název, text i ovládání cizího příspěvku. Test zahrnuje shodné termíny, dřívější `publicUntil` i starší dokument bez něj. Vlastní historie zůstala jen ke čtení do `historyUntil`. |
 | [Původní spojení](../../tools/rules/content_lifecycle.integration.test.mjs) | Po přirozeném uplynutí platnosti bez zápisu vrátilo čtení přes původní kanál Listen Shout, komentář, seznam a dokonce druhý, dosud nenačtený Shout. Všechna tato čtení měla `fromCache=false`. Samostatné čtení místní kopie komentáře mělo `fromCache=true`. |
 | Nové čtení | Transakce na původní instanci odmítla Shout i komentář. Nové spojení a obnovené spojení zamítly přímá čtení i seznam. Historie autora zůstala dostupná. Soukromá odpověď byla přístupná oběma účastníkům, třetí osobě byla odepřena. |
 | [Rozhodnutí moderační fronty](../../tools/rules/moderation_authority.integration.test.mjs) | Od podání hlášení přes rozhodnutí i jeho opakování vzniklo jediné varování. Příjemce získal v seznamu i detailu stejný důvod, ID uživatele, moderátora a postihu a čas. Hlášení, oznamovatel a archivní obsah se do varování nepřenesly. Přímé čtení interních podkladů příjemcem bylo odmítnuto. Oznamovatel ani jiný běžný účet nezískali cizí varování. |
@@ -687,7 +687,7 @@ ani neověřila čtení přihlášeným uživatelem. [Serverové knihovny](https
 ověřují oprávnění pomocí IAM. Nový živý případ ani postih
 nebyly součástí tohoto úseku.
 
-**Otevřené riziko pro MVP-21.** [Úplné CI ze zdroje `b6d252e`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52286627569/job/161699592656)
+**Porovnání emulátoru a DEV.** [Úplné CI ze zdroje `b6d252e`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52286627569/job/161699592656)
 zopakovalo v emulátoru čtení po expiraci včetně dosud neotevřeného Shoutu.
 [Čas pravidel](https://firebase.google.com/docs/reference/rules/rules.firestore.Request#time)
 označuje přijetí požadavku službou. Samotná definice nerozhoduje, jak
@@ -699,10 +699,12 @@ bylo šest veřejných čtení po zásahu údržby odmítnuto, soukromá odpově
 účastníkovi zůstala. TestBusiness potvrdil obě položky v historii
 s komentáři. Neaktivní pole pro zadání komentáře tam zůstalo viditelné.
 Při běžném psaní chybělo tlačítko odeslání vedle pole.
-Měření v původní relaci se přerušilo. Otevřený
-zůstává přístup před zásahem údržby a stránka Moje varování přes
-Profil → Varování. Samotné skrytí textu
-neprokazuje ukončení přístupu. Čtení názvů ve starých oznámeních řeší
+Měření v původní relaci se přerušilo. Ve [druhém vzorku v DEV](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
+z otevřeného detailu automaticky zmizel veřejný text i komentář.
+Server ještě před údržbou odmítl všech šest veřejných čtení a účastník
+dál viděl soukromou odpověď. Kopie komentáře zůstala v místní mezipaměti.
+Zbývá stránka Moje varování přes Profil → Varování.
+Čtení názvů ve starých oznámeních řeší
 [oddělený úklid](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).
 
 ## Jeden závěrečný ruční blok
@@ -733,9 +735,10 @@ zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
 
 **Co vyžaduje samostatný důkaz.** Viditelná hláška sama nedokládá
 [odmítnutí přístupu na serveru](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
-Zvlášť doložit [čtení přes termín v otevřené relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-followup)
-a přístup k internímu postihu. [Úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
-byl v DEV ověřen samostatně.
+Zbývá ověřit, že příjemce varování nezíská interní postih.
+[Čtení přes termín v otevřené relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
+a [úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+byly v DEV ověřeny samostatně.
 Pro kontrolu návratu do čekající žádosti je nutný účet v tomto stavu.
 Schválený TestBusiness ho nenahradí. Další podmínky [G-AUTH a S-ROLE](#regression-evidence)
 zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,

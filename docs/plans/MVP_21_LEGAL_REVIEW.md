@@ -6,7 +6,7 @@
 
 **Rozhodnutí k přípravě.** Pro českou s.r.o. doporučuji jednu českou sadu podmínek, informací o soukromí a pravidel komunity. K ní veřejnou stránku kontaktů, oznámení nezákonného obsahu a možnosti přezkumu. Pro další země přidávat jen potřebné odchylky po kontrole místního práva. První trh ČR je pracovní předpoklad. Název společnosti, sídlo, cílové země, velikost skupiny ani smlouvy se službami zatím nejsou doložené.
 
-**Co brání vydání.** Před zveřejněním je potřeba vyřešit skutečnou dostupnost obsahu po expiraci, ochranu oznamovatelů, důvod a rozsah archivace, výmaz vedlejších kopií a informování před prvními přenosy. Pouhá výměna vzorových podmínek tyto problémy nevyřeší.
+**Co brání vydání.** Po [kontrole expirace v DEV](#dev-expiry-open-result) zbývá posoudit dřívější dopad, ochranu oznamovatelů, důvod a rozsah archivace, výmaz vedlejších kopií a informování před prvními přenosy. Pouhá výměna vzorových podmínek tyto problémy nevyřeší.
 
 Výchozí stav a čísla řádků odpovídají zdroji `395aa6ad6ee758dd11f7b1eced44094dae95d140`. Na [místní opravy](#local-fix) navazuje [ověřené vydání do DEV](#dev-release). Rozbor nenahrazuje stanovisko právníka, kontrolu smluv ani audit skutečné produkce. Právní verze a retenční lhůty zůstávají stejné.
 
@@ -40,7 +40,7 @@ návrh, výsledek testu a právní kontrolu.
 
 | Ukázka záznamu | Stav a důkaz | Další krok |
 |---|---|---|
-| 27.–28. 12. 2026 · ČR · body 2, 5, 7 a 9 · [zkouška expirace](#dev-expiry-pilot) | [Vydání opravy](#dev-release), [serverový průběh](#dev-expiry-result) a [nová relace](#dev-expiry-client) ověřeny v DEV. Účel, příjemci, běžné lhůty a podmínky se nemění. | Přerušené měření ponechat otevřené pro čtení před zásahem údržby. Případný dopad na dřívější data posoudí vlastník s právníkem před vydáním. |
+| 27.–28. 12. 2026 · ČR · body 2, 5, 7 a 9 · [zkouška expirace](#dev-expiry-pilot) | [Vydání opravy](#dev-release), [serverový průběh](#dev-expiry-result), [nová relace](#dev-expiry-client) i [otevřená relace před údržbou](#dev-expiry-open-result) ověřeny v DEV. Účel, příjemci, běžné lhůty a podmínky se nemění. | Případný dopad na dřívější data posoudí vlastník s právníkem před vydáním. |
 
 Podklady pro body 1–8 jsou v oddílech 1–3 a [postupu pro žádosti](#prava).
 Základ tvoří [GDPR, zejména čl. 5–6, 9, 12–22, 25–28, 30, 32–36 a 44–49](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=cs),
@@ -331,12 +331,11 @@ vlastní interní postih. U cizího veřejného obsahu kontrolovala historii
 a stav smazání bez přímé kontroly obou termínů veřejné platnosti.
 Porovnání verzí nedokládá, kdo data skutečně četl.
 
-**Vyhodnocení v DEV.** Podle [výsledku zkoušky](#dev-expiry-result)
-odděleně vyhodnotit ukrytí textu, výsledek dalšího
-čtení serveru přes původní spojení i nové připojení, vlastní historii
-a účastnické odpovědi. Ověřit též oddělení uživatelského oznámení od
-interního postihu. Pokud server dál vrací cizí text, neuzavírat ověření
-a navrhnout pro dotčené čtení serverový postup nezávislý na stáří spojení.
+**Vyhodnocení v DEV.** V [otevřené relaci před údržbou](#dev-expiry-open-result)
+i [nové relaci po údržbě](#dev-expiry-client) server odmítl všech šest
+veřejných čtení a účastník získal soukromou odpověď. Uživatel ověřil
+skrytí veřejného textu i vlastní historii autora ve dvou samostatných
+zkouškách. Zbývá ověřit oddělení varování uživatele od interního postihu.
 Při návratu zachovat zpřísněná pravidla a serverové kontroly včetně
 ochrany interních postihů.
 
@@ -536,8 +535,8 @@ oznámení při inventuře. Rozsah skutečných přenosů zůstává neznámý.
 ### Patnáctiminutová zkouška expirace v DEV
 
 Následuje záznam původního běhu `bb2281f` ze zdroje `227a847`.
-Tento běh skončil. Pro nový vzorek platí pouze
-[postup otevřené relace](#dev-expiry-open-followup).
+Tento běh skončil. [Výsledek otevřené relace](#dev-expiry-open-result)
+pochází z dalšího samostatného vzorku.
 
 **Rozsah.** Po [místním výsledku](../operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local)
 ověřit, zda se skutečné čtení cizího veřejného obsahu zastaví v okamžiku
@@ -659,10 +658,9 @@ komentářů a neaktivního vstupu. Pole pro nový komentář přesto zůstalo
 viditelné. Na aktivním Shoutu chybělo samostatné odesílací tlačítko.
 Pozorování ukrytí veřejného textu během původní relace nebylo doloženo.
 
-**Zbývající důkaz.** Původní pokus znovu nezakládat. Čtení po přepnutí
+**Hranice prvního pokusu.** Původní pokus znovu nezakládat. Čtení po přepnutí
 na `expired` nemůže dodatečně ověřit interval před zásahem údržby.
-Pro případný další schválený průchod ponechat kartu viditelnou až do
-výsledku včetně okamžiku expirace. Stav `READY` nepředávat během měření.
+Tento interval doložil [druhý pokus](#dev-expiry-open-result).
 
 <a id="open-expiry-timing"></a>
 #### Jak rozlišit expiraci a zásah údržby
@@ -687,6 +685,9 @@ Jedna instance SDK nedokládá nepřerušené fyzické spojení.
 
 <a id="dev-expiry-open-followup"></a>
 #### Jedna otevřená relace v DEV · vzorek `8c0d12e`
+
+**Uzavřeno.** [Výsledek zkoušky](#dev-expiry-open-result) je zaznamenaný.
+Jednorázový postup již neopakovat.
 
 **Rozsah 28. 12. 2026.** Vlastník schválil pouze novou pevnou dvojici
 na 15 minut, celkem jeden komentář a jednu soukromou odpověď na A ve
@@ -734,9 +735,40 @@ do +2 412 ms odmítlo všech šest čtení. Soukromá odpověď byla v obou
 případech dostupná účastníkovi. Autor přečetl všechny čtyři dokumenty.
 Z těchto místních výsledků nelze určit chování služby v DEV.
 
+<a id="dev-expiry-open-result"></a>
+#### Výsledek otevřené relace v DEV · 28. 12. 2026
+
+**Ověřeno v Chromu.** Ve vzorku `8c0d12e` server odmítl všech šest
+veřejných čtení po expiraci ještě před zásahem údržby. Uživatel pod
+Bright_Otter_182 potvrdil, že z otevřeného detailu A bez zásahu zmizel
+veřejný text i komentář a soukromá odpověď zůstala viditelná.
+
+[Úplné CI 52325967633](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52325967633)
+ověřilo nástroj ze zdroje `4896450f17c2fe21007c4b66937899b60f681569`.
+V projektu `shoutout-dev-46c81` odpovídaly web i pravidla
+[prvnímu průchodu](#dev-expiry-result). Bez nového nasazení.
+Po kontrole účtů, poboček, volných cest a připravenosti klienta vznikly
+pouze dva Shouty, jeden veřejný komentář a jedna soukromá odpověď u A.
+
+| Čas UTC nebo odstup od společného termínu | Ověřeno |
+|---|---|
+| 15:59:18,059 → 16:14:18,059 | Zápis potvrzen v 15:59:21,941. Při kalibraci byl čas PC o 2 938 ms napřed. |
+| −141 s | Klient v otevřeném detailu A ohlásil připravenost. B nebyl otevřen. |
+| +2,008 až +2,746 s | Server odmítl přímá čtení B, A a komentáře, dotaz na komentář i samostatné transakce pro A a komentář. Obě odpovědi HTTP 403 při transakcích byly očekávané. Transakce účastníka poté získala soukromou odpověď ze serveru. |
+| +10,038 a +25,850 s | Oba serverové snímky potvrdily nezměněné zdroje, A i B stále ve stavu `active`, čtyři archivní vazby a shodu kalibrace hodin. Pro každý snímek vyšlo `classifyOpenExpiry` jako `public-denied` i s rezervou 1 500 ms na obou koncích intervalu. |
+| +51,445 a +51,741 s | Údržba změnila B a poté A na `expired`. |
+| +60,066 s | Potvrzeny oba stavy a všechny čtyři archivní vazby. Historie do 4. 1. 2027, archiv do 5. 3. 2027, vždy 16:14:18,059 UTC. Budoucí výmaz zatím nebylo možné pozorovat. |
+
+**Meze důkazu.** V mezipaměti chyběl B, kopie dříve načteného komentáře
+v ní zůstala. Zkouška potvrzuje skrytí textu a odepření nového čtení
+ze serveru. Fyzický výmaz místní kopie ani nepřerušené síťové spojení
+nedokládá. Odlišný výsledek emulátoru se v této relaci v DEV neprojevil.
+Po ověření shody byl místní `open.js` odstraněn. Doklady obou pokusů
+zůstaly zachované bez UID.
+
 ### Navržené společné úseky
 
-1. **Přednostně přístup k datům.** Dokončit výše uvedené ověření. Zjistit skutečný rozsah dřívějšího nasazení a dopad podle dostupných dokladů. Případný incident vyhodnotit podle oddílu 6.
+1. **Přednostně přístup k datům.** Ověřit [otevření aktivního cíle oznámení a oddělení důvodu varování](../operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check). Zjistit skutečný rozsah dřívějšího nasazení a dopad podle dostupných dokladů. Případný incident vyhodnotit podle oddílu 6.
 2. **Životní cyklus a poskytovatelé.** Souběžně doplnit firmu, kontakty, první země, velikost skupiny a smlouvy. Změřit úložiště prohlížeče, předání, lhůty a výmaz všech kopií i s restartem, chybou a obnovou. Uzavřít posouzení rizik, oprávněných zájmů, věku a soukromých kopií. Nové délky uchování ani nové sběry nejsou schválené.
 3. **Texty, formuláře a obsluha.** Podle výsledku dopracovat úplnou českou verzi včetně práv, odpovědnosti a změn, právní kontrolu a překlady pro všech deset jazyků. Připravit veřejné informace před sběrem, kontaktní místa, hlášení, potvrzení, výsledky a přezkum. Vyzkoušet cvičný přístup, opravu, přenos, námitku, výmaz a incident včetně účtu bez přístupu. Sloučit ruční ověření do jednoho bloku.
 4. **Schválená verze a přechod.** Sladit [klienta](../../lib/legal_policy.dart), [produkční profil](../../lib/production_profile.dart), [backend](../../functions/legal_policy.js), pravidla a obsah ve všech jazycích. Rozlišit změnu podmínek, oznámení změny soukromí a nové volitelné souhlasy. Doklad staré verze nepřepisovat. Otestovat staršího klienta, přijetí, odmítnutí, odhlášení, smazání a návrat. Verzi ani datum aktivace neurčovat před schválením.

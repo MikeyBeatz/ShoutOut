@@ -5,31 +5,23 @@ Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-20/21 – čtení po expiraci.** Po [úplném CI zdroje `b6d252e`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52286627569)
-proběhl [úklid DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).
-Všech pět oznámení zůstalo, kopií názvů je nula.
-[Web DEV `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev) se nezměnil.
-
+**MVP-20/21 – oznámení a varování.** Zbývá [ověřit otevření aktivního
+cíle oznámení a zobrazení varování bez interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check).
+Při [úklidu DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+zůstalo všech pět oznámení, kopií názvů je nula.
 [Oprava historie a důvodů postihů](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev)
-je ověřená v DEV.
-[Místně](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local) se text
-včas skryl a varování neobsahovalo interní podklady. Původní spojení
-v emulátoru však po expiraci vrátilo i dosud nenačtený Shout.
-[Po úplném CI `227a847`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52308677691)
-proběhla [patnáctiminutová zkouška v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-result).
-Čtení před termínem, přechod A i B do historie a všechny čtyři archivní
-vazby jsou potvrzené. V [nové relaci](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
-bylo všech šest veřejných čtení odmítnuto a účastník získal soukromou odpověď.
-Původní relace skončila `interrupted` před měřením. Ověření čtení mezi
-expirací a zápisem údržby zůstává otevřené. Původní pokus neopakovat.
-Pro [jediný nový vzorek](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-followup)
-prošlo 23 testů a dvě kontroly v emulátoru. Před zápisem v DEV ověřit
-úplné CI, připravenost klienta a nové cesty.
-TestBusiness potvrdil historii obou Shoutů s komentáři. Skrytí veřejného
-textu v otevřeném detailu zatím dokládá místní test komponent.
+je ověřená v DEV. Oddělení varování od interních podkladů zatím dokládá
+[místní test](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
+
+**Expirace v DEV ověřena.** Po [úplném CI nástroje `4896450`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52325967633)
+na [stávajícím webu `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)
+server odmítl všech šest veřejných čtení v [otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result).
+Veřejný text i komentář samy zmizely, účastník dál viděl soukromou odpověď.
+Odlišné chování emulátoru se zde neprojevilo. [Nová relace po údržbě
+a historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client) prošly dříve.
+Oba průchody jsou uzavřené bez nového nasazení.
 [Psaní komentářů, tlačítko odeslání a skrytí pole v historii](operations/MVP_FINAL_OPTIMIZATION.md#comment-writing)
 patří podle rozhodnutí vlastníka do závěrečné optimalizace před MVP.
-Viditelnost varování a otevření aktivního cíle zůstávají samostatně.
 Dřívější dopad zůstává k posouzení. Pro další změny platí
 [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
 Finální verzi projde vlastník před spuštěním se svým právníkem.

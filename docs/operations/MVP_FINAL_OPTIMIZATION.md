@@ -54,7 +54,8 @@ zůstává součástí vývoje a nečeká až na tento blok.
 Vlastník 28. 12. 2026 přesunul úpravu psaní do závěrečné optimalizace
 před MVP. [Při kontrole expirace](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
 zůstalo v historii neaktivní pole a v aktivním detailu chybělo tlačítko
-odeslání. Přístup k obsahu po expiraci se dál ověřuje samostatně.
+odeslání. [Přístup k obsahu po expiraci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
+byl v DEV ověřen samostatně.
 
 - [ ] Na telefonu i počítači projít psaní veřejného komentáře a soukromé
   odpovědi v [detailu Shoutu](../../lib/src/shout_detail.dart). Před odesláním
