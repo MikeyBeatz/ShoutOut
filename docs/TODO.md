@@ -56,7 +56,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
    [Použitý odkaz i návrat do čekající žádosti](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28)
    a [neplatný odkaz](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
-   jsou ověřené. Ve správě zbývá ověřit regionální oprávnění.
+   jsou ověřené. [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
+   prošlo. [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
+   ověřena místně. Po vydání ověřit dvě karty při [společné kontrole varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal).
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).

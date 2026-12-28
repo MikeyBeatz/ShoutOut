@@ -651,7 +651,7 @@ nezaměňují za roli původně plánovanou.
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | [Přepnutí na schválenou firmu, načtení feedu a otevření komentáře z oznámení](#business-inbox-result-dec28) ověřeny v DEV. |
-| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md) | Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
+| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md), [region a varování v emulátoru](#regional-warning-dec28) | [Oprava přepnutí účtu](#session-fix-dec28) ověřená místně. Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27), [posun seznamu](../../test/spatial_feed_view_test.dart) | Přijato v DEV. Slow 4G, výpadek, návrat online, zachování karty a změna účtu byly ověřeny ručně. Posun pokrývá automatický test. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
 | A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver a klávesnice](#manual-dec22) | Potvrzeno na iPhonu a pomocí Tab a Shift+Tab na počítači. Českou výslovnost značky prověřit po MVP. |
@@ -707,6 +707,94 @@ Zbývá stránka Moje varování přes Profil → Varování.
 Čtení názvů ve starých oznámeních řeší
 [oddělený úklid](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).
 
+<a id="regional-warning-dec28"></a>
+
+## Regionální rozhodnutí a soukromí varování · 28. 12. 2026
+
+V emulátoru Firestore prošlo 53 různých testů ve čtyřech sadách.
+Po opravě odkazu na ID testovacího Shoutu prošla dotčená sada 15/15.
+Použité scénáře pokrývají [oprávnění a pravidla](../../tools/rules/moderation_authority.integration.test.mjs),
+[rozhodnutí fronty](../../functions/moderation_case_decision.integration.test.js),
+[postihy](../../functions/moderation_sanctions.integration.test.js) a
+[přístup k frontě](../../tools/rules/moderation_queue_access.integration.test.mjs).
+
+| Situace v emulátoru | Pozorování |
+|---|---|
+| Dva moderátoři úrovně 3, jeden pouze pro DE, druhý pouze pro CZ-42 | Oba viděli stejná metadata českého hlášení včetně důvodu. Filtr CZ prvnímu neumožnil otevřít podklad ani zahájit rozhodnutí. Případ zůstal beze změny. |
+| Podklad CZ-42 | Sousední CZ-41 nestačí. CZ-42 dovolila čtení s jedním záznamem přístupu. Po změně na DE se zastavil i rozpracovaný postih, hlášení zůstalo otevřené. |
+| Obnovení oprávnění pro CZ | Stejný požadavek dokončil původní rozhodnutí. Opakování po další ztrátě oprávnění bylo zamítnuto. S obnovenou CZ-42 vrátilo stejný výsledek. Vzniklo jediné varování a jediný interní postih. |
+| Přihlášený příjemce | Seznam i samostatné čtení vrátily přesně [pět polí varování](../reference/INTERNAL_MODERATION.md#varování). Příjemce, oznamovatel i třetí běžný účet neměli přístup k internímu postihu, hlášení ani archivu. Oznamovatel ani třetí účet nemohli číst cizí varování. Nevznikl zákaz ani omezení tvorby. |
+
+**Předběžná kontrola DEV bez zápisů.** Dne 28. 12. v 19:34:50 UTC byly
+v `shoutout-dev-46c81` aktivní fronta, archivace i geografie. TestModerator
+měl úroveň 3 a přidělené CZ i CZ-42. Ověřené profily Bright_Otter_182,
+TestBusiness, TestModerator a TestAdmin neměly varování, blokaci, omezení
+tvorby ani žádost o smazání. Ve frontě nebyl otevřený případ. Tento stav
+je třeba ověřit znovu před případným průchodem. Chybějící údaje pro živý
+test jsme nevytvářeli.
+
+<a id="warning-session-dec28"></a>
+
+### Otevřená obrazovka po změně účtu
+
+Před opravou ve čtyřech klientských sadách prošlo 39 různých testů
+([panel](../../test/moderation_queue_view_test.dart), [postihy](../../test/moderation_sanction_test.dart),
+[klient fronty](../../test/moderation_queue_client_test.dart) a [odběry](../../test/live_data_test.dart)).
+Dvě další místní diagnostiky se simulovanou autentizací však zopakovaly
+chybu. V aplikaci `ShoutOutApp` otevřít nad úvodní stránkou buď
+`WarningHistoryPage` s doručeným důvodem, nebo dialog s
+`ModerationCaseDecisionPanel` a rozepsanou interní poznámkou. Bez zavření
+odhlásit první účet a následně přihlásit druhý. V obou případech zůstal
+text první relace viditelný po odhlášení i po změně uživatele.
+
+[AuthGate](../../lib/auth_gate.dart) změnil obsah pod otevřenou obrazovkou.
+Původní [odběr](../../lib/live_data.dart) varování skončil a opožděná událost
+se nezobrazila. V navigaci ale zůstal předchozí obsah. Test dokládá riziko
+zobrazení již načtených údajů na sdíleném zařízení. Nedokládá úspěšné nové
+čtení cizích dat ze serveru ani skutečné zpřístupnění údajů v DEV.
+Před živým varováním ověřit odstranění obou obrazovek včetně dialogu,
+rozpracované poznámky a stavu případného opakování požadavku.
+
+**Opožděný krok rozhodnutí.** [Test klienta](../../test/moderation_queue_client_test.dart)
+zadržel odpověď na první krok. Dokud byl přihlášen jiný uživatel,
+původní operace se zastavila, bez předání průběhu a bez smazání poznámky
+nového uživatele. Samostatná diagnostika se simulovaným přenosem ověřila
+ještě návrat stejného uživatele. Mezi odesláním a odpovědí došlo
+k odhlášení, volání `forgetUser` a novému přihlášení se stejným UID.
+Původní operace přesto předala průběh a zavolala další krok. Kontrola
+samotného UID v [klientovi](../../lib/moderation_queue_client.dart)
+obě relace nerozlišila. Žádné skutečné rozhodnutí se neodeslalo.
+
+<a id="session-fix-dec28"></a>
+
+### Oprava oddělení relací · místní výsledek
+
+Po změně [životního cyklu aplikace](../reference/ARCHITECTURE.md)
+prošlo **196 testů v 19 cílených sadách**. Počet zahrnuje i dříve
+spuštěné sady. Všechna data v těchto testech byla místní.
+
+- [Šest scénářů navigace](../../test/account_session_navigation_test.dart)
+  běželo nad skutečným stromem aplikace se simulovanou autentizací a databází.
+  Na prvním snímku po doručení odhlášení zmizel důvod varování i předchozí
+  hláška se zapnutým i vypnutým sledováním přečtení. Nový účet mohl
+  synchronizovat přečtení. Přímá změna účtu zavřela i moderaci a potvrzení
+  postihu. Odhlášení a návrat stejného UID před vykreslením zahodily
+  poznámku. Samotná aktualizace uživatele, jazyka či motivu ji zachovala.
+  Formulář obnovy a přihlášení použil simulované služby. Při prvním
+  přihlášení zůstala otevřena zkušební registrační stránka.
+- [18 testů klienta fronty](../../test/moderation_queue_client_test.dart)
+  zahrnuje odhlášení před odesláním, během zahájení i pokračování.
+  Opožděný výsledek nezměnil stav další relace. Výslovné pokračování
+  rozpracované serverové úlohy fungovalo i po návratu stejného uživatele.
+  Dvě souběžná pokračování ve stejné relaci sdílela jeden průchod.
+
+Bez změn backendu, pravidel, lhůt či datového formátu. Oba testovací balíčky
+Firebase byly již v zámku závislostí ve stejných verzích. Oprava nemá
+přepínač. Pro návrat stačí předchozí klient, který však znovu vykazuje
+[popsané riziko](#warning-session-dec28). Ověření dvou karet v DEV a živý
+postih zbývají. Samostatně zůstává k ověření dříve otevřený podklad po
+odebrání role bez změny přihlášení.
+
 ## Jeden závěrečný ruční blok
 
 <a id="notification-privacy-check"></a>
@@ -743,6 +831,49 @@ Další podmínky [G-AUTH a S-ROLE](#regression-evidence)
 zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,
 lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
 ověřit také [BL-044](../BACKLOG.md#bl-044).
+
+<a id="regional-warning-proposal"></a>
+
+### Návrh jednoho případu pro MVP-17, 20 a 21
+
+Tento rozšířený průchod pro [BL-147](../BACKLOG.md#bl-147) je zatím návrh.
+Vyžaduje vydání [opravy oddělení relací](#session-fix-dec28),
+ověřený web a samostatný souhlas s jedním Shoutem, jedním hlášením
+a jedním skutečným varováním v `shoutout-dev-46c81`. Varování zůstane
+v historii i po odstranění Shoutu. Předem ověřit účty, oprávnění,
+výchozí historii a frontu. Použít jeden jedinečný kód případu a odlišné
+syntetické texty pro hlášení, rozepsanou poznámku i důvod varování.
+
+1. **Bright_Otter_182** vytvoří jeden běžný Shout na 48 hodin bez propagace.
+   Ověřit jeho serverem uloženou oblast a shodu s oprávněním moderátora.
+   Při neznámé nebo nepřidělené oblasti zastavit. Neměnit polohu ani role.
+2. **TestBusiness** nahlásí právě tento Shout jednou. Před rozhodnutím
+   ověřit jediný případ, autora a archivní vazbu.
+3. **TestModerator** ověří v moderaci přidělenou oblast a otevře pouze
+   určený případ v Hlášeních. Otevření podkladu se audituje.
+   U volby „Bez postihu – obsah je v pořádku“ vyplní interní poznámku.
+   Po přepnutí na „Udělit varování“ musí být důvod prázdný. Přepnutí
+   zpět obnoví poznámku. Z druhé karty se odhlásí. V první musí zmizet dialog
+   i poznámka a po přihlášení běžného účtu se nesmí vrátit. Poté se znovu
+   přihlásí jako TestModerator, ověří účet a otevře stejný případ.
+   Zvolí varování, zadá samostatný text pro příjemce a jednou uloží
+   rozhodnutí. Žádné omezení ani zákaz.
+4. **TestAdmin** v sekci Postihy ověří jediný odpovídající záznam. Serverově
+   porovnat zdrojové hlášení, přístup k podkladu, rozhodnutí a důvod.
+5. **Bright_Otter_182** v Profilu → Varování ověří vlastní důvod bez
+   poznámky, textu hlášení či identity oznamovatele. Ve stejné přihlášené
+   relaci přes klientské SDK ověřit znovu ze serveru povolenou vlastní
+   kopii a odmítnutí interního `sanctions` s `permission-denied`.
+   Čtení přes Admin SDK ani samotné zobrazení stránky tuto kontrolu nenahradí.
+   Ve dvou kartách ověřit, že po odhlášení z druhé karty zmizí i otevřené
+   varování v první a po přihlášení jiného účtu se nevrátí.
+
+Při záměně účtu, viditelných starých údajích nebo nejasném výsledku
+zastavit a ověřit skutečný stav. Žádný zápis slepě neopakovat. Po ověření
+odstraní autor běžnou cestou pouze testovací Shout. Ověřit historii a archiv,
+ponechat audit, varování a původní lhůty. Negativní test sousední oblasti
+je místní. Tento průchod sám neuzavírá [všechny role a postihy](TESTING.md#moderace-a-administrace)
+ani právní posouzení.
 
 **Spojení G-AUTH a B-FLOW.** [Průchod na webu DEV](#business-email-inbox-dec28)
 spojil jednu čekající žádost a kontrolu na aktivním účtu.

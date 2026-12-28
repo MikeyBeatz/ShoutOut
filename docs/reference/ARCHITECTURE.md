@@ -14,11 +14,23 @@ hodnotu. Feed a veřejný profil drží vlastní reakce a uložení podle ID Sho
 změna čítače nerestartuje načítání všech interakcí. Podrobnosti a zbývající
 nákladová rizika shrnuje [READ_COST_AUDIT.md](../operations/READ_COST_AUDIT.md).
 
-AuthGate při změně UID ihned vyřadí datové scope předchozího uživatele své Firebase
-app; vlastní auth odběr zůstává živý. Sdílené dokumenty, dotazy a role ověřují UID
-také při doručování včetně pozastavených front. Vyřazení zavře zdroj, vymaže
-poslední hodnotu a uvolní cache. Reauth stejného UID zdroje nerestartuje. Aktivní
-chyby se dál předávají UI; selhání rušení se výslovně hlásí bezpečným kódem.
+[ShoutOutApp](../../lib/main.dart) a obě vstupní stránky [AuthGate](../../lib/auth_gate.dart)
+sdílejí jeden odběr změn přihlášení. Při odhlášení nebo přímé změně UID se
+vyřadí odběry předchozího uživatele, otevřené stránky, dialogy i dočasné
+hlášky. Přihlášení stejného uživatele po odhlášení zakládá novou relaci,
+i když mezi událostmi neproběhlo překreslení. Obnova tokenu, opětovné
+ověření hesla, jazyk a motiv navigaci zachovají. První přihlášení dovolí
+dokončit otevřený registrační formulář. Každá relace používá vlastní
+[sledování navigace](../../lib/read_tracking_widgets.dart).
+
+Sdílené dokumenty, dotazy a role ověřují UID také při doručování včetně
+pozastavených front. Vyřazení zavře zdroj a uvolní poslední hodnotu z paměti
+sdíleného odběru. [Klient rozhodnutí](../../lib/moderation_queue_client.dart)
+kontroluje i totožnost relace. Po jejím ukončení nesmí výsledek starého
+volání spustit další krok nebo zrušit novější pokus. Odeslaná operace může
+na serveru doběhnout. Oprávněný uživatel může po novém přihlášení vědomě
+pokračovat podle serverového ID. Chyby aktivního odběru dostane rozhraní,
+selhání rušení se hlásí bezpečným kódem.
 Oprávnění nadále vynucují serverová pravidla.
 
 ## Základní principy

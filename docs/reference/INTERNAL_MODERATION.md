@@ -184,8 +184,14 @@ Mobilní moderátorský vstup zůstává dostupný pro rychlé zásahy.
 
 ### Varování
 
-Varování je zaznamenané upozornění bez automatického omezení účtu. Obsahuje
-důvod, moderátora, čas, zdrojové hlášení a vazbu na záznam v `sanctions`.
+Varování je zaznamenané upozornění bez automatického omezení účtu.
+[Server](../../functions/moderation_sanctions.js) ukládá do `warnings` pouze
+`userId`, `moderatorId`, `reason`, `sanctionId` a `createdAt`. Příjemce tedy
+může získat identifikátor moderátora. [Moje varování](../../lib/src/moderation.dart)
+zobrazuje důvod. Odkaz na zdrojové hlášení je v interním záznamu `sanctions`.
+Při varování z fronty obsahuje `reports.moderatorNote` stejný důvod určený
+příjemci. Rozepsaná poznámka jiné volby do něj nesmí přejít.
+[Ověření rozsahu přístupu](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28).
 
 Stav: **implementováno**.
 
@@ -321,8 +327,10 @@ Aktuální pracovní retenční lhůty:
 | Dočasný ban | 730 dní po skončení |
 | Trvalý ban | Po dobu blokace a následně podle procesu smazání účtu |
 
-Dokumenty již obsahují `purgeAt`, ale fyzické mazání ještě není implementované.
-Musí ho provádět důvěryhodná plánovaná serverová úloha. Po odstranění osobní
+U varování počítá server `purgeAt` na interním záznamu `sanctions`.
+Navázaná kopie `warnings` vlastní `purgeAt` nemá. Test termínu nedokládá
+fyzické smazání obou dokumentů. [Úklid při mazání účtu](../../functions/moderation_retention.js)
+řeší odstranění důvodu z navázané kopie samostatně. Po odstranění osobní
 historie lze dlouhodobě uchovat pouze anonymní souhrnné statistiky bez vazby na
 konkrétní účet. Lhůty musí být před produkcí právně posouzeny a sladěny s
 veřejnými dokumenty.

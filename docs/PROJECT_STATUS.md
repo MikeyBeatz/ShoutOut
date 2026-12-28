@@ -17,13 +17,11 @@ do kontroly přirozené expirace. Poté zrušit dočasnou registraci a ověřit 
 [Upozornění Chromu u formulářů](operations/WEB_REGRESSION_2026-12-13.md#registration-autofill-dec28)
 se podařilo zopakovat místně, všech pět kontrol heslových polí prošlo.
 
-**MVP-20/21 – oznámení a varování.** Samostatně zbývá
-[zobrazení varování bez interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check).
-Při [úklidu DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
-zůstalo všech pět oznámení, kopií názvů je nula.
-[Oprava historie a důvodů postihů](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev)
-je ověřená v DEV. Oddělení varování od interních podkladů zatím dokládá
-[místní test](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
+**MVP-17/20/21 – moderace a oddělení účtů.** [Regionální oprávnění a oddělení varování od interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
+prošly v emulátoru (53 testů). [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
+uzavírá stránky, dialogy a rozpracované požadavky předchozí relace.
+Místně prošlo 196 klientských testů. Nasazení a [společný průchod](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
+zbývají. V DEV proběhla pouze čtecí kontrola připravenosti, bez nového případu či postihu.
 
 **Expirace v DEV ověřena.** Po [úplném CI nástroje `4896450`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52325967633)
 na [stávajícím webu `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)
