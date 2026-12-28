@@ -53,9 +53,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Zahrnout neplatné, použité a expirované e-mailové odkazy, návrat
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
-   ověřit konec platnosti v otevřeném detailu i na serveru, oddělení oznámení
-   od interního postihu a dřívější dopad. Rozhodnout o
-   [starších kopiích názvů v oznámeních](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy).
+   ověřit v DEV chování původního spojení po expiraci a doručení varování
+   po [místním ověření](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
+   Po úplném CI dokončit [úklid pěti starších kopií názvů](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+   a samostatně posoudit dřívější dopad.
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
    doplnit provozovatele, podporu a postup vyřízení žádostí. Finální verzi
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).

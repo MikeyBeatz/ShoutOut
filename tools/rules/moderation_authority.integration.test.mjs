@@ -3,9 +3,15 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, where, query, limit, orderBy } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, where, query, limit, orderBy } from 'firebase/firestore';
 import { moderationAuthorityCandidate } from './moderation_authority_candidate.mjs';
 import { legacyModerationRules } from './business_authority_candidate.mjs';
+import { branchPremiumRulesCandidate } from './business_branch_premium_candidate.mjs';
+import { nicknameRulesCandidate } from './nickname_candidate.mjs';
+import { createContentLifecycleDatabase } from '../../functions/content_lifecycle.js';
+import { createModerationQueueDatabase } from '../../functions/moderation_queue.js';
+import { createModerationQueueHandlers } from '../../functions/moderation_queue_runtime.js';
+import { createContentReportOperation } from '../../functions/create_content_report.js';
 import { sanctionContentOperation, revokeSanctionOperation, managedModerationAuthorityEnabled } from '../../functions/moderation_sanctions.js';
 import { decideContentReportsOperation } from '../../functions/decide_content_reports.js';
 import { removeReportedPublicContentOperation } from '../../functions/remove_reported_public_content.js';
@@ -14,7 +20,7 @@ import { deleteShoutOperation } from '../../functions/delete_shout.js';
 import { deleteCommentOperation } from '../../functions/delete_comment.js';
 import { operationTestKey } from '../../functions/test_helpers.js';
 const sdk = createRequire(new URL('../../functions/package.json', import.meta.url));
-const { initializeApp, deleteApp } = sdk('firebase-admin/app'), { getFirestore } = sdk('firebase-admin/firestore');
+const { initializeApp, deleteApp } = sdk('firebase-admin/app'), { getFirestore, Timestamp } = sdk('firebase-admin/firestore');
 const source = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
 const token = { email: 'fixture@example.test', email_verified: true }, roles = { author: 1, reporter: 1, other: 1, business: 2, mod: 3, senior: 4, admin: 5, owner: 6 };
 let env, baseline, app, db;
@@ -26,6 +32,8 @@ async function seed(environment) {
     for (const [uid, level] of Object.entries({ ...roles, legacy: 3 })) {
       await setDoc(doc(f, `users/${uid}`), { nickname: uid });
       await setDoc(doc(f, `users/${uid}/legal/acceptance_2026_07_25`), {});
+      // The local callable fixture and the composed DEV Rules use distinct policy versions.
+      if (environment === env) await setDoc(doc(f, `users/${uid}/legal/acceptance_2026_11_27`), {});
       await setDoc(doc(f, `${uid === 'legacy' ? 'moderators' : 'accountRoles'}/${uid}`), { level, moderationScope: { global: true, countries: [], subdivisions: [] } });
     }
     await setDoc(doc(f, 'feedIndexControl/current'), { schemaVersion: 1, revision: 1, mode: 'active', readGenerationId: 'feed-test', writeGenerationIds: ['feed-test'] });
@@ -42,7 +50,9 @@ async function seed(environment) {
 before(async () => {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
   baseline = await initializeTestEnvironment({ projectId: 'shoutout-rules-test-before', firestore: { host: '127.0.0.1', port: 8080, rules: legacyModerationRules(source) } });
-  env = await initializeTestEnvironment({ projectId: 'shoutout-rules-test', firestore: { host: '127.0.0.1', port: 8080, rules: moderationAuthorityCandidate(source) } });
+  const config = JSON.parse(readFileSync(new URL('../../config/dev.json', import.meta.url), 'utf8'));
+  const rules = nicknameRulesCandidate(branchPremiumRulesCandidate(config, moderationAuthorityCandidate(source)), true);
+  env = await initializeTestEnvironment({ projectId: 'shoutout-rules-test', firestore: { host: '127.0.0.1', port: 8080, rules } });
   app = initializeApp({ projectId: 'shoutout-rules-test' }, 'moderation-authority-rules'); db = getFirestore(app);
 });
 beforeEach(async () => { await env.clearFirestore(); await seed(env); });
@@ -175,6 +185,77 @@ for (const [decision, notice] of [['warning', 'warnings'], ['restrict1d', 'conte
     }
   });
 }
+test('managed queue delivers one warning while the report and archived evidence stay internal under DEV Rules', async () => {
+  const shoutId = 'queue-source', reason = 'Synthetic confidential report', note = 'Synthetic explanation for the author';
+  const control = { schemaVersion: 1, mode: 'active', revision: 1 };
+  await db.doc('contentLifecycleControl/current').set(control);
+  await db.doc('moderationQueueControl/current').set({ ...control, incarnation: 'a'.repeat(64) });
+  const managed = createContentLifecycleDatabase(createModerationQueueDatabase(db, { enabled: true }), { enabled: true });
+  const queue = createModerationQueueHandlers(managed, { enabled: true });
+  const sourceRef = db.doc(`shouts/${shoutId}`);
+  await managed.runTransaction(tx => tx.create(sourceRef, {
+    authorId: 'author', title: 'Synthetic title', text: 'Synthetic archived source', status: 'active',
+    geography: { schemaVersion: 1, countryCode: 'CZ' }, createdAt: Timestamp.now(), expiresAt: Timestamp.fromDate(future(2)),
+  }));
+  const { reportId } = await createContentReportOperation(request('reporter',
+    { targetType: 'shout', shoutId, reason }, 'queue-report'), managed);
+  const call = (uid, data) => ({ auth: { uid, token }, app: { appId: 'test' }, data: { expectedUserId: uid, ...data } });
+  const page = uid => queue.page(call(uid, { category: 'shout', order: 'newest', area: { kind: 'all', value: '' } }));
+  await assert.rejects(page('author'), { code: 'permission-denied' });
+  const { items } = await page('mod');
+  assert.equal(items.length, 1);
+  const { caseId, incarnation, revision, representativeReport } = items[0];
+  assert.deepEqual(representativeReport, { collection: 'reports', id: reportId, reason });
+  const decision = request('mod', { caseId, expectedIncarnation: incarnation, expectedRevision: revision,
+    decision: 'warning', note }, 'queue-warning');
+  const { jobId } = await queue.start(decision);
+  const continuation = call('mod', { jobId });
+  const effect = await queue.step(continuation);
+  assert.equal(effect.effectComplete, true);
+  const done = await queue.step(continuation);
+  assert.deepEqual(done, { status: 'complete', caseId, decision: 'warning', count: 1 });
+  assert.deepEqual(await queue.step(continuation), done);
+  assert.deepEqual(await queue.start(decision), done);
+
+  const author = client('author'), moderator = client('mod');
+  const listForAuthor = (f, name) => getDocsFromServer(query(collection(f, name), where('userId', '==', 'author'), limit(50)));
+  const detail = (f, path) => getDocFromServer(doc(f, path));
+  const reportPath = `reports/${reportId}`;
+  const report = await assertSucceeds(detail(moderator, reportPath));
+  assert.equal(report.get('reporterId'), 'reporter');
+  assert.equal(report.get('reason'), reason);
+  assert.equal(report.get('resolution'), 'sanctioned');
+  const archiveKey = report.get('contentArchiveKey');
+  assert.equal(archiveKey, (await sourceRef.get()).get('contentArchiveKey'));
+  const archivePath = `contentLifecycleArchive/${archiveKey}`;
+  assert.equal((await db.doc(archivePath).get()).get('content.text'), 'Synthetic archived source');
+
+  // Match the "My warnings" query and compare the entire payload to a fresh point read.
+  const notices = await assertSucceeds(listForAuthor(author, 'warnings'));
+  assert.equal(notices.size, 1);
+  const id = notices.docs[0].id, warning = `warnings/${id}`, sanction = `sanctions/${id}`;
+  const own = (await assertSucceeds(detail(author, warning))).data();
+  assert.deepEqual(notices.docs[0].data(), own);
+  assert.deepEqual(own, { userId: 'author', moderatorId: 'mod', reason: note, sanctionId: id, createdAt: own.createdAt });
+  const internal = await assertSucceeds(detail(moderator, sanction));
+  assert.equal(internal.get('sourceReportId'), reportId);
+  assert.equal(internal.get('contentSnapshot.contentArchiveKey'), archiveKey);
+  assert.equal(internal.get('createdAt').toMillis(), own.createdAt.toMillis());
+  assert.deepEqual((await assertSucceeds(listForAuthor(moderator, 'sanctions'))).docs.map(d => d.id), [id]);
+  assert.deepEqual((await assertSucceeds(detail(moderator, warning))).data(), own);
+  await assertFails(detail(moderator, archivePath));
+  for (const other of [client('reporter'), client('other')]) {
+    await assertFails(detail(other, warning));
+    await assertFails(listForAuthor(other, 'warnings'));
+  }
+  for (const f of [author, client('reporter'), client('other')]) {
+    await assertFails(detail(f, sanction));
+    await assertFails(listForAuthor(f, 'sanctions'));
+    await assertFails(detail(f, reportPath));
+    await assertFails(getDocsFromServer(query(collection(f, 'reports'), where('shoutId', '==', shoutId), limit(50))));
+    await assertFails(detail(f, archivePath));
+  }
+});
 test('pre-existing sanction snapshots remain internal even without the managed writer', async () => {
   await baseline.clearFirestore();
   await seed(baseline);

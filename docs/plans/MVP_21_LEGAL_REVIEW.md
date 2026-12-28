@@ -407,7 +407,8 @@ záznamu pro dotčený účet.
 názvů a obecnou zprávu pro nedostupný obsah. Pro body 2, 5 a 7 kontrolního
 seznamu se mění rozsah údajů v [oznámení](../reference/DATA_MODEL.md#oznámení).
 Účel, příjemci, lhůty, oprávnění a archivní důkazy zůstávají stejné.
-Rozhodnutí o neaktualizovaných starších kopiích je otevřené.
+Pro pět [historických kopií v DEV](#notification-cleanup-dev) schválil
+vlastník cílené odstranění jediného pole.
 
 **Místní výsledek.** Čtyři serverové operace již nevkládají název
 do žádného z pěti typů. Při další události odstraní staré pole v témže
@@ -467,15 +468,42 @@ potvrdil odezvu na chybějící cíl. [Sjednocení hlášek](../operations/WEB_R
 mění zobrazení a slučuje souběžná otevření stejné položky v relaci.
 Nepřidává do zprávy žádný údaj o cíli.
 Země, účel, přístupy a lhůty se nemění. Vlastník s právníkem před spuštěním
-posoudí další postup u starších kopií názvů a případný dřívější dopad.
+posoudí případný dřívější dopad.
 
-**Staré kopie.** Dokud se konkrétní série neaktualizuje, původní příjemce
-může nadpis stále získat přímým čtením dokumentu nebo seznamu. Není zjištěno,
-kolik takových dokumentů je v DEV. Před případným hromadným úklidem zjistit
-rozsah bez vypisování názvů, stanovit cílový projekt a schválit změnu dat.
-Případně odstranit pouze pole `targetTitle` s kontrolou verze dokumentu,
-zachovat identifikátory, počty, aktéry i časové údaje a poté znovu ověřit
-zbylé kopie. Úklid účtu odstraňuje i cílové ID, takže se sem nehodí.
+<a id="notification-cleanup-dev"></a>
+
+### Historické názvy v DEV · 28. 12. 2026
+
+**ČR, body 2, 5, 7 a 9.** Vlastník schválil odstranění pole `targetTitle`
+jen v pěti ověřených verzích dokumentů ve výchozí databázi projektu
+`shoutout-dev-46c81`. Inventura v 10:56 UTC a kontrola v 11:24 UTC potvrdily
+pět neprázdných polí u dvou příjemců. Čtyři odkazy mířily na tři chybějící
+Shouty a jeden na Shout po veřejné platnosti. Příjemce mohl získat název
+přímým čtením vlastního oznámení. Z tohoto zjištění nelze určit, kdo název
+skutečně četl. Inventura názvy nestahovala.
+
+**Rozsah a kontrola.** [Jednorázový nástroj](../../tools/notification_title_cleanup.mjs)
+kontroluje čistý zdroj, úplné CI a otisky původních cest, verzí a vybraných
+metadat. Režim `inspect` pouze čte. Režim `apply` používá jedinou transakci
+s podmínkou původního času změny každého dokumentu. Jiný počet, cizí cesta,
+změněná verze nebo částečný výsledek zápis zastaví. Po dokončení se novým
+čtením porovnají identifikátory, vazby, druhy, počty, časy a stav přečtení
+a ověří absence polí. Nečtou se názvy ani přezdívky. Nástroj nevytváří
+další dokumenty ani soubory s údaji. Nepoužívá účtový úklid, který by
+odstranil i cílové ID.
+
+**Ověřeno místně.** Pět [testů emulátoru](../../tools/rules/notification_title_cleanup.integration.test.mjs)
+ověřilo rozsah změny, odmítnutí jiného cíle, souběh dvou operátorů, změnu
+verzí, chybné hodnoty i opakování po ztrátě výsledku. U syntetických dat
+se porovnala všechna ostatní pole včetně přezdívky a vnořených hodnot.
+Ověření čtení po expiraci a doručení varování má [samostatný výsledek](../operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
+
+**Provedení čeká na úplné CI.** Při nejasné odpovědi nejdřív znovu ověřit
+stav pouze čtením. Při neshodě nic dalšího nezapisovat. Smazaný název
+z archivu neobnovovat. Účel, příjemci, lhůty, role, obsah archivu
+a znění podmínek se nemění. Zásah se nevztahuje na zařízení příjemců,
+zálohy ani produkci. Vlastník s právníkem před spuštěním vyhodnotí
+dřívější dostupnost a postup při případné obnově dat.
 
 ### Navržené společné úseky
 

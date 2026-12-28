@@ -661,6 +661,28 @@ Produkční konfigurace, prostředky, provozovatel/právní minimum, monitoring,
 optimalizace a startovní brána zůstávají vlastními MVP-21–24 kroky.
 Tento balík jimi nenahrazuje MVP-19/20 a nezavírá neprovedené živé scénáře.
 
+<a id="expiry-warning-local"></a>
+
+## Expirace a varování · místní ověření 28. 12. 2026
+
+Oba integrační testy používají složená pravidla se stejným otiskem jako
+[vydání DEV](WEB_ENVIRONMENTS.md#notifications-dev). Běžely proti syntetickým
+datům v emulátoru Firestore 1.22.0. V DEV nevznikl testovací obsah ani postih.
+
+| Kontrola | Výsledek |
+|---|---|
+| [Plná karta a časová kontrola detailu](../../test/shout_content_expiry_test.dart) | Bez dalšího snímku dat zmizel název, text i ovládání cizího příspěvku. Test zahrnuje shodné termíny, dřívější `publicUntil` i starší dokument bez něj. Vlastní historie zůstala jen ke čtení do `historyUntil`. Ověřeny komponenty ve Flutteru, celý otevřený webový detail dosud čeká. |
+| [Původní spojení](../../tools/rules/content_lifecycle.integration.test.mjs) | Po přirozeném uplynutí platnosti bez zápisu vrátilo čtení přes původní kanál Listen Shout, komentář, seznam a dokonce druhý, dosud nenačtený Shout. Všechna tato čtení měla `fromCache=false`. Samostatné čtení místní kopie komentáře mělo `fromCache=true`. |
+| Nové čtení | Transakce na původní instanci odmítla Shout i komentář. Nové spojení a obnovené spojení zamítly přímá čtení i seznam. Historie autora zůstala dostupná. Soukromá odpověď byla přístupná oběma účastníkům, třetí osobě byla odepřena. |
+| [Rozhodnutí moderační fronty](../../tools/rules/moderation_authority.integration.test.mjs) | Od podání hlášení přes rozhodnutí i jeho opakování vzniklo jediné varování. Příjemce získal v seznamu i detailu stejný důvod, ID uživatele, moderátora a postihu a čas. Hlášení, oznamovatel a archivní obsah se do varování nepřenesly. Přímé čtení interních podkladů příjemcem bylo odmítnuto. Oznamovatel ani jiný běžný účet nezískali cizí varování. |
+
+**Otevřené riziko pro MVP-21.** Výsledek původního spojení je výslovná
+diagnostika, úspěch ostatních kontrol nepotvrzuje odepření na tomto kanálu.
+V DEV zbývá [ověřit původní a nové spojení](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
+a stránku Moje varování přes Profil → Varování. Samotné skrytí textu
+neprokazuje ukončení přístupu. Čtení názvů ve starých oznámeních řeší
+[oddělený úklid](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).
+
 ## Jeden závěrečný ruční blok
 
 <a id="notification-privacy-check"></a>

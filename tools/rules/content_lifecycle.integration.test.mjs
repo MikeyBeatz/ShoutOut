@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDocFromServer, deleteDoc, collection, query, where, limit, limitToLast, orderBy, getDocs, onSnapshot, Timestamp, serverTimestamp, disableNetwork, enableNetwork, runTransaction } from 'firebase/firestore';
+import { doc, setDoc, getDocFromCache, getDocFromServer, deleteDoc, collection, query, where, limit, limitToLast, orderBy, getDocs, getDocsFromServer, onSnapshot, Timestamp, serverTimestamp, disableNetwork, enableNetwork, runTransaction, writeBatch } from 'firebase/firestore';
 import { archiveLegalRulesCandidate } from './archive_legal_candidate.mjs';
 import { archiveReleaseConfiguration } from '../archive_dev_release.mjs';
+import { branchPremiumRulesCandidate } from './business_branch_premium_candidate.mjs';
+import { nicknameRulesCandidate } from './nickname_candidate.mjs';
 
 for (const phase of ['active', 'rollback', 'capture']) {
   test(`public source visibility follows parent ownership and deletion fence (${phase})`, async () => {
@@ -144,6 +146,120 @@ for (const phase of ['active', 'rollback', 'capture']) {
     }
   });
 }
+
+test('natural expiry of an open detail separates cache, server reads and participant access', async t => {
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
+  const source = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
+  const config = JSON.parse(readFileSync(new URL('../../config/dev.json', import.meta.url), 'utf8'));
+  const rules = nicknameRulesCandidate(branchPremiumRulesCandidate(config, source), true);
+  const env = await initializeTestEnvironment({ projectId: 'shoutout-rules-test', firestore: { host: '127.0.0.1', port: 8080, rules } });
+  const id = randomUUID(), root = `shouts/${id}`, comment = `${root}/comments/c`, reply = `${root}/privateReplies/p`;
+  const unseen = `shouts/unseen-${id}`;
+  const owner = `owner-${id}`, reader = `reader-${id}`, outsider = `outsider-${id}`;
+  const client = uid => env.authenticatedContext(uid, { email: 'synthetic@example.test', email_verified: true }).firestore();
+  const paths = [];
+  const seed = rows => env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore(), batch = writeBatch(db);
+    for (const [path, data] of rows) {
+      paths.push(path);
+      batch.set(doc(db, path), data);
+    }
+    await batch.commit();
+  });
+  const denied = { shout: false, comment: false, page: false };
+  const readable = { shout: true, comment: true, page: true };
+  async function canRead(request, text) {
+    try {
+      const snap = await request;
+      assert.equal(snap.metadata.fromCache, false);
+      assert.equal((snap.docs ? snap.docs[0] : snap).get('text'), text);
+      return true;
+    } catch (error) {
+      if (error.code !== 'permission-denied') throw error;
+      return false;
+    }
+  }
+  // Keep the detail's last page open, but probe different targets. Attaching
+  // another observer to an existing query could reuse its previous snapshot.
+  const publicReads = async db => ({
+    shout: await canRead(getDocFromServer(doc(db, root)), 'Public body'),
+    comment: await canRead(getDocFromServer(doc(db, comment)), 'Public comment'),
+    page: await canRead(getDocsFromServer(query(collection(db, `${root}/comments`), orderBy('createdAt'), limit(50))), 'Public comment'),
+  });
+  const transaction = (db, path) => runTransaction(db, tx => tx.get(doc(db, path)), { maxAttempts: 1 });
+  let stop;
+  try {
+    await seed([owner, reader, outsider].flatMap(uid => [
+      [`users/${uid}`, { nickname: 'Synthetic account' }],
+      [`users/${uid}/legal/acceptance_2026_11_27`, {}],
+      [`accountRoles/${uid}`, { level: 1 }],
+    ]));
+    const open = client(reader);
+    // Warm up the rules before starting the short, real-time window.
+    await getDocFromServer(doc(open, `users/${reader}`));
+    const end = Date.now() + 5000, deadline = Timestamp.fromMillis(end);
+    await seed([
+      [root, { authorId: owner, status: 'active', text: 'Public body', publicUntil: deadline, expiresAt: deadline,
+        historyUntil: Timestamp.fromMillis(end + 7 * 86400000) }],
+      [unseen, { authorId: owner, status: 'active', text: 'Not previously requested', publicUntil: deadline,
+        expiresAt: deadline, historyUntil: Timestamp.fromMillis(end + 7 * 86400000) }],
+      [comment, { authorId: reader, text: 'Public comment', createdAt: Timestamp.now() }],
+      [reply, { authorId: reader, recipientId: owner, text: 'Private reply' }],
+    ]);
+    // No writes from here until teardown. Silence on a listener proves neither
+    // permission nor denial, so all checks below request explicit reads.
+    const first = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Initial detail snapshot timed out')), 10000);
+      stop = onSnapshot(query(collection(open, `${root}/comments`), orderBy('createdAt'), limitToLast(50)),
+        { includeMetadataChanges: true }, snap => {
+          if (snap.metadata.fromCache) return;
+          clearTimeout(timer);
+          resolve(snap);
+        }, error => { clearTimeout(timer); reject(error); });
+    });
+    assert.equal(first.docs[0].get('text'), 'Public comment');
+    assert.deepEqual(await publicReads(open), readable);
+    assert.equal(await canRead(transaction(open, root), 'Public body'), true);
+    assert.ok(Date.now() < end, 'All pre-expiry reads must complete before the deadline');
+    await new Promise(resolve => setTimeout(resolve, end - Date.now() + 100));
+    const cached = await getDocFromCache(doc(open, comment));
+    assert.equal(cached.metadata.fromCache, true);
+    assert.equal(cached.get('text'), 'Public comment');
+    // An untouched second document distinguishes reuse of a connection from
+    // reuse of the first document's cached response. No prior reader lookup.
+    await assert.rejects(getDocFromCache(doc(open, unseen)), { code: 'unavailable' });
+    const original = await publicReads(open);
+    const firstLookup = await canRead(getDocFromServer(doc(open, unseen)), 'Not previously requested');
+    assert.deepEqual(original, firstLookup ? readable : denied, 'Mixed result on the original Listen connection');
+    t.diagnostic(firstLookup
+      ? 'MVP-21 OPEN: original Listen returned 3/3 expired texts and an uncached Shout. Verify separately in DEV.'
+      : 'Original Listen denied all expired reads in the emulator. Verify separately in DEV.');
+
+    // Mandatory checks are independent of the original Listen observation.
+    assert.equal(await canRead(transaction(open, root), 'Public body'), false);
+    assert.equal(await canRead(transaction(open, comment), 'Public comment'), false);
+    const fresh = client(reader);
+    assert.deepEqual(await publicReads(fresh), denied);
+    assert.equal(await canRead(getDocFromServer(doc(fresh, unseen)), 'Not previously requested'), false);
+    stop();
+    stop = undefined;
+    await disableNetwork(open);
+    await enableNetwork(open);
+    assert.deepEqual(await publicReads(open), denied);
+    const author = client(owner);
+    assert.deepEqual(await publicReads(author), readable);
+    for (const db of [author, open]) assert.equal(await canRead(getDocFromServer(doc(db, reply)), 'Private reply'), true);
+    assert.equal(await canRead(getDocFromServer(doc(client(outsider), reply)), 'Private reply'), false);
+  } finally {
+    stop?.();
+    await env.withSecurityRulesDisabled(async context => {
+      const db = context.firestore(), batch = writeBatch(db);
+      for (const path of paths) batch.delete(doc(db, path));
+      await batch.commit();
+    });
+    await env.cleanup();
+  }
+});
 
 for (const transition of ['account deletion', 'expiry']) {
   test(`an open detail denies subsequent source events after ${transition}`, () => checkOpenDetail(transition));

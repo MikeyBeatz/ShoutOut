@@ -5,19 +5,20 @@ Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-20/21 – oznámení a hlášky.** [TestBusiness potvrdil hlášku u chybějícího Shoutu](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28).
-[Společný standard](reference/ARCHITECTURE.md#app-feedback) a sloučení
-opakovaných klepnutí prošly [místní kontrolou v obou motivech](operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28)
-a úplným CI. [Web DEV `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev) je nasazený a ověřený.
-Při společném průchodu ověřit otevření aktivního cíle, až bude dostupný.
-[Rozhodnutí o historických kopiích](plans/MVP_21_LEGAL_REVIEW.md#notification-title-privacy)
-zůstává otevřené.
+**MVP-20/21 – soukromí oznámení.** V DEV je pět historických názvů
+u dvou příjemců. [Schválený úklid](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
+prošel v emulátoru. Po úplném CI ověřit verze, odstranit pouze pět polí
+a znovu ověřit výsledek. [Web DEV `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)
+se nemění.
 
 [Oprava historie a důvodů postihů](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev)
 je ověřená v DEV.
-V DEV zbývá rozlišit skrytí textu na webu a skutečný výsledek čtení
-přes původní i nové spojení, ověřit uživatelské oznámení a posoudit dřívější
-dopad. Pro další změny platí [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
+[Místně](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local) se text
+včas skryl a varování neobsahovalo interní podklady. Původní spojení
+v emulátoru však po expiraci vrátilo i dosud nenačtený Shout. V DEV ověřit
+původní a nové spojení, viditelnost varování a otevření aktivního cíle.
+Dřívější dopad zůstává k posouzení. Pro další změny platí
+[kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
 Finální verzi projde vlastník před spuštěním se svým právníkem.
 [Fotografie](BACKLOG.md#bl-159) a [veřejné instituce](BACKLOG.md#bl-160)
 zůstávají v plánu po MVP.
