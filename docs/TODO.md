@@ -53,8 +53,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Zahrnout neplatné, použité a expirované e-mailové odkazy, návrat
    do čekající Business žádosti, změnu účtu a regionální oprávnění.
 4. **MVP-21 a 22 – provozní příprava.** Podle [výsledků kontroly](plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons)
-   doplnit k [časům expirace v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-result)
-   výsledek otevřené a nové relace a historii autora. Samostatně ověřit doručení varování
+   po [ověření nové relace v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
+   dořešit přístup v otevřené relaci mezi expirací a zápisem údržby.
+   Historie autora potvrzena. Vypořádat viditelnost pole v historii
+   a chybějící tlačítko odeslání. Samostatně ověřit doručení varování
    po [místním ověření](operations/WEB_REGRESSION_2026-12-13.md#expiry-warning-local).
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.

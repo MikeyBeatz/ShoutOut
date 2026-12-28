@@ -40,7 +40,7 @@ návrh, výsledek testu a právní kontrolu.
 
 | Ukázka záznamu | Stav a důkaz | Další krok |
 |---|---|---|
-| 27.–28. 12. 2026 · ČR · body 2, 5, 7 a 9 · [zkouška expirace](#dev-expiry-pilot) | [Vydání opravy](#dev-release), příprava klienta a [serverový průběh](#dev-expiry-result) ověřeny v DEV. Účel, příjemci, běžné lhůty a podmínky se nemění. | Vývoj vyhodnotí čtení v prohlížeči. Případný dopad na dřívější data posoudí vlastník s právníkem před vydáním. |
+| 27.–28. 12. 2026 · ČR · body 2, 5, 7 a 9 · [zkouška expirace](#dev-expiry-pilot) | [Vydání opravy](#dev-release), [serverový průběh](#dev-expiry-result) a [nová relace](#dev-expiry-client) ověřeny v DEV. Účel, příjemci, běžné lhůty a podmínky se nemění. | Přerušené měření ponechat otevřené pro čtení před zásahem údržby. Případný dopad na dřívější data posoudí vlastník s právníkem před vydáním. |
 
 Podklady pro body 1–8 jsou v oddílech 1–3 a [postupu pro žádosti](#prava).
 Základ tvoří [GDPR, zejména čl. 5–6, 9, 12–22, 25–28, 30, 32–36 a 44–49](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=cs),
@@ -611,11 +611,37 @@ původní archivní vazby. A má v počítadle jeden veřejný komentář.
 | +8,825 s a +9,165 s | Údržba změnila B a poté A na `expired`. Komentář a odpověď zůstaly beze změny. |
 | +28,002 s | Ověřeny dva termíny, obě vlákna a čtyři archivní záznamy. Historie do 4. 1. 2027, archiv do 5. 3. 2027, vždy 14:36:00,376 UTC. Jde o termíny údržby. Samotné budoucí odstranění zatím nebylo pozorováno. |
 
-**Zbývající důkaz.** Před expirací byl potvrzen stav `READY`. Ze serverové
-časové osy nelze odvodit výsledek čtení cizího účtu. Chybí výpisy
-`open` a `fresh`, pozorování obrazovky v okamžiku expirace a historie
-pod TestBusiness. Původní pokus znovu nezakládat. Čtení po přepnutí
+<a id="dev-expiry-client"></a>
+#### Čtení z prohlížeče
+
+**Otevřená relace.** Po `READY` skončila [kontrola](../../tools/expiry_client_probe.mjs)
+výsledkem `open / interrupted`. Hodnota 838 sekund popisuje přípravu,
+nikoliv čas přerušení. Ve výpisu chybí `msAfter`, které se nastavuje
+před prvním čtením po termínu. Z této relace tedy nemáme výsledek
+čtení po expiraci. Nelze potvrdit ani odmítnutí, ani vydání obsahu.
+
+Při místním zopakování se stejnými 838 sekundami vedly události
+`visibilitychange`, `pagehide` i `offline` k `interrupted` a žádnému
+čtení po termínu. Chyba odběru vrátila `watch-lost`. Zaznamenaná chyba
+QUIC neurčuje příčinu přerušení. Síťovou adresu ani údaje relace neukládat.
+
+**Nová relace po zásahu údržby.** V čase +1 146 408 ms od vypršení
+pod Bright_Otter_182 chyběl v místní mezipaměti Shout B i komentář.
+Server odmítl všech šest veřejných čtení. Šlo o A, B, dokument komentáře,
+dotaz omezený na tento komentář a samostatné transakce pro A a komentář.
+Transakce účastníka načetla soukromou odpověď ze serveru. Výsledek `fresh`
+je `public-denied`. Po kontrole shody se zdrojem byly odstraněny obě
+místní kopie skriptů. Zůstal doklad pokusu bez UID.
+
+**Historie autora.** TestBusiness potvrdil A i B v Expirovaných včetně
+komentářů a neaktivního vstupu. Pole pro nový komentář přesto zůstalo
+viditelné. Na aktivním Shoutu chybělo samostatné odesílací tlačítko.
+Pozorování ukrytí veřejného textu během původní relace nebylo doloženo.
+
+**Zbývající důkaz.** Původní pokus znovu nezakládat. Čtení po přepnutí
 na `expired` nemůže dodatečně ověřit interval před zásahem údržby.
+Pro případný další schválený průchod ponechat kartu viditelnou až do
+výsledku včetně okamžiku expirace. Stav `READY` nepředávat během měření.
 
 ### Navržené společné úseky
 

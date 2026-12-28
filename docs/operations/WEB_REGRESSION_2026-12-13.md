@@ -694,8 +694,14 @@ označuje přijetí požadavku službou. Samotná definice nerozhoduje, jak
 služba vyhodnotí další čtení na běžícím kanálu.
 Test výsledek původního spojení samostatně zaznamenává. Úspěch ostatních
 kontrol nepotvrzuje odepření na tomto kanálu.
-V DEV zbývá [vyhodnotit původní a novou relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-result)
-a stránku Moje varování přes Profil → Varování. Samotné skrytí textu
+[V nové relaci na DEV](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
+bylo šest veřejných čtení po zásahu údržby odmítnuto, soukromá odpověď
+účastníkovi zůstala. TestBusiness potvrdil obě položky v historii
+s komentáři. Neaktivní pole pro zadání komentáře tam zůstalo viditelné.
+Při běžném psaní chybělo tlačítko odeslání vedle pole.
+Měření v původní relaci se přerušilo. Otevřený
+zůstává přístup před zásahem údržby a stránka Moje varování přes
+Profil → Varování. Samotné skrytí textu
 neprokazuje ukončení přístupu. Čtení názvů ve starých oznámeních řeší
 [oddělený úklid](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).
 
@@ -727,7 +733,7 @@ zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
 
 **Co vyžaduje samostatný důkaz.** Viditelná hláška sama nedokládá
 [odmítnutí přístupu na serveru](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
-Zvlášť doložit [čtení před a po expiraci ve stejné i nové relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-pilot)
+Zvlášť doložit [čtení přes termín v původní relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
 a přístup k internímu postihu. [Úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
 byl v DEV ověřen samostatně.
 Pro kontrolu návratu do čekající žádosti je nutný účet v tomto stavu.

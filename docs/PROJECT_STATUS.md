@@ -18,8 +18,13 @@ v emulátoru však po expiraci vrátilo i dosud nenačtený Shout.
 [Po úplném CI `227a847`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52308677691)
 proběhla [patnáctiminutová zkouška v DEV](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-result).
 Čtení před termínem, přechod A i B do historie a všechny čtyři archivní
-vazby jsou potvrzené. Vyhodnotit výpisy otevřené a nové relace, skrytí
-veřejného textu a historii v prohlížeči. Pokus znovu nezakládat.
+vazby jsou potvrzené. V [nové relaci](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client)
+bylo všech šest veřejných čtení odmítnuto a účastník získal soukromou odpověď.
+Původní relace skončila `interrupted` před měřením. Ověření čtení mezi
+expirací a zápisem údržby zůstává otevřené. Pokus znovu nezakládat.
+TestBusiness potvrdil historii obou Shoutů s komentáři. V historii
+zůstává neaktivní pole pro komentář. U aktivního detailu chybí tlačítko
+odeslání. Skrytí veřejného textu v otevřeném detailu zatím dokládá místní test komponent.
 Viditelnost varování a otevření aktivního cíle zůstávají samostatně.
 Dřívější dopad zůstává k posouzení. Pro další změny platí
 [kontrolní seznam pro vývoj](plans/MVP_21_LEGAL_REVIEW.md#development-checklist).
