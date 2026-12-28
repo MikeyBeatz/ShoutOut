@@ -745,7 +745,8 @@ zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litom�
 lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
 ověřit také [BL-044](../BACKLOG.md#bl-044).
 
-**Možné spojení G-AUTH a B-FLOW při dalším termínu.**
+**Spojení G-AUTH a B-FLOW.** [Průchod na webu DEV](#business-email-inbox-dec28)
+využívá jednu čekající žádost a kontrolu na aktivním účtu.
 [Čekající žádost i osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 už prošly před [opravou synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c90-client-dev-result).
 Po samostatném výběru a schválení testovacího účtu lze využít jednu
@@ -760,6 +761,37 @@ ponechat poslední odkaz nepoužitý. Do kontroly neposílat nový reset,
 neměnit heslo ani nerušit žádost. Zaznamenat, kdo odkaz obsloužil.
 [Přechod na vlastní doménu](../BACKLOG.md#bl-059) má samostatná kritéria.
 Tento plán se nespouští při kontrole expirace Shoutů.
+
+<a id="business-email-inbox-dec28"></a>
+
+### Čekající žádost, obnova hesla a aktivní oznámení · 28. 12. 2026
+
+Vlastník schválil v `shoutout-dev-46c81` jednu dočasnou Business
+registraci s jednou pobočkou, jeden ověřovací e-mail a dvě žádosti
+o obnovu hesla. Pro kontrolu oznámení může TestBusiness zveřejnit jeden
+běžný Shout na 48 hodin a Bright_Otter_182 přidat jeden veřejný komentář.
+Žadatele neschvalovat. Autoři odstraní komentář a Shout v aplikaci.
+Vlastník zruší dočasnou registraci až po kontrole posledního odkazu.
+Bez zásahu do rolí, postihů, nastavení Auth nebo retenčních lhůt.
+
+**Před zahájením.** V [nasazené verzi `4006858`](WEB_ENVIRONMENTS.md#app-feedback-dev)
+odpovídaly manifestu všechny kontrolované soubory včetně stránky
+`/auth/action` (5/5). Testovací adresa byla v Auth volná. V DEV souhlasily
+oba původní profily, aktivní pobočka Ústí a povolený příjem oznámení
+o komentářích. Název nového testovacího Shoutu se dosud nevyskytoval.
+
+**Rozlišení výsledků.** U každého doručeného odkazu zaznamenat pouze typ
+obsluhy, čas a výsledek. [Firebase může stejnou chybou odmítnout neplatný,
+použitý i expirovaný odkaz](https://firebase.google.com/docs/reference/rest/auth#section-verify-password-reset-code).
+Proto poslední odkaz ponechat nepoužitý bez dalšího resetu, změny hesla
+či zrušení účtu. Případné zobrazení formuláře znamená, že odkaz je ještě
+platný. Heslo v tomto kroku neodesílat.
+
+V izolovaném Chromu se stránka ShoutOutu `/auth/action` se syntetickým
+neplatným kódem zastavila na bezpečnostním ověření. Konfigurace se
+načetla, požadavek na ověření resetu neodešel. Pole pro nové heslo zůstalo
+skryté a byl dostupný návrat. Tento pokus neprokazuje odmítnutí kódu
+službou Auth ani výsledek [výchozí obsluhy odkazů DEV](../reference/PRODUCT_FLOWS.md).
 
 <a id="notification-dec28"></a>
 

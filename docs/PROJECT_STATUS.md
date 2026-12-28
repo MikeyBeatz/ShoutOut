@@ -5,8 +5,15 @@ Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-20/21 – oznámení a varování.** Zbývá [ověřit otevření aktivního
-cíle oznámení a zobrazení varování bez interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check).
+**MVP-20 – [čekající Business žádost, obnova hesla a aktivní oznámení](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28).**
+Na stávajícím webu DEV souhlasilo 5/5 kontrolovaných souborů. Ověřena
+volná adresa, původní testovací účty, pobočka a nastavení oznámení.
+Při registraci a opětovném přihlášení čekající firmy sledovat požadavky
+na feed a přečtení. Izolovaný Chrome skončil u neplatného odkazu před
+ověřením kódu. Na výsledek v běžném prohlížeči se čeká.
+
+**MVP-20/21 – oznámení a varování.** Samostatně zbývá
+[zobrazení varování bez interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check).
 Při [úklidu DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
 zůstalo všech pět oznámení, kopií názvů je nula.
 [Oprava historie a důvodů postihů](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev)
