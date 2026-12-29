@@ -342,7 +342,12 @@ class ShoutCard extends StatelessWidget {
                                     ],
                                   ),
                                   Text(
-                                    '${shout.distanceLabel} · ${shout.createdDateLabel(context)} · ${shout.expiryLabel(context)}',
+                                    [
+                                      if (shout.distanceLabel case final label?)
+                                        tr(context, label),
+                                      shout.createdDateLabel(context),
+                                      shout.expiryLabel(context),
+                                    ].join(' · '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall?.copyWith(
@@ -592,14 +597,16 @@ class BusinessSpotlightCard extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        businessTr(
-                          context,
-                          'Vzdálenost od podniku: {distance}',
-                        ).replaceFirst('{distance}', shout.distanceLabel),
-                        style: theme.textTheme.bodySmall,
-                      ),
+                      if (shout.distanceLabel case final label?) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          businessTr(
+                            context,
+                            'Vzdálenost od podniku: {distance}',
+                          ).replaceFirst('{distance}', tr(context, label)),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                     ],
                   ),
                 ),

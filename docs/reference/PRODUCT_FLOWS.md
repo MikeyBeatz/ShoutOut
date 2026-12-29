@@ -112,9 +112,13 @@ mimo běžný tok. Dnešní administrátorské rozhraní v DEV používá
 
 Společná pole jsou nadpis (1–60 znaků), text (1–220 znaků) a jedna nebo
 dvě kategorie. Počáteční malé písmeno nadpisu se při zápisu změní na velké.
-Běžný účet publikuje z aktuální polohy zařízení. Do Shoutu se uloží
-zaokrouhlené veřejné souřadnice a geohash. Business účet vybere aktivní,
+Běžný účet publikuje z aktuální polohy zařízení. Do nového Shoutu se uloží
+[veřejné souřadnice na tři desetinná místa](../plans/GEOGRAPHY_MVP_READINESS.md#nearby-dec29)
+a geohash. Business účet vybere aktivní,
 nesmazanou pobočku s mapovou polohou. Autor i poloha Shoutu odpovídají pobočce.
+
+Při vzdálenosti menší než 100 metrů se na kartě zobrazí „V okolí“.
+Od 100 metrů se zobrazí číselný údaj. Neznámá vzdálenost se vynechá.
 
 [Základní platnost nového Shoutu je 48 hodin](../plans/BUSINESS_PREMIUM_48H.md).
 [Prémium v DEV zapíná administrátor nebo owner pro každou pobočku zvlášť](../plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete).

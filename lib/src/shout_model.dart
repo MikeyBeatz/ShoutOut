@@ -43,7 +43,7 @@ class Shout {
     required this.title,
     required this.text,
     required this.categories,
-    required this.distanceKm,
+    required this._distanceKm,
     required this.createdAt,
     num? feedCreatedAtMillis,
     required this.expiresAt,
@@ -67,7 +67,7 @@ class Shout {
 
   factory Shout.fromDocument(
     DocumentSnapshot<Map<String, dynamic>> document, {
-    double distanceKm = 0,
+    double? distanceKm,
   }) {
     return Shout.fromData(
       document.id,
@@ -79,7 +79,7 @@ class Shout {
   factory Shout.fromData(
     String id,
     Map<String, dynamic> data, {
-    double distanceKm = 0,
+    double? distanceKm,
     bool? feedRead,
     num? feedCreatedAtMillis,
   }) {
@@ -93,7 +93,7 @@ class Shout {
         title: '',
         text: '',
         categories: const [],
-        distanceKm: 0,
+        distanceKm: null,
         createdAt: epoch,
         expiresAt: epoch,
         status: ShoutStatus.deleted,
@@ -149,7 +149,10 @@ class Shout {
   final String title;
   final String text;
   final List<String> categories;
-  double distanceKm;
+  // Keep the existing sort/filter fallback separate from a measured zero.
+  double? _distanceKm;
+  double get distanceKm => _distanceKm ?? 0;
+  set distanceKm(double value) => _distanceKm = value;
   final DateTime createdAt;
   // Preserve the server's sub-millisecond tie-break key through display decode.
   final num feedCreatedAtMillis;
@@ -207,9 +210,15 @@ class Shout {
   double get dislikeRatio => reactionCount == 0 ? 0 : dislikes / reactionCount;
   bool get isLowRated => reactionCount >= 10 && dislikeRatio >= .7;
   bool get isHiddenByRating => reactionCount >= 50 && dislikeRatio >= .8;
-  String get distanceLabel => distanceKm < 1
-      ? '${(distanceKm * 1000).round()} m'
-      : '${distanceKm.toStringAsFixed(1).replaceAll('.0', '')} km';
+  String? get distanceLabel {
+    final km = _distanceKm;
+    if (km == null) return null;
+    if (km < .1) return 'V okolí';
+    return km < 1
+        ? '${(km * 1000).round()} m'
+        : '${km.toStringAsFixed(1).replaceAll('.0', '')} km';
+  }
+
   String createdDateLabel(BuildContext context) =>
       MaterialLocalizations.of(context).formatMediumDate(createdAt.toLocal());
 

@@ -270,7 +270,7 @@ class _MyCommentsPageState extends State<MyCommentsPage> {
               view: 'comments',
               emptyText: 'Zatím jsi nenapsal/a žádný komentář.',
               itemBuilder: (context, row) {
-                final shout = decodeSpatialFeedItem(row),
+                final shout = decodeListingShout(row),
                     comment = row['comment'] as Map;
                 return Card(
                   child: ListTile(

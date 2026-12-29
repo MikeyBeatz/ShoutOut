@@ -52,7 +52,7 @@ class _OwnShoutsLibraryState extends State<OwnShoutsLibrary> {
         widget.gateway ??
         OwnShoutsGateway(
           currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
-          decodeItem: decodeSpatialFeedItem,
+          decodeItem: decodeListingShout,
           send: (payload) async =>
               (await FirebaseFunctions.instanceFor(region: 'europe-west3')
                       .httpsCallable('getOwnShouts')

@@ -28,10 +28,10 @@ function coordinates(value) {
     Math.abs(value.longitude) <= 180;
 }
 
-// Same seven-character grid and rounding as lib/geography.dart, including
-// Dart's away-from-zero rounding at negative half-grid boundaries.
+// Match the 0.001° personal grid in lib/geography.dart, including Dart's
+// away-from-zero rounding at negative half-grid boundaries.
 export function publicCoordinate(value) {
-  return Math.sign(value) * Math.round(Math.abs(value) * 100) / 100;
+  return Math.sign(value) * Math.round(Math.abs(value) * 1000) / 1000;
 }
 
 export function validateCreateShout(input) {

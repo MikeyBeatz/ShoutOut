@@ -1,6 +1,14 @@
 // Supplements verified existing catalogs; stored keys and action codes stay unchanged.
 // Columns: English, German, Polish, Slovak, Ukrainian, Vietnamese.
 const supplementalTranslations = <String, List<String>>{
+  'V okolí': [
+    'Nearby',
+    'In der Nähe',
+    'W pobliżu',
+    'V okolí',
+    'Поруч',
+    'Gần đây',
+  ],
   "Interní poznámka": [
     "Internal note",
     "Interne Notiz",

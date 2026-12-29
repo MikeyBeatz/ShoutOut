@@ -132,7 +132,7 @@ Kontrolu lze zopakovat příkazem `node --test tools/project_progress.test.mjs`.
 | [mvp-09: Připravit `go.shoutout-app.eu` a Hosting pro aplikaci odděleně od stávající prezentace. Ověřeno 25. října 2026: samostatný site, propojená webová aplikace, DNS a aktivní HTTPS. Produkční release patří do navazujících milníků a zatím není nasazený.](TODO.md#mvp-09) | 100,00 % | 1/1 |
 | [mvp-10: Nakonfigurovat aplikaci ve stávajícím projektu `shoutout-production-a1b34`, oddělit její Hosting site od vstupní stránky a bezpečně oddělit vývojová a produkční data i nástroje.](TODO.md#mvp-10) | 40,00 % | 2/5 |
 | [mvp-11: Ověřit doručitelnost e-mailů, produkční Auth domény, Action URL a šablony.](TODO.md#mvp-11) | 20,00 % | 1/5 |
-| [mvp-12: Ověřit polohu, feed a publikování v mobilním i desktopovém prohlížeči mimo Litoměřice.](TODO.md#mvp-12) | 75,00 % | 3/4 |
+| [mvp-12: Ověřit polohu, feed a publikování v mobilním i desktopovém prohlížeči mimo Litoměřice. [Tři desetinná místa a popisek „V okolí“](plans/GEOGRAPHY_MVP_READINESS.md#nearby-dec29) prošly místními testy. Při zkoušce na počítači Chrome vrátil jiný bod, takže publikace ze zvolené polohy zatím není potvrzená.](TODO.md#mvp-12) | 75,00 % | 3/4 |
 | [mvp-13: Nasadit geografické obohacení, provést backfill a ověřit regionální data potřebná pro stávající moderaci.](TODO.md#mvp-13) | 100,00 % | 8/8 |
 | [mvp-14: Automatizovat expiraci Shoutů, mazání podkolekcí a dokončení 60denní retence účtu.](TODO.md#mvp-14) | 94,12 % | 34/35 |
 | [mvp-15: Dokončit webový App Check a ochranu registrace; vynucení zapnout až po ověření metrik.](TODO.md#mvp-15) | 57,16 % | 4/7 |

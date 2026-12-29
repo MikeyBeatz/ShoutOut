@@ -118,7 +118,9 @@ lze hotové dílčí kroky dohledat v [podrobné stupnici](PROGRESS.md).
    a produkční data i nástroje.
 2. ⬜ <a id="mvp-11"></a> Ověřit doručitelnost e-mailů, produkční Auth domény, Action URL a šablony.
 3. ⬜ <a id="mvp-12"></a> Ověřit polohu, feed a publikování v mobilním i desktopovém prohlížeči
-   mimo Litoměřice.
+   mimo Litoměřice. [Tři desetinná místa a popisek „V okolí“](plans/GEOGRAPHY_MVP_READINESS.md#nearby-dec29)
+   prošly místními testy. Při zkoušce na počítači Chrome vrátil jiný bod,
+   takže publikace ze zvolené polohy zatím není potvrzená.
 4. ✅ <a id="mvp-13"></a> Nasadit geografické obohacení, provést backfill a ověřit regionální data
    potřebná pro stávající moderaci.
 5. ⬜ <a id="mvp-14"></a> Automatizovat expiraci Shoutů, mazání podkolekcí a dokončení 60denní

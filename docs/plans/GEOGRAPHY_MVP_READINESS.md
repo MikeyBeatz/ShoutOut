@@ -5,6 +5,60 @@ a vymezený úklid](GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
 Následující audity a místní off fáze jsou historická příprava; nedokládají
 současné přepínače. Produkční kapacita a společná/startovní brána zůstávají otevřené.
 
+<a id="nearby-dec29"></a>
+
+## Osobní Shouty a údaj „V okolí“ · místně 29. 12. 2026
+
+Větev `feature/shout-nearby-distance` vychází z `d831760`. V DEV při tomto
+ověření stále platilo zaokrouhlení na dvě desetinná místa.
+
+- [Server](../../functions/create_shout.js) i [klientská cesta](../../lib/geography.dart)
+  zaokrouhlují obě souřadnice nového osobního Shoutu na 0,001°. Z veřejného
+  bodu počítají sedmimístný geohash. Pobočka používá svůj původní mapový bod.
+  Stávající obsah, archiv a potvrzené požadavky se nepřepočítávají.
+- [Karta a propagace](../../lib/src/shout_cards.dart) zobrazují pro známou
+  vzdálenost pod 100 m překlad „V okolí“. [Rozhoduje údaj před zaokrouhlením](../../lib/src/shout_model.dart).
+  Při 100 m už karta ukazuje „100 m“. Řazení, dosah, sledování pohybu
+  a číselné vzdálenosti v odpovědích zůstávají stejné. V některých seznamech
+  znamená nula také chybějící polohu. Tam se nejednoznačná nula nezobrazuje.
+- [Právě publikováno](../../lib/src/home.dart) používá čerstvou polohu
+  při načítání karty, dokud novou polohu nepotvrdí obnova nebo pohyb feedu.
+  Dřívější střed feedu už při překreslení nepřepíše údaj nové karty.
+- Pro zkušební bod 50,6607° N, 14,0323° E vychází 50,661° N, 14,032° E
+  a přibližně 39,5 m. Jde o výpočet v testu. Při průchodu v Chromu na
+  dosavadním DEV vrátilo samotné rozhraní prohlížeče jiný bod. [MVP-12](../TODO.md#mvp-12)
+  tak stále čeká na potvrzené načtení a publikaci mimo Litoměřice na počítači.
+
+**Místní ověření.** [Poloha](../../test/geography_test.dart),
+[hranice a obě pořadí odpovědí](../../test/shout_distance_test.dart),
+[model](../../test/shout_test.dart) a navazující testy prošly ve 163 případech
+včetně šířky 360, deseti jazyků a obou motivů. Analýza Flutteru bez nálezu.
+Přímý běh `flutter test --platform chrome` se zastavil při načítání.
+V samostatném místním webovém sestavení v izolovaném Chromu při 360 × 844
+prošlo 25 kontrol textu obou karet. Dvacet kombinací jazyků a motivů
+ověřilo 99,99 m, dalších pět případů ověřilo nový bod, změřenou nulu,
+neznámou vzdálenost, 100 m a původních 407 m. Šlo o syntetické vstupy
+bez připojení k Firebase.
+[Server](../../functions/create_shout.test.js) prošel v 5 případech.
+V samostatných čistých emulátorech prošly [publikace](../../functions/create_shout.integration.test.js)
+4/4 a [geografie](../../functions/geography.integration.test.js) 25/25.
+Společná databáze obou sad ovlivnila test stránkování starých dokumentů.
+Samostatný běh odpovídá [rozdělení v CI](../operations/TESTING.md).
+
+**Dopad na soukromí podle [MVP-21](MVP_21_LEGAL_REVIEW.md#development-checklist).**
+
+| Body | Stav a odpovědnost |
+|---|---|
+| 1, 3, 4, 5, 9 | Otevřeno pro českého provozovatele a právníka před vydáním. Doložit potřebnost vyšší přesnosti, informování před publikací a riziko dohledání bydliště, zejména u uživatelů 16–17 let. Zkontrolovat potřebu posouzení vlivu a změny informačních textů podle čl. 5, 13, 25 a 35 [GDPR](https://eur-lex.europa.eu/legal-content/CS/TXT/?uri=CELEX:32016R0679) a [českého rámce](https://uoou.gov.cz/verejnost/zakladni-prirucka-k-ochrane-udaju). Další státy posoudit před vstupem na jejich trh. |
+| 2, 5, 6 | Ověřeno v kódu. Klient odesílá polohu serveru. Veřejný bod v dokumentu může číst oprávněný čtenář. Také [číselná vzdálenost](../../functions/feed_body_reader.js), geohash, index a [archiv](../../functions/content_lifecycle.js) vycházejí z tohoto bodu. [Geoapify](../../functions/geography_provider.js) při obnově chybějícího výsledku dostane přesnější bod. Jemnější klíč cache může zvýšit počet různých dotazů. Před vydáním ověřit dopad na kvóty a popis předání údajů. |
+| 7, 8 | Beze změny přístupu, propagace, lhůt a výmazu. Vývoj nemigruje historické souřadnice. |
+
+U Ústí je 66 m přibližná **největší** odchylka způsobená zaokrouhlením.
+Může být i nulová. Popisek neskrývá bod před přímým čtením dokumentu.
+Po úplném CI přesného zdroje ověřit společně `createShout` a web v DEV.
+Při návratu ke staršímu kódu se obnoví původní přesnost dalších zápisů.
+Dříve uložené body tím nezměníme.
+
 <a id="report-region-dec29"></a>
 
 ## Region hlášení · vydání v DEV 29. 12. 2026

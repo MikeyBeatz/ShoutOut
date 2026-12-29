@@ -22,7 +22,7 @@ class _LifecycleProfileCardState extends State<_LifecycleProfileCard> {
   @override
   void initState() {
     super.initState();
-    _shout = decodeSpatialFeedItem(widget.row);
+    _shout = decodeListingShout(widget.row);
   }
 
   @override

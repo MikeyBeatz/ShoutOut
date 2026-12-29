@@ -332,7 +332,10 @@ class _RegionalShoutList extends StatelessWidget {
         },
         emptyText: 'V tomto regionu nejsou aktivní shouty.',
         itemBuilder: (context, row) {
-          final shout = decodeSpatialFeedItem(row);
+          final shout = decodeSpatialFeedItem(
+            row,
+            zeroIsMeasured: previewLocation != null,
+          );
           return Card(
             child: ListTile(
               leading: const Icon(Icons.campaign_outlined),

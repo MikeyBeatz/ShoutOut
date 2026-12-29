@@ -48,7 +48,7 @@ class _SavedShoutsLibraryState extends State<SavedShoutsLibrary> {
         widget.gateway ??
         SavedShoutsGateway(
           currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
-          decodeItem: (item) => decodeSpatialFeedItem(item)..isSaved = true,
+          decodeItem: (item) => decodeListingShout(item)..isSaved = true,
           send: (payload) async =>
               (await FirebaseFunctions.instanceFor(region: 'europe-west3')
                       .httpsCallable('getSavedShouts')

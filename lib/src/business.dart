@@ -67,9 +67,8 @@ class BusinessPromotionsPage extends StatelessWidget {
               context,
               'Zatím zde nejsou žádné propagované Shouty.',
             ),
-            itemBuilder: (context, row) => _BusinessPromotionHistoryCard(
-              shout: decodeSpatialFeedItem(row),
-            ),
+            itemBuilder: (context, row) =>
+                _BusinessPromotionHistoryCard(shout: decodeListingShout(row)),
           )
         : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance

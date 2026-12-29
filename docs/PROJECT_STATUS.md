@@ -5,6 +5,13 @@ Aktualizováno 29. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
+**[Poloha osobních Shoutů a „V okolí“](plans/GEOGRAPHY_MVP_READINESS.md#nearby-dec29)
+jsou připravené místně.** Nová publikace zaokrouhluje na tři desetinná
+místa. Prošlo 163 klientských a 5 serverových testů, samostatně 4 testy
+publikace a 25 testů geografie v emulátoru, analýza Flutteru a ESLint.
+V místním webovém sestavení prošlo 25 kontrol textu karet v Chromu.
+V DEV zatím zůstává dřívější přesnost. Před nasazením zbývá úplné CI.
+
 **[Region v moderaci](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29) je v DEV.**
 [Web a obě funkce](operations/WEB_ENVIRONMENTS.md#report-region-dev) odpovídají
 zdroji `fc0a303`. Detail čte kódy hlášení. Pro Česko server zohlední

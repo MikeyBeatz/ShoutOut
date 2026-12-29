@@ -23,11 +23,18 @@ test('request fingerprint input has stable property and coordinate ordering', ()
     location: { longitude: 14.4378, latitude: 50.0755 } }));
 });
 
-test('server public grid matches Dart rounding and seven-character geohash', () => {
-  assert.equal(publicCoordinate(50.0755), 50.08);
-  assert.equal(publicCoordinate(-1.125), -1.13);
+test('personal locations use three decimal places with half steps rounded away from zero', () => {
+  assert.equal(publicCoordinate(50.6607), 50.661);
+  assert.equal(publicCoordinate(14.0323), 14.032);
+  assert.equal(publicCoordinate(1.0625), 1.063);
+  assert.equal(publicCoordinate(-1.0625), -1.063);
+  assert.equal(publicCoordinate(-1.0624), -1.062);
+  assert.equal(publicCoordinate(-1.125), -1.125);
+});
+
+test('the seven-character geohash uses the rounded public coordinates', () => {
   assert.equal(encodeGeohash(0, 0), 's000000');
-  assert.equal(encodeGeohash(50.08, 14.44).length, 7);
+  assert.equal(encodeGeohash(publicCoordinate(50.6607), publicCoordinate(14.0323)), 'u31bpq9');
 });
 
 test('rate limits preserve personal and Business cooldown and daily maximum', () => {

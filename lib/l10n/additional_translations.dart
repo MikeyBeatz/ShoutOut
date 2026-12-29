@@ -3,6 +3,7 @@ import 'auth_protection_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  'V okolí': ['Nelle vicinanze', 'À proximité', 'Proksime'],
   "Interní poznámka": ["Nota interna", "Note interne", "Interna noto"],
   "Důvod může číst i dotčený uživatel. Neuváděj totožnost oznamovatele ani interní poznámky.": [
     "Anche la persona interessata può leggere la motivazione. Ometti l’identità di chi ha inviato la segnalazione e le note interne.",

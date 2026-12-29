@@ -397,7 +397,7 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       title: titleWithInitialCapital(_title.text),
       text: _text.text.trim(),
       categories: _selected.toList(),
-      distanceKm: 0,
+      distanceKm: null,
       createdAt: now,
       expiresAt: now.add(_duration),
       businessLocationId: _businessLocationId,

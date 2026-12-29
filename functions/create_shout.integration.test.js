@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { randomUUID } from 'node:crypto';
-import { createShoutOperation } from './create_shout.js';
+import { createShoutOperation, encodeGeohash } from './create_shout.js';
 
 // A test can never use ADC or accidentally connect to a live project.
 const enabled = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080';
@@ -23,7 +23,7 @@ async function fixture(business = false) {
     await db.doc(`accountRoles/${uid}`).set({ role: 'business', level: 2 });
     await db.doc(`businessProfiles/${uid}`).set({ status: 'active' });
     await db.doc(`businessProfiles/${uid}/locations/branch`).set({ displayName: 'Pobočka',
-      active: true, deleted: false, geocodingStatus: 'verified', location: new GeoPoint(49.1234, 16.4567) });
+      active: true, deleted: false, geocodingStatus: 'verified', location: new GeoPoint(49.1234, 16.4564) });
   }
   const request = { auth: { uid, token: { email: 'test@example.test', email_verified: true } },
     app: { appId: 'test-app' }, data: { idempotencyKey: timedKey('request-1'), title: 'Dotaz', text: 'Ahoj',
@@ -39,7 +39,9 @@ test('concurrent retries create one Shout and charge the rate once', { skip: !en
   const shout = (await db.doc(`shouts/${results[0].shoutId}`).get()).data();
   assert.equal(shout.authorId, uid);
   assert.equal(shout.authorNickname, profile.nickname);
-  assert.equal(shout.location.latitude, 50.08);
+  assert.equal(shout.location.latitude, 50.076);
+  assert.equal(shout.location.longitude, 14.438);
+  assert.equal(shout.geohash, encodeGeohash(50.076, 14.438));
   assert.equal(shout.createdAt.toMillis(), now.getTime());
   assert.equal(shout.expiresAt.toMillis(), now.getTime() + 120 * 60000);
   assert.equal(shout.likesCount, 0);
@@ -66,6 +68,8 @@ test('Business uses the active verified branch and rejects suspended profiles', 
   const shout = (await db.doc(`shouts/${result.shoutId}`).get()).data();
   assert.equal(shout.authorNickname, 'Pobočka');
   assert.equal(shout.location.latitude, 49.1234);
+  assert.equal(shout.location.longitude, 16.4564);
+  assert.equal(shout.geohash, encodeGeohash(49.1234, 16.4564));
   assert.equal(shout.businessAuthorFormat, 'branch');
   assert.equal(shout.businessHighlighted, true);
   await db.doc(`businessProfiles/${uid}`).update({ status: 'suspended' });

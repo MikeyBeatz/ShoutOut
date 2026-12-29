@@ -264,11 +264,14 @@ funkčnost schránky. Provozní upozornění mají samostatný účel.
 
 ### Krátká informace u registrace a polohy
 
+Návrh pro [připravenou změnu přesnosti](GEOGRAPHY_MVP_READINESS.md#nearby-dec29).
+Původní audit výše popisuje dřívější zaokrouhlení na dvě místa.
+
 > ShoutOut je od 16 let. K vytvoření účtu použijeme e-mail a přihlašovací údaje. Registraci chráníme před zneužitím. U firem ověřujeme také údaje o firmě a pobočce. Než začneš, přečti si Podmínky použití, Pravidla komunity a Jak nakládáme s údaji.
 
 > Pro výběr příspěvků v okolí pošle aplikace serveru tvoji polohu. Bez ní okolní feed nezobrazíme. K přečtení podmínek ani ke kontaktování podpory polohu nepotřebujeme.
 
-> Při zveřejnění osobního Shoutu uložíme polohu zaokrouhlenou na dvě desetinná místa. I přibližné místo může prozradit, kde bydlíš. Neuváděj do textu přesnou adresu ani údaje o pohybu dalších lidí. U firemního Shoutu použijeme polohu vybrané pobočky.
+> Při zveřejnění osobního Shoutu uložíme souřadnice zaokrouhlené na tři desetinná místa. Lidé, kteří mohou Shout číst, mohou zjistit i toto místo. I když na kartě vidíš jen „V okolí“, poloha může prozradit, kde bydlíš. Neuváděj do textu přesnou adresu ani údaje o pohybu dalších lidí. U firemního Shoutu použijeme polohu vybrané pobočky.
 
 > Při hledání adresy posíláme rozepsaný údaj službě Geoapify. Pokud působíš v celém městě, můžeš pro pobočku vybrat jen město.
 

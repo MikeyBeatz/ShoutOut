@@ -197,7 +197,15 @@ int compareNearestSpatialShouts(Shout a, Shout b) {
   return time != 0 ? time : a.id.compareTo(b.id);
 }
 
-Shout decodeSpatialFeedItem(Map<String, dynamic> item) {
+// Non-spatial lists also use zero when a reference point is missing.
+// Only spatial sources guarantee that a zero is a measured distance.
+Shout decodeListingShout(Map<String, dynamic> item) =>
+    decodeSpatialFeedItem(item, zeroIsMeasured: false);
+
+Shout decodeSpatialFeedItem(
+  Map<String, dynamic> item, {
+  bool zeroIsMeasured = true,
+}) {
   final id = item['id'], distance = item['distanceKm'], body = item['data'];
   if (id is! String ||
       id.isEmpty ||
@@ -233,7 +241,7 @@ Shout decodeSpatialFeedItem(Map<String, dynamic> item) {
   return Shout.fromData(
     id,
     data,
-    distanceKm: distance.toDouble(),
+    distanceKm: !zeroIsMeasured && distance == 0 ? null : distance.toDouble(),
     feedRead: item['read'] as bool?,
     feedCreatedAtMillis: createdAtMillis as num,
   );

@@ -37,9 +37,20 @@ void main() {
   });
 
   test('public Shout location is rounded consistently outside Litoměřice', () {
-    expect(publicLocationCoordinate(50.6605659), 50.66);
+    expect(publicLocationCoordinate(50.6607), 50.661);
+    expect(publicLocationCoordinate(14.0323), 14.032);
+    expect(
+      encodeGeohash(
+        publicLocationCoordinate(50.6607),
+        publicLocationCoordinate(14.0323),
+      ),
+      'u31bpq9',
+    );
     expect(publicLocationCoordinate(14.0402374), 14.04);
-    expect(publicLocationCoordinate(-33.8688), -33.87);
+    expect(publicLocationCoordinate(-33.8688), -33.869);
+    expect(publicLocationCoordinate(1.0625), 1.063);
+    expect(publicLocationCoordinate(-1.0625), -1.063);
+    expect(publicLocationCoordinate(-1.125), -1.125);
     expect(
       () => publicLocationCoordinate(double.infinity),
       throwsArgumentError,

@@ -89,10 +89,10 @@ String encodeGeohash(double latitude, double longitude, {int precision = 7}) {
   return result.toString();
 }
 
-/// Reduces a precise device coordinate to the public grid used by Shouts.
+/// Match the server's 0.001° public grid for new personal Shouts.
 double publicLocationCoordinate(double coordinate) {
   if (!coordinate.isFinite) {
     throw ArgumentError.value(coordinate, 'coordinate', 'must be finite');
   }
-  return (coordinate * 100).roundToDouble() / 100;
+  return (coordinate * 1000).roundToDouble() / 1000;
 }

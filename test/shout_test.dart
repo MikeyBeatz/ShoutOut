@@ -330,6 +330,14 @@ void main() {
   });
 
   group('Shout distance label', () {
+    test('checks the exact distance before rounding to metres', () {
+      for (final km in [0.0, .0395, .099, .099999]) {
+        expect(_shout(distanceKm: km).distanceLabel, 'V okolí');
+      }
+      expect(_shout(distanceKm: .1).distanceLabel, '100 m');
+      expect(_shout(distanceKm: .1001).distanceLabel, '100 m');
+    });
+
     test('uses metres below one kilometre', () {
       expect(_shout(distanceKm: .42).distanceLabel, '420 m');
     });

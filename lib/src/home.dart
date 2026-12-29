@@ -19,6 +19,27 @@ String _feedFailureMessage(Object error) {
   return 'Feed se nepodařilo načíst. Zkus to znovu.';
 }
 
+/// The point read and feed refresh race. A pre-publication centre must not
+/// replace the fresh fix. Each confirmed refresh/move installs a new context.
+double? publishedDistanceKm(
+  GeoPoint point, {
+  required SpatialFeedContext? centre,
+  SpatialFeedContext? previous,
+  Position? fix,
+}) {
+  final fresh = identical(centre, previous) ? null : centre;
+  final latitude = fresh?.latitude ?? fix?.latitude;
+  final longitude = fresh?.longitude ?? fix?.longitude;
+  if (latitude == null || longitude == null) return null;
+  return Geolocator.distanceBetween(
+        latitude,
+        longitude,
+        point.latitude,
+        point.longitude,
+      ) /
+      1000;
+}
+
 class ShoutOutHome extends StatefulWidget {
   const ShoutOutHome({super.key});
 
@@ -78,6 +99,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _promoDocuments = [];
   bool _lifecyclePromoFallback = false;
   final _lifecyclePromoRows = <String, Map<String, dynamic>>{};
+  bool _promoHasReferencePoint = false;
   final _lifecyclePromoLocations = <String, GeoPoint>{};
   final _lifecyclePromoWatches =
       <String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>{};
@@ -126,6 +148,8 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
       active: () => mounted && _newsForeground && _tab == 0,
       load: (uid, id) async {
+        final fix = _currentPosition;
+        final previous = _spatialSession.context;
         // One authoritative point read, no scan of the author's history and no
         // trusting the local draft's author, timestamps or public location.
         final document = await FirebaseFirestore.instance
@@ -145,16 +169,14 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
           return null;
         }
         final location = data['location'];
-        final position = _currentPosition;
-        final distance = location is GeoPoint && position != null
-            ? Geolocator.distanceBetween(
-                    position.latitude,
-                    position.longitude,
-                    location.latitude,
-                    location.longitude,
-                  ) /
-                  1000
-            : 0.0;
+        final distance = location is GeoPoint
+            ? publishedDistanceKm(
+                location,
+                centre: _spatialSession.context,
+                previous: previous,
+                fix: fix,
+              )
+            : null;
         final shout = Shout.fromDocument(document, distanceKm: distance);
         if (location is GeoPoint) _publishedLocations[shout] = location;
         return shout;
@@ -583,7 +605,12 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     if (!mounted) return;
     final old = {for (final shout in _shouts) shout.id: shout};
     final shouts = _lifecyclePromoRows.values
-        .map(decodeSpatialFeedItem)
+        .map(
+          (row) => decodeSpatialFeedItem(
+            row,
+            zeroIsMeasured: _promoHasReferencePoint,
+          ),
+        )
         .toList();
     for (final shout in shouts) {
       final point = _lifecyclePromoLocations[shout.id],
@@ -639,6 +666,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       // during the request cannot be overwritten by an older page response.
       await _stopLifecyclePromotionWatches();
       if (!current()) return;
+      _promoHasReferencePoint = position != null;
       _lifecyclePromoRows
         ..clear()
         ..addEntries(
@@ -790,7 +818,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       final data = doc.data();
       final location = data['location'] as GeoPoint?;
       final distanceKm = location == null || _currentPosition == null
-          ? 0.0
+          ? null
           : Geolocator.distanceBetween(
                   _currentPosition!.latitude,
                   _currentPosition!.longitude,
@@ -892,6 +920,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
         );
       }
       setState(() {
+        _updatePublishedDistance(context);
         _feedRefreshRevision++;
         _feedFilters = nextFilters;
         FeedDistanceScope.rememberChoice(
@@ -1169,6 +1198,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
       if (!current() || _spatialSession.context != next) return false;
       client.adoptMovementBaseline(_spatialSession.baseline!);
       setState(() {
+        _updatePublishedDistance(next);
         _movementRevision++;
         _spatialMessage = null;
       });
@@ -1718,26 +1748,17 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
     );
   }
 
+  void _updatePublishedDistance(SpatialFeedContext centre) {
+    final published = _publishedFeed.item;
+    if (published == null) return;
+    final point = _publishedLocations[published];
+    if (point == null) return;
+    published.distanceKm = publishedDistanceKm(point, centre: centre)!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final published = _publishedFeed.item;
-    final point = published == null ? null : _publishedLocations[published];
-    if (published != null && point != null) {
-      final latitude =
-          _spatialSession.context?.latitude ?? _currentPosition?.latitude;
-      final longitude =
-          _spatialSession.context?.longitude ?? _currentPosition?.longitude;
-      if (latitude != null && longitude != null) {
-        published.distanceKm =
-            Geolocator.distanceBetween(
-              latitude,
-              longitude,
-              point.latitude,
-              point.longitude,
-            ) /
-            1000;
-      }
-    }
     final activeShouts = _shouts
         .where(
           (shout) =>
