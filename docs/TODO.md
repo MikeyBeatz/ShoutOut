@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,45 %** — 1 260 798 / 1 740 288 bodů
+`█████████████████████████████░░░░░░░░░░░` **73,31 %** — 1 275 798 / 1 740 288 bodů
 
-Hotovo **362/481** úseků. Dokončeno **114/160** položek BL. Rozpracováno 8.
+Hotovo **365/481** úseků. Dokončeno **115/160** položek BL. Rozpracováno 9.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,9 +32,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **Moderace – region v hlášení.** [Místní oprava](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29)
+1. **Moderace – region v hlášení.** [Oprava v DEV](operations/WEB_ENVIRONMENTS.md#report-region-dev)
    zobrazí uloženou zemi a pro nové české Shouty zohlední i samostatný
-   ISO kód kraje. Po CI a nasazení do DEV ověřit při společném průchodu,
+   ISO kód kraje. Při [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29) ověřit,
    zda Geoapify pro nové hlášení skutečně poskytne `CZ-42` a zda souhlasí
    filtr a detail. [Původní varování](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
    neopakovat. Z názvu kraje samotného oprávnění nevznikne.
@@ -56,7 +56,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Uzavření dialogu a odmítnutí pozdních odpovědí po odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno místně.
    [Obě opravy jsou na webu DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).
    [Přepínání účtů a varování](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
-   v DEV už neopakovat. Zbývají další [moderační scénáře](BACKLOG.md#bl-148).
+   v DEV už neopakovat. [Zrušení dočasného postihu](BACKLOG.md#bl-153)
+   je doložené. Zbývají [BL-148 až BL-152](BACKLOG.md#bl-148).
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).

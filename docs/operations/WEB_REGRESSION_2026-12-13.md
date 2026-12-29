@@ -950,6 +950,42 @@ zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litom�
 lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
 ověřit také [BL-044](../BACKLOG.md#bl-044).
 
+<a id="moderation-followup-dec29"></a>
+
+### Moderace po opravě regionu · podklady a návrh další kontroly
+
+**Ověřeno dříve v DEV.** Pro [BL-153](../BACKLOG.md#bl-153) 24. listopadu
+TestAdmin [zrušil sedmidenní zákaz](../MVP_SERVER_PLAN.md#moderation-business-observed-admin-proposal).
+Původní konec zůstal uložený a zrušení má vlastní audit se stejnou lhůtou.
+Vlastník [potvrdil historii a přístup testovacího účtu](../MVP_SERVER_PLAN.md#moderation-business-final-client-results).
+[Regrese serveru](../../functions/moderation_sanctions.integration.test.js)
+navíc porovnává čas poslední změny původního záznamu při zrušení omezení
+tvorby a chrání novější omezení při opakování. Další postih pro BL-153 není potřeba.
+
+U [BL-149](../BACKLOG.md#bl-149) [odstranění komentáře](../MVP_SERVER_PLAN.md#moderation-public-dev-complete)
+23. listopadu ověřilo zásah moderátora, zachovaný druhý komentář a pokles počtu
+ze dvou na jeden. Chybí výslovné potvrzení následného zobrazení ve vlákně.
+U [předání a schválení](../MVP_SERVER_PLAN.md#moderation-basic-dev-complete)
+převzal případ administrátor. Zbývá ověřit seniora a zamítnutí dalšího hlášení
+po schválení v klientu.
+
+**Navržený společný průchod po schválení rozsahu.** Na počítači mimo
+Litoměřice v Ústeckém kraji spojit [BL-044](../BACKLOG.md#bl-044) s kontrolou
+[regionu](../plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29).
+Nejdřív ověřit účty, přiřazené oblasti a prázdnou frontu. U nového Shoutu
+rozlišit čerstvé rozpoznání a výsledek z cache. Před hlášením vyčkat na
+doplnění údajů. Porovnat skutečné kódy v archivu, hlášení, filtrech CZ
+a CZ-42 a v detailu. Samotné CZ neprokazuje funkčnost krajského filtru.
+
+1. Na témže Shoutu lze ověřit odstranění jednoho nahlášeného komentáře
+   a následný stav vlákna očima běžného účtu.
+2. Samotný Shout předat z fronty moderátora seniorovi, ověřit oddělení
+   front a po schválení obsahu seniorní rolí ověřit, že [další hlášení](../../functions/create_content_report.js)
+   server zamítne kvůli schválení obsahu. Poté autor Shout odstraní.
+3. Omezení tvorby a dlouhé zákazy [BL-148](../BACKLOG.md#bl-148)
+   a [BL-151](../BACKLOG.md#bl-151) vyžadují zvláštní průchod s dočasným
+   účtem. Původní účty pro ně nepoužívat.
+
 <a id="regional-warning-proposal"></a>
 
 ### Jeden případ pro MVP-17, 20 a 21
@@ -1060,7 +1096,7 @@ Tím jsou v [matici](#regression-evidence) doložené všechny čtyři části
 MVP-20. K [běžnému účtu](#reset-expiry-dec29), [Business účtu](#business-inbox-result-dec28)
 a [síťovým scénářům](#network-dec27) přibyla moderace. Na [nález v zobrazení
 regionu a chybějící kód kraje](#regional-warning-dev-dec29) navazuje
-[místní oprava a plán ověření](../plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29).
+[oprava v DEV a plán ověření](../plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29).
 Další druhy postihů a právní posouzení mají vlastní kritéria.
 
 **Spojení G-AUTH a B-FLOW.** [Průchod na webu DEV](#business-email-inbox-dec28)

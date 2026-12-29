@@ -7,7 +7,7 @@ současné přepínače. Produkční kapacita a společná/startovní brána zů
 
 <a id="report-region-dec29"></a>
 
-## Region hlášení · místní oprava 29. 12. 2026
+## Region hlášení · vydání v DEV 29. 12. 2026
 
 [Při prosincovém průchodu](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29)
 byla v hlášení pouze země `CZ`. [Detail](../../lib/src/moderation.dart) četl
@@ -54,10 +54,11 @@ otevře podklad a dokončí rozhodnutí. Samotné `CZ` moderátorovi s pouhým
 | `npm --prefix tools run test:geography`, Firestore a Rules | 26/26, včetně zachování platného kraje a odmítnutí okresu ze staré cache |
 | Dart analýza a ESLint změněných zdrojů a testů | Bez nálezů |
 
-**Před vydáním.** Po úplném CI přesného zdroje ověřit cíleně DEV web a oba
-[vstupy obohacení](../../functions/geography_host_runtime.js)
-`enrichShoutGeography` a `cleanupOperationReceipts`. Při dalším společném
-průchodu ověřit čerstvý výsledek v Česku, stav filtru a detail téhož hlášení.
+**[Ověřené vydání v DEV](../operations/WEB_ENVIRONMENTS.md#report-region-dev).**
+Web a oba [vstupy obohacení](../../functions/geography_host_runtime.js)
+`enrichShoutGeography` a `cleanupOperationReceipts` používají zdroj `fc0a303`.
+Při [společném průchodu](../operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29)
+ověřit čerstvý výsledek v Česku, stav filtru a detail téhož hlášení.
 Pokud chybí oba plné kódy, zůstává otevřené doložení kraje z jiného
 spolehlivého zdroje. Návrat na předchozí verze nevyžaduje přepis dat
 a obnoví původní omezení převodu i zobrazení.

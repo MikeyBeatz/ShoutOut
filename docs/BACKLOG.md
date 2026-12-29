@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **72,45 %** — 1 260 798 / 1 740 288 bodů
+`█████████████████████████████░░░░░░░░░░░` **73,31 %** — 1 275 798 / 1 740 288 bodů
 
-Hotovo **362/481** úseků. Dokončeno **114/160** položek BL. Rozpracováno 8.
+Hotovo **365/481** úseků. Dokončeno **115/160** položek BL. Rozpracováno 9.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -780,10 +780,14 @@ projektu aplikace; distribuční a nákladové podrobnosti zůstávají v
 - [x] <a id="bl-147"></a> **MVP** — Udělit varování běžnému uživateli a ověřit záznam v historii postihů.
 - [ ] <a id="bl-148"></a> **MVP** — Udělit dočasné omezení tvorby a ověřit blokaci Shoutů i komentářů.
 - [ ] <a id="bl-149"></a> **MVP** — Skrýt závadný komentář a ověřit jeho stav ve vlákně.
+  - [Zásah a čítač v DEV ověřeny](MVP_SERVER_PLAN.md#moderation-public-dev-complete).
+    Zbývá [pohled do vlákna](operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29).
 - [ ] <a id="bl-150"></a> **MVP** — Eskalovat případ senior moderátorovi a ověřit oddělení obou front.
 - [ ] <a id="bl-151"></a> **MVP** — Senior rolí ověřit 90denní a trvalý ban.
 - [ ] <a id="bl-152"></a> **MVP** — Označit obsah jako v pořádku a ověřit nemožnost dalšího hlášení.
-- [ ] <a id="bl-153"></a> **MVP** — Ověřit zrušení dočasného postihu a zachování neměnné auditní historie.
+- [x] <a id="bl-153"></a> **MVP** — Ověřit zrušení dočasného postihu a zachování neměnné auditní historie.
+  - [Zrušení a historie v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29)
+    ověřeny 24. listopadu. Původní postih a audit zrušení zůstaly oddělené.
 - [x] <a id="bl-154"></a> Upravit generátor testovací fronty tak, aby závadný demonstrační obsah
   standardně nevytvářely účty moderátora, seniora, administrátora ani ownera.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#navazující-ruční-test-moderace).

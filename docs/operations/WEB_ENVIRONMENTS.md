@@ -1,5 +1,39 @@
 # Vývojový a produkční web
 
+<a id="report-region-dev"></a>
+
+## Region hlášení a české kraje · DEV 29. 12. 2026
+
+[Zdroj `fc0a30368638840e2011568871a6b6d1bfbfec07`](https://github.com/MikeyBeatz/ShoutOut/commit/fc0a30368638840e2011568871a6b6d1bfbfec07)
+z čisté větve `fix/moderation-report-region` prošel [úplným CI 52540779938](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52540779938)
+na první pokus se všemi 29 požadovanými kontrolami. Pouze `shoutout-dev-46c81`.
+[Chování a testy převodu](../plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29).
+
+| Služba | Čas UTC | Předchozí verze | Ověřená verze |
+|---|---|---|---|
+| enrichShoutGeography | 15:01:10 | `enrichshoutgeography-00001-joy` | `enrichshoutgeography-00002-caf` |
+| cleanupOperationReceipts | 15:02:50 | `cleanupoperationreceipts-00023-yiv` | `cleanupoperationreceipts-00024-gej` |
+| Hosting | 15:03:41 | `5bb44b8f460c48d4` | `9170fd4061b6c0aa` |
+
+- Oba zdrojové archivy odpovídají připraveným balíčkům (59/59 a 86/86 souborů).
+  Cloud Run potvrdil 100 % provozu na nových revizích a ukončení všech starších.
+  V `europe-west3` zůstaly Node 22, CPU 1, 256 MiB, 0–1 instance, souběh 1,
+  limity 15 a 60 sekund, oprávnění služeb, přepínače a reference na klíč
+  Geoapify v1. Ostatních 38 funkcí, oboje Rules a oba minutové plánovače beze změny.
+  Údržba v 15:03 a 15:04 UTC hlásila `checked` bez chyb a bez volání Geoapify.
+- Sestavení `dev --archive --business-identity=active --registration-protection=compatible --nickname=active`
+  zachovalo [předchozí konfiguraci](#staff-access-dev). Ze 69 souborů se změnil
+  jen `main.dart.js`. SHA-256 manifestu je `d35912733eaadc7641815c68f657f566f6244a90f93fa3d0af18384be3cd3faf`.
+  Po vydání se shodovalo 68/68 souborů na [web.app](https://shoutout-dev-46c81.web.app/?mvp=fc0a303)
+  a 4/4 na firebaseapp.com. Izolovaný Chrome při 390 × 844 zobrazil přihlášení
+  v obou motivech bez výjimky aplikace či selhání přenosu.
+- Předchozí balíčky a protokoly jsou místně v `build/region-fc0a303/`.
+  Pro případný návrat jsou ověřené původní zdroje pro [trigger](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results),
+  [údržbu](NICKNAME_GUARD_INTEGRATION.md#dev-activation) a [web](#staff-access-dev).
+  Bez přepisu starších záznamů, nových účtů či testovacího obsahu.
+  Skutečná odpověď Geoapify a zobrazení konkrétního hlášení čekají
+  na [společný průchod](WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29).
+
 <a id="staff-access-dev"></a>
 
 ## Zavření moderace po ztrátě přístupu · 29. 12. 2026

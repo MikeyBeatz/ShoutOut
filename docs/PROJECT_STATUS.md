@@ -5,12 +5,12 @@ Aktualizováno 29. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**[Region v moderaci](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29) je opraven místně.**
-Detail čte uložené kódy hlášení. Pro Česko server zohlední i `iso3166_2`.
-Prošlo 44 klientských, 14 serverových jednotkových a 26 emulátorových testů.
-Zbývá společný commit, push, úplné CI a ověření v DEV. Původní odpověď
-Geoapify z [uzavřeného MVP-20](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
-neznáme. Dostupnost samotného `CZ-42` v DEV dosud není ověřená.
+**[Region v moderaci](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29) je v DEV.**
+[Web a obě funkce](operations/WEB_ENVIRONMENTS.md#report-region-dev) odpovídají
+zdroji `fc0a303`. Detail čte kódy hlášení. Pro Česko server zohlední
+i `iso3166_2`. Při dalším [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29)
+ověřit, zda Geoapify pro nové místo skutečně poskytne `CZ-42`, a porovnat
+filtr s detailem. Starší hlášení zůstává u `CZ`. Varování neopakovat.
 
 **MVP-17/20/21 – společnou opravu moderace má [web DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).**
 [Odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29)
@@ -22,7 +22,8 @@ všech sedm scénářů se simulovanými službami.
 [Oddělení účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
 prošlo 196 cílenými klientskými testy. [Regionální oprávnění a varování](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
 prošla v emulátoru (53 testů). [Dvě karty](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28)
-ověřeny místně. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52417184396) odpovídá DEV zdroji `4bbd2c5`.
+ověřeny místně. [Verze `4bbd2c5`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52417184396)
+sloužila k ověření varování.
 [V DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29)
 TestModerator udělil jediné varování bez omezení účtu. TestAdmin ověřil
 historii, server potvrdil uzavření případu. [Příjemce](operations/WEB_REGRESSION_2026-12-13.md#warning-recipient-dev-dec29)
