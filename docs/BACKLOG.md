@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,73 %** — 1 248 298 / 1 740 288 bodů
+`████████████████████████████░░░░░░░░░░░░` **72,30 %** — 1 258 298 / 1 740 288 bodů
 
-Hotovo **359/481** úseků. Dokončeno **113/160** položek BL. Rozpracováno 8.
+Hotovo **361/481** úseků. Dokončeno **114/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -777,7 +777,7 @@ projektu aplikace; distribuční a nákladové podrobnosti zůstávají v
 
 ### Navazující ruční test moderace
 
-- [ ] <a id="bl-147"></a> **MVP** — Udělit varování běžnému uživateli a ověřit záznam v historii postihů.
+- [x] <a id="bl-147"></a> **MVP** — Udělit varování běžnému uživateli a ověřit záznam v historii postihů.
 - [ ] <a id="bl-148"></a> **MVP** — Udělit dočasné omezení tvorby a ověřit blokaci Shoutů i komentářů.
 - [ ] <a id="bl-149"></a> **MVP** — Skrýt závadný komentář a ověřit jeho stav ve vlákně.
 - [ ] <a id="bl-150"></a> **MVP** — Eskalovat případ senior moderátorovi a ověřit oddělení obou front.

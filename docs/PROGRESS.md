@@ -257,8 +257,8 @@ Ze zbývajících 166 úseků je hotovo 137. Do celku přidávají **85 130 / 14
 | bl-145-accept: Ověřit celé kritérium: Po MVP — Připravit Google Play záznam, zásady ochrany dat, věkové hodnocení, testovací kanál a vydání Androidu pro běžné i privilegované role. | acceptance | ⬜ | — |
 | bl-146-work: Dopracovat: Po MVP — Dokončit produkční iOS podpis, App Attest a fyzickou regresi, připravit TestFlight, App Store Connect a veřejné vydání iOS. | implementation | ⬜ | — |
 | bl-146-accept: Ověřit celé kritérium: Po MVP — Dokončit produkční iOS podpis, App Attest a fyzickou regresi, připravit TestFlight, App Store Connect a veřejné vydání iOS. | acceptance | ⬜ | — |
-| bl-147-work: Dopracovat: MVP — Udělit varování běžnému uživateli a ověřit záznam v historii postihů. | verification | ⬜ | — |
-| bl-147-accept: Ověřit celé kritérium: MVP — Udělit varování běžnému uživateli a ověřit záznam v historii postihů. | acceptance | ⬜ | — |
+| bl-147-work: Dopracovat: MVP — Udělit varování běžnému uživateli a ověřit záznam v historii postihů. | verification | ✅ | [1](../docs/operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29) |
+| bl-147-accept: Ověřit celé kritérium: MVP — Udělit varování běžnému uživateli a ověřit záznam v historii postihů. | acceptance | ✅ | [1](../docs/operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29) |
 | bl-148-work: Dopracovat: MVP — Udělit dočasné omezení tvorby a ověřit blokaci Shoutů i komentářů. | verification | ⬜ | — |
 | bl-148-accept: Ověřit celé kritérium: MVP — Udělit dočasné omezení tvorby a ověřit blokaci Shoutů i komentářů. | acceptance | ⬜ | — |
 | bl-149-work: Dopracovat: MVP — Skrýt závadný komentář a ověřit jeho stav ve vlákně. | verification | ⬜ | — |

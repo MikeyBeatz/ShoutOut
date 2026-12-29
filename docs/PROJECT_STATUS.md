@@ -16,8 +16,10 @@ všech sedm scénářů se simulovanými službami.
 prošlo 196 cílenými klientskými testy. [Regionální oprávnění a varování](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
 prošla v emulátoru (53 testů). [Dvě karty](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28)
 ověřeny místně. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52417184396) odpovídá DEV zdroji `4bbd2c5`.
-Pro [živý průchod](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
-zůstává potřeba samostatný souhlas. Nevznikl případ ani postih.
+[V DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29)
+TestModerator udělil jediné varování bez omezení účtu. TestAdmin ověřil
+historii, server potvrdil uzavření případu. Zbývá kontrola příjemce a úklid.
+Filtr CZ odpovídal uložené zemi, kód kraje chyběl a detail nezobrazil ani zemi.
 
 **MVP-20 – [obnova hesla v DEV](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28).**
 Na webu `4006858` po přihlášení i po obnově hesla firma čekala bez role,

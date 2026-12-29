@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,73 %** — 1 248 298 / 1 740 288 bodů
+`████████████████████████████░░░░░░░░░░░░` **72,30 %** — 1 258 298 / 1 740 288 bodů
 
-Hotovo **359/481** úseků. Dokončeno **113/160** položek BL. Rozpracováno 8.
+Hotovo **361/481** úseků. Dokončeno **114/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,8 +32,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-20 – web.** Zbývá [ověřit oprávnění moderátora a regionální varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
-   společně s bodem 3 po schválení živého průchodu.
+1. **MVP-20 – web.** [Varování a historie postihu](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29)
+   ověřeny v DEV. Dokončit ověření pod účtem příjemce a úklid testovacího Shoutu.
    [Běžný účet včetně expirace odkazu a úklidu](operations/WEB_REGRESSION_2026-12-13.md#reset-expiry-dec29),
    [Business účet](operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28)
    i [síťová část](operations/WEB_REGRESSION_2026-12-13.md#network-dec27) jsou ověřené.
@@ -58,7 +58,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    prošla [ve dvou místních kartách](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28).
    [Uzavření dialogu a odmítnutí pozdních odpovědí po odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno místně.
    [Obě opravy jsou na webu DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).
-   Ověřit dvě karty při [společné kontrole varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal).
+   Při [kontrole varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29)
+   už prošlo odhlášení moderátora z druhé karty. Zbývá stejný scénář s otevřeným varováním.
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).

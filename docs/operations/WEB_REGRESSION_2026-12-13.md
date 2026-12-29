@@ -651,7 +651,7 @@ nezaměňují za roli původně plánovanou.
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | [Přepnutí na schválenou firmu, načtení feedu a otevření komentáře z oznámení](#business-inbox-result-dec28) ověřeny v DEV. |
-| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md), [region a varování v emulátoru](#regional-warning-dec28) | [Přepnutí účtu ve dvou kartách](#session-tabs-dec28) i [odebrání role bez odhlášení](#role-fix-dec29) ověřeno místně. Živá regionální sankce není doložená admin průchodem. Role 4/6 či banované a čekající stavy se pro tento blok nepřidělují běžným účtům. |
+| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md), [region a varování v emulátoru](#regional-warning-dec28) | [Regionální rozhodnutí a historie postihů](#regional-warning-dev-dec29) ověřeny v DEV. [Odebrání role bez odhlášení](#role-fix-dec29) ověřeno místně. Zbývá čtení pod účtem příjemce a přepnutí z otevřeného varování. |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27), [posun seznamu](../../test/spatial_feed_view_test.dart) | Přijato v DEV. Slow 4G, výpadek, návrat online, zachování karty a změna účtu byly ověřeny ručně. Posun pokrývá automatický test. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
 | A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver a klávesnice](#manual-dec22) | Potvrzeno na iPhonu a pomocí Tab a Shift+Tab na počítači. Českou výslovnost značky prověřit po MVP. |
@@ -954,7 +954,8 @@ ověřit také [BL-044](../BACKLOG.md#bl-044).
 
 ### Návrh jednoho případu pro MVP-17, 20 a 21
 
-Tento rozšířený průchod pro [BL-147](../BACKLOG.md#bl-147) je zatím návrh.
+Vlastník schválil tento průchod pro [BL-147](../BACKLOG.md#bl-147).
+[Výsledky v DEV](#regional-warning-dev-dec29) jsou uvedené níže.
 [Vydání webu DEV](WEB_ENVIRONMENTS.md#staff-access-dev) je ověřené.
 Průchod vyžaduje samostatný souhlas s jedním Shoutem, jedním hlášením
 a jedním skutečným varováním v `shoutout-dev-46c81`. Varování zůstane
@@ -992,6 +993,44 @@ odstraní autor běžnou cestou pouze testovací Shout. Ověřit historii a arch
 ponechat audit, varování a původní lhůty. Negativní test sousední oblasti
 je místní. Tento průchod sám neuzavírá [všechny role a postihy](TESTING.md#moderace-a-administrace)
 ani právní posouzení.
+
+<a id="regional-warning-dev-dec29"></a>
+
+### Varování v DEV 29. 12. 2026
+
+**Před rozhodnutím.** V `shoutout-dev-46c81` se čtyři veřejné soubory
+shodovaly se [sestavením `4bbd2c5`](WEB_ENVIRONMENTS.md#staff-access-dev).
+Všechny čtyři testovací účty byly ověřené, fronta prázdná a autor bez postihu.
+Bright_Otter_182 zveřejnil jediný běžný Shout `MVP varovani a95d96a`
+na 48 hodin. TestBusiness jej jednou nahlásil. Server potvrdil autora,
+obě operace, jeden otevřený případ a vazbu hlášení na archiv Shoutu.
+
+**Oblast.** TestModerator měl přidělené CZ i CZ-42. Uživatel našel položku
+pod CZ, pod CZ-42 se nezobrazila. Originál, archiv, hlášení i fronta obsahovaly
+CZ bez kódu kraje. Fronta měla filtr pro CZ. Uložený název kraje sám
+[neprokazuje ISO kód](../../functions/geography_provider.js).
+[Oprávnění pro Česko](../../functions/remove_reported_private_reply.js) stačilo.
+Tento průchod neověřil rozhodnutí na základě samotného CZ-42.
+
+**Nález v rozhraní.** Detail zobrazil „Region není doplněný“ i při známé zemi.
+V [archivním režimu](../../lib/src/moderation.dart) používá řádek Region
+`details.shout`, který tato větev nastavuje na `null`. U zobrazení je třeba
+rozlišit známou zemi a chybějící kraj. Kód aplikace ani rozsah oprávnění
+se při testu neměnily.
+
+**Rozhodnutí a historie.** Uživatel potvrdil přepnutí účtu ve dvou kartách
+a průchod s oddělenou interní poznámkou a důvodem varování.
+Po prvním otevření zůstalo jediné hlášení otevřené bez postihu.
+Po návratu TestModerator uložil varování a TestAdmin je ověřil v Postizích.
+Server ve 13:31 UTC potvrdil dva auditované přístupy moderátora k podkladu,
+jedno vyřešené hlášení, jediný postih typu `warning` a shodu obou potvrzení
+rozhodnutí. Případ byl z fronty odstraněn. Nevzniklo omezení tvorby ani zákaz.
+Tím je doloženo [BL-147](../BACKLOG.md#bl-147).
+
+**Kopie pro příjemce.** Server potvrdil jediný dokument s přesně
+[pěti poli](../reference/INTERNAL_MODERATION.md#varování) a samostatným důvodem
+bez hlášení, oznamovatele a interní poznámky. Zbývá kontrola oprávnění
+z relace příjemce, odhlášení z druhé karty a úklid Shoutu autorem.
 
 **Spojení G-AUTH a B-FLOW.** [Průchod na webu DEV](#business-email-inbox-dec28)
 spojil jednu čekající žádost a kontrolu na aktivním účtu.
