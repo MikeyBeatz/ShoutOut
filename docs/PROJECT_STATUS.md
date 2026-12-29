@@ -26,8 +26,9 @@ odmítnut. [Business část MVP-20 je uzavřená](operations/WEB_REGRESSION_2026
 Po přepnutí účtů se z oznámení otevřel aktivní komentář. Server potvrdil
 přečtení bez kopie názvu či textu a následný úklid komentáře a Shoutu.
 [Neplatný odkaz](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
-stránka ShoutOutu odmítla. Druhý odkaz z 19:08 SEČ ponechat nepoužitý
-do kontroly přirozené expirace. Poté zrušit dočasnou registraci a ověřit výsledek.
+stránka ShoutOutu odmítla. Po [ověření přirozené expirace a zrušení účtu](operations/WEB_REGRESSION_2026-12-13.md#reset-expiry-dec29)
+je uzavřena i regrese běžného účtu. Firebase zobrazila hlášku anglicky.
+Jazyk aplikace se při žádosti o obnovu hesla zatím nepředává.
 [Upozornění Chromu u formulářů](operations/WEB_REGRESSION_2026-12-13.md#registration-autofill-dec28)
 se podařilo zopakovat místně, všech pět kontrol heslových polí prošlo.
 

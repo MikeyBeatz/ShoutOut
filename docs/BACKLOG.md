@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,01 %** — 1 235 798 / 1 740 288 bodů
+`████████████████████████████░░░░░░░░░░░░` **71,73 %** — 1 248 298 / 1 740 288 bodů
 
-Hotovo **356/481** úseků. Dokončeno **112/160** položek BL. Rozpracováno 8.
+Hotovo **359/481** úseků. Dokončeno **113/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -364,7 +364,7 @@ odložené nápady až za hlavními uživatelskými cestami.
   - [x] <a id="bl-057"></a> Na doručitelném vývojovém účtu ověřeno doručení e-mailu, změna hesla,
     přihlášení novým heslem a odmítnutí opakovaně použitého odkazu; konkrétní
     adresa zůstává pouze v ignorovaném lokálním seznamu testovacích účtů.
-  - [ ] <a id="bl-058"></a> **MVP** — Samostatně ověřit přirozeně expirovaný odkaz po uplynutí jeho
+  - [x] <a id="bl-058"></a> **MVP** — Samostatně ověřit přirozeně expirovaný odkaz po uplynutí jeho
     platnosti ve webovém toku obnovy hesla.
   - [ ] <a id="bl-059"></a> **MVP** — Po připojení `go.shoutout-app.eu` k produkčnímu
     projektu `shoutout-production-a1b34` přepnout jeho globální Firebase Authentication Action URL

@@ -647,7 +647,7 @@ nezaměňují za roli původně plánovanou.
 | ID / oblast | Existující podklad | Zbývající hranice |
 |---|---|---|
 | G-START | [První načtení obou účtů](FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted), [přijatá poloha](WEB_ENVIRONMENTS.md), [automatické získání polohy](../../test/location_acquisition_test.dart) | [Návrat a přepnutí účtu v DEV](#business-inbox-result-dec28) ověřeny ve stejném okně Chromu. |
-| G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [použitý odkaz, vstupy a čekání po opravě synchronizace](#business-email-inbox-dec28) a [neplatný odkaz v DEV](#reset-invalid-dec28) | Zbývá přirozená expirace posledního nepoužitého odkazu a zrušení testovací žádosti. |
+| G-AUTH | [Přijetí podmínek, odhlášení a smazání](../plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md), [legal stav](../../test/legal_acceptance_state_test.dart), [vlastní smazání](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [osobní reset](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [použitý odkaz, vstupy a čekání po opravě synchronizace](#business-email-inbox-dec28) a [neplatný odkaz v DEV](#reset-invalid-dec28) | [Odmítnutí přirozeně expirovaného odkazu a zrušení žádosti](#reset-expiry-dec29) ověřeny v DEV. |
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | [Přepnutí na schválenou firmu, načtení feedu a otevření komentáře z oznámení](#business-inbox-result-dec28) ověřeny v DEV. |
@@ -1000,9 +1000,8 @@ už prošly před [opravou synchronizace](REGISTRATION_GUARD_DEV_2026-12-18.md#c
 Proto jsme nyní ověřili i nepřítomnost předčasných volání v čekajícím
 stavu a [funkční feed po přepnutí účtu](#business-inbox-result-dec28).
 
-Pro [přirozenou expiraci](../BACKLOG.md#bl-058)
-ponechat poslední odkaz nepoužitý. Do kontroly neposílat nový reset,
-neměnit heslo ani nerušit žádost. Zaznamenat, kdo odkaz obsloužil.
+[Přirozenou expiraci posledního odkazu](#reset-expiry-dec29)
+jsme ověřili před zrušením žádosti.
 [Přechod na vlastní doménu](../BACKLOG.md#bl-059) má samostatná kritéria.
 Tento plán se nespouští při kontrole expirace Shoutů.
 
@@ -1107,8 +1106,34 @@ Skutečné e-maily v DEV nadále používají výchozí stránku Firebase.
 
 **Druhý reset.** Uživatel potvrdil doručení nové žádosti v 19:08 SEČ
 (18:08 UTC), po předchozí úspěšné změně hesla. Odkaz ponechal neotevřený.
-Jeho první otevření po uplynutí platnosti a následné zrušení dočasné
-registrace zatím ověřeny nebyly.
+
+<a id="reset-expiry-dec29"></a>
+
+#### Vypršení odkazu a zrušení žádosti v DEV 29. 12. 2026
+
+Uživatel poprvé otevřel odkaz z 28. 12. v 19:08 SEČ až následující den,
+před zrušením registrace. Mezitím nevyžádal další odkaz ani nezměnil heslo.
+Potvrdil, že stránka oznámila vypršení platnosti v angličtině. Tím je
+ověřena [přirozená expirace](../BACKLOG.md#bl-058). Přesnou dobu
+platnosti jsme neměřili.
+
+**Úklid.** V 12:43 UTC byla žádost stále ve stavu `checking`. Po zrušení
+uživatelem server evidoval `cancelled` ve 12:47:49 UTC a dokončenou
+úlohu `registration-closed` ve 12:47:55 UTC. Čtecí kontrola potvrdila
+odstranění účtu z Auth a absenci uživatelského i firemního profilu a role.
+Zůstaly záznamy o zrušení a označení veřejného profilu jako smazaného.
+
+**Jazyk.** Skutečné odkazy v [konfiguraci DEV](../reference/PRODUCT_FLOWS.md)
+obsluhuje Firebase. [Klient](../../lib/auth_gate.dart) při odesílání
+nepředává [jazyk aplikace do Firebase Auth](https://firebase.google.com/docs/auth/flutter/manage-users).
+Z hlášky samotné nelze určit jazyk prohlížeče ani hodnotu `lang` v odkazu.
+[Vlastní stránka](../../web/auth-action.html) má české a anglické texty.
+Upřednostňuje `lang` před jazykem prohlížeče. Při [přechodu na vlastní
+doménu](../BACKLOG.md#bl-059) zkontrolovat shodu jazyka aplikace, e-mailu a stránky.
+
+**MVP-20.** G-AUTH spolu s doloženými G-START, G-FEED a G-PRIVATE
+uzavírá [regresi běžného účtu](#regression-evidence). Zbývá S-ROLE
+včetně [regionálního varování](#regional-warning-proposal).
 
 <a id="registration-autofill-dec28"></a>
 

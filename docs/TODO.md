@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,42 %** — 171 397 / 240 000 bodů
+`████████████████████████████░░░░░░░░░░░░` **72,46 %** — 173 897 / 240 000 bodů
 
-Hotovo **259/294** úseků. Dokončeno **11/24** milníků. Rozpracováno 10.
+Hotovo **260/294** úseků. Dokončeno **11/24** milníků. Rozpracováno 10.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`████████████████████████████░░░░░░░░░░░░` **71,01 %** — 1 235 798 / 1 740 288 bodů
+`████████████████████████████░░░░░░░░░░░░` **71,73 %** — 1 248 298 / 1 740 288 bodů
 
-Hotovo **356/481** úseků. Dokončeno **112/160** položek BL. Rozpracováno 8.
+Hotovo **359/481** úseků. Dokončeno **113/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,14 +32,13 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-20 – web.** Dokončit [kontrolu přirozené expirace odkazu pro obnovu hesla](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
-   a následně zrušit dočasnou registraci.
-   [Přepnutí z čekající žádosti na aktivní firmu a otevření komentáře z oznámení](operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28)
-   prošly v DEV.
-   [Síťová část je uzavřená](operations/WEB_REGRESSION_2026-12-13.md#network-dec27).
+1. **MVP-20 – web.** Zbývá [ověřit oprávnění moderátora a regionální varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
+   společně s bodem 3 po schválení živého průchodu.
+   [Běžný účet včetně expirace odkazu a úklidu](operations/WEB_REGRESSION_2026-12-13.md#reset-expiry-dec29),
+   [Business účet](operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28)
+   i [síťová část](operations/WEB_REGRESSION_2026-12-13.md#network-dec27) jsou ověřené.
    [TestBusiness potvrdil hlášku u chybějícího Shoutu](operations/WEB_REGRESSION_2026-12-13.md#notification-dec28).
    [Sjednocené spodní hlášky](operations/WEB_REGRESSION_2026-12-13.md#feedback-dec28) jsou [ověřené a vydané na webu DEV](operations/WEB_ENVIRONMENTS.md#app-feedback-dev).
-   Zbývající scénáře bez vhodných dat spojit s bodem 3.
    [Vydání DEV](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev) zahrnuje opravu
    historie, důvodů postihu i [hlášek feedu](operations/WEB_REGRESSION_2026-12-13.md#feed-failure-messages).
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
@@ -54,9 +53,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 3. **MVP-12, 17, 18 a 20 – společné průchody.** Po [mobilním ověření](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice)
    zbývá mimo Litoměřice ověřit polohu, feed a publikaci běžným účtem
    na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
-   [Použitý odkaz i návrat do čekající žádosti](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28)
-   a [neplatný odkaz](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
-   jsou ověřené. [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
+   [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
    prošlo. [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
    prošla [ve dvou místních kartách](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28).
    [Uzavření dialogu a odmítnutí pozdních odpovědí po odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno místně.
