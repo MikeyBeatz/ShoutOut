@@ -11,6 +11,11 @@ import 'package:crypto/crypto.dart';
 class TimedOperationAttempt {
   TimedOperationAttempt({this.persistBinding});
 
+  // Revoking access retires this attempt even if the same UID returns.
+  // A request already handed to the transport cannot be withdrawn.
+  bool _invalidated = false;
+  void invalidate() => _invalidated = true;
+
   /// Called before any transport. A durable CAS may return another tab's
   /// binding for the same immutable payload. Never persists Auth/App Check.
   final Future<Map<String, dynamic>> Function(Map<String, dynamic>)?
@@ -94,7 +99,8 @@ class TimedOperationGateway {
     required String operation,
     required Map<String, dynamic> payload,
   }) {
-    if (currentUserId() != userId ||
+    if (attempt._invalidated ||
+        currentUserId() != userId ||
         (payload.containsKey('expectedUserId') &&
             payload['expectedUserId'] != userId)) {
       return Future.error(_accountChanged());
@@ -143,7 +149,9 @@ class TimedOperationGateway {
       } finally {
         onTiming?.call(operation, 'auth-metadata', clock.elapsed);
       }
-      if (currentUserId() != userId) throw _accountChanged();
+      if (attempt._invalidated || currentUserId() != userId) {
+        throw _accountChanged();
+      }
       final seconds = serverTime.toUtc().millisecondsSinceEpoch ~/ 1000;
       final nonce = newNonce();
       if (seconds <= 0 || !RegExp(r'^[a-f0-9]{32}$').hasMatch(nonce)) {
@@ -157,7 +165,9 @@ class TimedOperationGateway {
     if (attempt.persistBinding case final persist?) {
       attempt.restoreBinding(await persist(attempt.exportBinding()));
     }
-    if (currentUserId() != userId) throw _accountChanged();
+    if (attempt._invalidated || currentUserId() != userId) {
+      throw _accountChanged();
+    }
     final request = jsonDecode(frozenPayload) as Map<String, dynamic>;
     request['idempotencyKey'] = attempt._timedKey;
     request['expectedUserId'] = userId;
@@ -167,6 +177,7 @@ class TimedOperationGateway {
     } finally {
       onTiming?.call(operation, 'callable', callableClock.elapsed);
     }
+    if (attempt._invalidated) throw _accountChanged();
     // The caller retains only the fingerprint/key binding, including after an
     // acknowledgement. A caller retry after a later UI failure must still be
     // the original request. Expiry never silently mints a replacement key.

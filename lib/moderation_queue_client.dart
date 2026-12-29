@@ -157,6 +157,7 @@ class ModerationQueueController extends ChangeNotifier {
     notifyListeners();
     final flight = Future<void>.microtask(() async {
       try {
+        if (!_current(generation, uid)) return;
         final result = await send(
           'getModerationCasePage',
           selection.payload(uid, cursor),
@@ -278,6 +279,22 @@ class ModerationCaseDecisionClient {
     return incarnation == null || payload?['expectedIncarnation'] == incarnation
         ? payload
         : null;
+  }
+
+  bool hasPendingFor(String uid) {
+    final session = _sessions[uid];
+    return session != null &&
+        (session.pending.isNotEmpty || session.jobs.isNotEmpty);
+  }
+
+  Iterable<Future<void>> runningFor(String uid) sync* {
+    final session = _sessions[uid];
+    if (session == null) return;
+    // A resumed job may have no local decision attempt.
+    yield* session.jobs.values;
+    yield* session.pending.values
+        .map((item) => item.flight)
+        .whereType<Future<void>>();
   }
 
   // A new sign-in can have the same UID before a pending request returns.

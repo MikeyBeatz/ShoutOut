@@ -11,6 +11,7 @@ class _StaffUserSearch extends StatefulWidget {
 
 class _StaffUserSearchState extends State<_StaffUserSearch> {
   final _controller = TextEditingController();
+  final _session = _StaffSession();
   bool _loading = false;
   String? _error;
 
@@ -21,8 +22,11 @@ class _StaffUserSearchState extends State<_StaffUserSearch> {
   }
 
   Future<void> _search() async {
+    final page = ModalRoute.of(context);
+    bool current() =>
+        page?.isActive == true && _session.currentUserId() != null;
     final input = _controller.text.trim();
-    if (input.isEmpty) return;
+    if (input.isEmpty || _loading || !current()) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -31,21 +35,23 @@ class _StaffUserSearchState extends State<_StaffUserSearch> {
       final firestore = FirebaseFirestore.instance;
       var userId = input;
       var profile = await firestore.collection('users').doc(userId).get();
+      if (!mounted || !current()) return;
       if (!profile.exists) {
         final nickname = await firestore
             .collection('nicknames')
             .doc(input.toLowerCase())
             .get();
+        if (!mounted || !current()) return;
         final resolvedUserId = nickname.data()?['uid'] as String?;
         if (resolvedUserId != null) {
           userId = resolvedUserId;
           profile = await firestore.collection('users').doc(userId).get();
+          if (!mounted || !current()) return;
         }
       }
       if (!profile.exists) {
         throw StateError('Uživatel nebyl nalezen.');
       }
-      if (!mounted) return;
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -53,11 +59,13 @@ class _StaffUserSearchState extends State<_StaffUserSearch> {
         ),
       );
     } on FirebaseException {
-      if (mounted) setState(() => _error = 'Vyhledávání se nepodařilo.');
+      if (mounted && current()) {
+        setState(() => _error = 'Vyhledávání se nepodařilo.');
+      }
     } on StateError catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted && current()) setState(() => _error = error.message);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && current()) setState(() => _loading = false);
     }
   }
 
@@ -122,19 +130,32 @@ class _StaffUserDetail extends StatefulWidget {
 }
 
 class _StaffUserDetailState extends State<_StaffUserDetail> {
+  final _session = _StaffSession();
   late Future<_StaffUserData> _data = _load();
   int _historyReload = 0;
 
   Future<_StaffUserData> _load() async {
+    final page = ModalRoute.of(context);
+    final revision = _historyReload;
+    void checkAccess() {
+      if (!mounted ||
+          page?.isActive != true ||
+          revision != _historyReload ||
+          _session.currentUserId() == null) {
+        throw StateError('Moderation access changed');
+      }
+    }
+
+    checkAccess();
     final firestore = FirebaseFirestore.instance;
     if (_useServerModerationQueue) {
-      final actor = FirebaseAuth.instance.currentUser?.uid;
       final rows = await Future.wait([
         firestore.collection('users').doc(widget.userId).get(),
         firestore.collection('accountRoles').doc(widget.userId).get(),
         firestore.collection('bans').doc(widget.userId).get(),
         firestore.collection('contentRestrictions').doc(widget.userId).get(),
       ]);
+      checkAccess();
       final ban = rows[2].data(), restriction = rows[3].data();
       final ids = {
         for (final pointer in [ban, restriction])
@@ -147,10 +168,8 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
             .collection('sanctionRevocations')
             .doc(id)
             .get();
+        checkAccess();
         if (r.exists) revocations[id] = r.data()!;
-      }
-      if (actor == null || FirebaseAuth.instance.currentUser?.uid != actor) {
-        throw StateError('The signed-in account changed.');
       }
       return _StaffUserData(
         profile: rows[0].data(),
@@ -177,6 +196,7 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
           .limit(_moderationPageSize)
           .get(),
     ]);
+    checkAccess();
     final revocations = {
       for (final document
           in (results[5] as QuerySnapshot<Map<String, dynamic>>).docs)
@@ -204,7 +224,9 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
       limit: _moderationPageSize,
       now: now,
       loadMissing: (id) async {
+        checkAccess();
         final document = await firestore.collection('sanctions').doc(id).get();
+        checkAccess();
         final data = document.data();
         return data == null
             ? null
@@ -215,6 +237,7 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
               );
       },
     );
+    checkAccess();
     return _StaffUserData(
       profile: (results[0] as DocumentSnapshot<Map<String, dynamic>>).data(),
       role: AccountRole.fromData(
@@ -227,10 +250,17 @@ class _StaffUserDetailState extends State<_StaffUserDetail> {
     );
   }
 
-  void _reload() => setState(() {
-    _historyReload++;
-    _data = _load();
-  });
+  void _reload() {
+    if (!mounted ||
+        _session.currentUserId() == null ||
+        ModalRoute.of(context)?.isActive != true) {
+      return;
+    }
+    setState(() {
+      _historyReload++;
+      _data = _load();
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -355,7 +385,8 @@ class _UserSanctionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = sanction.data;
-    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    final session = _StaffSession();
+    final currentUserId = session.currentUserId();
     if (currentUserId == null) return const SizedBox.shrink();
     final canRevoke =
         sanction.revocation == null &&
@@ -369,7 +400,7 @@ class _UserSanctionCard extends StatelessWidget {
       sourceText: _snapshotText(context, data['contentSnapshot']),
       revokeButton: canRevoke
           ? OutlinedButton.icon(
-              onPressed: () => _revoke(context),
+              onPressed: () => _revoke(context, session),
               icon: const Icon(Icons.undo),
               label: Text(tr(context, 'Zrušit postih')),
             )
@@ -377,18 +408,20 @@ class _UserSanctionCard extends StatelessWidget {
     );
   }
 
-  Future<void> _revoke(BuildContext context) async {
+  Future<void> _revoke(BuildContext context, _StaffSession session) async {
+    final page = ModalRoute.of(context);
+    final actor = session.currentUserId();
+    if (actor == null || page == null || !page.isActive) return;
+    bool current() => page.isActive && session.currentUserId() == actor;
     if (_useServerContentSanctions) {
       final completed = await _showServerSanctionRevocation(
         context,
         sanction.id,
         sanction.data['userId'] as String,
       );
-      if (completed && context.mounted) onRevoked();
+      if (completed && context.mounted && current()) onRevoked();
       return;
     }
-    final actor = FirebaseAuth.instance.currentUser?.uid;
-    if (actor == null) return;
     final reasonController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -418,9 +451,7 @@ class _UserSanctionCard extends StatelessWidget {
     );
     final reason = reasonController.text.trim();
     reasonController.dispose();
-    if (confirmed != true ||
-        reason.isEmpty ||
-        FirebaseAuth.instance.currentUser?.uid != actor) {
+    if (confirmed != true || reason.isEmpty || !context.mounted || !current()) {
       return;
     }
     final data = sanction.data;
@@ -441,9 +472,9 @@ class _UserSanctionCard extends StatelessWidget {
     batch.delete(firestore.collection(activeCollection).doc(data['userId']));
     try {
       await batch.commit();
-      onRevoked();
+      if (context.mounted && current()) onRevoked();
     } on FirebaseException {
-      if (context.mounted) {
+      if (context.mounted && current()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(tr(context, 'Postih se nepodařilo zrušit.'))),
         );

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/moderation_sanction_gateway.dart';
 import 'package:shoutout/moderation_sanction_dialog.dart';
+import 'package:shoutout/timed_operation_gateway.dart';
 import 'package:shoutout/web_environment.dart';
 
 Map<String, dynamic> payload() => {
@@ -254,6 +255,94 @@ void main() {
         ),
         throwsA(code('unauthenticated')),
       );
+    },
+  );
+  test(
+    'role loss retires both a sanction and revocation awaiting Auth time',
+    () async {
+      final time = Completer<DateTime>();
+      var sends = 0;
+      final timed = TimedOperationGateway(
+        currentUserId: () => 'mod',
+        issuedAt: (_) => time.future,
+        send: (_, _) async {
+          sends++;
+        },
+      );
+      final gateway = ModerationSanctionGateway(
+        currentUserId: () => 'mod',
+        send: (r) => timed.call(
+          attempt: r.timedAttempt,
+          userId: r.userId,
+          operation: r.operation,
+          payload: r.toPayload(),
+        ),
+      );
+      final revokeScope = ModerationSanctionGateway.revocationScope('decision');
+      final rejected = throwsA(code('unauthenticated'));
+      final sanction = expectLater(
+        gateway.execute(
+          userId: 'mod',
+          scope: scope,
+          operation: 'sanctionContent',
+          payload: payload(),
+        ),
+        rejected,
+      );
+      final revoke = expectLater(
+        gateway.execute(
+          userId: 'mod',
+          scope: revokeScope,
+          operation: 'revokeSanction',
+          payload: {'sanctionId': 'decision', 'note': 'Synthetic'},
+        ),
+        rejected,
+      );
+      final old = gateway.pending('mod', scope)!;
+      gateway.forgetUser('mod');
+      expect(gateway.pending('mod', scope), isNull);
+      expect(gateway.pending('mod', revokeScope), isNull);
+      time.complete(DateTime.utc(2026));
+      await Future.wait([sanction, revoke]);
+      await expectLater(gateway.retry(old), rejected);
+      expect(sends, 0);
+    },
+  );
+  test(
+    'late sanction rejection cannot clear or retry a newer request',
+    () async {
+      final old = Completer<void>(), fresh = Completer<void>();
+      var calls = 0;
+      final gateway = ModerationSanctionGateway(
+        currentUserId: () => 'mod',
+        send: (_) => ++calls == 1 ? old.future : fresh.future,
+      );
+      Future<void> submit() => gateway.execute(
+        userId: 'mod',
+        scope: scope,
+        operation: 'sanctionContent',
+        payload: payload(),
+      );
+      final rejected = throwsA(code('unauthenticated'));
+      final first = expectLater(submit(), rejected);
+      final retired = gateway.pending('mod', scope)!;
+      gateway.forgetUser('mod');
+      final second = submit();
+      final current = gateway.pending('mod', scope)!;
+      expect(current, isNot(same(retired)));
+      old.completeError(
+        FirebaseFunctionsException(
+          code: 'permission-denied',
+          message: 'Synthetic',
+        ),
+      );
+      await first;
+      await expectLater(gateway.retry(retired), rejected);
+      expect(gateway.retry(current), same(second));
+      fresh.complete();
+      await second;
+      expect(calls, 2);
+      expect(gateway.pending('mod', scope), isNull);
     },
   );
   test(

@@ -1,72 +1,220 @@
 part of '../main.dart';
 
+// An account can lose its staff role and regain it between two frames.
+// Invalidate outstanding work on the event itself, before replacing routes.
+int _staffEpoch = 0;
+
+void _forgetStaffAccess(String uid) {
+  _staffEpoch++;
+  _moderationCaseDecisions.forgetUser(uid);
+  _moderationSanctions.forgetUser(uid);
+  _contentReportDecisionGateway.forgetUser(uid);
+  _privateReportRemovalGateway.forgetUser(uid);
+}
+
+class _StaffSession {
+  final _actor = _admittedUserId();
+  final _identity = feedAccess.identityEpoch;
+  final _access = _staffEpoch;
+
+  String? currentUserId() {
+    if (_identity != feedAccess.identityEpoch || _access != _staffEpoch) {
+      return null;
+    }
+    return _admittedUserId() == _actor ? _actor : null;
+  }
+}
+
+// A dialog is a sibling of the route that opened it. Rebuilding the route
+// alone would leave the old evidence and confirmation above the lock screen.
+class _StaffRoleMonitor {
+  _StaffRoleMonitor(this.resetNavigation);
+  final VoidCallback resetNavigation;
+  StreamSubscription<AccountRole>? _roles;
+  int _views = 0;
+
+  void _stop() {
+    unawaited(_roles?.cancel());
+    _roles = null;
+    _views = 0;
+  }
+
+  void forget(String uid) {
+    _stop();
+    _forgetStaffAccess(uid);
+  }
+
+  // There is one shared SDK subscription, even with multiple staff routes.
+  // Keep observing a pending retry if its screen closes before the response.
+  VoidCallback enter(String uid, {AccountRole? initial}) {
+    final access = _staffEpoch;
+    var previous = initial;
+    void update(AccountRole? role) {
+      if (access != _staffEpoch) return;
+      final old = previous;
+      previous = role;
+      if (old != null &&
+          old.isAtLeast(AccountRole.moderator) &&
+          (role == null || role.level < old.level)) {
+        final visible = _views > 0;
+        forget(uid);
+        if (visible) resetNavigation();
+      }
+    }
+
+    _roles ??= _watchAccountRole(uid).listen(
+      update,
+      onError: (Object _) => update(null),
+      onDone: () => update(null),
+    );
+    _views++;
+    return () {
+      if (access != _staffEpoch) return;
+      _views--;
+      if (_views == 0) unawaited(_releaseWhenIdle(uid, access));
+    };
+  }
+
+  Future<void> _releaseWhenIdle(String uid, int access) async {
+    final running = [
+      ..._moderationCaseDecisions.runningFor(uid),
+      ..._moderationSanctions.runningFor(uid),
+      ..._privateReportRemovalGateway.runningFor(uid),
+      ..._contentReportDecisionGateway.runningFor(uid),
+    ];
+    if (running.isNotEmpty) {
+      try {
+        await Future.wait(running);
+      } catch (_) {
+        // The original caller handles errors. An uncertain result may still
+        // need the role subscription, even after all transports completed.
+      }
+    }
+    if (access != _staffEpoch || _views != 0) return;
+    if (!_moderationCaseDecisions.hasPendingFor(uid) &&
+        !_moderationSanctions.hasPendingFor(uid) &&
+        !_privateReportRemovalGateway.hasPendingFor(uid) &&
+        !_contentReportDecisionGateway.hasPendingFor(uid)) {
+      _stop();
+    }
+  }
+}
+
+class _StaffRoleGate extends StatefulWidget {
+  const _StaffRoleGate({required this.builder});
+  final Widget Function(AccountRole) builder;
+
+  @override
+  State<_StaffRoleGate> createState() => _StaffRoleGateState();
+}
+
+class _StaffRoleGateState extends State<_StaffRoleGate> {
+  StreamSubscription<AccountRole>? _roles;
+  VoidCallback? _leave;
+  AccountRole? _role;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _listen();
+  }
+
+  void _listen() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    _leave = context.findAncestorStateOfType<_ShoutOutAppState>()!._staff.enter(
+      uid,
+    );
+    void update(AccountRole? role) {
+      if (!mounted) return;
+      setState(() {
+        _role = role;
+        _failed = role == null;
+      });
+    }
+
+    _roles = _watchAccountRole(uid).listen(
+      update,
+      onError: (Object _) => update(null),
+      onDone: () => update(null),
+    );
+  }
+
+  @override
+  void dispose() {
+    _leave?.call();
+    unawaited(_roles?.cancel());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return _StaffLoadError(
+        message: 'Roli se nepodařilo načíst. Obnovte stránku.',
+        onRetry: () {
+          _leave?.call();
+          unawaited(_roles?.cancel());
+          setState(() => _failed = false);
+          _listen();
+        },
+      );
+    }
+    final role = _role;
+    if (role == null) return const AccountLoadingPage();
+    if (!role.isAtLeast(AccountRole.moderator)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('ShoutOut')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline, size: 56),
+              const SizedBox(height: 12),
+              Text(tr(context, 'Pro tuto část nemáte oprávnění.')),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => exitStaffWorkspace(context),
+                child: Text(tr(context, 'Zpět do aplikace')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return widget.builder(role);
+  }
+}
+
 class StaffWorkspace extends StatelessWidget {
   const StaffWorkspace({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      return const AccountLoadingPage();
-    }
-    return StreamBuilder<AccountRole>(
-      stream: _watchAccountRole(user.uid),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return _StaffLoadError(
-            message: 'Roli se nepodařilo načíst. Obnovte stránku.',
-            onRetry: () => Navigator.pushReplacementNamed(context, '/admin'),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const AccountLoadingPage();
-        }
-        final role = snapshot.data!;
-        if (!role.isAtLeast(AccountRole.moderator)) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('ShoutOut')),
-            body: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.lock_outline, size: 56),
-                  const SizedBox(height: 12),
-                  Text(tr(context, 'Pro tuto část nemáte oprávnění.')),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => exitStaffWorkspace(context),
-                    child: Text(tr(context, 'Zpět do aplikace')),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-        return StaffNavigation(
+  Widget build(BuildContext context) => _StaffRoleGate(
+    builder: (role) => StaffNavigation(
+      role: role,
+      archiveEnabled:
+          role.isAtLeast(AccountRole.administrator) &&
+          ArchiveIdentityPolicy.enabled,
+      pageBuilder: (section, open) => switch (section) {
+        StaffSection.overview => _StaffOverview(
           role: role,
-          archiveEnabled:
-              role.isAtLeast(AccountRole.administrator) &&
-              ArchiveIdentityPolicy.enabled,
-          pageBuilder: (section, open) => switch (section) {
-            StaffSection.overview => _StaffOverview(
-              role: role,
-              onOpenReports: () => open(StaffSection.reports),
-              onOpenSanctions: () => open(StaffSection.sanctions),
-              onOpenBusiness: () => open(StaffSection.business),
-              onOpenBugReports: () => open(StaffSection.bugs),
-            ),
-            StaffSection.shouts => _StaffShouts(role: role),
-            StaffSection.reports => _StaffReports(role: role),
-            StaffSection.sanctions => const _SanctionHistoryList(),
-            StaffSection.bugs => _StaffBugReports(role: role),
-            StaffSection.users => _StaffUserSearch(role: role),
-            StaffSection.business => const _BusinessApplicationList(),
-            StaffSection.archive => const _StaffArchive(),
-          },
-        );
+          onOpenReports: () => open(StaffSection.reports),
+          onOpenSanctions: () => open(StaffSection.sanctions),
+          onOpenBusiness: () => open(StaffSection.business),
+          onOpenBugReports: () => open(StaffSection.bugs),
+        ),
+        StaffSection.shouts => _StaffShouts(role: role),
+        StaffSection.reports => _StaffReports(role: role),
+        StaffSection.sanctions => const _SanctionHistoryList(),
+        StaffSection.bugs => _StaffBugReports(role: role),
+        StaffSection.users => _StaffUserSearch(role: role),
+        StaffSection.business => const _BusinessApplicationList(),
+        StaffSection.archive => const _StaffArchive(),
       },
-    );
-  }
+    ),
+  );
 }
 
 class _StaffLoadError extends StatelessWidget {

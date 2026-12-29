@@ -34,6 +34,7 @@ class ContentReportDecisionRequest {
   final ContentReportTarget target;
   final List<String> reportIds;
   final timedAttempt = TimedOperationAttempt();
+  Future<void>? _running;
 
   String get operation => decision == 'remove'
       ? 'removeReportedPublicContent'
@@ -65,7 +66,21 @@ class ContentReportDecisionGateway {
   final String Function() newKey;
   final _pending =
       <(String, ContentReportTarget), ContentReportDecisionRequest>{};
-  final _running = <(String, ContentReportTarget), Future<void>>{};
+
+  bool hasPendingFor(String uid) => _pending.keys.any((key) => key.$1 == uid);
+
+  Iterable<Future<void>> runningFor(String uid) => _pending.entries
+      .where((entry) => entry.key.$1 == uid)
+      .map((entry) => entry.value._running)
+      .whereType<Future<void>>();
+
+  void forgetUser(String uid) {
+    _pending.removeWhere((scope, request) {
+      if (scope.$1 != uid) return false;
+      request.timedAttempt.invalidate();
+      return true;
+    });
+  }
 
   ContentReportDecisionRequest? pending(
     String userId,
@@ -89,7 +104,7 @@ class ContentReportDecisionGateway {
   }) {
     final scope = (userId, target);
     if (currentUserId() != userId) {
-      _pending.remove(scope);
+      forgetUser(userId);
       return Future.error(_changed());
     }
     final ids = [...reportIds]..sort();
@@ -121,8 +136,6 @@ class ContentReportDecisionGateway {
         ),
       );
     }
-    final running = _running[scope];
-    if (running != null) return running;
     final request = _pending.putIfAbsent(
       scope,
       () => ContentReportDecisionRequest(
@@ -134,12 +147,10 @@ class ContentReportDecisionGateway {
         idempotencyKey: newKey(),
       ),
     );
-    late final Future<void> flight;
-    flight = _attempt(scope, request).whenComplete(() {
-      if (identical(_running[scope], flight)) _running.remove(scope);
-    });
-    _running[scope] = flight;
-    return flight;
+    return request._running ??= _attempt(
+      scope,
+      request,
+    ).whenComplete(() => request._running = null);
   }
 
   Future<void> _attempt(
@@ -148,12 +159,14 @@ class ContentReportDecisionGateway {
   ) async {
     try {
       await send(request);
-      _pending.remove(scope);
       if (currentUserId() != scope.$1) throw _changed();
     } catch (error) {
+      if (!identical(_pending[scope], request)) throw _changed();
       if (isDefinitiveReactionFailure(error)) _pending.remove(scope);
       rethrow;
     }
+    if (!identical(_pending[scope], request)) throw _changed();
+    _pending.remove(scope);
   }
 
   static FirebaseFunctionsException _changed() => FirebaseFunctionsException(

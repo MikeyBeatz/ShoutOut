@@ -264,6 +264,12 @@ class _StaffReportCard extends StatelessWidget {
     String action,
     String note,
   ) async {
+    final session = _StaffSession();
+    void checkAccess() {
+      if (session.currentUserId() == null) throw _ModerationDecisionCancelled();
+    }
+
+    checkAccess();
     final representative = group.representative;
     if (group.category == _StaffReportCategory.privateReply &&
         _pendingPrivateReportRemoval(representative.id) != null &&
@@ -343,6 +349,7 @@ class _StaffReportCard extends StatelessWidget {
             .collection('privateReplies')
             .doc(data['privateReplyId'] as String)
             .delete();
+        checkAccess();
         await _resolveRemainingReports(null, resolution: 'contentRemoved');
         return;
       }
@@ -353,6 +360,7 @@ class _StaffReportCard extends StatelessWidget {
         action: action,
       );
       if (reason == null) throw _ModerationDecisionCancelled();
+      checkAccess();
       await helper._recordSanction(
         report: representative,
         userId: data['authorId'] as String,
@@ -362,6 +370,7 @@ class _StaffReportCard extends StatelessWidget {
         sourceContentId: data['privateReplyId'] as String,
         contentSnapshot: data,
       );
+      checkAccess();
       await _resolveRemainingReports(representative.id);
       return;
     }
@@ -371,6 +380,7 @@ class _StaffReportCard extends StatelessWidget {
       role: role,
     )._act(context, representative, action);
     if (!completed) throw _ModerationDecisionCancelled();
+    checkAccess();
     await _resolveRemainingReports(representative.id);
   }
 
@@ -524,7 +534,7 @@ List<DropdownMenuItem<String>> staffReportDecisionItems({
 
 class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
   final _noteController = TextEditingController();
-  late final String? _actor;
+  final _session = _StaffSession();
   String? _decision;
   bool _saving = false;
   String? _error;
@@ -554,7 +564,6 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
   @override
   void initState() {
     super.initState();
-    _actor = FirebaseAuth.instance.currentUser?.uid;
     final pending = _pendingRemoval;
     if (pending != null) {
       _decision = 'remove';
@@ -580,8 +589,8 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
   Future<void> _submit() async {
     final decision = _decision;
     if (decision == null || _saving) return;
-    final actor = FirebaseAuth.instance.currentUser?.uid;
-    if (actor == null || actor != _actor) return;
+    final actor = _session.currentUserId();
+    if (actor == null) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -593,11 +602,11 @@ class _ReportDecisionPanelState extends State<_ReportDecisionPanel> {
             ? ''
             : _noteController.text.trim(),
       );
-      if (mounted && FirebaseAuth.instance.currentUser?.uid == actor) {
+      if (mounted && _session.currentUserId() == actor) {
         widget.onCompleted();
       }
     } catch (error) {
-      if (!mounted || FirebaseAuth.instance.currentUser?.uid != actor) return;
+      if (!mounted || _session.currentUserId() != actor) return;
       if (error is _ModerationDecisionCancelled) {
         setState(() => _saving = false);
         return;

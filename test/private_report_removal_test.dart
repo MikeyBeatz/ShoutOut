@@ -123,37 +123,72 @@ void main() {
   );
 
   test(
-    'account changes while obtaining server-issued time stop transport',
+    'late private removal cannot clear a newer note after role loss',
     () async {
-      String? uid = 'mod';
-      final issued = Completer<DateTime>();
-      var sends = 0;
-      final timed = TimedOperationGateway(
-        currentUserId: () => uid,
-        issuedAt: (_) => issued.future,
-        send: (_, _) async {
-          sends++;
-        },
-      );
+      final old = Completer<void>(), fresh = Completer<void>();
+      var calls = 0;
       final gateway = PrivateReportRemovalGateway(
-        currentUserId: () => uid,
-        send: (r) => timed.call(
-          attempt: r.timedAttempt,
-          userId: r.userId,
-          operation: 'removeReportedPrivateReply',
-          payload: r.toPayload(),
-        ),
+        currentUserId: () => 'mod',
+        send: (_) => ++calls == 1 ? old.future : fresh.future,
       );
-      final rejected = expectLater(
-        gateway.remove(userId: 'mod', reportId: 'r', note: ''),
+      Future<void> submit(String note) =>
+          gateway.remove(userId: 'mod', reportId: 'r', note: note);
+      final first = expectLater(
+        submit('Old'),
         throwsA(isA<FirebaseFunctionsException>()),
       );
-      uid = null;
-      issued.complete(DateTime.utc(2026, 11, 23));
-      await rejected;
-      expect(sends, 0);
+      gateway.forgetUser('mod');
+      expect(gateway.pending('mod', 'r'), isNull);
+      final second = submit('New');
+      old.complete();
+      await first;
+      expect(gateway.pending('mod', 'r')?.note, 'New');
+      expect(submit('New'), same(second));
+      fresh.complete();
+      await second;
+      expect(calls, 2);
+      expect(gateway.pending('mod', 'r'), isNull);
     },
   );
+  for (final change in ['account', 'role']) {
+    test(
+      '$change changes while obtaining server-issued time stop transport',
+      () async {
+        String? uid = 'mod';
+        final issued = Completer<DateTime>();
+        var sends = 0;
+        final timed = TimedOperationGateway(
+          currentUserId: () => uid,
+          issuedAt: (_) => issued.future,
+          send: (_, _) async {
+            sends++;
+          },
+        );
+        final gateway = PrivateReportRemovalGateway(
+          currentUserId: () => uid,
+          send: (r) => timed.call(
+            attempt: r.timedAttempt,
+            userId: r.userId,
+            operation: 'removeReportedPrivateReply',
+            payload: r.toPayload(),
+          ),
+        );
+        final rejected = expectLater(
+          gateway.remove(userId: 'mod', reportId: 'r', note: ''),
+          throwsA(isA<FirebaseFunctionsException>()),
+        );
+        if (change == 'account') {
+          uid = null;
+        } else {
+          gateway.forgetUser('mod');
+        }
+        issued.complete(DateTime.utc(2026, 11, 23));
+        await rejected;
+        expect(sends, 0);
+        expect(gateway.pending('mod', 'r'), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'legacy row shows progress, surfaces failure and only offers retry of pending removal',

@@ -66,6 +66,7 @@ class ModerationSanctionRequest {
   final String userId, scope, operation, idempotencyKey;
   final Map<String, dynamic> payload;
   final timedAttempt = TimedOperationAttempt();
+  Future<void>? _running;
 
   Map<String, dynamic> toPayload() => {
     ...payload,
@@ -87,7 +88,21 @@ class ModerationSanctionGateway {
   final Future<void> Function(ModerationSanctionRequest) send;
   final String Function() newKey;
   final _pending = <(String, String), ModerationSanctionRequest>{};
-  final _running = <(String, String), Future<void>>{};
+
+  bool hasPendingFor(String uid) => _pending.keys.any((key) => key.$1 == uid);
+
+  Iterable<Future<void>> runningFor(String uid) => _pending.entries
+      .where((entry) => entry.key.$1 == uid)
+      .map((entry) => entry.value._running)
+      .whereType<Future<void>>();
+
+  void forgetUser(String uid) {
+    _pending.removeWhere((key, request) {
+      if (key.$1 != uid) return false;
+      request.timedAttempt.invalidate();
+      return true;
+    });
+  }
 
   static String contentScope(String type, String shoutId, String? targetId) =>
       'content:$type:$shoutId:${targetId ?? ''}';
@@ -123,10 +138,8 @@ class ModerationSanctionGateway {
   }) {
     final key = (userId, scope);
     if (currentUserId() != userId) {
-      _pending.remove(key);
-      return Future.error(
-        _error('unauthenticated', 'The signed-in account changed.'),
-      );
+      forgetUser(userId);
+      return Future.error(_changed());
     }
     if (!['sanctionContent', 'revokeSanction'].contains(operation) ||
         payload.containsKey('expectedUserId') ||
@@ -146,8 +159,6 @@ class ModerationSanctionGateway {
         _error('already-exists', 'Retry the original pending decision first.'),
       );
     }
-    final running = _running[key];
-    if (running != null) return running;
     final request = _pending.putIfAbsent(
       key,
       () => ModerationSanctionRequest(
@@ -158,20 +169,23 @@ class ModerationSanctionGateway {
         idempotencyKey: newKey(),
       ),
     );
-    late final Future<void> flight;
-    flight = _attempt(key, request).whenComplete(() {
-      if (identical(_running[key], flight)) _running.remove(key);
-    });
-    _running[key] = flight;
-    return flight;
+    return request._running ??= _attempt(
+      key,
+      request,
+    ).whenComplete(() => request._running = null);
   }
 
-  Future<void> retry(ModerationSanctionRequest request) => execute(
-    userId: request.userId,
-    scope: request.scope,
-    operation: request.operation,
-    payload: request.payload,
-  );
+  Future<void> retry(ModerationSanctionRequest request) {
+    if (!identical(pending(request.userId, request.scope), request)) {
+      return Future.error(_changed());
+    }
+    return execute(
+      userId: request.userId,
+      scope: request.scope,
+      operation: request.operation,
+      payload: request.payload,
+    );
+  }
 
   Future<void> _attempt(
     (String, String) key,
@@ -179,15 +193,18 @@ class ModerationSanctionGateway {
   ) async {
     try {
       await send(request);
-      _pending.remove(key);
-      if (currentUserId() != key.$1) {
-        throw _error('unauthenticated', 'The signed-in account changed.');
-      }
+      if (currentUserId() != key.$1) throw _changed();
     } catch (error) {
+      if (!identical(_pending[key], request)) throw _changed();
       if (isDefinitiveReactionFailure(error)) _pending.remove(key);
       rethrow;
     }
+    if (!identical(_pending[key], request)) throw _changed();
+    _pending.remove(key);
   }
+
+  static FirebaseFunctionsException _changed() =>
+      _error('unauthenticated', 'The signed-in account changed.');
 
   static FirebaseFunctionsException _error(String code, String message) =>
       FirebaseFunctionsException(code: code, message: message);

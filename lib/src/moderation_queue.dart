@@ -1,17 +1,5 @@
 part of '../main.dart';
 
-// Capture the owner when the screen is created, not when it is disposed.
-// The same account can sign back in before a pending read completes.
-class _StaffSession {
-  final _actor = _admittedUserId();
-  final _epoch = feedAccess.identityEpoch;
-
-  String? currentUserId() {
-    if (_epoch != feedAccess.identityEpoch) return null;
-    return _admittedUserId() == _actor ? _actor : null;
-  }
-}
-
 class _ServerStaffReports extends StatefulWidget {
   const _ServerStaffReports({required this.role});
   final AccountRole role;
@@ -66,14 +54,20 @@ class _ServerStaffReportsState extends State<_ServerStaffReports> {
           .limit(50)
           .get();
       if (!mounted || actor != _session.currentUserId()) return;
-      if (rows.docs.isEmpty) {
+      final docs = rows.docs;
+      if (docs.isEmpty) {
         await _controller.refresh();
         return;
       }
-      final representative = rows.docs.firstWhere(
-        (r) => r.id == record.representative['id'],
-        orElse: () => rows.docs.first,
-      );
+      // The SDK list can have a narrower runtime element type than its
+      // public signature. Avoid passing a wider orElse callback to it.
+      var representative = docs.first;
+      for (final doc in docs) {
+        if (doc.id == record.representative['id']) {
+          representative = doc;
+          break;
+        }
+      }
       final completed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => _ReportDetailDialog(

@@ -15,6 +15,7 @@ class PrivateReportRemovalRequest {
 
   final String userId, reportId, note, idempotencyKey;
   final timedAttempt = TimedOperationAttempt();
+  Future<void>? _running;
 
   Map<String, dynamic> toPayload() => {
     'expectedUserId': userId,
@@ -37,7 +38,21 @@ class PrivateReportRemovalGateway {
   final String? Function() currentUserId;
   final String Function() newKey;
   final _pending = <(String, String), PrivateReportRemovalRequest>{};
-  final _running = <(String, String), Future<void>>{};
+
+  bool hasPendingFor(String uid) => _pending.keys.any((key) => key.$1 == uid);
+
+  Iterable<Future<void>> runningFor(String uid) => _pending.entries
+      .where((entry) => entry.key.$1 == uid)
+      .map((entry) => entry.value._running)
+      .whereType<Future<void>>();
+
+  void forgetUser(String uid) {
+    _pending.removeWhere((scope, request) {
+      if (scope.$1 != uid) return false;
+      request.timedAttempt.invalidate();
+      return true;
+    });
+  }
 
   PrivateReportRemovalRequest? pending(String userId, String reportId) =>
       _pending[(userId, reportId)];
@@ -57,7 +72,7 @@ class PrivateReportRemovalGateway {
   }) {
     final scope = (userId, reportId);
     if (currentUserId() != userId) {
-      _pending.remove(scope);
+      forgetUser(userId);
       return Future.error(_changed());
     }
     final previous = _pending[scope];
@@ -69,8 +84,6 @@ class PrivateReportRemovalGateway {
         ),
       );
     }
-    final running = _running[scope];
-    if (running != null) return running;
     final request = _pending.putIfAbsent(
       scope,
       () => PrivateReportRemovalRequest(
@@ -80,12 +93,10 @@ class PrivateReportRemovalGateway {
         idempotencyKey: newKey(),
       ),
     );
-    late final Future<void> flight;
-    flight = _attempt(scope, request).whenComplete(() {
-      if (identical(_running[scope], flight)) _running.remove(scope);
-    });
-    _running[scope] = flight;
-    return flight;
+    return request._running ??= _attempt(
+      scope,
+      request,
+    ).whenComplete(() => request._running = null);
   }
 
   Future<void> _attempt(
@@ -94,12 +105,14 @@ class PrivateReportRemovalGateway {
   ) async {
     try {
       await send(request);
-      _pending.remove(scope);
       if (currentUserId() != scope.$1) throw _changed();
     } catch (error) {
+      if (!identical(_pending[scope], request)) throw _changed();
       if (isDefinitiveReactionFailure(error)) _pending.remove(scope);
       rethrow;
     }
+    if (!identical(_pending[scope], request)) throw _changed();
+    _pending.remove(scope);
   }
 
   static FirebaseFunctionsException _changed() => FirebaseFunctionsException(

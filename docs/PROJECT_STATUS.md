@@ -1,9 +1,24 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Aktualizováno 28. prosince 2026. [Priority a milníky](TODO.md) ·
+Aktualizováno 29. prosince 2026. [Priority a milníky](TODO.md) ·
 [Dokumentace](README.md) · [Podmínky vydání](LAUNCH_READINESS.md)
 
 ## Další konkrétní krok
+
+**MVP-17/20/21 – ověřit a vydat společnou opravu moderace na web DEV.**
+[Odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29)
+nyní zavře i dialog a zahodí rozepsanou poznámku. Opožděná odpověď
+nevrátí podklad ani při okamžitém obnovení role. Ve Flutteru prošlo
+12 scénářů se starší frontou a 16 se serverovou, v izolovaném Chromu
+všech sedm scénářů se simulovanými službami.
+
+[Oddělení účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
+prošlo 196 cílenými klientskými testy. [Regionální oprávnění a varování](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
+prošla v emulátoru (53 testů). [Úplné CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52377588739)
+pro `5b49455` a [místní kontrola dvou karet](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28)
+prošly. Sestavení je místní, v DEV zůstává [web 4006858](operations/WEB_ENVIRONMENTS.md#app-feedback-dev).
+Při přípravě [živého průchodu](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
+nevznikl případ ani postih.
 
 **MVP-20 – [obnova hesla v DEV](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28).**
 Na webu `4006858` po přihlášení i po obnově hesla firma čekala bez role,
@@ -17,11 +32,9 @@ do kontroly přirozené expirace. Poté zrušit dočasnou registraci a ověřit 
 [Upozornění Chromu u formulářů](operations/WEB_REGRESSION_2026-12-13.md#registration-autofill-dec28)
 se podařilo zopakovat místně, všech pět kontrol heslových polí prošlo.
 
-**MVP-17/20/21 – moderace a oddělení účtů.** [Regionální oprávnění a oddělení varování od interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
-prošly v emulátoru (53 testů). [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
-uzavírá stránky, dialogy a rozpracované požadavky předchozí relace.
-Místně prošlo 196 klientských testů. Nasazení a [společný průchod](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
-zbývají. V DEV proběhla pouze čtecí kontrola připravenosti, bez nového případu či postihu.
+**MVP-21.** [Měření před přihlášením](plans/MVP_21_LEGAL_REVIEW.md#entry-storage-dec28)
+zachytilo domény a úložiště v pěti načteních. [Kontrola kontaktů](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28)
+našla dvě chyby v pracovních překladech. Texty ani právní verze se nezměnily.
 
 **Expirace v DEV ověřena.** Po [úplném CI nástroje `4896450`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52325967633)
 na [stávajícím webu `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)

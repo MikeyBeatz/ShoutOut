@@ -3,15 +3,8 @@ part of '../main.dart';
 class ModerationPage extends StatelessWidget {
   const ModerationPage({super.key});
   @override
-  Widget build(BuildContext context) => StreamBuilder<AccountRole>(
-    stream: _watchAccountRole(FirebaseAuth.instance.currentUser!.uid),
-    builder: (context, snapshot) {
-      if (!snapshot.hasData) {
-        return const AccountLoadingPage();
-      }
-      return _ModerationContent(role: snapshot.data!);
-    },
-  );
+  Widget build(BuildContext context) =>
+      _StaffRoleGate(builder: (role) => _ModerationContent(role: role));
 }
 
 class _ModerationContent extends StatelessWidget {
@@ -521,7 +514,8 @@ class _PrivateReplyReportList extends StatelessWidget {
             itemBuilder: (context, index) {
               final report = reports[index];
               final data = report.data();
-              final actor = FirebaseAuth.instance.currentUser?.uid;
+              final session = _StaffSession();
+              final actor = session.currentUserId();
               return Card(
                 color: const Color(0xFFFFF4E5),
                 child: ListTile(
@@ -533,7 +527,7 @@ class _PrivateReplyReportList extends StatelessWidget {
                   trailing: PrivateReportActionMenu(
                     key: ValueKey((actor, report.id)),
                     isCurrent: () =>
-                        FirebaseAuth.instance.currentUser?.uid == actor,
+                        actor != null && session.currentUserId() == actor,
                     hasPendingRemoval: () =>
                         _pendingPrivateReportRemoval(report.id) != null,
                     resolveLabel: tr(context, 'Označit jako vyřešené'),
@@ -558,8 +552,7 @@ class _PrivateReplyReportList extends StatelessWidget {
                       );
                     },
                     onDecision: (action) async {
-                      if (actor == null ||
-                          FirebaseAuth.instance.currentUser?.uid != actor) {
+                      if (actor == null || session.currentUserId() != actor) {
                         throw FirebaseFunctionsException(
                           code: 'unauthenticated',
                           message: 'The signed-in account changed.',
@@ -603,6 +596,7 @@ class _PrivateReplyReportList extends StatelessWidget {
                             .collection('privateReplies')
                             .doc(data['privateReplyId'] as String)
                             .delete();
+                        if (session.currentUserId() != actor) return;
                       }
                       await report.reference.update({
                         'status': 'resolved',
@@ -650,7 +644,8 @@ class _ReportList extends StatelessWidget {
         itemBuilder: (context, index) {
           final report = reports[index];
           final data = report.data();
-          final actor = FirebaseAuth.instance.currentUser?.uid;
+          final session = _StaffSession();
+          final actor = session.currentUserId();
           final target =
               (_useServerContentReportDecisions ||
                   _useServerPublicReportRemoval ||
@@ -673,7 +668,7 @@ class _ReportList extends StatelessWidget {
               trailing: ReportDecisionActionMenu(
                 key: ValueKey((actor, report.id)),
                 isCurrent: () =>
-                    FirebaseAuth.instance.currentUser?.uid == actor,
+                    actor != null && session.currentUserId() == actor,
                 pendingAction: () => target == null
                     ? null
                     : _pendingContentReportDecision(target)?.decision ??
@@ -695,6 +690,7 @@ class _ReportList extends StatelessWidget {
                   }
                 },
                 onDecision: (action) async {
+                  if (actor == null || session.currentUserId() != actor) return;
                   await _act(
                     context,
                     report,
@@ -778,7 +774,9 @@ class _ReportList extends StatelessWidget {
     List<QueryDocumentSnapshot<Map<String, dynamic>>>? relatedReports,
   }) async {
     final data = report.data();
-    final actor = FirebaseAuth.instance.currentUser?.uid;
+    final session = _StaffSession();
+    final actor = session.currentUserId();
+    if (actor == null) return false;
     final sanctionTarget = _contentReportTarget(collection, data);
     _checkPendingContentSanction(sanctionTarget, action);
     if (_useServerContentSanctions &&
@@ -823,6 +821,7 @@ class _ReportList extends StatelessWidget {
         ? shoutRef
         : shoutRef.collection('comments').doc(data['commentId'] as String);
     final targetSnapshot = await target.get();
+    if (!context.mounted || session.currentUserId() != actor) return false;
     final authorId = targetSnapshot.data()?['authorId'] as String?;
     if (action == 'remove' && targetSnapshot.exists) {
       if (collection == 'reports') {
@@ -835,15 +834,13 @@ class _ReportList extends StatelessWidget {
         (action == 'warning' ||
             action.startsWith('restrict') ||
             action.startsWith('ban'))) {
-      if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != actor) {
-        return false;
-      }
+      if (!context.mounted || session.currentUserId() != actor) return false;
       final reason = await _confirmSanction(
         context: context,
         userId: authorId,
         action: action,
       );
-      if (reason == null) return false;
+      if (reason == null || session.currentUserId() != actor) return false;
       await _recordSanction(
         report: report,
         userId: authorId,
@@ -859,6 +856,7 @@ class _ReportList extends StatelessWidget {
       );
       return true;
     }
+    if (session.currentUserId() != actor) return false;
     await report.reference.update({
       'status': 'resolved',
       'resolvedAt': FieldValue.serverTimestamp(),
@@ -871,9 +869,10 @@ class _ReportList extends StatelessWidget {
     required String userId,
     required String action,
   }) async {
-    final actor = FirebaseAuth.instance.currentUser?.uid;
+    final session = _StaffSession();
+    final actor = session.currentUserId();
     if (actor == null) return null;
-    bool isCurrent() => FirebaseAuth.instance.currentUser?.uid == actor;
+    bool isCurrent() => session.currentUserId() == actor;
     final previous = await FirebaseFirestore.instance
         .collection('sanctions')
         .where('userId', isEqualTo: userId)
@@ -910,12 +909,17 @@ class _ReportList extends StatelessWidget {
     required Map<String, dynamic> contentSnapshot,
   }) async {
     final firestore = FirebaseFirestore.instance;
-    final moderatorId = FirebaseAuth.instance.currentUser!.uid;
+    final session = _StaffSession();
+    final moderatorId = session.currentUserId();
+    if (moderatorId == null) throw _ModerationDecisionCancelled();
     final previous = await firestore
         .collection('sanctions')
         .where('userId', isEqualTo: userId)
         .limit(_moderationPageSize)
         .get();
+    if (session.currentUserId() != moderatorId) {
+      throw _ModerationDecisionCancelled();
+    }
     final sanctionRef = firestore.collection('sanctions').doc();
     final now = DateTime.now();
     final days = switch (action) {
@@ -1034,6 +1038,7 @@ class _ReportDetailDialog extends StatefulWidget {
 }
 
 class _ReportDetailDialogState extends State<_ReportDetailDialog> {
+  final _session = _StaffSession();
   late Future<_ReportTargetDetails> _data = _load();
 
   @override
@@ -1046,10 +1051,16 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
   }
 
   Future<_ReportTargetDetails> _load() async {
+    final uid = _session.currentUserId();
+    if (uid == null) throw StateError('Sign-in required');
+    void checkAccess() {
+      if (!mounted || _session.currentUserId() != uid) {
+        throw StateError('Moderation access changed');
+      }
+    }
+
     final data = widget.report.data();
     if (_useLifecycleSources) {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid == null) throw StateError('Sign-in required');
       final type = switch (widget.collection) {
         'reports' => 'shout',
         'commentReports' => 'comment',
@@ -1064,9 +1075,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             'targetType': type,
             'expectedUserId': uid,
           });
-      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) {
-        throw StateError('The signed-in account changed');
-      }
+      checkAccess();
       return _ReportTargetDetails(
         shout: null,
         targetData: decodeArchivedCommentTarget(response.data),
@@ -1088,6 +1097,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
         .collection('shouts')
         .doc(data['shoutId'] as String)
         .get();
+    checkAccess();
     if (!shoutDocument.exists && widget.collection == 'reports') {
       throw StateError('shout-not-found');
     }
@@ -1099,6 +1109,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
           .collection('comments')
           .doc(data['commentId'] as String)
           .get();
+      checkAccess();
       targetData = commentDocument.data();
       if (targetData == null &&
           kIsWeb &&
@@ -1107,6 +1118,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             await FirebaseFunctions.instanceFor(region: 'europe-west3')
                 .httpsCallable('getArchivedCommentReportTarget')
                 .call({'reportId': widget.report.id});
+        checkAccess();
         targetData = decodeArchivedCommentTarget(response.data);
       } else {
         focusCommentId = commentDocument.id;
@@ -1122,6 +1134,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             .collection('comments')
             .doc(focusCommentId)
             .get();
+        checkAccess();
         focusCommentCreatedAt =
             parentComment.data()?['createdAt'] as Timestamp?;
       }
@@ -1345,6 +1358,38 @@ Future<void> _showDirectModerationDialog(
   required String sourceContentId,
   required Map<String, dynamic> contentSnapshot,
 }) async {
+  // Shout and comment menus are outside the staff workspace.
+  final session = _StaffSession();
+  final actor = session.currentUserId();
+  if (actor == null || !role.isAtLeast(AccountRole.moderator)) return;
+  final leave = context
+      .findAncestorStateOfType<_ShoutOutAppState>()!
+      ._staff
+      .enter(actor, initial: role);
+  try {
+    await _runDirectModerationDialog(
+      context,
+      role: role,
+      userId: userId,
+      sourceContentType: sourceContentType,
+      sourceContentId: sourceContentId,
+      contentSnapshot: contentSnapshot,
+      isCurrent: () => session.currentUserId() == actor,
+    );
+  } finally {
+    leave();
+  }
+}
+
+Future<void> _runDirectModerationDialog(
+  BuildContext context, {
+  required AccountRole role,
+  required String userId,
+  required String sourceContentType,
+  required String sourceContentId,
+  required Map<String, dynamic> contentSnapshot,
+  required bool Function() isCurrent,
+}) async {
   if (_useServerContentSanctions) {
     try {
       final completed = await _showServerContentSanction(
@@ -1361,13 +1406,13 @@ Future<void> _showDirectModerationDialog(
         expectedCreatedAt: (contentSnapshot['createdAt'] as Timestamp?)
             ?.millisecondsSinceEpoch,
       );
-      if (completed && context.mounted) {
+      if (completed && context.mounted && isCurrent()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(tr(context, 'Postih byl zaznamenán.'))),
         );
       }
     } on FirebaseException catch (error) {
-      if (context.mounted) {
+      if (context.mounted && isCurrent()) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -1383,14 +1428,12 @@ Future<void> _showDirectModerationDialog(
     }
     return;
   }
-  final actor = FirebaseAuth.instance.currentUser?.uid;
-  if (actor == null) return;
   final previous = await FirebaseFirestore.instance
       .collection('sanctions')
       .where('userId', isEqualTo: userId)
       .limit(_moderationPageSize)
       .get();
-  if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != actor) {
+  if (!context.mounted || !isCurrent()) {
     return;
   }
   final actions = <String>[
@@ -1466,10 +1509,7 @@ Future<void> _showDirectModerationDialog(
   );
   final reason = reasonController.text.trim();
   reasonController.dispose();
-  if (confirmed != true ||
-      reason.isEmpty ||
-      !context.mounted ||
-      FirebaseAuth.instance.currentUser?.uid != actor) {
+  if (confirmed != true || reason.isEmpty || !context.mounted || !isCurrent()) {
     return;
   }
   try {
@@ -1482,13 +1522,13 @@ Future<void> _showDirectModerationDialog(
       sourceContentId: sourceContentId,
       contentSnapshot: contentSnapshot,
     );
-    if (context.mounted) {
+    if (context.mounted && isCurrent()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr(context, 'Postih byl zaznamenán.'))),
       );
     }
   } on FirebaseException {
-    if (context.mounted) {
+    if (context.mounted && isCurrent()) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr(context, 'Postih se nepodařilo uložit.'))),
       );

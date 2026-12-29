@@ -651,7 +651,7 @@ nezaměňují za roli původně plánovanou.
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | [Přepnutí na schválenou firmu, načtení feedu a otevření komentáře z oznámení](#business-inbox-result-dec28) ověřeny v DEV. |
-| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md), [region a varování v emulátoru](#regional-warning-dec28) | [Oprava přepnutí účtu](#session-fix-dec28) ověřená místně. Živá regionální sankce není doložená admin průchodem. Role4/6 či banované/pending stavy se nevymýšlejí ani nepřidělují běžným účtům pro tento blok |
+| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md), [region a varování v emulátoru](#regional-warning-dec28) | [Přepnutí účtu ve dvou kartách](#session-tabs-dec28) i [odebrání role bez odhlášení](#role-fix-dec29) ověřeno místně. Živá regionální sankce není doložená admin průchodem. Role 4/6 či banované a čekající stavy se pro tento blok nepřidělují běžným účtům. |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27), [posun seznamu](../../test/spatial_feed_view_test.dart) | Přijato v DEV. Slow 4G, výpadek, návrat online, zachování karty a změna účtu byly ověřeny ručně. Posun pokrývá automatický test. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
 | A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver a klávesnice](#manual-dec22) | Potvrzeno na iPhonu a pomocí Tab a Shift+Tab na počítači. Českou výslovnost značky prověřit po MVP. |
@@ -792,8 +792,108 @@ Bez změn backendu, pravidel, lhůt či datového formátu. Oba testovací balí
 Firebase byly již v zámku závislostí ve stejných verzích. Oprava nemá
 přepínač. Pro návrat stačí předchozí klient, který však znovu vykazuje
 [popsané riziko](#warning-session-dec28). Ověření dvou karet v DEV a živý
-postih zbývají. Samostatně zůstává k ověření dříve otevřený podklad po
-odebrání role bez změny přihlášení.
+postih zbývají. [Ztrátu role ve stejné relaci](#role-revocation-dec28)
+řeší [navazující úprava](#role-fix-dec29).
+
+<a id="session-tabs-dec28"></a>
+
+### Dvě karty stejného prohlížeče · 28. 12. 2026
+
+[Úplné CI 52377588739](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52377588739)
+pro `5b49455448822573cd3c96f7f50d22d82ef532b8` prošlo při třetím pokusu
+bez změny zdrojů. Dva předchozí běhy skončily při místní kontrole nástroje
+pro DEV. Přesná příčina těchto dvou neúspěchů není potvrzena.
+
+V samostatném testovacím sestavení [ShoutOutApp](../../lib/main.dart)
+proběhlo 13 kontrolních bodů ve dvou kartách izolovaného Chromu.
+Web používal přepínače DEV a [SDK Auth 12.19.0](../../tools/registration_web_sdk.mjs)
+se skutečným předáváním stavu mezi kartami. Odpovědi Auth a data Firestore
+byly simulované, externí přenosy stránky zablokované. Ověřoval se strom
+widgetů a aktivní odběry. Vzhled písma se kvůli blokování externích fontů
+nehodnotil.
+
+- Ve druhé kartě se přihlásil účet A. První zobrazila jeho zkušební
+  varování a hlášku. Po odhlášení z druhé karty se první vrátila na
+  přihlášení, obě zprávy zmizely a odběr varování skončil.
+- Po přihlášení B, návratu A i přímém přechodu z A na B se předchozí
+  zprávy neobjevily. Interní identifikátory se nevykreslily.
+- Závěrečné odhlášení vrátilo i první kartu na přihlášení. Žádné skutečné
+  varování, účet ani hlášení při zkoušce nevznikly.
+
+**Příprava vydání.** Použít profil `dev --archive --business-identity=active --registration-protection=compatible --nickname=active`.
+Samotné `build dev` vynechává aktivní volby a jeho výstup byl vyřazen.
+Ve správném sestavení ověřeném na čisté větvi se proti [webu 4006858](WEB_ENVIRONMENTS.md#app-feedback-dev)
+změnil z 69 souborů jen `main.dart.js`. SHA-256 manifestu
+`01093891f8c4f1fc39d014dc71910853a89ef3423920ec9b094574647a3d7b4f`.
+U původní verze se shodovalo 68/68 veřejných souborů na web.app a 4/4
+kontrolované soubory na firebaseapp.com. Nasazení neproběhlo. Místní
+doklady jsou v `build/session-dev-5b49455/`. Po změně zdroje znovu sestavit
+a ověřit příslušný commit.
+
+<a id="role-revocation-dec28"></a>
+
+### Ztráta role při otevřeném hlášení · 28. 12. 2026
+
+**Potvrzená chyba v místním webu.** Izolovaný Chrome, stejné přepínače
+DEV a stejný zdroj jako výše. Skutečné [pracoviště moderace](../../lib/src/staff_workspace.dart),
+[fronta](../../lib/src/moderation_queue.dart) a [dialog](../../lib/src/moderation.dart),
+simulované účty, databáze i Functions. Po celou dobu zůstalo stejné UID.
+
+| Zkouška | Pozorování |
+|---|---|
+| Odebrání role po načtení | Po přechodu z moderátora (3) na uživatele (1) zmizela navigace a pod dialogem se zobrazil zámek. Archivní text, autor s ID, důvod, ID oznamovatele a rozepsaná poznámka zůstaly čitelné i po přepnutí karty a návratu. Až ruční zavření skrylo detail. |
+| Odebrání role během načítání | Po výzvě k načtení podkladu zkouška pozdržela odpověď. Stejná role 3 ponechala dialog otevřený. Po změně na 1 už byl pod ním zámek. Teprve poté test uvolnil odpověď a archivní text se objevil. Obnovení role 3 ponechalo původní dialog. |
+| Kontrola volání | Každá zkouška zachytila jen `getModerationCasePage` a `getLifecycleReportEvidence`, obě zahájená před odebráním role. Žádné rozhodnutí se neodeslalo. Výsledek nevypovídá o povolení nového čtení po odebrání role ani o skutečném dopadu v DEV. |
+
+Ve Flutter testu na Dart VM navíc výběr zástupce přes `rows.docs.firstWhere`
+selhal i pro odpovídající ID kvůli typu funkce `orElse`. Ve webovém release
+fungoval správný výběr druhé položky i návrat k první při chybějícím ID.
+Ve VM fungovala explicitně typovaná kopie. Stejný dialog otevřený ve VM
+starší cestou zůstal viditelný i po 60 simulovaných sekundách.
+Místní protokoly a snímky jsou v `build/role-revocation-check/`
+a `build/session-dev-5b49455/late-result.json`.
+
+<a id="role-fix-dec29"></a>
+
+### Ochrana otevřeného případu při změně role · 29. 12. 2026
+
+[Společná kontrola](../../lib/src/staff_workspace.dart) sleduje roli
+po dobu otevření moderace i při přímém zásahu ze Shoutu nebo komentáře.
+Při snížení úrovně, chybě nebo konci odběru již přiznané role zahodí
+rozpracované moderační akce a [obnoví navigaci](../../lib/main.dart)
+včetně dialogů. Uživatel zůstane přihlášený. Při shodné úrovni poznámka
+zůstává. Změnu samotného regionu tento mechanismus nesleduje.
+[Starší oprávnění](../../lib/src/account_roles.dart) se sleduje pouze při
+chybějícím hlavním záznamu. Jakmile server potvrdí, že chybí i starší
+oprávnění, doplňkový odběr skončí.
+
+Po odchodu z moderace bez rozpracované akce se kontrola odpojí.
+Při nejasném výsledku zůstává odběr aktivní kvůli bezpečnému opakování.
+Platí to i pro pokračování serverového rozhodnutí bez místní poznámky.
+Po dokončení běžící akce bez dalších požadavků se odběr uvolní.
+Pokud právo mezitím zanikne, odstraní se poznámka i možnost pokračovat
+ze staré relace. [Detail uživatele](../../lib/src/staff_users.dart) před
+dalším čtením a obnovením stránky kontroluje také platnost relace.
+
+[Výběr hlášení](../../lib/src/moderation_queue.dart) používá shodu ID,
+při chybějící shodě první záznam a při prázdném seznamu obnovu fronty.
+Kontrola před odesláním zastaví čekající akci. Již předaný požadavek
+nelze odvolat. Opožděná odpověď nesmí obnovit text ani dokončit novější
+pokus stejného účtu. Serverové kontroly, audit a uložená rozhodnutí
+zůstávají beze změny.
+
+| Místní ověření | Výsledek |
+|---|---|
+| [Otevřený případ ve Flutteru](../../test/staff_role_revocation_test.dart) | Prošlo 12/12 ve výchozí konfiguraci a 16/16 se `SERVER_MODERATION_QUEUE=true` a `SHOUTOUT_CONTENT_LIFECYCLE=true`. Včetně 4 → 3, záznamu označeného jako smazaný, starší role, změny zdroje, pozdní odpovědi a dokončení či odvolání oprávnění po zavření stránky. |
+| Izolovaný Chrome, kompilovaný web s přepínači DEV, simulované služby | 7/7. Načtený podklad a návrat karty, pozdní odpověď před a po vrácení role, 3 → 1 → 3 mezi snímky, mobilní vstup `ModerationPage`, chyba a ukončení odběru. Původní navigace zmizela. Při novém vstupu bez role byl přístup uzamčen, po jejím vrácení se otevřela čistá fronta. Ověřena shoda druhé položky i náhradní výběr první. Stejné UID, žádné zápisy. |
+| Odeslání a opakování | Prošlo 71 kontrol v šesti sadách včetně devíti nových zkoušek zneplatnění požadavku, 113 kontrol souvisejících obrazovek, fronty, relací a odběrů a 73 kontrol po doplnění dohledu při zavřené stránce. Sady se překrývají. Formát a analýza 19 změněných souborů bez nálezu. |
+
+Místní výsledky jsou v `build/role-final-default.log`, `build/final-role-server.log`
+a `build/role-fix-dec29/summary.json`. Chrome ověřil návrat ke kořeni
+`AuthGate` bez možnosti vrátit se k detailu. Běžný feed se v této zkoušce
+nenačítal. Mobilní vstup běžel v Chromu na počítači. Živé odebrání role
+ani skutečný postih nebyly součástí tohoto ověření. Oprava nemá přepínač.
+Předchozí web může znovu ponechat viditelná data.
 
 ## Jeden závěrečný ruční blok
 
@@ -837,7 +937,8 @@ ověřit také [BL-044](../BACKLOG.md#bl-044).
 ### Návrh jednoho případu pro MVP-17, 20 a 21
 
 Tento rozšířený průchod pro [BL-147](../BACKLOG.md#bl-147) je zatím návrh.
-Vyžaduje vydání [opravy oddělení relací](#session-fix-dec28),
+Při přípravě ověřit také vydání [opravy ztráty role](#role-fix-dec29).
+Průchod vyžaduje vydání [opravy oddělení relací](#session-fix-dec28),
 ověřený web a samostatný souhlas s jedním Shoutem, jedním hlášením
 a jedním skutečným varováním v `shoutout-dev-46c81`. Varování zůstane
 v historii i po odstranění Shoutu. Předem ověřit účty, oprávnění,

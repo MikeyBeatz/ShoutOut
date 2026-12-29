@@ -134,6 +134,50 @@ void main() {
     },
   );
 
+  for (final stage in ['Auth time', 'binding', 'transport']) {
+    test('invalidation during $stage is final even for the same UID', () async {
+      final started = Completer<void>(), release = Completer<void>();
+      Future<void> waitAt(String point) async {
+        if (stage == point) {
+          started.complete();
+          await release.future;
+        }
+      }
+
+      final attempt = TimedOperationAttempt(
+        persistBinding: (data) async {
+          await waitAt('binding');
+          return data;
+        },
+      );
+      var sends = 0;
+      final gateway = TimedOperationGateway(
+        currentUserId: () => 'mod',
+        issuedAt: (_) async {
+          await waitAt('Auth time');
+          return serverTime;
+        },
+        send: (_, _) async {
+          sends++;
+          await waitAt('transport');
+        },
+      );
+      Future<void> submit() => gateway.call(
+        attempt: attempt,
+        userId: 'mod',
+        operation: 'decideContentReports',
+        payload: payload(),
+      );
+      final rejected = throwsA(isA<FirebaseFunctionsException>());
+      final first = expectLater(submit(), rejected);
+      await started.future;
+      attempt.invalidate();
+      release.complete();
+      await first;
+      await expectLater(submit(), rejected);
+      expect(sends, stage == 'transport' ? 1 : 0);
+    });
+  }
   test(
     'changing a payload under a pending key is rejected and caller mutation cannot alter the frozen request',
     () async {

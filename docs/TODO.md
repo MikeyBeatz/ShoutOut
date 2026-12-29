@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 28. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 29. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -58,13 +58,17 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    a [neplatný odkaz](operations/WEB_REGRESSION_2026-12-13.md#reset-invalid-dec28)
    jsou ověřené. [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
    prošlo. [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
-   ověřena místně. Po vydání ověřit dvě karty při [společné kontrole varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal).
+   prošla [ve dvou místních kartách](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28).
+   [Uzavření dialogu a odmítnutí pozdních odpovědí po odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno místně.
+   Po vydání ověřit dvě karty při [společné kontrole varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal).
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).
    Zbývá [doručení varování bez interních podkladů](operations/WEB_REGRESSION_2026-12-13.md#notification-privacy-check).
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.
+   Navázat na [měření před přihlášením](plans/MVP_21_LEGAL_REVIEW.md#entry-storage-dec28)
+   a sjednotit [kontakty v překladech](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28).
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
    doplnit provozovatele, podporu a postup vyřízení žádostí. Finální verzi
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).

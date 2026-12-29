@@ -280,6 +280,7 @@ class ShoutOutApp extends StatefulWidget {
 }
 
 class _ShoutOutAppState extends State<ShoutOutApp> {
+  late final _staff = _StaffRoleMonitor(_resetNavigation);
   late final StreamSubscription<User?> _users;
   String? _viewer;
   var _navigation = ReadNavigationObserver();
@@ -300,8 +301,12 @@ class _ShoutOutAppState extends State<ShoutOutApp> {
     // First sign-in can still be completing a Business application. A token
     // refresh, verification or reauthentication is not a new account either.
     if (previous == null || previous == next) return;
-    _moderationCaseDecisions.forgetUser(previous);
+    _staff.forget(previous);
     appLocale.signedOut();
+    _resetNavigation();
+  }
+
+  void _resetNavigation() {
     // Replace the entire stack and its messenger, even for non-poppable
     // dialogs. Updating AuthGate alone only changes the page underneath.
     setState(() => _navigation = ReadNavigationObserver());
@@ -311,7 +316,7 @@ class _ShoutOutAppState extends State<ShoutOutApp> {
   void dispose() {
     unawaited(_users.cancel());
     final uid = _viewer;
-    if (uid != null) _moderationCaseDecisions.forgetUser(uid);
+    if (uid != null) _staff.forget(uid);
     super.dispose();
   }
 

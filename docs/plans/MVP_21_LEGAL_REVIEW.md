@@ -132,6 +132,46 @@ Výchozí rámec tvoří [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj?lo
 - Obě integrační cesty používají `api.geoapify.com`. [Geoapify popisuje zvlášť variantu pro EU](https://www.geoapify.com/maps-geocoding-routing-apis-gdpr-compliant-application/). Ověřit smlouvu, protokolování adres a souřadnic, licenční podmínky ukládání výsledků a dostupnost EU varianty. Případnou změnu endpointu vyhodnotit samostatně.
 - Pokud firemní adresy přeposílají poštu přes Cloudflare do společné schránky, zahrnout obě služby. Ověřit vlastníka schránky, zastupitelnost, vícefaktorové přihlášení, přístup jen podle agendy a lhůty. Citlivé exporty neposílat jako běžnou přílohu.
 
+<a id="entry-storage-dec28"></a>
+
+#### Měření před přihlášením v DEV dne 28. 12. 2026
+
+Na [webu 4006858](../operations/WEB_ENVIRONMENTS.md#app-feedback-dev)
+proběhly tři starty v nových izolovaných profilech Chromu a ve dvou z nich
+také jedno obnovení. Každé pozorování trvalo 12,5 sekundy, bez vstupu
+do formuláře, přihlášení či povolení polohy. Měření zachytilo domény
+a druhy požadavků hlavní stránky, počty a typy položek úložiště.
+Hodnoty položek, obsah požadavků a přihlašovací údaje se neukládaly.
+
+| Pozorování | Výsledek |
+|---|---|
+| Každé z pěti načtení | 10 čtení z `shoutout-dev-46c81.web.app`, 9 z `www.gstatic.com`, 2 z `fonts.gstatic.com` a 2 z `www.google.com`. Bez zachycené výjimky stránky. |
+| První start | Navíc jeden POST na `csp.withgoogle.com` a jedna nedokončená síťová operace. Jejich souvislost ani příčina nebyly prokázány. Při dalších načteních se neopakovaly. |
+| Úložiště webu po načtení | 2 položky localStorage, 6 v sessionStorage a 3 databáze IndexedDB (`firebase-app-check-database`, `firebase-heartbeat-database`, `firebaseLocalStorageDb`). Cache Storage bez záznamu. Názvy šesti položek relace odpovídaly FlutterFire. |
+
+Místní souhrny jsou v `build/session-dev-5b49455/entry-storage*.json`.
+Pozorování nezahrnovalo úplný síťový provoz všech rámců, obsah databází,
+cookies ani interní přenosy dodavatelů. Z počtu databází nelze odvodit,
+zda obsahují identifikátory. Zbývá ověřit účel a dobu jednotlivých zápisů,
+odmítnutí, odhlášení, výmaz a návrat po restartu. Doložit také skutečné
+chování při otevření [stránky e-mailového odkazu](../../web/auth-action.html).
+
+**Další kopie podle kódu.** Tyto cesty se spouštějí při používání funkcí.
+Tabulka uvádí chování klienta a neprokazuje, že už při přihlášení vznikly
+všechny uvedené záznamy.
+
+| Funkce | Obsah a doba podle implementace |
+|---|---|
+| [Jazyk](../../lib/app_locale.dart) a [rekord hry](../../lib/flight_score_store_web.dart) | Volba zařízení `shoutout.language` a nejvyšší skóre `shout_flight_best_score` nemají v těchto úložištích aplikační lhůtu. |
+| [Přečtení](../../lib/read_state_store.dart) | Projekt, UID, ID a otisk obsahu, časy a stav synchronizace. Hranice platnosti je sedm dní po expiraci Shoutu. Při [nastavení sledování](../../lib/read_tracking_controller.dart) klient zahajuje údržbu starších databází. [Výmaz](../../lib/indexed_read_state_store.dart) vyčistí záznamy a frontu a ponechá příznak `erased` v databázi příslušného účtu. |
+| [Nedokončená změna loga](../../lib/business_logo_gateway.dart) | Klíč požadavku, PNG, avatar a expirace po sedmi dnech. Úklid při změně nebo obnovení operace, po úspěchu odstranění požadavku. [Výmaz](../../lib/indexed_business_logo_store.dart) ponechá příznak `erased` pod UID. |
+
+U obou příznaků ověřit nutnou dobu ochrany před pozdním zápisem a postup
+pro zařízení, na které se uživatel už nevrátí. Pro [otevřený moderační
+podklad po odebrání role](../operations/WEB_REGRESSION_2026-12-13.md#role-revocation-dec28)
+je doložen problém se zobrazením i [místní ověření opravy](../operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29).
+Skutečný dřívější dopad nebyl zjištěn.
+
 ### DSA, hlášení a moderace
 
 Veřejná síť s uživatelským obsahem bude při hospodářské povaze služby pravděpodobně hostingem a online platformou podle [nařízení 2022/2065](https://eur-lex.europa.eu/eli/reg/2022/2065/oj/eng/pdf), viz také [průvodce ČTÚ](https://digimajak.ctu.gov.cz/wp-content/uploads/2026/08/pruvodce_pro_poskytovatele.pdf). Registrace otevřená komukoli ani omezení vzdáleností samy nevylučují potenciálně neomezené publikum. Individuální odpověď dvěma konkrétním účastníkům posoudit odděleně. Závěr ověřit i u bezplatného MVP s firemní propagací.
@@ -203,6 +243,18 @@ Obě uvedené licence CC dovolují komerční užití při dodržení podmínek.
 Pracovní formulace pro cílový stav. **Nezveřejňovat, dokud není ověřeno odpovídající chování a doplněna všechna pole.** Předložit právníkovi společně s provozní mapou. Veřejné odkazy zpřístupnit i mimo přihlášení a bez povolení polohy. Každý dokument má vlastní název, verzi, jazyk, počátek platnosti, kontakt a možnost uložit si znění.
 
 ### Provozovatel a kontakty
+
+<a id="contact-check-dec28"></a>
+
+**Kontrola šablon 28. 12. 2026.** Z 20 textů podmínek a soukromí v deseti
+jazycích obsahuje 18 vzorový kontakt `support@shoutout.app`. V
+[překladech podmínek](../../lib/l10n/legal_translations.dart) je slovenský
+kontakt rozdělen textem `Aplikácia` a ve vietnamštině chybí část před `@`.
+Při doplnění ověřené adresy sjednotit [výchozí sady](../../lib/legal.dart),
+[další jazyky](../../lib/l10n/legal_additional.dart) a
+[Business registraci](../../lib/business_registration.dart). Ověřit zobrazení
+všech 20 textů i doručení skutečné zprávy. Kontrola výskytů v kódu nepotvrzuje
+funkčnost schránky. Provozní upozornění mají samostatný účel.
 
 > ShoutOut provozuje {obchodní firma s.r.o.}, se sídlem {adresa}, IČO {číslo}, zapsaná u {soud}, oddíl {oddíl}, vložka {číslo}. {DIČ, je-li relevantní.} Tato společnost je správcem údajů při používání ShoutOutu. Napiš nám na {ověřený e-mail} nebo využij {další kontakt}. Práva ke svým údajům můžeš uplatnit i bez přístupu k účtu.
 
@@ -768,7 +820,7 @@ zůstaly zachované bez UID.
 
 ### Navržené společné úseky
 
-1. **Přednostně přístup k datům.** [Otevření aktivního cíle oznámení](../operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28) ověřeno v DEV. Přístup k [varování a interním podkladům](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28) ověřen v emulátoru. [Zobrazení dat předchozí relace](../operations/WEB_REGRESSION_2026-12-13.md#warning-session-dec28) opraveno [místně](../operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28). Zbývá [živý průchod](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal). Zjistit skutečný rozsah dřívějšího nasazení a dopad podle dostupných dokladů. Případný incident vyhodnotit podle oddílu 6.
+1. **Přednostně přístup k datům.** [Otevření aktivního cíle oznámení](../operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28) ověřeno v DEV. Přístup k [varování a interním podkladům](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28) ověřen v emulátoru. Při [přepnutí účtu](../operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28) i [odebrání role](../operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno uzavření původního podkladu místně. [Živý průchod](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal) zbývá. Zjistit skutečný rozsah dřívějšího nasazení a dopad podle dostupných dokladů. Případný incident vyhodnotit podle oddílu 6.
 2. **Životní cyklus a poskytovatelé.** Souběžně doplnit firmu, kontakty, první země, velikost skupiny a smlouvy. Změřit úložiště prohlížeče, předání, lhůty a výmaz všech kopií i s restartem, chybou a obnovou. Uzavřít posouzení rizik, oprávněných zájmů, věku a soukromých kopií. Nové délky uchování ani nové sběry nejsou schválené.
 3. **Texty, formuláře a obsluha.** Podle výsledku dopracovat úplnou českou verzi včetně práv, odpovědnosti a změn, právní kontrolu a překlady pro všech deset jazyků. Připravit veřejné informace před sběrem, kontaktní místa, hlášení, potvrzení, výsledky a přezkum. Vyzkoušet cvičný přístup, opravu, přenos, námitku, výmaz a incident včetně účtu bez přístupu. Sloučit ruční ověření do jednoho bloku.
 4. **Schválená verze a přechod.** Sladit [klienta](../../lib/legal_policy.dart), [produkční profil](../../lib/production_profile.dart), [backend](../../functions/legal_policy.js), pravidla a obsah ve všech jazycích. Rozlišit změnu podmínek, oznámení změny soukromí a nové volitelné souhlasy. Doklad staré verze nepřepisovat. Otestovat staršího klienta, přijetí, odmítnutí, odhlášení, smazání a návrat. Verzi ani datum aktivace neurčovat před schválením.

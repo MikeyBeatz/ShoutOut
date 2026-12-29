@@ -164,41 +164,82 @@ void main() {
       expect(gateway.pending('mod', target), isNull);
     },
   );
-  test('account change during token time lookup sends nothing', () async {
-    String? uid = 'mod';
-    final issued = Completer<DateTime>();
-    var sends = 0;
-    final timed = TimedOperationGateway(
-      currentUserId: () => uid,
-      issuedAt: (_) => issued.future,
-      send: (_, _) async {
-        sends++;
-      },
-    );
-    final gateway = ContentReportDecisionGateway(
-      currentUserId: () => uid,
-      send: (r) => timed.call(
-        attempt: r.timedAttempt,
-        userId: r.userId,
-        operation: 'decideContentReports',
-        payload: r.toPayload(),
-      ),
-    );
-    final failed = expectLater(
-      gateway.decide(
+  test(
+    'late report success cannot clear a new decision for the same UID and target',
+    () async {
+      final old = Completer<void>(), fresh = Completer<void>();
+      var calls = 0;
+      final gateway = ContentReportDecisionGateway(
+        currentUserId: () => 'mod',
+        send: (_) => ++calls == 1 ? old.future : fresh.future,
+      );
+      Future<void> submit(String note) => gateway.decide(
         userId: 'mod',
         target: target,
         reportIds: ['a'],
-        decision: 'escalate',
-        note: '',
-      ),
-      throwsA(isA<FirebaseFunctionsException>()),
-    );
-    uid = null;
-    issued.complete(DateTime.utc(2026, 11, 23));
-    await failed;
-    expect(sends, 0);
-  });
+        decision: 'remove',
+        note: note,
+      );
+      final first = expectLater(
+        submit('Old'),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      gateway.forgetUser('mod');
+      expect(gateway.pending('mod', target), isNull);
+      final second = submit('New');
+      gateway.forgetUser('other');
+      old.complete();
+      await first;
+      expect(gateway.pending('mod', target)?.note, 'New');
+      expect(submit('New'), same(second));
+      fresh.complete();
+      await second;
+      expect(calls, 2);
+      expect(gateway.pending('mod', target), isNull);
+    },
+  );
+  for (final change in ['account', 'role']) {
+    test('$change change during token time lookup sends nothing', () async {
+      String? uid = 'mod';
+      final issued = Completer<DateTime>();
+      var sends = 0;
+      final timed = TimedOperationGateway(
+        currentUserId: () => uid,
+        issuedAt: (_) => issued.future,
+        send: (_, _) async {
+          sends++;
+        },
+      );
+      final gateway = ContentReportDecisionGateway(
+        currentUserId: () => uid,
+        send: (r) => timed.call(
+          attempt: r.timedAttempt,
+          userId: r.userId,
+          operation: 'decideContentReports',
+          payload: r.toPayload(),
+        ),
+      );
+      final failed = expectLater(
+        gateway.decide(
+          userId: 'mod',
+          target: target,
+          reportIds: ['a'],
+          decision: 'escalate',
+          note: '',
+        ),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      if (change == 'account') {
+        uid = null;
+      } else {
+        gateway.forgetUser('mod');
+      }
+      issued.complete(DateTime.utc(2026, 11, 23));
+      await failed;
+      expect(sends, 0);
+      expect(gateway.pending('mod', target), isNull);
+    });
+  }
   test(
     'empty, duplicate and oversized lists never reach transport; root payload omits child ID',
     () async {

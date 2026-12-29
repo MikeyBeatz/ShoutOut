@@ -50,7 +50,8 @@ Future<bool> _showServerContentSanction(
   String? sourceReportId,
   String? action,
 }) async {
-  final actor = FirebaseAuth.instance.currentUser?.uid;
+  final session = _StaffSession();
+  final actor = session.currentUserId();
   if (actor == null) {
     throw FirebaseFunctionsException(
       code: 'unauthenticated',
@@ -73,6 +74,7 @@ Future<bool> _showServerContentSanction(
               reportedPrivateAuthorId: expectedTargetUserId,
             )
       : null;
+  if (!context.mounted || session.currentUserId() != actor) return false;
   if (pending == null && source?.authorId != expectedTargetUserId) {
     throw FirebaseFunctionsException(
       code: 'failed-precondition',
@@ -97,7 +99,7 @@ Future<bool> _showServerContentSanction(
                 .count ??
             0
       : null;
-  if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != actor) {
+  if (!context.mounted || session.currentUserId() != actor) {
     return false;
   }
   final choices = pending != null
@@ -121,7 +123,7 @@ Future<bool> _showServerContentSanction(
           label: _sanctionActionLabel,
           initialReason: pending?.payload['note'] as String? ?? '',
           initialAction: pending?.payload['decision'] as String? ?? action,
-          isCurrent: () => FirebaseAuth.instance.currentUser?.uid == actor,
+          isCurrent: () => session.currentUserId() == actor,
           hasPending: () => _moderationSanctions.pending(actor, scope) != null,
           onSubmit: (decision, note) => pending != null
               ? _moderationSanctions.retry(pending)
@@ -170,13 +172,15 @@ Future<bool> _sanctionReportedContent(
       action: action,
     );
   }
-  final actor = FirebaseAuth.instance.currentUser?.uid;
+  final session = _StaffSession();
+  final actor = session.currentUserId();
+  if (actor == null) return false;
   final source = await _loadSanctionSubject(
     target,
     fromReport: true,
     reportedPrivateAuthorId: reportedPrivateAuthorId,
   );
-  if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != actor) {
+  if (!context.mounted || session.currentUserId() != actor) {
     return false;
   }
   return _showServerContentSanction(
@@ -229,7 +233,8 @@ Future<bool> _showServerSanctionRevocation(
   String sanctionId,
   String userId,
 ) async {
-  final actor = FirebaseAuth.instance.currentUser?.uid;
+  final session = _StaffSession();
+  final actor = session.currentUserId();
   if (actor == null) return false;
   final scope = ModerationSanctionGateway.revocationScope(sanctionId),
       pending = _moderationSanctions.pending(actor, scope);
@@ -242,7 +247,7 @@ Future<bool> _showServerSanctionRevocation(
           actions: const ['revoke'],
           label: (_) => 'Zrušit aktivní postih',
           initialReason: pending?.payload['note'] as String? ?? '',
-          isCurrent: () => FirebaseAuth.instance.currentUser?.uid == actor,
+          isCurrent: () => session.currentUserId() == actor,
           hasPending: () => _moderationSanctions.pending(actor, scope) != null,
           onSubmit: (_, note) => pending != null
               ? _moderationSanctions.retry(pending)

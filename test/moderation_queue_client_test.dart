@@ -27,6 +27,19 @@ Map<String, dynamic> page(List<int> ids, [int? cursor]) => {
   'cursor': cursor == null ? null : {'page': cursor},
 };
 void main() {
+  test('revocation before the scheduled page read sends nothing', () async {
+    String? uid = 'a';
+    final controller = ModerationQueueController(
+      currentUserId: () => uid,
+      send: (_, _) async => fail('No request after revocation'),
+    );
+    final loading = controller.refresh();
+    uid = null;
+    await loading;
+    expect(controller.items, isEmpty);
+    controller.dispose();
+  });
+
   test(
     'resume after a control revision refreshes a rejected cursor safely',
     () async {
