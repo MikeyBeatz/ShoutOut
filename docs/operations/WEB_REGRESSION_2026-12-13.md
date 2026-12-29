@@ -651,7 +651,7 @@ nezaměňují za roli původně plánovanou.
 | G-FEED | [Uzavřený A0–B4](../plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete), [cold/warm/restore pilot](FEED_READ_DEV_ROLLOUT_2026-11-30.md), [delta testy](../../test/feed_delta_client_test.dart) | [Změna sítě a účtu v DEV](#network-dec27) ověřena. Již přijaté piloty neopakovat. |
 | G-PRIVATE | [Motiv a akce](PRIVATE_REPLY_UI_2026-11-30.md), [widget](../../test/private_reply_card_test.dart), [ruční výsledek](#manual-dec22) | Oba motivy a zobrazení účastníkům potvrzeny. |
 | B-FLOW | [Složená DEV akceptace](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [ověření e-mailu a vlastní zrušení](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [čekání bez předčasných požadavků po přihlášení i obnově hesla](#business-email-inbox-dec28) | [Přepnutí na schválenou firmu, načtení feedu a otevření komentáře z oznámení](#business-inbox-result-dec28) ověřeny v DEV. |
-| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md), [region a varování v emulátoru](#regional-warning-dec28) | [Regionální rozhodnutí a historie postihů](#regional-warning-dev-dec29) ověřeny v DEV. [Odebrání role bez odhlášení](#role-fix-dec29) ověřeno místně. Zbývá čtení pod účtem příjemce a přepnutí z otevřeného varování. |
+| S-ROLE | [Fronta F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete), [sankce/resolve](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete), [autorita](MVP_AUTHORITY_READ_FIX_2026-11-28.md), [region a varování v emulátoru](#regional-warning-dec28) | V DEV přijato [rozhodnutí podle CZ a historie postihů](#regional-warning-dev-dec29), [oddělení varování a interního postihu](#warning-recipient-dev-dec29) i [přepnutí účtů a úklid](#web-regression-complete-dec29). [Odebrání role bez odhlášení](#role-fix-dec29) ověřeno místně. |
 | N-RECOVERY | [Feed session](../../test/feed_session_test.dart), [news binding](../../test/feed_news_binding_test.dart), [Business retry](../../test/business_review_test.dart), [síťová perzistence](../../test/read_sync_transport_browser.dart), [Chrome 27. 12.](#network-dec27), [posun seznamu](../../test/spatial_feed_view_test.dart) | Přijato v DEV. Slow 4G, výpadek, návrat online, zachování karty a změna účtu byly ověřeny ručně. Posun pokrývá automatický test. |
 | A-LAYOUT | [1520 rozložení a 60 klávesnicových variant](LOCALIZATION_LAYOUT_AUDIT_2026-11-30.md), [240 nových variant](../../test/web_regression_accessibility_test.dart), [motivy](#inline-errors), [iPhone a počítač](#manual-dec22) | Potvrzeny celé popisky a zaměření v češtině a francouzštině. Pokrytí všech deseti jazyků dokládají automatické testy. |
 | A-READER | [Reakce a dotykové plochy](../../test/mobile_accessibility_test.dart), [nové vstupy a klávesnice](../../test/web_regression_accessibility_test.dart), [VoiceOver a klávesnice](#manual-dec22) | Potvrzeno na iPhonu a pomocí Tab a Shift+Tab na počítači. Českou výslovnost značky prověřit po MVP. |
@@ -703,7 +703,7 @@ Měření v původní relaci se přerušilo. Ve [druhém vzorku v DEV](../plans/
 z otevřeného detailu automaticky zmizel veřejný text i komentář.
 Server ještě před údržbou odmítl všech šest veřejných čtení a účastník
 dál viděl soukromou odpověď. Kopie komentáře zůstala v místní mezipaměti.
-Zbývá stránka Moje varování přes Profil → Varování.
+Přístup příjemce dokládá [kontrola varování v DEV](#warning-recipient-dev-dec29).
 Čtení názvů ve starých oznámeních řeší
 [oddělený úklid](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev).
 
@@ -941,7 +941,7 @@ zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
 
 **Co vyžaduje samostatný důkaz.** Viditelná hláška sama nedokládá
 [odmítnutí přístupu na serveru](../plans/MVP_21_LEGAL_REVIEW.md#owner-history-and-reasons).
-Zbývá ověřit, že příjemce varování nezíská interní postih.
+[Kontrola z relace příjemce](#warning-recipient-dev-dec29) toto odmítnutí potvrdila.
 [Čtení přes termín v otevřené relaci](../plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
 a [úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
 byly v DEV ověřeny samostatně.
@@ -952,13 +952,13 @@ ověřit také [BL-044](../BACKLOG.md#bl-044).
 
 <a id="regional-warning-proposal"></a>
 
-### Návrh jednoho případu pro MVP-17, 20 a 21
+### Jeden případ pro MVP-17, 20 a 21
 
 Vlastník schválil tento průchod pro [BL-147](../BACKLOG.md#bl-147).
 [Výsledky v DEV](#regional-warning-dev-dec29) jsou uvedené níže.
 [Vydání webu DEV](WEB_ENVIRONMENTS.md#staff-access-dev) je ověřené.
-Průchod vyžaduje samostatný souhlas s jedním Shoutem, jedním hlášením
-a jedním skutečným varováním v `shoutout-dev-46c81`. Varování zůstane
+Souhlas zahrnoval jeden Shout, jedno hlášení
+a jedno skutečné varování v `shoutout-dev-46c81`. Varování zůstane
 v historii i po odstranění Shoutu. Předem ověřit účty, oprávnění,
 výchozí historii a frontu. Použít jeden jedinečný kód případu a odlišné
 syntetické texty pro hlášení, rozepsanou poznámku i důvod varování.
@@ -1027,10 +1027,40 @@ jedno vyřešené hlášení, jediný postih typu `warning` a shodu obou potvrze
 rozhodnutí. Případ byl z fronty odstraněn. Nevzniklo omezení tvorby ani zákaz.
 Tím je doloženo [BL-147](../BACKLOG.md#bl-147).
 
-**Kopie pro příjemce.** Server potvrdil jediný dokument s přesně
-[pěti poli](../reference/INTERNAL_MODERATION.md#varování) a samostatným důvodem
-bez hlášení, oznamovatele a interní poznámky. Zbývá kontrola oprávnění
-z relace příjemce, odhlášení z druhé karty a úklid Shoutu autorem.
+<a id="warning-recipient-dev-dec29"></a>
+
+#### Přístup příjemce k vlastnímu varování
+
+V Chromu pod Bright_Otter_182 dne 29. 12. 2026 ve 13:34 UTC klient načetl
+ze serveru jedno vlastní varování. Seznam i samostatné čtení v transakci
+potvrdily přesně [pět polí](../reference/INTERNAL_MODERATION.md#varování)
+a shodný důvod bez hlášení, totožnosti oznamovatele a interní poznámky.
+Čtení odpovídajícího dokumentu `sanctions` ve stejné relaci server odmítl
+stavem HTTP 403 a kódem `permission-denied`. Kontrola skončila výsledkem
+`WARNING_OK count=1 fields=5 own=server internal=permission-denied`.
+Šlo o [oprávnění klienta](../../firestore.rules) bez zápisu.
+
+<a id="web-regression-complete-dec29"></a>
+
+#### Přepnutí účtů, úklid a uzavření MVP-20
+
+Uživatel potvrdil, že se v Profilu → Varování zobrazil pouze důvod
+a popisek od moderace. Po odhlášení z druhé karty varování v první
+kartě zmizelo. Po přihlášení TestBusiness se už neobjevilo.
+Po návratu pod Bright_Otter_182 autor odstranil jediný testovací Shout
+a ověřil, že je v Expirovaných pouze ke čtení.
+
+Kontrola ve 13:38 UTC potvrdila jedno smazání autorem, stav `deleted`
+u Shoutu i v archivním záznamu a ukončení veřejné platnosti.
+Historie trvá sedm dní od odstranění, archiv dalších 60 dní.
+Vazba na původní archiv, dva záznamy o čtení podkladu, rozhodnutí
+i jediné varování zůstaly zachované. Případ zůstal uzavřený.
+
+Tím jsou v [matici](#regression-evidence) doložené všechny čtyři části
+MVP-20. K [běžnému účtu](#reset-expiry-dec29), [Business účtu](#business-inbox-result-dec28)
+a [síťovým scénářům](#network-dec27) přibyla moderace. [Nález v zobrazení
+regionu a chybějící kód kraje](#regional-warning-dev-dec29) zůstávají otevřené.
+Další druhy postihů a právní posouzení mají vlastní kritéria.
 
 **Spojení G-AUTH a B-FLOW.** [Průchod na webu DEV](#business-email-inbox-dec28)
 spojil jednu čekající žádost a kontrolu na aktivním účtu.
@@ -1171,8 +1201,8 @@ Upřednostňuje `lang` před jazykem prohlížeče. Při [přechodu na vlastní
 doménu](../BACKLOG.md#bl-059) zkontrolovat shodu jazyka aplikace, e-mailu a stránky.
 
 **MVP-20.** G-AUTH spolu s doloženými G-START, G-FEED a G-PRIVATE
-uzavírá [regresi běžného účtu](#regression-evidence). Zbývá S-ROLE
-včetně [regionálního varování](#regional-warning-proposal).
+uzavírá [regresi běžného účtu](#regression-evidence). Na ni navázalo
+[ověření moderace](#web-regression-complete-dec29).
 
 <a id="registration-autofill-dec28"></a>
 
@@ -1321,9 +1351,9 @@ zastavit danou větev a uvést první problém. Není potřeba konzole ani token
 7. Obnovit vlastní původní preference a připojení **online / No throttling**;
    nechat vypnuté blokování požadavků a vrátit případné Sensors na No override.
 
-Tento bezpečný blok má omezený rozsah. Chybějící skutečné reset/ověřovací odkazy,
-další role nebo zapisující síťový scénář zůstávají v matici otevřené a musí mít
-konkrétně dohodnutý cíl/testovací data. Nynější souhlas je nevytváří automaticky.
+Tento původní blok měl omezený rozsah. Pozdější průchody s vlastními
+testovacími daty dokládá [matice výsledků](#regression-evidence).
+Zapisující síťový scénář patří do závěrečné regrese před vydáním.
 
 ## Evidence a stav
 

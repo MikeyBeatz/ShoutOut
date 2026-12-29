@@ -388,7 +388,8 @@ Porovnání verzí nedokládá, kdo data skutečně četl.
 i [nové relaci po údržbě](#dev-expiry-client) server odmítl všech šest
 veřejných čtení a účastník získal soukromou odpověď. Uživatel ověřil
 skrytí veřejného textu i vlastní historii autora ve dvou samostatných
-zkouškách. Zbývá ověřit oddělení varování uživatele od interního postihu.
+zkouškách. Dne 29. 12. 2026 [klient příjemce v DEV](../operations/WEB_REGRESSION_2026-12-13.md#warning-recipient-dev-dec29)
+načetl vlastní varování a server odmítl čtení odpovídajícího interního postihu.
 Při návratu zachovat zpřísněná pravidla a serverové kontroly včetně
 ochrany interních postihů.
 
@@ -821,7 +822,7 @@ zůstaly zachované bez UID.
 
 ### Navržené společné úseky
 
-1. **Přednostně přístup k datům.** [Otevření aktivního cíle oznámení](../operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28) ověřeno v DEV. Přístup k [varování a interním podkladům](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28) ověřen v emulátoru. Při [přepnutí účtu](../operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28) i [odebrání role](../operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno uzavření původního podkladu místně. [Živý průchod](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal) zbývá. Zjistit skutečný rozsah dřívějšího nasazení a dopad podle dostupných dokladů. Případný incident vyhodnotit podle oddílu 6.
+1. **Přednostně přístup k datům.** [Otevření aktivního cíle oznámení](../operations/WEB_REGRESSION_2026-12-13.md#business-inbox-result-dec28) ověřeno v DEV. Oddělení varování a interního postihu ověřeno [v emulátoru](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28) i [pod účtem příjemce v DEV](../operations/WEB_REGRESSION_2026-12-13.md#warning-recipient-dev-dec29). Při [přepnutí účtu](../operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28) i [odebrání role](../operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno uzavření původního podkladu místně. Zjistit skutečný rozsah dřívějšího nasazení a dopad podle dostupných dokladů. Případný incident vyhodnotit podle oddílu 6.
 2. **Životní cyklus a poskytovatelé.** Souběžně doplnit firmu, kontakty, první země, velikost skupiny a smlouvy. Změřit úložiště prohlížeče, předání, lhůty a výmaz všech kopií i s restartem, chybou a obnovou. Uzavřít posouzení rizik, oprávněných zájmů, věku a soukromých kopií. Nové délky uchování ani nové sběry nejsou schválené.
 3. **Texty, formuláře a obsluha.** Podle výsledku dopracovat úplnou českou verzi včetně práv, odpovědnosti a změn, právní kontrolu a překlady pro všech deset jazyků. Připravit veřejné informace před sběrem, kontaktní místa, hlášení, potvrzení, výsledky a přezkum. Vyzkoušet cvičný přístup, opravu, přenos, námitku, výmaz a incident včetně účtu bez přístupu. Sloučit ruční ověření do jednoho bloku.
 4. **Schválená verze a přechod.** Sladit [klienta](../../lib/legal_policy.dart), [produkční profil](../../lib/production_profile.dart), [backend](../../functions/legal_policy.js), pravidla a obsah ve všech jazycích. Rozlišit změnu podmínek, oznámení změny soukromí a nové volitelné souhlasy. Doklad staré verze nepřepisovat. Otestovat staršího klienta, přijetí, odmítnutí, odhlášení, smazání a návrat. Verzi ani datum aktivace neurčovat před schválením.

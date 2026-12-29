@@ -5,6 +5,11 @@ Aktualizováno 29. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
+**[MVP-20 je uzavřené](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29).**
+V moderaci zbývá posoudit [zobrazení známé země a chybějící kód kraje](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29).
+V DEV rozhodoval moderátor s přiděleným CZ. Samostatné oprávnění
+podle CZ-42 tento průchod neověřil.
+
 **MVP-17/20/21 – společnou opravu moderace má [web DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).**
 [Odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29)
 nyní zavře i dialog a zahodí rozepsanou poznámku. Opožděná odpověď
@@ -18,8 +23,10 @@ prošla v emulátoru (53 testů). [Dvě karty](operations/WEB_REGRESSION_2026-12
 ověřeny místně. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52417184396) odpovídá DEV zdroji `4bbd2c5`.
 [V DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29)
 TestModerator udělil jediné varování bez omezení účtu. TestAdmin ověřil
-historii, server potvrdil uzavření případu. Zbývá kontrola příjemce a úklid.
-Filtr CZ odpovídal uložené zemi, kód kraje chyběl a detail nezobrazil ani zemi.
+historii, server potvrdil uzavření případu. [Příjemce](operations/WEB_REGRESSION_2026-12-13.md#warning-recipient-dev-dec29)
+načetl vlastní varování, přístup k internímu postihu server zamítl.
+Při odhlášení z druhé karty varování zmizelo a pod jiným účtem se nevrátilo.
+Po smazání Shoutu autorem zůstala zachována historie, archiv i audit.
 
 **MVP-20 – [obnova hesla v DEV](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28).**
 Na webu `4006858` po přihlášení i po obnově hesla firma čekala bez role,
@@ -123,7 +130,7 @@ jsou v DEV vypnutá. Doručení čeká na zřízení a ověření `alerts@shouto
 |---|---|
 | Feed | [A0–A3 a B1–B4](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete) včetně synchronizace přečtení, řazení, pohybu a novinek prošly v DEV. [Start po opravě](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted) prošel na obou účtech. |
 | Obsah | [Serverová brána](MVP_SERVER_PLAN.md#gateway) v DEV zajišťuje tvorbu Shoutů, komentářů a soukromých odpovědí, reakce, uložení, hlášení, mazání komentářů a Shoutů, čítače i opakování požadavků. [Uzavření přímých zápisů](MVP_SERVER_PLAN.md#au03-dev) dokončilo vývojovou část MVP-16. Zbývá produkční přijetí. |
-| Moderace | [Fronta a řízené rozhodování](plans/MODERATION_QUEUE_COMPLETENESS.md) a [archivní podklad hlášení](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results) mají DEV důkazy. Zbývá společná regrese rolí a produkční ověření. |
+| Moderace | [Fronta a řízené rozhodování](plans/MODERATION_QUEUE_COMPLETENESS.md), [archivní podklad hlášení](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results) i [webová regrese s varováním](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29) ověřeny v DEV. Další druhy postihů a produkční ověření zůstávají otevřené. |
 | Business | [Ruční prémium](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete) a [50 Shoutů za 24 hodin s odstupem 2 minut](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete) platí po pobočkách. [Dvě promo místa](plans/BUSINESS_PROMO_LIMIT.md) firma sdílí. [Pilot identity](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete) je uzavřený. Celková regrese a přijetí zůstávají otevřené. |
 | Geografie | [DEV obohacení a archivní vazby](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete) splnily MVP-13. U MVP-12 uživatel potvrdil [publikaci na mobilu v Ústí a správnou vzdálenost po návratu](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice). Zbývá web na počítači mimo Litoměřice. |
 | Životnost | [Serverová expirace](MVP_SERVER_PLAN.md#lifecycle), uzamčení interakcí a [archiv](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md) jsou ověřené v DEV. Po skončení veřejné platnosti následuje 7 dní vlastní historie a 60 dní neveřejného archivu. Dřívější závazný termín účtu má přednost. |
