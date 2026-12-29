@@ -1,5 +1,30 @@
 # Vývojový a produkční web
 
+<a id="staff-access-dev"></a>
+
+## Zavření moderace po ztrátě přístupu · 29. 12. 2026
+
+V 01:06:40 UTC byl vydán pouze [web DEV](https://shoutout-dev-46c81.web.app/?mvp=4bbd2c5) na Firebase Hosting.
+Projekt i site `shoutout-dev-46c81`, verze `5bb44b8f460c48d4`.
+[Zdroj `4bbd2c5299865a681be88286ed932f4cbbcebb17`](https://github.com/MikeyBeatz/ShoutOut/commit/4bbd2c5299865a681be88286ed932f4cbbcebb17) prošel
+[úplným CI 52417184396](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52417184396) včetně 29 požadovaných kontrol
+(pokus 1). Sestavení z čisté větve `feature/regional-warning-regression`.
+
+- [Přepnutí účtů](WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
+  i [pokles oprávnění](WEB_REGRESSION_2026-12-13.md#role-fix-dec29)
+  zneplatňují původní dialogy a čekající akce. Služby při těchto
+  regresních testech byly simulované.
+- Konfigurace zůstala stejná. Z 69 místních souborů se proti
+  [předchozí verzi](#app-feedback-dev) změnil pouze `main.dart.js`.
+  Po vydání se shodovaly součty 68/68 na web.app a 4/4 na firebaseapp.com.
+  V izolovaném Chromu na 390 × 844 se v obou motivech zobrazilo
+  přihlášení bez výjimky aplikace. Žádné přihlášení ani změna role.
+- SHA-256 manifestu je `edb362a708a4ddc718e1c1cefb49a9452b92cfe34bf7dd428a6f991950eef17c`.
+  Protokoly a předchozí sestavení jsou v `build/role-fix-4bbd2c5/`.
+  Návrat na `eca227f656cddc0f` by znovu vystavil uživatele riziku
+  viditelného dialogu po změně účtu či role. Bez změny Functions,
+  pravidel, indexů nebo produkce.
+
 <a id="app-feedback-dev"></a>
 
 ## Společné spodní hlášky 28. 12. 2026

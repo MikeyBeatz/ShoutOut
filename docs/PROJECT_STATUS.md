@@ -5,7 +5,7 @@ Aktualizováno 29. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-17/20/21 – ověřit a vydat společnou opravu moderace na web DEV.**
+**MVP-17/20/21 – společnou opravu moderace má [web DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).**
 [Odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29)
 nyní zavře i dialog a zahodí rozepsanou poznámku. Opožděná odpověď
 nevrátí podklad ani při okamžitém obnovení role. Ve Flutteru prošlo
@@ -14,11 +14,10 @@ všech sedm scénářů se simulovanými službami.
 
 [Oddělení účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
 prošlo 196 cílenými klientskými testy. [Regionální oprávnění a varování](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
-prošla v emulátoru (53 testů). [Úplné CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52377588739)
-pro `5b49455` a [místní kontrola dvou karet](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28)
-prošly. Sestavení je místní, v DEV zůstává [web 4006858](operations/WEB_ENVIRONMENTS.md#app-feedback-dev).
-Při přípravě [živého průchodu](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
-nevznikl případ ani postih.
+prošla v emulátoru (53 testů). [Dvě karty](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28)
+ověřeny místně. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52417184396) odpovídá DEV zdroji `4bbd2c5`.
+Pro [živý průchod](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal)
+zůstává potřeba samostatný souhlas. Nevznikl případ ani postih.
 
 **MVP-20 – [obnova hesla v DEV](operations/WEB_REGRESSION_2026-12-13.md#business-email-inbox-dec28).**
 Na webu `4006858` po přihlášení i po obnově hesla firma čekala bez role,

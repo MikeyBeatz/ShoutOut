@@ -60,7 +60,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    prošlo. [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
    prošla [ve dvou místních kartách](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28).
    [Uzavření dialogu a odmítnutí pozdních odpovědí po odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29) ověřeno místně.
-   Po vydání ověřit dvě karty při [společné kontrole varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal).
+   [Obě opravy jsou na webu DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).
+   Ověřit dvě karty při [společné kontrole varování v DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-proposal).
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).

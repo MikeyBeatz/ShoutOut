@@ -895,6 +895,24 @@ nenačítal. Mobilní vstup běžel v Chromu na počítači. Živé odebrání r
 ani skutečný postih nebyly součástí tohoto ověření. Oprava nemá přepínač.
 Předchozí web může znovu ponechat viditelná data.
 
+V [přímé moderaci](../../lib/src/moderation.dart) ze Shoutu i komentáře
+prošlo 6/6 výchozích a 8/8 serverových scénářů. Vyhledání a detail
+uživatele prošly 8/8 v každém režimu. Při ztrátě role opožděná data
+neotevřela dialog ani nespustila další čtení. Doplňkové sondy ve Flutteru používají
+simulované služby a jsou místně v `build/role-fix-dec29/direct/`
+a `build/role-fix-dec29/users/`. Samotné zrušení postihu neprováděly.
+
+**Doložený rozsah.** [Vydání opravy v DEV](WEB_ENVIRONMENTS.md#staff-access-dev)
+zahrnuje změnu účtu i role. Oddělený dialog nad stránkou sledující roli
+byl už ve [zdroji 9df1b1b](https://github.com/MikeyBeatz/ShoutOut/blob/9df1b1bddfb4a6766a41c61732e8366a7eceadd6/lib/src/moderation_queue.dart#L68)
+pro [vydání F-04](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-rollout-results).
+U [předchozího webu DEV](WEB_ENVIRONMENTS.md#app-feedback-dev)
+byly soubory [pracoviště](https://github.com/MikeyBeatz/ShoutOut/blob/40068589743f4f071e287ef3dbb5927abde64980/lib/src/staff_workspace.dart#L12)
+a [dialogu](https://github.com/MikeyBeatz/ShoutOut/blob/40068589743f4f071e287ef3dbb5927abde64980/lib/src/moderation.dart#L1036)
+shodné s místně testovaným `5b49455`. To dokládá přítomnost kódu
+ve dvou vydáních. Skutečné zobrazení po odebrání role
+u konkrétního uživatele z těchto dokladů nelze určit.
+
 ## Jeden závěrečný ruční blok
 
 <a id="notification-privacy-check"></a>
@@ -937,9 +955,8 @@ ověřit také [BL-044](../BACKLOG.md#bl-044).
 ### Návrh jednoho případu pro MVP-17, 20 a 21
 
 Tento rozšířený průchod pro [BL-147](../BACKLOG.md#bl-147) je zatím návrh.
-Při přípravě ověřit také vydání [opravy ztráty role](#role-fix-dec29).
-Průchod vyžaduje vydání [opravy oddělení relací](#session-fix-dec28),
-ověřený web a samostatný souhlas s jedním Shoutem, jedním hlášením
+[Vydání webu DEV](WEB_ENVIRONMENTS.md#staff-access-dev) je ověřené.
+Průchod vyžaduje samostatný souhlas s jedním Shoutem, jedním hlášením
 a jedním skutečným varováním v `shoutout-dev-46c81`. Varování zůstane
 v historii i po odstranění Shoutu. Předem ověřit účty, oprávnění,
 výchozí historii a frontu. Použít jeden jedinečný kód případu a odlišné

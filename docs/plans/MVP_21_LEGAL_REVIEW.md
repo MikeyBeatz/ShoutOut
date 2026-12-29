@@ -169,8 +169,9 @@ všechny uvedené záznamy.
 U obou příznaků ověřit nutnou dobu ochrany před pozdním zápisem a postup
 pro zařízení, na které se uživatel už nevrátí. Pro [otevřený moderační
 podklad po odebrání role](../operations/WEB_REGRESSION_2026-12-13.md#role-revocation-dec28)
-je doložen problém se zobrazením i [místní ověření opravy](../operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29).
-Skutečný dřívější dopad nebyl zjištěn.
+je doložen problém se zobrazením, [místní ověření opravy a dva starší zdroje](../operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29)
+i [vydání opravy v DEV](../operations/WEB_ENVIRONMENTS.md#staff-access-dev).
+Skutečný dřívější dopad na konkrétní účty z těchto dokladů nelze určit.
 
 ### DSA, hlášení a moderace
 
