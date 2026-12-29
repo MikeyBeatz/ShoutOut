@@ -14,6 +14,30 @@ test('Geoapify projection retains canonical geography and attribution without st
   assert(!('formatted' in g)); assert(!('housenumber' in g));
   assert.equal(normalizeGeoapifyGeography({ results: [{ country_code: 'us', state_code: 'CA' }] }, point).subdivisionCode, null);
 });
+test('Czech region uses an explicit Geoapify ISO code, never a name or postal abbreviation', () => {
+  const region = fields => normalizeGeoapifyGeography({ results: [{ country_code: 'cz', ...fields }] }, point).subdivisionCode;
+  assert.equal(region({ state: 'Ústecký kraj', state_code: 'UL', iso3166_2: 'CZ-42' }), 'CZ-42');
+  for (const code of ['10', '20', '31', '32', '41', '42', '51', '52', '53', '63', '64', '71', '72', '80']) {
+    const iso = 'CZ-' + code;
+    assert.equal(region({ iso3166_2: iso }), iso);
+    assert.equal(region({ state_code: iso }), iso);
+    assert.equal(region({ state_code: iso, iso3166_2: iso }), iso);
+  }
+  for (const fields of [
+    { state: 'Ústecký kraj', city: 'Litoměřice', state_code: '42' },
+    { state: 'Ústecký', county_code: 'CZ-42' },
+    { state_code: 'CZ-41', iso3166_2: 'CZ-42' },
+    { state_code: 'SK-42', iso3166_2: 'CZ-42' },
+    { state_code: 'CZ-42', iso3166_2: 'DE-BE' },
+    { country_code: 'sk', iso3166_2: 'CZ-42' },
+  ]) assert.equal(region(fields), null);
+  for (const invalid of ['CZ-00', 'CZ-99', 'CZ-423', 'CZ-42 ', 'cz-42', '42', 42, ['CZ-42'], { code: 'CZ-42' }]) {
+    assert.equal(region({ iso3166_2: invalid }), null);
+    assert.equal(region({ state_code: invalid }), null);
+  }
+  assert.equal(region({ country_code: 'us', state_code: 'US-CA' }), 'US-CA');
+  assert.equal(region({ country_code: 'us', state_code: 'CA', iso3166_2: 'US-CA' }), null);
+});
 test('zero results is distinguished from malformed country and oversized result set', () => {
   assert.equal(normalizeGeoapifyGeography({ results: [] }, point).resolutionStatus, 'zeroResults');
   for (const p of [{}, { results: [{}] }, { results: [{}, {}] }]) assert.throws(() => normalizeGeoapifyGeography(p, point), /geography-provider-/);

@@ -19,6 +19,31 @@ export function geographyCacheKey(location) {
   return createHash('sha256').update(JSON.stringify([geographyResolverVersion, latitude, longitude, 'en'])).digest('hex');
 }
 const label = value => typeof value === 'string' && value.length <= 200 && ![...value].some(c => c.charCodeAt(0) < 32) ? value : null;
+
+// ISO 3166-2:CZ regions only (UNECE UN/LOCODE subdivision list). A district,
+// translated name or postal abbreviation cannot confer a region's authority.
+const czechRegions = new Set([
+  'CZ-10', 'CZ-20', 'CZ-31', 'CZ-32', 'CZ-41', 'CZ-42', 'CZ-51',
+  'CZ-52', 'CZ-53', 'CZ-63', 'CZ-64', 'CZ-71', 'CZ-72', 'CZ-80',
+]);
+export function geographyForPublication(result) {
+  // Cached v1 results may predate the Czech region check. Keep the original
+  // immutable so the transaction can still compare it with the cache.
+  return result.countryCode === 'CZ' && result.subdivisionCode != null && !czechRegions.has(result.subdivisionCode)
+    ? { ...result, subdivisionCode: null } : result;
+}
+
+function subdivisionCode(countryCode, { state_code: state, iso3166_2: iso }) {
+  if (countryCode !== 'CZ') {
+    return typeof state === 'string' && new RegExp(`^${countryCode}-[A-Z0-9-]{1,8}$`).test(state) ? state : null;
+  }
+  // Geoapify can supply both a short state_code and a separate, full ISO
+  // code. Never pick between conflicting fully qualified codes.
+  if (iso != null && typeof state === 'string' && state.includes('-') && state !== iso) return null;
+  const code = iso ?? state;
+  return czechRegions.has(code) ? code : null;
+}
+
 export function normalizeGeoapifyGeography(payload, location) {
   const point = geographyCoordinates(location), geohash = encodeGeohash(point.latitude, point.longitude);
   if (!Array.isArray(payload?.results) || payload.results.length > 1) throw new GeographyProviderError('invalid-result');
@@ -29,10 +54,8 @@ export function normalizeGeoapifyGeography(payload, location) {
   if (!result || Object.getPrototypeOf(result) !== Object.prototype) throw new GeographyProviderError('invalid-result');
   const countryCode = typeof result.country_code === 'string' ? result.country_code.toUpperCase() : '';
   if (!/^[A-Z]{2}$/.test(countryCode)) throw new GeographyProviderError('invalid-country');
-  // A provider postal abbreviation is not evidence of an ISO subdivision.
-  const subdivision = result.state_code;
   return { ...base, resolutionStatus: 'resolved', countryCode,
-    subdivisionCode: typeof subdivision === 'string' && new RegExp(`^${countryCode}-[A-Z0-9-]{1,8}$`).test(subdivision) ? subdivision : null,
+    subdivisionCode: subdivisionCode(countryCode, result),
     providerSubdivisionName: label(result.state), localityName: label(result.city ?? result.town ?? result.village),
     providerPlaceId: typeof result.place_id === 'string' && /^[A-Za-z0-9_-]{1,512}$/.test(result.place_id) ? result.place_id : null };
 }

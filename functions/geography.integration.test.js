@@ -7,7 +7,8 @@ import { createFeedRuntime } from './feed_runtime.js';
 import { finishShoutGeography } from './shout_geography_update.js';
 import { createGeographyRuntime } from './geography_runtime.js';
 import { normalizeGeoapifyGeography, geographyCacheKey } from './geography_provider.js';
-import { resolveLifecycleReportGroup } from './content_lifecycle_evidence.js';
+import { getLifecycleReportEvidenceOperation, resolveLifecycleReportGroup } from './content_lifecycle_evidence.js';
+import { getModerationCasePageOperation } from './moderation_queue_reader.js';
 import { moderationReportTarget } from './moderation_queue.js';
 import { startModerationCaseDecisionOperation as start, stepModerationCaseDecisionOperation as stepDecision } from './moderation_case_decision.js';
 import { operationTestKey } from './test_helpers.js';
@@ -83,6 +84,15 @@ async function fixture(t, { compatibility = true, quotaLimit = 9500, resolve = n
   });
   return { raw, feed, runtime, makeRuntime, add, report, author, admin, meter, reset, clock, setNow: d => { now = new Date(d); }, calls: () => calls };
 }
+async function finishDecision(f, identity, job) {
+  for (let n = 0; n < 5; n++) {
+    const outcome = await stepDecision({ ...identity, data: { expectedUserId: f.admin, jobId: job.jobId } },
+      f.feed.database, f.clock, { indexWriter: f.feed.indexWriter });
+    if (outcome.status === 'complete') return;
+    assert.equal(outcome.status, 'processing');
+  }
+  assert.fail('moderation decision did not finish');
+}
 test('geography-only archive revisions preserve old evidence and allow the full case decision without expanding region', { skip: !enabled }, async t => {
   const f = await fixture(t), root = await f.add(), a = await f.report(root, 1), before = await root.get(), old = await a.get();
   const q = await f.runtime.enqueue(before); assert.equal((await f.runtime.step(q.jobId)).status, 'complete');
@@ -101,14 +111,93 @@ test('geography-only archive revisions preserve old evidence and allow the full 
   await f.raw.doc('accountRoles/' + f.admin).set({ level: 5 });
   const job = await start({ ...identity, data: { expectedUserId: f.admin, caseId, expectedIncarnation: c.incarnation,
     expectedRevision: c.revision, idempotencyKey: operationTestKey('geo-decision', f.clock()), decision: 'resolve', note: '' } }, f.feed.database, f.clock);
-  let outcome; for (let n = 0; n < 5; n++) { outcome = await stepDecision({ ...identity, data: { expectedUserId: f.admin, jobId: job.jobId } }, f.feed.database, f.clock, { indexWriter: f.feed.indexWriter }); if (outcome.status === 'complete') break; }
-  assert.equal(outcome.status, 'complete'); assert.equal((await a.get()).get('status'), 'resolved'); assert.equal((await b.get()).get('status'), 'resolved');
+  await finishDecision(f, identity, job);
+  assert.equal((await a.get()).get('status'), 'resolved'); assert.equal((await b.get()).get('status'), 'resolved');
+});
+test('only explicit Czech ISO evidence enables the region filter, archive and decision', { skip: !enabled }, async t => {
+  const f = await fixture(t);
+  const identity = { auth: { uid: f.admin, token: { email_verified: true, email: 'fixture@example.test' } }, app: { appId: 'fixture' } };
+  const scope = subdivision => f.raw.doc('accountRoles/' + f.admin).set({ level: 3, moderationScope: { subdivisions: [subdivision] } });
+  const page = async (kind, value) => (await getModerationCasePageOperation({ ...identity, data: {
+    expectedUserId: f.admin, category: 'all', order: 'newest', area: { kind, value },
+  } }, f.feed.database, f.clock)).items;
+  const read = ref => getLifecycleReportEvidenceOperation({ ...identity, data: {
+    expectedUserId: f.admin, reportId: ref.id, targetType: 'shout',
+  } }, f.feed.database, f.clock);
+  const decide = item => start({ ...identity, data: { expectedUserId: f.admin, caseId: item.caseId, expectedIncarnation: item.incarnation,
+    expectedRevision: item.revision, idempotencyKey: operationTestKey('region', f.clock()), decision: 'resolve', note: '' } }, f.feed.database, f.clock);
+  const denied = e => e.code === 'permission-denied';
+  const provider = { country_code: 'cz', state: 'Ústecký kraj', state_code: 'UL' };
+  const enrich = async extra => {
+    const ref = await f.add();
+    const runtime = f.makeRuntime(point => normalizeGeoapifyGeography({ results: [{ ...provider, ...extra }] }, point));
+    const queued = await runtime.enqueue(await ref.get());
+    const result = await runtime.step(queued.jobId);
+    assert.equal(result.status, 'complete');
+    return { ref, result };
+  };
+  const country = await enrich({});
+  const old = await f.report(country.ref, 1);
+  const before = await old.get();
+  assert.deepEqual(before.get('moderationGeography'), { schemaVersion: 1, countryCode: 'CZ' });
+  const warm = await enrich({ iso3166_2: 'CZ-42' });
+  assert.equal(warm.result.providerCalls, 0);
+  assert.equal((await warm.ref.get()).get('geography.subdivisionCode'), null);
+  await scope('CZ-42');
+  const countryItems = await page('country', 'CZ');
+  assert.equal(countryItems.length, 1);
+  assert.deepEqual(await page('subdivision', 'CZ-42'), []);
+  await assert.rejects(read(old), denied);
+  await assert.rejects(decide(countryItems[0]), denied);
+
+  // Only a new lookup may supply a previously unknown code.
+  f.setNow(new Date(f.clock().getTime() + 86400001));
+  const fresh = await enrich({ iso3166_2: 'CZ-42' });
+  assert.equal(fresh.result.providerCalls, 1);
+  const report = await f.report(fresh.ref, 2);
+  const region = { schemaVersion: 1, countryCode: 'CZ', subdivisionCode: 'CZ-42' };
+  assert.deepEqual((await report.get()).get('moderationGeography'), region);
+  assert((await old.get()).updateTime.isEqual(before.updateTime));
+  await scope('CZ-41');
+  assert.deepEqual(await page('subdivision', 'CZ-41'), []);
+  // Queue metadata is global. Reading the body and deciding have separate checks.
+  const items = await page('subdivision', 'CZ-42');
+  assert.equal(items.length, 1);
+  assert.equal(items[0].shoutId, fresh.ref.id);
+  assert.deepEqual(items[0].geography, region);
+  await assert.rejects(read(report), denied);
+  await assert.rejects(decide(items[0]), denied);
+  await scope('CZ-42');
+  assert.equal((await read(report)).targetData.text, 'Original body');
+  const job = await decide(items[0]);
+  await finishDecision(f, identity, job);
+  assert.equal((await report.get()).get('status'), 'resolved');
+  assert.equal((await old.get()).get('status'), 'open');
+});
+test('a legacy cached Czech district cannot become a region on a new Shout', { skip: !enabled }, async t => {
+  const f = await fixture(t), ref = await f.add(), source = await ref.get(), point = source.get('location');
+  const cache = f.raw.doc('geographyCache/' + geographyCacheKey(point));
+  const result = normalizeGeoapifyGeography({ results: [{ country_code: 'cz' }] }, point);
+  await cache.create({ schemaVersion: 1, status: 'ready',
+    result: { ...result, subdivisionCode: 'CZ-423', resolvedAt: Timestamp.fromDate(f.clock()) },
+    expiresAt: Timestamp.fromMillis(f.clock().getTime() + 60000) });
+  const before = await cache.get();
+  const queued = await f.runtime.enqueue(source);
+  const applied = await f.runtime.step(queued.jobId);
+  assert.equal(applied.status, 'complete');
+  assert.equal(applied.cacheHit, true);
+  assert.equal(f.calls(), 0);
+  assert((await cache.get()).updateTime.isEqual(before.updateTime));
+  assert.equal((await ref.get()).get('geography.subdivisionCode'), null);
+  const report = await f.report(ref, 1);
+  assert.deepEqual((await report.get()).get('moderationGeography'), { schemaVersion: 1, countryCode: 'CZ' });
 });
 test('same coordinates share one provider request, restart repeats no writes and records complete transaction costs', { skip: !enabled }, async t => {
   const f = await fixture(t), a = await f.add(), b = await f.add();
   f.reset(); const qa = await f.runtime.enqueue(await a.get()), first = await f.runtime.step(qa.jobId), cold = { ...f.meter };
   f.reset(); const qb = await f.runtime.enqueue(await b.get()), second = await f.makeRuntime().step(qb.jobId), warm = { ...f.meter };
   assert.equal(first.providerCalls, 1); assert.equal(second.providerCalls, 0); assert.equal(second.cacheHit, true); assert.equal(f.calls(), 1); assert(warm.writes < cold.writes);
+  assert.equal((await b.get()).get('geography.subdivisionCode'), 'CZ-42');
   f.reset(); assert.equal((await f.makeRuntime().step(qa.jobId)).status, 'complete'); assert.equal(f.meter.writes, 0);
   mkdirSync(new URL('../build/', import.meta.url), { recursive: true });
   writeFileSync(new URL('../build/geography-local-measurements.json', import.meta.url), JSON.stringify({ scope: 'SDK transaction attempts in enqueue/step, excludes inspection/index-entry billing', cold, warm, providerCalls: 1 }, null, 2));

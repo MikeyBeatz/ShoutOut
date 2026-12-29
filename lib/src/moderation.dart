@@ -1163,7 +1163,14 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             child: FutureBuilder<_ReportTargetDetails>(
               future: _data,
               builder: (context, snapshot) {
-                if (snapshot.hasError) {
+                // A new future can retain the previous report while waiting.
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError || !snapshot.hasData) {
                   return Text(
                     tr(
                       context,
@@ -1171,17 +1178,19 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ),
                   );
                 }
-                if (!snapshot.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
                 final details = snapshot.data!;
                 final target = details.targetData;
                 final createdAt = (target?['createdAt'] as Timestamp?)
                     ?.toDate();
                 final reportData = widget.report.data();
+                final region = details.archived
+                    ? archivedReportRegionLabel(
+                        reportData,
+                        hasShoutContext:
+                            widget.collection == 'reports' ||
+                            details.parentData != null,
+                      )
+                    : details.shout?.geography.regionLabel ?? '';
                 return SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1251,11 +1260,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                       ),
                       _ReportDetailRow(
                         label: 'Region',
-                        value:
-                            (details.shout?.geography.regionLabel.isEmpty ??
-                                true)
+                        value: region.isEmpty
                             ? tr(context, 'Region není doplněný')
-                            : details.shout!.geography.regionLabel,
+                            : region,
                       ),
                       if (details.shout != null)
                         GeographyAttribution(

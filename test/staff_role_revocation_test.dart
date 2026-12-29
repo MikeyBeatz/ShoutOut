@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/account_role.dart';
 import 'package:shoutout/feed_access.dart';
+import 'package:shoutout/l10n/text.dart';
 import 'package:shoutout/live_data.dart';
 import 'package:shoutout/main.dart';
 import 'package:shoutout/moderation_case_decision_panel.dart';
@@ -93,6 +94,7 @@ class _Db extends db.FirebaseFirestorePlatform {
   int steps = 0;
   int reads = 0;
   bool missingRepresentative = false;
+  Map<String, Object>? reportRegion;
 
   @override
   _Db delegateFor({required FirebaseApp app, required String databaseId}) =>
@@ -194,6 +196,7 @@ class _Doc extends db.DocumentReferencePlatform {
     return local.snapshot(path, {
       ...await local.target(),
       'title': 'Local title',
+      'geography': {'countryCode': 'DE', 'subdivisionCode': 'DE-BE'},
       'categories': <String>[],
       'createdAt': Timestamp.fromMillisecondsSinceEpoch(100000),
       'expiresAt': Timestamp.fromDate(DateTime.utc(2100)),
@@ -241,6 +244,11 @@ class _Collection extends db.CollectionReferencePlatform {
             'shoutId': 's1',
             'reason': 'Fallback',
             'reporterId': 'other',
+            'moderationGeography': {
+              'schemaVersion': 1,
+              'countryCode': 'CZ',
+              'subdivisionCode': 'CZ-42',
+            },
             'status': 'open',
           }),
         if (!local.missingRepresentative)
@@ -248,6 +256,7 @@ class _Collection extends db.CollectionReferencePlatform {
             'shoutId': 's1',
             'reason': report,
             'reporterId': reporter,
+            'moderationGeography': local.reportRegion,
             'status': 'open',
           }),
       ],
@@ -271,6 +280,10 @@ void _closed() {
   expect(find.byType(AlertDialog, skipOffstage: false), findsNothing);
 }
 
+Finder _missingRegion(WidgetTester tester) => find.text(
+  tr(tester.element(find.byType(AlertDialog)), 'Region není doplněný'),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final login = _Auth(), local = _Db();
@@ -290,6 +303,7 @@ void main() {
     local.steps = 0;
     local.reads = 0;
     local.missingRepresentative = false;
+    local.reportRegion = null;
   });
 
   Future<void> enter(WidgetTester tester, Widget page, int? role) async {
@@ -523,17 +537,30 @@ void main() {
     _closed();
   });
 
+  scenario('detail uses the selected report region only in archive mode', (
+    tester,
+  ) async {
+    local.reportRegion = {'schemaVersion': 1, 'countryCode': 'CZ'};
+    await open(tester);
+    expect(find.text(_server ? 'CZ' : 'DE-BE · DE'), findsOneWidget);
+    expect(find.text('CZ-42 · CZ'), findsNothing);
+    expect(_missingRegion(tester), findsNothing);
+  });
+
   scenario('a late response cannot reveal a report after revocation', (
     tester,
   ) async {
+    local.reportRegion = {'schemaVersion': 1, 'countryCode': 'CZ'};
     local.hold = Completer<void>();
     await open(tester);
     expect(find.text(evidence), findsNothing);
+    expect(find.text('CZ'), findsNothing);
     local.role(1);
     await _frames(tester);
     local.hold!.complete();
     await _frames(tester);
     _closed();
+    expect(find.text('CZ', skipOffstage: false), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -645,6 +672,34 @@ void main() {
       local.missingRepresentative = true;
       await open(tester);
       expect(find.text('Fallback').hitTestable(), findsOneWidget);
+      expect(find.text('CZ-42 · CZ'), findsOneWidget);
+    });
+
+    scenario('unknown geography cannot borrow a region from another report', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(_missingRegion(tester), findsOneWidget);
+      expect(find.text('CZ-42 · CZ'), findsNothing);
+    });
+
+    scenario('a denied archive cannot expose the selected report region', (
+      tester,
+    ) async {
+      local.reportRegion = {'schemaVersion': 1, 'countryCode': 'CZ'};
+      local.hold = Completer<void>();
+      await open(tester);
+      local.hold!.completeError(
+        FirebaseFunctionsException(
+          code: 'permission-denied',
+          message: 'Outside the assigned region',
+        ),
+      );
+      await _frames(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('CZ', skipOffstage: false), findsNothing);
+      expect(find.text(evidence, skipOffstage: false), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   }
 }

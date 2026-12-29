@@ -1058,8 +1058,9 @@ i jediné varování zůstaly zachované. Případ zůstal uzavřený.
 
 Tím jsou v [matici](#regression-evidence) doložené všechny čtyři části
 MVP-20. K [běžnému účtu](#reset-expiry-dec29), [Business účtu](#business-inbox-result-dec28)
-a [síťovým scénářům](#network-dec27) přibyla moderace. [Nález v zobrazení
-regionu a chybějící kód kraje](#regional-warning-dev-dec29) zůstávají otevřené.
+a [síťovým scénářům](#network-dec27) přibyla moderace. Na [nález v zobrazení
+regionu a chybějící kód kraje](#regional-warning-dev-dec29) navazuje
+[místní oprava a plán ověření](../plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29).
 Další druhy postihů a právní posouzení mají vlastní kritéria.
 
 **Spojení G-AUTH a B-FLOW.** [Průchod na webu DEV](#business-email-inbox-dec28)

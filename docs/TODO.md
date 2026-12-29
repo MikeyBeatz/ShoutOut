@@ -32,11 +32,12 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **Moderace – region v hlášení.** Po [uzavření MVP-20](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
-   zbývá posoudit [dva nálezy z DEV](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29).
-   Detail archivovaného hlášení nezobrazil známou zemi. U Shoutu chyběl
-   kód kraje, takže jej našel filtr CZ, ale ne CZ-42. Název kraje sám
-   nestačí k rozšíření oprávnění moderátora.
+1. **Moderace – region v hlášení.** [Místní oprava](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29)
+   zobrazí uloženou zemi a pro nové české Shouty zohlední i samostatný
+   ISO kód kraje. Po CI a nasazení do DEV ověřit při společném průchodu,
+   zda Geoapify pro nové hlášení skutečně poskytne `CZ-42` a zda souhlasí
+   filtr a detail. [Původní varování](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
+   neopakovat. Z názvu kraje samotného oprávnění nevznikne.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)

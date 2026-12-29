@@ -5,7 +5,7 @@ import { performance } from 'node:perf_hooks';
 import { Timestamp, FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { assertFeedRuntimeTarget } from './feed_index_paths.js';
 import { geographyConfiguration, geographyCompatibilityEnabled } from './geography_configuration.js';
-import { geographyCacheKey, geographyCoordinates, geographyResolverVersion, monthlyGeocodingLimit, geocodingPeriod } from './geography_provider.js';
+import { geographyCacheKey, geographyCoordinates, geographyForPublication, geographyResolverVersion, monthlyGeocodingLimit, geocodingPeriod } from './geography_provider.js';
 import { encodeGeohash } from './geohash.js';
 import { finishShoutGeography } from './shout_geography_update.js';
 
@@ -164,7 +164,7 @@ export function createGeographyRuntime(db, { enabled = geographyConfiguration.en
         tx.update(jobRef, { status: 'pending', nextAttemptAt: Timestamp.fromMillis(stamp(clock()).toMillis() + retryMillis) }); });
       return { status: 'zeroResults', providerCalls };
     }
-    const applied = await finishShoutGeography(db, reservation.source, result, { clock, guard });
+    const applied = await finishShoutGeography(db, reservation.source, geographyForPublication(result), { clock, guard });
     if (!applied) await db.runTransaction(async tx => {
       const job = await tx.get(jobRef);
       if (job.exists && job.get('status') !== 'complete') tx.update(jobRef, { status: 'unavailable', nextAttemptAt: FieldValue.delete() });

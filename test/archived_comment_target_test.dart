@@ -8,6 +8,43 @@ import 'package:shoutout/web_environment.dart';
 
 void main() {
   test(
+    'archive region requires retained context and uses only matching ISO codes',
+    () {
+      const region = {
+        'schemaVersion': 1,
+        'countryCode': 'CZ',
+        'subdivisionCode': 'CZ-42',
+        'localityName': 'must not appear',
+        'providerPlaceId': 'must not appear',
+      };
+      const report = {'moderationGeography': region};
+      String label(Object? data) => archivedReportRegionLabel({
+        'moderationGeography': data,
+      }, hasShoutContext: true);
+
+      expect(label(region), 'CZ-42 · CZ');
+      expect(label({...region, 'subdivisionCode': null}), 'CZ');
+      expect(label({...region, 'subdivisionCode': 'DE-BE'}), 'CZ');
+      expect(label({...region, 'subdivisionCode': 'CZ-42 extra'}), 'CZ');
+      expect(label({...region, 'countryCode': 'Czechia'}), isEmpty);
+      expect(label({...region, 'schemaVersion': 2}), isEmpty);
+      expect(label(null), isEmpty);
+      expect(label('CZ-42'), isEmpty);
+      expect(
+        archivedReportRegionLabel(report, hasShoutContext: false),
+        isEmpty,
+      );
+      expect(
+        archivedReportRegionLabel({
+          ...report,
+          'parentContextPurged': true,
+        }, hasShoutContext: true),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
     'reported comment view restores the original content timestamp and drops undeclared payload',
     () {
       final target = decodeArchivedCommentTarget({

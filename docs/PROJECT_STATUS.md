@@ -5,10 +5,12 @@ Aktualizováno 29. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**[MVP-20 je uzavřené](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29).**
-V moderaci zbývá posoudit [zobrazení známé země a chybějící kód kraje](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29).
-V DEV rozhodoval moderátor s přiděleným CZ. Samostatné oprávnění
-podle CZ-42 tento průchod neověřil.
+**[Region v moderaci](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29) je opraven místně.**
+Detail čte uložené kódy hlášení. Pro Česko server zohlední i `iso3166_2`.
+Prošlo 44 klientských, 14 serverových jednotkových a 26 emulátorových testů.
+Zbývá společný commit, push, úplné CI a ověření v DEV. Původní odpověď
+Geoapify z [uzavřeného MVP-20](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
+neznáme. Dostupnost samotného `CZ-42` v DEV dosud není ověřená.
 
 **MVP-17/20/21 – společnou opravu moderace má [web DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).**
 [Odebrání role](operations/WEB_REGRESSION_2026-12-13.md#role-fix-dec29)

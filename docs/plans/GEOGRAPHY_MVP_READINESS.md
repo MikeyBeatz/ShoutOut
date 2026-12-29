@@ -5,6 +5,71 @@ a vymezený úklid](GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete).
 Následující audity a místní off fáze jsou historická příprava; nedokládají
 současné přepínače. Produkční kapacita a společná/startovní brána zůstávají otevřené.
 
+<a id="report-region-dec29"></a>
+
+## Region hlášení · místní oprava 29. 12. 2026
+
+[Při prosincovém průchodu](../operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dev-dec29)
+byla v hlášení pouze země `CZ`. [Detail](../../lib/src/moderation.dart) četl
+region z živého Shoutu, který při práci s archivem chybí. Po úspěšném otevření
+podkladu teď ukáže [uložené kódy konkrétního hlášení](../../lib/archived_comment_target.dart),
+například `CZ` nebo `CZ-42 · CZ`. U komentáře a soukromé odpovědi vyžaduje
+i zachovaný kontext původního Shoutu. Nečte polohu z jiného hlášení ani z nové
+verze Shoutu. Přímý detail dál zobrazuje původní popisek a uvedení zdroje.
+
+[Geoapify](https://apidocs.geoapify.com/docs/geocoding/reverse-geocoding/)
+popisuje `state_code` jako nepovinnou zkratku. [Příklad reverzní odpovědi](https://www.geoapify.com/what-is-reverse-geocoding/)
+vedle ní uvádí samostatné pole `iso3166_2`. Starý převod ho ignoroval.
+Původní surovou odpověď z pilotu neuchováváme. Nevíme, zda obsahovala `CZ-42`.
+
+- [Převod pro Česko](../../functions/geography_provider.js) uzná v `iso3166_2`
+  pouze celý kód jednoho ze [14 krajů](https://service.unece.org/trade/locode/2024-2%20SubdivisionCodes.htm).
+  Při chybějícím či nulovém poli platí stejná kontrola celého `state_code`.
+  Rozdílné plné kódy, kód okresu nebo samotný název či zkratka ponechají jen zemi.
+  Převod ostatních zemí se nemění.
+- [Worker](../../functions/geography_runtime.js) kontroluje kraj i u výsledku
+  z původní 24hodinové cache. Zápis nadále porovná původní výsledek v transakci.
+  Nezmění se obsah cache, její klíč, platnost ani počet požadavků na poskytovatele.
+  Pokud cache ještě neobsahuje kraj, nová publikace může do její expirace
+  dostat jen zemi.
+- Žádné dopisování kódů do starých Shoutů, hlášení, fronty ani archivů.
+  Filtr třídí metadata. Server ověřuje otevření podkladu a rozhodnutí samostatně.
+
+**Rozsah ověření.** Na výchozím zdroji `d67c0a6` se podařilo zopakovat
+chybějící popisek i ztrátu samostatného ISO kódu na syntetické odpovědi.
+[Testy detailu](../../test/staff_role_revocation_test.dart) zahrnují volbu
+konkrétního hlášení, náhradní výběr, zamítnutí i odebrání role během čtení.
+[Testy převodu](../../functions/index.test.js) pokrývají všech 14 krajů.
+[Emulátor](../../functions/geography.integration.test.js) používá podvrženou
+odpověď poskytovatele a skutečný průchod přes archiv, frontu a rozhodnutí.
+Pro případ `CZ-42` dostane moderátor `CZ-41` jen metadata, moderátor `CZ-42`
+otevře podklad a dokončí rozhodnutí. Samotné `CZ` moderátorovi s pouhým
+`CZ-42` nestačí.
+
+| Místní kontrola | Výsledek |
+|---|---|
+| Flutter se serverovou frontou a archivem, včetně [dekódování](../../test/archived_comment_target_test.dart) | 23/23 |
+| Flutter s přímým čtením, geografie a atribuce | 21/21 |
+| Node, převod, filtry a údržba | 14/14 |
+| `npm --prefix tools run test:geography`, Firestore a Rules | 26/26, včetně zachování platného kraje a odmítnutí okresu ze staré cache |
+| Dart analýza a ESLint změněných zdrojů a testů | Bez nálezů |
+
+**Před vydáním.** Po úplném CI přesného zdroje ověřit cíleně DEV web a oba
+[vstupy obohacení](../../functions/geography_host_runtime.js)
+`enrichShoutGeography` a `cleanupOperationReceipts`. Při dalším společném
+průchodu ověřit čerstvý výsledek v Česku, stav filtru a detail téhož hlášení.
+Pokud chybí oba plné kódy, zůstává otevřené doložení kraje z jiného
+spolehlivého zdroje. Návrat na předchozí verze nevyžaduje přepis dat
+a obnoví původní omezení převodu i zobrazení.
+
+**[Kontrolní seznam MVP-21](MVP_21_LEGAL_REVIEW.md#development-checklist) · ČR,
+body 2, 5, 7 a 9.** Vývoj ověřil stávající účel, pole a rozsah přístupu.
+Častěji vyplněný kód může být vidět i ve [veřejné kartě](../../functions/feed_public_body.js)
+a rozhoduje o dostupnosti podkladu pro krajského moderátora. Nepřibývá
+nový dodavatel, kopie adresy, role ani retenční lhůta. Archivní dvojice
+ISO kódů neobsahuje poskytovatele. Před vydáním vlastník s právníkem ověří
+rozsah informování a případné uvedení zdroje i u těchto kódů.
+
 ## Schválený rozsah a výsledek 29.11.2026
 
 Vlastník schválil kontrolu existujícího kódu vůči feedu/archivu/moderaci,
