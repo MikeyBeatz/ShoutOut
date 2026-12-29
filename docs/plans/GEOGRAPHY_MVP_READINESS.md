@@ -7,10 +7,10 @@ současné přepínače. Produkční kapacita a společná/startovní brána zů
 
 <a id="nearby-dec29"></a>
 
-## Osobní Shouty a údaj „V okolí“ · místně 29. 12. 2026
+## Osobní Shouty a údaj „V okolí“ · DEV 29. 12. 2026
 
-Větev `feature/shout-nearby-distance` vychází z `d831760`. V DEV při tomto
-ověření stále platilo zaokrouhlení na dvě desetinná místa.
+Větev `feature/shout-nearby-distance` vychází z `d831760`. [Vydání `f75ae2b`](../operations/WEB_ENVIRONMENTS.md#nearby-dev)
+v DEV nahradilo zaokrouhlení na dvě desetinná místa.
 
 - [Server](../../functions/create_shout.js) i [klientská cesta](../../lib/geography.dart)
   zaokrouhlují obě souřadnice nového osobního Shoutu na 0,001°. Z veřejného
@@ -55,7 +55,8 @@ Samostatný běh odpovídá [rozdělení v CI](../operations/TESTING.md).
 
 U Ústí je 66 m přibližná **největší** odchylka způsobená zaokrouhlením.
 Může být i nulová. Popisek neskrývá bod před přímým čtením dokumentu.
-Po úplném CI přesného zdroje ověřit společně `createShout` a web v DEV.
+Po úplném CI byly ověřeny vydané soubory `createShout` a webu v DEV.
+Nová publikace v prohlížeči zůstává součástí společného průchodu MVP-12.
 Při návratu ke staršímu kódu se obnoví původní přesnost dalších zápisů.
 Dříve uložené body tím nezměníme.
 

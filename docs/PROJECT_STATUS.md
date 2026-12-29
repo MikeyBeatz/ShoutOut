@@ -6,11 +6,12 @@ Aktualizováno 29. prosince 2026. [Priority a milníky](TODO.md) ·
 ## Další konkrétní krok
 
 **[Poloha osobních Shoutů a „V okolí“](plans/GEOGRAPHY_MVP_READINESS.md#nearby-dec29)
-jsou připravené místně.** Nová publikace zaokrouhluje na tři desetinná
-místa. Prošlo 163 klientských a 5 serverových testů, samostatně 4 testy
-publikace a 25 testů geografie v emulátoru, analýza Flutteru a ESLint.
-V místním webovém sestavení prošlo 25 kontrol textu karet v Chromu.
-V DEV zatím zůstává dřívější přesnost. Před nasazením zbývá úplné CI.
+jsou [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#nearby-dev).** Po úplném
+CI zdroje `f75ae2b` prošlo ověření funkce `createShout` i webu. Nové osobní
+Shouty mají souřadnice na tři desetinná místa. U známé vzdálenosti pod 100 m
+karta zobrazuje „V okolí“. Pobočky ani starší body se nepřepočítávají.
+Při [MVP-12](TODO.md#mvp-12) zbývá na počítači ověřit polohu před publikací
+a zobrazení nové karty. Při vydání nevznikl další testovací obsah.
 
 **[Region v moderaci](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29) je v DEV.**
 [Web a obě funkce](operations/WEB_ENVIRONMENTS.md#report-region-dev) odpovídají

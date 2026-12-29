@@ -1,5 +1,37 @@
 # Vývojový a produkční web
 
+<a id="nearby-dev"></a>
+
+## Poloha nových osobních Shoutů a popisek „V okolí“ · DEV 29. 12. 2026
+
+[Zdroj `f75ae2b1a4b08caa1e5e4cf7880bc363d3205f40`](https://github.com/MikeyBeatz/ShoutOut/commit/f75ae2b1a4b08caa1e5e4cf7880bc363d3205f40)
+z čisté větve `feature/shout-nearby-distance` prošel [úplným CI 52621916160](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52621916160)
+na první pokus se všemi 29 požadovanými kontrolami. Projekt i web jsou
+`shoutout-dev-46c81`. [Chování, hranice a dopad na soukromí](../plans/GEOGRAPHY_MVP_READINESS.md#nearby-dec29).
+
+| Služba | Čas UTC | Předchozí verze | Ověřená verze |
+|---|---|---|---|
+| createShout | 22:30:52 | `createshout-00019-yoz` | `createshout-00020-piz` |
+| Hosting | 22:32:03 | `9170fd4061b6c0aa` | `e5ff6d0552000101` |
+
+- Zdrojový ZIP odpovídá 125/125 souborům balíčku. Nová revize převzala
+  100 % provozu, všech 19 starších revizí má stav `RETIRED`. Volání bez
+  přihlášení bylo odmítnuté s HTTP 401. Zachována jsou oprávnění služby,
+  vazba na archivní klíč v1, přepínače, Node 22 v `europe-west3`, CPU 1,
+  256 MiB, 0–1 instance, souběh 1 a limit 15 sekund. Zbývajících 39 funkcí,
+  oboje Rules i oba plánovače zůstaly při porovnání beze změny.
+- Web zachoval [původní profil](#report-region-dev). Ze 69 souborů sestavení
+  se změnil pouze `main.dart.js`. SHA-256 manifestu je
+  `964f9a2fa8464eca9b98c4deac786d4ba232f615e7c7c7d9c665d5cbfcf27afe`.
+  Shoda obsahu po vydání je 68/68 na [web.app](https://shoutout-dev-46c81.web.app/?mvp=f75ae2b)
+  a 4/4 na firebaseapp.com. Přihlášení se v izolovaném Chromu na 390 × 844
+  načetlo v obou motivech bez výjimky a chyby přenosu. Nový Shout v DEV
+  nevznikl. Zobrazení po skutečné publikaci ověřit při [MVP-12](../TODO.md#mvp-12).
+- Ověřené návratové podklady jsou v `build/nearby-f75ae2b/previous/`.
+  Pro případný návrat použít [původní funkci](#publikační-limity-poboček--nasazené-a-automaticky-ověřené-v-dev)
+  se stávajícími aktivními limity a [předchozí web](#report-region-dev).
+  Již zapsaná poloha se návratem nepřepočítá.
+
 <a id="report-region-dev"></a>
 
 ## Region hlášení a české kraje · DEV 29. 12. 2026
