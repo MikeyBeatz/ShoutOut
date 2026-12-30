@@ -1549,7 +1549,13 @@ describe('technical error log access', () => {
     ), { ...ownLog, expiresAt: future(90 * 24 * 60 * 60 * 1000) }));
   });
 
-  test('only administrator and owner can read technical errors', async () => {
+  test('even administrators and owners cannot read technical errors directly', async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'clientErrorLogs', 'error-1'), {
+        userId: 'writer', action: 'publish_shout', code: 'denied',
+        message: 'Test error', createdAt: now(), expiresAt: future(60 * 86400000),
+      });
+    });
     for (const [uid, role, level] of [
       ['moderator-errors', 'moderator', 3],
       ['senior-errors', 'seniorModerator', 4],
@@ -1562,28 +1568,14 @@ describe('technical error log access', () => {
           role, level, createdAt: now(), assignedBy: 'test',
         });
       });
+      const store = authenticatedDb(uid);
+      await assertFails(getDoc(doc(store, 'clientErrorLogs/error-1')));
+      await assertFails(getDocs(query(collection(store, 'clientErrorLogs'),
+        where('createdAt', '>=', future(-86400000)), limit(25))));
     }
-    await testEnvironment.withSecurityRulesDisabled(async (context) => {
-      await setDoc(doc(context.firestore(), 'clientErrorLogs', 'error-1'), {
-        userId: 'writer', action: 'publish_shout', code: 'denied',
-        message: 'Test error', createdAt: now(),
-      });
-    });
-    await assertFails(getDoc(doc(
-      authenticatedDb('moderator-errors'), 'clientErrorLogs', 'error-1',
-    )));
-    await assertFails(getDoc(doc(
-      authenticatedDb('senior-errors'), 'clientErrorLogs', 'error-1',
-    )));
-    await assertSucceeds(getDoc(doc(
-      authenticatedDb('admin-errors'), 'clientErrorLogs', 'error-1',
-    )));
-    await assertSucceeds(getDoc(doc(
-      authenticatedDb('owner-errors'), 'clientErrorLogs', 'error-1',
-    )));
   });
 
-  test('only administrator and owner can create immutable access audit', async () => {
+  test('only the server can create the technical access audit', async () => {
     for (const [uid, role, level] of [
       ['moderator-audit', 'moderator', 3],
       ['admin-audit', 'administrator', 5],
@@ -1604,10 +1596,10 @@ describe('technical error log access', () => {
     await assertFails(setDoc(doc(
       authenticatedDb('moderator-audit'), 'technicalLogAccessAudits', 'mod',
     ), audit('moderator-audit', 'moderator')));
-    await assertSucceeds(setDoc(doc(
+    await assertFails(setDoc(doc(
       authenticatedDb('admin-audit'), 'technicalLogAccessAudits', 'admin',
     ), audit('admin-audit', 'administrator')));
-    await assertSucceeds(setDoc(doc(
+    await assertFails(setDoc(doc(
       authenticatedDb('owner-audit'), 'technicalLogAccessAudits', 'owner',
     ), audit('owner-audit', 'owner')));
     await assertFails(setDoc(doc(

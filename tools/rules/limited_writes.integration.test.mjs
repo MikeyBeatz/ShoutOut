@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {before,after,beforeEach,test} from 'node:test';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocFromServer,deleteDoc,writeBatch,runTransaction,serverTimestamp,Timestamp,updateDoc} from 'firebase/firestore';
+import {collection,doc,setDoc,getDoc,getDocs,getDocFromServer,deleteDoc,limit,query,where,writeBatch,runTransaction,serverTimestamp,Timestamp,updateDoc} from 'firebase/firestore';
 import {branchPremiumRulesCandidate} from './business_branch_premium_candidate.mjs';
 import {nicknameRulesCandidate} from './nickname_candidate.mjs';
 
@@ -107,6 +107,106 @@ test('no clientError quota reset, removal, or foreign write; other self settings
   await writeLog();await assertFails(setDoc(doc(db(),'rateLimits/foreign/actions/clientError'),oldRate()));
   await assertFails(updateDoc(doc(db(),'rateLimits/writer/actions/clientError'),{count:0}));
   await assertSucceeds(updateDoc(doc(db(),'users/writer'),{language:'en'}));
+});
+
+// Active DEV rules, including the current legal acceptance and managed feed.
+const auditPath = 'technicalLogAccessAudits';
+const daysFromNow = days => Timestamp.fromMillis(Date.now() + days * 86400000);
+const auditData = (role = 'administrator') => ({
+  userId: 'writer', role, action: 'view_client_error_logs',
+  createdAt: daysFromNow(-1), expiresAt: daysFromNow(59),
+});
+// Keep the test query inside the allowed window even with client/server clock skew.
+const auditWindow = () => [
+  where('createdAt', '>', daysFromNow(-59)),
+  where('createdAt', '<=', daysFromNow(-0.5)),
+  where('expiresAt', '>', daysFromNow(1)),
+];
+const auditPage = store => query(collection(store, auditPath), ...auditWindow(), limit(100));
+
+test('no client role can read errors directly or write a technical access audit', async () => {
+  await assertSucceeds(writeLog());
+  await seed([[`${auditPath}/access`, auditData()]]);
+  for (const [level, role] of [[0, 'anonymous'], [1, 'user'], [2, 'business'], [3, 'moderator'],
+    [4, 'seniorModerator'], [5, 'administrator'], [6, 'owner'], [7, 'owner']]) {
+    if (level) await seed([['accountRoles/writer', { level, role }]]);
+    const store = level ? db() : env.unauthenticatedContext().firestore();
+    const error = doc(store, 'clientErrorLogs/log-one');
+    await assertFails(getDocFromServer(error));
+    await assertFails(getDocs(query(collection(store, 'clientErrorLogs'),
+      where('createdAt', '>=', daysFromNow(-1)), limit(25))));
+    await assertFails(updateDoc(error, { message: 'Changed' }));
+    await assertFails(deleteDoc(error));
+    const audit = doc(store, auditPath, 'access');
+    await assertFails(setDoc(doc(store, auditPath, 'new'), {
+      ...auditData(role), createdAt: serverTimestamp(), expiresAt: daysFromNow(60),
+    }));
+    await assertFails(updateDoc(audit, { role: 'owner' }));
+    await assertFails(deleteDoc(audit));
+    if (level === 5 || level === 6) {
+      await assertSucceeds(getDocFromServer(audit));
+      assert.equal((await assertSucceeds(getDocs(auditPage(store)))).size, 1);
+    } else {
+      await assertFails(getDocFromServer(audit));
+      await assertFails(getDocs(auditPage(store)));
+    }
+  }
+});
+
+test('technical audit reads check both timestamps and bound every list', async () => {
+  const store = db(), audits = collection(store, auditPath);
+  const invalid = {
+    stale: { createdAt: daysFromNow(-61) },
+    future: { createdAt: daysFromNow(1) },
+    invalidDate: { createdAt: 'yesterday' },
+    expired: { expiresAt: daysFromNow(-0.5) },
+    malformed: { expiresAt: 'tomorrow' },
+    noExpiry: { expiresAt: null },
+  };
+  await seed([
+    ['accountRoles/writer', { level: 5, role: 'administrator' }],
+    [`${auditPath}/current`, auditData()],
+    ...Object.entries(invalid).map(([id, patch]) => [`${auditPath}/${id}`, { ...auditData(), ...patch }]),
+  ]);
+  for (const id of Object.keys(invalid)) await assertFails(getDocFromServer(doc(audits, id)));
+  await assertFails(getDocs(query(audits, limit(100))));
+  const [after, before, live] = auditWindow();
+  for (const filters of [[after, before], [before, live], [after, live]]) {
+    await assertFails(getDocs(query(audits, ...filters, limit(100))));
+  }
+  await assertFails(getDocs(query(audits, after, before, live)));
+  await assertFails(getDocs(query(audits, after, before, live, limit(101))));
+  const page = await assertSucceeds(getDocs(auditPage(store)));
+  assert.deepEqual(page.docs.map(row => row.id), ['current']);
+});
+
+test('technical audit access ends on role loss, ban, deletion or missing eligibility', async () => {
+  const admin = { level: 5, role: 'administrator' };
+  const store = db();
+  await seed([['accountRoles/writer', admin], [`${auditPath}/access`, auditData()]]);
+  await assertSucceeds(getDocFromServer(doc(store, auditPath, 'access')));
+  await assertFails(getDocFromServer(doc(db('writer', false), auditPath, 'access')));
+  for (const [path, data, restore] of [
+    ['accountRoles/writer', { level: 4, role: 'seniorModerator' }, admin],
+    ['accountRoles/writer', { level: 5, role: 'user' }, admin],
+    ['accountRoles/writer', { level: 6, role: 'administrator' }, admin],
+    ['accountRoles/writer', { ...admin, accountStatus: 'deleted' }, admin],
+    ['publicProfiles/writer', { accountStatus: 'deleted' }, { nickname: 'Writer' }],
+    ['bans/writer', { expiresAt: null }, null],
+    ['accountDeletionRequests/writer', { status: 'pending' }, null],
+    ['users/writer/legal/acceptance_2026_11_27', null, {}],
+    ['users/writer', { accountStatus: 'deleted' }, { nickname: 'Writer' }],
+    ['users/writer', null, { nickname: 'Writer' }],
+  ]) {
+    const replace = value => value === null
+      ? env.withSecurityRulesDisabled(c => deleteDoc(doc(c.firestore(), path)))
+      : seed([[path, value]]);
+    await replace(data);
+    await assertFails(getDocFromServer(doc(store, auditPath, 'access')));
+    await assertFails(getDocs(auditPage(store)));
+    await replace(restore);
+    await assertSucceeds(getDocFromServer(doc(store, auditPath, 'access')));
+  }
 });
 
 const controlPath = 'feedIndexControl/current';

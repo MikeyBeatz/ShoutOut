@@ -2068,34 +2068,29 @@ service cloud.firestore {
         request.resource.data.expiresAt is timestamp &&
         request.resource.data.expiresAt >= request.time + duration.value(59, 'd') &&
         request.resource.data.expiresAt <= request.time + duration.value(61, 'd');
-      allow get: if eligibleAdministrator() &&
-        resource.data.createdAt >= request.time - duration.value(60, 'd');
-      allow list: if eligibleAdministrator() && limited(100) &&
-        resource.data.createdAt >= request.time - duration.value(60, 'd');
-      allow update, delete: if false;
+      // Reading errors requires the audited server operation, even for staff.
+      allow get, list, update, delete: if false;
     }
 
     match /technicalLogAccessAudits/{auditId} {
-      allow create: if eligibleAdministrator() &&
-        request.resource.data.keys().hasOnly([
-          'userId', 'role', 'action', 'createdAt', 'expiresAt'
-        ]) &&
-        request.resource.data.keys().hasAll([
-          'userId', 'role', 'action', 'createdAt', 'expiresAt'
-        ]) &&
-        request.resource.data.userId == request.auth.uid &&
-        request.resource.data.role in ['administrator', 'owner'] &&
-        request.resource.data.role == get(
-          /databases/$(database)/documents/accountRoles/$(request.auth.uid)
-        ).data.role &&
-        request.resource.data.action == 'view_client_error_logs' &&
-        request.resource.data.createdAt == request.time &&
-        request.resource.data.expiresAt is timestamp &&
-        request.resource.data.expiresAt >= request.time + duration.value(59, 'd') &&
-        request.resource.data.expiresAt <= request.time + duration.value(61, 'd');
-      allow get: if eligibleAdministrator();
-      allow list: if eligibleAdministrator() && limited(100);
-      allow update, delete: if false;
+      function activeAuditReader(userId) {
+        let role = get(/databases/$(database)/documents/accountRoles/$(userId)).data;
+        return ((role.level == 5 && role.role == 'administrator') ||
+                (role.level == 6 && role.role == 'owner')) &&
+          get(/databases/$(database)/documents/users/$(userId)).data.get('accountStatus', 'active') != 'deleted' &&
+          availableAccountTarget(userId);
+      }
+
+      function readableAccessAudit() {
+        return eligibleAdministrator() &&
+          activeAuditReader(request.auth.uid) &&
+          resource.data.createdAt > request.time - duration.value(60, 'd') &&
+          resource.data.createdAt <= request.time &&
+          resource.data.expiresAt > request.time;
+      }
+      allow get: if readableAccessAudit();
+      allow list: if limited(100) && readableAccessAudit();
+      allow create, update, delete: if false;
     }
 
     function validShoutCreate() {

@@ -43,6 +43,7 @@ import { getLifecycleSourcePageOperation } from './content_lifecycle_sources.js'
 import { preparedArchiveIdentityRuntime, createArchiveIdentityHandlers } from './archive_identity_runtime.js';
 import { observeArchiveIdentity as observeArchiveIdentityOperation, archiveIdentityConfiguration } from './archive_identity.js';
 import { createModerationQueueHandlers } from './moderation_queue_runtime.js';
+import { serveTechnicalLogPage, technicalLogHostEnabled } from './technical_log_host.js';
 
 if (getApps().length === 0) initializeApp();
 
@@ -108,6 +109,15 @@ export { cleanupOperationReceipts } from './receipt_cleanup_schedule.js';
 // The declaration does not provision a key. Each project's checked initial
 // installation provisions its own secret before activating this endpoint.
 const feedCursorKey = defineSecret('SHOUTOUT_FEED_CURSOR_KEY');
+const technicalLogsEnabled = technicalLogHostEnabled();
+export const getTechnicalLogPage = onCall({
+  ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
+  memory: '256MiB', timeoutSeconds: 15,
+  ...(technicalLogsEnabled ? { secrets: [feedCursorKey] } : {}),
+}, request => serveTechnicalLogPage(request, {
+  enabled: technicalLogsEnabled, database: () => getFirestore(), cursorKey: () => feedCursorKey.value(),
+}));
+
 export const getOwnShouts = onCall({
   ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
   memory: '256MiB', timeoutSeconds: 15,
