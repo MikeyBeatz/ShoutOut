@@ -29,7 +29,8 @@ a kontrola obou motivů úvodní obrazovky. [Přímý odkaz](operations/WEB_REGR
 odmítl role 1–2 a otevřel správu rolím 3–4. Nepřibyl audit dohledu.
 Navazující [oprava nabídky měst](operations/WEB_REGRESSION_2026-12-13.md#staff-region-search-dec30)
 prošla místně 80 cílenými testy. Při výběru kraje musí odpovídat země
-i kód kraje. Vydání webu čeká na úplné CI, živé hledání na společný průchod.
+i kód kraje. [Web `217bea9` je po úplném CI ověřený v DEV](operations/WEB_ENVIRONMENTS.md#staff-region-search-dev).
+Skutečné návrhy služby pro vybraný kraj zbývá potvrdit v prohlížeči.
 Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
 navázat nabídkou a polohou rolí 3–4 a poté kontrolami administrátora a vlastníka.
 
@@ -133,9 +134,9 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [dfcd955, 30. 12. 2026](operations/WEB_ENVIRONMENTS.md#restriction-feedback-dev) · [CI 52649199365](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52649199365) · Hosting `f109bb3d01c0ca3c`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
-| Firestore Rules | [3f3d027, 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev) · Změnil se pouze blok oznámení. [Ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
-| Functions | Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
+| Web | [217bea9, 30. 12. 2026](operations/WEB_ENVIRONMENTS.md#staff-region-search-dev) · [CI 52758604182](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52758604182) · Hosting `b61a5403d8aa2eed`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
+| Firestore Rules | [9b041d5, 30. 12.](operations/WEB_ENVIRONMENTS.md#technical-logs-dev) · Uzavřené přímé čtení chyb a zápis auditů. [Ochrana oznámení](operations/WEB_ENVIRONMENTS.md#notifications-dev), [ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
+| Functions | Dne 30. 12. ověřena [`getTechnicalLogPage` z 9b041d5](operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
 | Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) prošla s osobní i Business registrací. [Poslední inventura](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview) uvádí vypnutou e-mailovou reCAPTCHA a vynucení App Check pro Auth a Firestore. |
 

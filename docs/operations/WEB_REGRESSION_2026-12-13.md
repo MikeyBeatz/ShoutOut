@@ -1580,10 +1580,12 @@ Business, fronty, stránkování a deseti jazyků. Ověřen přechod `CZ-42` →
 `CZ-64` při stejném textu, chyby služby, ovládání šipkami, Enter, Escape,
 dotyk mimo pole, výběr na klávesnici i otočení úzkého displeje. Čtyři místní
 náhledy v šířkách 320, 390 a 760 px se simulovanou klávesnicí používají
-zástupná data. Analýza osmi souborů čistá. Výsledky skutečného Geoapify
+zástupná data. V doplňkové zkoušce na 320 px se zvětšením písma na 150 %
+šlo v deseti jazycích pro oba rozsahy vybrat i poslední návrh (20/20).
+Analýza a formát osmi souborů čisté. Výsledky skutečného Geoapify
 a ruční akceptaci tím nelze potvrdit.
 
-**Po vydání webu** spojit s následujícím průchodem. V `CZ-42` ověřit
+**[Po vydání webu 217bea9](WEB_ENVIRONMENTS.md#staff-region-search-dev)** spojit s následujícím průchodem. V `CZ-42` ověřit
 nabídku Ústí nad Labem nebo Litoměřic a vyloučení Brna. Po přepnutí na
 přidělené `CZ` musí zmizet původní výběr a má jít vyhledat Brno.
 Ověřit stabilní ovladače a zrušení bodu bez publikování.
@@ -1597,7 +1599,7 @@ Místně prošlo 12 testů [navigace včetně přímé trasy](../../test/staff_n
 Navigace používá zástupné stránky. Přesné propojení s přihlášením
 a rolí se proto ověří ještě v prohlížeči.
 
-Na [vydaném webu DEV](https://shoutout-dev-46c81.web.app/?mvp=9b041d5)
+Na [vydaném webu DEV](https://shoutout-dev-46c81.web.app/?mvp=217bea9)
 použít stávající účty. Po každé změně ověřit přezdívku a otevřít
 `/#/admin` přímo. Pořadí umožní kontrolovat stejnou věc pro každou roli
 bez návratu k dříve dokončeným testům. Nikomu nepřidělovat vyšší roli.

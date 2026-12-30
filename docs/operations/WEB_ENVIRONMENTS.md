@@ -1,5 +1,33 @@
 # Vývojový a produkční web
 
+<a id="staff-region-search-dev"></a>
+
+## Nabídka míst v moderaci · DEV 30. 12. 2026
+
+[Zdroj `217bea9fb99bde42ffb69ec39a0d373b8e21e5c8`](https://github.com/MikeyBeatz/ShoutOut/commit/217bea9fb99bde42ffb69ec39a0d373b8e21e5c8)
+z čisté větve `fix/staff-region-search` prošel [úplným CI 52758604182](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52758604182)
+na první pokus se všemi 29 požadovanými kontrolami. Změna se týká
+[vyhledávání a rozložení v sekci Shouty](WEB_REGRESSION_2026-12-13.md#staff-region-search-dec30).
+Vydán pouze Hosting projektu a webu `shoutout-dev-46c81`, verze
+`b61a5403d8aa2eed` dokončená ve 13:55:32 UTC. Bez změny Functions, Rules,
+účtů, působnosti, dat či produkce.
+
+- Profil sestavení zůstal `dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
+  Manifest SHA-256 `192d1ef030d71f42fc46bf310dcf206dad790aa1b37a4db85cff3931a5e3438e`.
+  Ze 69 souborů se změnil jen `main.dart.js`. CLI upozornilo na rovnítka
+  ve volbách příkazu před vydáním. Kontrola se stejnými volbami prošla
+  samostatně i v průběhu nasazení.
+- Na [web.app](https://shoutout-dev-46c81.web.app/?mvp=217bea9) souhlasilo
+  68/68 veřejných souborů, na firebaseapp.com 4/4 kontrolních. Ověřená
+  konfigurace Hostingu se nezměnila. V izolovaném Chromu při 390 × 844 se
+  přihlášení ve světlém i tmavém motivu zobrazilo bez chyb přenosu a
+  neošetřených výjimek. [Přihlášený průchod](WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+  a skutečné návrhy Geoapify čekají na uživatele.
+- Pro návrat je ověřený [web `9b041d5`](#technical-logs-dev), Hosting
+  `b60f2d2538bf039c`. Před vydáním odpovídal jeho manifest a všech 69 místních
+  souborů i obě adresy v rozsahu 68 + 4. Místní doklady a záloha jsou
+  v `build/staff-region-search/`. Návrat nebyl proveden.
+
 <a id="technical-logs-dev"></a>
 
 ## Systémový dohled a náhled polohy v moderaci · DEV 30. 12. 2026

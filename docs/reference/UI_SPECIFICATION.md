@@ -351,7 +351,10 @@ Záhlaví a role respektují zvolený jazyk. [Ověření na iPhonu a v Chromu](.
   Po skrytí karty se záznamy zahodí a další přístup vyžaduje volbu Obnovit.
   Hlášení chyb od uživatelů jsou samostatná sekce.
 - V Shoutech ruční změna textu místa ruší souřadnice náhledu. Po změně
-  území zmizí i staré návrhy. K nabídce se lze posunout nad klávesnicí.
+  území zmizí i staré návrhy. [Nabídka](../operations/WEB_REGRESSION_2026-12-13.md#staff-region-search-dec30)
+  se otevírá nad nebo pod polem bez posunu tlačítek. Při úzkém zobrazení
+  je volba vzdálenosti nad polem. Návrhy odpovídají právě vybranému regionu.
+  Šipky mění zvýraznění, Enter potvrdí místo, Escape nabídku zavře.
 - [Fronta hlášení](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete)
   seskupuje případy a stránkuje po nejvýše 50 položkách. Umožňuje volbu typu,
   řazení a filtrování podle místa. Metadata jsou viditelná globálně.
