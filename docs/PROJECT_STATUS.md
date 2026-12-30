@@ -23,7 +23,8 @@ včetně pobočkového prémia. Produkční průchod MVP-18 zůstává otevřen�
 **[Dohled a náhled polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30).**
 Místně připravené čtení chyb s povinným auditem, omezení klientských
 přístupů a rušení neplatné polohy. Prošlo 115 testů klienta, 46 kontrol
-Rules, 12 testů serverové operace a 4 adaptéru. Aktivace je omezená na DEV.
+Rules, 12 testů serverové operace a 4 adaptéru. Po opravě přesahu prázdného
+seznamu prošlo 22 cílených testů. Aktivace je omezená na DEV.
 Po úplném CI a ověření schváleného nasazení
 spojit [dohled, polohu, přímou trasu a pokyny k posouzení firem](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
 v jednom průchodu podle rolí.

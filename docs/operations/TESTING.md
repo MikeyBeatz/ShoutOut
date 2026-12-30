@@ -1633,11 +1633,13 @@ domluvený testovací cíl. Následující seznam sám takovou operaci neschvalu
 - [technický dohled](WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30) je pro moderátora a seniora
   nedostupný. Pouhý vstup do moderace ani otevření jiné sekce nesmí vytvořit audit.
   Pro roli 5–6 zkontrolovat jeden `technicalLogAccessAudits` při otevření, stejný
-  při pokračování a nový po ruční obnově. Odepření zápisu auditu a pozdní odpověď
+  při pokračování, pokud je dostupné, a nový po ruční obnově. Před obnovou
+  skrýt kartu a vrátit se. Data mají zmizet a počkat na obnovu.
+  Odepření zápisu auditu a pozdní odpověď
   při odchodu ověřovat místně, bez změny oprávnění v DEV.
 - Ruční náhled polohy rolí 3–6 mění pouze prohlížené území. Po úpravě adresy,
   výměně oblasti nebo účtu nesmí přetrvat starý bod ani výsledky hledání.
-  Ověřit první vložení po zrušení, posun nabídky nad klávesnicí,
+  Ověřit první vložení po zrušení, posun nabídky i prázdného seznamu nad klávesnicí,
   nezměněný rozsah oprávnění a oddělení od místa publikace.
 
 ## Zařízení a zobrazení

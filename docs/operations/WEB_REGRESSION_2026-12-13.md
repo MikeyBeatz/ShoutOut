@@ -1447,6 +1447,13 @@ a získání polohy při publikování zůstávají oddělené.
   oba testy prošly. U 14 doplňkových místních scénářů pracovního prostoru
   prošel také přechod CZ → DE bez změny role a všech pět návrhů na ploše
   390 × 844 při odsazení klávesnice 300. Analýza i formát 14 souborů čisté.
+- Po zapojení skutečného [prázdného seznamu](../../lib/src/lifecycle_sources.dart)
+  do obou testů s pěti návrhy přesahoval obsah při stejných rozměrech o 8 px
+  u regionálního a 16 px u celosvětového rozsahu. V moderaci lze nyní
+  posunout samotné prázdné sdělení. Obnova zůstává na místě. Obě regrese
+  po opravě prošly včetně výběru a zrušení bodu, společně se
+  [zkouškami seznamu](../../test/lifecycle_source_gateway_test.dart)
+  celkem 22/22. Formát a analýza obou změněných souborů prošly.
 
 **Schválený přechod do DEV.** V `shoutout-dev-46c81` čtecí inventura potvrdila
 časovou shodu obou oprávněných profilů, původní Rules, 40 funkcí a přístup

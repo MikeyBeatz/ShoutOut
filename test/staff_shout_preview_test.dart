@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/address_autocomplete.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 import 'package:shoutout/l10n/delegates.dart';
+import 'package:shoutout/lifecycle_source_gateway.dart';
 import 'package:shoutout/main.dart';
 
 AddressSelection _place(String name) => AddressSelection(
@@ -60,6 +61,7 @@ class _Preview {
     List<String> subdivisions = const ['CZ-42'],
     bool global = false,
     AddressLookup? search,
+    LifecycleSourceGateway? results,
   }) => MaterialApp(
     locale: const Locale('cs'),
     localizationsDelegates: appLocalizationDelegates,
@@ -75,6 +77,13 @@ class _Preview {
           this.country = country;
           this.subdivision = subdivision;
           this.point = point;
+          if (results != null) {
+            return LifecycleSourceLibrary(
+              gateway: results,
+              emptyText: 'V tomto regionu nejsou aktivní shouty.',
+              itemBuilder: (_, _, _) => const SizedBox.shrink(),
+            );
+          }
           return const Text('Results');
         },
       ),
@@ -254,13 +263,33 @@ void main() {
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       addTearDown(tester.view.reset);
       final preview = _Preview();
-      await tester.pumpWidget(preview.app(global: global));
+      late final LifecycleSourceGateway results;
+      results = LifecycleSourceGateway(
+        currentUserId: () => 'staff',
+        view: 'staff',
+        send: (_) async => {
+          'version': 1,
+          'userId': 'staff',
+          'view': 'staff',
+          'selection': results.selection,
+          'items': <Map<String, dynamic>>[],
+          'next': null,
+        },
+      );
+      await tester.pumpWidget(preview.app(global: global, results: results));
       await _type(tester, 'Cit');
       expect(tester.takeException(), isNull);
       expect(find.byIcon(Icons.location_on_outlined), findsNWidgets(5));
+      final empty = find.text('V tomto regionu nejsou aktivní shouty.');
+      await tester.ensureVisible(empty);
+      await tester.pumpAndSettle();
+      expect(empty.hitTestable(), findsOneWidget);
       await _tap(tester, find.text('City 5'));
       expect(preview.point?.formatted, 'City 5');
-      expect(find.text('Results').hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('lifecycle-refresh')).hitTestable(),
+        findsOneWidget,
+      );
       await _tap(tester, _clear);
       expect(preview.point, isNull);
       expect(tester.takeException(), isNull);

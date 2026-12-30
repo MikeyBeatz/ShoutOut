@@ -241,6 +241,17 @@ class _LifecycleSourceLibraryState extends State<LifecycleSourceLibrary> {
     super.dispose();
   }
 
+  Widget _emptyState(BuildContext context) {
+    final empty = EmptyState(
+      icon: Icons.campaign_outlined,
+      title: tr(context, widget.emptyText),
+    );
+    if (widget.gateway.view != 'staff') return empty;
+    // The address suggestions and keyboard share the staff preview's height.
+    // Keep refresh in place and let the empty message scroll independently.
+    return Center(child: SingleChildScrollView(primary: false, child: empty));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_current) return const SizedBox.shrink();
@@ -274,12 +285,7 @@ class _LifecycleSourceLibraryState extends State<LifecycleSourceLibrary> {
           child: initialLoading
               ? const ContentLoading()
               : items.isEmpty && _next == null
-              ? (_failed
-                    ? const SizedBox.shrink()
-                    : EmptyState(
-                        icon: Icons.campaign_outlined,
-                        title: tr(context, widget.emptyText),
-                      ))
+              ? (_failed ? const SizedBox.shrink() : _emptyState(context))
               : ListView.separated(
                   key: const ValueKey('lifecycle-list'),
                   controller: _scroll,
