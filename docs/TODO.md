@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`█████████████████████████████░░░░░░░░░░░` **74,54 %** — 178 897 / 240 000 bodů
+`█████████████████████████████░░░░░░░░░░░` **74,70 %** — 179 272 / 240 000 bodů
 
-Hotovo **262/294** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
+Hotovo **265/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,18 %** — 1 325 798 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,49 %** — 1 331 173 / 1 740 288 bodů
 
-Hotovo **375/481** úseků. Dokončeno **121/160** položek BL. Rozpracováno 7.
+Hotovo **379/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,12 +32,13 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-17 – oprávnění a audit.** Vyřešit [chybějící vstup k technickým logům](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30)
-   pro role 5–6 a ověřit audit otevření. Přímý vstup na `/admin` a náhled
-   polohy spojit s bodem 3. [Regionální rozhodnutí](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
-   i [omezení tvorby, oba zákazy a jejich zrušení](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
-   jsou v DEV uzavřené včetně úklidu. [Záhlaví a hlášky](operations/WEB_ENVIRONMENTS.md#restriction-feedback-dev)
-   jsou nasazené na webu DEV.
+1. **MVP-17 – oprávnění a audit.** Podle [matice kontrol](operations/WEB_REGRESSION_2026-12-13.md#moderation-matrix-dec30)
+   jsou doložené filtry, návaznost rozhodnutí i historie postihů.
+   [Povinný audit a oprava náhledu polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
+   prošly místními testy. Před společným průchodem po úplném CI
+   ověřit schválený přechod do DEV včetně nové serverové funkce a Rules.
+   Při ověřování hranic oprávnění oddělit viditelnost ve frontě od možnosti
+   otevřít podklad a rozhodnout.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
@@ -47,7 +48,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
    Zapnutí vynucení závisí na výsledcích a schválení.
-3. **MVP-17 a 18 – společné průchody.** Navázat na [regresi účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
+3. **MVP-17 a 18 – společné průchody.** Spojit [přímý vstup, dohled, náhled a pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+   podle účtů. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
+   je doloženo. Produkční akceptace zůstává samostatná.
    [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
    prošlo. [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
    prošla [ve dvou místních kartách](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28).

@@ -1255,17 +1255,10 @@ vstup na `/#/admin`, technické logy a místní polohu pro náhled Shoutů.
 a [filtry fronty](#moderation-region-dec30) tyto tři případy plně nepokrývají.
 
 - **Technické logy.** [Změna 5d8f8de](https://github.com/MikeyBeatz/ShoutOut/commit/5d8f8de2c438854aeaf27ec5d3475e64355fa9e8)
-  nahradila stránku „Systém“ stránkou „Business ověření“. Ke 30. 12.
-  [nabídka](../../lib/staff_navigation.dart) ani [pracovní prostředí](../../lib/src/staff_workspace.dart)
-  nevytvářejí `_SystemOversight`. „Hlášení chyb“ pracují s podněty
-  uživatelů. [Pravidla](../../firestore.rules) pro čtení `clientErrorLogs`
-  a vytvoření `technicalLogAccessAudits` kontrolují role odděleně.
-  V odpojené obrazovce běží [zápis auditu](../../lib/src/firestore_security.dart)
-  a načtení nezávisle, selhání auditu nezastaví čtení.
-  Před průchodem vyřešit vstup pouze pro role 5–6 a ověřit návaznost
-  na úspěšný audit až při otevření. Samotné sestavení všech položek
-  v `IndexedStack` nesmí spouštět přístup. Technické logy se při této
-  kontrole nečetly. Změna aplikace a oprávnění nebyla součástí opravy panelu.
+  nahradila stránku „Systém“ stránkou „Business ověření“. Ve zdroji
+  `aa5a731` chyběl vstup k logům a [audit nebyl podmínkou čtení](#technical-log-review-dec30).
+  [Místní oprava](#moderation-repair-dec30) vyžaduje samostatný přechod do DEV.
+  „Hlášení chyb“ dál pracují s podněty uživatelů.
 - **Společná kontrola v DEV.** Doložit přímou trasu pro role 1–6
   a [náhled polohy](../../lib/src/staff_shouts.dart) pro role 3–6 včetně
   oddělení od působnosti a polohy při publikování. S oprávněným účtem
@@ -1273,6 +1266,281 @@ a [filtry fronty](#moderation-region-dec30) tyto tři případy plně nepokrýva
   v rozhodovacím dialogu a jeho zavření bez změny firmy.
   [Pilot identity](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete),
   varování a postihy kvůli tomu neopakovat.
+
+<a id="moderation-matrix-dec30"></a>
+
+### Co už dokládají společné průchody moderace
+
+Pět bodů [ruční regrese](TESTING.md#moderace-a-administrace) má po dvou
+výsledcích. Každý váží 125 bodů z původních 1 250. Pro splnění musí být
+doložena celá návaznost v DEV. Role 1 až 6 v tabulce odpovídají uživateli,
+firmě, moderátorovi, seniorovi, administrátorovi a vlastníkovi.
+
+| Oblast | Co musí projít společně | Stav k 30. 12. 2026 |
+|---|---|---|
+| Vstup | Přímý odkaz `/#/admin` u rolí 1 a 2 neotevře žádnou pracovní sekci. | Čeká na prohlížeč. |
+| Vstup | Stejný odkaz u rolí 3–6 ukáže přesně jejich sekce. Při ztrátě role zmizí i otevřený detail. | [Změna role](#role-fix-dec29) ověřena místně. |
+| Fronta | Oba typy podkladu v globální frontě, jejich zařazení pro obě role, filtry země a kraje, návrat na celý svět a shoda s archivem. | **Splněno** [s krajem](#moderation-region-dec30) i [bez kódu kraje](#regional-warning-dev-dec29). |
+| Fronta | Samostatná kontrola přístupu k podkladu a rozhodnutí mimo působnost, včetně zákazu postihu stejné nebo vyšší role. | [Emulátor](../../functions/moderation_sanctions.integration.test.js) pokrývá část ochrany. Živý důkaz chybí. |
+| Rozhodnutí | Od podkladu přes varování k údajům viditelným příjemci. U druhého případu od předání seniorovi ke schválení. Po dalším pokusu o hlášení a úklidu zůstanou vazby i audit zachované. | **Splněno** [přístupem příjemce](#warning-recipient-dev-dec29), [úklidem](#web-regression-complete-dec29) a [rozhodnutími nad Shoutem a komentářem](#moderation-region-dec30). |
+| Rozhodnutí | Oddělit omezení od zákazu účtu, ověřit návrat stejné relace a po smazání účtu znovu porovnat historii, zrušení a původní archiv. | **Splněno** [čtyřmi rozhodnutími, čtyřmi zrušeními a osmi potvrzeními](#sanctions-dev-dec30). Fyzický výmaz má vlastní lhůtu. |
+| Technické logy | Role 3–4 nemohou otevřít ani číst systémové záznamy. Hlášení chyb uživateli zůstávají dostupná podle role. | [Místní kontrola rolí, Rules a serveru](#moderation-repair-dec30) prošla. Zbývá DEV. |
+| Technické logy | Role 5 a 6 otevřou dohled, přístup má odpovídající audit a bez auditu se data nezobrazí. | [Transakce a rozhraní](#moderation-repair-dec30) ověřené místně, čeká na aktivaci a DEV. |
+| Náhled polohy | Role 3–6 mohou vybrat a zrušit místo bez změny oprávnění. Změna rozsahu nezachová starý výběr. | [Původní chyby](#staff-preview-review-dec30) po opravě místně nenastaly. Zbývá DEV. |
+| Náhled polohy | Změna náhledu u rolí 3–6 neovlivní bod použitý při publikování. | [Editor v testu](../../test/staff_shout_preview_test.dart) nepředal bod náhledu. Bod skutečného zápisu v DEV zůstává k ověření. |
+
+[BL-147 až BL-153](../BACKLOG.md#bl-147) zůstávají beze změny. Ze samotných
+kliknutí nebo odpovědí serveru se další splněný výsledek neodvozuje.
+Testy postihů používají nasazený zdroj `f75ae2b`, nikoli novější vzhled
+[panelu omezení](#restriction-feedback-dec30).
+
+<a id="technical-log-review-dec30"></a>
+
+### Technické logy a audit přístupu
+
+Místní kontrola `aa5a731` použila Firestore Emulator 1.22.0 a syntetická
+data. Složená pravidla po normalizaci LF měla stejný otisk
+`9165b405…78802bc` jako [zaznamenaná verze DEV](WEB_ENVIRONMENTS.md#notifications-dev).
+Žádné živé logy se nečetly.
+
+- Anonymní a neověřený klient, role 1–4 a administrátor s blokací, smazáním
+  nebo žádostí o smazání nezískali aktuální záznam, stránku ani možnost
+  zapsat přístup. Po snížení role selhala další stránka i nový zápis auditu.
+- Administrator a owner získali aktuální chybu i bez předchozího auditu.
+  Vytvořený audit klient nemohl změnit ani smazat. U obou rolí selhalo
+  čtení 61 dní staré chyby. Stejně starý audit s uplynulým `expiresAt` šlo
+  stále přečíst. Takový audit vrátil také dotaz na seznam.
+  Tehdejší pravidla při čtení auditů nekontrolovala stáří.
+  [Aktivace fyzického mazání](../BACKLOG.md#bl-048) je samostatné rozhodnutí.
+- Pro zopakování stránkování použít 53 chyb se shodnými časy ve skupinách
+  po čtyřech, seřadit sestupně podle `createdAt` a pokračovat za posledním
+  dokumentem. Při bezpečné dolní hranici 59 dní vyšly stránky 25, 25 a 3
+  bez duplicity. Prošly i tři [testy přístupu k technickým chybám](../../tools/rules/firestore.rules.test.mjs).
+
+**Přechod přes 60 dní.** K jedné nové chybě přidat druhou, která dosáhne
+hranice `createdAt + 60 dní` za 2,6 sekundy. Před hranicí se načetly obě.
+Za přibližně šest sekund vracel stejný klient při opakovaném čtení
+`getDocFromServer` a nezměněném dotazu i starší chybu. Čtení této chyby
+transakcí ve stejném klientu už skončilo `permission-denied`. Nový klient
+se stejnou rolí nedostal ani dokument, ani výsledek starého dotazu.
+Dotaz s nově spočítanou mezí ve všech případech vrátil jen aktuální chybu.
+Jde o místní pozorování po předchozím načtení. Přesná příčina rozdílu
+ani stejné chování v cloudu tím nejsou doložené.
+
+**Návrh před úpravou aplikace.** Pouhé vrácení staré obrazovky by spustilo
+čtení i zápis auditu nezávisle
+už při vytvoření widgetu. Přístup má začít výslovným otevřením. Doporučený
+postup vychází z [auditovaného čtení archivu](../../functions/archive_identity_reader.js).
+
+1. Server při otevření i pokračování ověří přihlášení, App Check, aktuální
+   roli a stav účtu. Odvodí časové okno ze serverového času. Úspěšný audit
+   podmíní vydání stránky. Opakování téhož otevření po ztracené odpovědi
+   nesmí přidat druhý záznam.
+2. Uzavřít přímé čtení chyb a přímé vytváření dokladů přístupu klientem.
+   U dochovaných auditů vymezit stejnou hranici 60 dní. Ověřit stránkování
+   při shodě času, přechod přes lhůtu, zamítnutý audit i odebranou roli.
+   Už načtené řádky po uplynutí lhůty skrýt i v otevřené stránce.
+   Nezobrazovat syrové výjimky bez posouzení obsahu.
+   [Zápis chyby](../../lib/limited_writes.dart) zkracuje text na 500 znaků,
+   což samo o sobě nezajišťuje odstranění osobních údajů.
+3. V klientu při odchodu, změně účtu nebo ztrátě role zahodit stránky
+   a ignorovat opožděné odpovědi. Ověřit, že otevření jiné sekce audit
+   ani čtení nespustí. [Výsledek](#moderation-repair-dec30) upravuje místní
+   pravidla, živé Rules a TTL zatím ponechává beze změny.
+
+<a id="staff-preview-review-dec30"></a>
+
+### Náhled území a změny role
+
+Na `aa5a731` proběhlo 13 místních diagnostických scénářů s náhradami služeb
+a vypnutými serverovými přepínači. Ověřovaly skutečné [pracovní prostředí](../../lib/src/staff_workspace.dart)
+a [našeptávač adres](../../lib/address_autocomplete.dart). Zahrnují reprodukci
+chyb. Neprokazují vstup přes URL, aktivní archiv ani chování nasazeného webu.
+
+- Role 1–2 se nedostaly do prostředí, 3–4 měly šest sekcí, 5–6 navíc
+  Business ověření. Po snížení z 3 na 1 prostředí zmizelo.
+- [Náhled](../../lib/src/staff_shouts.dart) výslovným zrušením nebo volbou
+  jiného regionu po výběru adresy bod odstranil. Samotné smazání textu
+  starý bod ponechalo. První editace po výběru a první vložení po zrušení
+  nespustily hledání.
+- Při změně regionu před výběrem adresy v poli nezůstal text, ale všech
+  pět návrhů zůstalo viditelných. Po změně přiděleného rozsahu z CZ na DE
+  při stejné roli přetrval starý bod a chyba až do výběru DE.
+  S plochou 390 × 844, spodním odsazením klávesnice 300 a pěti návrhy
+  přetekl obsah o 42 logických pixelů.
+- [Serverový test](../../functions/content_lifecycle_sources.integration.test.js)
+  kontroluje působnost i pro prázdnou stránku. [Test Rules a rozhodnutí](../../tools/rules/moderation_authority.integration.test.mjs)
+  ověřuje, že filtr nepřidá oprávnění a ztráta působnosti zastaví i opakování
+  rozhodnutí. Zjištění ve formuláři sama nedokládají přístup k cizím datům.
+
+<a id="moderation-repair-dec30"></a>
+
+### Povinný audit a náhled polohy po místní opravě
+
+30. prosince 2026, pracovní změna nad `aa5a731`. Bez nasazení, změny rolí,
+čtení živých chyb, skutečného volání Geoapify nebo vytvoření obsahu.
+
+**Dohled.** [Navigace](../../lib/staff_navigation.dart) vytvoří
+[obrazovku](../../lib/technical_log_page.dart) jen při výběru sekce rolí 5–6.
+Při vstupu do moderace se nic z dohledu nenačítá. Otevření i ruční obnova
+mají vlastní náhodné ID. Souběžné pokusy, opakování po ztracené odpovědi
+a další stránky téhož otevření používají jediný neměnný audit. Chyba
+při pokračování zahodí předchozí řádky. Opakování začne první stránkou
+stejného otevření. Po změně účtu, odebrání role, odchodu či skrytí karty
+nezůstávají výsledky v rozhraní. Po návratu ze skryté karty zvolit Obnovit.
+
+[Server](../../functions/technical_logs.js) vyžaduje přihlášení s ověřeným
+e-mailem a App Check. Při každém volání ověří v transakci účet, právní
+přijetí, zákaz, mazání a shodu názvu i úrovně role. Verze role nesmí
+předcházet vzniku profilu. Při opakování musí souhlasit i verze role a
+vznik profilu z auditu. Na první stránce vytvoří doklad ve stejné transakci,
+i když je výsledek prázdný. Před potvrzením transakce nevrátí žádné řádky.
+Čte osm kontrolních dokumentů a nejvýše 25 chyb na pokus transakce.
+Stránky řadí podle času a ID sestupně. Neprůhledný kurzor je vázaný na
+jedno otevření. Horní mez času zůstává pevná, dolní se posouvá.
+
+**[Tok údajů a výmaz](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist).**
+Do webu jdou pouze čas záznamu, konec viditelnosti, povolená akce a kód.
+Neznámé hodnoty nahradí `unknown`. Zprávu výjimky ani UID autora chyby
+server nevybírá. Filtr nad načtenými řádky zůstává místní. Po potvrzení
+transakce i v otevřené stránce rozhoduje dřívější z `expiresAt` a 60 dní od
+vzniku. Záznam bez platného konce se přeskočí. [Původní zápis](../../lib/limited_writes.dart)
+včetně zkrácené zprávy a kvóty se nemění. [Audit](../reference/DATA_MODEL.md)
+nově váže přístup pracovníka na časy profilu a role, zůstává v úklidu
+podle `userId`. [Fyzické mazání přes TTL](../BACKLOG.md#bl-048) se nezapíná.
+
+[Pravidla](../../firestore.rules) zakazují každému klientovi číst chyby
+přímo a zapisovat audit. Metadata platného auditu smí číst způsobilá role
+5–6 do 60 dní. Tato kontrola používá aktuální profil a roli, neporovnává
+jejich verze jako server při přístupu k chybám. Aplikace se na seznam auditů
+neptá. Pro takový dotaz v cloudu by bylo nutné ověřit složený index pro
+`createdAt` a `expiresAt`. [Konfigurace](../../firestore.indexes.json)
+jej neobsahuje. Čtení chyb používá dotaz podle `createdAt` a kontroluje
+`expiresAt` až v serverové operaci.
+
+**Náhled.** [Našeptávač](../../lib/address_autocomplete.dart) odliší výběr
+od ruční změny a ignoruje pozdní odpovědi. Po zrušení funguje první
+vložení. Geoapify nadále dostává zadaný text a případné omezení země
+po nejméně třech znacích a 350 ms prodlevy. [Náhled](../../lib/src/staff_shouts.dart)
+při úpravě adresy zruší bod, po změně oblasti, účtu či role odstraní
+i předchozí návrhy. Filtr lze posouvat nad klávesnicí. Rozsah oprávnění
+a získání polohy při publikování zůstávají oddělené.
+
+**Ověření na syntetických datech**
+
+- [Jednotkové testy](../../functions/technical_logs.test.js) 2/2,
+  [integrace v emulátoru](../../functions/technical_logs.integration.test.js) 10/10
+  a [adaptér](../../functions/technical_log_host.test.js) 4/4 včetně skutečného
+  exportu s profilem DEV, právní verze a vazby jediného klíče. Pokryty
+  stránky 25/25/3, shodné časy, plná stránka vyřazených položek, ztracená
+  odpověď, zamítnutí auditu, souběh, dřívější expirace, změna role a nový
+  profil se stejným UID. Adaptér používal náhradu databáze a místní klíč.
+- [Základní Rules](../../tools/rules/firestore.rules.test.mjs) 3/3 cílených
+  kontrol a [složená varianta DEV](../../tools/rules/limited_writes.integration.test.mjs)
+  43/43 včetně limitovaných zápisů. Před opravou selhalo pět ze šesti
+  cílených kontrol. Odlišné právní profily místních testů operace a Rules
+  nenahrazují kontrolu společného aktivačního sestavení.
+- Flutter 115/115 cílených testů včetně [dohledu](../../test/technical_log_page_test.dart),
+  [náhledu a editoru](../../test/staff_shout_preview_test.dart), ztráty role,
+  navigace, obou motivů nabídky a deseti jazyků. Před opravou zůstal
+  během animace odchodu viditelný výsledek i opožděná odpověď. Po opravě
+  oba testy prošly. U 14 doplňkových místních scénářů pracovního prostoru
+  prošel také přechod CZ → DE bez změny role a všech pět návrhů na ploše
+  390 × 844 při odsazení klávesnice 300. Analýza i formát 14 souborů čisté.
+
+**Schválený přechod do DEV.** V `shoutout-dev-46c81` čtecí inventura potvrdila
+časovou shodu obou oprávněných profilů, původní Rules, 40 funkcí a přístup
+provozního účtu k verzi 1 stávajícího `SHOUTOUT_FEED_CURSOR_KEY`. Hodnota
+klíče se při inventuře nečte. [Server](../../functions/technical_log_host.js)
+povolí `getTechnicalLogPage` pouze v DEV mimo emulátor. Kurzor má oddělený
+účel. V `europe-west3` platí limit 0–1 instance, souběh 1, 256 MiB a 15 s.
+[Web](../../tools/web_environment.mjs) vyžaduje výslovný profil
+`dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
+Vydání vyžaduje úspěch úplného CI přesného zdroje.
+Nejprve uzavřít přímé cesty v Rules, potom zkontrolovat funkci a teprve
+pak vydat aktivní web. [Společný průchod](#moderation-session-dec30)
+porovná účty, přístup i audit. Při návratu vypnout webovou volbu a
+serverovou cestu, odebrat vazbu nového čtenáře na klíč a ponechat
+uzavřené přímé cesty i existující audity. Bez úprav indexů a TTL.
+
+<a id="business-suspension-review-dec30"></a>
+
+### Pozastavení firmy při současných pravidlech publikování
+
+[BL-081](../BACKLOG.md#bl-081) pokrývá odmítnutí žádosti, pozastavení
+a zákaz publikace i při zachované roli. [Živý průchod](../MVP_SERVER_PLAN.md#moderation-business-dev-results)
+doložil posloupnost zamítnutí, nového podání, schválení, pozastavení
+a obnovení se stejnou firmou, důvody a pěti záznamy auditu. Při pozastavení
+zůstaly role 2, aktivní pobočka i starý Shout. [Klient](../MVP_SERVER_PLAN.md#business-suspension-ui-repair-results)
+ukázal stav a důvod a nepustil uživatele do publikace. [Úklid účtu](../plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+je doložen samostatně. Oprava změněného údaje při opětovném podání a odmítnutí
+přímého publikačního požadavku jsou pokryty v emulátoru.
+
+**Místní kontrola 30. 12. na `aa5a731`.** Prošlo 20 vybraných integračních
+testů Functions včetně [přechodů firmy](../../functions/business_review.integration.test.js),
+[poboček a kvót](../../functions/business_premium.integration.test.js),
+[náhledu](../../functions/content_lifecycle_sources.integration.test.js),
+[postihů](../../functions/moderation_sanctions.integration.test.js)
+a [předání případu](../../functions/moderation_case_decision.integration.test.js).
+Dále prošlo sedm [kontrol Business Rules](../../tools/rules/business_authority.integration.test.mjs)
+po [upřesnění jazyka emulátoru](TESTING.md#rules-emulator-locale)
+a čtyři [kontroly moderace](../../tools/rules/moderation_authority.integration.test.mjs).
+Opakování stejného testu se do počtů nezahrnuje.
+
+**Doplňková zkouška v paměti.** Původní test pozastavení používá 24 hodin.
+Pro současný formát `publicationPolicyVersion: 3` měl syntetický účet
+schválenou první pobočku s aktivním prémiem. [Publikování](../../functions/create_shout.js)
+využilo [společný zápis propagací](../../functions/feed_runtime.js)
+a samostatné limity poboček.
+
+1. Po první 48hodinové publikaci posunout čas o 125 sekund. Pozastavit
+   firmu, zopakovat totéž rozhodnutí a porovnat výsledek.
+2. Ověřit 48 hodin i každou z délek 3–7 dní, vždy bez propagace a s oběma
+   promo příznaky. Všech 12 požadavků skončilo `business-location-unavailable`.
+   Náhrada pobočky osobními souřadnicemi skončila `invalid-argument`.
+   Nový Shout ani potvrzení publikace nevznikly, limit pobočky se nezměnil.
+3. Obnovit firmu a dvakrát odeslat tentýž dříve odmítnutý sedmidenní
+   propagovaný Shout. Vznikl právě jednou. Původní Shout, pobočka a nárok
+   měly stejné časy poslední změny jako před pozastavením.
+
+Tento doplňkový průchod je jednorázový a není součástí CI. V BL-081 se nově
+dokládá blokace publikace při aktivním prémiu pobočky a odmítnutí přímých
+změn klientem. Dřívější živá akceptace rozhodovacího dialogu v MVP-17
+se znovu nezapočítává. Tři vybrané místní
+[testy konfigurace nasazení](../../functions/production_profile.test.js)
+potvrdily oddělení prostředí a výběr profilů při aktivaci i návratu.
+[Předstartovní kontrola](../LAUNCH_READINESS.md#4-business-základ-pro-webové-mvp)
+i produkční akceptace MVP-18 zůstávají otevřené.
+
+**Po MVP.** [Historie propagací](../../lib/src/business.dart) při
+`businessExtendedDuration` stále uvádí „Více než 24 hodin“. Pro nové
+Shouty je základem 48 hodin. Při úpravě popisku zohlednit i starší
+příspěvky s jinou původní platností. Ověření oprávnění to neblokuje.
+
+<a id="moderation-session-dec30"></a>
+
+### Společný klientský průchod po opravách
+
+Místně prošlo 12 testů [navigace včetně přímé trasy](../../test/staff_navigation_test.dart),
+[změny účtu](../../test/account_session_navigation_test.dart) a [pokynů pro Business](../../test/business_review_guidance_test.dart).
+Navigace používá zástupné stránky. Přesné propojení s přihlášením
+a rolí se proto ověří ještě v prohlížeči.
+
+V DEV použít stávající účty. Po každé změně ověřit přezdívku a otevřít
+`/#/admin` přímo. Pořadí umožní kontrolovat stejnou věc pro každou roli
+bez návratu k dříve dokončeným testům. Nikomu nepřidělovat vyšší roli.
+
+| Účty | Ověření v jednom přihlášení |
+|---|---|
+| Běžný a Business | Vstup do správy zůstane zamčený. Nezůstane obsah ani nabídka po předchozím účtu. |
+| Moderátor a senior | Šest pracovních sekcí bez Business ověření, neveřejného archivu a technického dohledu. Ověřit výběr, editaci, zrušení bodu i změnu regionu. Při otevřené klávesnici se lze dostat ke všem návrhům. |
+| Administrátor a owner | Stejná zkouška polohy. Zkontrolovat sekce navíc a u již aktivní firmy otevřít [Rozhodnout](../../lib/src/moderation.dart), rozbalit [Pokyny k posouzení](../../lib/business_review_guidance.dart) a zavřít bez odeslání. Po zapojení dohledu ověřit audit jen při skutečném otevření. |
+| Přechod z vyšší role na běžný účet | Otevřený pracovní detail po změně účtu zmizí i ve druhé kartě. Kontrolovat návrat přes historii a pozdní odpovědi. |
+
+Ověření přesné polohy při publikování a rozhodnutí mimo rozsah vyžaduje
+vhodné důkazy. Bez schválených dat a postupu zůstanou příslušné řádky
+[matice](#moderation-matrix-dec30) otevřené. Neměnit firmy ani role,
+nezavádět další postihy a neopakovat dříve dokončené průchody.
 
 <a id="regional-warning-proposal"></a>
 

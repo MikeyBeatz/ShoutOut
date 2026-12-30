@@ -31,6 +31,7 @@ import 'moderation_queue_view.dart';
 import 'moderation_case_decision_panel.dart';
 import 'staff_history_pager.dart';
 import 'staff_navigation.dart';
+import 'technical_log_page.dart';
 import 'geography.dart';
 import 'help_content.dart';
 import 'interactive_tutorial.dart';

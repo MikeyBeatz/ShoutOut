@@ -139,6 +139,7 @@ void main() {
         child: StaffNavigation(
           role: role,
           archiveEnabled: archive,
+          technicalLogsEnabled: true,
           pageBuilder: (section, open) =>
               Center(child: Text('page-${section.name}')),
         ),

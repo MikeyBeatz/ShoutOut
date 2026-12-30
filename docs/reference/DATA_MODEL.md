@@ -463,8 +463,13 @@ přímé klientské zápisy. [Přehled uživatelských toků](PRODUCT_FLOWS.md).
 | `contentRestrictions/{uid}` | Aktivní časově omezený zákaz tvorby obsahu. |
 | `bans/{uid}` | Aktivní dočasný nebo trvalý zákaz účtu. |
 | `sanctionRevocations/{sanctionId}` | Neměnný audit zrušení postihu a důvodu. |
-| `clientErrorLogs` | Technická chyba klienta, viditelná jen rolím administrator/owner, TTL 60 dní. |
-| `technicalLogAccessAudits` | Audit každého otevření technických logů, TTL 60 dní. |
+| `clientErrorLogs` | Technická chyba klienta. Místní [Rules](../../firestore.rules) ponechávají vytvoření s kvótou a zakazují přímé čtení. [Server](../../functions/technical_logs.js) vydá roli 5–6 po potvrzení auditu jen `createdAtMs`, `expiresAtMs`, povolenou akci a kód. Platí dřívější z `expiresAt` a `createdAt + 60 dní`. |
+| `technicalLogAccessAudits` | Neměnný záznam otevření. Serverová verze 1 obsahuje `schemaVersion`, `userId`, `role`, `action`, `profileCreateTime`, `roleUpdateTime`, `createdAt` a `expiresAt`. Klíč vychází z akce, účtu a ID otevření. Opakování a stránky sdílejí stejný audit. Klient nesmí zapisovat. Čtení metadat vyžaduje způsobilou roli 5–6, platnost a stáří pod 60 dní. |
+
+Jde o [místního kandidáta](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30).
+[Předchozí stav](../operations/WEB_REGRESSION_2026-12-13.md#technical-log-review-dec30) zůstává v DEV beze změny.
+Pole `expiresAt` samo nepotvrzuje fyzický výmaz.
+[Aktivace TTL](../BACKLOG.md#bl-048) zůstává samostatným krokem.
 
 [Interní moderace](INTERNAL_MODERATION.md) popisuje stavy a oprávnění.
 [Fronta v DEV](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete)

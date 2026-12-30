@@ -35,6 +35,7 @@ enum StaffSection {
   bugs('Hlášení chyb', Icons.bug_report_outlined),
   users('Uživatelé', Icons.people_outline),
   business('Business ověření', Icons.storefront_outlined),
+  technicalLogs('Systémový dohled', Icons.monitor_heart_outlined),
   archive('Neveřejný archiv', Icons.inventory_2_outlined);
 
   const StaffSection(this.label, this.icon);
@@ -47,11 +48,13 @@ class StaffNavigation extends StatefulWidget {
     super.key,
     required this.role,
     required this.archiveEnabled,
+    this.technicalLogsEnabled = false,
     required this.pageBuilder,
   });
 
   final AccountRole role;
   final bool archiveEnabled;
+  final bool technicalLogsEnabled;
   final Widget Function(StaffSection, ValueChanged<StaffSection>) pageBuilder;
 
   @override
@@ -70,6 +73,7 @@ class _StaffNavigationState extends State<StaffNavigation> {
     StaffSection.users,
     if (widget.role.isAtLeast(AccountRole.administrator)) ...[
       StaffSection.business,
+      if (widget.technicalLogsEnabled) StaffSection.technicalLogs,
       if (widget.archiveEnabled) StaffSection.archive,
     ],
   ];
@@ -77,7 +81,11 @@ class _StaffNavigationState extends State<StaffNavigation> {
   @override
   void didUpdateWidget(StaffNavigation oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_sections.contains(_selected)) _selected = StaffSection.overview;
+    if (!_sections.contains(_selected) ||
+        (_selected == StaffSection.technicalLogs &&
+            oldWidget.role != widget.role)) {
+      _selected = StaffSection.overview;
+    }
   }
 
   void _open(StaffSection section) {
@@ -197,7 +205,13 @@ class _StaffNavigationState extends State<StaffNavigation> {
               index: sections.indexOf(_selected),
               children: [
                 for (final section in sections)
-                  widget.pageBuilder(section, _open),
+                  // Opening the log view creates an audit. Never preload it or
+                  // keep sensitive rows mounted after leaving the section.
+                  if (section == StaffSection.technicalLogs &&
+                      section != _selected)
+                    const SizedBox.shrink()
+                  else
+                    widget.pageBuilder(section, _open),
               ],
             ),
           ),

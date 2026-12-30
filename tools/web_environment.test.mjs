@@ -8,6 +8,39 @@ import { pathToFileURL } from 'node:url';
 import { digest } from './registration_protection_state.mjs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
+import { businessIdentityWebConfig, nicknameBuildConfig, registrationProtectionWebConfig,
+  technicalLogsBuildConfig } from './web_environment.mjs';
+
+test('technical oversight pins the full DEV profile and the predeploy hook, with explicit rollback', () => {
+  const base = businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active');
+  const prior = nicknameBuildConfig(registrationProtectionWebConfig(base, 'compatible'), ['--nickname=active']);
+  const flag = '--technical-logs';
+  const flags = ['--nickname=active', flag];
+  const current = technicalLogsBuildConfig(prior, flags);
+  assert.deepEqual(current, { ...prior, serverTechnicalLogs: true });
+  assert.equal(technicalLogsBuildConfig(prior, []), prior);
+  const options = { archive: true, identityPhase: 'active', registrationPhase: 'compatible', nicknamePhase: 'active' };
+  const hook = c => buildHostingConfig(c, {}, options).hosting.predeploy[0];
+  assert.equal(hook(current), hook(prior) + ' ' + flag);
+  for (const bad of [[flag], [...flags, flag], ['--nickname=rollback', flag], [...flags, '--app-check-probe']]) {
+    assert.throws(() => technicalLogsBuildConfig(prior, bad), /technical-logs/);
+  }
+  for (const bad of [{ environment: 'prod' }, { registrationRecaptchaPreload: true },
+    { serverNickname: false }, { legalVersion: 'other' }, { hostingSite: 'other' }]) {
+    assert.throws(() => technicalLogsBuildConfig({ ...prior, ...bad }, flags));
+  }
+  assert.throws(() => buildHostingConfig(current, {}, { ...options, nicknamePhase: 'rollback' }));
+});
+
+test('technical oversight is off by default and requires the DEV App Check profile', () => {
+  const dev = loadConfig('dev');
+  assert.notEqual(dev.serverTechnicalLogs, true);
+  const active = { ...dev, serverTechnicalLogs: true };
+  validateConfig(active, 'dev');
+  for (const value of ['true', 1, null]) assert.throws(() => validateConfig({ ...dev, serverTechnicalLogs: value }, 'dev'));
+  assert.throws(() => validateConfig({ ...active, appCheckSiteKey: null }, 'dev'));
+  assert.throws(() => validateConfig({ ...loadConfig('prod'), serverTechnicalLogs: true }, 'prod'), /Technical logs/);
+});
 
 test('company identity UI is off by default and requires strict DEV review/App Check', () => {
   const dev = loadConfig('dev'); assert.notEqual(dev.serverBusinessIdentityClaims, true);

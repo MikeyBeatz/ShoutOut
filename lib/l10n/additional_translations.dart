@@ -2620,10 +2620,10 @@ const additionalTranslations = <String, List<String>>{
     'Audit et supervision',
     'Aŭditado kaj kontrolado',
   ],
-  'Přístupy se auditují a záznamy mají 60denní retenci.': [
-    'Gli accessi vengono registrati e i dati conservati per 60 giorni.',
-    'Les accès sont audités et les journaux sont conservés 60 jours.',
-    'Aliroj estas aŭditataj kaj la registroj estas konservataj dum 60 tagoj.',
+  'Každé otevření se zaznamená. Chyby jsou viditelné nejvýše 60 dní.': [
+    'Ogni accesso viene registrato. Gli errori sono visibili per un massimo di 60 giorni.',
+    'Chaque consultation est enregistrée. Les erreurs restent visibles pendant 60 jours au maximum.',
+    'Ĉiu malfermo estas registrata. Eraroj estas videblaj dum maksimume 60 tagoj.',
   ],
   'Poslední technické chyby': [
     'Ultimi errori tecnici',
@@ -2635,11 +2635,7 @@ const additionalTranslations = <String, List<String>>{
     'Filtrer les enregistrements chargés',
     'Filtri ŝargitajn registrojn',
   ],
-  'Akce, kód, zpráva nebo UID': [
-    'Azione, codice, messaggio o UID',
-    'Action, code, message ou UID',
-    'Ago, kodo, mesaĝo aŭ UID',
-  ],
+  'Akce nebo kód': ['Azione o codice', 'Action ou code', 'Ago aŭ kodo'],
   'Vymazat filtr': ['Rimuovi filtro', 'Effacer le filtre', 'Forviŝi filtrilon'],
   'Technické chyby se nepodařilo načíst.': [
     'Impossibile caricare gli errori tecnici.',

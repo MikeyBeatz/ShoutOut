@@ -44,6 +44,8 @@ export function businessIdentityWebConfig(config, phase = 'off') {
 }
 
 export function validateConfig(config, environment) {
+  if (Object.hasOwn(config, 'serverTechnicalLogs') && typeof config.serverTechnicalLogs !== 'boolean') throw Error('serverTechnicalLogs must be a boolean.');
+  if (config.serverTechnicalLogs && (environment !== 'dev' || !config.appCheckSiteKey)) throw Error('Technical logs require a checked DEV App Check profile.');
   if (config.serverNickname !== undefined && typeof config.serverNickname !== 'boolean') throw Error('serverNickname must be a boolean.');
   if (config.serverNickname === true && (environment !== 'dev' || !config.appCheckSiteKey)) throw Error('Nickname authority requires an explicit DEV App Check profile.');
   const registrationPhase = config.registrationProtectionPhase ?? 'off';
@@ -346,6 +348,19 @@ export function nicknameBuildConfig(config, flags) {
   return nicknameClientCandidate(config, switches[0].slice('--nickname='.length));
 }
 
+export function technicalLogsBuildConfig(config, flags) {
+  const count = flags.filter(flag => flag === '--technical-logs').length;
+  if (!count && !config.serverTechnicalLogs) return config;
+  if (count !== 1 || config.environment !== 'dev' || config.firebase?.projectId !== devProject ||
+      config.hostingSite !== devProject || config.registrationRecaptchaPreload ||
+      config.legalVersion !== '2026-11-27' || config.serverNickname !== true ||
+      !flags.includes('--nickname=active') || flags.includes('--app-check-probe')) {
+    throw Error('technical-logs-active-dev-required');
+  }
+  nicknameBuildConfig(config, flags);
+  return validateConfig({ ...config, serverTechnicalLogs: true }, 'dev');
+}
+
 function assertPreloadEvidence(evidence, requireDigest) {
   if (typeof evidence?.sourceCommit !== 'string' || !/^[0-9a-f]{40}$/.test(evidence.sourceCommit) ||
       typeof evidence.ciRun !== 'string' || !/^[1-9]\d{0,19}$/.test(evidence.ciRun) ||
@@ -365,6 +380,8 @@ export function buildHostingConfig(config, hosting, {
     if (!archive || identityPhase !== 'active' || registrationPhase !== 'compatible' ||
         checked.serverNickname !== config.serverNickname) throw Error('nickname-hosting-profile-mismatch');
   }
+  const logsFlag = config.serverTechnicalLogs ? ' --technical-logs' : '';
+  if (logsFlag) technicalLogsBuildConfig(config, [nicknameFlag, '--technical-logs']);
   let preloadFlags = '';
   if (config.registrationRecaptchaPreload === true || preloadEvidence !== null) {
     if (config.registrationRecaptchaPreload !== true || nicknamePhase !== 'active' ||
@@ -380,7 +397,7 @@ export function buildHostingConfig(config, hosting, {
   return { hosting: {
     ...settings, public: `build/web-${config.environment}`,
     site: config.hostingSite,
-    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}${registrationPhase === null ? '' : ` --registration-protection=${registrationPhase}`}${nicknameFlag ? ` ${nicknameFlag}` : ''}${preloadFlags}`],
+    predeploy: [`node tools/web_environment.mjs check ${config.environment}${archive ? ' --archive' : ''}${identityPhase === null ? '' : ` --business-identity=${identityPhase}`}${registrationPhase === null ? '' : ` --registration-protection=${registrationPhase}`}${nicknameFlag ? ` ${nicknameFlag}` : ''}${logsFlag}${preloadFlags}`],
   } };
 }
 
@@ -458,19 +475,19 @@ export function main(args) {
   if (!['prepare', 'build', 'check', 'deploy'].includes(command) ||
       nicknamePhase !== null && (environment !== 'dev' || identityPhase !== 'active' || registrationPhase !== 'compatible') ||
       flags.some(flag => !(preloadRelease && preloadEvidenceOption.test(flag)) &&
-        !['--debug', '--apply', '--app-check-probe', '--archive', '--registration-preload'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag) && !/^--nickname=(off|compatibility|active|rollback)$/.test(flag)) ||
+        !['--debug', '--apply', '--app-check-probe', '--archive', '--registration-preload', '--technical-logs'].includes(flag) && !/^--project=[a-z0-9-]+$/.test(flag) && !/^--business-identity=(off|paused|active|rollback)$/.test(flag) && !/^--registration-protection=(off|compatible|observe)$/.test(flag) && !/^--nickname=(off|compatibility|active|rollback)$/.test(flag)) ||
       registrationFlags.length > 1 || registrationPhase !== null && environment !== 'dev' ||
       identityFlags.length > 1 || identityPhase !== null && (environment !== 'dev' || !flags.includes('--archive')) ||
       (flags.includes('--app-check-probe') && (command !== 'build' || environment !== 'dev')) ||
       (command !== 'build' && flags.includes('--debug')) ||
       (command !== 'deploy' && flags.includes('--apply'))) {
-    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--nickname=off|compatibility|active|rollback (DEV only)] [--registration-preload (DEV only, check/deploy require --source-commit=SHA --ci-run=ID, --apply also requires --artifact-digest=SHA256)] [--app-check-probe (build dev only)]');
+    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--nickname=off|compatibility|active|rollback (DEV only)] [--technical-logs (active DEV only)] [--registration-preload (DEV only, check/deploy require --source-commit=SHA --ci-run=ID, --apply also requires --artifact-digest=SHA256)] [--app-check-probe (build dev only)]');
   }
   const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
   const identityConfig = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);
   if (identityConfig.registrationRecaptchaPreload === true) throw Error('registration-preload-local-prepare-only');
   const registered = registrationPhase === null ? identityConfig : registrationProtectionWebConfig(identityConfig, registrationPhase, {preload});
-  const config = nicknameBuildConfig(registered, flags);
+  const config = technicalLogsBuildConfig(nicknameBuildConfig(registered, flags), flags);
   if (command === 'build' && environment === 'prod' && !flags.includes('--debug') && !validateProductionWebProfile(config)) {
     throw Error('production-managed-release-required');
   }

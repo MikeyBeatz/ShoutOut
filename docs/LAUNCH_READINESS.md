@@ -301,9 +301,10 @@ vydání podle `operations/TESTING.md` a `plans/roadmap/MOBILE_DISTRIBUTION_PLAN
 - [ ] V předstartovní kontrole doložit již schválená kritéria ručního posouzení,
   duplicity, sporů a oprav podle `reference/BUSINESS_VERIFICATION.md` a navázat
   na přijaté DEV průchody. Nejde o nové rozhodování již schválených pravidel.
-- [ ] Doplnit a otestovat zamítnutí žádosti a pozastavení Business účtu včetně
-  omezení oprávnění, odůvodnění a auditu. [DEV průchod je uzavřený](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete);
-  zůstává společná/cílová předstartovní kontrola, nikoli tvrzení, že funguje jen schválení.
+- [ ] Pro cílové prostředí doložit omezení oprávnění, důvod a audit při
+  zamítnutí žádosti i pozastavení firmy. [Průchod v DEV](plans/BUSINESS_PILOT_COMPLETION.md#owner-deletion-complete)
+  a [místní ověření publikace na pobočkách](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
+  jsou uzavřené.
 - [ ] Ověřit celý tok Business účtu od registrace a aktivace přes pobočky a
   vlastní logo až po publikování a bezplatnou propagaci.
 - [ ] Doložit pro cílové prostředí [ruční prémium po pobočkách](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete),

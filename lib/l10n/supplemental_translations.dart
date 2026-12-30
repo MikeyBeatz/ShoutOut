@@ -2783,13 +2783,13 @@ const supplementalTranslations = <String, List<String>>{
     "Аудит і моніторинг",
     "Kiểm toán và giám sát",
   ],
-  "Přístupy se auditují a záznamy mají 60denní retenci.": [
-    "Access is audited and records are retained for 60 days.",
-    "Zugriffe werden protokolliert und Aufzeichnungen 60 Tage aufbewahrt.",
-    "Dostęp jest rejestrowany, a wpisy przechowywane przez 60 dni.",
-    "Prístupy sa auditujú a záznamy sa uchovávajú 60 dní.",
-    "Доступ реєструється, записи зберігаються 60 днів.",
-    "Truy cập được ghi nhật ký và hồ sơ được giữ trong 60 ngày.",
+  "Každé otevření se zaznamená. Chyby jsou viditelné nejvýše 60 dní.": [
+    "Each visit is logged. Errors are visible for up to 60 days.",
+    "Jeder Aufruf wird protokolliert. Fehler sind höchstens 60 Tage sichtbar.",
+    "Każde otwarcie jest rejestrowane. Błędy są widoczne przez maksymalnie 60 dni.",
+    "Každé otvorenie sa zaznamená. Chyby sú viditeľné najviac 60 dní.",
+    "Кожне відкриття реєструється. Помилки видно щонайбільше 60 днів.",
+    "Mỗi lần mở đều được ghi lại. Lỗi hiển thị tối đa 60 ngày.",
   ],
   "Poslední technické chyby": [
     "Recent technical errors",
@@ -2807,13 +2807,13 @@ const supplementalTranslations = <String, List<String>>{
     "Фільтрувати завантажені записи",
     "Lọc hồ sơ đã tải",
   ],
-  "Akce, kód, zpráva nebo UID": [
-    "Action, code, message or UID",
-    "Aktion, Code, Nachricht oder UID",
-    "Akcja, kod, komunikat lub UID",
-    "Akcia, kód, správa alebo UID",
-    "Дія, код, повідомлення або UID",
-    "Hành động, mã, thông báo hoặc UID",
+  "Akce nebo kód": [
+    "Action or code",
+    "Aktion oder Code",
+    "Akcja lub kod",
+    "Akcia alebo kód",
+    "Дія або код",
+    "Hành động hoặc mã",
   ],
   "Vymazat filtr": [
     "Clear filter",

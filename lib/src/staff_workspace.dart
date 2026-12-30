@@ -190,10 +190,25 @@ class _StaffRoleGateState extends State<_StaffRoleGate> {
 class StaffWorkspace extends StatelessWidget {
   const StaffWorkspace({super.key});
 
+  Widget _technicalLogs(AccountRole role) {
+    final session = _StaffSession();
+    return TechnicalLogPage(
+      key: ValueKey((feedAccess.identityEpoch, _staffEpoch, role)),
+      sessionChanges: feedAccess,
+      currentUserId: session.currentUserId,
+      send: (data) async => (await FirebaseFunctions.instanceFor(
+        region: 'europe-west3',
+      ).httpsCallable('getTechnicalLogPage').call<Object?>(data)).data,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => _StaffRoleGate(
     builder: (role) => StaffNavigation(
+      key: ValueKey((feedAccess.identityEpoch, _staffEpoch)),
       role: role,
+      technicalLogsEnabled:
+          kIsWeb && WebEnvironment.current.serverTechnicalLogs,
       archiveEnabled:
           role.isAtLeast(AccountRole.administrator) &&
           ArchiveIdentityPolicy.enabled,
@@ -211,6 +226,7 @@ class StaffWorkspace extends StatelessWidget {
         StaffSection.bugs => _StaffBugReports(role: role),
         StaffSection.users => _StaffUserSearch(role: role),
         StaffSection.business => const _BusinessApplicationList(),
+        StaffSection.technicalLogs => _technicalLogs(role),
         StaffSection.archive => const _StaffArchive(),
       },
     ),
@@ -521,222 +537,5 @@ class _StaffInfoCard extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class _SystemOversight extends StatefulWidget {
-  const _SystemOversight({required this.role});
-
-  final AccountRole role;
-
-  @override
-  State<_SystemOversight> createState() => _SystemOversightState();
-}
-
-class _SystemOversightState extends State<_SystemOversight> {
-  static const _pageSize = 25;
-  final _searchController = TextEditingController();
-  final List<QueryDocumentSnapshot<Map<String, dynamic>>> _logs = [];
-  bool _loading = false;
-  bool _hasMore = true;
-  Object? _loadError;
-
-  @override
-  void initState() {
-    super.initState();
-    _recordTechnicalLogAccess(widget.role);
-    _loadNextPage();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadNextPage({bool refresh = false}) async {
-    if (_loading) return;
-    setState(() {
-      _loading = true;
-      _loadError = null;
-      if (refresh) {
-        _logs.clear();
-        _hasMore = true;
-      }
-    });
-    try {
-      Query<Map<String, dynamic>> query = FirebaseFirestore.instance
-          .collection('clientErrorLogs')
-          .where(
-            'createdAt',
-            isGreaterThanOrEqualTo: Timestamp.fromDate(
-              DateTime.now().toUtc().subtract(const Duration(days: 60)),
-            ),
-          )
-          .orderBy('createdAt', descending: true)
-          .limit(_pageSize);
-      if (_logs.isNotEmpty) query = query.startAfterDocument(_logs.last);
-      final page = await query.get();
-      if (!mounted) return;
-      setState(() {
-        _logs.addAll(page.docs);
-        _hasMore = page.docs.length == _pageSize;
-      });
-    } catch (error) {
-      if (mounted) setState(() => _loadError = error);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  List<QueryDocumentSnapshot<Map<String, dynamic>>> get _visibleLogs {
-    final search = _searchController.text.trim().toLowerCase();
-    if (search.isEmpty) return _logs;
-    return _logs.where((document) {
-      final data = document.data();
-      return ['action', 'code', 'message', 'userId'].any(
-        (field) =>
-            (data[field] ?? '').toString().toLowerCase().contains(search),
-      );
-    }).toList();
-  }
-
-  String _formatTimestamp(BuildContext context, Timestamp? timestamp) {
-    if (timestamp == null) return '—';
-    final local = timestamp.toDate().toLocal();
-    final material = MaterialLocalizations.of(context);
-    return '${material.formatMediumDate(local)} '
-        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
-  }
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      Text(
-        tr(context, 'Systémový dohled'),
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
-      const SizedBox(height: 16),
-      ListTile(
-        leading: Icon(Icons.manage_accounts_outlined),
-        title: Text(tr(context, 'Role pracovníků')),
-        subtitle: Text(
-          tr(context, 'Zápis rolí čeká na chráněnou serverovou operaci.'),
-        ),
-      ),
-      ListTile(
-        leading: Icon(Icons.business_outlined),
-        title: Text(tr(context, 'Business účty')),
-        subtitle: Text(
-          tr(
-            context,
-            'Business žádosti vyřizuj v odpovídající části moderace.',
-          ),
-        ),
-      ),
-      ListTile(
-        leading: Icon(Icons.policy_outlined),
-        title: Text(tr(context, 'Audit a monitoring')),
-        subtitle: Text(
-          tr(context, 'Přístupy se auditují a záznamy mají 60denní retenci.'),
-        ),
-      ),
-      const Divider(height: 32),
-      Text(
-        tr(context, 'Poslední technické chyby'),
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _searchController,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          labelText: tr(context, 'Filtrovat načtené záznamy'),
-          hintText: tr(context, 'Akce, kód, zpráva nebo UID'),
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: _searchController.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: tr(context, 'Vymazat filtr'),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() {});
-                  },
-                  icon: const Icon(Icons.clear),
-                ),
-        ),
-      ),
-      const SizedBox(height: 8),
-      if (_loadError != null)
-        ListTile(
-          leading: const Icon(Icons.error_outline),
-          title: Text(tr(context, 'Technické chyby se nepodařilo načíst.')),
-          trailing: TextButton(
-            onPressed: _loading ? null : _loadNextPage,
-            child: Text(tr(context, 'Zkusit znovu')),
-          ),
-        )
-      else if (!_loading && _logs.isEmpty)
-        ListTile(title: Text(tr(context, 'Žádné zaznamenané technické chyby.')))
-      else if (_visibleLogs.isEmpty)
-        ListTile(
-          title: Text(tr(context, 'Filtru neodpovídá žádný načtený záznam.')),
-        )
-      else
-        ..._visibleLogs.map((document) {
-          final data = document.data();
-          return ExpansionTile(
-            leading: const Icon(Icons.bug_report_outlined),
-            title: Text(
-              '${data['action'] ?? 'unknown'} · ${data['code'] ?? 'unknown'}',
-            ),
-            subtitle: Text(
-              _formatTimestamp(context, data['createdAt'] as Timestamp?),
-            ),
-            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SelectableText(data['message'] as String? ?? '—'),
-              ),
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SelectableText('UID: ${data['userId'] ?? '—'}'),
-              ),
-            ],
-          );
-        }),
-      if (_loading)
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(child: CircularProgressIndicator()),
-        )
-      else if (_hasMore)
-        Center(
-          child: OutlinedButton.icon(
-            onPressed: _loadNextPage,
-            icon: const Icon(Icons.expand_more),
-            label: Text(tr(context, 'Načíst dalších 25')),
-          ),
-        ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton.icon(
-          onPressed: _loading ? null : () => _loadNextPage(refresh: true),
-          icon: const Icon(Icons.refresh),
-          label: Text(tr(context, 'Obnovit')),
-        ),
-      ),
-      if (widget.role == AccountRole.owner)
-        ListTile(
-          leading: Icon(Icons.security_outlined),
-          title: Text(tr(context, 'Bezpečnost vlastníka')),
-          subtitle: Text(
-            tr(context, 'Citlivé operace budou vyžadovat nové ověření a 2FA.'),
-          ),
-        ),
-    ],
   );
 }

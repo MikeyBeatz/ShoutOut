@@ -1,36 +1,15 @@
 part of '../main.dart';
 
-class _StaffShouts extends StatefulWidget {
+class _StaffShouts extends StatelessWidget {
   const _StaffShouts({required this.role});
   final AccountRole role;
 
   @override
-  State<_StaffShouts> createState() => _StaffShoutsState();
-}
-
-class _StaffShoutsState extends State<_StaffShouts> {
-  final _countryController = TextEditingController();
-  final _subdivisionController = TextEditingController();
-  final _previewAddressController = TextEditingController();
-  String? _countryCode;
-  String? _subdivisionCode;
-  AddressSelection? _previewLocation;
-  double _previewRadiusKm = 10;
-
-  bool get _hasGlobalAccess => widget.role.isAtLeast(AccountRole.administrator);
-
-  @override
-  void dispose() {
-    _countryController.dispose();
-    _subdivisionController.dispose();
-    _previewAddressController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const SizedBox.shrink();
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey((uid, role)),
       stream: FirebaseFirestore.instance
           .collection('accountRoles')
           .doc(uid)
@@ -43,22 +22,123 @@ class _StaffShoutsState extends State<_StaffShouts> {
             ),
           );
         }
-        if (!roleSnapshot.hasData) {
-          return const ContentLoading();
-        }
+        if (!roleSnapshot.hasData) return const ContentLoading();
         final rawScope = roleSnapshot.data!.data()?['moderationScope'];
         final scope = rawScope is Map<String, dynamic>
             ? rawScope
             : const <String, dynamic>{};
         final countries = _stringList(scope['countries']);
         final subdivisions = _stringList(scope['subdivisions']);
-        final global = _hasGlobalAccess || scope['global'] == true;
-        return Column(
-          children: [
-            _RegionFilter(
-              global: global,
-              countries: countries,
-              subdivisions: subdivisions,
+        final global =
+            role.isAtLeast(AccountRole.administrator) ||
+            scope['global'] == true;
+        return StaffShoutPreview(
+          global: global,
+          countries: countries,
+          subdivisions: subdivisions,
+          buildResults: (country, subdivision, point, radius) =>
+              _RegionalShoutList(
+                countryCode: country,
+                subdivisionCode: subdivision,
+                global: global,
+                allowedCountries: countries,
+                allowedSubdivisions: subdivisions,
+                previewLocation: point,
+                previewRadiusKm: radius,
+              ),
+        );
+      },
+    );
+  }
+}
+
+/// Manual coordinates belong only to the scoped staff list. Feed and
+/// publication location state are independent of this widget.
+class StaffShoutPreview extends StatefulWidget {
+  const StaffShoutPreview({
+    super.key,
+    required this.global,
+    required this.countries,
+    required this.subdivisions,
+    required this.buildResults,
+    this.lookup,
+  });
+  final bool global;
+  final List<String> countries;
+  final List<String> subdivisions;
+  final AddressLookup? lookup;
+  final Widget Function(String?, String?, AddressSelection?, double)
+  buildResults;
+
+  @override
+  State<StaffShoutPreview> createState() => _StaffShoutPreviewState();
+}
+
+class _StaffShoutPreviewState extends State<StaffShoutPreview> {
+  final _countryController = TextEditingController();
+  final _subdivisionController = TextEditingController();
+  final _previewAddressController = TextEditingController();
+  String? _countryCode;
+  String? _subdivisionCode;
+  AddressSelection? _previewLocation;
+  double _previewRadiusKm = 10;
+  int _scopeRevision = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _useAssignedRegion();
+  }
+
+  void _useAssignedRegion() {
+    _subdivisionCode = widget.global ? null : widget.subdivisions.firstOrNull;
+    _countryCode = widget.global || _subdivisionCode != null
+        ? null
+        : widget.countries.firstOrNull;
+  }
+
+  void _clearPreview() {
+    _previewLocation = null;
+    _previewAddressController.clear();
+  }
+
+  @override
+  void didUpdateWidget(StaffShoutPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.global != widget.global ||
+        !listEquals(oldWidget.countries, widget.countries) ||
+        !listEquals(oldWidget.subdivisions, widget.subdivisions)) {
+      // Scope can change without a new account or a lower role. Drop the
+      // previous list, pending lookups and manual text together.
+      _scopeRevision++;
+      _countryController.clear();
+      _subdivisionController.clear();
+      _clearPreview();
+      _previewRadiusKm = 10;
+      _useAssignedRegion();
+    }
+  }
+
+  @override
+  void dispose() {
+    _countryController.dispose();
+    _subdivisionController.dispose();
+    _previewAddressController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    key: ValueKey(_scopeRevision),
+    builder: (context, constraints) => Column(
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: constraints.maxHeight * .65),
+          child: SingleChildScrollView(
+            child: _RegionFilter(
+              global: widget.global,
+              countries: widget.countries,
+              subdivisions: widget.subdivisions,
               countryController: _countryController,
               subdivisionController: _subdivisionController,
               selectedCountry: _countryCode,
@@ -66,39 +146,36 @@ class _StaffShoutsState extends State<_StaffShouts> {
               onApply: (country, subdivision) => setState(() {
                 _countryCode = country;
                 _subdivisionCode = subdivision;
-                _previewLocation = null;
-                _previewAddressController.clear();
+                _clearPreview();
               }),
               previewAddressController: _previewAddressController,
               previewLocation: _previewLocation,
               previewRadiusKm: _previewRadiusKm,
+              lookup: widget.lookup,
+              onPreviewEdited: () {
+                if (_previewLocation != null) {
+                  setState(() => _previewLocation = null);
+                }
+              },
               onPreviewSelected: (selection) =>
                   setState(() => _previewLocation = selection),
               onPreviewRadiusChanged: (radius) =>
                   setState(() => _previewRadiusKm = radius),
-              onPreviewCleared: () => setState(() {
-                _previewLocation = null;
-                _previewAddressController.clear();
-              }),
+              onPreviewCleared: () => setState(_clearPreview),
             ),
-            Expanded(
-              child: !global && countries.isEmpty && subdivisions.isEmpty
-                  ? const _MissingRegionAssignment()
-                  : _RegionalShoutList(
-                      countryCode: _countryCode,
-                      subdivisionCode: _subdivisionCode,
-                      global: global,
-                      allowedCountries: countries,
-                      allowedSubdivisions: subdivisions,
-                      previewLocation: _previewLocation,
-                      previewRadiusKm: _previewRadiusKm,
-                    ),
-            ),
-          ],
-        );
-      },
-    );
-  }
+          ),
+        ),
+        Expanded(
+          child: widget.buildResults(
+            _countryCode,
+            _subdivisionCode,
+            _previewLocation,
+            _previewRadiusKm,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 List<String> _stringList(Object? value) => value is List
@@ -118,6 +195,8 @@ class _RegionFilter extends StatelessWidget {
     required this.previewAddressController,
     required this.previewLocation,
     required this.previewRadiusKm,
+    required this.lookup,
+    required this.onPreviewEdited,
     required this.onPreviewSelected,
     required this.onPreviewRadiusChanged,
     required this.onPreviewCleared,
@@ -134,6 +213,8 @@ class _RegionFilter extends StatelessWidget {
   final TextEditingController previewAddressController;
   final AddressSelection? previewLocation;
   final double previewRadiusKm;
+  final AddressLookup? lookup;
+  final VoidCallback onPreviewEdited;
   final ValueChanged<AddressSelection> onPreviewSelected;
   final ValueChanged<double> onPreviewRadiusChanged;
   final VoidCallback onPreviewCleared;
@@ -207,10 +288,12 @@ class _RegionFilter extends StatelessWidget {
             child: AddressAutocompleteField(
               controller: previewAddressController,
               countryCode:
+                  selectedSubdivision?.split('-').first ??
                   selectedCountry ??
-                  (selectedSubdivision?.split('-').first) ??
-                  (countries.isNotEmpty ? countries.first : ''),
+                  '',
               label: tr(context, 'Ruční poloha pro náhled'),
+              lookup: lookup,
+              onEdited: onPreviewEdited,
               onSelected: onPreviewSelected,
             ),
           ),
@@ -287,15 +370,11 @@ class _RegionalShoutList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var effectiveCountry = countryCode;
-    var effectiveSubdivision = subdivisionCode;
+    final effectiveCountry = countryCode;
+    final effectiveSubdivision = subdivisionCode;
     if (!global) {
       if (effectiveSubdivision == null && effectiveCountry == null) {
-        if (allowedSubdivisions.isNotEmpty) {
-          effectiveSubdivision = allowedSubdivisions.first;
-        } else if (allowedCountries.isNotEmpty) {
-          effectiveCountry = allowedCountries.first;
-        }
+        return const _MissingRegionAssignment();
       }
       if (effectiveCountry != null &&
           !allowedCountries.contains(effectiveCountry)) {

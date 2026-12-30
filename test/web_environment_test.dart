@@ -21,6 +21,25 @@ Map<String, dynamic> gatewayFixture() => {
 };
 
 void main() {
+  test('technical oversight is an opt-in DEV web feature with App Check', () {
+    final config = gatewayFixture();
+    expect(WebEnvironment.fromJson(config).serverTechnicalLogs, isFalse);
+    final active = {...config, 'serverTechnicalLogs': true};
+    expect(WebEnvironment.fromJson(active).serverTechnicalLogs, isTrue);
+    for (final patch in [
+      {'serverTechnicalLogs': 'true'},
+      {'serverTechnicalLogs': 1},
+      {'serverTechnicalLogs': null},
+      {'environment': 'prod'},
+      {'appCheckSiteKey': null},
+    ]) {
+      expect(
+        () => WebEnvironment.fromJson({...active, ...patch}),
+        throwsStateError,
+      );
+    }
+  });
+
   test(
     'nickname authority defaults off and requires an explicit DEV App Check boolean',
     () {

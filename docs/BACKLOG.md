@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,18 %** — 1 325 798 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,49 %** — 1 331 173 / 1 740 288 bodů
 
-Hotovo **375/481** úseků. Dokončeno **121/160** položek BL. Rozpracováno 7.
+Hotovo **379/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -319,8 +319,8 @@ odložené nápady až za hlavními uživatelskými cestami.
     fyzické zařízení je krok pozdějšího mobilního vydání.
 - [x] <a id="bl-045"></a> **Dokončit interní evidenci technických chyb.**
   - [Kontrola 30. 12.](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30)
-    zjistila chybějící vstup k dohledu. Historické splnění BL-045 až BL-047
-    nedokládá současnou dostupnost rozhraní. Ověření je otevřené v MVP-17.
+    zjistila chybějící vstup k dohledu. [Místní oprava](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
+    přidává vstup pro role 5–6 za vypnutou volbou. Ověření v DEV je otevřené v MVP-17.
   - Ukládat bezpečný diagnostický záznam neúspěšné akce, důvod zamítnutí,
     čas, verzi aplikace a nezbytný technický kontext bez hesel, tokenů a
     nadbytečných osobních údajů.
@@ -335,9 +335,12 @@ odložené nápady až za hlavními uživatelskými cestami.
     neměnný audit otevření a 60denní hranici čtení.
   - [ ] <a id="bl-048"></a> **MVP** — Blaze je aktivní; před nasazením připravené Firestore TTL konfigurace
     pro fyzické odstranění `clientErrorLogs` a `technicalLogAccessAudits` změřit
-    objem a schválit účtovaná TTL mazání podle `docs/operations/COST_SAFETY.md`. Do té doby
-    jsou starší záznamy bezpečně nečitelné.
+    objem a schválit účtovaná TTL mazání podle [nákladových pravidel](operations/COST_SAFETY.md).
+    [Limit čtení 60 dní](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
+    se v místním kandidátu vztahuje na chyby i audity. Fyzický výmaz zůstává otevřený.
 - [x] <a id="bl-049"></a> **Umožnit moderátorským a vyšším rolím nastavit polohu pro náhled území.**
+  - [Oprava změny území, editace a práce s klávesnicí](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
+    ověřena místně. Živý důkaz oddělení od publikování je součástí MVP-17.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#etapa-1--stabilita-poloha-a-základní-chování).
 
 - [x] <a id="bl-050"></a> **Změřit a zkrátit dlouhé načítání při registraci.**
@@ -485,7 +488,7 @@ vymezené zvlášť. Dosavadní dokončené e-mailové testy se tím nepřepisuj
     kontrole atomicky vytvoří roli 2, Business profil a první pobočku.
   - [x] <a id="bl-080"></a> Přidat administrátorům a ownerovi frontu ověřených Business žádostí;
     ruční schválení atomicky vytvoří roli, profil, pobočku a audit.
-  - [ ] <a id="bl-081"></a> **MVP** — Doplnit kontrolované zamítnutí a pozastavení Business žádosti
+  - [x] <a id="bl-081"></a> **MVP** — Doplnit kontrolované zamítnutí a pozastavení Business žádosti
     nebo aktivního účtu, včetně bezpečných stavových přechodů v Rules, blokace
     nového firemního publikování při zachování role, odůvodnění, auditu a odpovídajícího stavu v klientovi.
   - [x] <a id="bl-082"></a> Při zamítnutém přidání, úpravě nebo smazání pobočky zachovat obrazovku,

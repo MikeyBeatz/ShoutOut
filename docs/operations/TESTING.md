@@ -158,6 +158,18 @@ CI nepokrývá, zůstávají součástí ověření.
 Pro společný push, práci během CI a seskupení ručních testů platí
 [kontrolní body vydání](RELEASING.md#development-checkpoints).
 
+<a id="rules-emulator-locale"></a>
+
+**Windows a české prostředí emulátoru.** Při zamrznutí odmítané operace
+zkontroluj nejdřív první chybu Javy. U Firestore Emulator 1.22.0 s `cs_CZ`
+test `all client roles, legacy and anonymous` ze [sady Business Rules](../../tools/rules/business_authority.integration.test.mjs)
+30. 12. 2026 opakovaně skončil na `MissingResourceException` pro
+`com.google.firebase.rules.validations.JValidationMessages_messages`.
+Teprve potom se opakovalo `Transaction lock timeout`. U stejného testu
+s `-Duser.language=en -Duser.country=US` před `-jar` prošla všechna
+očekávaná odmítnutí. Nastavení se týká jen procesu emulátoru.
+Není třeba měnit jazyk aplikace, systém ani prodlužovat limity testu.
+
 <a id="dva-rezimy-ci"></a>
 
 ## Dva režimy CI
@@ -1618,10 +1630,15 @@ domluvený testovací cíl. Následující seznam sám takovou operaci neschvalu
   nepřiděluje oprávnění k postihu mimo oblast nebo stejné/vyšší roli;
 - warning, omezení tvorby, dočasný/trvalý ban, zrušení postihu, eskalace a
   označení obsahu jako v pořádku zachovají neměnný audit;
-- technické logy nevidí moderátor ani senior; administrator/owner při otevření
-  vytvoří `technicalLogAccessAudits`;
-- ruční náhled polohy role 3–6 mění pouze prohlížené území, ne jejich scope ani
-  místo publikovaného Shoutu.
+- [technický dohled](WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30) je pro moderátora a seniora
+  nedostupný. Pouhý vstup do moderace ani otevření jiné sekce nesmí vytvořit audit.
+  Pro roli 5–6 zkontrolovat jeden `technicalLogAccessAudits` při otevření, stejný
+  při pokračování a nový po ruční obnově. Odepření zápisu auditu a pozdní odpověď
+  při odchodu ověřovat místně, bez změny oprávnění v DEV.
+- Ruční náhled polohy rolí 3–6 mění pouze prohlížené území. Po úpravě adresy,
+  výměně oblasti nebo účtu nesmí přetrvat starý bod ani výsledky hledání.
+  Ověřit první vložení po zrušení, posun nabídky nad klávesnicí,
+  nezměněný rozsah oprávnění a oddělení od místa publikace.
 
 ## Zařízení a zobrazení
 

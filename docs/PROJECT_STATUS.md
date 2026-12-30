@@ -15,9 +15,18 @@ Obě omezení tvorby i oba zákazy účtu byly zrušeny, audit souhlasí
 a po každém zákazu se vrátil feed. Autor smazal testovací Shout i účet.
 Archivace skončila, fyzický výmaz má původní lhůtu.
 
-Další krok je vyřešit [chybějící vstup k systémovému dohledu](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30).
-Zbývající kontroly `/admin` a náhledu polohy spojit podle rolí s ověřením
-pokynů k posouzení Business.
+[Matice ruční regrese](operations/WEB_REGRESSION_2026-12-13.md#moderation-matrix-dec30)
+rozlišuje už doložené průchody od otevřených kontrol bez změny vah milníků.
+Místně na `aa5a731` prošly [kontroly pozastavení firmy pro BL-081](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
+včetně pobočkového prémia. Produkční průchod MVP-18 zůstává otevřený.
+
+**[Dohled a náhled polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30).**
+Místně připravené čtení chyb s povinným auditem, omezení klientských
+přístupů a rušení neplatné polohy. Prošlo 115 testů klienta, 46 kontrol
+Rules, 12 testů serverové operace a 4 adaptéru. Aktivace je omezená na DEV.
+Po úplném CI a ověření schváleného nasazení
+spojit [dohled, polohu, přímou trasu a pokyny k posouzení firem](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+v jednom průchodu podle rolí.
 
 **[Čitelnost omezení a vysvětlení chyby](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30).**
 Místně prošlo 52 testů a analýza. Po úplném CI byl vydán a ověřen
