@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shoutout/auth_gate.dart' show ContentRestrictionBanner;
 import 'package:shoutout/dialog_feedback.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 import 'package:shoutout/l10n/delegates.dart';
@@ -43,12 +44,16 @@ void _phone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Widget _shippedPage(ThemeMode mode) => Builder(
+Widget _shippedPage(
+  ThemeMode mode, {
+  Widget home = const Scaffold(body: Text('page')),
+  Locale locale = const Locale('cs'),
+}) => Builder(
   builder: (context) {
     final locales =
         const ShoutOutView().build(context) as ValueListenableBuilder<Locale?>;
     final themes =
-        locales.builder(context, const Locale('cs'), locales.child)
+        locales.builder(context, locale, locales.child)
             as ValueListenableBuilder<ThemeMode>;
     final actual = themes.builder(context, mode, themes.child) as MaterialApp;
     return MaterialApp(
@@ -56,10 +61,10 @@ Widget _shippedPage(ThemeMode mode) => Builder(
       darkTheme: actual.darkTheme,
       themeMode: mode,
       builder: actual.builder,
-      locale: const Locale('cs'),
+      locale: locale,
       supportedLocales: actual.supportedLocales,
       localizationsDelegates: actual.localizationsDelegates,
-      home: const Scaffold(body: Text('page')),
+      home: home,
     );
   },
 );
@@ -68,6 +73,40 @@ Color _renderedColor(WidgetTester tester, Finder text) {
   final rich = find.descendant(of: text, matching: find.byType(RichText));
   return tester.widget<RichText>(rich).text.style!.color!;
 }
+
+double _contrast(Color a, Color b) {
+  final first = a.computeLuminance() + .05;
+  final second = b.computeLuminance() + .05;
+  return first > second ? first / second : second / first;
+}
+
+Widget _restrictedPage(
+  ThemeMode mode,
+  Locale locale,
+  String reason, {
+  double scale = 1,
+}) => _shippedPage(
+  mode,
+  locale: locale,
+  home: Builder(
+    builder: (context) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(scale)),
+      child: Column(
+        children: [
+          ContentRestrictionBanner(
+            expiry: DateTime(2026, 12, 31),
+            reason: reason,
+          ),
+          const Expanded(
+            child: Scaffold(body: Center(child: Text('feed'))),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -80,7 +119,102 @@ void main() {
         .load();
   });
 
+  testWidgets('a long restriction reason scrolls without hiding the feed', (
+    tester,
+  ) async {
+    _phone(tester);
+    tester.view.physicalSize = const Size(320, 568);
+    final reason = 'test ' * 99 + 'final';
+    final messages = <String>{};
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final locale in AppLocalizations.supportedLocales) {
+        await tester.pumpWidget(
+          _restrictedPage(mode, locale, reason, scale: 2),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: locale.languageCode);
+        final message = tester.widget<Text>(find.textContaining('final')).data!;
+        expect(message, contains(reason));
+        expect(message, isNot(contains('{value')));
+        final date = MaterialLocalizations.of(
+          tester.element(find.byType(ContentRestrictionBanner)),
+        ).formatMediumDate(DateTime(2026, 12, 31));
+        expect(message, contains(date));
+        messages.add(message.replaceFirst(date, '').split(reason).first);
+        expect(find.text('feed').hitTestable(), findsOneWidget);
+        final scroll = find.descendant(
+          of: find.byType(ContentRestrictionBanner),
+          matching: find.byType(Scrollable),
+        );
+        final position = tester.state<ScrollableState>(scroll).position;
+        expect(position.maxScrollExtent, greaterThan(0));
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getBottomLeft(find.textContaining('final')).dy,
+          lessThanOrEqualTo(tester.getBottomLeft(scroll).dy),
+        );
+      }
+    }
+    expect(messages, hasLength(AppLocalizations.supportedLocales.length));
+    await tester.pumpWidget(_shippedPage(ThemeMode.light));
+    await tester.pumpAndSettle();
+    expect(find.byType(ContentRestrictionBanner), findsNothing);
+    expect(find.text('page'), findsOneWidget);
+  });
+
   for (final brightness in Brightness.values) {
+    testWidgets(
+      'restriction banner contrasts with its actual surface ($brightness)',
+      (tester) async {
+        _phone(tester);
+        final mode = brightness == Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light;
+        await tester.pumpWidget(
+          _restrictedPage(mode, const Locale('cs'), 'Test reason'),
+        );
+        await tester.pumpAndSettle();
+        final banner = find.byType(ContentRestrictionBanner);
+        final context = tester.element(banner);
+        final colors = Theme.of(context).colorScheme;
+        expect(colors.brightness, brightness);
+        final material = find.descendant(
+          of: banner,
+          matching: find.byType(Material),
+        );
+        final background = tester.widget<Material>(material).color!;
+        final message = find.textContaining('Test reason');
+        final rendered = tester
+            .widget<RichText>(
+              find.descendant(of: message, matching: find.byType(RichText)),
+            )
+            .text
+            .style!;
+        expect(
+          _contrast(rendered.color!, background),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(rendered.color, colors.onSurface);
+        expect(
+          rendered.fontWeight!.value,
+          greaterThanOrEqualTo(FontWeight.w600.value),
+        );
+        final icon = tester.widget<Icon>(find.byIcon(Icons.edit_off_outlined));
+        expect(icon.color, colors.error);
+        expect(_contrast(icon.color!, background), greaterThanOrEqualTo(3));
+        expect(
+          tester.widget<Text>(message).data,
+          contains(
+            MaterialLocalizations.of(
+              context,
+            ).formatMediumDate(DateTime(2026, 12, 31)),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets(
       'nickname validation stays red without recoloring notices ($brightness)',
       (tester) async {

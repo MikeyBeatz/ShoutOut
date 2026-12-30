@@ -1908,6 +1908,10 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                         error: error,
                       );
                       if (context.mounted) {
+                        final restriction = contentCreationRestrictionText(
+                          error,
+                          Localizations.localeOf(context).languageCode,
+                        );
                         final message = switch (error.code) {
                           'permission-denied' =>
                             'Shout se nepodařilo publikovat kvůli oprávnění účtu. Zkontroluj ověření e-mailu a stav účtu.',
@@ -1918,11 +1922,12 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              _serverWriteFailureText(
-                                context,
-                                error,
-                                fallback: message,
-                              ),
+                              restriction ??
+                                  _serverWriteFailureText(
+                                    context,
+                                    error,
+                                    fallback: message,
+                                  ),
                             ),
                           ),
                         );

@@ -1525,57 +1525,91 @@ class ContentRestrictionGate extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance
-        .collection('contentRestrictions')
-        .doc(user.uid)
-        .liveSnapshots(),
-    builder: (context, snapshot) {
-      final restriction = snapshot.data?.data();
-      final expiry = (restriction?['expiresAt'] as Timestamp?)?.toDate();
-      if (restriction == null ||
-          expiry == null ||
-          !expiry.isAfter(DateTime.now())) {
-        return child;
-      }
-      return Column(
-        children: [
-          Material(
-            color: Theme.of(context).colorScheme.errorContainer,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.edit_off_outlined),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        trArgs(
-                          context,
-                          'Tvorba Shoutů, komentářů a soukromých odpovědí je omezena do {value0}. Důvod: {value1}',
-                          {
-                            'value0': MaterialLocalizations.of(
-                              context,
-                            ).formatMediumDate(expiry),
-                            'value1': restriction['reason'] ?? '',
-                          },
-                        ),
+  Widget build(BuildContext context) =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('contentRestrictions')
+            .doc(user.uid)
+            .liveSnapshots(),
+        builder: (context, snapshot) {
+          final restriction = snapshot.data?.data();
+          final expiry = (restriction?['expiresAt'] as Timestamp?)?.toDate();
+          if (restriction == null ||
+              expiry == null ||
+              !expiry.isAfter(DateTime.now())) {
+            return child;
+          }
+          return Column(
+            children: [
+              ContentRestrictionBanner(
+                expiry: expiry,
+                reason: restriction['reason'] ?? '',
+              ),
+              Expanded(child: child),
+            ],
+          );
+        },
+      );
+}
+
+class ContentRestrictionBanner extends StatelessWidget {
+  const ContentRestrictionBanner({
+    super.key,
+    required this.expiry,
+    required this.reason,
+  });
+
+  final DateTime expiry;
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final message = trArgs(
+      context,
+      'Tvorba Shoutů, komentářů a soukromých odpovědí je omezena do {value0}. Důvod: {value1}',
+      {
+        'value0': MaterialLocalizations.of(context).formatMediumDate(expiry),
+        'value1': reason,
+      },
+    );
+    return Material(
+      color: activeSanctionSurface(colors),
+      child: SafeArea(
+        bottom: false,
+        child: ConstrainedBox(
+          // A long reason at large text sizes must leave the feed usable.
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .35,
+          ),
+          child: SingleChildScrollView(
+            primary: false,
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.edit_off_outlined, color: colors.error),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      message,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-          Expanded(child: child),
-        ],
-      );
-    },
-  );
+        ),
+      ),
+    );
+  }
 }
 
 class SignInPage extends StatefulWidget {

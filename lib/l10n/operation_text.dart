@@ -2,6 +2,40 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'additional_translations.dart';
 import '../business_premium_text.dart';
 
+/// Only the content creation refusal from requireActor, with or without the
+/// callable's HTTP status suffix. Other denials keep their existing messages.
+String? contentCreationRestrictionText(Object? error, String languageCode) {
+  const reason = 'Content creation is temporarily restricted.';
+  if (error is! FirebaseFunctionsException ||
+      error.code != 'permission-denied' ||
+      (error.message != reason && error.message != '$reason [403]')) {
+    return null;
+  }
+  return _contentCreationRestriction[languageCode] ??
+      _contentCreationRestriction['cs']!;
+}
+
+const _contentCreationRestriction = {
+  'cs': 'Tvorba Shoutů, komentářů a soukromých odpovědí je dočasně omezená.',
+  'en':
+      'Creating Shouts, comments and private replies is temporarily restricted.',
+  'de':
+      'Das Erstellen von Shouts, Kommentaren und privaten Antworten ist vorübergehend eingeschränkt.',
+  'pl':
+      'Tworzenie Shoutów, komentarzy i prywatnych odpowiedzi jest tymczasowo ograniczone.',
+  'sk':
+      'Tvorba Shoutov, komentárov a súkromných odpovedí je dočasne obmedzená.',
+  'uk':
+      'Створення Shout, коментарів і приватних відповідей тимчасово обмежено.',
+  'vi': 'Việc tạo Shout, bình luận và phản hồi riêng tư tạm thời bị hạn chế.',
+  'it':
+      'La creazione di Shout, commenti e risposte private è temporaneamente limitata.',
+  'fr':
+      'La création de Shouts, de commentaires et de réponses privées est temporairement limitée.',
+  'eo':
+      'Kreado de Shout, komentoj kaj privataj respondoj estas provizore limigita.',
+};
+
 /// Accept only the known callable reasons and its observed HTTP 429 wrapper.
 String? publicationRateFailureCode(Object? error) {
   const reasons = {

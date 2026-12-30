@@ -1,3 +1,4 @@
+import 'app_theme.dart';
 import 'l10n/text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -177,12 +178,7 @@ class StaffSanctionHistoryCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final foreground = active ? colors.onSurface : null;
     return Card(
-      color: active
-          ? Color.alphaBlend(
-              colors.error.withValues(alpha: .08),
-              colors.surface,
-            )
-          : null,
+      color: active ? activeSanctionSurface(colors) : null,
       shape: active
           ? RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),

@@ -443,22 +443,18 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
     } on FirebaseException catch (error) {
       await _recordClientError(action: 'publish_shout', error: error);
       if (!mounted) return;
+      final languageCode = Localizations.localeOf(context).languageCode;
       _showMessage(
-        publicationRateLimitText(
+        contentCreationRestrictionText(error, languageCode) ??
+            publicationRateLimitText(
               error,
-              Localizations.localeOf(context).languageCode,
+              languageCode,
               legacyBusiness:
                   _accountRole == AccountRole.business &&
                   !useBusinessBranchPremium,
             ) ??
-            businessPremiumFailureText(
-              error,
-              Localizations.localeOf(context).languageCode,
-            ) ??
-            businessPromoLimitText(
-              error,
-              Localizations.localeOf(context).languageCode,
-            ) ??
+            businessPremiumFailureText(error, languageCode) ??
+            businessPromoLimitText(error, languageCode) ??
             tr(
               context,
               error.code == 'permission-denied'

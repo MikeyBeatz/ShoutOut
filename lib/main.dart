@@ -391,7 +391,7 @@ class ShoutOutView extends StatelessWidget {
               onTertiary: Colors.white,
               error: Color(0xFFC11224),
               onError: Colors.white,
-              // Keep the existing restriction banner independent of field errors.
+              // Keep feed refresh notices independent of field errors.
               errorContainer: Color(0xFFB3261E),
               surface: _shoutSurface,
               onSurface: _shoutText,

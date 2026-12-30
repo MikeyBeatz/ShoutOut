@@ -831,8 +831,16 @@ class _ShoutDetailPageState extends State<ShoutDetailPage> {
       }
     } on FirebaseException catch (error) {
       if (mounted) {
+        final restriction = contentCreationRestrictionText(
+          error,
+          Localizations.localeOf(context).languageCode,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_serverWriteFailureText(context, error))),
+          SnackBar(
+            content: Text(
+              restriction ?? _serverWriteFailureText(context, error),
+            ),
+          ),
         );
       }
       return;
