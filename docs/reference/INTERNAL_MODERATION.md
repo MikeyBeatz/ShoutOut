@@ -86,6 +86,12 @@ role a nesmí se ukládat jako role.
 
 Webová sekce **Shouty** nabízí přidělené regiony. Admin a owner mohou zadat
 libovolnou zemi, ISO 3166-2 oblast nebo zobrazit celý svět.
+V [náhledu polohy](../operations/WEB_REGRESSION_2026-12-13.md#staff-region-search-dec30)
+rozhoduje právě zvolená oblast. Při výběru `CZ-42` musí mít návrh doložený
+Ústecký kraj, i když má pracovník přidělené také celé Česko. Teprve samostatná
+volba `CZ` dovolí hledat ve všech krajích. Výběr jiného regionu zruší ruční
+bod a návrhy. Vzdálenost dále zužuje seznam Shoutů uvnitř regionu.
+Ruční poloha nemění polohu ve feedu ani při publikaci.
 
 Webová sekce **Hlášení** je jedna společná pracovní fronta. Umožňuje filtrovat
 Shouty, komentáře a soukromé odpovědi a řadit podle počtu hlášení, nejnovějších

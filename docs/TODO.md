@@ -37,7 +37,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Povinný audit a oprava náhledu polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
    jsou [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#technical-logs-dev).
    [Přímý vstup rolí 1–4](operations/WEB_REGRESSION_2026-12-13.md#moderation-entry-dec30)
-   dopadl podle očekávání. Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+   dopadl podle očekávání. [Našeptávání podle vybraného regionu](operations/WEB_REGRESSION_2026-12-13.md#staff-region-search-dec30)
+   ověřeno místně. Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
    ověřit nabídku a polohu rolí 3–6, přímý vstup rolí 5–6, dohled s auditem a pokyny pro Business.
    Při ověřování hranic oprávnění oddělit viditelnost ve frontě od možnosti
    otevřít podklad a rozhodnout.

@@ -1547,6 +1547,47 @@ ani práci s polohou. Při kontrolách ve 12:23:54 a 12:54:07 UTC byla kolekce
 `technicalLogAccessAudits` prázdná. Kontrola četla pouze metadata auditů,
 bez obsahu technických chyb.
 
+<a id="staff-region-search-dec30"></a>
+
+### Moderace → Shouty · hledání v aktivním regionu
+
+30. prosince 2026 uživatel na webu `9b041d5` upozornil na nabídku měst mimo
+kraj a posun tlačítek. V původním náhledu se `CZ-42` při hledání zkrátilo
+na `CZ`. Na sadě pěti návrhů se zobrazily všechny, i když do kraje patřil
+jediný. Při načítání se výška pole zvětšila o 8 logických pixelů a po návratu
+výsledků se nabídka vložila do rozložení formuláře. [Čtení Shoutů](../../functions/content_lifecycle_sources.js)
+už kontrolovalo roli a filtr regionu nezávisle na našeptávání.
+
+**Oprava klienta.** [Filtr](../../lib/address_autocomplete.dart) zachovává
+jeden dotaz na Geoapify s limitem pěti návrhů. V omezeném rozsahu se dotaz
+filtruje podle země. Před zobrazením a při výběru klient ověřuje aktivní
+rozsah. Pro kraj vyžaduje úplné `iso3166_2` nebo úplné `state_code` bez
+rozporu. Zkratka, název ani okres samy o sobě nestačí. Pokud první pětice
+neobsahuje ověřitelnou shodu, nabídka může zůstat prázdná. Hledání se
+automaticky nerozšíří. Bez přiřazení a bez globální působnosti je vypnuté.
+Chybná kombinace země a oblasti při ručním použití ponechá předchozí filtr.
+
+[Roletka](../../lib/staff_address_search.dart) se posouvá samostatně nad
+obsahem. V úzkém okně je vzdálenost nad polem. Změna regionu, odebrání
+působnosti a odchod zahodí předchozí návrhy i opožděné odpovědi.
+Registrace, pobočky a filtr ve frontě Hlášení používají původní ovládání.
+Bez úpravy serveru, Rules, rolí, dat nebo polohy pro publikování.
+
+**Místní ověření.** Na původním rozhraní selhalo sedm nových scénářů.
+Po opravě prošlo 80/80 cílených testů včetně [rozsahů a odpovědí služby](../../test/staff_address_scope_test.dart),
+[náhledu](../../test/staff_shout_preview_test.dart), ztráty role, navigace,
+Business, fronty, stránkování a deseti jazyků. Ověřen přechod `CZ-42` →
+`CZ-64` při stejném textu, chyby služby, ovládání šipkami, Enter, Escape,
+dotyk mimo pole, výběr na klávesnici i otočení úzkého displeje. Čtyři místní
+náhledy v šířkách 320, 390 a 760 px se simulovanou klávesnicí používají
+zástupná data. Analýza osmi souborů čistá. Výsledky skutečného Geoapify
+a ruční akceptaci tím nelze potvrdit.
+
+**Po vydání webu** spojit s následujícím průchodem. V `CZ-42` ověřit
+nabídku Ústí nad Labem nebo Litoměřic a vyloučení Brna. Po přepnutí na
+přidělené `CZ` musí zmizet původní výběr a má jít vyhledat Brno.
+Ověřit stabilní ovladače a zrušení bodu bez publikování.
+
 <a id="moderation-session-dec30"></a>
 
 ### Společný klientský průchod po opravách

@@ -1,6 +1,14 @@
 // Supplements verified existing catalogs; stored keys and action codes stay unchanged.
 // Columns: English, German, Polish, Slovak, Ukrainian, Vietnamese.
 const supplementalTranslations = <String, List<String>>{
+  'Zkontroluj kód země a oblasti.': [
+    'Check the country and region codes.',
+    'Prüfe den Länder- und den Regionscode.',
+    'Sprawdź kod kraju i regionu.',
+    'Skontroluj kód krajiny a oblasti.',
+    'Перевір коди країни та регіону.',
+    'Kiểm tra mã quốc gia và khu vực.',
+  ],
   'V okolí': [
     'Nearby',
     'In der Nähe',

@@ -21,6 +21,7 @@ class AddressSelection {
     this.bounds,
     this.resultType,
     this.stateCode,
+    this.isoSubdivisionCode,
   });
 
   final String formatted;
@@ -32,7 +33,7 @@ class AddressSelection {
   final double longitude;
   final String placeId;
   final List<double>? bounds;
-  final String? resultType, stateCode;
+  final String? resultType, stateCode, isoSubdivisionCode;
 
   static List<double>? parseBounds(Object? value) {
     final values = value is Map
@@ -73,12 +74,164 @@ class AddressSelection {
       );
 }
 
+/// Filters the staff preview's suggestions. Authority over Shouts is checked
+/// separately by the server, using the selected region and the Shout's data.
+class StaffAddressScope {
+  const StaffAddressScope({
+    required this.global,
+    this.country,
+    this.subdivision,
+  });
+
+  final bool global;
+  final String? country, subdivision;
+
+  static final _country = RegExp(r'^[A-Z]{2}$');
+  static final _subdivision = RegExp(r'^[A-Z]{2}-[A-Z0-9]{1,8}$');
+
+  // Match the regions in functions/geography_provider.js, excluding districts.
+  static const _czechRegions = {
+    'CZ-10',
+    'CZ-20',
+    'CZ-31',
+    'CZ-32',
+    'CZ-41',
+    'CZ-42',
+    'CZ-51',
+    'CZ-52',
+    'CZ-53',
+    'CZ-63',
+    'CZ-64',
+    'CZ-71',
+    'CZ-72',
+    'CZ-80',
+  };
+
+  String get countryCode => country ?? subdivision?.split('-').first ?? '';
+
+  bool get enabled {
+    final region = subdivision;
+    if (country == null && region == null) return global;
+    if (!_country.hasMatch(countryCode)) return false;
+    return region == null ||
+        _subdivision.hasMatch(region) &&
+            region.startsWith('$countryCode-') &&
+            (countryCode != 'CZ' || _czechRegions.contains(region));
+  }
+
+  bool accepts(AddressSelection place) {
+    if (!enabled ||
+        !place.latitude.isFinite ||
+        !place.longitude.isFinite ||
+        place.latitude.abs() > 90 ||
+        place.longitude.abs() > 180 ||
+        place.formatted.trim().isEmpty) {
+      return false;
+    }
+    if (countryCode.isEmpty) return true;
+    if (place.countryCode != countryCode) return false;
+    // Geoapify can return a short state_code (e.g. UL) alongside iso3166_2.
+    // Never infer an ISO code from an abbreviation or choose between two
+    // contradictory full codes.
+    final state = place.stateCode;
+    final iso = place.isoSubdivisionCode;
+    for (final code in [iso, state]) {
+      if (code != null &&
+          _subdivision.hasMatch(code) &&
+          !code.startsWith('$countryCode-')) {
+        return false;
+      }
+    }
+    if (subdivision == null) return true;
+    if (iso != null && state != null && state.contains('-') && state != iso) {
+      return false;
+    }
+    return (iso ?? state) == subdivision;
+  }
+
+  Future<List<AddressSelection>> lookup(
+    String text, {
+    String apiKey = _geoapifyApiKey,
+  }) async {
+    if (!enabled || text.trim().length < 3) return const [];
+    return _lookupAddress(
+      text.trim(),
+      countryCode,
+      null,
+      scope: this,
+      apiKey: apiKey,
+    );
+  }
+}
+
 typedef AddressLookup =
     Future<List<AddressSelection>> Function(
       String text,
       String countryCode,
       String? searchType,
     );
+
+Future<List<AddressSelection>> _lookupAddress(
+  String text,
+  String countryCode,
+  String? searchType, {
+  StaffAddressScope? scope,
+  String apiKey = _geoapifyApiKey,
+}) async {
+  if (apiKey.isEmpty) return const [];
+  final query = <String, String>{
+    'text': text,
+    'limit': '5',
+    'format': 'json',
+    'apiKey': apiKey,
+    'type': ?searchType,
+    if (RegExp(r'^[A-Za-z]{2}$').hasMatch(countryCode))
+      'filter': 'countrycode:${countryCode.toLowerCase()}',
+  };
+  final request = http.get(
+    Uri.https('api.geoapify.com', '/v1/geocode/autocomplete', query),
+  );
+  final response = await (scope == null
+      ? request
+      : request.timeout(const Duration(seconds: 10)));
+  if (response.statusCode != 200) {
+    if (scope != null) throw StateError('Address lookup failed');
+    return const [];
+  }
+  final payload = jsonDecode(response.body) as Map<String, dynamic>;
+  final results = <AddressSelection>[];
+  for (final item in payload['results'] as List<dynamic>? ?? const []) {
+    try {
+      final data = item as Map<String, dynamic>;
+      final place = AddressSelection(
+        formatted: data['formatted'] as String? ?? '',
+        addressLine1:
+            data['address_line1'] as String? ??
+            data['formatted'] as String? ??
+            '',
+        city:
+            data['city'] as String? ??
+            data['town'] as String? ??
+            data['village'] as String? ??
+            '',
+        postalCode: data['postcode'] as String? ?? '',
+        countryCode: (data['country_code'] as String? ?? '').toUpperCase(),
+        latitude: (data['lat'] as num).toDouble(),
+        longitude: (data['lon'] as num).toDouble(),
+        placeId: data['place_id'] as String? ?? '',
+        bounds: AddressSelection.parseBounds(data['bbox']),
+        resultType: data['result_type'] as String?,
+        stateCode: data['state_code']?.toString(),
+        isoSubdivisionCode: data['iso3166_2']?.toString(),
+      );
+      if (scope == null || scope.accepts(place)) results.add(place);
+    } on TypeError {
+      // One malformed suggestion must not hide a valid regional match.
+      if (scope == null) rethrow;
+    }
+  }
+  return results;
+}
 
 class AddressAutocompleteField extends StatefulWidget {
   const AddressAutocompleteField({
@@ -182,51 +335,6 @@ class _AddressAutocompleteFieldState extends State<AddressAutocompleteField> {
         _suggestions = items;
       });
     });
-  }
-
-  static Future<List<AddressSelection>> _lookupAddress(
-    String text,
-    String countryCode,
-    String? searchType,
-  ) async {
-    if (_geoapifyApiKey.isEmpty) return const [];
-    final query = <String, String>{
-      'text': text,
-      'limit': '5',
-      'format': 'json',
-      'apiKey': _geoapifyApiKey,
-      'type': ?searchType,
-      if (RegExp(r'^[A-Za-z]{2}$').hasMatch(countryCode))
-        'filter': 'countrycode:${countryCode.toLowerCase()}',
-    };
-    final response = await http.get(
-      Uri.https('api.geoapify.com', '/v1/geocode/autocomplete', query),
-    );
-    if (response.statusCode != 200) return const [];
-    final payload = jsonDecode(response.body) as Map<String, dynamic>;
-    return (payload['results'] as List<dynamic>? ?? const []).map((item) {
-      final data = item as Map<String, dynamic>;
-      return AddressSelection(
-        formatted: data['formatted'] as String? ?? '',
-        addressLine1:
-            data['address_line1'] as String? ??
-            data['formatted'] as String? ??
-            '',
-        city:
-            data['city'] as String? ??
-            data['town'] as String? ??
-            data['village'] as String? ??
-            '',
-        postalCode: data['postcode'] as String? ?? '',
-        countryCode: (data['country_code'] as String? ?? '').toUpperCase(),
-        latitude: (data['lat'] as num).toDouble(),
-        longitude: (data['lon'] as num).toDouble(),
-        placeId: data['place_id'] as String? ?? '',
-        bounds: AddressSelection.parseBounds(data['bbox']),
-        resultType: data['result_type'] as String?,
-        stateCode: data['state_code']?.toString(),
-      );
-    }).toList();
   }
 
   void _select(AddressSelection selection) {

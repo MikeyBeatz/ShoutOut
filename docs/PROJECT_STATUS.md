@@ -27,6 +27,9 @@ a web ruší zastaralé výběry místa. Společná místní zkouška použila
 šest rolí a pravidla vydání. V DEV prošlo odmítnutí bez přihlášení
 a kontrola obou motivů úvodní obrazovky. [Přímý odkaz](operations/WEB_REGRESSION_2026-12-13.md#moderation-entry-dec30)
 odmítl role 1–2 a otevřel správu rolím 3–4. Nepřibyl audit dohledu.
+Navazující [oprava nabídky měst](operations/WEB_REGRESSION_2026-12-13.md#staff-region-search-dec30)
+prošla místně 80 cílenými testy. Při výběru kraje musí odpovídat země
+i kód kraje. Vydání webu čeká na úplné CI, živé hledání na společný průchod.
 Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
 navázat nabídkou a polohou rolí 3–4 a poté kontrolami administrátora a vlastníka.
 

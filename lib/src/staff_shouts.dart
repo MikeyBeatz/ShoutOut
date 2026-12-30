@@ -77,12 +77,12 @@ class StaffShoutPreview extends StatefulWidget {
 class _StaffShoutPreviewState extends State<StaffShoutPreview> {
   final _countryController = TextEditingController();
   final _subdivisionController = TextEditingController();
-  final _previewAddressController = TextEditingController();
   String? _countryCode;
   String? _subdivisionCode;
   AddressSelection? _previewLocation;
   double _previewRadiusKm = 10;
   int _scopeRevision = 0;
+  int _searchRevision = 0;
 
   @override
   void initState() {
@@ -97,11 +97,6 @@ class _StaffShoutPreviewState extends State<StaffShoutPreview> {
         : widget.countries.firstOrNull;
   }
 
-  void _clearPreview() {
-    _previewLocation = null;
-    _previewAddressController.clear();
-  }
-
   @override
   void didUpdateWidget(StaffShoutPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -113,7 +108,7 @@ class _StaffShoutPreviewState extends State<StaffShoutPreview> {
       _scopeRevision++;
       _countryController.clear();
       _subdivisionController.clear();
-      _clearPreview();
+      _previewLocation = null;
       _previewRadiusKm = 10;
       _useAssignedRegion();
     }
@@ -123,57 +118,57 @@ class _StaffShoutPreviewState extends State<StaffShoutPreview> {
   void dispose() {
     _countryController.dispose();
     _subdivisionController.dispose();
-    _previewAddressController.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    key: ValueKey(_scopeRevision),
-    builder: (context, constraints) => Column(
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: constraints.maxHeight * .65),
-          child: SingleChildScrollView(
-            child: _RegionFilter(
-              global: widget.global,
-              countries: widget.countries,
-              subdivisions: widget.subdivisions,
-              countryController: _countryController,
-              subdivisionController: _subdivisionController,
-              selectedCountry: _countryCode,
-              selectedSubdivision: _subdivisionCode,
-              onApply: (country, subdivision) => setState(() {
-                _countryCode = country;
-                _subdivisionCode = subdivision;
-                _clearPreview();
-              }),
-              previewAddressController: _previewAddressController,
-              previewLocation: _previewLocation,
-              previewRadiusKm: _previewRadiusKm,
-              lookup: widget.lookup,
-              onPreviewEdited: () {
-                if (_previewLocation != null) {
-                  setState(() => _previewLocation = null);
-                }
-              },
-              onPreviewSelected: (selection) =>
-                  setState(() => _previewLocation = selection),
-              onPreviewRadiusChanged: (radius) =>
-                  setState(() => _previewRadiusKm = radius),
-              onPreviewCleared: () => setState(_clearPreview),
+  Widget build(BuildContext context) => Overlay.wrap(
+    child: LayoutBuilder(
+      key: ValueKey(_scopeRevision),
+      builder: (context, constraints) => Column(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * .65),
+            child: SingleChildScrollView(
+              child: _RegionFilter(
+                global: widget.global,
+                countries: widget.countries,
+                subdivisions: widget.subdivisions,
+                countryController: _countryController,
+                subdivisionController: _subdivisionController,
+                selectedCountry: _countryCode,
+                selectedSubdivision: _subdivisionCode,
+                searchRevision: _searchRevision,
+                onApply: (country, subdivision) => setState(() {
+                  _searchRevision++;
+                  _countryCode = country;
+                  _subdivisionCode = subdivision;
+                  _previewLocation = null;
+                }),
+                previewRadiusKm: _previewRadiusKm,
+                lookup: widget.lookup,
+                onPreviewEdited: () {
+                  if (_previewLocation != null) {
+                    setState(() => _previewLocation = null);
+                  }
+                },
+                onPreviewSelected: (selection) =>
+                    setState(() => _previewLocation = selection),
+                onPreviewRadiusChanged: (radius) =>
+                    setState(() => _previewRadiusKm = radius),
+              ),
             ),
           ),
-        ),
-        Expanded(
-          child: widget.buildResults(
-            _countryCode,
-            _subdivisionCode,
-            _previewLocation,
-            _previewRadiusKm,
+          Expanded(
+            child: widget.buildResults(
+              _countryCode,
+              _subdivisionCode,
+              _previewLocation,
+              _previewRadiusKm,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -191,15 +186,13 @@ class _RegionFilter extends StatelessWidget {
     required this.subdivisionController,
     required this.selectedCountry,
     required this.selectedSubdivision,
+    required this.searchRevision,
     required this.onApply,
-    required this.previewAddressController,
-    required this.previewLocation,
     required this.previewRadiusKm,
     required this.lookup,
     required this.onPreviewEdited,
     required this.onPreviewSelected,
     required this.onPreviewRadiusChanged,
-    required this.onPreviewCleared,
   });
 
   final bool global;
@@ -209,122 +202,175 @@ class _RegionFilter extends StatelessWidget {
   final TextEditingController subdivisionController;
   final String? selectedCountry;
   final String? selectedSubdivision;
+  final int searchRevision;
   final void Function(String? country, String? subdivision) onApply;
-  final TextEditingController previewAddressController;
-  final AddressSelection? previewLocation;
   final double previewRadiusKm;
   final AddressLookup? lookup;
   final VoidCallback onPreviewEdited;
   final ValueChanged<AddressSelection> onPreviewSelected;
   final ValueChanged<double> onPreviewRadiusChanged;
-  final VoidCallback onPreviewCleared;
 
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLowest,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (global) ...[
-            SizedBox(
-              width: 150,
-              child: TextField(
-                controller: countryController,
-                textCapitalization: TextCapitalization.characters,
-                maxLength: 2,
-                decoration: InputDecoration(
-                  labelText: tr(context, 'Země (ISO)'),
-                  counterText: '',
-                ),
-              ),
-            ),
-            SizedBox(
-              width: 190,
-              child: TextField(
-                controller: subdivisionController,
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  labelText: tr(context, 'Oblast (ISO 3166-2)'),
-                ),
-              ),
-            ),
-            FilledButton.icon(
-              onPressed: () => onApply(
-                _normalizedCode(countryController.text),
-                _normalizedCode(subdivisionController.text),
-              ),
-              icon: const Icon(Icons.filter_alt_outlined),
-              label: Text(tr(context, 'Použít')),
-            ),
-            TextButton(
-              onPressed: () {
-                countryController.clear();
-                subdivisionController.clear();
-                onApply(null, null);
-              },
-              child: Text(tr(context, 'Celý svět')),
-            ),
-          ] else ...[
-            Text(tr(context, 'Přidělené regiony:')),
-            for (final code in countries)
-              FilterChip(
-                label: Text(code),
-                selected: selectedCountry == code,
-                onSelected: (_) => onApply(code, null),
-              ),
-            for (final code in subdivisions)
-              FilterChip(
-                label: Text(code),
-                selected: selectedSubdivision == code,
-                onSelected: (_) => onApply(null, code),
-              ),
-          ],
-          SizedBox(
-            width: 340,
-            child: AddressAutocompleteField(
-              controller: previewAddressController,
-              countryCode:
-                  selectedSubdivision?.split('-').first ??
-                  selectedCountry ??
-                  '',
-              label: tr(context, 'Ruční poloha pro náhled'),
-              lookup: lookup,
-              onEdited: onPreviewEdited,
-              onSelected: onPreviewSelected,
-            ),
-          ),
-          DropdownButton<double>(
-            value: previewRadiusKm,
-            items: const [5.0, 10.0, 25.0, 50.0]
-                .map(
-                  (radius) => DropdownMenuItem(
-                    value: radius,
-                    child: Text(
-                      trArgs(context, '{value0} km', {
-                        'value0': radius.toInt(),
-                      }),
-                    ),
+  Widget _radius(BuildContext context) => IntrinsicWidth(
+    child: InputDecorator(
+      decoration: InputDecoration(
+        labelText: tr(context, 'Vzdálenost'),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<double>(
+          value: previewRadiusKm,
+          items: const [5.0, 10.0, 25.0, 50.0]
+              .map(
+                (radius) => DropdownMenuItem(
+                  value: radius,
+                  child: Text(
+                    trArgs(context, '{value0} km', {'value0': radius.toInt()}),
                   ),
-                )
-                .toList(),
-            onChanged: (radius) {
-              if (radius != null) onPreviewRadiusChanged(radius);
-            },
-          ),
-          if (previewLocation != null)
-            TextButton.icon(
-              onPressed: onPreviewCleared,
-              icon: const Icon(Icons.my_location_outlined),
-              label: Text(tr(context, 'Zrušit ruční polohu')),
-            ),
-        ],
+                ),
+              )
+              .toList(),
+          onChanged: (radius) {
+            if (radius != null) onPreviewRadiusChanged(radius);
+          },
+        ),
       ),
     ),
   );
+
+  List<Widget> _worldFilters(BuildContext context) => [
+    SizedBox(
+      width: 150,
+      child: TextField(
+        controller: countryController,
+        textCapitalization: TextCapitalization.characters,
+        maxLength: 2,
+        decoration: InputDecoration(
+          labelText: tr(context, 'Země (ISO)'),
+          counterText: '',
+        ),
+      ),
+    ),
+    SizedBox(
+      width: 190,
+      child: TextField(
+        controller: subdivisionController,
+        textCapitalization: TextCapitalization.characters,
+        decoration: InputDecoration(
+          labelText: tr(context, 'Oblast (ISO 3166-2)'),
+        ),
+      ),
+    ),
+    FilledButton.icon(
+      onPressed: () {
+        final country = _normalizedCode(countryController.text);
+        final region = _normalizedCode(subdivisionController.text);
+        final filter = StaffAddressScope(
+          global: global,
+          country: country,
+          subdivision: region,
+        );
+        if (!filter.enabled) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(tr(context, 'Zkontroluj kód země a oblasti.')),
+            ),
+          );
+          return;
+        }
+        onApply(country, region);
+      },
+      icon: const Icon(Icons.filter_alt_outlined),
+      label: Text(tr(context, 'Použít')),
+    ),
+    TextButton(
+      onPressed: () {
+        countryController.clear();
+        subdivisionController.clear();
+        onApply(null, null);
+      },
+      child: Text(tr(context, 'Celý svět')),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = StaffAddressScope(
+      global: global,
+      country: selectedCountry,
+      subdivision: selectedSubdivision,
+    );
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact =
+                constraints.maxWidth <
+                400 + MediaQuery.textScalerOf(context).scale(160);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (compact && !global)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(tr(context, 'Přidělené regiony:')),
+                  ),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (global)
+                      ..._worldFilters(context)
+                    else ...[
+                      if (!compact) Text(tr(context, 'Přidělené regiony:')),
+                      for (final code in countries)
+                        FilterChip(
+                          label: Text(code),
+                          selected: selectedCountry == code,
+                          onSelected: (_) => onApply(code, null),
+                        ),
+                      for (final code in subdivisions)
+                        FilterChip(
+                          label: Text(code),
+                          selected: selectedSubdivision == code,
+                          onSelected: (_) => onApply(null, code),
+                        ),
+                    ],
+                    if (compact) _radius(context),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        child: StaffAddressSearch(
+                          key: ValueKey(searchRevision),
+                          scope: scope,
+                          lookup: lookup,
+                          onEdited: onPreviewEdited,
+                          onSelected: onPreviewSelected,
+                        ),
+                      ),
+                    ),
+                    if (!compact) ...[
+                      const SizedBox(width: 12),
+                      _radius(context),
+                    ],
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 String? _normalizedCode(String value) {

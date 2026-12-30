@@ -3,6 +3,11 @@ import 'auth_protection_translations.dart';
 
 // Italian, French and Esperanto UI translations. Stable Czech keys are not persisted anew.
 const additionalTranslations = <String, List<String>>{
+  'Zkontroluj kód země a oblasti.': [
+    'Controlla i codici del Paese e della regione.',
+    'Vérifie les codes du pays et de la région.',
+    'Kontrolu la kodojn de la lando kaj regiono.',
+  ],
   'V okolí': ['Nelle vicinanze', 'À proximité', 'Proksime'],
   "Interní poznámka": ["Nota interna", "Note interne", "Interna noto"],
   "Důvod může číst i dotčený uživatel. Neuváděj totožnost oznamovatele ani interní poznámky.": [
