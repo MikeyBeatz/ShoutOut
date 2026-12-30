@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`█████████████████████████████░░░░░░░░░░░` **74,70 %** — 179 272 / 240 000 bodů
+`█████████████████████████████░░░░░░░░░░░` **74,75 %** — 179 397 / 240 000 bodů
 
-Hotovo **265/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
+Hotovo **266/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,49 %** — 1 331 173 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,50 %** — 1 331 298 / 1 740 288 bodů
 
-Hotovo **379/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
+Hotovo **380/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -36,8 +36,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    jsou doložené filtry, návaznost rozhodnutí i historie postihů.
    [Povinný audit a oprava náhledu polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
    jsou [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#technical-logs-dev).
-   V [jednom průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
-   ověřit přímý vstup rolí 1–6, dohled s auditem, náhled polohy a pokyny pro Business.
+   [Přímý vstup rolí 1–4](operations/WEB_REGRESSION_2026-12-13.md#moderation-entry-dec30)
+   dopadl podle očekávání. Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+   ověřit nabídku a polohu rolí 3–6, přímý vstup rolí 5–6, dohled s auditem a pokyny pro Business.
    Při ověřování hranic oprávnění oddělit viditelnost ve frontě od možnosti
    otevřít podklad a rozhodnout.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)

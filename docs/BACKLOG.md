@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,49 %** — 1 331 173 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,50 %** — 1 331 298 / 1 740 288 bodů
 
-Hotovo **379/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
+Hotovo **380/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.

@@ -1278,8 +1278,8 @@ firmě, moderátorovi, seniorovi, administrátorovi a vlastníkovi.
 
 | Oblast | Co musí projít společně | Stav k 30. 12. 2026 |
 |---|---|---|
-| Vstup | Přímý odkaz `/#/admin` u rolí 1 a 2 neotevře žádnou pracovní sekci. | Čeká na prohlížeč. |
-| Vstup | Stejný odkaz u rolí 3–6 ukáže přesně jejich sekce. Při ztrátě role zmizí i otevřený detail. | [Změna role](#role-fix-dec29) ověřena místně. |
+| Vstup | Přímý odkaz `/#/admin` u rolí 1 a 2 neotevře žádnou pracovní sekci. | **Splněno** [odmítnutím obou účtů v DEV](#moderation-entry-dec30). |
+| Vstup | Stejný odkaz u rolí 3–6 ukáže přesně jejich sekce. Při ztrátě role zmizí i otevřený detail. | [Přímý vstup rolí 3–4](#moderation-entry-dec30) prošel. Přesná nabídka a role 5–6 dosud nepotvrzené. [Změna role](#role-fix-dec29) ověřena místně. |
 | Fronta | Oba typy podkladu v globální frontě, jejich zařazení pro obě role, filtry země a kraje, návrat na celý svět a shoda s archivem. | **Splněno** [s krajem](#moderation-region-dec30) i [bez kódu kraje](#regional-warning-dev-dec29). |
 | Fronta | Samostatná kontrola přístupu k podkladu a rozhodnutí mimo působnost, včetně zákazu postihu stejné nebo vyšší role. | [Emulátor](../../functions/moderation_sanctions.integration.test.js) pokrývá část ochrany. Živý důkaz chybí. |
 | Rozhodnutí | Od podkladu přes varování k údajům viditelným příjemci. U druhého případu od předání seniorovi ke schválení. Po dalším pokusu o hlášení a úklidu zůstanou vazby i audit zachované. | **Splněno** [přístupem příjemce](#warning-recipient-dev-dec29), [úklidem](#web-regression-complete-dec29) a [rozhodnutími nad Shoutem a komentářem](#moderation-region-dec30). |
@@ -1534,6 +1534,18 @@ i produkční akceptace MVP-18 zůstávají otevřené.
 `businessExtendedDuration` stále uvádí „Více než 24 hodin“. Pro nové
 Shouty je základem 48 hodin. Při úpravě popisku zohlednit i starší
 příspěvky s jinou původní platností. Ověření oprávnění to neblokuje.
+
+<a id="moderation-entry-dec30"></a>
+
+### Přímý vstup do moderace v DEV 30. prosince
+
+Na [webu `9b041d5`](WEB_ENVIRONMENTS.md#technical-logs-dev) uživatel potvrdil,
+že `/#/admin` pod Bright_Otter_182 a TestBusiness neotevřel správu a oba účty
+viděly zprávu o nedostatečném oprávnění. TestModerator a TestSenior přes
+stejný odkaz do správy vstoupili. Samotný vstup nedokládá složení nabídky
+ani práci s polohou. Při kontrolách ve 12:23:54 a 12:54:07 UTC byla kolekce
+`technicalLogAccessAudits` prázdná. Kontrola četla pouze metadata auditů,
+bez obsahu technických chyb.
 
 <a id="moderation-session-dec30"></a>
 

@@ -25,9 +25,10 @@ Po místních kontrolách a úplném CI je [v DEV ověřený zdroj `9b041d5`](op
 Rules uzavřely přímé čtení chyb, `getTechnicalLogPage` vyžaduje audit
 a web ruší zastaralé výběry místa. Společná místní zkouška použila
 šest rolí a pravidla vydání. V DEV prošlo odmítnutí bez přihlášení
-a kontrola obou motivů úvodní obrazovky. Zbývá spojit
-[dohled, polohu, přímou trasu a pokyny k posouzení firem](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
-v jednom průchodu pod stávajícími účty.
+a kontrola obou motivů úvodní obrazovky. [Přímý odkaz](operations/WEB_REGRESSION_2026-12-13.md#moderation-entry-dec30)
+odmítl role 1–2 a otevřel správu rolím 3–4. Nepřibyl audit dohledu.
+Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+navázat nabídkou a polohou rolí 3–4 a poté kontrolami administrátora a vlastníka.
 
 **[Čitelnost omezení a vysvětlení chyby](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30).**
 Místně prošlo 52 testů a analýza. Po úplném CI byl vydán a ověřen
