@@ -463,7 +463,7 @@ přímé klientské zápisy. [Přehled uživatelských toků](PRODUCT_FLOWS.md).
 | `contentRestrictions/{uid}` | Aktivní časově omezený zákaz tvorby obsahu. |
 | `bans/{uid}` | Aktivní dočasný nebo trvalý zákaz účtu. |
 | `sanctionRevocations/{sanctionId}` | Neměnný audit zrušení postihu a důvodu. |
-| `clientErrorLogs` | Technická chyba klienta. Místní [Rules](../../firestore.rules) ponechávají vytvoření s kvótou a zakazují přímé čtení. [Server](../../functions/technical_logs.js) vydá roli 5–6 po potvrzení auditu jen `createdAtMs`, `expiresAtMs`, povolenou akci a kód. Platí dřívější z `expiresAt` a `createdAt + 60 dní`. |
+| `clientErrorLogs` | Technická chyba klienta. [Rules](../../firestore.rules) v [DEV](../operations/WEB_ENVIRONMENTS.md#technical-logs-dev) ponechávají vytvoření s kvótou a zakazují přímé čtení. [Server](../../functions/technical_logs.js) vydá roli 5–6 po potvrzení auditu jen `createdAtMs`, `expiresAtMs`, povolenou akci a kód. Platí dřívější z `expiresAt` a `createdAt + 60 dní`. |
 | `technicalLogAccessAudits` | Neměnný záznam otevření. Serverová verze 1 obsahuje `schemaVersion`, `userId`, `role`, `action`, `profileCreateTime`, `roleUpdateTime`, `createdAt` a `expiresAt`. Klíč vychází z akce, účtu a ID otevření. Opakování a stránky sdílejí stejný audit. Klient nesmí zapisovat. Čtení metadat vyžaduje způsobilou roli 5–6, platnost a stáří pod 60 dní. |
 
 Jde o [místního kandidáta](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30).

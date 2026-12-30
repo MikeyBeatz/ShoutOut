@@ -345,8 +345,8 @@ Záhlaví a role respektují zvolený jazyk. [Ověření na iPhonu a v Chromu](.
 
 - Role 3–6 mají Přehled, Shouty, Hlášení, Postihy, Hlášení chyb a Uživatele.
 - Administrátor a owner mají také **Business ověření** a v DEV
-  **Neveřejný archiv**. Místní volba [Systémový dohled](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
-  je pro tyto dvě role výchozím nastavením vypnutá. Po zapnutí lze načíst
+  **Neveřejný archiv**. Volba [Systémový dohled](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
+  je zapnutá pouze v DEV pro tyto dvě role. Při jejím otevření lze načíst
   až 25 chyb na stránku a filtrovat načtené řádky podle akce nebo kódu.
   Po skrytí karty se záznamy zahodí a další přístup vyžaduje volbu Obnovit.
   Hlášení chyb od uživatelů jsou samostatná sekce.

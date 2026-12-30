@@ -21,13 +21,13 @@ Místně na `aa5a731` prošly [kontroly pozastavení firmy pro BL-081](operation
 včetně pobočkového prémia. Produkční průchod MVP-18 zůstává otevřený.
 
 **[Dohled a náhled polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30).**
-Místně připravené čtení chyb s povinným auditem, omezení klientských
-přístupů a rušení neplatné polohy. Prošlo 115 testů klienta, 46 kontrol
-Rules, 12 testů serverové operace a 4 adaptéru. Po opravě přesahu prázdného
-seznamu prošlo 22 cílených testů. Aktivace je omezená na DEV.
-Po úplném CI a ověření schváleného nasazení
-spojit [dohled, polohu, přímou trasu a pokyny k posouzení firem](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
-v jednom průchodu podle rolí.
+Po místních kontrolách a úplném CI je [v DEV ověřený zdroj `9b041d5`](operations/WEB_ENVIRONMENTS.md#technical-logs-dev).
+Rules uzavřely přímé čtení chyb, `getTechnicalLogPage` vyžaduje audit
+a web ruší zastaralé výběry místa. Společná místní zkouška použila
+šest rolí a pravidla vydání. V DEV prošlo odmítnutí bez přihlášení
+a kontrola obou motivů úvodní obrazovky. Zbývá spojit
+[dohled, polohu, přímou trasu a pokyny k posouzení firem](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+v jednom průchodu pod stávajícími účty.
 
 **[Čitelnost omezení a vysvětlení chyby](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30).**
 Místně prošlo 52 testů a analýza. Po úplném CI byl vydán a ověřen

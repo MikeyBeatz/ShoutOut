@@ -253,7 +253,7 @@ zvolit i celé město, fyzická přítomnost na adrese se neověřuje.
 Moderátorské toky, hierarchii, sankce, regionální rozsah a audit popisují
 [pravidla moderace](INTERNAL_MODERATION.md). Role 3–4 řeší chování a obsah. Technické chybové logy
 smějí prohlížet pouze administrator a owner. Každé otevření má vytvořit audit.
-[Místní kandidát](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
+[Web DEV](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
 načte chyby teprve při výběru dohledu. Obnova začíná nový audit,
 další stránka a opakování po chybě používají původní. Odchod nebo skrytí
 karty zruší zobrazení dat. Dohled lze zapnout jen v profilu DEV.

@@ -190,7 +190,7 @@ neztrácejí. Celá aplikace je na širokém webu centrovaná do maximální š�
 | `lib/src/account_roles.dart` | Realtime načítání role a moderátorského rozsahu. |
 | `lib/src/moderation.dart` | Moderace dostupná také v mobilním klientovi. |
 | `lib/src/staff_*.dart` | Webový pracovní prostor rolí 3–6 pro uživatele, Shouty, hlášení a postihy. Ruční náhled polohy je vázaný na účet, roli a rozsah. |
-| [`lib/technical_log_page.dart`](../../lib/technical_log_page.dart) | Volitelný dohled rolí 5–6. Při výběru sekce zavolá [`getTechnicalLogPage`](../../functions/technical_logs.js) a počká na potvrzení transakce s auditem. [Místní stav a přechod](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30). |
+| [`lib/technical_log_page.dart`](../../lib/technical_log_page.dart) | Dohled rolí 5–6 v [DEV](../operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Při výběru sekce zavolá [`getTechnicalLogPage`](../../functions/technical_logs.js) a počká na potvrzení transakce s auditem. [Chování a kontroly](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30). |
 | `lib/src/firestore_security.dart` | Limity, bezpečné ID událostí, technické logování a sdílené atomické operace. |
 | `lib/legal.dart` | Právní souhlasy, podmínky a zásady ochrany soukromí. |
 | `lib/l10n/` | Generované ARB překlady a přechodové slovníky `tr` / `businessTr`. |

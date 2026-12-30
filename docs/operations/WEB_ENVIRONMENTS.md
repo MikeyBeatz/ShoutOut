@@ -1,5 +1,51 @@
 # Vývojový a produkční web
 
+<a id="technical-logs-dev"></a>
+
+## Systémový dohled a náhled polohy v moderaci · DEV 30. 12. 2026
+
+[Zdroj `9b041d560c6730ee06392f800225d2c368097c81`](https://github.com/MikeyBeatz/ShoutOut/commit/9b041d560c6730ee06392f800225d2c368097c81)
+z čisté větve `feature/mvp17-regression-evidence` prošel
+[úplným CI 52733483884](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52733483884)
+na první pokus se všemi 29 požadovanými kontrolami. Krok Firestore Rules
+a serverových transakcí trval 5 min 53 s z limitu 6 min. Nastavení CI
+se nezměnilo. Projekt i web jsou `shoutout-dev-46c81`.
+
+| Pořadí | Původní stav | Ověřený stav |
+|---|---|---|
+| Firestore Rules | `25262b0b-5d26-4bb4-988e-378d5e9a4860` | `674a8df4-7c58-4bcb-8d38-5f0b742c325a` |
+| `getTechnicalLogPage` | Dosud chyběla | `gettechnicallogpage-00001-juq`, 11:25:55 UTC |
+| Hosting | [`f109bb3d01c0ca3c`](#restriction-feedback-dev) | `b60f2d2538bf039c`, sestavení dokončené na Hostingu v 11:26:28 UTC |
+
+- Změna složených Rules je omezená na přístup k chybám a auditům.
+  SHA-256 po normalizaci LF je
+  `b5ee0073ca00316c0ca2a32edb436d681e44e6239c4ce5bb480a012a27742cea`.
+  Přímé čtení chyb a klientské zápisy auditů jsou uzavřené.
+- Nová funkce v `europe-west3` odpovídá 127/127 souborům nasazeného ZIPu.
+  První revize obsluhuje 100 % provozu této služby. Gen2, Node 22, CPU 1,
+  256 MiB, 0–1 instance, souběh 1, limit 15 s. Bez přihlášení a App Check
+  vrátila HTTP 401 `UNAUTHENTICATED`. Při zpracování společného balíčku
+  CLI upozornilo na vazbu klíče u exportů bez tohoto parametru.
+  Na nasazené funkci je ověřen jediný odkaz na `SHOUTOUT_FEED_CURSOR_KEY`
+  v1. Oprávnění ke klíči jsou shodná s původním stavem. Hodnotu klíče
+  kontrola nečetla. Původních 40 funkcí, Storage Rules a oba plánovače
+  se při porovnání nezměnily. Indexy ani TTL se nenasazovaly.
+- Do [profilu webu](WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
+  přibyl pouze `serverTechnicalLogs`. Ze 69 souborů se změnily
+  `.last_build_id`, `app-config.json`, `main.dart.js` a písmo Material Icons.
+  SHA-256 manifestu je
+  `f4ded8721e1524689c57b0fe845d78446f0f1e6070b952f06a5c8675f633dd66`.
+  Po vydání souhlasilo 68/68 veřejných souborů na [web.app](https://shoutout-dev-46c81.web.app/?mvp=9b041d5)
+  a 4/4 kontrolních souborů na firebaseapp.com. Přihlášení v izolovaném
+  Chromu při 390 × 844 ve světlém i tmavém motivu se zobrazilo bez chyb
+  přenosu a neošetřených výjimek. [Průchod přihlášených rolí](WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+  zůstává otevřený. Kontroly vydání nečetly živé chyby.
+- Návrat začíná [předchozím webem](#restriction-feedback-dev). Před vydáním
+  jeho uložené sestavení a manifest v `build/mvp17-technical-logs/previous/`
+  souhlasily se stejnými oběma adresami v rozsahu 68 + 4 souborů.
+  Potom vypnout serverovou cestu i její vazbu klíče. Přímý přístup
+  ponechat uzavřený, zachovat audity i klíč používaný feedem.
+
 <a id="restriction-feedback-dev"></a>
 
 ## Čitelnost omezení tvorby a zprávy při odesílání · DEV 30. 12. 2026

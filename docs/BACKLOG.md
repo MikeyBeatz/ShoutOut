@@ -319,8 +319,8 @@ odložené nápady až za hlavními uživatelskými cestami.
     fyzické zařízení je krok pozdějšího mobilního vydání.
 - [x] <a id="bl-045"></a> **Dokončit interní evidenci technických chyb.**
   - [Kontrola 30. 12.](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30)
-    zjistila chybějící vstup k dohledu. [Místní oprava](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
-    přidává vstup pro role 5–6 za vypnutou volbou. Ověření v DEV je otevřené v MVP-17.
+    zjistila chybějící vstup k dohledu. [Oprava v DEV](operations/WEB_ENVIRONMENTS.md#technical-logs-dev)
+    přidává auditovaný vstup pro role 5–6. Přihlášený průchod zůstává otevřený v MVP-17.
   - Ukládat bezpečný diagnostický záznam neúspěšné akce, důvod zamítnutí,
     čas, verzi aplikace a nezbytný technický kontext bez hesel, tokenů a
     nadbytečných osobních údajů.

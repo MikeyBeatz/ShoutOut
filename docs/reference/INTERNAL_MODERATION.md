@@ -54,8 +54,8 @@ právních textů a kompatibilního návratu.
 | 2 | `business` | Firemní profil, provozovny a publikování za pobočku | Schválení/zamítnutí/oprava/pozastavení/reaktivace mají serverový DEV průchod; předplatné a statistiky jsou pozdější plán |
 | 3 | `moderator` | Každodenní moderace a dočasné postihy | Implementováno částečně |
 | 4 | `seniorModerator` | Vedení moderace, dlouhé a trvalé bany, odvolání | Implementováno částečně |
-| 5 | `administrator` | Správa systému, rolí, business účtů a dohled | Role implementována, technický dohled připraven místně |
-| 6 | `owner` | Nejvyšší bezpečnostní a organizační pravomoc | Role implementována, technický dohled připraven místně |
+| 5 | `administrator` | Správa systému, rolí, business účtů a dohled | Role implementována, technický dohled nasazen v DEV |
+| 6 | `owner` | Nejvyšší bezpečnostní a organizační pravomoc | Role implementována, technický dohled nasazen v DEV |
 
 Role jsou uložené v `accountRoles/{uid}`. Přihlášený klient může číst vlastní
 roli, způsobilá moderace také jednotlivé role jiných účtů. Přímé klientské
@@ -169,8 +169,8 @@ Běžný uživatel ani business účet do pracovní části přístup nemají.
 - Senior moderátor používá stejné prostředí s vyššími pravomocemi postihů.
 - Administrátor a owner mají navíc Business ověření a při aktivním
   archivu také Neveřejný archiv. [Systémový dohled](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
-  je místně připravený jen pro tyto dvě role. Vyžaduje potvrzený audit
-  otevření a novou kontrolu role a účtu pro každou stránku. Aktivace je omezená na DEV.
+  je [v DEV](../operations/WEB_ENVIRONMENTS.md#technical-logs-dev) dostupný jen těmto dvěma rolím.
+  Vyžaduje potvrzený audit otevření a novou kontrolu role a účtu pro každou stránku.
   Hlášení chyb od uživatelů jsou samostatná sekce.
 - Business rozhodnutí volají v DEV chráněnou funkci `reviewBusinessApplication`.
   Správa interních rolí je samostatný proces.

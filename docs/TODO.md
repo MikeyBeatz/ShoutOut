@@ -35,9 +35,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 1. **MVP-17 – oprávnění a audit.** Podle [matice kontrol](operations/WEB_REGRESSION_2026-12-13.md#moderation-matrix-dec30)
    jsou doložené filtry, návaznost rozhodnutí i historie postihů.
    [Povinný audit a oprava náhledu polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
-   prošly místními testy včetně prázdného seznamu nad klávesnicí.
-   Před společným průchodem po úplném CI
-   ověřit schválený přechod do DEV včetně nové serverové funkce a Rules.
+   jsou [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#technical-logs-dev).
+   V [jednom průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
+   ověřit přímý vstup rolí 1–6, dohled s auditem, náhled polohy a pokyny pro Business.
    Při ověřování hranic oprávnění oddělit viditelnost ve frontě od možnosti
    otevřít podklad a rozhodnout.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
