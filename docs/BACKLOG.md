@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **75,32 %** — 1 310 798 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,18 %** — 1 325 798 / 1 740 288 bodů
 
-Hotovo **372/481** úseků. Dokončeno **119/160** položek BL. Rozpracováno 8.
+Hotovo **375/481** úseků. Dokončeno **121/160** položek BL. Rozpracováno 7.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -318,6 +318,9 @@ odložené nápady až za hlavními uživatelskými cestami.
     Mobilní a desktopový prohlížeč jsou předstartovní kontrola webového MVP;
     fyzické zařízení je krok pozdějšího mobilního vydání.
 - [x] <a id="bl-045"></a> **Dokončit interní evidenci technických chyb.**
+  - [Kontrola 30. 12.](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30)
+    zjistila chybějící vstup k dohledu. Historické splnění BL-045 až BL-047
+    nedokládá současnou dostupnost rozhraní. Ověření je otevřené v MVP-17.
   - Ukládat bezpečný diagnostický záznam neúspěšné akce, důvod zamítnutí,
     čas, verzi aplikace a nezbytný technický kontext bez hesel, tokenů a
     nadbytečných osobních údajů.
@@ -779,9 +782,10 @@ projektu aplikace; distribuční a nákladové podrobnosti zůstávají v
 ### Navazující ruční test moderace
 
 - [x] <a id="bl-147"></a> **MVP** — Udělit varování běžnému uživateli a ověřit záznam v historii postihů.
-- [ ] <a id="bl-148"></a> **MVP** — Udělit dočasné omezení tvorby a ověřit blokaci Shoutů i komentářů.
+- [x] <a id="bl-148"></a> **MVP** — Udělit dočasné omezení tvorby a ověřit blokaci Shoutů i komentářů.
   - [Odmítnutí obou zápisů](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
-    potvrzeno v DEV bez spotřeby kvót. Po zrušení zbývá potvrdit návrat přístupu.
+    potvrzeno v DEV bez spotřeby kvót. Po zrušení obou omezení zmizel
+    panel ve stejné relaci a původní audit zůstal zachovaný.
 - [x] <a id="bl-149"></a> **MVP** — Skrýt závadný komentář a ověřit jeho stav ve vlákně.
   - [Zásah a čítač](MVP_SERVER_PLAN.md#moderation-public-dev-complete) i
     [pohled běžného účtu do vlákna](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
@@ -789,7 +793,9 @@ projektu aplikace; distribuční a nákladové podrobnosti zůstávají v
 - [x] <a id="bl-150"></a> **MVP** — Eskalovat případ senior moderátorovi a ověřit oddělení obou front.
   - [Předání v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
     potvrdil server i oba moderátoři. Po předání viděl případ z obou rolí už jen senior.
-- [ ] <a id="bl-151"></a> **MVP** — Senior rolí ověřit 90denní a trvalý ban.
+- [x] <a id="bl-151"></a> **MVP** — Senior rolí ověřit 90denní a trvalý ban.
+  - [V DEV ověřeny oba zákazy](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
+    včetně zrušení, návratu feedu v původní relaci a samostatného auditu.
 - [x] <a id="bl-152"></a> **MVP** — Označit obsah jako v pořádku a ověřit nemožnost dalšího hlášení.
   - [V DEV ověřeno schválení seniorem a odmítnutí dalšího hlášení](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30).
     Server jako důvod uvedl schválení obsahu. Fronta zůstala prázdná.

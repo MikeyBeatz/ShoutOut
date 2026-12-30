@@ -54,8 +54,8 @@ právních textů a kompatibilního návratu.
 | 2 | `business` | Firemní profil, provozovny a publikování za pobočku | Schválení/zamítnutí/oprava/pozastavení/reaktivace mají serverový DEV průchod; předplatné a statistiky jsou pozdější plán |
 | 3 | `moderator` | Každodenní moderace a dočasné postihy | Implementováno částečně |
 | 4 | `seniorModerator` | Vedení moderace, dlouhé a trvalé bany, odvolání | Implementováno částečně |
-| 5 | `administrator` | Správa systému, rolí, business účtů a dohled | Role a technický dohled implementovány; část správy navržena |
-| 6 | `owner` | Nejvyšší bezpečnostní a organizační pravomoc | Role a technický dohled implementovány; část správy navržena |
+| 5 | `administrator` | Správa systému, rolí, business účtů a dohled | Role implementována, chybí vstup do technického dohledu |
+| 6 | `owner` | Nejvyšší bezpečnostní a organizační pravomoc | Role implementována, chybí vstup do technického dohledu |
 
 Role jsou uložené v `accountRoles/{uid}`. Přihlášený klient může číst vlastní
 roli, způsobilá moderace také jednotlivé role jiných účtů. Přímé klientské
@@ -167,10 +167,10 @@ Běžný uživatel ani business účet do pracovní části přístup nemají.
 
 - Moderátor vidí přehled, hlášení a historii postihů.
 - Senior moderátor používá stejné prostředí s vyššími pravomocemi postihů.
-- Administrátor a owner navíc vidí systémový dohled.
-- Evidence technických chyb je součást systémového dohledu pouze pro
-  administrátora a ownera. Moderátor ani senior moderátor k ní přístup nemají;
-  řeší chování uživatelů a nahlášený obsah.
+- Administrátor a owner mají navíc Business ověření a při aktivním
+  archivu také Neveřejný archiv. Technické logy smějí číst jen tyto
+  dvě role, ale [vstup k systémovému dohledu v nabídce chybí](../operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30).
+  Hlášení chyb od uživatelů jsou samostatná sekce.
 - Business rozhodnutí volají v DEV chráněnou funkci `reviewBusinessApplication`.
   Správa interních rolí je samostatný proces.
 - Sekce Uživatelé umožňuje vyhledat přesné UID nebo přezdívku a zobrazit roli,

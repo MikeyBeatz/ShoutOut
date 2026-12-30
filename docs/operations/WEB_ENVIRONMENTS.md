@@ -1,5 +1,29 @@
 # Vývojový a produkční web
 
+<a id="restriction-feedback-dev"></a>
+
+## Čitelnost omezení tvorby a zprávy při odesílání · DEV 30. 12. 2026
+
+[Zdroj `dfcd9552bbb885c4c74051224b7aacbef2338cce`](https://github.com/MikeyBeatz/ShoutOut/commit/dfcd9552bbb885c4c74051224b7aacbef2338cce)
+z čisté větve `fix/content-restriction-feedback` prošel
+[úplným CI 52649199365](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52649199365)
+včetně všech 29 požadovaných kontrol. Pouze Firebase Hosting projektu
+a webu `shoutout-dev-46c81`, vydání `f109bb3d01c0ca3c` v 01:22:35 UTC.
+
+- [Panel aktivního omezení a zpracování chyb](WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30)
+  se změnily na klientovi. Functions, pravidla a konfigurace zůstaly
+  beze změny. Ze 69 souborů sestavení se změnil pouze `main.dart.js`.
+  SHA-256 manifestu je
+  `9759f55bfc4d0153cecdc28d65d2852fa6de528cd7ef10b67914f26dc932ba35`.
+- Po vydání souhlasilo 68/68 veřejných souborů na [web.app](https://shoutout-dev-46c81.web.app/?mvp=dfcd955)
+  a 4/4 kontrolních souborů na firebaseapp.com. Přihlašovací obrazovka
+  v izolovaném Chromu při 390 × 844 se v obou motivech načetla bez chyb
+  přenosu a neošetřených výjimek. [Přihlášený průchod](WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
+  proběhl na předchozí verzi.
+- Pro návrat je ověřený [předchozí web](#nearby-dev) `e5ff6d0552000101`.
+  Kopie sestavení a manifestu v `build/restriction-dfcd955/previous/`
+  před vydáním souhlasila s oběma adresami v témže rozsahu.
+
 <a id="nearby-dev"></a>
 
 ## Poloha nových osobních Shoutů a popisek „V okolí“ · DEV 29. 12. 2026

@@ -9,18 +9,20 @@ Aktualizováno 30. prosince 2026. [Priority a milníky](TODO.md) ·
 uzavřel BL-149, BL-150 a BL-152. Prošly [filtry `CZ` a `CZ-42`](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29),
 skrytí komentáře, předání seniorovi i odmítnutí dalšího hlášení po schválení.
 Autor Shout smazal, historie i archiv souhlasí a fronta je prázdná.
-U [omezení tvorby](BACKLOG.md#bl-148) a [dlouhých zákazů](BACKLOG.md#bl-151)
-prošlo [19 testů klienta a dva místní průchody](operations/WEB_REGRESSION_2026-12-13.md#sanctions-rehearsal-dec30)
-včetně zrušení trvalého zákazu. Pro [schválený průchod v DEV](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-proposal)
-jsou ověřené služby, oba moderátoři i [vazba nového účtu na jeho jediný Shout](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30).
-Uživatel potvrdil odmítnutí publikace i komentáře během denního omezení
-v DEV. Čítače a limity se nezměnily. Server potvrdil zrušení stejným
-moderátorem. Druhým zásahem vzniklo 90denní omezení tvorby. Před testem
-zákazů účtu ověřit jeho zrušení a návrat přístupu.
+[Průchod na dočasném účtu](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
+uzavřel [BL-148](BACKLOG.md#bl-148) a [BL-151](BACKLOG.md#bl-151).
+Obě omezení tvorby i oba zákazy účtu byly zrušeny, audit souhlasí
+a po každém zákazu se vrátil feed. Autor smazal testovací Shout i účet.
+Archivace skončila, fyzický výmaz má původní lhůtu.
+
+Další krok je vyřešit [chybějící vstup k systémovému dohledu](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30).
+Zbývající kontroly `/admin` a náhledu polohy spojit podle rolí s ověřením
+pokynů k posouzení Business.
 
 **[Čitelnost omezení a vysvětlení chyby](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30).**
-Místně prošlo 52 testů a analýza. Po úplném CI vydat pouze web DEV.
-Původní web `f75ae2b` zůstává návratovou verzí.
+Místně prošlo 52 testů a analýza. Po úplném CI byl vydán a ověřen
+[web DEV `dfcd955`](operations/WEB_ENVIRONMENTS.md#restriction-feedback-dev).
+Přihlášený test postihů proběhl na předchozí verzi `f75ae2b`.
 
 **[MVP-12](TODO.md#mvp-12) je dokončený.** Na mobilní ověření navázal
 [Chrome se simulovanou polohou v Ústí](operations/WEB_REGRESSION_2026-12-13.md#desktop-location-dec30).
@@ -117,7 +119,7 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [f75ae2b, 29. 12. 2026](operations/WEB_ENVIRONMENTS.md#nearby-dev) · [CI 52621916160](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52621916160) · Hosting `e5ff6d0552000101`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
+| Web | [dfcd955, 30. 12. 2026](operations/WEB_ENVIRONMENTS.md#restriction-feedback-dev) · [CI 52649199365](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52649199365) · Hosting `f109bb3d01c0ca3c`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
 | Firestore Rules | [3f3d027, 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev) · Změnil se pouze blok oznámení. [Ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
 | Functions | Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
@@ -149,7 +151,7 @@ jsou v DEV vypnutá. Doručení čeká na zřízení a ověření `alerts@shouto
 |---|---|
 | Feed | [A0–A3 a B1–B4](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete) včetně synchronizace přečtení, řazení, pohybu a novinek prošly v DEV. [Start po opravě](operations/FEED_STARTUP_VISIBILITY_2026-11-30.md#client-accepted) prošel na obou účtech. |
 | Obsah | [Serverová brána](MVP_SERVER_PLAN.md#gateway) v DEV zajišťuje tvorbu Shoutů, komentářů a soukromých odpovědí, reakce, uložení, hlášení, mazání komentářů a Shoutů, čítače i opakování požadavků. [Uzavření přímých zápisů](MVP_SERVER_PLAN.md#au03-dev) dokončilo vývojovou část MVP-16. Zbývá produkční přijetí. |
-| Moderace | [Fronta a řízené rozhodování](plans/MODERATION_QUEUE_COMPLETENESS.md), [archivní podklad hlášení](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results) i [webová regrese s varováním](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29) ověřeny v DEV. Další druhy postihů a produkční ověření zůstávají otevřené. |
+| Moderace | [Fronta](plans/MODERATION_QUEUE_COMPLETENESS.md), [archivní podklad](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md#archive-dev-pilot-results), [varování](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29) a [omezení i zákazy](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30) ověřeny v DEV. Zbývá uzavřít společnou regresi rolí a Business a později produkční aktivaci. |
 | Business | [Ruční prémium](plans/BUSINESS_BRANCH_PREMIUM.md#branch-pilot-complete) a [50 Shoutů za 24 hodin s odstupem 2 minut](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete) platí po pobočkách. [Dvě promo místa](plans/BUSINESS_PROMO_LIMIT.md) firma sdílí. [Pilot identity](plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete) je uzavřený. Celková regrese a přijetí zůstávají otevřené. |
 | Geografie | MVP-12 prošel [na mobilu v Ústí včetně návratu do Litoměřic](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice) i [na počítači se simulovanou polohou](operations/WEB_REGRESSION_2026-12-13.md#desktop-location-dec30). [DEV obohacení a archivní vazby](plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-pilot-complete) splnily MVP-13. |
 | Životnost | [Serverová expirace](MVP_SERVER_PLAN.md#lifecycle), uzamčení interakcí a [archiv](plans/accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md) jsou ověřené v DEV. Po skončení veřejné platnosti následuje 7 dní vlastní historie a 60 dní neveřejného archivu. Dřívější závazný termín účtu má přednost. |

@@ -1157,6 +1157,7 @@ komentářů. Počet komentářů byl nulový a vlákno prázdné.
 V 01:41:06 stejný moderátor omezení zrušil. Kontrola v 01:42 ověřila
 nezměněný původní záznam, samostatné zrušení se stejnou lhůtou a obě
 potvrzení serverových operací. Zmizela aktivní vazba, zákaz účtu nevznikl.
+Uživatel potvrdil zmizení panelu i návrat k feedu ve stejné relaci.
 
 **Odchylka při druhém zásahu.** V 01:46:34 uložil TestSenior na témže
 Shoutu `restrict90d`. Výsledek operace, rozhodnutí i aktivní vazba
@@ -1165,7 +1166,42 @@ nedokládá `ban90d`. V místním testu s českým [dialogem](../../lib/moderati
 a [popisky z nasazené verze](../../lib/src/moderation.dart) všechny tři volby
 `restrict90d`, `ban90d` a `banPermanent` předaly odpovídající hodnotu.
 Zkouška skončila u předání volby z dialogu a nezapsala nic do DEV.
-Záznam serveru sám o sobě nedokládá, kterou položku uživatel viděl.
+Uživatel následně potvrdil výběr omezení tvorby, červený pruh a dostupný
+feed. TestSenior zrušil omezení v 01:55:04. Panel v původní relaci zmizel.
+V 01:57 nebylo aktivní žádné omezení ani zákaz. U obou omezení souhlasily
+původní neměnné záznamy, samostatná zrušení, čtyři doklady operací a vazby
+na jediný archivovaný Shout. Tím je [BL-148](../BACKLOG.md#bl-148) splněno.
+
+**Zákazy účtu.** TestSenior použil stejný Shout a stejné UID. Obě
+rozhodnutí nahradila feed [obrazovkou blokace](../../lib/auth_gate.dart).
+Uživatel po každém zrušení potvrdil návrat feedu v původní relaci.
+
+| Rozhodnutí | Uloženo 30. 12. (SEČ) | Platnost při uložení | Zrušeno (SEČ) |
+|---|---|---|---|
+| `ban90d` | 01:57:55 | 90 × 24 hodin do 30. 3. 2027, 00:57:55 UTC | 01:59:25 |
+| `banPermanent` | 02:00:52 | `permanent: true`, `expiresAt: null`, příjemce viděl „Trvalý ban“ | 02:02:05 |
+
+Po zrušení posledního zákazu chyběly obě aktivní vazby. Kontrola ověřila
+čtyři nezměněná rozhodnutí, čtyři samostatné doklady zrušení stejnými
+moderátory a osm potvrzení operací. Počty předchozích postihů byly
+postupně 0, 1, 2 a 3. Při každém zásahu souhlasily oprávnění, důvod,
+lhůty i odkaz na archiv. [BL-151](../BACKLOG.md#bl-151) je splněno.
+
+**Úklid.** Autor smazal vlastní Shout, ověřil ho v Expirovaných jen
+ke čtení a smazal svůj dočasný účet. Aplikace se vrátila na přihlášení.
+Všechny časy níže jsou v SEČ 30. 12. 2026, pokud není uvedeno jinak.
+
+- Ve 02:02:57 skončila veřejná dostupnost. Server potvrdil jeden úspěšný
+  `deleteShout`, stav `deleted`, nulový počet komentářů a žádné hlášení.
+  [Hlavička vlákna](../../functions/content_lifecycle.js) zachovala hranice
+  historie 6. 1. a archivu 7. 3. 2027. Pro data autora platí i samostatná
+  lhůta výmazu účtu.
+- Ve 02:03:33 vznikla žádost o smazání, ve 02:03:37 bylo potvrzeno odstranění
+  z Auth. Ve 02:12:10 úloha dokončila `content-archived`. Kontrola ve 02:14
+  ověřila nepřítomnost v Auth, označení veřejného profilu `deleted`,
+  vazbu původního archivu a všechna rozhodnutí i zrušení. Žádné omezení
+  ani zákaz nezůstaly aktivní. [Výmaz po 60 dnech](../../functions/account_purge_guard.js)
+  je naplánován na 28. 2. 2027 ve 02:03:33. Fyzický výmaz se zatím neověřoval.
 
 **Zjištění v klientu na `f75ae2b`.** Uživatel popsal špatně čitelné
 záhlaví s tenkým tmavým písmem na červené a obecnou chybu při odeslání
@@ -1204,7 +1240,39 @@ server, doby postihů i nastavení opakování zůstaly beze změny.
 Prošlo 52 testů v sedmi cílených sadách. Po rozšíření testu na oba motivy
 znovu prošly tři testy záhlaví a analýza deseti dotčených souborů.
 Zkoušky v přihlášeném prohlížeči na `f75ae2b` dokládají původní chování.
-Kvůli úpravě vzhledu nevzniká další účet ani postih.
+[Vydání `dfcd955` v DEV](WEB_ENVIRONMENTS.md#restriction-feedback-dev)
+bylo ověřeno porovnáním souborů a načtením webu v obou motivech.
+Nová hláška a vzhled panelu byly ověřeny v cílených testech.
+Kvůli úpravě vzhledu nevznikl další účet ani postih.
+
+<a id="moderation-remaining-dec30"></a>
+
+### Co po průchodu postihů zbývá v MVP-17
+
+[Scénáře pro role](TESTING.md#moderace-a-administrace) zahrnují i přímý
+vstup na `/#/admin`, technické logy a místní polohu pro náhled Shoutů.
+[Kontrola mobilní nabídky](#manual-dec22), [přepnutí účtů](#web-regression-complete-dec29)
+a [filtry fronty](#moderation-region-dec30) tyto tři případy plně nepokrývají.
+
+- **Technické logy.** [Změna 5d8f8de](https://github.com/MikeyBeatz/ShoutOut/commit/5d8f8de2c438854aeaf27ec5d3475e64355fa9e8)
+  nahradila stránku „Systém“ stránkou „Business ověření“. Ke 30. 12.
+  [nabídka](../../lib/staff_navigation.dart) ani [pracovní prostředí](../../lib/src/staff_workspace.dart)
+  nevytvářejí `_SystemOversight`. „Hlášení chyb“ pracují s podněty
+  uživatelů. [Pravidla](../../firestore.rules) pro čtení `clientErrorLogs`
+  a vytvoření `technicalLogAccessAudits` kontrolují role odděleně.
+  V odpojené obrazovce běží [zápis auditu](../../lib/src/firestore_security.dart)
+  a načtení nezávisle, selhání auditu nezastaví čtení.
+  Před průchodem vyřešit vstup pouze pro role 5–6 a ověřit návaznost
+  na úspěšný audit až při otevření. Samotné sestavení všech položek
+  v `IndexedStack` nesmí spouštět přístup. Technické logy se při této
+  kontrole nečetly. Změna aplikace a oprávnění nebyla součástí opravy panelu.
+- **Společná kontrola v DEV.** Doložit přímou trasu pro role 1–6
+  a [náhled polohy](../../lib/src/staff_shouts.dart) pro role 3–6 včetně
+  oddělení od působnosti a polohy při publikování. S oprávněným účtem
+  spojit [pokyny k posouzení Business](../plans/BUSINESS_REVIEW_GUIDANCE.md)
+  v rozhodovacím dialogu a jeho zavření bez změny firmy.
+  [Pilot identity](../plans/BUSINESS_IDENTITY_DEV_ROLLOUT.md#client-pilot-complete),
+  varování a postihy kvůli tomu neopakovat.
 
 <a id="regional-warning-proposal"></a>
 

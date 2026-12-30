@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **75,32 %** — 1 310 798 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,18 %** — 1 325 798 / 1 740 288 bodů
 
-Hotovo **372/481** úseků. Dokončeno **119/160** položek BL. Rozpracováno 8.
+Hotovo **375/481** úseků. Dokončeno **121/160** položek BL. Rozpracováno 7.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,14 +32,12 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-17 – zbývající postihy.** [Společný průchod v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
-   je uzavřený včetně úklidu. [Místní ověření](operations/WEB_REGRESSION_2026-12-13.md#sanctions-rehearsal-dec30)
-   prošlo. V [samostatném schváleném průchodu](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-proposal)
-   dokončit [kontrolu omezení tvorby](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
-   po zrušení obou omezení a ověřit [dlouhé zákazy](BACKLOG.md#bl-151) na témže
-   dočasném účtu. Stávající testovací účty těmito postihy neomezovat.
-   [Úprava záhlaví a hlášky](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30)
-   prošla místně, čeká na úplné CI a vydání webu DEV.
+1. **MVP-17 – oprávnění a audit.** Vyřešit [chybějící vstup k technickým logům](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30)
+   pro role 5–6 a ověřit audit otevření. Přímý vstup na `/admin` a náhled
+   polohy spojit s bodem 3. [Regionální rozhodnutí](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
+   i [omezení tvorby, oba zákazy a jejich zrušení](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
+   jsou v DEV uzavřené včetně úklidu. [Záhlaví a hlášky](operations/WEB_ENVIRONMENTS.md#restriction-feedback-dev)
+   jsou nasazené na webu DEV.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)

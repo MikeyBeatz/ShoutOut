@@ -345,7 +345,8 @@ Záhlaví a role respektují zvolený jazyk. [Ověření na iPhonu a v Chromu](.
 
 - Role 3–6 mají Přehled, Shouty, Hlášení, Postihy, Hlášení chyb a Uživatele.
 - Administrátor a owner mají také **Business ověření** a v DEV
-  **Neveřejný archiv**. Technické logy jsou přístupné pouze těmto dvěma rolím.
+  **Neveřejný archiv**. Technické logy jsou vyhrazené těmto dvěma rolím,
+  ale [vstup do systémového dohledu chybí](../operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30).
   Hlášení chyb od uživatelů jsou samostatná sekce.
 - [Fronta hlášení](../plans/MODERATION_QUEUE_COMPLETENESS.md#dev-pilot-complete)
   seskupuje případy a stránkuje po nejvýše 50 položkách. Umožňuje volbu typu,
