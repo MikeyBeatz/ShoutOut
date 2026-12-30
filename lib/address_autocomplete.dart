@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'l10n/business_text.dart';
+import 'staff_region_boundaries.dart';
 
 const _geoapifyApiKey = String.fromEnvironment('GEOAPIFY_API_KEY');
 
@@ -22,7 +23,32 @@ class AddressSelection {
     this.resultType,
     this.stateCode,
     this.isoSubdivisionCode,
-  });
+  }) : _requestedBoundary = null;
+
+  // Only an actual boundary-filtered request can provide this evidence.
+  // Never deserialize it from a saved address or infer it from a region name.
+  AddressSelection._geoapify(
+    Map<String, dynamic> data,
+    StaffAddressScope? scope,
+  ) : _requestedBoundary = scope?._boundary,
+      formatted = data['formatted'] as String? ?? '',
+      addressLine1 =
+          data['address_line1'] as String? ??
+          (scope == null ? data['formatted'] as String? ?? '' : ''),
+      city =
+          data['city'] as String? ??
+          data['town'] as String? ??
+          data['village'] as String? ??
+          '',
+      postalCode = data['postcode'] as String? ?? '',
+      countryCode = (data['country_code'] as String? ?? '').toUpperCase(),
+      latitude = (data['lat'] as num).toDouble(),
+      longitude = (data['lon'] as num).toDouble(),
+      placeId = data['place_id'] as String? ?? '',
+      bounds = parseBounds(data['bbox']),
+      resultType = data['result_type'] as String?,
+      stateCode = data['state_code']?.toString(),
+      isoSubdivisionCode = data['iso3166_2']?.toString();
 
   final String formatted;
   final String addressLine1;
@@ -34,6 +60,7 @@ class AddressSelection {
   final String placeId;
   final List<double>? bounds;
   final String? resultType, stateCode, isoSubdivisionCode;
+  final String? _requestedBoundary;
 
   static List<double>? parseBounds(Object? value) {
     final values = value is Map
@@ -89,25 +116,9 @@ class StaffAddressScope {
   static final _country = RegExp(r'^[A-Z]{2}$');
   static final _subdivision = RegExp(r'^[A-Z]{2}-[A-Z0-9]{1,8}$');
 
-  // Match the regions in functions/geography_provider.js, excluding districts.
-  static const _czechRegions = {
-    'CZ-10',
-    'CZ-20',
-    'CZ-31',
-    'CZ-32',
-    'CZ-41',
-    'CZ-42',
-    'CZ-51',
-    'CZ-52',
-    'CZ-53',
-    'CZ-63',
-    'CZ-64',
-    'CZ-71',
-    'CZ-72',
-    'CZ-80',
-  };
-
   String get countryCode => country ?? subdivision?.split('-').first ?? '';
+  String? get _boundary => staffCzechBoundaries[subdivision];
+  static const _candidateLimit = 20;
 
   bool get enabled {
     final region = subdivision;
@@ -116,11 +127,15 @@ class StaffAddressScope {
     return region == null ||
         _subdivision.hasMatch(region) &&
             region.startsWith('$countryCode-') &&
-            (countryCode != 'CZ' || _czechRegions.contains(region));
+            (countryCode != 'CZ' || _boundary != null);
   }
+
+  bool canSearch(String text) =>
+      enabled && text.trim().length >= (countryCode == 'CZ' ? 2 : 3);
 
   bool accepts(AddressSelection place) {
     if (!enabled ||
+        place.resultType != 'city' ||
         !place.latitude.isFinite ||
         !place.longitude.isFinite ||
         place.latitude.abs() > 90 ||
@@ -143,6 +158,15 @@ class StaffAddressScope {
       }
     }
     if (subdivision == null) return true;
+    if (place._requestedBoundary != null &&
+        place._requestedBoundary != _boundary) {
+      return false;
+    }
+    // Geoapify omits both codes on some settlements, including Siřejovice.
+    // The country AND boundary filters are sufficient only for that request.
+    if (iso == null && state == null) {
+      return _boundary != null && place._requestedBoundary == _boundary;
+    }
     if (iso != null && state != null && state.contains('-') && state != iso) {
       return false;
     }
@@ -152,16 +176,48 @@ class StaffAddressScope {
   Future<List<AddressSelection>> lookup(
     String text, {
     String apiKey = _geoapifyApiKey,
+    AddressLookup? search,
   }) async {
-    if (!enabled || text.trim().length < 3) return const [];
-    return _lookupAddress(
-      text.trim(),
-      countryCode,
-      null,
-      scope: this,
-      apiKey: apiKey,
-    );
+    if (!canSearch(text)) return const [];
+    final name = text.trim();
+    // Geoapify returns no city for a bare two-letter name such as Aš.
+    final query = name.length == 2 ? '$name, Česko' : name;
+    final candidates = search == null
+        ? await _lookupAddress(
+            query,
+            countryCode,
+            'city',
+            scope: this,
+            apiKey: apiKey,
+          )
+        : await search(query, countryCode, 'city');
+    final exact = <AddressSelection>[];
+    final unaccented = <AddressSelection>[];
+    final others = <AddressSelection>[];
+    final key = name.toLowerCase();
+    final folded = _foldCzech(key);
+    for (final place in candidates.take(_candidateLimit).where(accepts)) {
+      // The city field can name a parent municipality for a smaller village.
+      final line = place.addressLine1.trim();
+      final localName = (line.isEmpty ? place.city.trim() : line).toLowerCase();
+      if (localName == key) {
+        exact.add(place);
+      } else if (countryCode == 'CZ' && _foldCzech(localName) == folded) {
+        unaccented.add(place);
+      } else {
+        others.add(place);
+      }
+    }
+    return exact.followedBy(unaccented).followedBy(others).take(5).toList();
   }
+
+  // For ordering only. Region checks always use unmodified provider codes.
+  static const _accents = 'áčďéěíňóřšťúůýž';
+  static final _accentPattern = RegExp('[$_accents]');
+  static String _foldCzech(String value) => value.replaceAllMapped(
+    _accentPattern,
+    (m) => 'acdeeinorstuuyz'[_accents.indexOf(m[0]!)],
+  );
 }
 
 typedef AddressLookup =
@@ -179,14 +235,19 @@ Future<List<AddressSelection>> _lookupAddress(
   String apiKey = _geoapifyApiKey,
 }) async {
   if (apiKey.isEmpty) return const [];
+  final boundary = scope?._boundary;
   final query = <String, String>{
     'text': text,
-    'limit': '5',
+    'limit': scope == null ? '5' : StaffAddressScope._candidateLimit.toString(),
+    if (scope != null && countryCode == 'CZ') 'lang': 'cs',
     'format': 'json',
     'apiKey': apiKey,
     'type': ?searchType,
     if (RegExp(r'^[A-Za-z]{2}$').hasMatch(countryCode))
-      'filter': 'countrycode:${countryCode.toLowerCase()}',
+      'filter': [
+        'countrycode:${countryCode.toLowerCase()}',
+        if (boundary != null) 'place:$boundary',
+      ].join('|'),
   };
   final request = http.get(
     Uri.https('api.geoapify.com', '/v1/geocode/autocomplete', query),
@@ -203,28 +264,7 @@ Future<List<AddressSelection>> _lookupAddress(
   for (final item in payload['results'] as List<dynamic>? ?? const []) {
     try {
       final data = item as Map<String, dynamic>;
-      final place = AddressSelection(
-        formatted: data['formatted'] as String? ?? '',
-        addressLine1:
-            data['address_line1'] as String? ??
-            data['formatted'] as String? ??
-            '',
-        city:
-            data['city'] as String? ??
-            data['town'] as String? ??
-            data['village'] as String? ??
-            '',
-        postalCode: data['postcode'] as String? ?? '',
-        countryCode: (data['country_code'] as String? ?? '').toUpperCase(),
-        latitude: (data['lat'] as num).toDouble(),
-        longitude: (data['lon'] as num).toDouble(),
-        placeId: data['place_id'] as String? ?? '',
-        bounds: AddressSelection.parseBounds(data['bbox']),
-        resultType: data['result_type'] as String?,
-        stateCode: data['state_code']?.toString(),
-        isoSubdivisionCode: data['iso3166_2']?.toString(),
-      );
-      if (scope == null || scope.accepts(place)) results.add(place);
+      results.add(AddressSelection._geoapify(data, scope));
     } on TypeError {
       // One malformed suggestion must not hide a valid regional match.
       if (scope == null) rethrow;

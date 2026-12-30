@@ -71,7 +71,7 @@ class _StaffAddressSearchState extends State<StaffAddressSearch> {
     _selected = false;
     widget.onEdited();
     final query = value.trim();
-    if (query.length < 3 || !widget.scope.enabled) return;
+    if (!widget.scope.canSearch(query)) return;
     final revision = _revision;
     _timer = Timer(const Duration(milliseconds: 350), () async {
       final scope = widget.scope;
@@ -79,14 +79,7 @@ class _StaffAddressSearchState extends State<StaffAddressSearch> {
       List<AddressSelection> matches = const [];
       var failed = false;
       try {
-        final lookup = widget.lookup;
-        matches = lookup == null
-            ? await scope.lookup(query)
-            : (await lookup(
-                query,
-                scope.countryCode,
-                null,
-              )).where(scope.accepts).take(5).toList();
+        matches = await scope.lookup(query, search: widget.lookup);
       } catch (_) {
         failed = true;
       }

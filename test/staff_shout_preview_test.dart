@@ -29,6 +29,7 @@ AddressSelection _place(
   latitude: 50.1,
   longitude: 14.1,
   placeId: name,
+  resultType: 'city',
 );
 
 List<AddressSelection> _mixedRegions() => [
@@ -112,6 +113,55 @@ class _Preview {
 }
 
 void main() {
+  testWidgets('exact local municipality wins before the five-item cutoff', (
+    tester,
+  ) async {
+    final preview = _Preview();
+    final types = <String?>[];
+    await tester.pumpWidget(
+      preview.app(
+        search: (text, country, type) async {
+          types.add(type);
+          return [
+            _place('Sirejovice', stateCode: 'CZ-64'),
+            for (var i = 1; i <= 18; i++) _place('Siřejovice $i'),
+            _place('Siřejovice'),
+          ];
+        },
+      ),
+    );
+    await _type(tester, 'sirejovice');
+    expect(_suggestions, findsNWidgets(5));
+    expect(find.text('Siřejovice 4'), findsOneWidget);
+    expect(find.text('Siřejovice 5'), findsNothing);
+    expect(find.text('Sirejovice'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(preview.point?.city, 'Siřejovice');
+    expect(preview.subdivision, 'CZ-42');
+    expect(types, ['city']);
+  });
+
+  testWidgets(
+    'short Czech place names are reachable without another character',
+    (tester) async {
+      final preview = _Preview();
+      await tester.pumpWidget(
+        preview.app(
+          subdivisions: ['CZ-41'],
+          search: (_, _, _) async => [_place('Aš', stateCode: 'CZ-41')],
+        ),
+      );
+      await _type(tester, 'A');
+      expect(_suggestions, findsNothing);
+      await _type(tester, 'Aš');
+      expect(_suggestions, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(preview.point?.city, 'Aš');
+    },
+  );
+
   testWidgets('selection never consumes the first edit or paste after clear', (
     tester,
   ) async {

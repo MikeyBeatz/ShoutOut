@@ -8,6 +8,28 @@ import 'package:shoutout/address_autocomplete.dart';
 const _region = StaffAddressScope(global: false, subdivision: 'CZ-42');
 const _country = StaffAddressScope(global: false, country: 'CZ');
 const _world = StaffAddressScope(global: true);
+const _ustiBoundary =
+    '517d957cec2ea42b40596cedd8637d484940f00101f90154c0060000000000c0020a92030ec39a737465636bc3bd206b72616a';
+
+// Geoapify returns this municipality without either regional code.
+const _village = {
+  'formatted': 'Siřejovice, Ústecký kraj, Česko',
+  'address_line1': 'Siřejovice',
+  'city': 'Siřejovice',
+  'result_type': 'city',
+  'country_code': 'cz',
+  'state': 'Ústecký kraj',
+  'county': 'okres Litoměřice',
+  'lat': 50.47,
+  'lon': 14.06,
+  'place_id': 'village',
+};
+
+http.Response _response(List<Object> results) => http.Response(
+  jsonEncode({'results': results}),
+  200,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
 
 AddressSelection _place({
   String country = 'CZ',
@@ -24,15 +46,18 @@ AddressSelection _place({
   latitude: lat,
   longitude: lon,
   placeId: 'local',
+  resultType: 'city',
   stateCode: state,
   isoSubdivisionCode: iso,
 );
 
 void main() {
   test(
-    'a regional search uses one country query and filters each suggestion',
+    'one city query applies country and boundary before checking each result',
     () async {
       const city = {
+        'result_type': 'city',
+        'city': 'Litoměřice',
         'formatted': 'Litoměřice, Ústecký kraj',
         'country_code': 'cz',
         'lat': 50.53,
@@ -65,9 +90,11 @@ void main() {
       expect(requests.single.path, '/v1/geocode/autocomplete');
       expect(requests.single.queryParameters, {
         'text': 'Lit',
-        'filter': 'countrycode:cz',
+        'filter': 'countrycode:cz|place:$_ustiBoundary',
+        'type': 'city',
+        'lang': 'cs',
         'format': 'json',
-        'limit': '5',
+        'limit': '20',
         'apiKey': 'local',
       });
       expect(places.map((place) => place.formatted), [
@@ -80,6 +107,156 @@ void main() {
       expect(places.every(_region.accepts), isTrue);
     },
   );
+
+  test(
+    'Siřejovice needs a boundary-bound response when both codes are absent',
+    () async {
+      const south = StaffAddressScope(global: true, subdivision: 'CZ-64');
+      final filters = <String?>[];
+      await http.runWithClient(
+        () async {
+          final result = await _region.lookup('Siřejovice', apiKey: 'local');
+          expect(result.single.city, 'Siřejovice');
+          expect(result.single.isoSubdivisionCode, isNull);
+          expect(result.single.stateCode, isNull);
+          expect(_region.accepts(result.single), isTrue);
+          expect(south.accepts(result.single), isFalse);
+          final national = await _country.lookup('Siřejovice', apiKey: 'local');
+          expect(_region.accepts(national.single), isFalse);
+          expect(await south.lookup('Siřejovice', apiKey: 'local'), isEmpty);
+        },
+        () => MockClient((req) async {
+          final filter = req.url.queryParameters['filter'];
+          filters.add(filter);
+          if (filter != 'countrycode:cz|place:$_ustiBoundary' &&
+              filter != 'countrycode:cz') {
+            return _response([]);
+          }
+          return _response([
+            _village,
+            {..._village, 'result_type': 'street'},
+            {..._village, 'result_type': 'suburb'},
+            {..._village, 'country_code': 'de'},
+            if (filter != 'countrycode:cz') ...[
+              {..._village, 'state_code': 'CZ-64'},
+              {..._village, 'iso3166_2': 'CZ-64'},
+              {..._village, 'iso3166_2': 'CZ-423'},
+              {..._village, 'iso3166_2': ''},
+              {..._village, 'iso3166_2': 'CZ-64', 'state_code': 'CZ-42'},
+            ],
+          ]);
+        }),
+      );
+      expect(filters, hasLength(3));
+      expect(filters.first, 'countrycode:cz|place:$_ustiBoundary');
+      expect(filters[1], 'countrycode:cz');
+      expect(filters.last, startsWith('countrycode:cz|place:'));
+      expect(filters.last, isNot(filters.first));
+    },
+  );
+
+  test(
+    'rank a settlement by its own name before its parent or similar names',
+    () async {
+      final result = await http.runWithClient(
+        () => _region.lookup('  ÚŠTĚK ', apiKey: 'local'),
+        () => MockClient(
+          (req) async => _response([
+            {..._village, 'address_line1': 'Lhota', 'city': 'Úštěk'},
+            {..._village, 'address_line1': 'Ustek', 'city': 'Ustek'},
+            {..._village, 'address_line1': 'Úštěk', 'city': 'Úštěk'},
+          ]),
+        ),
+      );
+      expect(result.map((x) => x.addressLine1), ['Úštěk', 'Ustek', 'Lhota']);
+    },
+  );
+
+  test('missing address line still prioritizes the municipal name', () async {
+    final noLine = {..._village}..remove('address_line1');
+    final result = await http.runWithClient(
+      () => _region.lookup('Siřejovice', apiKey: 'local'),
+      () => MockClient(
+        (req) async => _response([
+          for (var i = 0; i < 5; i++)
+            {..._village, 'address_line1': 'Other $i', 'city': 'Other $i'},
+          noLine,
+        ]),
+      ),
+    );
+    expect(result, hasLength(5));
+    expect(result.first.city, 'Siřejovice');
+  });
+
+  test(
+    'all 14 Czech regions have distinct boundaries, no widening on errors',
+    () async {
+      final filters = <String>{};
+      var calls = 0;
+      await http.runWithClient(
+        () async {
+          for (final code in '10 20 31 32 41 42 51 52 53 63 64 71 72 80'.split(
+            ' ',
+          )) {
+            final scope = StaffAddressScope(
+              global: false,
+              subdivision: 'CZ-$code',
+            );
+            await expectLater(
+              scope.lookup('Test', apiKey: 'local'),
+              throwsStateError,
+            );
+          }
+        },
+        () => MockClient((req) async {
+          calls++;
+          final filter = req.url.queryParameters['filter']!;
+          expect(filter, matches(RegExp(r'^countrycode:cz\|place:[0-9a-f]+$')));
+          filters.add(filter);
+          return http.Response('', 400);
+        }),
+      );
+      expect(calls, 14);
+      expect(filters, hasLength(14));
+    },
+  );
+
+  test('two-letter Czech municipality uses a qualified name', () async {
+    const west = StaffAddressScope(global: false, subdivision: 'CZ-41');
+    final requests = <Uri>[];
+    await http.runWithClient(
+      () async {
+        await west.lookup(' Aš ', apiKey: 'local');
+        await west.lookup('A', apiKey: 'local');
+      },
+      () => MockClient((req) async {
+        requests.add(req.url);
+        return _response([]);
+      }),
+    );
+    expect(requests.single.queryParameters['text'], 'Aš, Česko');
+    expect(
+      requests.single.queryParameters['filter'],
+      startsWith('countrycode:cz|place:'),
+    );
+  });
+
+  test('outside Czechia regional evidence remains mandatory', () async {
+    const de = StaffAddressScope(global: false, subdivision: 'DE-BY');
+    final result = await http.runWithClient(
+      () => de.lookup('Hof', apiKey: 'local'),
+      () => MockClient((req) async {
+        expect(req.url.queryParameters['filter'], 'countrycode:de');
+        expect(req.url.queryParameters['type'], 'city');
+        final town = {..._village, 'country_code': 'de', 'city': 'Hof'};
+        return _response([
+          town,
+          {...town, 'iso3166_2': 'DE-BY'},
+        ]);
+      }),
+    );
+    expect(result.single.isoSubdivisionCode, 'DE-BY');
+  });
 
   test('a Czech region requires explicit matching evidence at selection', () {
     expect(_region.countryCode, 'CZ');
@@ -148,7 +325,7 @@ void main() {
           expect(scope.accepts(_place(iso: 'CZ-42')), isFalse);
           expect(await scope.lookup('Lit', apiKey: 'local'), isEmpty);
         }
-        expect(await _region.lookup(' Li ', apiKey: 'local'), isEmpty);
+        expect(await _region.lookup(' L ', apiKey: 'local'), isEmpty);
         expect(await _region.lookup('Lit', apiKey: ''), isEmpty);
       }, () => MockClient((_) async => fail('Unexpected HTTP request')));
     },

@@ -98,6 +98,14 @@ s 350ms debounce, limitem pěti návrhů a volitelným filtrem země. Vybraný n
 dodá formátovanou adresu, město, PSČ, ISO kód země, souřadnice a provider place
 ID. Ručně napsaný text bez výběru návrhu není ověřená poloha.
 
+Samostatný [náhled Shoutů v moderaci](WEB_REGRESSION_2026-12-13.md#staff-city-search-dec30)
+hledá obce. Pro český kraj používá společně filtr země a [hranice kraje](../../lib/staff_region_boundaries.dart).
+Při údržbě identifikátorů ověřit v Geoapify `/v1/geocode/search` název kraje,
+`lang=cs`, `filter=countrycode:cz` a `type=state` (Praha má `type=city`).
+Převzít `place_id` jen při jednoznačné shodě `country_code` a
+`other_names['ISO3166-2']` s kódem kraje. Ověřit obec uvnitř i vně hranice.
+Neplatný identifikátor neopravovat rozšířením hledání na celou zemi.
+
 1. V Geoapify vytvořte projekt a klíč pro Geocoding/Autocomplete.
 2. Zkopírujte verzovanou šablonu do ignorovaného souboru a doplňte hodnotu:
 

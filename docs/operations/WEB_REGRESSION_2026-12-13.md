@@ -1420,8 +1420,9 @@ jej neobsahuje. Čtení chyb používá dotaz podle `createdAt` a kontroluje
 
 **Náhled.** [Našeptávač](../../lib/address_autocomplete.dart) odliší výběr
 od ruční změny a ignoruje pozdní odpovědi. Po zrušení funguje první
-vložení. Geoapify nadále dostává zadaný text a případné omezení země
-po nejméně třech znacích a 350 ms prodlevy. [Náhled](../../lib/src/staff_shouts.dart)
+vložení. Tato verze posílala zadaný text a případné omezení země
+po nejméně třech znacích a 350 ms prodlevy. Pro české obce nyní platí
+[hledání podle hranice](#staff-city-search-dec30). [Náhled](../../lib/src/staff_shouts.dart)
 při úpravě adresy zruší bod, po změně oblasti, účtu či role odstraní
 i předchozí návrhy. Filtr lze posouvat nad klávesnicí. Rozsah oprávnění
 a získání polohy při publikování zůstávají oddělené.
@@ -1585,10 +1586,46 @@ zástupná data. V doplňkové zkoušce na 320 px se zvětšením písma na 150 
 Analýza a formát osmi souborů čisté. Výsledky skutečného Geoapify
 a ruční akceptaci tím nelze potvrdit.
 
-**[Po vydání webu 217bea9](WEB_ENVIRONMENTS.md#staff-region-search-dev)** spojit s následujícím průchodem. V `CZ-42` ověřit
-nabídku Ústí nad Labem nebo Litoměřic a vyloučení Brna. Po přepnutí na
-přidělené `CZ` musí zmizet původní výběr a má jít vyhledat Brno.
-Ověřit stabilní ovladače a zrušení bodu bez publikování.
+**[Po vydání webu 217bea9](WEB_ENVIRONMENTS.md#staff-region-search-dev)** uživatel
+potvrdil funkčnost hledání, ale v nabídce chyběly Siřejovice. Nepotvrdil
+tím celý průchod rolí 3–6.
+
+<a id="staff-city-search-dec30"></a>
+
+### Obce v náhledu moderace · 30. 12. 2026
+
+[Siřejovice](https://vdp.cuzk.gov.cz/vdp/ruian/obce/565598) patří do okresu
+Litoměřice v Ústeckém kraji. Geoapify vrátilo jedinou shodu, které chyběly
+`iso3166_2` i `state_code`. Původní klient ji tedy vyřadil. Stejná pole
+chyběla i při dotazu pouze na obce s limitem 20.
+
+[Náhled](../../lib/staff_address_search.dart) používá po 350 ms jeden dotaz
+`type=city`. Názvy českých obcí lze hledat od dvou znaků. U dvoupísmenného
+názvu se doplní země, protože samotné „Aš“ vrátilo prázdný výsledek.
+Jinde zůstávají tři znaky. [Filtr](../../lib/address_autocomplete.dart)
+pro český kraj kombinuje `countrycode:cz` a [hranici kraje](../../lib/staff_region_boundaries.dart)
+podle [Geoapify](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/).
+Při chybě se oblast nerozšíří. Všech 14 identifikátorů bylo porovnáno se
+zemí, typem a přesným ISO kódem kraje ve službě. [Postup aktualizace](SETUP_AND_OPERATIONS.md#stávající-klientské-našeptávání).
+
+Při chybějících obou kódech smí výsledek přijmout jen dotaz s odpovídající
+hranicí. Země musí souhlasit. Rozporné kódy, pouhý název kraje nebo návrh
+z celostátního dotazu tuto kontrolu nesplní. Zahraniční oblasti nadále
+vyžadují plný kód. Z nejvýše 20 návrhů se po ověření vybere pět, přednost
+má přesný název a potom česká shoda bez diakritiky. Jde o našeptávání
+Geoapify, úplnost registru obcí nezaručuje. Beze změny přístupu k Shoutům,
+filtru Hlášení, registrací, poboček i skutečné polohy při publikování.
+
+**Místní ověření.** Na starém kódu selhaly mimo jiné testy Siřejovic,
+dvoupísmenné obce a shody na 20. místě. [Testy dotazů](../../test/staff_address_scope_test.dart),
+[výběru](../../test/staff_shout_preview_test.dart) i návazností na role, Business,
+hlášení a seznam obsahu prošly 94/94, analýza pěti souborů čistá.
+Mimo CI prošlo klientem také 22/22 uložených odpovědí skutečné služby pro
+veřejné názvy, včetně jedné obce z každého kraje. V `CZ-42` prošly
+Siřejovice i Sirejovice, Malé Žernoseky, Litoměřice, Ústí nad Labem a Úštěk.
+Brno se v `CZ-42` ani Siřejovice v `CZ-64` nenabídly. V `CZ` bylo Brno dostupné.
+Při společném průchodu v DEV ověřit výběr Siřejovic, zrušení bodu a změnu
+oblasti bez publikování. Žádné nové účty ani Shouty nejsou potřeba.
 
 <a id="moderation-session-dec30"></a>
 
