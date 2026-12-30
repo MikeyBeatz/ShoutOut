@@ -1,5 +1,31 @@
 # Vývojový a produkční web
 
+<a id="staff-city-search-dev"></a>
+
+## Vyhledávání obcí podle hranice kraje · DEV 30. 12. 2026
+
+[Zdroj `0c7116b4bbf722a4ce02672426b81edc53430ecc`](https://github.com/MikeyBeatz/ShoutOut/commit/0c7116b4bbf722a4ce02672426b81edc53430ecc)
+z čisté větve `fix/staff-region-search` prošel [úplným CI 52783258873](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52783258873)
+v prvním pokusu včetně 29 požadovaných kontrol. Vydán pouze Hosting projektu
+a webu `shoutout-dev-46c81`, verze `3ca3eb9d05908dbd` dokončená v 16:13:46 UTC.
+[Náhled obcí](WEB_REGRESSION_2026-12-13.md#staff-city-search-dec30)
+neměnil role, data, Functions, Rules ani produkci.
+
+- Stejný profil `dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
+  SHA-256 manifestu `32c83c9836cd25d89ca6b673ec1a5ffdf26f3806401da48803b693b176ef47ed`.
+  Ze 69 souborů se změnil jen `main.dart.js`. CLI upozornilo na rovnítka
+  v parametrech. Kontrola při nasazení i samostatné ověření s explicitním
+  projektem prošly. Konfigurace Hostingu je shodná s předchozí verzí.
+- Na [web.app](https://shoutout-dev-46c81.web.app/?mvp=0c7116b) odpovídá
+  68/68 veřejných souborů a na firebaseapp.com 4/4 kontrolních.
+  V izolovaném Chromu při 390 × 844 se v obou motivech načetlo přihlášení
+  bez chyb přenosu a neošetřených výjimek. Přihlášený průchod zůstává
+  [ke společnému ověření](WEB_REGRESSION_2026-12-13.md#moderation-session-dec30).
+- Pro návrat ověřena [předchozí verze `217bea9`](#staff-region-search-dev),
+  Hosting `b61a5403d8aa2eed`, včetně manifestu, 69 souborů a porovnání obou
+  domén v rozsahu 68 + 4. Místní doklady a záloha jsou v `build/staff-city-search/`.
+  Návrat nebyl proveden.
+
 <a id="staff-region-search-dev"></a>
 
 ## Nabídka míst v moderaci · DEV 30. 12. 2026
@@ -21,8 +47,8 @@ Vydán pouze Hosting projektu a webu `shoutout-dev-46c81`, verze
   68/68 veřejných souborů, na firebaseapp.com 4/4 kontrolních. Ověřená
   konfigurace Hostingu se nezměnila. V izolovaném Chromu při 390 × 844 se
   přihlášení ve světlém i tmavém motivu zobrazilo bez chyb přenosu a
-  neošetřených výjimek. [Přihlášený průchod](WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
-  a skutečné návrhy Geoapify čekají na uživatele.
+  neošetřených výjimek. Uživatel následně potvrdil hledání a upozornil
+  na [chybějící Siřejovice](WEB_REGRESSION_2026-12-13.md#staff-city-search-dec30).
 - Pro návrat je ověřený [web `9b041d5`](#technical-logs-dev), Hosting
   `b60f2d2538bf039c`. Před vydáním odpovídal jeho manifest a všech 69 místních
   souborů i obě adresy v rozsahu 68 + 4. Místní doklady a záloha jsou

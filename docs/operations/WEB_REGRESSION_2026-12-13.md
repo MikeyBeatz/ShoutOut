@@ -1624,7 +1624,11 @@ Mimo CI prošlo klientem také 22/22 uložených odpovědí skutečné služby p
 veřejné názvy, včetně jedné obce z každého kraje. V `CZ-42` prošly
 Siřejovice i Sirejovice, Malé Žernoseky, Litoměřice, Ústí nad Labem a Úštěk.
 Brno se v `CZ-42` ani Siřejovice v `CZ-64` nenabídly. V `CZ` bylo Brno dostupné.
-Při společném průchodu v DEV ověřit výběr Siřejovic, zrušení bodu a změnu
+Čtyři místní náhledy v šířkách 320, 390 a 760 px se simulovanou klávesnicí
+ověřily na uložených odpovědích výběr Siřejovic po zadání `Sirejovice`,
+stabilitu pole, zrušení bodu a prázdnou nabídku pro Brno v `CZ-42`.
+Po [vydání na DEV](WEB_ENVIRONMENTS.md#staff-city-search-dev)
+při společném průchodu ověřit výběr Siřejovic, zrušení bodu a změnu
 oblasti bez publikování. Žádné nové účty ani Shouty nejsou potřeba.
 
 <a id="moderation-session-dec30"></a>
@@ -1636,7 +1640,7 @@ Místně prošlo 12 testů [navigace včetně přímé trasy](../../test/staff_n
 Navigace používá zástupné stránky. Přesné propojení s přihlášením
 a rolí se proto ověří ještě v prohlížeči.
 
-Na [vydaném webu DEV](https://shoutout-dev-46c81.web.app/?mvp=217bea9)
+Na [vydaném webu DEV](https://shoutout-dev-46c81.web.app/?mvp=0c7116b)
 použít stávající účty. Po každé změně ověřit přezdívku a otevřít
 `/#/admin` přímo. Pořadí umožní kontrolovat stejnou věc pro každou roli
 bez návratu k dříve dokončeným testům. Nikomu nepřidělovat vyšší roli.
