@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 29. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 30. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`█████████████████████████████░░░░░░░░░░░` **73,50 %** — 176 397 / 240 000 bodů
+`█████████████████████████████░░░░░░░░░░░` **74,54 %** — 178 897 / 240 000 bodů
 
-Hotovo **261/294** úseků. Dokončeno **12/24** milníků. Rozpracováno 9.
+Hotovo **262/294** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`█████████████████████████████░░░░░░░░░░░` **73,31 %** — 1 275 798 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **75,32 %** — 1 310 798 / 1 740 288 bodů
 
-Hotovo **365/481** úseků. Dokončeno **115/160** položek BL. Rozpracováno 9.
+Hotovo **372/481** úseků. Dokončeno **119/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,12 +32,14 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **Moderace – region v hlášení.** [Oprava v DEV](operations/WEB_ENVIRONMENTS.md#report-region-dev)
-   zobrazí uloženou zemi a pro nové české Shouty zohlední i samostatný
-   ISO kód kraje. Při [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29) ověřit,
-   zda Geoapify pro nové hlášení skutečně poskytne `CZ-42` a zda souhlasí
-   filtr a detail. [Původní varování](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
-   neopakovat. Z názvu kraje samotného oprávnění nevznikne.
+1. **MVP-17 – zbývající postihy.** [Společný průchod v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
+   je uzavřený včetně úklidu. [Místní ověření](operations/WEB_REGRESSION_2026-12-13.md#sanctions-rehearsal-dec30)
+   prošlo. V [samostatném schváleném průchodu](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-proposal)
+   dokončit [kontrolu omezení tvorby](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
+   po zrušení obou omezení a ověřit [dlouhé zákazy](BACKLOG.md#bl-151) na témže
+   dočasném účtu. Stávající testovací účty těmito postihy neomezovat.
+   [Úprava záhlaví a hlášky](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30)
+   prošla místně, čeká na úplné CI a vydání webu DEV.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
@@ -47,9 +49,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
    Zapnutí vynucení závisí na výsledcích a schválení.
-3. **MVP-12, 17 a 18 – společné průchody.** Po [mobilním ověření](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice)
-   zbývá mimo Litoměřice ověřit polohu, feed a publikaci běžným účtem
-   na počítači. Spojit s [regresí účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
+3. **MVP-17 a 18 – společné průchody.** Navázat na [regresi účtů a rolí](operations/WEB_REGRESSION_2026-12-13.md#combined-dev-check).
    [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
    prošlo. [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)
    prošla [ve dvou místních kartách](operations/WEB_REGRESSION_2026-12-13.md#session-tabs-dec28).
@@ -57,7 +57,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Obě opravy jsou na webu DEV](operations/WEB_ENVIRONMENTS.md#staff-access-dev).
    [Přepínání účtů a varování](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
    v DEV už neopakovat. [Zrušení dočasného postihu](BACKLOG.md#bl-153)
-   je doložené. Zbývají [BL-148 až BL-152](BACKLOG.md#bl-148).
+   je doložené.
 4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).
@@ -117,11 +117,8 @@ lze hotové dílčí kroky dohledat v [podrobné stupnici](PROGRESS.md).
    oddělit její Hosting site od vstupní stránky a bezpečně oddělit vývojová
    a produkční data i nástroje.
 2. ⬜ <a id="mvp-11"></a> Ověřit doručitelnost e-mailů, produkční Auth domény, Action URL a šablony.
-3. ⬜ <a id="mvp-12"></a> Ověřit polohu, feed a publikování v mobilním i desktopovém prohlížeči
-   mimo Litoměřice. [Tři desetinná místa a popisek „V okolí“](plans/GEOGRAPHY_MVP_READINESS.md#nearby-dec29)
-   jsou [v DEV](operations/WEB_ENVIRONMENTS.md#nearby-dev). Při předchozí zkoušce
-   Chrome vrátil jiný bod. Na počítači ověřit používanou polohu ještě před
-   publikací a při setrvání na místě zkontrolovat novou kartu.
+3. ✅ <a id="mvp-12"></a> Ověřit polohu, feed a publikování v mobilním i desktopovém prohlížeči
+   mimo Litoměřice.
 4. ✅ <a id="mvp-13"></a> Nasadit geografické obohacení, provést backfill a ověřit regionální data
    potřebná pro stávající moderaci.
 5. ⬜ <a id="mvp-14"></a> Automatizovat expiraci Shoutů, mazání podkolekcí a dokončení 60denní

@@ -10,11 +10,34 @@ Po návratu do Litoměřic ho ve feedu viděl se správnou vzdáleností.
 Jde o uživatelské ověření publikace a zobrazení po změně místa.
 Přesná verze webu ani odchylka polohy v metrech nebyly uvedeny.
 
-Z [BL-044](../BACKLOG.md#bl-044) zbývá na počítači mimo Litoměřice
-ověřit skutečnou polohu, načtení feedu a publikaci běžným účtem.
-Mobilní průchod není potřeba opakovat. [Plán po MVP](../BACKLOG.md#bl-043)
-počítá s omezením opakovaných výzev k povolení polohy při zachování
-současné přesnosti.
+Na mobilní průchod navázala [kontrola na počítači](#desktop-location-dec30).
+[Opakované výzvy k povolení polohy](../BACKLOG.md#bl-043) zůstávají po MVP.
+
+<a id="desktop-location-dec30"></a>
+
+## Poloha a publikace na počítači · DEV 30. 12. 2026
+
+Vlastník přijal pro [MVP-12](../TODO.md#mvp-12) a [BL-044](../BACKLOG.md#bl-044)
+polohu Ústí nad Labem zadanou přes Sensors v Chromu. Na počítači se simuloval
+jen vstup polohy. Načtení feedu a publikace z běžného účtu proběhly na
+[webu DEV `f75ae2b`](WEB_ENVIRONMENTS.md#nearby-dev). Přesnost fyzického
+určení polohy počítače se tím neměřila.
+
+1. U předchozího pokusu z 29. prosince prohlížeč vrátil jiný bod.
+   Server následně potvrdil odstranění tohoto Shoutu autorem a zachování
+   archivu. Příspěvek neměl komentáře, reakce, záložky ani hlášení.
+2. Při novém průchodu uživatel doložil v `getFeedPage` bod 50,6607° N,
+   14,0323° E, řazení Nejblíž, dosah 50 km a všechny kategorie.
+   Po publikaci potvrdil na vlastní kartě „V okolí“.
+3. V 00:17:13 SEČ přijal DEV nový osobní Shout `MVP region f75ae2b`
+   v kategorii Dotaz na 48 hodin. Serverová kontrola potvrdila zaokrouhlení
+   na 50,661° N, 14,032° E a geohash `u31bpq9`. Rozdíl od bodu feedu byl
+   přibližně 39,5 m. Souhlasí potvrzení operace i vazba obou archivních verzí.
+4. Pro nový bod nebyl před publikací výsledek v cache. Čítač vzrostl o jednu
+   rezervaci, záznam přešel do stavu `ready` a úloha skončila jako `complete`.
+   Geoapify doplnilo `CZ` i `CZ-42`. Oba kódy souhlasí v cache, Shoutu a jeho
+   archivu. [Kontrola moderační fronty](#moderation-followup-dec29) se hodnotí
+   samostatně.
 
 <a id="manual-dec22"></a>
 
@@ -946,13 +969,12 @@ zmizel. Síťovou část, motivy a polohu na telefonu neopakovat.
 a [úklid starších kopií](../plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
 byly v DEV ověřeny samostatně.
 Další podmínky [G-AUTH a S-ROLE](#regression-evidence)
-zůstávají v matici výše. Pokud se průchod koná na počítači mimo Litoměřice,
-lze při posledním přihlášení po dohodě o konkrétním testovacím Shoutu
-ověřit také [BL-044](../BACKLOG.md#bl-044).
+zůstávají v matici výše. [Desktopová část BL-044](#desktop-location-dec30)
+byla dokončena při navazujícím průchodu.
 
 <a id="moderation-followup-dec29"></a>
 
-### Moderace po opravě regionu · podklady a návrh další kontroly
+### Moderace po opravě regionu · výsledky v DEV
 
 **Ověřeno dříve v DEV.** Pro [BL-153](../BACKLOG.md#bl-153) 24. listopadu
 TestAdmin [zrušil sedmidenní zákaz](../MVP_SERVER_PLAN.md#moderation-business-observed-admin-proposal).
@@ -964,27 +986,225 @@ tvorby a chrání novější omezení při opakování. Další postih pro BL-15
 
 U [BL-149](../BACKLOG.md#bl-149) [odstranění komentáře](../MVP_SERVER_PLAN.md#moderation-public-dev-complete)
 23. listopadu ověřilo zásah moderátora, zachovaný druhý komentář a pokles počtu
-ze dvou na jeden. Chybí výslovné potvrzení následného zobrazení ve vlákně.
+ze dvou na jeden. Tehdy chybělo potvrzení následného zobrazení ve vlákně.
 U [předání a schválení](../MVP_SERVER_PLAN.md#moderation-basic-dev-complete)
-převzal případ administrátor. Zbývá ověřit seniora a zamítnutí dalšího hlášení
-po schválení v klientu.
+převzal případ administrátor.
 
-**Navržený společný průchod po schválení rozsahu.** Na počítači mimo
-Litoměřice v Ústeckém kraji spojit [BL-044](../BACKLOG.md#bl-044) s kontrolou
-[regionu](../plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29).
-Nejdřív ověřit účty, přiřazené oblasti a prázdnou frontu. U nového Shoutu
-rozlišit čerstvé rozpoznání a výsledek z cache. Před hlášením vyčkat na
-doplnění údajů. Porovnat skutečné kódy v archivu, hlášení, filtrech CZ
-a CZ-42 a v detailu. Samotné CZ neprokazuje funkčnost krajského filtru.
+<a id="moderation-region-dec30"></a>
 
-1. Na témže Shoutu lze ověřit odstranění jednoho nahlášeného komentáře
-   a následný stav vlákna očima běžného účtu.
-2. Samotný Shout předat z fronty moderátora seniorovi, ověřit oddělení
-   front a po schválení obsahu seniorní rolí ověřit, že [další hlášení](../../functions/create_content_report.js)
-   server zamítne kvůli schválení obsahu. Poté autor Shout odstraní.
-3. Omezení tvorby a dlouhé zákazy [BL-148](../BACKLOG.md#bl-148)
-   a [BL-151](../BACKLOG.md#bl-151) vyžadují zvláštní průchod s dočasným
-   účtem. Původní účty pro ně nepoužívat.
+#### Společný průchod v DEV 30. 12. 2026
+
+[Publikace na počítači](#desktop-location-dec30)
+ověřila čerstvé rozpoznání [regionu](../plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29).
+Po doplnění kraje TestBusiness přidal jeden veřejný komentář a nahlásil
+Shout. Autor Shoutu nahlásil komentář. Serverová kontrola ověřila jeden
+komentář včetně dokladu o zápisu, dvě otevřená hlášení ve dvou samostatných
+případech a vazbu na správné archivní verze.
+
+1. Oba případy měly v přehledu pro úrovně 3 a 4 kódy `CZ` a `CZ-42`.
+   TestModerator potvrdil oba filtry, kraj v detailu a návrat na Celý svět.
+2. V 00:33:50 SEČ dokončil TestModerator skrytí komentáře bez postihu.
+   Server potvrdil `contentRemoved`, prázdnou veřejnou kolekci komentářů
+   a pokles počtu z 1 na 0. Původní Shout zůstal aktivní.
+3. V 00:34:25 SEČ TestModerator předal Shout seniorovi. Po obnově už
+   ve své frontě žádný z případů neviděl. Server potvrdil jediný případ
+   ve stavu `escalated` s rolí `seniorModerator`. U obou kódů zůstalo
+   zařazení pro úroveň 4 a zmizelo zařazení pro úroveň 3. Obě operace
+   mají konečné potvrzení, archiv obou podkladů zůstal dostupný.
+4. Bright_Otter_182 po obnově feedu otevřel aktivní Shout. Potvrdil
+   nulový počet komentářů a nepřítomnost skrytého komentáře ve vlákně
+   ([BL-149](../BACKLOG.md#bl-149)).
+5. TestSenior našel ve své frontě správný Shout s označením „Předáno
+   seniorovi“ ([BL-150](../BACKLOG.md#bl-150)). Zvolil „Bez postihu – obsah
+   je v pořádku“. Případ po uložení zmizel. V 00:38:08 SEČ server potvrdil
+   `contentApproved` pod rolí úrovně 4. Přes `decisionOperationId` hlášení
+   odkazuje na [doklad operace](../../functions/moderation_case_decision.js)
+   se stejným `caseDecisionId` jako záznam schválení. Fronta byla prázdná,
+   oba archivní podklady zůstaly zachované. K tomuto Shoutu nevznikl postih.
+6. TestBusiness se pokusil znovu nahlásit schválený Shout
+   ([BL-152](../BACKLOG.md#bl-152)). Odpověď `createContentReport` v Chromu
+   měla HTTP 400, `FAILED_PRECONDITION` a `The content was already approved.`
+   [Server kontroluje schválení před duplicitou](../../functions/create_content_report.js).
+   Následné čtení v DEV potvrdilo prázdnou frontu, právě dvě původní hlášení
+   a dva doklady o jejich vytvoření. Časy poslední změny obou hlášení
+   i záznamu schválení se proti stavu před pokusem nezměnily. Shout zůstal
+   aktivní s nulovým počtem komentářů.
+7. Bright_Otter_182 smazal vlastní testovací Shout. V Aktivních zmizel
+   a v Expirovaných zůstal jen ke čtení. Server potvrdil jeden úspěšný
+   `deleteShout` od autora, stav `deleted` a konec veřejné dostupnosti
+   30. 12. 2026 v 00:44:04 SEČ. Podle [lhůt vlákna](../../functions/content_lifecycle.js)
+   končí historie 6. 1. 2027 a archiv 7. 3. 2027, vždy v 00:44:04 SEČ.
+   Při závěrečné kontrole zůstaly oba archivní podklady a rozhodnutí
+   zachované, fronta prázdná. Budoucí fyzický výmaz se tím neověřoval.
+
+<a id="sanctions-rehearsal-dec30"></a>
+
+### Omezení tvorby a dlouhé zákazy · místní ověření 30. 12. 2026
+
+Pro [BL-148](../BACKLOG.md#bl-148) a [BL-151](../BACKLOG.md#bl-151)
+prošlo 19/19 cílených testů Flutteru v souborech
+[account_ban_test.dart](../../test/account_ban_test.dart) a
+[moderation_sanction_test.dart](../../test/moderation_sanction_test.dart).
+
+Ve dvou samostatných jednorázových průchodech emulátorem Firestore
+`shoutout-rules-test` proběhly na jediném syntetickém účtu v každém běhu
+tyto operace nad jedním Shoutem s připravenou oblastí `CZ-42`.
+
+| Rozhodnutí | Výsledek při aktivním postihu |
+|---|---|
+| Moderátor, `restrict1d` | Platnost 24 hodin. Kontrola přístupu účtu prošla. Vytvoření Shoutu, veřejného komentáře i soukromé odpovědi selhalo na omezení tvorby. |
+| Senior, `ban90d` | Přesně 90 dní. Přístup účtu, všechny tři zápisy a příprava smazání účtu byly odmítnuté. Moderátor úrovně 3 nesměl zákaz uložit ani zrušit. |
+| Senior, `banPermanent` | Konec platnosti byl `null`. Stejné blokace jako u 90denního zákazu. Senior směl zákaz zrušit. |
+
+[Serverové operace](../../functions/moderation_sanctions.js) běžely přes
+`observation`. Před dalším rozhodnutím vždy proběhlo zrušení. Opakování
+po ztrátě výsledku zachovalo tři původní záznamy a tři samostatné doklady
+o zrušení. Opakované zrušení staršího zákazu nesmazalo novější vazbu.
+Časy změny původních rozhodnutí i lhůty auditu souhlasily. Po odmítnutých
+zápisech nepřibyl obsah, nezměnilo se počítadlo komentářů ani stav
+limitů Shoutů a komentářů.
+
+V prvním běhu po posledním zrušení prošlo i nové
+[publikování](../../functions/create_shout.js), [komentář](../../functions/create_comment.js)
+a [soukromá odpověď](../../functions/create_private_reply.js). Druhý běh
+použil [archivní vazbu](../../functions/content_lifecycle_evidence.js).
+Všechny tři postihy odkazovaly na stejný archivovaný obsah bez kopie
+textu ve snímku. Ověření volalo serverové operace s místními identitami.
+Nezahrnovalo skutečnou registraci, nasazené služby, Firestore Rules ani
+živé přepnutí obrazovky. SDK při místní detekci prostředí ohlásilo nedostupná
+metadata. Oba běhy s pevně nastaveným místním připojením skončily úspěšně.
+
+<a id="sanctions-dev-proposal"></a>
+
+### Schválený průchod v DEV · 30. 12. 2026
+
+Uživatel schválil [rozsah ruční kontroly](TESTING.md#povinné-ruční-scénáře).
+Pouze `shoutout-dev-46c81`, jeden nový běžný účet s jedinečným aliasem
+ověřovací schránky, jeden ověřovací e-mail a jeden běžný Shout na 48 hodin.
+Nepoužívat stávající účty jako cíle postihů. Bez hlášení, změn rolí,
+resetu limitů, mimořádného mazání, nasazení nebo změn retenčních lhůt.
+
+V 01:12 SEČ souhlasil [web a konfigurace DEV](WEB_ENVIRONMENTS.md#nearby-dev).
+Všech 11 potřebných funkcí bylo aktivních s provozem na poslední revizi.
+TestModerator i TestSenior měli odpovídající role a rozsah `CZ` i `CZ-42`.
+V Auth nebyl účet se zvoleným aliasem a přezdívka i název Shoutu byly volné.
+Příprava proběhla bez zápisů do DEV.
+
+1. **Příprava.** Ověřit cílový web, potřebné služby a oprávnění TestModerator
+   a TestSenior. Pro testovací účet použít samostatné anonymní okno, pro
+   moderaci jiný profil prohlížeče. Po ověření e-mailu a dokončení profilu
+   svázat přezdívku a UID s novou registrací. Ověřit prázdnou historii,
+   žádný aktivní postih ani žádost o smazání. U publikovaného Shoutu
+   zkontrolovat autora, archiv a region dostupný oběma moderátorům.
+2. **Omezení.** TestModerator otevře přímo tento Shout přes sekci Shouty
+   a zvolí Moderovat → Omezení tvorby na 1 den. Před uložením zkontroluje
+   přesné UID a uvede důvod pro příjemce. Po více než dvou minutách od
+   publikace ověřit čtení, důvod a datum konce. Jednou zkusit publikaci
+   dalšího Shoutu a jednou veřejný komentář u původního Shoutu.
+   Obě odpovědi mají uvést `PERMISSION_DENIED` a
+   `Content creation is temporarily restricted.` podle
+   [kontroly účtu](../../functions/callable_security.js). Zkontrolovat obsah,
+   čítač, limity a absenci dokladů úspěšných zápisů. Může vzniknout
+   [diagnostický záznam](../../lib/limited_writes.dart). Zahodit rozepsané
+   návrhy a vrátit se na hlavní obrazovku.
+3. **Zrušení po každém zásahu.** Moderátor, který postih uložil, vyhledá
+   přesnou přezdívku v Uživatelích a ověří UID. Souhrn ukazuje stav.
+   Číslo rozhodnutí je až v [rozbalené kartě historie](../../lib/staff_user_enforcement.dart).
+   Porovnat je s aktivní vazbou na serveru, u banu také s obrazovkou příjemce.
+   Po ověření důvodu zvolit [Zrušit postih](../../lib/src/staff_users.dart)
+   a uvést důvod zrušení. Zkontrolovat původní rozhodnutí, samostatný doklad zrušení,
+   odstranění aktivní vazby a návrat přístupu ve stejné relaci.
+4. **Dva zákazy.** TestSenior na témže Shoutu nejprve uloží Ban na 90 dnů.
+   Na cílovém účtu ověřit nahrazení obsahu [obrazovkou blokace](../../lib/auth_gate.dart),
+   důvod, konec, číslo rozhodnutí a možnost odhlášení. Dokončit bod 3.
+   Teprve poté samostatně zopakovat s volbou Trvalý ban a údajem o trvalosti
+   místo konce. Opět dokončit bod 3.
+5. **Úklid.** Po potvrzení všech tří zrušení, obnovy přístupu a nepřítomnosti
+   aktivních vazeb autor odstraní svůj Shout a běžnou cestou smaže dočasný účet.
+   Ověřit zánik účtu v Auth a návaznost na [účtový úklid](../../functions/account_purge_policy.js).
+   Zrušení postihu nemění původní rozhodnutí. Záznamy postihů a zrušení
+   jsou součástí následného výmazu podle dosavadních lhůt.
+
+Při nesouladu cíle nic neukládat. Při nejasném výsledku nejprve ověřit
+skutečný stav. Nepřidávat další postih, nepokračovat smazáním účtu
+a případnou aktivní vazbu nejprve vyřešit oprávněným zrušením.
+Pokud by některý odmítaný zápis prošel, ukončit scénář a přesně dohledat
+testovací obsah před jeho úklidem.
+
+<a id="sanctions-dev-dec30"></a>
+
+### Ověření cílového účtu a postihů v DEV · 30. 12. 2026
+
+Uživatel potvrdil registraci a publikaci. V 01:19 SEČ souhlasily ověřený
+e-mail, rezervace přezdívky, běžný osobní profil a záznam přijetí podmínek
+webu DEV ve verzi `2026-11-27`. Ke stejnému účtu patřil jediný Shout
+v kategorii Dotaz s platností 48 hodin. Text byl kratší než v zadání.
+Autor, nadpis, skutečný text, archiv, potvrzení publikace i rozsah obou
+moderátorů souhlasily. Před prvním zásahem účet neměl žádný postih,
+zrušení ani žádost o smazání. Shout neměl komentář ani hlášení.
+
+**Omezení tvorby.** TestModerator uložil v 01:23:40 SEČ `restrict1d`
+s koncem 31. 12. ve stejný čas. Přímý zásah odkazoval na ověřený archiv
+Shoutu. V době platnosti zaznamenal DEV pro `createShout` v 01:25:05
+a `createComment` v 01:25:40 po jednom POST s HTTP 403. Kontrola logů
+byla omezena na čas, službu a stav odpovědi. Uživatel v prohlížeči
+potvrdil obě odmítnutí a v odpovědích `Content creation is temporarily restricted.`
+První pokus byl přes šest minut po publikaci, tedy mimo dvouminutový
+odstup. V 01:27 u dočasného účtu zůstalo jediné
+potvrzení publikace, původní čas zápisu limitu a žádný zápis limitu
+komentářů. Počet komentářů byl nulový a vlákno prázdné.
+
+V 01:41:06 stejný moderátor omezení zrušil. Kontrola v 01:42 ověřila
+nezměněný původní záznam, samostatné zrušení se stejnou lhůtou a obě
+potvrzení serverových operací. Zmizela aktivní vazba, zákaz účtu nevznikl.
+
+**Odchylka při druhém zásahu.** V 01:46:34 uložil TestSenior na témže
+Shoutu `restrict90d`. Výsledek operace, rozhodnutí i aktivní vazba
+potvrdily 90denní omezení tvorby. Účet neměl aktivní ban. Případ proto
+nedokládá `ban90d`. V místním testu s českým [dialogem](../../lib/moderation_sanction_dialog.dart)
+a [popisky z nasazené verze](../../lib/src/moderation.dart) všechny tři volby
+`restrict90d`, `ban90d` a `banPermanent` předaly odpovídající hodnotu.
+Zkouška skončila u předání volby z dialogu a nezapsala nic do DEV.
+Záznam serveru sám o sobě nedokládá, kterou položku uživatel viděl.
+
+**Zjištění v klientu na `f75ae2b`.** Uživatel popsal špatně čitelné
+záhlaví s tenkým tmavým písmem na červené a obecnou chybu při odeslání
+komentáře. [Panel omezení](../../lib/auth_gate.dart) nastavuje
+`errorContainer` bez odpovídající barvy textu a ikony.
+[Historie postihů](../../lib/staff_user_enforcement.dart) už používá
+jemně podbarvený povrch a kontrastní text. [Zpracování chyb zápisů](../../lib/src/firestore_security.dart)
+rozlišuje publikační limity a vypršení pokusu. Konkrétní důvod
+`permission-denied` pro omezení tvorby tato verze nerozpoznala.
+V DEV se zkoušel Shout a veřejný komentář. Soukromá odpověď byla
+součástí [místní zkoušky](#sanctions-rehearsal-dec30).
+
+<a id="restriction-feedback-dec30"></a>
+
+### Čitelnost omezení a důvod odmítnutí · místní ověření 30. 12.
+
+V [testu na skutečných motivech aplikace](../../test/dialog_feedback_test.dart)
+původní záhlaví neprošlo limitem kontrastu 4,5 : 1 v obou motivech.
+Text měl přibližně 2,26 : 1 ve světlém a 1,38 : 1 v tmavém motivu.
+Upravené [záhlaví](../../lib/auth_gate.dart) a [aktivní záznam v historii](../../lib/staff_user_enforcement.dart)
+sdílejí [jemný odstín povrchu](../../lib/app_theme.dart). U textu se ověřuje
+kontrast alespoň 4,5 : 1 a váha nejméně 600, u ikony alespoň 3 : 1.
+Při šířce 320, výšce 568, dvojnásobném písmu a důvodu o 500 znacích
+bylo možné dočíst poslední řádek a používat feed. Ověřeno pro oba motivy
+a všech deset jazyků.
+
+Překlad se použije pouze u chyby callable `permission-denied` s přesnou
+[odpovědí serveru](../../functions/callable_security.js)
+`Content creation is temporarily restricted.` nebo s příponou ` [403]`.
+[Testy](../../test/operation_text_test.dart) kontrolují obě podoby, deset
+jazyků, jiná odmítnutí, nepřesné texty i jiný typ chyby. Zůstává
+[dialog publikace](../../lib/src/create_shout.dart) a [spodní hláška](../../lib/src/shout_detail.dart)
+pro komentář a soukromou odpověď. Společný správce hlášek, oprávnění,
+server, doby postihů i nastavení opakování zůstaly beze změny.
+
+Prošlo 52 testů v sedmi cílených sadách. Po rozšíření testu na oba motivy
+znovu prošly tři testy záhlaví a analýza deseti dotčených souborů.
+Zkoušky v přihlášeném prohlížeči na `f75ae2b` dokládají původní chování.
+Kvůli úpravě vzhledu nevzniká další účet ani postih.
 
 <a id="regional-warning-proposal"></a>
 

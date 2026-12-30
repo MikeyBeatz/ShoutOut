@@ -206,8 +206,9 @@ Jedno společné omezení blokuje:
 Omezený uživatel může dál číst obsah, reagovat, ukládat, hlásit obsah a
 spravovat svůj profil. V aplikaci vidí důvod a datum konce omezení.
 
-Předvolby moderátora jsou 1, 7 a 30 dní. Senior moderátor může podle pravidel
-udělit omezení až na 90 dní; odpovídající volba v rozhraní ještě není hotová.
+Předvolby moderátora jsou 1, 7 a 30 dní. Senior moderátor má v serverovém
+režimu také předvolbu 90 dní při [přímém zásahu](../../lib/src/moderation_sanctions.dart)
+i při [rozhodnutí o hlášení](../../lib/src/staff_reports.dart).
 
 Stav: **implementováno částečně**.
 
@@ -295,7 +296,8 @@ pouze aktivní dokument z `bans/{uid}` nebo `contentRestrictions/{uid}`.
 Původní dokument v `sanctions` zůstává beze změny.
 
 - Moderátor může zrušit pouze svůj vlastní dočasný aktivní postih.
-- Senior moderátor může zrušit aktivní postih jiného moderátora.
+- Senior moderátor může zrušit i aktivní postih jiného moderátora
+  nebo trvalý zákaz, pokud splňuje [hierarchii vůči cílovému účtu](../../functions/moderation_sanctions.js).
 - Zrušení vyžaduje povinný důvod.
 - Nelze vytvořit druhé zrušení stejného rozhodnutí.
 - Hierarchii při rozhodnutí kontroluje server. Přímý zápis klienta blokují Rules.

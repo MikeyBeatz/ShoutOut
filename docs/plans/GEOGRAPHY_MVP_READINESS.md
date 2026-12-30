@@ -25,9 +25,9 @@ v DEV nahradilo zaokrouhlení na dvě desetinná místa.
   při načítání karty, dokud novou polohu nepotvrdí obnova nebo pohyb feedu.
   Dřívější střed feedu už při překreslení nepřepíše údaj nové karty.
 - Pro zkušební bod 50,6607° N, 14,0323° E vychází 50,661° N, 14,032° E
-  a přibližně 39,5 m. Jde o výpočet v testu. Při průchodu v Chromu na
-  dosavadním DEV vrátilo samotné rozhraní prohlížeče jiný bod. [MVP-12](../TODO.md#mvp-12)
-  tak stále čeká na potvrzené načtení a publikaci mimo Litoměřice na počítači.
+  a přibližně 39,5 m. Při prvním pokusu Chrome poskytl jiný bod.
+  [Navazující průchod v DEV](../operations/WEB_REGRESSION_2026-12-13.md#desktop-location-dec30)
+  potvrdil souřadnice feedu, uložený bod i popisek „V okolí“.
 
 **Místní ověření.** [Poloha](../../test/geography_test.dart),
 [hranice a obě pořadí odpovědí](../../test/shout_distance_test.dart),
@@ -56,7 +56,7 @@ Samostatný běh odpovídá [rozdělení v CI](../operations/TESTING.md).
 U Ústí je 66 m přibližná **největší** odchylka způsobená zaokrouhlením.
 Může být i nulová. Popisek neskrývá bod před přímým čtením dokumentu.
 Po úplném CI byly ověřeny vydané soubory `createShout` a webu v DEV.
-Nová publikace v prohlížeči zůstává součástí společného průchodu MVP-12.
+Publikaci v prohlížeči ověřil uživatel v rámci [MVP-12](../TODO.md#mvp-12).
 Při návratu ke staršímu kódu se obnoví původní přesnost dalších zápisů.
 Dříve uložené body tím nezměníme.
 
@@ -110,12 +110,13 @@ otevře podklad a dokončí rozhodnutí. Samotné `CZ` moderátorovi s pouhým
 | Dart analýza a ESLint změněných zdrojů a testů | Bez nálezů |
 
 **[Ověřené vydání v DEV](../operations/WEB_ENVIRONMENTS.md#report-region-dev).**
-Web a oba [vstupy obohacení](../../functions/geography_host_runtime.js)
+Oba [vstupy obohacení](../../functions/geography_host_runtime.js)
 `enrichShoutGeography` a `cleanupOperationReceipts` používají zdroj `fc0a303`.
-Při [společném průchodu](../operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29)
-ověřit čerstvý výsledek v Česku, stav filtru a detail téhož hlášení.
-Pokud chybí oba plné kódy, zůstává otevřené doložení kraje z jiného
-spolehlivého zdroje. Návrat na předchozí verze nevyžaduje přepis dat
+Na [webu `f75ae2b`](../operations/WEB_ENVIRONMENTS.md#nearby-dev) má
+[nová publikace v Ústí](../operations/WEB_REGRESSION_2026-12-13.md#desktop-location-dec30)
+čerstvý výsledek `CZ` i `CZ-42`. Oba kódy se přenesly do hlášení Shoutu
+a komentáře. TestModerator potvrdil [oba filtry i kraj v detailu](../operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30).
+Návrat na předchozí verze nevyžaduje přepis dat
 a obnoví původní omezení převodu i zobrazení.
 
 **[Kontrolní seznam MVP-21](MVP_21_LEGAL_REVIEW.md#development-checklist) · ČR,

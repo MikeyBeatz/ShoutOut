@@ -25,8 +25,9 @@ na první pokus se všemi 29 požadovanými kontrolami. Projekt i web jsou
   `964f9a2fa8464eca9b98c4deac786d4ba232f615e7c7c7d9c665d5cbfcf27afe`.
   Shoda obsahu po vydání je 68/68 na [web.app](https://shoutout-dev-46c81.web.app/?mvp=f75ae2b)
   a 4/4 na firebaseapp.com. Přihlášení se v izolovaném Chromu na 390 × 844
-  načetlo v obou motivech bez výjimky a chyby přenosu. Nový Shout v DEV
-  nevznikl. Zobrazení po skutečné publikaci ověřit při [MVP-12](../TODO.md#mvp-12).
+  načetlo v obou motivech bez výjimky a chyby přenosu. Při vydání nevznikl
+  nový Shout. [Následná publikace v DEV](WEB_REGRESSION_2026-12-13.md#desktop-location-dec30)
+  ověřila zaokrouhlení i popisek „V okolí“.
 - Ověřené návratové podklady jsou v `build/nearby-f75ae2b/previous/`.
   Pro případný návrat použít [původní funkci](#publikační-limity-poboček--nasazené-a-automaticky-ověřené-v-dev)
   se stávajícími aktivními limity a [předchozí web](#report-region-dev).
@@ -63,8 +64,9 @@ na první pokus se všemi 29 požadovanými kontrolami. Pouze `shoutout-dev-46c8
   Pro případný návrat jsou ověřené původní zdroje pro [trigger](../plans/GEOGRAPHY_DEV_ROLLOUT.md#dev-rollout-results),
   [údržbu](NICKNAME_GUARD_INTEGRATION.md#dev-activation) a [web](#staff-access-dev).
   Bez přepisu starších záznamů, nových účtů či testovacího obsahu.
-  Skutečná odpověď Geoapify a zobrazení konkrétního hlášení čekají
-  na [společný průchod](WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29).
+  [Geoapify doplnilo `CZ-42`](WEB_REGRESSION_2026-12-13.md#desktop-location-dec30)
+  při následném testu. [Průchod frontou](WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
+  potvrdil shodu filtrů s detailem hlášení.
 
 <a id="staff-access-dev"></a>
 

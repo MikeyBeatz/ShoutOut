@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`█████████████████████████████░░░░░░░░░░░` **73,31 %** — 1 275 798 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **75,32 %** — 1 310 798 / 1 740 288 bodů
 
-Hotovo **365/481** úseků. Dokončeno **115/160** položek BL. Rozpracováno 9.
+Hotovo **372/481** úseků. Dokončeno **119/160** položek BL. Rozpracováno 8.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -308,10 +308,11 @@ odložené nápady až za hlavními uživatelskými cestami.
       [prohlížeč podle pravidel geolokace](https://www.w3.org/TR/geolocation/).
     - Ověřit opakované otevření webu v Safari na iPhonu a v Chromu
       s platným i jednorázovým souhlasem a po odebrání oprávnění.
-  - [ ] <a id="bl-044"></a> **MVP** — Ověřit polohu a publikování běžným účtem mimo Litoměřice v
+  - [x] <a id="bl-044"></a> **MVP** — Ověřit polohu a publikování běžným účtem mimo Litoměřice v
     mobilním i desktopovém prohlížeči.
-    - [Mobilní web ověřen](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice).
-      Zbývá ověřit polohu, feed a publikaci na počítači.
+    - [Mobilní průchod v Ústí](operations/WEB_REGRESSION_2026-12-13.md#poloha-na-mobilním-webu-mimo-litoměřice)
+      a [Chrome na počítači](operations/WEB_REGRESSION_2026-12-13.md#desktop-location-dec30)
+      prošly. Chrome použil simulovanou polohu a skutečnou publikaci v DEV.
   - V kódu ani pravidlech není omezení na Litoměřice. Automatické testy potvrzují
     publikaci z více českých i zahraničních míst a uživatelské pokusy procházejí.
     Mobilní a desktopový prohlížeč jsou předstartovní kontrola webového MVP;
@@ -779,12 +780,19 @@ projektu aplikace; distribuční a nákladové podrobnosti zůstávají v
 
 - [x] <a id="bl-147"></a> **MVP** — Udělit varování běžnému uživateli a ověřit záznam v historii postihů.
 - [ ] <a id="bl-148"></a> **MVP** — Udělit dočasné omezení tvorby a ověřit blokaci Shoutů i komentářů.
-- [ ] <a id="bl-149"></a> **MVP** — Skrýt závadný komentář a ověřit jeho stav ve vlákně.
-  - [Zásah a čítač v DEV ověřeny](MVP_SERVER_PLAN.md#moderation-public-dev-complete).
-    Zbývá [pohled do vlákna](operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29).
-- [ ] <a id="bl-150"></a> **MVP** — Eskalovat případ senior moderátorovi a ověřit oddělení obou front.
+  - [Odmítnutí obou zápisů](operations/WEB_REGRESSION_2026-12-13.md#sanctions-dev-dec30)
+    potvrzeno v DEV bez spotřeby kvót. Po zrušení zbývá potvrdit návrat přístupu.
+- [x] <a id="bl-149"></a> **MVP** — Skrýt závadný komentář a ověřit jeho stav ve vlákně.
+  - [Zásah a čítač](MVP_SERVER_PLAN.md#moderation-public-dev-complete) i
+    [pohled běžného účtu do vlákna](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
+    ověřeny v DEV.
+- [x] <a id="bl-150"></a> **MVP** — Eskalovat případ senior moderátorovi a ověřit oddělení obou front.
+  - [Předání v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
+    potvrdil server i oba moderátoři. Po předání viděl případ z obou rolí už jen senior.
 - [ ] <a id="bl-151"></a> **MVP** — Senior rolí ověřit 90denní a trvalý ban.
-- [ ] <a id="bl-152"></a> **MVP** — Označit obsah jako v pořádku a ověřit nemožnost dalšího hlášení.
+- [x] <a id="bl-152"></a> **MVP** — Označit obsah jako v pořádku a ověřit nemožnost dalšího hlášení.
+  - [V DEV ověřeno schválení seniorem a odmítnutí dalšího hlášení](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30).
+    Server jako důvod uvedl schválení obsahu. Fronta zůstala prázdná.
 - [x] <a id="bl-153"></a> **MVP** — Ověřit zrušení dočasného postihu a zachování neměnné auditní historie.
   - [Zrušení a historie v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-followup-dec29)
     ověřeny 24. listopadu. Původní postih a audit zrušení zůstaly oddělené.
