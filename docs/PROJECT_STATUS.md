@@ -109,8 +109,9 @@ našla dvě chyby v pracovních překladech. Texty ani právní verze se nezměn
 **Podpora v MVP-21.** [Oprava fronty a příloh](plans/MVP_21_LEGAL_REVIEW.md#bug-reports-local)
 prošla [úplným CI pro `629f468`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53027574895).
 Emulátory ověřily řazení 51 hlášení i výmaz prošlých a osiřelých příloh.
-Serverové čtení a úklid jsou vypnuté. Zbývá inventura DEV, aktivace
-v novém zdroji a [společný přechod s ověřením](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-preparation).
+[Inventura a aktivace](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-activation)
+ověřily prázdnou frontu a oba přepínače v místním zdroji pro DEV.
+V cloudu zůstává původní verze. Po úplném CI zbývá přechod služeb a pilot.
 
 **Expirace v DEV ověřena.** Po [úplném CI nástroje `4896450`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52325967633)
 na [stávajícím webu `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)

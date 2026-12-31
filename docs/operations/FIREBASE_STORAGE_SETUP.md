@@ -31,8 +31,9 @@ CORS pro GET z obou domén vývojového Hostingu.
 
 ## Hlášení chyb a jejich obrázky
 
-**Místní verze z 31. prosince 2026.** Změny fronty, čtení i úklidu jsou
-připravené pouze ve vývojové větvi. V DEV zůstává dřívější přímé čtení.
+**Před přechodem 31. prosince 2026.** Změny fronty, čtení i úklidu jsou
+připravené ve vývojové větvi. [Stav aktivace](#bug-report-dev-activation)
+odděluje místní změny od vydání v DEV.
 Původní klient načetl 50 hlášení a až pak je seřadil. V emulátoru tak
 chybělo nejnovější z 51 hlášení. Autor a správce mohli se znalostí cesty
 číst obrázek i po odstranění dokumentu, pokud soubor zůstal v úložišti.
@@ -124,8 +125,8 @@ archivem, logy firem, pobočkami a přezdívkami. Storage používá
 Při znovupoužití cesty emulátory odmítly starý soubor a přijaly nový.
 Server odmítne i generaci, jejíž číslo nedokáže SDK přesně reprezentovat.
 
-Pro příští schválené vydání do `shoutout-dev-46c81` v `europe-west3`
-připravit jen následující změny. Tato větev sama ještě není aktivační verzí.
+Pro vydání do `shoutout-dev-46c81` v `europe-west3` platí následující
+rozsah. Zdroj `629f468` měl oba přepínače vypnuté.
 
 | Součást | Navržený rozsah | Ověření před pokračováním |
 |---|---|---|
@@ -133,8 +134,7 @@ připravit jen následující změny. Tato větev sama ještě není aktivační
 | Firestore, Storage a web | Vydat složená pravidla a připravený klient v jednom okně. Zachovat [profil webu DEV](WEB_ENVIRONMENTS.md#staff-city-search-dev) včetně Systémového dohledu. | Starý otevřený klient po uzavření přímého přístupu vyžaduje obnovu. Ověřit stránkování, přílohu, ztrátu relace a konec přístupu. |
 | `cleanupOperationReceipts` | Teprve po schválení rozsahu mazání zapnout [samostatný přepínač](../../functions/bug_report_cleanup.js) ve stávající minutové úloze. Zachovat geografii, limity, stávající vazby a timeout 60 s. | Zkontrolovat první průchod, prodlení, případné chyby a další průchod bez opakovaného výmazu. |
 
-- [Serverové čtení](../../functions/bug_report_host.js) i úklid jsou
-  výchozí vypnuté. Samotné vydání tohoto klienta nebo samotná změna
+- Samotné vydání tohoto klienta nebo samotná změna
   pravidel by starou frontu znefunkčnily. Před nasazením ověřit starší
   ID, časy, cesty, případné dříve vydané odkazy, počet objektů, politiku
   bucketu, náklady, oprávnění a dobu pro zpracování. Starý odkaz s tokenem
@@ -151,6 +151,53 @@ připravit jen následující změny. Tato větev sama ještě není aktivační
   zachovat kurzory. Použít kompatibilní klient a server. Při selhání čtení
   nechat frontu dočasně nedostupnou. Neobnovovat přímý přístup k prošlému
   obsahu. Dokončený výmaz je nevratný.
+
+<a id="bug-report-dev-activation"></a>
+
+### Aktivace podpory v DEV
+
+**Inventura 31. 12. 2026.** V projektu `shoutout-dev-46c81` byla ve
+21:28 UTC fronta prázdná. Firestore Standard v `europe-west3` neměl
+žádný dokument v `bugReports`. Stejnojmenný prefix výchozího úložiště
+v `US-EAST1` neobsahoval ani starší verze objektů. Nebyl tedy žádný soubor
+s odkazem k prověření. Všechny tři časové dotazy uspěly. Ověřená politika
+bucketu dovoluje výmaz bez verzování, ochranné lhůty a odloženého smazání.
+Řízení retence bylo aktivní, kontrolní bod podpory chyběl a audit MVP-15
+neprobíhal. Při změně inventury před zapnutím se přechod zastaví.
+
+Obě vydaná pravidla odpovídala zdroji `9b041d5`. Rozdíly obou složených
+variant zasahují jen hlášení chyb. Předchozí Hosting `3ca3eb9d05908dbd`
+má 69 ověřených souborů. Výchozí údržba `cleanupoperationreceipts-00024-gej`
+ze zdroje `fc0a303` má stejný minutový plán a timeout 60 s. V hodinovém
+vzorku před změnou prošlo 60 běhů, nejdelší měl 0,55 s. Toto měření
+nezahrnuje nové čtení úložiště.
+
+**Aktivační zdroj.** [Čtení](../../functions/bug_report_host.js) a
+[úklid](../../functions/bug_report_cleanup.js) mají nezávislé volby pouze
+pro DEV. Samotná změna zdroje služby v cloudu nezapíná. Po úplném CI
+ověřit nejprve čtení, potom společný přechod pravidel a webu a samostatně
+údržbu. Při aktivním úklidu dostane geografie nejvýše 5 s pro zahajování
+práce ze společných 10 s. Úklid může čerpat zbývající čas. Při vyčerpání
+rozpočtu pokračuje v dalším průchodu. Při potížích vrátit jen údržbu
+na ověřený předchozí zdroj, zachovat stav rozpracovaného úklidu a
+neotevírat přímý přístup k hlášením.
+
+**Provozní odhad.** Při prázdné frontě a 43 200 úplných průchodech za
+30 dní připadnou na jeden průchod dvě čtení řídicích dokumentů, dva
+prázdné dotazy, načtení parametrů bucketu a jeden výpis prefixu. Samotné
+[operace Storage](https://cloud.google.com/storage/pricing) pro plochý
+[regionální bucket](https://cloud.google.com/storage/docs/storage-classes)
+vycházejí na přibližně 0,23 USD při 0,005 a 0,0004 USD za tisíc operací
+třídy A a B. Při tisíci staženích po 2 MiB přidá samotný přenos z USA
+do evropské služby asi 0,10 USD při 0,05 USD/GiB. Jde o model bez kreditů,
+daně, opakování, provozu funkcí, [Firestore](https://cloud.google.com/firestore/pricing),
+logů a přenosu do prohlížeče. Celková cena záleží i na počtu žádostí.
+
+**Pilot.** Až po ověření vydání a připravenosti prohlížeče použít jedno
+syntetické hlášení s malým obrázkem a krátkou zbývající platností a jeden
+samostatný soubor bez vazby. Ověřit oddělení rolí, zmizení při vypršení,
+skutečný výmaz a další průchod bez opakovaného mazání. Zkušební časy
+se týkají jen tohoto hlášení. Bez nového účtu a bez změny běžné lhůty.
 
 ## Stav po aktivaci Blaze a postup pro nové prostředí
 

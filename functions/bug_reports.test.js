@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { Timestamp } from 'firebase-admin/firestore';
-import { getBugReports } from './content.js';
 import { bugReportExpiryMs, bugReportPath, bugReportRetentionMs as period } from './bug_report_policy.js';
 import { bugReportHostEnabled, serveBugReports } from './bug_report_host.js';
 import { getBugReportsOperation } from './bug_reports.js';
@@ -14,18 +14,41 @@ const dev = 'shoutout-dev-46c81';
 const disabled = e => e.code === 'failed-precondition';
 const unexpected = () => assert.fail('Unexpected access');
 
-test('reader is opt-in only, targeting a single DEV environment before database or bucket access', async () => {
-  assert.equal(getBugReports.__endpoint.timeoutSeconds, 15);
-  assert.equal(getBugReports.__endpoint.maxInstances, 1);
-  assert.equal(getBugReports.__endpoint.concurrency, 1);
-  assert.equal(bugReportHostEnabled({ GCLOUD_PROJECT: dev }), false);
-  assert.equal(bugReportHostEnabled({ GOOGLE_CLOUD_PROJECT: dev }, true), true);
-  for (const env of [{}, { GCLOUD_PROJECT: 'other' }, { GCLOUD_PROJECT: dev, GOOGLE_CLOUD_PROJECT: 'other' },
+test('only DEV discovery activates the real callable, with no secrets or anonymous reads', () => {
+  // content.js captures the gate at import. Isolate discovery from the parent
+  // project's environment, including emulator settings and credentials.
+  const script = `
+    import { getBugReports } from './content.js';
+    import { legalAcceptanceId, secureCallableOptions } from './callable_security.js';
+    const ep = getBugReports.__endpoint;
+    const code = await getBugReports.run({ data: { enabled: true } }).catch(e => e.code);
+    console.log(JSON.stringify({ code, policy: legalAcceptanceId, appCheck: secureCallableOptions.enforceAppCheck,
+      region: ep.region, secrets: ep.secretEnvironmentVariables ?? [], memory: ep.availableMemoryMb,
+      min: ep.minInstances, max: ep.maxInstances, concurrency: ep.concurrency, timeout: ep.timeoutSeconds }));
+  `;
+  function discover(env) {
+    const result = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: new URL('.', import.meta.url), encoding: 'utf8', windowsHide: true,
+      env: { ...env, METADATA_SERVER_DETECTION: 'none' },
+    });
+    return JSON.parse(result.trim().split('\n').at(-1));
+  }
+  assert.equal(discover({}).code, 'failed-precondition');
+  const active = discover({ GCLOUD_PROJECT: dev, GOOGLE_CLOUD_PROJECT: dev, SHOUTOUT_ARCHIVE_RELEASE_PHASE: 'active' });
+  assert.deepEqual(active, { code: 'unauthenticated', policy: 'acceptance_2026_11_27', appCheck: true,
+    region: ['europe-west3'], secrets: [], memory: 256, min: 0, max: 1, concurrency: 1, timeout: 15 });
+});
+
+test('reader rejects rollback, foreign or ambiguous targets and emulators before database or bucket access', async () => {
+  assert.equal(bugReportHostEnabled({ GCLOUD_PROJECT: dev }, false), false);
+  assert.equal(bugReportHostEnabled({ GCLOUD_PROJECT: dev }), true);
+  assert.equal(bugReportHostEnabled({ GOOGLE_CLOUD_PROJECT: dev }), true);
+  for (const env of [{}, { GCLOUD_PROJECT: 'other' }, { GOOGLE_CLOUD_PROJECT: 'shoutout-production-a1b34' },
+    { GCLOUD_PROJECT: dev, GOOGLE_CLOUD_PROJECT: 'other' }, { GCLOUD_PROJECT: 'other', GOOGLE_CLOUD_PROJECT: dev },
     ...['FUNCTIONS_EMULATOR', 'FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST',
       'FIREBASE_STORAGE_EMULATOR_HOST', 'STORAGE_EMULATOR_HOST'].map(key => ({ GCLOUD_PROJECT: dev, [key]: 'localhost' }))]) {
-    assert.equal(bugReportHostEnabled(env, true), false);
+    assert.equal(bugReportHostEnabled(env), false);
   }
-  await assert.rejects(getBugReports.run({ ...request, data: { enabled: true } }), disabled);
   await assert.rejects(serveBugReports(request, { enabled: false, database: unexpected, bucket: unexpected }), disabled);
   await assert.rejects(serveBugReports(request, {
     enabled: true, database: () => ({ projectId: 'other', runTransaction: unexpected }), bucket: unexpected,

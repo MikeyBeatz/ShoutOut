@@ -9,9 +9,29 @@ const schedule = { moderationQueueEnabled: false, logoEnabled: false, geographyE
   runRetention: async () => ({ state: 'checked' }) };
 const unexpected = () => assert.fail('inactive cleanup must not perform work');
 
-test('default-off phase, parent stop and explicit project guard prevent any file access', async () => {
-  const off = await runScheduledRetention(db, { ...schedule, runBugReports: unexpected });
-  assert.equal(off.bugReports, undefined);
+test('scheduled cleanup defaults to the explicit DEV host only and can be stopped independently', async t => {
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  const dev = { GCLOUD_PROJECT: db.projectId };
+  for (const env of [{}, { GCLOUD_PROJECT: 'other' }, { ...dev, GOOGLE_CLOUD_PROJECT: 'other' },
+    ...['FUNCTIONS_EMULATOR', 'FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST',
+      'FIREBASE_STORAGE_EMULATOR_HOST', 'STORAGE_EMULATOR_HOST'].map(key => ({ ...dev, [key]: 'localhost' }))]) {
+    process.env = env;
+    const result = await runScheduledRetention(db, { ...schedule, runBugReports: unexpected });
+    assert.equal(result.bugReports, undefined);
+  }
+  const paused = { ...db, doc: () => ({ get: async () => ({ exists: false, data: () => undefined }) }) };
+  for (const env of [dev, { GOOGLE_CLOUD_PROJECT: db.projectId }, { ...dev, GOOGLE_CLOUD_PROJECT: db.projectId }]) {
+    process.env = env;
+    const result = await runScheduledRetention(paused, { ...schedule,
+      runBugReports: (database, options) => runBugReportCleanup(database, unexpected, options) });
+    assert.deepEqual(result.bugReports, { status: 'paused', examined: 0 });
+    const off = await runScheduledRetention(db, { ...schedule, bugReportsEnabled: false, runBugReports: unexpected });
+    assert.equal(off.bugReports, undefined);
+  }
+});
+
+test('parent stop and explicit project guard prevent any file access', async () => {
   for (const state of ['off', 'paused', 'interrupted']) {
     const result = await runScheduledRetention(db, { ...schedule, bugReportsEnabled: true,
       runRetention: async () => ({ state }), runBugReports: unexpected });
@@ -22,8 +42,6 @@ test('default-off phase, parent stop and explicit project guard prevent any file
   for (const projectId of ['shoutout-production-a1b34', 'foreign', undefined]) {
     await assert.rejects(runBugReportCleanup({ projectId }, unexpected, { enabled: true }), { code: 'failed-precondition' });
   }
-  const offDb = { ...db, doc: () => ({ get: async () => ({ exists: false, data: () => undefined }) }) };
-  assert.equal((await runBugReportCleanup(offDb, unexpected, { enabled: true })).status, 'paused');
 });
 
 test('unknown bucket, recoverable versions and retention lock prevent all deletion', async () => {

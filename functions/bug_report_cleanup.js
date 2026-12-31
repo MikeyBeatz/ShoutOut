@@ -3,8 +3,9 @@ import { performance } from 'node:perf_hooks';
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { bugReportExpiryMs, bugReportPath, bugReportRetentionMs } from './bug_report_policy.js';
 
-// Local candidate only. No new scheduler or automatic production activation.
-export const bugReportCleanupDevActive = false;
+// Independent DEV gate for the existing receipt schedule. The host checks
+// the runtime and database project before admitting this phase.
+export const bugReportCleanupDevActive = true;
 const phases = ['expiresAt', 'createdAt', 'files'];
 const pageSize = 10;
 class AdmissionChanged extends Error {}

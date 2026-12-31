@@ -3,8 +3,8 @@ import { requireCallableIdentity } from './callable_security.js';
 import { getBugReportsOperation } from './bug_reports.js';
 
 const project = 'shoutout-dev-46c81';
-// Local candidate only. Activate with the reviewed client and both rulesets.
-export const bugReportsDevActive = false;
+// This gate controls only the DEV reader. Scheduled cleanup has its own switch.
+export const bugReportsDevActive = true;
 export function bugReportHostEnabled(env = process.env, active = bugReportsDevActive) {
   const targets = [env.GCLOUD_PROJECT, env.GOOGLE_CLOUD_PROJECT].filter(Boolean);
   return active === true && targets.length > 0 && targets.every(id => id === project) &&

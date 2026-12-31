@@ -147,6 +147,17 @@ překladů vedle češtiny.
   a dostupnost postupu pro práva osob i po ztrátě účtu. Právní verze
   a hranice 60 dní zůstávají beze změny.
 
+**31. 12. 2026 · ČR a EU · body 2, 5, 6, 7 a 9.**
+[Čtecí inventura DEV](../operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-activation)
+nezjistila žádné hlášení ani soubor včetně předchozích verzí. V dané
+oblasti nebyla vidět žádná záloha Firestore, plán zálohování ani dostupná
+operace exportu. Obnova k bodu v čase byla vypnutá. Tyto kontroly nedokládají
+historii přístupů, odkazů, dřívějších exportů ani kopií mimo projekt.
+Úložiště obrázků zůstává v USA, čtení přes server v Německu jeho umístění
+nemění. Provozovatel musí s právníkem ověřit záruky předání. Správce před
+vydáním ověří oprávnění a životní cyklus pouze na syntetických datech.
+Změna neuzavírá postup pro žádosti subjektů údajů.
+
 ## 2. Právní požadavky pro českého provozovatele
 
 ### GDPR a soukromí uživatele
