@@ -810,6 +810,26 @@ Následující postup, výdaje i změny v DEV čekají na samostatný souhlas.
 Dosavadní [nácvik](#rehearsal-dec31) měl rezervu 6 199 ms a skutečné
 nastavení neměnil. Zrychlení v DEV ani úspěšný zápis OFF zatím nemáme změřené.
 
+**Ověřené sestavení.** [Zdroj `73a91a32674bf688abee1440f0ebebcddcdc08da`](https://github.com/MikeyBeatz/ShoutOut/commit/73a91a32674bf688abee1440f0ebebcddcdc08da)
+prošel [úplným CI 52978403857](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52978403857)
+ve druhém pokusu bez změny zdroje, workflow či limitů. První pokus překročil
+šest minut u testů pravidel Firestore po 525 dokončených testech.
+Ověřovač vydání potvrdil 29 požadovaných kontrol pro kandidáta a zvlášť
+i pro [návratový zdroj](WEB_ENVIRONMENTS.md#staff-city-search-dev).
+Pro další práci použít přímo uvedený zdroj, nikoli novější záznam výsledků.
+
+| Místní výstup | Důkaz |
+|---|---|
+| Web kandidáta | 69/69 souborů, SHA-256 souboru manifestu `c9cd95cd54de67ea4736631cde51cd8d708c0ce3f643d6cb52778636fd6f8008` |
+| Otisk normalizovaného manifestu pro `--artifact-digest` | `bc44e42a30b0c5b6d2236cd5929a522148ac819dad7f8d54c4278bcc9c1ab623` |
+| Archiv obnovy | 35 modulů, 79 447 bajtů, SHA-256 `45441d54f2a87e343a9afa8935b95ff95e1029b176a0564a1c263a8f6db45d65` |
+
+Oba weby prošly kontrolou `check` ze svých čistých pracovních složek.
+U obou se ověřily i čtyři vstupní soubory přes místní odpovědi.
+Kontrola staršího webu z jiné revize správně skončila
+`registration-release-source-mismatch`. Rozbalený archiv odpovídal seznamu
+modulů a spustil nápovědu bez spojení se službami. Do Cloud Shellu se nepřenášel.
+
 - [Cloud Shell](../../tools/registration_protection_cloud.mjs) u tří
   připravených požadavků na návrat do OFF nastavuje
   [projekt pro kvótu](https://docs.cloud.google.com/docs/quotas/set-quota-project)

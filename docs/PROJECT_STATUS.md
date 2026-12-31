@@ -9,8 +9,9 @@ Aktualizováno 31. prosince 2026. [Priority a milníky](TODO.md) ·
 je uzavřený. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52967641063)
 pro `1e7b838` prošla příprava v DEV za 53,8 s, převzetí i úklid.
 [Příprava živého auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
-je ověřená místně. Další krok je samostatné schválení rozsahu a nákladů
-jednoho průchodu v DEV. Před nasazením ověřit úplné CI přesného zdroje.
+prošla [úplným CI pro `73a91a3`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52978403857).
+Oba weby a balíček obnovy jsou ověřené místně. Další krok je samostatné
+schválení rozsahu a nákladů jednoho průchodu v DEV.
 
 ## Stav kontrol v DEV
 
