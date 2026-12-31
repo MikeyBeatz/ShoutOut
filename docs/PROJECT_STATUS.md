@@ -8,9 +8,8 @@ Aktualizováno 31. prosince 2026. [Priority a milníky](TODO.md) ·
 **MVP-15 – ochrana registrací.** [Nácvik v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
 je uzavřený. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52967641063)
 pro `1e7b838` prošla příprava v DEV za 53,8 s, převzetí i úklid.
-[Příprava živého auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
-prošla [úplným CI pro `73a91a3`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52978403857).
-Oba weby a balíček obnovy jsou ověřené místně. Další krok je samostatné
+[Oba weby a balíček obnovy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#support-baseline)
+jsou znovu ověřené pro verzi `0324871`. Další krok je samostatné
 schválení rozsahu a nákladů jednoho průchodu v DEV.
 
 ## Stav kontrol v DEV
@@ -106,12 +105,10 @@ se podařilo zopakovat místně, všech pět kontrol heslových polí prošlo.
 zachytilo domény a úložiště v pěti načteních. [Kontrola kontaktů](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28)
 našla dvě chyby v pracovních překladech. Texty ani právní verze se nezměnily.
 
-**Podpora v MVP-21.** [Oprava fronty a příloh](plans/MVP_21_LEGAL_REVIEW.md#bug-reports-local)
-prošla [úplným CI pro `629f468`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53027574895).
-Emulátory ověřily řazení 51 hlášení i výmaz prošlých a osiřelých příloh.
-[Inventura a aktivace](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-activation)
-ověřily prázdnou frontu a oba přepínače v místním zdroji pro DEV.
-V cloudu zůstává původní verze. Po úplném CI zbývá přechod služeb a pilot.
+**Podpora v MVP-21.** Po [úplném CI pro `0324871`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53041584901)
+je v [DEV ověřená fronta, pravidla, web a údržba](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-result).
+Emulátory ověřily šest rolí, expiraci i výmaz včetně opakování. V DEV
+zbývá společný průchod s přihlášením, obrázkem a měřením výmazu.
 
 **Expirace v DEV ověřena.** Po [úplném CI nástroje `4896450`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52325967633)
 na [stávajícím webu `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)

@@ -76,10 +76,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Příjemce načetl vlastní varování bez přístupu k internímu postihu](operations/WEB_REGRESSION_2026-12-13.md#warning-recipient-dev-dec29).
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.
-   [Fronta podpory a výmaz příloh](plans/MVP_21_LEGAL_REVIEW.md#bug-reports-local)
-   mají po [inventuře](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-activation)
-   připravenou aktivaci. Po úplném CI aktivačního zdroje ověřit v DEV
-   oddělení rolí, konec přístupu a skutečné dokončení úklidu.
+   [Fronta podpory a výmaz příloh jsou v DEV](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-result).
+   V jednom průchodu ověřit přístup moderátora a administrátora, zmizení
+   obrázku při expiraci a dobu do výmazu dokumentu i obou souborů.
    Navázat na [měření před přihlášením](plans/MVP_21_LEGAL_REVIEW.md#entry-storage-dec28)
    a sjednotit [kontakty v překladech](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28).
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)

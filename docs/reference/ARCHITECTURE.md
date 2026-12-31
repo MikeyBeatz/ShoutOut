@@ -376,9 +376,10 @@ Functions ověřuje oprávnění také samotný server. [Serverový plán](../MV
   Vlastní komentář neuděluje přístup k historii cizího Shoutu.
   Soukromé odpovědi mají samostatnou kontrolu účastníků.
   Přechod přes konec platnosti s otevřeným spojením zbývá ověřit v DEV.
-- V DEV je aktivní nahrávání obrázků k hlášením chyb. [Serverová fronta
-  a pravidelný úklid](../operations/FIREBASE_STORAGE_SETUP.md#bug-report-retention)
-  i pro aktivní účty jsou připravené místně a čekají na společné vydání.
+- V DEV je aktivní [serverová fronta a pravidelný úklid](../operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-result)
+  i pro aktivní účty. Text může přes `getBugReports` číst moderátor
+  a vyšší role, obrázek ve frontě jen administrátor a owner. Konec
+  přístupu se vynucuje nezávisle na rychlosti úklidu.
 
 Tyto hranice musí při rekonstrukci zůstat zřetelně označené; jejich návrh je v
 `../TODO.md`, `BUSINESS_VERIFICATION.md`, `../plans/roadmap/BUSINESS_MONETIZATION.md` a

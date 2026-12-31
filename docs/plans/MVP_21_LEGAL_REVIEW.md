@@ -158,6 +158,15 @@ nemění. Provozovatel musí s právníkem ověřit záruky předání. Správce
 vydáním ověří oprávnění a životní cyklus pouze na syntetických datech.
 Změna neuzavírá postup pro žádosti subjektů údajů.
 
+**Kontrola vydání 31. 12. 2026 · ČR a EU · body 2, 4, 5, 6, 7 a 9.**
+[V DEV ze zdroje `0324871`](../operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-result)
+odpovídají vydané služby, pravidla a klient ověřeným souborům. Požadavek
+bez přihlášení a App Check skončil 401. Tři běhy na prázdné frontě
+proběhly bez výmazu. Pro měření prodlení i ověření obou úrovní přístupu
+v prohlížeči zbývá jedno syntetické hlášení a dva testovací soubory.
+Příjemci, lhůty, umístění a účel se nezměnily. Pro veřejné spuštění
+zůstává otevřené právní posouzení předání i postup vyřizování žádostí.
+
 ## 2. Právní požadavky pro českého provozovatele
 
 ### GDPR a soukromí uživatele

@@ -392,10 +392,12 @@ a [nákladových kontrol](COST_SAFETY.md).
 
 ### 6. Storage pro screenshoty
 
-V DEV funguje původní nahrávání příloh do 2 MiB. [Místní úprava čtení
-a výmazu](FIREBASE_STORAGE_SETUP.md#bug-report-retention) vyžaduje společný
-přechod serveru, pravidel Firestore a Storage a klienta. Před zapnutím
-úklidu prověřit existující data, náklady a možnosti návratu.
+V DEV funguje nahrávání příloh do 2 MiB. [Vydání podpory](FIREBASE_STORAGE_SETUP.md#bug-report-dev-result)
+propojilo čtení přes `getBugReports` s pravidly a stávající minutovou
+údržbou. Kontrolovat stav `bugReports` ve výsledku `retention-maintenance`,
+počty selhání, nutnost pokračování a dobu do výmazu. [Lhůta přístupu
+a postup úklidu](FIREBASE_STORAGE_SETUP.md#bug-report-retention) platí
+i pro aktivní účty.
 
 ## Spuštění
 

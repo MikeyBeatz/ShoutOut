@@ -31,9 +31,10 @@ CORS pro GET z obou domén vývojového Hostingu.
 
 ## Hlášení chyb a jejich obrázky
 
-**Před přechodem 31. prosince 2026.** Změny fronty, čtení i úklidu jsou
-připravené ve vývojové větvi. [Stav aktivace](#bug-report-dev-activation)
-odděluje místní změny od vydání v DEV.
+**DEV 31. prosince 2026.** [Vydání a ověření](#bug-report-dev-result)
+zahrnuje serverovou frontu, pravidla, web i úklid ve stávající údržbě.
+
+**Před přechodem.**
 Původní klient načetl 50 hlášení a až pak je seřadil. V emulátoru tak
 chybělo nejnovější z 51 hlášení. Autor a správce mohli se znalostí cesty
 číst obrázek i po odstranění dokumentu, pokud soubor zůstal v úložišti.
@@ -198,6 +199,51 @@ syntetické hlášení s malým obrázkem a krátkou zbývající platností a j
 samostatný soubor bez vazby. Ověřit oddělení rolí, zmizení při vypršení,
 skutečný výmaz a další průchod bez opakovaného mazání. Zkušební časy
 se týkají jen tohoto hlášení. Bez nového účtu a bez změny běžné lhůty.
+
+<a id="bug-report-dev-result"></a>
+
+### Výsledek přechodu v DEV 31. prosince 2026
+
+[Zdroj `0324871227846ffaae7ddfa2e114bd2a5a25e89a`](https://github.com/MikeyBeatz/ShoutOut/commit/0324871227846ffaae7ddfa2e114bd2a5a25e89a)
+na větvi `fix/bug-report-retention` prošel [úplným CI 53041584901](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53041584901)
+na první pokus se všemi 29 povinnými kontrolami. Z čisté pracovní kopie
+vydáno jen do `shoutout-dev-46c81`. Před každou změnou byla sbírka i
+prefix `bugReports/` včetně starších generací prázdné. Řízení údržby
+zůstalo aktivní. Žádné otevřené předání ani zapnutý režim auditu MVP-15.
+
+| Součást | Výsledek |
+|---|---|
+| `getBugReports` | `getbugreports-00001-cud`, shoda 131 souborů včetně konfigurace, 100 % provozu, 15 s. Bez přihlášení a App Check vrátilo volání `401 UNAUTHENTICATED`. |
+| Firestore | Vydaná sada `427df635-3ef8-4229-b919-1bdaaac81667` místo `674a8df4-7c58-4bcb-8d38-5f0b742c325a`. |
+| Storage | Vydaná sada `7dc1dfbe-b997-4870-8d0f-ae87bbaa957a` místo `012b8e9c-e015-4a63-afac-fe092766a520`. Otisky obou sad odpovídají [složeným pravidlům](#bug-report-dev-preparation). |
+| Hosting | [Verze `313fcf99b52c958c`](WEB_ENVIRONMENTS.md#bug-report-dev-result), 68 veřejných souborů a čtyři vstupní soubory na druhé doméně. |
+| `cleanupOperationReceipts` | `cleanupoperationreceipts-00025-law`, shoda 90 souborů, 60 s, 100 % provozu a všech 24 předchozích revizí `RETIRED`. Shoda konfigurace, oprávnění a odkazu na původní verzi secretu. |
+
+Obě služby běží v `europe-west3`, Node 22, CPU 1, 256 MiB, min 0,
+max 1 a souběh 1. První místní načtení čtecí funkce v CLI překročilo
+10 s před nahráním. Po nové inventuře pomohla 60s lhůta pro místní
+zjištění exportů. Provozní limity se nezvyšovaly. Beze změny zůstalo
+dalších 40 funkcí regionu, oba minutové plány i jejich cíle.
+
+Od 22:16 do 22:18 UTC prošly první tři minutové běhy. Ve všech třech
+byl stav údržby, geografie i podpory `checked`, u podpory nulový počet
+kontrolovaných a smazaných položek i chyb. Všechny požadavky skončily
+200, nejdelší trval přibližně 1,31 s. Kód 429 při čtení provozních
+záznamů se týkal kontroly, nikoli údržby. Ověření prošlo po rozložení
+dotazů a výslovném nastavení DEV jako projektu pro kvótu.
+
+V emulátorech prošly na přesných balíčcích všechny čtyři úrovně pracovníků
+i běžný a Business účet. Prošla ztráta přístupu při expiraci, smazání
+dvou souborů a opakování bez dalšího výmazu. Parametry bucketu byly
+v tomto testu simulované. Živý přihlášený průchod a měření skutečného
+prodlení od expirace k výmazu dosud chybí.
+
+Při problému s úklidem použít samostatně předchozí údržbu
+`cleanupoperationreceipts-00024-gej` ze zdroje `fc0a303` po kontrole
+jejího CI a konfigurace. Shoda 86 souborů včetně prostředí byla ověřena.
+Zachovat kurzory. Při chybě čtení ponechat uzavřený přímý přístup
+k hlášením. Samotný návrat starého webu není kompatibilní. Návrat
+nebyl proveden.
 
 ## Stav po aktivaci Blaze a postup pro nové prostředí
 

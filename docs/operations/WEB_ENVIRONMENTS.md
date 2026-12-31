@@ -1,5 +1,26 @@
 # Vývojový a produkční web
 
+<a id="bug-report-dev-result"></a>
+
+## Podpora a přílohy v DEV · 31. 12. 2026
+
+[Zdroj `0324871227846ffaae7ddfa2e114bd2a5a25e89a`](https://github.com/MikeyBeatz/ShoutOut/commit/0324871227846ffaae7ddfa2e114bd2a5a25e89a)
+prošel [úplným CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53041584901)
+na první pokus. Web projektu i site `shoutout-dev-46c81`, verze
+`313fcf99b52c958c` z 22:14:01 UTC, používá profil
+`dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
+SHA-256 souboru manifestu je `dcae55e9d15c2c0860491bc506d08ee7e6e389d98284e448877da277d2e8905a`.
+
+- Ověřeno 69 souborů sestavení, všech 68 veřejných souborů na
+  `web.app` a čtyři vstupní soubory na `firebaseapp.com`. CLI upozornilo
+  na rovnítka v příkazu kontroly. Kontrola i následné ověření uspěly.
+- [Server a složená pravidla](FIREBASE_STORAGE_SETUP.md#bug-report-dev-result)
+  přecházejí na stejnou frontu. U staré otevřené karty je potřeba nově
+  načíst web. Předchozí [web `3ca3eb9d05908dbd`](#staff-city-search-dev)
+  očekává přímé čtení, které je nyní uzavřené.
+- Pro příští audit registrací platí [nová místní příprava](REGISTRATION_OBSERVABILITY_2026-12-21.md#support-baseline).
+  Žádná změna produkce ani aktivace auditního režimu.
+
 <a id="moderation-case-lock-dev"></a>
 
 ## Odmítnutí postihu bez zablokování případu · DEV 31. 12. 2026

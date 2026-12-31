@@ -816,7 +816,8 @@ ve druhém pokusu bez změny zdroje, workflow či limitů. První pokus překro�
 šest minut u testů pravidel Firestore po 525 dokončených testech.
 Ověřovač vydání potvrdil 29 požadovaných kontrol pro kandidáta a zvlášť
 i pro [návratový zdroj](WEB_ENVIRONMENTS.md#staff-city-search-dev).
-Pro další práci použít přímo uvedený zdroj, nikoli novější záznam výsledků.
+Tyto otisky platily před změnou podpory. Pro další práci použít
+[novou dvojici webů](#support-baseline), pokud jí stále odpovídá živý DEV.
 
 | Místní výstup | Důkaz |
 |---|---|
@@ -850,6 +851,29 @@ modulů a spustil nápovědu bez spojení se službami. Do Cloud Shellu se nepř
   V konfiguraci se mění jen `registrationRecaptchaPreload` na `true`.
   [Kontrola vydání](../../tools/registration_native_release.mjs) odmítá starý
   profil bez dohledu i s přepočteným otiskem.
+
+<a id="support-baseline"></a>
+
+#### Nový výchozí stav po změně podpory 31. 12. 2026
+
+Po [vydání podpory v DEV](FIREBASE_STORAGE_SETUP.md#bug-report-dev-result)
+už verze `3ca3eb9d05908dbd` neodpovídá vydaným pravidlům. Z čistého
+zdroje `0324871227846ffaae7ddfa2e114bd2a5a25e89a` po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53041584901)
+ověřeno 69 souborů každého webu. Konfigurace se liší jen přednačtením
+reCAPTCHA. Systémový dohled zůstává zapnutý v obou verzích.
+
+| Výstup | SHA-256 |
+|---|---|
+| Návratový web, manifest verze `313fcf99b52c958c` | `dcae55e9d15c2c0860491bc506d08ee7e6e389d98284e448877da277d2e8905a` |
+| Místní kandidát auditu, soubor manifestu | `da2290a5532de12deb60e662bf8c4a0bbe58ed61bfdcc72717027e23ab751284` |
+| Kandidát, normalizovaný manifest pro `--artifact-digest` | `dd97519377a04ecef9795d91e14a31ee9bea241d1ba1e488904e5c6ca602b695` |
+| Archiv obnovy, 35 modulů a 79 446 bajtů | `1f419c7a2c0c82924af97b6175b046963f20fa7a2b9d7905fc93356e8ab672dc` |
+
+Ověřovač balíčku potvrdil soubory vůči Gitu a rozbalená kopie spustila
+nápovědu. [Čtecí kontrola](../../tools/registration_native_bucket.mjs)
+potvrdila shodu vydaných pravidel i vynucenou ochranu před veřejným
+přístupem. Archiv se nepřenášel do Cloud Shellu. Kandidát se nenasazoval
+a audit se nespustil. Před pilotem obnovit kontrolu vydání a obou relací.
 
 #### Provozní postup po schválení
 
