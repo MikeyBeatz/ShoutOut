@@ -16,19 +16,14 @@ service firebase.storage {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
-    function supportStaff() {
-      // Two distinct bridge documents: authoritative role and current ban.
-      // Own screenshot access below does not require this staff exception.
-      let rolePath = /databases/(default)/documents/accountRoles/$(request.auth.uid);
-      let banPath = /databases/(default)/documents/bans/$(request.auth.uid);
-      return signedIn() &&
-        firestore.exists(rolePath) &&
-        firestore.get(rolePath).data.get('accountStatus', 'active') != 'deleted' &&
-        firestore.get(rolePath).data.level is int &&
-        firestore.get(rolePath).data.level >= 5 &&
-        (!firestore.exists(banPath) ||
-          (firestore.get(banPath).data.expiresAt is timestamp &&
-            firestore.get(banPath).data.expiresAt <= request.time));
+    function currentBugAttachment(userId, reportId, image) {
+      let report = firestore.get(/databases/(default)/documents/bugReports/$(reportId)).data;
+      return report.userId == userId && report.status == 'open' &&
+        report.createdAt is timestamp && report.createdAt <= request.time &&
+        report.createdAt + duration.value(60, 'd') > request.time &&
+        report.expiresAt is timestamp && report.expiresAt > request.time &&
+        report.screenshotPath == 'bugReports/' + userId + '/' + reportId + '/screenshot' &&
+        (image == null || (report.screenshotContentType == image.contentType && report.screenshotSize == image.size));
     }
 
     // Local identity prototype. One distinct Firestore document for a logo read.
@@ -58,22 +53,21 @@ service firebase.storage {
     }
 
     match /bugReports/{userId}/{reportId}/screenshot {
-      allow create: if signedIn() &&
+      allow create: if signedIn() && resource == null &&
         request.auth.uid == userId &&
+        userId.matches('^[A-Za-z0-9_-]{1,128}$') && reportId.matches('^[A-Za-z0-9_-]{1,128}$') &&
         request.resource.size > 0 &&
         request.resource.size <= 2 * 1024 * 1024 &&
         request.resource.contentType.matches('image/(jpeg|png|webp)') &&
-        firestore.exists(/databases/(default)/documents/bugReports/$(reportId)) &&
-        firestore.get(/databases/(default)/documents/bugReports/$(reportId)).data.userId == userId &&
-        firestore.get(/databases/(default)/documents/bugReports/$(reportId)).data.status == 'open' &&
-        firestore.get(/databases/(default)/documents/bugReports/$(reportId)).data.screenshotPath ==
-          'bugReports/' + userId + '/' + reportId + '/screenshot' &&
-        firestore.get(/databases/(default)/documents/bugReports/$(reportId)).data.screenshotContentType ==
-          request.resource.contentType &&
-        firestore.get(/databases/(default)/documents/bugReports/$(reportId)).data.screenshotSize ==
-          request.resource.size;
-      allow read: if signedIn() &&
-        (request.auth.uid == userId || supportStaff());
+        currentBugAttachment(userId, reportId, request.resource);
+      // Staff use the callable: a role, ban and parent need three documents.
+      // The author of a live report can also confirm that the upload is
+      // missing. There are no object metadata or bytes in that case.
+      allow get: if signedIn() && request.auth.uid == userId &&
+        currentBugAttachment(userId, reportId, resource) &&
+        (resource == null ||
+          resource.timeCreated >= firestore.get(/databases/(default)/documents/bugReports/$(reportId)).data.createdAt);
+      allow list: if false;
       allow delete: if signedIn() && request.auth.uid == userId;
       allow update: if false;
     }

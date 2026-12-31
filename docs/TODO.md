@@ -76,6 +76,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Příjemce načetl vlastní varování bez přístupu k internímu postihu](operations/WEB_REGRESSION_2026-12-13.md#warning-recipient-dev-dec29).
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.
+   [Fronta podpory a výmaz příloh](plans/MVP_21_LEGAL_REVIEW.md#bug-reports-local)
+   prošly místně. Před zapnutím prověřit starší soubory a odkazy, potom
+   v DEV doložit konec přístupu i skutečné dokončení úklidu.
    Navázat na [měření před přihlášením](plans/MVP_21_LEGAL_REVIEW.md#entry-storage-dec28)
    a sjednotit [kontakty v překladech](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28).
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)

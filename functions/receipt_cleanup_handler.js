@@ -9,6 +9,8 @@ import { businessLogoMaintenanceEnabled } from './business_logo_runtime.js';
 import { businessLogoStorage } from './business_logo_storage.js';
 import { geographyConfiguration } from './geography_configuration.js';
 import { runPreparedGeographyMaintenance } from './geography_host_runtime.js';
+import { bugReportCleanupDevActive, runBugReportCleanup } from './bug_report_cleanup.js';
+import { bugReportHostEnabled } from './bug_report_host.js';
 
 // Approved DEV pilot. Keep the existing Scheduler identity and resource limits.
 export const retentionScheduleOptions = Object.freeze({
@@ -20,15 +22,19 @@ export const retentionScheduleOptions = Object.freeze({
 export async function runScheduledRetention(db, {
   moderationQueueEnabled = moderationQueueConfiguration.enabled, logoEnabled = businessLogoMaintenanceEnabled,
   geographyEnabled = geographyConfiguration.enabled,
+  bugReportsEnabled = bugReportHostEnabled(process.env, bugReportCleanupDevActive) && db?.projectId === 'shoutout-dev-46c81',
   clock = () => new Date(), monotonic = () => performance.now(),
   runRetention = (db, clock) => createRetentionRuntime(db, { enabled: true, clock }).run(),
   runModeration = (db, clock) => createModerationQueueHandlers(db, { enabled: true, clock }).maintenance(),
   runLogo = (db, options) => runBusinessLogoMaintenance(db,
     () => businessLogoStorage(getStorage().bucket(`${db.projectId}.firebasestorage.app`), db.projectId), options),
   runGeography = runPreparedGeographyMaintenance,
+  runBugReports = (db, options) => runBugReportCleanup(db,
+    () => getStorage().bucket(`${db.projectId}.firebasestorage.app`), options),
 } = {}) {
   if (typeof moderationQueueEnabled !== 'boolean' || typeof logoEnabled !== 'boolean' || typeof geographyEnabled !== 'boolean' ||
-      [clock, monotonic, runRetention, runModeration, runLogo, runGeography].some(f => typeof f !== 'function')) throw new Error('invalid-moderation-queue-cleanup-option');
+      typeof bugReportsEnabled !== 'boolean' ||
+      [clock, monotonic, runRetention, runModeration, runLogo, runGeography, runBugReports].some(f => typeof f !== 'function')) throw new Error('invalid-moderation-queue-cleanup-option');
   if (db?.projectId !== 'shoutout-dev-46c81' && !isProductionRuntimeProject(db?.projectId) &&
       !(db?.projectId === 'shoutout-rules-test' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080')) {
     throw new Error('retention-schedule-dev-target-required');
@@ -54,20 +60,38 @@ export async function runScheduledRetention(db, {
   if (logoEnabled && (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= 45000)) return {
     ...result, logo: { status: 'deferred-budget', examined: 0, needsContinuation: true },
     ...(geographyEnabled ? { geography: { status: 'deferred-budget', steps: 0, needsContinuation: true } } : {}),
+    ...(bugReportsEnabled ? { bugReports: { status: 'deferred-budget', examined: 0, needsContinuation: true } } : {}),
   };
   if (logoEnabled) {
     try { result = { ...result, logo: await runLogo(db, { enabled: true, clock, monotonic }) }; }
     catch (error) { return { ...result, state: 'interrupted', logo: { status: 'failed', needsReview: error.code === 'failed-precondition' } }; }
   }
-  if (!geographyEnabled) return result;
+  if (!geographyEnabled && !bugReportsEnabled) return result;
   elapsed = monotonic() - started;
   // Admit the existing ten-second soft runner only before 35 s. It shares
   // that allowance with cleanup; do not append two independent ten-second phases.
   if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= 35000) return {
-    ...result, geography: { status: 'deferred-budget', steps: 0, needsContinuation: true },
+    ...result,
+    ...(geographyEnabled ? { geography: { status: 'deferred-budget', steps: 0, needsContinuation: true } } : {}),
+    ...(bugReportsEnabled ? { bugReports: { status: 'deferred-budget', examined: 0, needsContinuation: true } } : {}),
   };
-  try { return { ...result, geography: await runGeography(db, { enabled: true, clock, monotonic, workMillis: 10000 }) }; }
-  catch { return { ...result, state: 'interrupted', geography: { status: 'failed', needsReview: true } }; }
+  if (geographyEnabled) {
+    try { result = { ...result, geography: await runGeography(db, { enabled: true, clock, monotonic,
+      workMillis: bugReportsEnabled ? 5000 : 10000 }) }; }
+    catch { return { ...result, state: 'interrupted', geography: { status: 'failed', needsReview: true } }; }
+  }
+  if (!bugReportsEnabled) return result;
+  const spent = monotonic() - started - elapsed;
+  if (!Number.isFinite(spent) || spent < 0 || spent >= 10000) return {
+    ...result, bugReports: { status: 'deferred-budget', examined: 0, needsContinuation: true },
+  };
+  try {
+    result = { ...result, bugReports: await runBugReports(db, { enabled: true, clock, monotonic, workMillis: 10000 - spent }) };
+    if (result.bugReports.needsReview) result.state = 'interrupted';
+    return result;
+  } catch {
+    return { ...result, state: 'interrupted', bugReports: { status: 'failed', needsReview: true, needsContinuation: true } };
+  }
 }
 
 export function retentionLogSummary(result) {
@@ -92,6 +116,14 @@ export function retentionLogSummary(result) {
     summary.geography = {
       status: ['off', 'paused', 'checked', 'quota', 'disabled', 'deferred-budget', 'failed'].includes(phase.status) ? phase.status : 'unknown',
       steps: count('steps'), providerCalls: count('providerCalls'), examined: count('examined'), deleted: count('deleted'), failed: count('failed'),
+      needsReview: phase.needsReview === true, needsContinuation: phase.needsContinuation === true,
+    };
+  }
+  if (result.bugReports) {
+    const phase = result.bugReports, count = key => Number.isSafeInteger(phase[key]) && phase[key] >= 0 ? phase[key] : 0;
+    summary.bugReports = {
+      status: ['off', 'paused', 'checked', 'deferred-budget', 'failed'].includes(phase.status) ? phase.status : 'unknown',
+      examined: count('examined'), deleted: count('deleted'), filesDeleted: count('filesDeleted'), failed: count('failed'),
       needsReview: phase.needsReview === true, needsContinuation: phase.needsContinuation === true,
     };
   }

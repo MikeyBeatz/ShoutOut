@@ -803,13 +803,13 @@ const supplementalTranslations = <String, List<String>>{
     "Я перевірив(-ла), що зображення не містить паролів або зайвих персональних даних.",
     "Tôi đã kiểm tra rằng hình ảnh không chứa mật khẩu hoặc dữ liệu cá nhân không cần thiết.",
   ],
-  "Povolené formáty: JPG, PNG a WebP. Maximum 2 MB. Hlášení a obrázek se uchovávají nejvýše 60 dní.": [
-    "Allowed formats: JPG, PNG, and WebP. Maximum 2 MB. The report and image are retained for up to 60 days.",
-    "Erlaubte Formate: JPG, PNG und WebP. Maximal 2 MB. Meldung und Bild werden höchstens 60 Tage gespeichert.",
-    "Dozwolone formaty: JPG, PNG i WebP. Maksymalnie 2 MB. Zgłoszenie i obraz są przechowywane do 60 dni.",
-    "Povolené formáty: JPG, PNG a WebP. Maximum 2 MB. Hlásenie a obrázok sa uchovávajú najviac 60 dní.",
-    "Дозволені формати: JPG, PNG і WebP. Максимум 2 МБ. Звіт і зображення зберігаються до 60 днів.",
-    "Định dạng cho phép: JPG, PNG và WebP. Tối đa 2 MB. Báo cáo và hình ảnh được lưu giữ tối đa 60 ngày.",
+  "JPG, PNG nebo WebP do 2 MB. Hlášení a obrázek jsou dostupné nejvýše 60 dní. Po vypršení platnosti je automaticky mažeme.": [
+    "JPG, PNG or WebP up to 2 MB. The report and image are available for up to 60 days. We automatically delete them after they expire.",
+    "JPG, PNG oder WebP bis 2 MB. Meldung und Bild sind höchstens 60 Tage verfügbar. Danach löschen wir sie automatisch.",
+    "JPG, PNG lub WebP do 2 MB. Zgłoszenie i obraz są dostępne przez maksymalnie 60 dni. Po tym czasie automatycznie je usuwamy.",
+    "JPG, PNG alebo WebP do 2 MB. Hlásenie a obrázok sú dostupné najviac 60 dní. Po uplynutí platnosti ich automaticky vymažeme.",
+    "JPG, PNG або WebP до 2 МБ. Звіт і зображення доступні не більше ніж 60 днів. Після цього ми автоматично їх видаляємо.",
+    "JPG, PNG hoặc WebP, tối đa 2 MB. Báo cáo và hình ảnh có thể được xem trong tối đa 60 ngày. Sau đó, chúng tôi sẽ tự động xóa cả hai.",
   ],
   "Přiložení obrázku připravujeme. Textové hlášení můžeš odeslat už nyní.": [
     "Image attachments are coming soon. You can submit a text report now.",

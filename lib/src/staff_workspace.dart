@@ -190,6 +190,19 @@ class _StaffRoleGateState extends State<_StaffRoleGate> {
 class StaffWorkspace extends StatelessWidget {
   const StaffWorkspace({super.key});
 
+  Widget _bugReports(AccountRole role) {
+    final session = _StaffSession();
+    return BugReportInbox(
+      key: ValueKey((feedAccess.identityEpoch, _staffEpoch, role)),
+      role: role,
+      sessionChanges: feedAccess,
+      currentUserId: session.currentUserId,
+      send: (data) async => (await FirebaseFunctions.instanceFor(
+        region: 'europe-west3',
+      ).httpsCallable('getBugReports').call<Object?>(data)).data,
+    );
+  }
+
   Widget _technicalLogs(AccountRole role) {
     final session = _StaffSession();
     return TechnicalLogPage(
@@ -223,7 +236,7 @@ class StaffWorkspace extends StatelessWidget {
         StaffSection.shouts => _StaffShouts(role: role),
         StaffSection.reports => _StaffReports(role: role),
         StaffSection.sanctions => const _SanctionHistoryList(),
-        StaffSection.bugs => _StaffBugReports(role: role),
+        StaffSection.bugs => _bugReports(role),
         StaffSection.users => _StaffUserSearch(role: role),
         StaffSection.business => const _BusinessApplicationList(),
         StaffSection.technicalLogs => _technicalLogs(role),
@@ -334,163 +347,6 @@ class _StaffOverview extends StatelessWidget {
       ),
     ],
   );
-}
-
-class _StaffBugReports extends StatelessWidget {
-  const _StaffBugReports({required this.role});
-
-  final AccountRole role;
-
-  @override
-  Widget build(
-    BuildContext context,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-    stream: FirebaseFirestore.instance
-        .collection('bugReports')
-        .where('status', isEqualTo: 'open')
-        .limit(50)
-        .liveSnapshots(),
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return Center(
-          child: Text(tr(context, 'Hlášení chyb se nepodařilo načíst.')),
-        );
-      }
-      if (!snapshot.hasData) {
-        return const ContentLoading();
-      }
-      final reports = snapshot.data!.docs.toList()
-        ..sort((a, b) {
-          final aTime = a.data()['createdAt'] as Timestamp?;
-          final bTime = b.data()['createdAt'] as Timestamp?;
-          return (bTime?.millisecondsSinceEpoch ?? 0).compareTo(
-            aTime?.millisecondsSinceEpoch ?? 0,
-          );
-        });
-      if (reports.isEmpty) {
-        return Center(child: Text(tr(context, 'Žádná otevřená hlášení chyb.')));
-      }
-      return ListView.builder(
-        padding: const EdgeInsets.all(24),
-        itemCount: reports.length,
-        itemBuilder: (context, index) {
-          final data = reports[index].data();
-          final createdAt = (data['createdAt'] as Timestamp?)?.toDate();
-          final date = createdAt == null
-              ? '—'
-              : MaterialLocalizations.of(
-                  context,
-                ).formatMediumDate(createdAt.toLocal());
-          return Card(
-            child: ExpansionTile(
-              leading: const Icon(Icons.bug_report_outlined),
-              title: Text(data['description'] as String? ?? ''),
-              subtitle: Text(
-                trArgs(context, '{value0} • UID: {value1}', {
-                  'value0': date,
-                  'value1': data['userId'] ?? '—',
-                }),
-              ),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SelectableText(data['description'] as String? ?? ''),
-                ),
-                if (data['screenshotPath'] != null) ...[
-                  const SizedBox(height: 8),
-                  _BugReportScreenshot(
-                    path: data['screenshotPath'] as String,
-                    canRead: role.level >= 5,
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-class _BugReportScreenshot extends StatefulWidget {
-  const _BugReportScreenshot({required this.path, required this.canRead});
-
-  final String path;
-  final bool canRead;
-
-  @override
-  State<_BugReportScreenshot> createState() => _BugReportScreenshotState();
-}
-
-class _BugReportScreenshotState extends State<_BugReportScreenshot> {
-  Uint8List? _bytes;
-  bool _loading = false;
-  bool _failed = false;
-
-  Future<void> _load() async {
-    if (_loading || _bytes != null || !widget.canRead) return;
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    try {
-      final bytes = await FirebaseStorage.instance
-          .ref(widget.path)
-          .getData(2 * 1024 * 1024);
-      if (!mounted) return;
-      setState(() {
-        _bytes = bytes;
-        _failed = bytes == null;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.canRead) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          tr(context, 'Obrázek mohou zobrazit pouze administrátor a owner.'),
-        ),
-      );
-    }
-    if (_bytes != null) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.memory(
-          _bytes!,
-          width: 640,
-          height: 360,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) =>
-              Text(tr(context, 'Obrázek nelze zobrazit.')),
-        ),
-      );
-    }
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: _loading
-          ? const SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : OutlinedButton.icon(
-              onPressed: _load,
-              icon: const Icon(Icons.image_outlined),
-              label: Text(
-                _failed
-                    ? tr(context, 'Zkusit načíst obrázek znovu')
-                    : tr(context, 'Načíst obrázek'),
-              ),
-            ),
-    );
-  }
 }
 
 class _StaffInfoCard extends StatelessWidget {

@@ -161,7 +161,17 @@ void main() {
     });
   }
 
-  for (final language in <String>['en', 'de', 'pl', 'sk', 'uk', 'vi']) {
+  for (final language in <String>[
+    'en',
+    'de',
+    'pl',
+    'sk',
+    'uk',
+    'vi',
+    'fr',
+    'it',
+    'eo',
+  ]) {
     testWidgets('translates the complete bug report UI to $language', (
       tester,
     ) async {

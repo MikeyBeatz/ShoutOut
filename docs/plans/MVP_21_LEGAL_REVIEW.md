@@ -102,6 +102,44 @@ V [pravidlech komunity](../../lib/src/profile_settings.dart) ř. 415–420 je i 
 
 **Příklad lhůty.** Pokud běžný Shout vydrží celých 48 hodin, plánovaný termín obsahového výmazu vychází na 69 dní od zveřejnění. Při odstranění už po jednom dni vychází na 68 dní. Dřívější závazný termín pro účet má přednost. Termín, ztráta přístupu a fyzické dokončení úklidu jsou tři různé události. [Pilot DEV](accounts/ARCHIVE_LEGACY_DEV_ASSESSMENT.md) doložil plán, samotné uplynutí budoucí lhůty nedokládá.
 
+<a id="bug-reports-local"></a>
+
+### Hlášení chyb a přílohy – místní ověření 31. prosince 2026
+
+Rozsah odpovídá větvi `fix/bug-report-retention` nad `7a792eb` pro českého
+provozovatele v EU. [Postup přechodu a návratu](../operations/FIREBASE_STORAGE_SETUP.md#bug-report-retention)
+zůstává před vydáním otevřený. Výsledky pocházejí ze syntetických dat.
+Místně prošlo sestavení webu, analýza Dart, ESLint a cílené testy.
+V emulátorech prošlo všech šest případů serverového čtení, sedm případů
+úklidu a osmnáct kontrol pravidel Storage, z toho čtyři se složenými
+pravidly pro DEV. U společného testu obou služeb
+se politika úložiště simulovala. Skutečnou konfiguraci musí potvrdit správce.
+
+- **Body 1, 3 a 6.** Účel podpory, příjemci podle rolí, poskytovatelé a
+  země se nemění. Provozovatel s právníkem před vydáním prověří nezbytnost
+  údajů na snímku, informace pro zachycené třetí osoby a předání spojené
+  se stávajícím umístěním Storage. Bod 8 se netýká veřejné distribuce
+  ani propagace, hlášení je určeno podpoře.
+- **Body 2 a 4 ověřeny místně.** Uživatel může odeslat jen text. Volitelný
+  snímek se nahrává až po potvrzení textu. Koncept zůstává v otevřeném
+  formuláři. [Test odeslání](../../test/bug_report_submission_test.dart)
+  rozlišuje i ztracené potvrzení. [Texty formuláře](../../lib/l10n/bug_report_text.dart)
+  rozlišují konec přístupu a následující odstranění.
+- **Body 5 a 7 ověřeny místně.** [Pravidla](../../tools/rules/storage.rules.test.mjs),
+  [serverová fronta](../../functions/bug_reports.integration.test.js)
+  a [klient](../../test/bug_report_inbox_test.dart) kontrolují příjemce,
+  chybějící vazbu a konec přístupu nejpozději 60 dní od vzniku hlášení.
+  [Údržba](../../functions/bug_report_cleanup.integration.test.js) ověřila
+  výmaz i pro aktivní účet, pokračování po chybě a samostatné soubory.
+  Délku prodlení v provozu zatím neznáme.
+- **Body 5, 7 a 9 zůstávají otevřené pro vydání.** Správce před zapnutím
+  prověří historické odkazy a případný dřívější přístup, počet dotčených
+  kopií, exporty, logy a návrat ze zálohy. V DEV doloží zamítnutí čtení,
+  dobu do skutečného odstranění a opakování po chybě. Provozovatel
+  s právníkem posoudí případný incident, soulad sdělení o lhůtě s měřením
+  a dostupnost postupu pro práva osob i po ztrátě účtu. Právní verze
+  a hranice 60 dní zůstávají beze změny.
+
 ## 2. Právní požadavky pro českého provozovatele
 
 ### GDPR a soukromí uživatele

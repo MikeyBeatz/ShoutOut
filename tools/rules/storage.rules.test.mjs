@@ -1,8 +1,10 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {before,after,beforeEach,test} from 'node:test';
+import {before,after,beforeEach,describe,test} from 'node:test';
+import {candidate as devFirestoreRules} from '../nickname_dev_release.mjs';
+import {businessLogoCandidate} from './business_logo_candidate.mjs';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {doc,setDoc,deleteDoc} from 'firebase/firestore';
+import {doc,setDoc,deleteDoc,getDoc,getDocs,collection,query,where,limit,writeBatch,serverTimestamp,updateDoc} from 'firebase/firestore';
 import {ref,uploadBytes,getBytes,getDownloadURL,getMetadata,list,updateMetadata,deleteObject} from 'firebase/storage';
 const projectId='shoutout-rules-test';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
@@ -54,50 +56,134 @@ test('clients cannot forge, remove or restore a server-written deleted public id
  await seed();await env.withSecurityRulesDisabled(async c=>{const db=c.firestore();await setDoc(doc(db,'users/owner'),{nickname:'Owner',nicknameLower:'owner'});await setDoc(doc(db,'users/owner/legal/acceptance_2026_07_25'),{});await setDoc(doc(db,'accountDeletionRequests/owner'),{userId:'owner',status:'pending'});await setDoc(doc(db,'publicProfiles/owner'),{schemaVersion:1,accountStatus:'deleted'});});
  const db=actor('owner').firestore();await assertFails(setDoc(doc(db,'publicProfiles/owner'),{nickname:'Restored'}));await assertFails(deleteDoc(doc(db,'publicProfiles/owner')));await assertFails(setDoc(doc(actor('viewer').firestore(),'publicProfiles/viewer'),{schemaVersion:1,accountStatus:'deleted'}));
 });
-test('the independent bug screenshot owner and support-staff access remains intact',async()=>{
- const path='bugReports/reporter/bug/screenshot';await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'bugReports/bug'),{userId:'reporter',status:'open',screenshotPath:path,screenshotContentType:'image/png',screenshotSize:3});await setDoc(doc(c.firestore(),'accountRoles/support'),{level:5});});
- await assertSucceeds(uploadBytes(ref(actor('reporter').storage(),path),new Uint8Array([1,2,3]),{contentType:'image/png'}));
- await assertSucceeds(getBytes(ref(actor('reporter').storage(),path)));await assertSucceeds(getBytes(ref(actor('support').storage(),path)));await assertFails(getBytes(ref(actor('other').storage(),path)));
-});
-test('retired staff cannot read bug screenshots without spending another Firestore bridge lookup',async()=>{
- const path='bugReports/reporter/bug/screenshot';
- await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'bugReports/bug'),{userId:'reporter',status:'open',screenshotPath:path,screenshotContentType:'image/png',screenshotSize:3});
-  await setDoc(doc(c.firestore(),'accountRoles/support'),{role:'administrator',level:5});
-  await uploadBytes(ref(c.storage(),path),new Uint8Array([1,2,3]),{contentType:'image/png'});
- });
- await assertSucceeds(getBytes(ref(actor('support').storage(),path)));
- await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'accountDeletionRequests/support'),{userId:'support',status:'pending'}));
- await assertSucceeds(getBytes(ref(actor('support').storage(),path)));
- await env.withSecurityRulesDisabled(async c=>{
-  await setDoc(doc(c.firestore(),'accountRoles/support'),{role:'administrator',level:5,accountStatus:'deleted'});
-  await setDoc(doc(c.firestore(),'accountDeletionRequests/support'),{userId:'support',status:'pending',authDeletionConfirmedAt:new Date()});
- });
- await assertFails(getBytes(ref(actor('support').storage(),path)));
- await env.withSecurityRulesDisabled(c=>deleteDoc(doc(c.firestore(),'accountDeletionRequests/support')));
- await assertFails(getBytes(ref(actor('support').storage(),path)));
- await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'accountRoles/support'),{role:'administrator',level:5}));
- await assertSucceeds(getBytes(ref(actor('support').storage(),path)));
-});
+function registerSupportTests(acceptance) {
+  const day = 86400000;
+  test('paired report write remains valid, while all roles must use the server for text and lists', async () => {
+    const users = ['user', 'business', 'moderator', 'seniorModerator', 'administrator', 'owner'];
+    await env.withSecurityRulesDisabled(async c => {
+      const db = c.firestore(), batch = writeBatch(db);
+      for (const [i, role] of users.entries()) {
+        batch.set(doc(db, 'users', role), { nickname: role });
+        batch.set(doc(db, 'users', role, `legal/${acceptance}`), {});
+        batch.set(doc(db, 'accountRoles', role), { role, level: i + 1 });
+      }
+      await batch.commit();
+    });
+    const reporter = actor('user'), db = reporter.firestore();
+    const path = 'bugReports/user/case1/screenshot';
+    const report = doc(db, 'bugReports/case1'), batch = writeBatch(db);
+    batch.set(doc(db, 'rateLimits/user/actions/report'), {
+      lastEventId: 'bug_case1', lastAt: serverTimestamp(), windowStartedAt: serverTimestamp(), count: 1,
+    });
+    batch.set(report, {
+      userId: 'user', status: 'open', description: 'Synthetic issue', createdAt: serverTimestamp(),
+      expiresAt: new Date(Date.now() + 60 * day), screenshotPath: path, screenshotContentType: 'image/png', screenshotSize: 3,
+    });
+    await assertSucceeds(batch.commit());
+    const image = ref(reporter.storage(), path);
+    // Only the current author can distinguish a failed upload from a lost ACK.
+    await assert.rejects(getMetadata(image), error => error.code === 'storage/object-not-found');
+    await assert.rejects(getMetadata(ref(actor('other').storage(), path)), error => error.code === 'storage/unauthorized');
+    await assertSucceeds(uploadBytes(image, new Uint8Array([1, 2, 3]), { contentType: 'image/png' }));
+    await assertSucceeds(getMetadata(image));
+    for (const user of users) {
+      const client = actor(user).firestore();
+      await assertFails(getDoc(doc(client, 'bugReports/case1')));
+      await assertFails(getDocs(query(collection(client, 'bugReports'), where('status', '==', 'open'), limit(50))));
+      await assertFails(getDoc(doc(client, 'maintenanceState/bugReportCleanup')));
+    }
+    await assertFails(updateDoc(report, { expiresAt: new Date(Date.now() + 61 * day) }));
+    await assertSucceeds(updateDoc(report, { screenshotPath: null, screenshotContentType: null, screenshotSize: null }));
+    await assertFails(getMetadata(image));
+    // clearStorage only deletes root-level objects. Do not leave this nested
+    // file on the same path for the next rules profile.
+    await assertSucceeds(deleteObject(image));
+  });
 
-test('support screenshot reads honor temporary/permanent bans within two bridge documents; own access survives',async()=>{
- const path='bugReports/reporter/ban-check/screenshot', ownPath='bugReports/support/own/screenshot';
- await env.withSecurityRulesDisabled(async c=>{
-  await setDoc(doc(c.firestore(),'accountRoles/support'),{role:'administrator',level:5});
-  for(const name of [path,ownPath])await uploadBytes(ref(c.storage(),name),new Uint8Array([1,2,3]),{contentType:'image/png'});
- });
- const foreign=()=>getBytes(ref(actor('support').storage(),path));
- await assertSucceeds(foreign());
- for(const expiresAt of [new Date(Date.now()+86400000),null,'invalid']){
-  await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'bans/support'),{expiresAt}));
-  await assertFails(foreign());
-  await assertSucceeds(getBytes(ref(actor('support').storage(),ownPath)));
- }
- await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'bans/support'),{expiresAt:new Date(0)}));
- await assertSucceeds(foreign());
- await env.withSecurityRulesDisabled(c=>deleteDoc(doc(c.firestore(),'bans/support')));
- await assertSucceeds(foreign());
- await assertFails(getBytes(ref(actor('support',false).storage(),path)));
-});
+  async function supportFixture(overrides = {}) {
+    const name = 'bugReports/reporter/bug/screenshot', report = 'bugReports/bug';
+    const base = { userId: 'reporter', status: 'open', createdAt: new Date(Date.now() - 60000),
+      expiresAt: new Date(Date.now() + 60 * day), screenshotPath: name,
+      screenshotContentType: 'image/png', screenshotSize: 3 };
+    const write = data => env.withSecurityRulesDisabled(c =>
+      setDoc(doc(c.firestore(), report), { ...base, ...data }));
+    await write(overrides);
+    const image = (uid = 'reporter', verified = true) => ref(actor(uid, verified).storage(), name);
+    const upload = (target = image(), type = 'image/png') =>
+      uploadBytes(target, new Uint8Array([1, 2, 3]), { contentType: type, cacheControl: 'private, no-store' });
+    return { write, report, image, upload };
+  }
+
+  test('live reporter can reconcile metadata and remove a screenshot, direct staff and foreign reads are closed', async () => {
+    const { upload, image } = await supportFixture();
+    await assertFails(upload(image('other')));
+    await assertFails(upload(image('reporter', false)));
+    await assertFails(upload(image(), 'image/jpeg'));
+    await assertSucceeds(upload());
+    await assertSucceeds(getMetadata(image()));
+    await assertSucceeds(getBytes(image()));
+    await assertFails(upload());
+    await assertFails(getBytes(image('other')));
+    await assertFails(getBytes(image('reporter', false)));
+    await assertFails(list(ref(actor('reporter').storage(), 'bugReports/reporter/bug')));
+    await assertFails(updateMetadata(image(), { cacheControl: 'public' }));
+    for (const [role, level] of [['administrator', 5], ['owner', 6]]) {
+      await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'accountRoles/support'), { level, role }));
+      await assertFails(getBytes(image('support')));
+      await assertFails(getDownloadURL(image('support')));
+      await assertFails(deleteObject(image('support')));
+    }
+    await assertSucceeds(deleteObject(image()));
+  });
+
+  test('expiry, missing parent, reused path and metadata removal close access independently of cleanup', async t => {
+    const { report, image, upload, write } = await supportFixture();
+    await assertSucceeds(upload());
+    t.after(() => env.withSecurityRulesDisabled(async c => {
+      try { await deleteObject(ref(c.storage(), image().fullPath)); }
+      catch (error) { if (error.code !== 'storage/object-not-found') throw error; }
+    }));
+    const uploaded = Date.parse((await getMetadata(image())).timeCreated);
+    assert.ok(Number.isFinite(uploaded));
+    for (const state of [
+      { expiresAt: new Date(Date.now() - 1000) },
+      { createdAt: new Date(Date.now() - 60 * day - 1000), expiresAt: new Date(Date.now() + 60000) },
+      { expiresAt: 'invalid' }, { status: 'closed' }, { userId: 'different' },
+      { screenshotPath: null, screenshotSize: null, screenshotContentType: null },
+    ]) {
+      await write(state);
+      await assertFails(getMetadata(image()));
+      await assertFails(getBytes(image()));
+    }
+    // Place the next report in a distinct second on both emulator clocks.
+    // Keep the new document valid so that only the old file is rejected.
+    const later = uploaded + 1500;
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, later - Date.now())));
+    await write({ createdAt: new Date(later) });
+    await assertFails(getBytes(image()));
+    await assertSucceeds(deleteObject(image()));
+    await assertSucceeds(upload());
+    await assertSucceeds(getBytes(image()));
+    await env.withSecurityRulesDisabled(c => deleteDoc(doc(c.firestore(), report)));
+    await assertFails(getBytes(image()));
+    await assertSucceeds(deleteObject(image()));
+    await assertFails(upload());
+  });
+
+  test('late upload is rejected for both deadline sources and for a cancelled attachment', async () => {
+    const { upload, write } = await supportFixture();
+    for (const state of [
+      { createdAt: new Date(Date.now() - 60 * day - 1) },
+      { expiresAt: new Date(Date.now() - 1) },
+      { screenshotPath: null }, { status: 'closed' },
+    ]) {
+      await write(state);
+      await assertFails(upload());
+    }
+  });
+}
+
+registerSupportTests('acceptance_2026_07_25');
 
 for (const [uid, level, role] of [[null, null, null], ['normal', 1, 'user'], ['owner', 6, 'owner']]) {
   test(`native registration recovery objects are inaccessible to ${uid ?? 'unauthenticated'} client`, async () => {
@@ -124,3 +210,17 @@ for (const [uid, level, role] of [[null, null, null], ['normal', 1, 'user'], ['o
     await assertFails(deleteObject(object));
   });
 }
+
+// Install the DEV combination last. The earlier logo fixtures deliberately
+// exercise the legacy write path, which the active candidate closes.
+describe('support with composed DEV rules', () => {
+  before(async () => {
+    await env.cleanup();
+    env = await initializeTestEnvironment({ projectId,
+      firestore: { host: '127.0.0.1', port: 8080, rules: devFirestoreRules() },
+      storage: { host: '127.0.0.1', port: 9199, rules: businessLogoCandidate(
+        readFileSync(new URL('../../storage.rules', import.meta.url), 'utf8')) },
+    });
+  });
+  registerSupportTests('acceptance_2026_11_27');
+});

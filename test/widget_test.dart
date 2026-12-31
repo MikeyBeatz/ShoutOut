@@ -733,7 +733,7 @@ void main() {
     expect(find.text('Přidat obrázek'), findsOneWidget);
     expect(
       find.text(
-        'Povolené formáty: JPG, PNG a WebP. Maximum 2 MB. Hlášení a obrázek se uchovávají nejvýše 60 dní.',
+        'JPG, PNG nebo WebP do 2 MB. Hlášení a obrázek jsou dostupné nejvýše 60 dní. Po vypršení platnosti je automaticky mažeme.',
       ),
       findsOneWidget,
     );

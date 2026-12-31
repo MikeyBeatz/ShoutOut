@@ -418,10 +418,10 @@ const additionalTranslations = <String, List<String>>{
     'J’ai vérifié que l’image ne contient aucun mot de passe ni donnée personnelle inutile.',
     'Mi kontrolis, ke la bildo enhavas nek pasvortojn nek nenecesajn personajn datumojn.',
   ],
-  'Povolené formáty: JPG, PNG a WebP. Maximum 2 MB. Hlášení a obrázek se uchovávají nejvýše 60 dní.': [
-    'Formati consentiti: JPG, PNG e WebP. Massimo 2 MB. La segnalazione e l’immagine vengono conservate fino a 60 giorni.',
-    'Formats autorisés : JPG, PNG et WebP. Maximum 2 Mo. Le signalement et l’image sont conservés au maximum 60 jours.',
-    'Permesitaj formatoj: JPG, PNG kaj WebP. Maksimume 2 MB. La raporto kaj bildo estas konservataj ĝis 60 tagoj.',
+  'JPG, PNG nebo WebP do 2 MB. Hlášení a obrázek jsou dostupné nejvýše 60 dní. Po vypršení platnosti je automaticky mažeme.': [
+    'JPG, PNG o WebP fino a 2 MB. La segnalazione e l’immagine sono disponibili per un massimo di 60 giorni. Alla scadenza le eliminiamo automaticamente.',
+    'JPG, PNG ou WebP jusqu’à 2 Mo. Le signalement et l’image sont accessibles pendant 60 jours au maximum. Passé ce délai, nous les supprimons automatiquement.',
+    'JPG, PNG aŭ WebP ĝis 2 MB. La raporto kaj la bildo estas disponeblaj dum maksimume 60 tagoj. Post tiu periodo ni aŭtomate forigas ilin.',
   ],
   'Přiložení obrázku připravujeme. Textové hlášení můžeš odeslat už nyní.': [
     'Gli allegati immagine saranno disponibili prossimamente. Puoi già inviare una segnalazione testuale.',
@@ -438,6 +438,16 @@ const additionalTranslations = <String, List<String>>{
     'Segnalazione inviata.',
     'Signalement envoyé.',
     'Cimraporto sendita.',
+  ],
+  'Hlášení bylo odesláno bez obrázku.': [
+    'Segnalazione inviata senza immagine.',
+    'Signalement envoyé sans image.',
+    'Raporto sendita sen bildo.',
+  ],
+  'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.': [
+    'Segnalazione inviata. Non è stato possibile verificare se l’immagine è stata allegata.',
+    'Signalement envoyé. Impossible de vérifier si l’image a été jointe.',
+    'Raporto sendita. Ne eblis konfirmi, ĉu la bildo estis aldonita.',
   ],
   'Hlášení se nepodařilo odeslat.': [
     'Impossibile inviare la segnalazione.',

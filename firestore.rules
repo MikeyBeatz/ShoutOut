@@ -1973,6 +1973,8 @@ service cloud.firestore {
 
     match /bugReports/{reportId} {
       allow create: if eligibleUser() &&
+        reportId.matches('^[A-Za-z0-9_-]{1,128}$') &&
+        request.auth.uid.matches('^[A-Za-z0-9_-]{1,128}$') &&
         consumedRate('report', 'bug_' + reportId) &&
         request.resource.data.keys().hasOnly([
           'userId', 'description', 'createdAt', 'expiresAt', 'status',
@@ -2007,8 +2009,9 @@ service cloud.firestore {
             request.resource.data.screenshotSize <= 2 * 1024 * 1024
           )
         );
-      allow get: if eligibleModerator();
-      allow list: if eligibleModerator() && limited(50);
+      // Only the server reader can enforce deadlines for each page, including
+      // older reports whose client clock was ahead of the creation timestamp.
+      allow get, list: if false;
       allow update: if eligibleUser() &&
         resource.data.userId == request.auth.uid &&
         resource.data.screenshotPath != null &&

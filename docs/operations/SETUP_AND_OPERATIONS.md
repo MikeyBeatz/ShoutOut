@@ -392,9 +392,10 @@ a [nákladových kontrol](COST_SAFETY.md).
 
 ### 6. Storage pro screenshoty
 
-Storage, obrazovka, metadata a `storage.rules` jsou aktivní. Přesný postup,
-limit 2 MiB a retenční kontrola jsou v `FIREBASE_STORAGE_SETUP.md`. Lifecycle
-automatizaci zapínejte až po ověření nákladových pojistek.
+V DEV funguje původní nahrávání příloh do 2 MiB. [Místní úprava čtení
+a výmazu](FIREBASE_STORAGE_SETUP.md#bug-report-retention) vyžaduje společný
+přechod serveru, pravidel Firestore a Storage a klienta. Před zapnutím
+úklidu prověřit existující data, náklady a možnosti návratu.
 
 ## Spuštění
 

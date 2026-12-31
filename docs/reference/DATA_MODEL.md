@@ -500,9 +500,13 @@ Základní [`firestore.indexes.json`](../../firestore.indexes.json) zahrnuje mim
 - collection-group index komentářů podle `authorId`;
 - TTL pole `expiresAt` pro technické logy a audity přístupů.
 
-Storage cesta připraveného screenshotu je
-`bugReports/{uid}/{reportId}/screenshot`. Povolené typy jsou JPEG, PNG a WebP,
-maximum 2 MiB. [Aktivace a provozní omezení](../operations/FIREBASE_STORAGE_SETUP.md).
+Obrázek k `bugReports/{reportId}` má cestu `bugReports/{uid}/{reportId}/screenshot`
+ve Storage. Povolené typy jsou JPEG, PNG a WebP, maximum 2 MiB.
+[Místní varianta](../operations/FIREBASE_STORAGE_SETUP.md#bug-report-retention)
+uzavírá přímé čtení textů a cizích příloh. Server prochází nejvýše
+50 dokumentů na stránku, po vynechání neplatných může být stránka prázdná
+i s pokračováním. Přerušená údržba uchovává soukromé kurzory v
+`maintenanceState/bugReportCleanup` do dokončení průchodu.
 
 ## Konečný úklid smazaného účtu
 

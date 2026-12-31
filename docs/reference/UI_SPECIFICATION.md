@@ -349,7 +349,10 @@ Záhlaví a role respektují zvolený jazyk. [Ověření na iPhonu a v Chromu](.
   je zapnutá pouze v DEV pro tyto dvě role. Při jejím otevření lze načíst
   až 25 chyb na stránku a filtrovat načtené řádky podle akce nebo kódu.
   Po skrytí karty se záznamy zahodí a další přístup vyžaduje volbu Obnovit.
-  Hlášení chyb od uživatelů jsou samostatná sekce.
+  Hlášení chyb od uživatelů jsou samostatná sekce. V [místní verzi](../operations/FIREBASE_STORAGE_SETUP.md#bug-report-retention)
+  se řadí od nejnovějšího a další stránku lze načíst ručně. Seznam se obnoví
+  při otevření, návratu z pozadí nebo volbou Obnovit. Při skrytí karty se
+  zahodí i otevřený náhled přílohy.
 - V Shoutech ruční změna textu místa ruší souřadnice náhledu. Po změně
   území zmizí i staré návrhy. [Nabídka](../operations/WEB_REGRESSION_2026-12-13.md#staff-region-search-dec30)
   se otevírá nad nebo pod polem bez posunu tlačítek. Při úzkém zobrazení

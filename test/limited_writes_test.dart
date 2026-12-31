@@ -29,7 +29,10 @@ class MemoryStore implements LimitedWriteStore, LimitedWriteTransaction {
     await action(this);
     if (fail ||
         pending.keys.any(
-          (p) => p.startsWith('accountReports/') && rows.containsKey(p),
+          (p) =>
+              (p.startsWith('accountReports/') ||
+                  p.startsWith('bugReports/')) &&
+              rows.containsKey(p),
         )) {
       throw FirebaseException(
         plugin: 'cloud_firestore',
@@ -177,6 +180,92 @@ void main() {
       expect(store.rows['rateLimits/writer/actions/report']!['count'], 1);
     },
   );
+  group('support reports', () {
+    const ratePath = 'rateLimits/writer/actions/report';
+    const reportPath = 'bugReports/fixture';
+    Future<void> send() => writes.reportBug(
+      'writer',
+      'fixture',
+      'Sample report',
+      imageType: 'image/png',
+      imageSize: 64,
+    );
+    test(
+      'lost acknowledgement and retry consume a single reservation',
+      () async {
+        store.loseAck = true;
+        final submittedAt = store.now;
+        await send();
+        store.now = store.now.add(const Duration(minutes: 2));
+        await send();
+        expect(store.rows[ratePath]!['count'], 1);
+        expect(store.rows[ratePath]!['lastEventId'], 'bug_fixture');
+        expect(store.rows[reportPath], {
+          'userId': 'writer',
+          'description': 'Sample report',
+          'status': 'open',
+          'createdAt': Timestamp.fromDate(submittedAt),
+          'expiresAt': Timestamp.fromDate(
+            submittedAt.add(const Duration(days: 60)),
+          ),
+          'screenshotPath': 'bugReports/writer/fixture/screenshot',
+          'screenshotContentType': 'image/png',
+          'screenshotSize': 64,
+        });
+      },
+    );
+    test('an intervening report cannot confirm an earlier attempt', () async {
+      await send();
+      store.now = store.now.add(const Duration(minutes: 2));
+      await writes.reportAccount('writer', 'target', 'Example');
+      store.now = store.now.add(const Duration(minutes: 2));
+      await expectLater(send(), throwsA(isA<FirebaseException>()));
+      expect(store.rows[ratePath]!['count'], 2);
+      expect(store.rows[ratePath]!['lastEventId'], 'account_writer_target');
+      expect(store.rows.keys.where((key) => key.startsWith('bugReports/')), [
+        reportPath,
+      ]);
+    });
+    test('an account change during a rate read prevents commit', () async {
+      store.onRead = (_) async {
+        uid = 'different';
+      };
+      await expectLater(
+        send(),
+        throwsA(issue(LimitedWriteIssue.accountChanged)),
+      );
+      expect(store.rows.containsKey(ratePath), isFalse);
+      expect(store.rows.containsKey(reportPath), isFalse);
+    });
+    test(
+      'quota and attachment boundaries hold without partial writes',
+      () async {
+        await expectLater(
+          writes.reportBug(
+            'writer',
+            'bad',
+            'Sample report',
+            imageType: 'image/png',
+            imageSize: 2097153,
+          ),
+          throwsA(issue(LimitedWriteIssue.invalidReport)),
+        );
+        expect(store.rows.containsKey(ratePath), isFalse);
+        store.rows[ratePath] = rate(count: 20);
+        await expectLater(
+          send(),
+          throwsA(issue(LimitedWriteIssue.reportDailyLimit)),
+        );
+        expect(store.rows.containsKey(reportPath), isFalse);
+        store.now = store.now.add(const Duration(days: 1));
+        await writes.reportBug('writer', 'fixture', 'Text only report');
+        final textOnly = store.rows[reportPath]!;
+        expect(textOnly['screenshotPath'], isNull);
+        expect(textOnly['screenshotContentType'], isNull);
+        expect(textOnly['screenshotSize'], isNull);
+      },
+    );
+  });
   test('malformed rate state fails closed', () async {
     store.rows['rateLimits/writer/actions/report'] = {'count': 0};
     await expectLater(

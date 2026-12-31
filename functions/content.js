@@ -1,6 +1,7 @@
 import { capacityCallableOptions } from './capacity_profile.js';
 import { guardCapacityRequest } from './capacity_work_guard.js';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { getAuth } from 'firebase-admin/auth';
 import { createFeedRuntime } from './feed_runtime.js';
 import { feedRuntimeConfiguration } from './feed_runtime.js';
@@ -44,6 +45,7 @@ import { preparedArchiveIdentityRuntime, createArchiveIdentityHandlers } from '.
 import { observeArchiveIdentity as observeArchiveIdentityOperation, archiveIdentityConfiguration } from './archive_identity.js';
 import { createModerationQueueHandlers } from './moderation_queue_runtime.js';
 import { serveTechnicalLogPage, technicalLogHostEnabled } from './technical_log_host.js';
+import { bugReportHostEnabled, serveBugReports } from './bug_report_host.js';
 
 if (getApps().length === 0) initializeApp();
 
@@ -105,6 +107,14 @@ export const getLifecycleReportEvidence = onCall({
 });
 
 export { cleanupOperationReceipts } from './receipt_cleanup_schedule.js';
+
+const bugReportsEnabled = bugReportHostEnabled();
+export const getBugReports = onCall({
+  ...secureCallableOptions, minInstances: 0, maxInstances: 1, concurrency: 1,
+  memory: '256MiB', timeoutSeconds: 15,
+}, request => serveBugReports(request, {
+  enabled: bugReportsEnabled, database: () => getFirestore(), bucket: name => getStorage().bucket(name),
+}));
 
 // The declaration does not provision a key. Each project's checked initial
 // installation provisions its own secret before activating this endpoint.

@@ -144,6 +144,68 @@ class LimitedWrites {
     _identity(uid);
   }
 
+  /// The ID is retained by the form. A matching reservation proves that the
+  /// atomic write committed, even if its acknowledgement was lost.
+  Future<void> reportBug(
+    String uid,
+    String id,
+    String description, {
+    String? imageType,
+    int? imageSize,
+  }) async {
+    _identity(uid);
+    final text = description.trim();
+    final length = text.runes.length;
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(id) ||
+        length < 10 ||
+        length > 1000 ||
+        (imageType == null
+            ? imageSize != null
+            : !{'image/png', 'image/jpeg', 'image/webp'}.contains(imageType) ||
+                  imageSize == null ||
+                  imageSize <= 0 ||
+                  imageSize > 2 * 1024 * 1024)) {
+      throw const LimitedWriteFailure(LimitedWriteIssue.invalidReport);
+    }
+    final ratePath = 'rateLimits/$uid/actions/report';
+    final event = 'bug_$id';
+    try {
+      await store.run((tx) async {
+        _identity(uid);
+        final rate = await tx.read(ratePath);
+        _identity(uid);
+        if (rate?['lastEventId'] == event) return;
+        final now = clock();
+        tx.set(ratePath, _rate(rate, event, now, report: true));
+        tx.set('bugReports/$id', {
+          'userId': uid,
+          'description': text,
+          'createdAt': FieldValue.serverTimestamp(),
+          'expiresAt': Timestamp.fromDate(now.add(const Duration(days: 60))),
+          'status': 'open',
+          'screenshotPath': imageType == null
+              ? null
+              : 'bugReports/$uid/$id/screenshot',
+          'screenshotContentType': imageType,
+          'screenshotSize': imageSize,
+        });
+      });
+    } on LimitedWriteFailure {
+      rethrow;
+    } catch (_) {
+      // The author cannot read support documents. Reconcile only the last
+      // event on their own rate record, without reserving another slot.
+      _identity(uid);
+      var confirmed = false;
+      await store.run((tx) async {
+        _identity(uid);
+        confirmed = (await tx.read(ratePath))?['lastEventId'] == event;
+      });
+      if (!confirmed) rethrow;
+    }
+    _identity(uid);
+  }
+
   /// Diagnostics are best effort and must never recurse or replace an error.
   Future<void> recordError(String uid, String action, Object error) async {
     try {

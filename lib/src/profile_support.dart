@@ -539,14 +539,28 @@ class BugReportPage extends StatefulWidget {
 class _BugReportPageState extends State<BugReportPage> {
   static const _imageAttachmentsEnabled = true;
   static const _maximumImageBytes = 2 * 1024 * 1024;
+  final _viewer = Firebase.apps.isEmpty
+      ? null
+      : FirebaseAuth.instance.currentUser?.uid;
+  final _epoch = feedAccess.identityEpoch;
   final _description = TextEditingController();
   XFile? _image;
   Uint8List? _imageBytes;
   String? _imageType;
   String? _error;
+  String? _pendingReportId;
+  String? _writeError;
   bool _confirmed = false;
   bool _sending = false;
   double? _progress;
+
+  bool get _current =>
+      mounted &&
+      _viewer != null &&
+      _epoch == feedAccess.identityEpoch &&
+      FirebaseAuth.instance.currentUser?.uid == _viewer;
+
+  bool get _canEdit => !_sending && _pendingReportId == null;
 
   @override
   void dispose() {
@@ -555,15 +569,18 @@ class _BugReportPageState extends State<BugReportPage> {
   }
 
   Future<void> _pickImage() async {
+    if (!_current || !_canEdit) return;
     final image = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 1920,
       imageQuality: 85,
     );
-    if (image == null) return;
+    if (image == null || !_current || !_canEdit) return;
     final bytes = await image.readAsBytes();
+    if (!_current || !_canEdit) return;
     final type = image.mimeType ?? _imageTypeFromName(image.name);
-    if (!{'image/jpeg', 'image/png', 'image/webp'}.contains(type)) {
+    if (bytes.isEmpty ||
+        !{'image/jpeg', 'image/png', 'image/webp'}.contains(type)) {
       setState(() => _error = 'Použij obrázek JPG, PNG nebo WebP.');
       return;
     }
@@ -581,8 +598,10 @@ class _BugReportPageState extends State<BugReportPage> {
   }
 
   Future<void> _submit() async {
+    if (_sending || !_current) return;
+    final uid = _viewer!;
     final description = _description.text.trim();
-    if (description.length < 10) {
+    if (description.runes.length < 10) {
       setState(() => _error = 'Popiš chybu alespoň 10 znaky.');
       return;
     }
@@ -593,85 +612,109 @@ class _BugReportPageState extends State<BugReportPage> {
     setState(() {
       _sending = true;
       _error = null;
+      _writeError = null;
     });
     final firestore = FirebaseFirestore.instance;
-    final user = FirebaseAuth.instance.currentUser!;
-    final report = firestore.collection('bugReports').doc();
-    Reference? imageReference;
+    final report = firestore.collection('bugReports').doc(_pendingReportId);
+    final bytes = _imageBytes;
+    final type = _imageType;
     try {
-      final screenshotPath = _imageBytes == null
-          ? null
-          : 'bugReports/${user.uid}/${report.id}/screenshot';
-      final rateReference = _rateLimitReference('report');
-      await firestore.runTransaction((transaction) async {
-        final rate = await transaction.get(rateReference);
-        transaction
-          ..set(
-            rateReference,
-            _nextRateLimitData(
-              snapshot: rate,
-              eventId: 'bug_${report.id}',
-              window: _reportRateWindow,
-            ),
-          )
-          ..set(report, {
-            'userId': user.uid,
-            'description': description,
-            'createdAt': FieldValue.serverTimestamp(),
-            'expiresAt': Timestamp.fromDate(
-              DateTime.now().toUtc().add(const Duration(days: 60)),
-            ),
-            'status': 'open',
-            'screenshotPath': screenshotPath,
-            'screenshotContentType': _imageType,
-            'screenshotSize': _imageBytes?.length,
-          });
+      await LimitedWrites(
+        store: FirestoreLimitedWriteStore(firestore),
+        currentUserId: () => _current ? uid : null,
+      ).reportBug(
+        uid,
+        report.id,
+        description,
+        imageType: type,
+        imageSize: bytes?.length,
+      );
+    } catch (error) {
+      if (!mounted || !_current) return;
+      final language = Localizations.localeOf(context).languageCode;
+      setState(() {
+        _sending = false;
+        // Keep the exact payload and key across ambiguous acknowledgements.
+        if (error is! LimitedWriteFailure) _pendingReportId = report.id;
+        if (error is LimitedWriteFailure &&
+            error.issue == LimitedWriteIssue.invalidReport) {
+          _error = 'Hlášení se nepodařilo odeslat.';
+        } else {
+          _writeError = accountReportFailureText(error, language);
+        }
       });
-      if (_imageBytes != null) {
-        imageReference = FirebaseStorage.instance.ref(screenshotPath!);
-        final task = imageReference.putData(
-          _imageBytes!,
-          SettableMetadata(contentType: _imageType),
-        );
-        task.snapshotEvents.listen((snapshot) {
-          if (mounted && snapshot.totalBytes > 0) {
+      return;
+    }
+    if (!_current) return;
+    final outcome = bytes == null
+        ? null
+        : await _attach(report, uid, bytes, type!);
+    if (!mounted || !_current) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    final message = switch (outcome) {
+      BugReportImageResult.missing => 'Hlášení bylo odesláno bez obrázku.',
+      BugReportImageResult.unconfirmed =>
+        'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.',
+      _ => 'Hlášení chyby bylo odesláno.',
+    };
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(bugReportTr(context, message))));
+    // Completing a covered form must not close a newer dialog or expose
+    // a submitted form for another send when that dialog is dismissed.
+    final navigator = Navigator.of(context);
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
+    }
+  }
+
+  Future<BugReportImageResult> _attach(
+    DocumentReference<Map<String, dynamic>> report,
+    String uid,
+    Uint8List bytes,
+    String type,
+  ) {
+    final path = 'bugReports/$uid/${report.id}/screenshot';
+    return attachBugReportImage(
+      current: () => _current,
+      upload: () async {
+        final task = FirebaseStorage.instance
+            .ref(path)
+            .putData(
+              bytes,
+              SettableMetadata(
+                contentType: type,
+                cacheControl: 'private, no-store',
+              ),
+            );
+        final progress = task.snapshotEvents.listen((snapshot) {
+          if (_current && snapshot.totalBytes > 0) {
             setState(
               () => _progress = snapshot.bytesTransferred / snapshot.totalBytes,
             );
           }
-        });
-        await task;
-      }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(bugReportTr(context, 'Hlášení chyby bylo odesláno.')),
-          ),
-        );
-        Navigator.pop(context);
-      }
-    } catch (_) {
-      if (imageReference != null) {
+        }, onError: (Object _) {}); // The task itself reports upload failure.
         try {
-          await imageReference.delete();
-        } catch (_) {}
-        try {
-          await report.update({
-            'screenshotPath': null,
-            'screenshotContentType': null,
-            'screenshotSize': null,
-          });
-        } catch (_) {}
-      }
-      if (mounted) setState(() => _error = 'Hlášení se nepodařilo odeslat.');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _sending = false;
-          _progress = null;
-        });
-      }
-    }
+          await task;
+        } finally {
+          await progress.cancel();
+        }
+      },
+      matchesMetadata: () async {
+        final metadata = await FirebaseStorage.instance.ref(path).getMetadata();
+        return metadata.fullPath == path &&
+            metadata.contentType == type &&
+            metadata.size == bytes.length;
+      },
+      clearMetadata: () => report.update({
+        'screenshotPath': null,
+        'screenshotContentType': null,
+        'screenshotSize': null,
+      }),
+    );
   }
 
   @override
@@ -685,7 +728,10 @@ class _BugReportPageState extends State<BugReportPage> {
           minLines: 5,
           maxLines: 10,
           maxLength: 1000,
-          enabled: !_sending,
+          enabled: _canEdit,
+          onChanged: (_) {
+            if (_writeError != null) setState(() => _writeError = null);
+          },
           decoration: InputDecoration(
             labelText: bugReportTr(context, 'Co se stalo?'),
             hintText: bugReportTr(
@@ -698,7 +744,7 @@ class _BugReportPageState extends State<BugReportPage> {
         const SizedBox(height: 12),
         if (_imageAttachmentsEnabled && _imageBytes == null)
           OutlinedButton.icon(
-            onPressed: _sending ? null : _pickImage,
+            onPressed: _canEdit ? _pickImage : null,
             icon: const Icon(Icons.add_photo_alternate_outlined),
             label: Text(bugReportTr(context, 'Přidat obrázek')),
           )
@@ -708,7 +754,7 @@ class _BugReportPageState extends State<BugReportPage> {
             child: Image.memory(_imageBytes!, height: 220, fit: BoxFit.contain),
           ),
           TextButton.icon(
-            onPressed: _sending
+            onPressed: !_canEdit
                 ? null
                 : () => setState(() {
                     _image = null;
@@ -722,7 +768,7 @@ class _BugReportPageState extends State<BugReportPage> {
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: _confirmed,
-            onChanged: _sending
+            onChanged: !_canEdit
                 ? null
                 : (value) => setState(() => _confirmed = value ?? false),
             title: Text(
@@ -738,7 +784,7 @@ class _BugReportPageState extends State<BugReportPage> {
           Text(
             bugReportTr(
               context,
-              'Povolené formáty: JPG, PNG a WebP. Maximum 2 MB. Hlášení a obrázek se uchovávají nejvýše 60 dní.',
+              'JPG, PNG nebo WebP do 2 MB. Hlášení a obrázek jsou dostupné nejvýše 60 dní. Po vypršení platnosti je automaticky mažeme.',
             ),
           )
         else
@@ -752,10 +798,10 @@ class _BugReportPageState extends State<BugReportPage> {
           const SizedBox(height: 12),
           LinearProgressIndicator(value: _progress),
         ],
-        if (_error != null) ...[
+        if (_error != null || _writeError != null) ...[
           const SizedBox(height: 12),
           Text(
-            bugReportTr(context, _error!),
+            _error != null ? bugReportTr(context, _error!) : _writeError!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ],
