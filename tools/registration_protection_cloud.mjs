@@ -60,15 +60,22 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
     if(r.status!==200||!r.body.etag)throw Error(`iam-policy-http-${r.status}`);return r.body;
   };
   async function write(method,url,body) { await authorizeWrite();const r=await send(method,url,body,'write');if(r.status<200||r.status>=300)throw Error(`mutation-http-${r.status}`);return r.body; }
-  const snapshotFromConfig=async cfg=>{
+  const snapshotFromConfig=async (cfg,{parallelServices=false}={})=>{
     const [providers,quota,appCheck,key,keys,billing,iam,identity]=await Promise.all([
       read('providers'),read('quota'),read('appCheck'),read('key'),read('keys'),read('billing'),policy(),read('identity',{missing:true}),
     ]);
-    const apiStates={};
-    for(const service of ['identitytoolkit.googleapis.com','recaptchaenterprise.googleapis.com','firebaseappcheck.googleapis.com']) {
+    const services=['identitytoolkit.googleapis.com','recaptchaenterprise.googleapis.com','firebaseappcheck.googleapis.com'];
+    const readState=async service=>{
       const r=await send('GET',`https://serviceusage.googleapis.com/v1/projects/${target.number}/services/${service}`);
       if(r.status!==200||r.body.name!==`projects/${target.number}/services/${service}`)throw Error('service-state-unproven');
-      apiStates[service]=r.body.state;
+      return r.body.state;
+    };
+    const apiStates={};
+    if(parallelServices) {
+      const states=await Promise.all(services.map(readState));
+      services.forEach((service,i)=>{apiStates[service]=states[i];});
+    } else {
+      for(const service of services)apiStates[service]=await readState(service);
     }
     if(appCheck.name!==`projects/${target.number}/services/identitytoolkit.googleapis.com`||key.name!==`projects/${target.number}/apps/${target.app}/recaptchaEnterpriseConfig`)throw Error('appcheck-target');
     if(identity&&(identity.email!==agent||identity.disabled))throw Error('unexpected-service-identity');
@@ -87,7 +94,8 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
       // Reuse a single Auth observation for the hook and the protected hashes.
       const {inventory,config}=await createRegistrationGuardAuthReader({send,clock}).readForMutation();
       const name=`projects/${target.number}/services/firestore.googleapis.com`;
-      const [r,state]=await Promise.all([send('GET','https://firebaseappcheck.googleapis.com/v1/'+name),snapshotFromConfig(config)]);
+      const [r,state]=await Promise.all([send('GET','https://firebaseappcheck.googleapis.com/v1/'+name),
+        snapshotFromConfig(config,{parallelServices:true})]);
       if(r.status!==200||r.body?.name!==name)throw Error('firestore-appcheck-target');
       return {state,inventory,firestoreMode:mode(r.body.enforcementMode)};
     },
@@ -236,9 +244,11 @@ async function openCliTransport({apply, bindNativeOperator, shell=false}) {
     // journal, STOP and deadline check. No token lookup on that path.
     const credential=prepared??await bearer();
     const headers={Authorization:`Bearer ${credential}`,...(body===undefined?{}:{'content-type':'application/json'})};
-    // gcloud's selected project does not select the quota project for raw REST reads.
-    // Use the fixed DEV target on the first request. Never retry under another project.
-    if(shell&&kind==='read')headers['x-goog-user-project']=target.project;
+    // gcloud's selected project does not set the quota project for raw REST.
+    // Shell sessions can only restore OFF. Pin DEV before the first dispatch.
+    if(shell&&(kind==='read'||(native&&kind==='write'&&method==='PATCH'&&prepared))){
+      headers['x-goog-user-project']=target.project;
+    }
     const response=await fetch(url,{method,redirect:'error',headers,...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
     const at=Date.parse(response.headers.get('date')??'');
     if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000)throw Error('server-clock-unproven');

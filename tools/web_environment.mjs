@@ -352,7 +352,8 @@ export function technicalLogsBuildConfig(config, flags) {
   const count = flags.filter(flag => flag === '--technical-logs').length;
   if (!count && !config.serverTechnicalLogs) return config;
   if (count !== 1 || config.environment !== 'dev' || config.firebase?.projectId !== devProject ||
-      config.hostingSite !== devProject || config.registrationRecaptchaPreload ||
+      config.hostingSite !== devProject ||
+      (config.registrationRecaptchaPreload === true) !== flags.includes('--registration-preload') ||
       config.legalVersion !== '2026-11-27' || config.serverNickname !== true ||
       !flags.includes('--nickname=active') || flags.includes('--app-check-probe')) {
     throw Error('technical-logs-active-dev-required');
@@ -381,10 +382,14 @@ export function buildHostingConfig(config, hosting, {
         checked.serverNickname !== config.serverNickname) throw Error('nickname-hosting-profile-mismatch');
   }
   const logsFlag = config.serverTechnicalLogs ? ' --technical-logs' : '';
-  if (logsFlag) technicalLogsBuildConfig(config, [nicknameFlag, '--technical-logs']);
+  if (logsFlag) {
+    const flags = [nicknameFlag, '--technical-logs'];
+    if (config.registrationRecaptchaPreload) flags.push('--registration-preload');
+    technicalLogsBuildConfig(config, flags);
+  }
   let preloadFlags = '';
   if (config.registrationRecaptchaPreload === true || preloadEvidence !== null) {
-    if (config.registrationRecaptchaPreload !== true || nicknamePhase !== 'active' ||
+    if (config.registrationRecaptchaPreload !== true || config.serverTechnicalLogs !== true || nicknamePhase !== 'active' ||
         archiveDevDeploymentPhase !== 'active') throw Error('registration-preload-hosting-profile-mismatch');
     // Firebase runs the hook through a shell. Only validated, pinned values
     // belong here. The hook must get the actual project from GCLOUD_PROJECT.
@@ -427,7 +432,7 @@ function preloadReleaseOptions(command, environment, flags, project) {
   const keys = flags.map(flag => flag.split('=')[0]);
   if (environment !== 'dev' || archiveDevDeploymentPhase !== 'active' ||
       !['--archive', '--business-identity=active', '--registration-protection=compatible',
-        '--nickname=active'].every(flag => flags.includes(flag)) ||
+        '--nickname=active', '--technical-logs'].every(flag => flags.includes(flag)) ||
       flags.includes('--debug') || flags.includes('--app-check-probe') ||
       new Set(keys).size !== flags.length) {
     throw Error('registration-preload-local-prepare-only-outside-exact-dev-profile');

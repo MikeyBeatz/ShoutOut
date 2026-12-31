@@ -5,7 +5,7 @@ import {lstatSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {digest} from './registration_protection_state.mjs';
 import {archiveWebConfig, businessIdentityWebConfig, fingerprint, loadConfig, nicknameBuildConfig,
-  registrationProtectionWebConfig} from './web_environment.mjs';
+  registrationProtectionWebConfig, technicalLogsBuildConfig} from './web_environment.mjs';
 
 const repo = 'MikeyBeatz/ShoutOut';
 const workflowPath = '.github/workflows/flutter.yml';
@@ -87,9 +87,10 @@ export function verifyDrillSource(input) {
 
 export function verifyNativeRelease(input) {
   return verifySourceAndChecks(input, () => {
-    const configDigest = digest(nicknameBuildConfig(registrationProtectionWebConfig(
-      businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active'),
-      'compatible', {preload: true}), ['--nickname=active']));
+    const flags = ['--nickname=active', '--technical-logs', '--registration-preload'];
+    const base = businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active');
+    const registered = registrationProtectionWebConfig(base, 'compatible', {preload:true});
+    const configDigest = digest(technicalLogsBuildConfig(nicknameBuildConfig(registered, flags), flags));
     return {configDigest, artifactDigest: verifyCandidate(input, configDigest)};
   });
 }

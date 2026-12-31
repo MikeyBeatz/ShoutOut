@@ -53,7 +53,7 @@ Příkaz připraví pouze oddělený místní soubor
 `build/environments/dev.registration-preload.defines.json`.
 
 ```powershell
-node tools/web_environment.mjs prepare dev --archive --business-identity=active --registration-protection=compatible --nickname=active --registration-preload
+node tools/web_environment.mjs prepare dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs --registration-preload
 ```
 
 Přepínač vyžaduje chráněný webový profil DEV. Běžné vydání, produkční profil
@@ -373,6 +373,8 @@ návrat zachoval i pozdější opravy feedu.
 
 ### Návrh jednoho společného pilotu k samostatnému schválení
 
+- Použít [postup se dvěma relacemi a rozpočet](#live-audit-preparation).
+  Původní varianta se dvěma disky není pro tento průchod určená.
 - Pouze `shoutout-dev-46c81` / `696035472864`. Předem schválit náklady
   a rozsah, ověřit dostupnost zálohy, čerstvou inventuru OFF/OFF/OFF
   a přesné vydání s přednačtením. Zachovat stávající ochranu registrace,
@@ -491,7 +493,7 @@ a nouzový návrat. Provedení živého auditu tím není schválené.
    poškozený obsah ani záznam z této cesty vložený do souborové obnovy
    neprojdou. Nejasný výsledek aktivace vyžaduje vyšetření i při čtení OFF.
 
-Při simulaci celých 30 minut bez výpadku a bez stránkování proběhlo 29
+Při původní simulaci celých 30 minut bez výpadku a bez stránkování proběhlo 29
 sběrů metrik. Samotná záloha vyžádala 45 vytvoření objektu a po 96 čteních
 nastavení úložiště, metadat a obsahu. Ve Firestore šlo o 45 zápisů a 199
 čtení. Jde o počty volání v testu. Nezahrnují ostatní operace auditu,
@@ -799,10 +801,112 @@ V Node 22.23.4 prošlo 226 cílených testů. Pokryly [připojení a účet](../
 [převzetí v nové relaci](../../tools/registration_protection_dev.test.mjs)
 po přerušení u všech tří režimů. Služby byly simulované.
 
-### Vydání a vstupy pro původní variantu
+<a id="live-audit-preparation"></a>
+
+### Místní příprava živého auditu 31. 12. 2026
+
+**Stav.** Pouze místní příprava. V Node 22.23.4 prošlo 233 cílených testů.
+Následující postup, výdaje i změny v DEV čekají na samostatný souhlas.
+Dosavadní [nácvik](#rehearsal-dec31) měl rezervu 6 199 ms a skutečné
+nastavení neměnil. Zrychlení v DEV ani úspěšný zápis OFF zatím nemáme změřené.
+
+- [Cloud Shell](../../tools/registration_protection_cloud.mjs) u tří
+  připravených požadavků na návrat do OFF nastavuje
+  [projekt pro kvótu](https://docs.cloud.google.com/docs/quotas/set-quota-project)
+  na `shoutout-dev-46c81`. Simulace ověřila přesné masky pro
+  [e-mail](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/projects/updateConfig)
+  a [obě služby App Check](https://firebase.google.com/docs/reference/appcheck/rest/v1/projects.services/patch).
+  Odmítnutí 403 nevyvolá opakování. Platí kontrola vlastníka, záměru,
+  verze a oprávnění těsně před odesláním. Výběr projektu v gcloud sám nestačí.
+- [Inventura](../../tools/registration_protection_cloud.mjs) souběžně načte
+  tři nezávislé stavy API. Zápisy, kontroly verzí a potvrzení zůstaly
+  postupné. Při 59 999 ms lze přejít do sledování. V testu při 60 000
+  i 60 001 ms následovalo zastavení a návrat do OFF. Kontroly pokryly
+  také STOP před zápisem, výpadek po aktivaci, převzetí z nové relace
+  a přerušení úklidu. Nedošlo k novému ručnímu nácviku.
+- Místní kopie [návratového webu](WEB_ENVIRONMENTS.md#staff-city-search-dev)
+  odpovídá manifestu verze `3ca3eb9d05908dbd` ze zdroje `0c7116b`
+  včetně všech 69 souborů. Profil kandidáta zachovává Systémový dohled.
+  V konfiguraci se mění jen `registrationRecaptchaPreload` na `true`.
+  [Kontrola vydání](../../tools/registration_native_release.mjs) odmítá starý
+  profil bez dohledu i s přepočteným otiskem.
+
+#### Provozní postup po schválení
+
+1. Z čistého zdroje s úplným CI ověřit [balíček obnovy](#portable-recovery)
+   a [auditní web](WEB_ENVIRONMENTS.md#registration-audit-web). Přenést
+   balíček do Cloud Shellu na počítači, ověřit otisk a připravenost vlastníka.
+   Před změnou ověřit náklady, výhradní správu, přístup k návratovému vydání,
+   jeho otisk a shodu živého webu. Při změně výchozí verze zastavit a znovu
+   posoudit návrat. Nasadit jen schválený DEV Hosting a ověřit nový web
+   [kontrolou vydání a kanálu](#audit-release-inputs).
+2. Na obou místech po nasazení kandidáta spustit čtecí příkaz níže.
+   Jen v Cloud Shellu přidat `--cloud-shell`. Použít stejný zdroj,
+   projekt a vlastníka. Zkontrolovat, že jsou oba doklady volné,
+   režimy OFF a oba otisky `proof` shodné. Žádné účty před `ready`.
+
+   ```text
+   node tools/registration_native_recovery_cli.mjs preflight --project=shoutout-dev-46c81 --pilot
+   ```
+
+3. Pouze na PC použít jednou [start](../../tools/registration_native_pilot.mjs)
+   se všemi [potvrzeními](#audit-release-inputs), `--private-recovery`
+   a `--preflight=<shodný otisk>`. Vynechat `--backup-root`. Otisk je
+   vázaný na účel, projekt, vlastníka, režim přístupu k úložišti, verzi
+   webu a chráněnou inventuru. Sám nedokládá čas ani původ. Správce ověřuje
+   obě relace před potvrzením `--handover-verified`. Start znovu ověří
+   shodu a před první verzí porovná inventuru. Otisk nácviku neprojde.
+4. Dodržet [jeden průchod](#native-pilot-proposal) a [obsluhu](#audit-controls).
+   Při výpadku nejdřív potvrdit zastavení původního procesu. Použít
+   `inspect`, podle potřeby `restore`, znovu `inspect` a až po ověřeném
+   uzavření `cleanup` podle [předání](#portable-recovery). Vynechat
+   `--rehearsal`, `--pilot` i vstupní otisk. Rozhoduje aktuální uzavřený
+   doklad pro úklid, při obnově poslední potvrzená verze. Nejasný stav
+   vyšetřit, nikdy znovu nespouštět aktivaci. Potvrdit všechny tři OFF,
+   vrátit původní web, porovnat soubory, ověřit úklid dokladu i objektů
+   a dokončit smazání testovacího účtu a vyhodnocení metrik.
+   Při zastavení před prvním zápisem vrátit také již nasazený web.
+
+#### Návrh nákladů na jeden průchod
+
+Navržený rámec je **10 USD před daní** pro přírůstek nákladů DEV. Při
+dostatku bezplatných kvót a malém provozu očekáváme částku pod 1 USD.
+Nejde o zjištěnou cenu ani technický strop. Před spuštěním ověřit aktuální
+tarif, souhrnnou měsíční spotřebu, dostupné kvóty, oblast a souběžný provoz.
+Pokud se nelze s rezervou vejít, nespouštět. Žádná změna fakturace.
+
+- [reCAPTCHA](https://cloud.google.com/security/products/recaptcha)
+  v běžném účtování zahrnuje 10 000 vyhodnocení měsíčně za organizaci.
+  Přechod do pásma 10 001 až 100 000 může přidat paušál 8 USD, nad pásmem
+  stojí další tisíc vyhodnocení 1 USD. Nelze zaměnit počet kroků, tokenů
+  či verdiktů s počtem účtovaných vyhodnocení. U [Identity Platform](https://cloud.google.com/identity-platform/pricing)
+  jde o jeden nový e-mailový účet, v první měsíční úrovni do 50 000
+  aktivních uživatelů bez poplatku za uživatele.
+- [Simulace](../../tools/registration_protection_dev.test.mjs) zahrnula
+  dvě vstupní kontroly, celý běh s 45 verzemi, jednu kontrolu výsledku
+  a úklid se dvěma stránkami seznamu objektů. Pro doklady naměřila
+  265 GET, 46 PATCH a 1 DELETE ve [Firestore](https://cloud.google.com/firestore/pricing)
+  a 666 GET, 45 POST a 45 DELETE ve [Storage](https://cloud.google.com/storage/pricing).
+  Jde o počty požadavků, nikoli fakturačních jednotek. Nezahrnují ostatní
+  operace, přenos webu, přihlášení, mimořádný návrat ani zpožděný report.
+  Simulace bez stránkování metrik měla 29 × 7 dotazů.
+  [Monitoring](https://cloud.google.com/products/observability/pricing)
+  účtuje podle počtu vrácených časových řad. Závěrečný odečet provést
+  po doběhu metrik a náklady ověřit s odstupem.
+
+**Kontrola MVP-21.** Podle [kontrolního seznamu](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+se při místním vývoji použily simulované účty a odpovědi. Účel, příjemci,
+přístup k datům a lhůty se nemění. Do evidence výsledků neukládat adresu,
+tokeny, resetovací odkazy ani heslo. Před živou zkouškou znovu ověřit
+informování testera a zpracování signálů pro ochranu proti zneužití u Googlu.
+Právní posouzení povinného ověřování a zveřejnění zůstává otevřené.
+
+<a id="audit-release-inputs"></a>
+
+### Vydání a vstupy operátoru
 
 - Stejný profil jako u [přípravy webu](WEB_ENVIRONMENTS.md) použít pro
-  `build dev --archive --business-identity=active --registration-protection=compatible --nickname=active --registration-preload`.
+  `build dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs --registration-preload`.
   Jen čistý release zdroj. U `check` a `deploy` přidat
   `--project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh>`.
   Náhled vypíše otisk manifestu. Nasazení vyžaduje navíc `--apply`
@@ -815,11 +919,15 @@ po přerušení u všech tří režimů. Služby byly simulované.
   `auth-action.html`, tři výchozí OFF a dostupnost popisů metrik.
   Nevytvoří záznam pro změnu nastavení. Skutečné odpovědi služeb čekají na kontrolu.
 - `start` zopakuje ověření. K argumentům z `preflight` vyžaduje
-  `--apply --exclusive --client-ready --cost-approved --handover-verified`,
-  `--backup-root=<absolutní cesta>` a `--rollback-version=<původní verze>`.
+  `--apply --exclusive --client-ready --cost-approved --handover-verified`
+  a `--rollback-version=<původní verze>`. Pro [Cloud Shell](#live-audit-preparation)
+  navíc `--private-recovery --preflight=<proof>`. Původní varianta se dvěma
+  disky místo této dvojice vyžaduje `--backup-root=<absolutní cesta>`.
   Tyto volby potvrzují skutečně splněné podmínky. Návratovou verzi kontroluje
   jen podle formátu a odlišnosti. Nasazení i návrat webu se provádějí samostatně.
-  Bezprostředně před otevřením záznamů zopakuje zkoušku svazků.
+  Zkouška svazků se opakuje jen u původní varianty se dvěma disky.
+
+<a id="audit-controls"></a>
 
 ### Obsluha a nouzový návrat
 

@@ -52,8 +52,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Produkční aktivace má samostatnou podmínku.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    i [nácvik převzetí v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
-   prošly včetně úklidu. Prověřit, zda skutečná obnova použije správný
-   projekt pro kvótu při zápisu. V simulaci zbývalo z minuty přípravy 6,2 s.
+   prošly včetně úklidu. [Místní příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
+   ověřila shodu relací, cíl obnovy a zachování Systémového dohledu.
+   Odezvu skutečných změn do limitu jedné minuty zatím neznáme.
    Před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
    schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).

@@ -80,18 +80,22 @@ import { productionContract, validateProductionWebProfile } from '../functions/p
 const actualDev = loadConfig('dev');
 
 const preloadFlags = ['--archive', '--business-identity=active', '--registration-protection=compatible',
-  '--nickname=active', '--registration-preload'];
+  '--nickname=active', '--technical-logs', '--registration-preload'];
 const pilotSha = 'a'.repeat(40);
 const pilotChecks = ['--project=' + devProject, '--source-commit=' + pilotSha, '--ci-run=123'];
 
 test('preload release rejects incomplete profiles, invalid evidence and ambiguous targets before any launch', async t => {
   const {web:{main}, state} = await preloadFixture(t);
   for (const flags of [
-    ['--debug'], ['--app-check-probe'], ['--archive'], ['--registration-preload'], ['--nickname=rollback'],
+    ['--debug'], ['--app-check-probe'], ['--archive'], ['--registration-preload'], ['--technical-logs'], ['--nickname=rollback'],
     ['--project=' + prodProject], ['--source-commit=' + pilotSha],
   ]) assert.throws(() => main(['build', 'dev', ...preloadFlags, ...flags]), /registration-preload/);
   for (const flag of preloadFlags.slice(0, -1)) {
     assert.throws(() => main(['build', 'dev', ...preloadFlags.filter(item => item !== flag)]), /registration-preload/);
+  }
+  const stale = preloadFlags.filter(flag => flag !== '--technical-logs');
+  for (const command of ['check', 'deploy']) {
+    assert.throws(() => main([command, 'dev', ...stale, ...pilotChecks]), /registration-preload/);
   }
   for (const flag of pilotChecks) {
     assert.throws(() => main(['deploy', 'dev', ...preloadFlags, ...pilotChecks.filter(item => item !== flag)]));
@@ -181,11 +185,14 @@ test('DEV preload pins the exact web and CI again in the Hosting hook, with prev
   const defines = join(dir, 'build/environments/dev.registration-preload.defines.json');
   web.main(['prepare', 'dev', '--registration-protection=observe', '--registration-preload']);
   assert.equal(JSON.parse(read(defines).SHOUTOUT_CONFIG).registrationProtectionPhase, 'observe');
+  assert.notEqual(JSON.parse(read(defines).SHOUTOUT_CONFIG).serverTechnicalLogs, true);
   run('prepare');
+  assert.equal(JSON.parse(read(defines).SHOUTOUT_CONFIG).serverTechnicalLogs, true);
   assert.equal(state.launches.length, 0);
   run('build');
   const config = read(manifest).config;
   assert.equal(config.registrationRecaptchaPreload, true);
+  assert.equal(config.serverTechnicalLogs, true);
   assert.equal(config.serverNickname, true);
   assert.equal(config.serverBusinessIdentityCorrections, true);
   assert.deepEqual(config, JSON.parse(read(defines).SHOUTOUT_CONFIG));
@@ -210,6 +217,8 @@ test('DEV preload pins the exact web and CI again in the Hosting hook, with prev
   process.env.GCLOUD_PROJECT = devProject;
   process.env.RESOURCE_DIR = out;
   assert.throws(() => web.main(hosting.predeploy[0].split(' ').slice(2, -1)), /exact-evidence/);
+  assert.throws(() => web.main(hosting.predeploy[0].split(' ').slice(2).filter(flag => flag !== '--technical-logs')),
+    /registration-preload/);
   await hook();
   assert.equal(state.calls, 4);
   process.env.RESOURCE_DIR = dir;
@@ -220,6 +229,13 @@ test('DEV preload pins the exact web and CI again in the Hosting hook, with prev
   const replaced = {...read(manifest), files:web.fingerprint(out)};
   writeFileSync(manifest, JSON.stringify(replaced));
   await assert.rejects(hook, /artifact-digest-mismatch/);
+  // Even a new pin for a self-consistent older profile must not disable oversight.
+  delete replaced.config.serverTechnicalLogs;
+  writeFileSync(join(out, 'app-config.json'), JSON.stringify(replaced.config));
+  replaced.files = web.fingerprint(out);
+  writeFileSync(manifest, JSON.stringify(replaced));
+  const repinned = hosting.predeploy[0].split(' ').slice(2, -1).concat('--artifact-digest=' + digest(replaced));
+  await assert.rejects(web.main(repinned), /native-preload-artifact/);
   assert.equal(state.launches.length, 2);
 });
 
@@ -236,6 +252,9 @@ test('dirty or changed source, skipped CI and untrusted predeploy values block t
   run('build');
   const evidence = {sourceCommit:pilotSha, ciRun:'123', artifactDigest:digest(read(manifest))};
   const options = {archive:true, identityPhase:'active', registrationPhase:'compatible', nicknamePhase:'active'};
+  const stale = read(manifest).config;
+  delete stale.serverTechnicalLogs;
+  assert.throws(() => web.buildHostingConfig(stale, {}, {...options, preloadEvidence:evidence}), /preload-hosting-profile/);
   for (const patch of [{sourceCommit:'a'}, {ciRun:'123 & echo wrong'}, {artifactDigest:'wrong'}]) {
     assert.throws(() => web.buildHostingConfig(read(manifest).config, {},
       {...options, preloadEvidence:{...evidence, ...patch}}), /exact-evidence/);

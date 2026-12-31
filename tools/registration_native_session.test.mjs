@@ -109,12 +109,17 @@ test('Cloud Shell pins project, identity, scope and refresh even in a fresh sess
   }
 });
 
-test('Cloud Shell assigns DEV quota to settings reads and never retries a refused mode',async t=>{
+function mockShell(t) {
   const f=shellFixture();
   const exec=t.mock.method(childProcess,'execFileSync',f.args.exec);
   t.after(()=>{exec.mock.restore();syncBuiltinESMExports();});
   syncBuiltinESMExports();
   assert.equal(execFileSync,exec);
+  return f;
+}
+
+test('Cloud Shell assigns DEV quota to settings reads and never retries a refused mode',async t=>{
+  const f=mockShell(t);
   const config='projects/'+target.number+'/config';
   const service=id=>'projects/'+target.number+'/services/'+id+'.googleapis.com';
   const resources=new Map([
@@ -161,6 +166,78 @@ test('Cloud Shell assigns DEV quota to settings reads and never retries a refuse
   assert.deepEqual(calls.slice(expected.length),[[service('identitytoolkit'),target.project]]);
 });
 
+test('Cloud Shell recovery sends only approved OFF patches with DEV quota and never retries a 403',async t=>{
+  const f=mockShell(t);
+  const service=id=>'projects/'+target.number+'/services/'+id+'.googleapis.com';
+  const app=name=>'https://firebaseappcheck.googleapis.com/v1/'+name;
+  const email='https://identitytoolkit.googleapis.com/admin/v2/projects/'+target.project+'/config';
+  const auth=service('identitytoolkit'), firestore=service('firestore');
+  const resources=new Map([
+    [email,{name:'projects/'+target.number+'/config',subtype:'IDENTITY_PLATFORM',
+      recaptchaConfig:{recaptchaKeys:[],emailPasswordEnforcementState:'AUDIT'}}],
+    [app(auth),{name:auth,enforcementMode:'UNENFORCED'}],
+    [app(firestore),{name:firestore,enforcementMode:'UNENFORCED'}],
+  ]);
+  const patches=[], events=[];
+  let deny;
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    const {method,headers,body,redirect}=options;
+    const quota=new Headers(headers).get('x-goog-user-project');
+    if(url==='https://oauth2.googleapis.com/tokeninfo'){
+      assert.equal(quota,null);
+      return f.args.request(url,options);
+    }
+    const reply=(obj,status=200)=>Response.json(obj,{status,headers:{date:new Date().toUTCString()}});
+    if(method==='PATCH'){
+      events.push('dispatch');
+      patches.push({url,quota,body:JSON.parse(body),credential:headers.Authorization,redirect});
+      if(deny==='quota'||quota!==target.project)return reply({error:{code:403,status:'PERMISSION_DENIED'}},403);
+      return reply({});
+    }
+    assert.equal(quota,target.project);
+    if(method==='POST' && url.endsWith(':getIamPolicy')){
+      return reply({etag:'ok',bindings:[{role:'roles/owner',members:['user:'+user]}]});
+    }
+    assert.equal(method,'GET');
+    assert.ok(resources.has(url));
+    return reply(resources.get(url));
+  });
+  const {modes}=await openNativeSession({
+    recovery:{mode:'restore',runId:'a'.repeat(32),rehearsal:false,shell:true},
+    confirmIntent:async()=>deny!=='intent',
+    confirmVersion:async()=>deny!=='version',
+    authorizeChange:()=>{
+      if(deny==='authority')return false;
+      events.push('authorized');
+      queueMicrotask(()=>events.push('next-turn'));
+      return true;
+    },
+  });
+  for(const missing of ['intent','version','authority']){
+    deny=missing;
+    await assert.rejects(modes.change('firestore','OFF'),/native-change-not-sent/);
+  }
+  deny=null;
+  resources.get(app(auth)).enforcementMode='OFF';
+  await assert.rejects(modes.change('auth','UNENFORCED'),/native-change-not-sent/);
+  resources.get(app(auth)).enforcementMode='UNENFORCED';
+  assert.deepEqual(patches,[]);
+  const fields=['firestore','auth','email'];
+  for(const field of fields)await modes.change(field,'OFF');
+  deny='quota';
+  for(const field of fields){
+    await assert.rejects(modes.change(field,'OFF'),e=>e.message==='native-write-unconfirmed');
+  }
+  const patch=(url,body)=>({url,body,quota:target.project,credential:'Bearer '+f.token,redirect:'error'});
+  const appPatch=name=>patch(app(name)+'?updateMask=enforcementMode',{name,enforcementMode:'OFF'});
+  const expected=[appPatch(firestore),appPatch(auth),
+    patch(email+'?updateMask=recaptchaConfig.emailPasswordEnforcementState',
+      {recaptchaConfig:{emailPasswordEnforcementState:'OFF'}})];
+  assert.deepEqual(patches,[...expected,...expected]);
+  assert.deepEqual(events,patches.flatMap(()=>['authorized','dispatch','next-turn']));
+  assert.equal(f.calls,1);
+});
+
 test('portable entry refuses activation, extra fields, wrong project and incomplete acknowledgements before login',async()=>{
   const openCloud=()=>assert.fail('unexpected login');
   for(const action of ['restore','cleanup']) {
@@ -174,6 +251,8 @@ test('portable entry refuses activation, extra fields, wrong project and incompl
   }
   for(const args of [['inspect',project,'--apply'],['start',project,...proof],['inspect','--project=bad'],
     ['inspect',project,'--cloud-shell','--cloud-shell'], ['preflight',project], ['preflight',project,'--rehearsal','--apply'],
+    ['preflight',project,'--pilot','--rehearsal'], ['preflight',project,'--pilot','--apply'],
+    ['inspect',project,'--pilot'], ['restore',project,...proof,'--pilot'],
     ['preflight',project,'--rehearsal','--quota-project=other']]) {
     await assert.rejects(recoveryCommand(args,{openCloud}),/arguments/);
   }

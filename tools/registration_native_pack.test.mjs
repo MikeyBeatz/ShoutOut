@@ -111,15 +111,18 @@ test('approved archive runs the real help entry point in a fresh directory witho
     const session = await import('./tools/registration_native_session.mjs');
     assert.equal(typeof session.cloudShellOperator, 'function');
     assert.equal(typeof session.bindRecoverySession, 'function');
-    for (const action of ['inspect','preflight']) await assert.rejects(recoveryCommand([action, '${project}', '--cloud-shell', '--rehearsal'], {
-      openCloud(options) {
-        assert.equal(options.recoveryOnly, true);
-        assert.equal(options.recovery.shell, true);
-        assert.equal(options.recovery.rehearsal, true);
-        assert.equal(options.recovery.mode, 'inspect');
-        throw Error('offline-boundary');
-      },
-    }), /offline-boundary/);
+    for (const [action, purpose] of [['inspect','--rehearsal'],['preflight','--rehearsal'],['preflight','--pilot']]) {
+      await assert.rejects(recoveryCommand([action, '${project}', '--cloud-shell', purpose], {
+        openCloud(options) {
+          assert.equal(options.recoveryOnly, true);
+          assert.equal(options.recovery.shell, true);
+          assert.equal(options.recovery.rehearsal, purpose === '--rehearsal');
+          assert.equal(options.recovery.preflight, action === 'preflight');
+          assert.equal(options.recovery.mode, 'inspect');
+          throw Error('offline-boundary');
+        },
+      }), /offline-boundary/);
+    }
   `;
   execFileSync(process.execPath, ['--input-type=module', '-e', offline],
     {cwd: f.shell, env, timeout: 10000, windowsHide: true});

@@ -251,6 +251,9 @@ je ověřený se simulovanými službami. V DEV prošla [ochrana úložiště a 
 přes Cloud Shell na počítači včetně úklidu. [Přenosný nástroj](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
 prošel místními testy i [nácvikem v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
 včetně převzetí a úklidu všech 12 verzí. Nastavení ochrany se nezměnilo.
+[Místní příprava živého auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
+zachovává Systémový dohled, ověřuje shodu inventur před startem a při
+nouzovém návratu z Cloud Shellu určuje DEV projekt pro kvótu.
 Skutečná obnova při výpadku počítače,
 sledování nárůstů v provozu, nový živý audit a vynucení zůstávají otevřené.
 

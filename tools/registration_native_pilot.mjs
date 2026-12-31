@@ -12,7 +12,7 @@ import {probeNativeBackup} from './registration_native_backup.mjs';
 import {openNativeCloud} from './registration_native_cloud.mjs';
 import {openMirroredNativeStore, openNativeStore} from './registration_native_store.mjs';
 import {openPrivateNativeStore} from './registration_native_recovery.mjs';
-import {emergencyNativeRestore, nativePilotKind, startNativeWindow,
+import {emergencyNativeRestore, handoverPreflight, nativePilotKind, startNativeWindow,
   verifyNativeRelease} from './registration_native_window.mjs';
 
 const script = fileURLToPath(import.meta.url);
@@ -37,6 +37,7 @@ function parse([action, ...args], privateRecovery) {
     if (action === 'preflight') throw Error('native-option-rejected');
     delete schema['backup-root'];
     schema['private-recovery'] = true;
+    if (action === 'start') schema.preflight = sha;
   }
   for (const arg of args) {
     const [, name, value] = /^--([a-z-]+)(?:=(.+))?$/.exec(arg) ?? [];
@@ -235,6 +236,13 @@ export async function runNativePilot(args, {openCloud, root = repository, clock 
       }
       if (outputLost || controls.read({ready:false}).stop !== false) throw Error('native-input-stopped');
       if (privateRecovery) {
+        const checks = await handoverPreflight({cloud, modes, operator, clock, rehearsal:false,
+          recoverySend:privateSession ? boundSend : recoverySend});
+        if (checks.proof !== values.preflight || checks.hostingVersion !== values['hosting-version']) {
+          throw Error('native-preflight-mismatch');
+        }
+        if (outputLost || controls.read({ready:false}).stop !== false) throw Error('native-input-stopped');
+        ctx.preflightBaseline = checks.baseline;
         raw = await privateStore();
       } else {
         const backup = probe(root, backupRoot);

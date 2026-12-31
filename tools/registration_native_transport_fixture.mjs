@@ -74,8 +74,9 @@ export function transportFixture(rehearsal = false, runId = 'c'.repeat(32)) {
       }
       if (method === 'GET') return ok(media ? o.bytes : o.metadata);
     }
-    if (rehearsal && method === 'GET' && url === api + logicalDoc) {
-      return missing('Document "' + logicalDoc + '" not found.');
+    const other = rehearsal ? logicalDoc : base + drill;
+    if (method === 'GET' && url === api + other) {
+      return missing('Document "' + other + '" not found.');
     }
     if (method === 'GET' && url === api + doc) return current ? ok(current) : missing('Document "' + doc + '" not found.');
     const condition = current ? 'updateTime=' + encodeURIComponent(current.updateTime) : 'exists=false';

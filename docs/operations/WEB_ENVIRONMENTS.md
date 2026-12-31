@@ -399,12 +399,17 @@ zůstal stejný. Pro případ návratu se ověřilo sestavení
 Návrat webu by obnovil také původní dlouhé čekání na polohu a chybu
 souběhu se stránkováním. Změny dat, Functions ani pravidel nejsou potřeba.
 
+<a id="registration-audit-web"></a>
+
 ## Kandidát DEV pro audit registrací
 
-[Nástroj pro audit](REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
-používá úplný profil [běžného DEV webu](#feed-refresh-dev) s dodatečnou volbou `--registration-preload`.
-Vyžaduje čistý zdroj, přesné úplné CI a otisk sestavení i v kontrole před
-nasazením. Místní testy změnu nevydaly. Běžný profil a produkce zůstávají beze změny.
+[Nástroj pro audit](REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
+zachovává profil [návratového webu](#staff-city-search-dev) včetně
+`--technical-logs` a přidává `--registration-preload`. Sestavit v oddělené
+čisté pracovní složce, aby se nepřepsal předchozí web ani jeho manifest.
+Kontrola vydání i kontrola před nasazením vyžadují přesné úplné CI
+a oba přepínače. [Příkazy](REGISTRATION_OBSERVABILITY_2026-12-21.md#audit-release-inputs)
+platí jen pro DEV. Tento úsek neobsahuje nasazení.
 
 ## Jednotné načítání 22. 12. 2026
 

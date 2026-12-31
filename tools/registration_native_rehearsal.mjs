@@ -8,7 +8,7 @@ import {target, digest} from './registration_protection_state.mjs';
 import {openNativeCloud} from './registration_native_cloud.mjs';
 import {verifyDrillSource} from './registration_native_release.mjs';
 import {openPrivateNativeStore} from './registration_native_recovery.mjs';
-import {rehearsalPreflight, stageNativeHandover} from './registration_native_window.mjs';
+import {handoverPreflight, stageNativeHandover} from './registration_native_window.mjs';
 import {journalController} from './registration_native_pilot.mjs';
 
 const script = fileURLToPath(import.meta.url);
@@ -33,7 +33,8 @@ export async function rehearseHandover(args, {root = repository, open = openNati
   const {cloud, modes, operator, recoverySend:send} = await open({recoveryOnly:false,
     authorizeChange:journal.authorizeChange, confirmIntent:journal.confirmIntent, confirmVersion:journal.confirmVersion,
     recovery:{mode:'start', rehearsal:true, shell:false, runId}});
-  const {hostingVersion, baseline, proof:current} = await rehearsalPreflight({cloud, modes, operator, recoverySend:send, clock});
+  const {hostingVersion, baseline, proof:current} = await handoverPreflight({
+    cloud, modes, operator, recoverySend:send, clock, rehearsal:true});
   if (preflight !== '--preflight=' + current) throw Error('native-preflight-mismatch');
   // This binding is deliberately unusable as a deployment/Hosting proof.
   const rehearsal = {sourceCommit, ciRun, hostingVersion, rehearsal:true};

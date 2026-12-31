@@ -66,15 +66,17 @@ async function inventory(ctx, expected) {
   return digest({state, protectedAuth, providers, tenantState, tenantCount});
 }
 
-// Both rehearsal sessions must see the same protected state before staging.
-// The session has already excluded a live receipt. Check the separate drill
-// slot again after the reads. This comparison is never authority to mutate.
-export async function rehearsalPreflight({cloud, modes, operator, recoverySend, clock = Date.now}) {
+// Compare the protected state across sessions, separately for each purpose.
+// The session has already excluded the opposite receipt. An identical digest
+// is not proof of origin, freshness or permission to change configuration.
+export async function handoverPreflight({cloud, modes, operator, recoverySend, rehearsal, clock = Date.now}) {
+  if (typeof rehearsal !== 'boolean') throw Error('native-preflight-purpose-required');
+  const occupied = rehearsal ? 'native-rehearsal-occupied' : 'new-native-journal-required';
   const pins = createNativePins(recoverySend);
   if (!/^[a-f0-9]{64}$/.test(operator) || await cloud.verifyOperator() !== operator) {
     throw Error('native-owner-required');
   }
-  if (await pins.get() !== null) throw Error('native-rehearsal-occupied');
+  if (await pins.get() !== null) throw Error(occupied);
   const uniform = await checkBucket(recoverySend);
   const hostingVersion = await cloud.hostingVersion();
   for (const field of fields) {
@@ -85,8 +87,8 @@ export async function rehearsalPreflight({cloud, modes, operator, recoverySend, 
   }
   const baseline = await inventory({cloud, clock}, off);
   if (await cloud.verifyOperator() !== operator) throw Error('native-owner-required');
-  if (await pins.get() !== null) throw Error('native-rehearsal-occupied');
-  return {hostingVersion, baseline, proof:digest({target, operator, uniform, hostingVersion, baseline})};
+  if (await pins.get() !== null) throw Error(occupied);
+  return {hostingVersion, baseline, proof:digest({target, rehearsal, operator, uniform, hostingVersion, baseline})};
 }
 
 async function binding(ctx, restoring = false) {
@@ -244,7 +246,10 @@ async function runWindow(ctx) {
   const bound = await binding(ctx);
   const preview = await nativeAuditPlan(ctx.cloud, ctx.clock);
   const baseline = await inventory(ctx, off);
-  if (ctx.rehearsal && baseline !== ctx.preflightBaseline) throw Error('native-preflight-mismatch');
+  if (ctx.live && ctx.store.stampRecord) {
+    if (baseline !== ctx.preflightBaseline) throw Error('native-preflight-mismatch');
+    if (ctx.control({ready:false}).stop !== false) throw Error('native-input-stopped');
+  }
   const start = ctx.clock();
   if (!Number.isSafeInteger(start) || start < Date.parse(preview.checkedAt) ||
       start - Date.parse(preview.checkedAt) > interval) {

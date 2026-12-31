@@ -8,8 +8,9 @@ Aktualizováno 31. prosince 2026. [Priority a milníky](TODO.md) ·
 **MVP-15 – ochrana registrací.** [Nácvik v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
 je uzavřený. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52967641063)
 pro `1e7b838` prošla příprava v DEV za 53,8 s, převzetí i úklid.
-Před samostatným schválením živého auditu ověřit připravenost skutečné
-obnovy včetně určení projektu pro kvótu při zápisu a časové rezervy.
+[Příprava živého auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
+je ověřená místně. Další krok je samostatné schválení rozsahu a nákladů
+jednoho průchodu v DEV. Před nasazením ověřit úplné CI přesného zdroje.
 
 ## Stav kontrol v DEV
 
@@ -176,7 +177,11 @@ skončila na počítači výsledkem `HANDOVER_OK`. Telefon se pro obnovu nepouž
 Po [opravě čtení z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#shell-quota-dec31)
 převzal Cloud Shell sedmou verzi a uzavřel dvanáctou. PC ověřilo prázdnou
 cestu běhu a původní otisk. Režimy zůstaly `OFF/OFF/OFF`.
-Živý audit ani skutečná obnova neproběhly.
+Nová příprava prošla 233 cílenými testy včetně shody obou relací,
+směrování kvóty při návratu do OFF a zastavení na hranici 60 sekund.
+Profil auditu zachovává Systémový dohled. Všech 69 místních souborů
+návratového webu odpovídá manifestu. Nasazení, živý audit ani skutečná
+obnova v tomto úseku neproběhly.
 [Pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
 vyžaduje samostatné schválení rozsahu a nákladů.
 

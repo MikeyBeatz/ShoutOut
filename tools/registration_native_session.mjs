@@ -129,9 +129,11 @@ export async function bindRecoverySession({credentials, createCloud, options, re
   const session = await createCloud({...options, operator:email, send:settings?.read ?? send,
     prepareWrite:settings?.prepareWrite ?? (allowed ? prepareWrite : async () => { throw Error('native-read-only'); })});
   check(session.operator === operator);
-  if (rehearsal) {
-    const real = createRecoveryTransport({operator,mode:'inspect',rehearsal:false,request:api});
-    check(await createNativePins(real).get() === null);
+  // Never start over a different kind of receipt. A drill must not block
+  // emergency inspection, OFF or cleanup of an existing live receipt.
+  if (rehearsal || mode === 'start' || (mode === 'inspect' && recovery.preflight === true)) {
+    const other = createRecoveryTransport({operator,mode:'inspect',rehearsal:!rehearsal,request:api});
+    check(await createNativePins(other).get() === null);
   }
   return Object.freeze({...session, recoverySend:transport});
 }
