@@ -8,7 +8,7 @@ import {target, digest} from './registration_protection_state.mjs';
 import {openNativeCloud} from './registration_native_cloud.mjs';
 import {verifyDrillSource} from './registration_native_release.mjs';
 import {openPrivateNativeStore} from './registration_native_recovery.mjs';
-import {stageNativeHandover} from './registration_native_window.mjs';
+import {rehearsalPreflight, stageNativeHandover} from './registration_native_window.mjs';
 import {journalController} from './registration_native_pilot.mjs';
 
 const script = fileURLToPath(import.meta.url);
@@ -19,7 +19,8 @@ export async function rehearseHandover(args, {root = repository, open = openNati
   const options = new Set(args);
   const source = args.find(v => /^--source-commit=[0-9a-f]{40}$/.test(v));
   const ci = args.find(v => /^--ci-run=[1-9]\d{0,19}$/.test(v));
-  if (args.length !== 5 || !source || !ci || !options.has('--apply') || !options.has('--exclusive') ||
+  const preflight = args.find(v => /^--preflight=[a-f0-9]{64}$/.test(v));
+  if (args.length !== 6 || !source || !ci || !preflight || !options.has('--apply') || !options.has('--exclusive') ||
     !options.has('--project='+target.project)) throw Error('native-rehearsal-arguments');
   const sourceCommit = source.split('=')[1], ciRun = ci.split('=')[1];
   const proof = verify({root, sourceCommit, ciRun});
@@ -32,7 +33,8 @@ export async function rehearseHandover(args, {root = repository, open = openNati
   const {cloud, modes, operator, recoverySend:send} = await open({recoveryOnly:false,
     authorizeChange:journal.authorizeChange, confirmIntent:journal.confirmIntent, confirmVersion:journal.confirmVersion,
     recovery:{mode:'start', rehearsal:true, shell:false, runId}});
-  const hostingVersion = await cloud.hostingVersion();
+  const {hostingVersion, baseline, proof:current} = await rehearsalPreflight({cloud, modes, operator, recoverySend:send, clock});
+  if (preflight !== '--preflight=' + current) throw Error('native-preflight-mismatch');
   // This binding is deliberately unusable as a deployment/Hosting proof.
   const rehearsal = {sourceCommit, ciRun, hostingVersion, rehearsal:true};
   const release = async () => {
@@ -45,7 +47,7 @@ export async function rehearseHandover(args, {root = repository, open = openNati
   try {
     for (const signal of signals) process.on(signal,halt);
     report({event:'rehearsal',runId,sourceCommit,ciRun});
-    const result = await stageNativeHandover({runId, clock, live:true, rehearsal:true,
+    const result = await stageNativeHandover({runId, clock, live:true, rehearsal:true, preflightBaseline:baseline,
       store:journal.attach(raw), release, cloud, modes, control:controls.read});
     const {record, checksum} = raw.load();
     if (record.rehearsal !== true || record.runId !== runId || digest(record) !== checksum) {

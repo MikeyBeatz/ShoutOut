@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createRequire} from 'node:module';
+import childProcess, {execFileSync} from 'node:child_process';
+import {createRequire, syncBuiltinESMExports} from 'node:module';
 import {target} from './registration_protection_state.mjs';
 import {openNativeSession} from './registration_protection_cloud.mjs';
 import {cloudShellOperator} from './registration_native_session.mjs';
@@ -29,6 +30,7 @@ test('the real CLI factory forwards both final checks, with no credential or net
   const events=[];
   t.mock.method(globalThis,'fetch',async (url,{method,headers,body})=>{
     assert.equal(headers.Authorization,'Bearer mock-access');
+    assert.equal(new Headers(headers).has('x-goog-user-project'),false);
     const resource='projects/'+target.number+'/services/firestore.googleapis.com';
     let obj;
     if (method==='POST' && url.endsWith('getIamPolicy')) {
@@ -107,6 +109,58 @@ test('Cloud Shell pins project, identity, scope and refresh even in a fresh sess
   }
 });
 
+test('Cloud Shell assigns DEV quota to settings reads and never retries a refused mode',async t=>{
+  const f=shellFixture();
+  const exec=t.mock.method(childProcess,'execFileSync',f.args.exec);
+  t.after(()=>{exec.mock.restore();syncBuiltinESMExports();});
+  syncBuiltinESMExports();
+  assert.equal(execFileSync,exec);
+  const config='projects/'+target.number+'/config';
+  const service=id=>'projects/'+target.number+'/services/'+id+'.googleapis.com';
+  const resources=new Map([
+    ['https://identitytoolkit.googleapis.com/admin/v2/projects/'+target.project+'/config',
+      {name:config,subtype:'IDENTITY_PLATFORM',recaptchaConfig:{recaptchaKeys:[]}}],
+    ...['identitytoolkit','firestore'].map(id=>['https://firebaseappcheck.googleapis.com/v1/'+service(id),{name:service(id)}]),
+  ]);
+  const calls=[];
+  let deny=false;
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    const {method,headers}=options;
+    const quota=new Headers(headers).get('x-goog-user-project');
+    if(url==='https://oauth2.googleapis.com/tokeninfo'){
+      assert.equal(quota,null);
+      return f.args.request(url,options);
+    }
+    assert.equal(headers.Authorization,'Bearer '+f.token);
+    const reply=(obj,status=200)=>Response.json(obj,{status,headers:{date:new Date().toUTCString()}});
+    if(method==='POST' && url.endsWith(':getIamPolicy')){
+      calls.push(['owner',quota]);
+      return reply({etag:'ok',bindings:[{role:'roles/owner',members:['user:'+user]}]});
+    }
+    assert.equal(method,'GET');
+    const pin='projects/'+target.project+'/databases/(default)/documents/registrationNativeRecovery/pilotV1';
+    if(url==='https://firestore.googleapis.com/v1/'+pin){
+      assert.equal(quota,null);
+      return reply({error:{code:404,status:'NOT_FOUND',message:pin}},404);
+    }
+    const resource=resources.get(url);
+    assert.ok(resource);
+    calls.push([resource.name,quota]);
+    if(deny || quota!==target.project)return reply({error:{code:403,status:'PERMISSION_DENIED',
+      details:[{reason:'SERVICE_DISABLED',metadata:{consumer:'projects/other'}}]}},403);
+    return reply(resource);
+  });
+  const {modes}=await openNativeSession({authorizeChange:()=>false,
+    recovery:{mode:'inspect',rehearsal:true,shell:true}});
+  const states=await Promise.all(['email','auth','firestore'].map(k=>modes.read(k).catch(e=>e.message)));
+  assert.deepEqual(states,['OFF','OFF','OFF']);
+  const expected=['owner',config,service('identitytoolkit'),service('firestore')];
+  assert.deepEqual(calls,expected.map(name=>[name,target.project]));
+  deny=true;
+  await assert.rejects(modes.read('auth'),e=>e.message==='native-mode-unproven');
+  assert.deepEqual(calls.slice(expected.length),[[service('identitytoolkit'),target.project]]);
+});
+
 test('portable entry refuses activation, extra fields, wrong project and incomplete acknowledgements before login',async()=>{
   const openCloud=()=>assert.fail('unexpected login');
   for(const action of ['restore','cleanup']) {
@@ -118,10 +172,12 @@ test('portable entry refuses activation, extra fields, wrong project and incompl
       await assert.rejects(recoveryCommand([...args,extra],{openCloud}),/arguments/);
     }
   }
-  for(const args of [['inspect',project,'--apply'],['start',project,...proof],['inspect','--project=bad'],['inspect',project,'--cloud-shell','--cloud-shell']]) {
+  for(const args of [['inspect',project,'--apply'],['start',project,...proof],['inspect','--project=bad'],
+    ['inspect',project,'--cloud-shell','--cloud-shell'], ['preflight',project], ['preflight',project,'--rehearsal','--apply'],
+    ['preflight',project,'--rehearsal','--quota-project=other']]) {
     await assert.rejects(recoveryCommand(args,{openCloud}),/arguments/);
   }
-  const args=[project,'--source-commit='+'a'.repeat(40),'--ci-run=500','--apply','--exclusive'];
+  const args=[project,'--source-commit='+'a'.repeat(40),'--ci-run=500','--apply','--exclusive','--preflight='+'b'.repeat(64)];
   for(const field of args) {
     await assert.rejects(rehearseHandover(args.filter(a=>a!==field),{verify:openCloud,open:openCloud}),/arguments/);
   }

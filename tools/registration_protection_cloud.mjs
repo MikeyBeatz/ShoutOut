@@ -235,7 +235,11 @@ async function openCliTransport({apply, bindNativeOperator, shell=false}) {
     // A prepared native PATCH must reach fetch synchronously after its final
     // journal, STOP and deadline check. No token lookup on that path.
     const credential=prepared??await bearer();
-    const response=await fetch(url,{method,redirect:'error',headers:{Authorization:`Bearer ${credential}`,...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
+    const headers={Authorization:`Bearer ${credential}`,...(body===undefined?{}:{'content-type':'application/json'})};
+    // gcloud's selected project does not select the quota project for raw REST reads.
+    // Use the fixed DEV target on the first request. Never retry under another project.
+    if(shell&&kind==='read')headers['x-goog-user-project']=target.project;
+    const response=await fetch(url,{method,redirect:'error',headers,...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
     const at=Date.parse(response.headers.get('date')??'');
     if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000)throw Error('server-clock-unproven');
     const text=await response.text();

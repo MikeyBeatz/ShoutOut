@@ -1341,10 +1341,13 @@ function privateWire(t, rehearsal) {
   const seen = [];
   const credentials = {email:owner, bearer:async()=> 'mock-access',
     send:async(method,url,body,kind)=>{
+      if (f.state.driftAtPreview && new URL(url).pathname.endsWith('/metricDescriptors')) {
+        f.data.cfg.authorizedDomains = ['changed.example.invalid'];
+      }
       if (url.includes('/channels/live')) {
         const site = 'sites/' + target.project;
         return {status:200,body:{name:site + '/channels/live',release:{type:'DEPLOY',
-          version:{name:site + '/versions/current',status:'FINALIZED'}}}};
+          version:{name:site + '/versions/' + f.state.version,status:'FINALIZED'}}}};
       }
       if (url.includes('/timeSeries?')) {
         f.state.metrics++;
@@ -1357,6 +1360,13 @@ function privateWire(t, rehearsal) {
   const open = async ({recovery, ...options})=>{
     seen.push(recovery.mode);
     assert.equal(recovery.rehearsal,rehearsal);
+    // No run ID exists during the read-only preflight. Bind the mock object
+    // prefix only when the real start command has allocated one.
+    if (recovery.mode === 'start' && storage) {
+      assert.equal(storage.files.size,0);
+      assert.ok(storage.calls.every(([method]) => method === 'GET'));
+      storage = undefined;
+    }
     storage ??= transportFixture(rehearsal,recovery.runId);
     f.ctx.store = {load:()=>JSON.parse([...storage.files.values()].at(-1).bytes.toString())};
     const request = async (url,{method,headers,body,redirect,signal})=>{
@@ -1380,10 +1390,61 @@ function privateWire(t, rehearsal) {
   const command = (name,receipt)=>recoveryCommand([name,...args,'--cloud-shell',
     ...(receipt ? ['--apply','--exclusive','--original-stopped','--run-id='+receipt.runId,'--checksum='+receipt.checksum] : [])],
   {openCloud:open,clock:f.now});
-  const run = () => rehearseHandover([...previewArgs.slice(0,3),'--apply','--exclusive'], {
+  const run = async (proof = null) => rehearseHandover([...previewArgs.slice(0,3),'--apply','--exclusive',
+    '--preflight='+(proof ?? (await command('preflight')).proof)], {
     root:f.env.root, open, clock:f.now, verify:({sourceCommit,ciRun})=>({sourceCommit,ciRun})});
-  return {...f, command, open, run, seen, files:()=>storage.files};
+  return {...f, command, open, run, seen, files:()=>storage.files, wire:()=>storage.calls};
 }
+
+test('preflight compares protected state across sessions, exposes only the digest and cannot stage changes', async t=>{
+  const f = privateWire(t,true);
+  const shell = await f.command('preflight');
+  assert.match(shell.proof,/^[0-9a-f]{64}$/);
+  assert.deepEqual(shell,{action:'preflight',project:target.project,rehearsal:true,proof:shell.proof});
+  f.advance(1000);
+  const pc = await recoveryCommand(['preflight','--project='+target.project,'--rehearsal'],{openCloud:f.open,clock:f.now});
+  assert.deepEqual(pc,shell);
+  assert.deepEqual(f.seen,['inspect','inspect']);
+  assert.ok(f.reads.some(path=>path.endsWith('/tenants')));
+  assert.ok(f.wire().every(([method])=>method==='GET'));
+  f.state.version = 'changed';
+  await assert.rejects(f.run(shell.proof),/native-preflight-mismatch/);
+  assert.equal(f.files().size,0);
+  assert.deepEqual(f.patches,[]);
+  assert.ok(f.wire().every(([method])=>method==='GET'));
+});
+
+test('drift after matching preflights still stops before version one', async t=>{
+  const f = privateWire(t,true);
+  f.state.driftAtPreview = true;
+  await assert.rejects(f.run(),/native-preflight-mismatch/);
+  assert.equal(f.files().size,0);
+  assert.ok(f.wire().every(([method])=>method==='GET'));
+  assert.deepEqual(f.patches,[]);
+});
+
+test('preflight rejects unexpected modes, incomplete inventory and redacts service errors before writes', async t=>{
+  const f = privateWire(t,true);
+  for (const field of ['email','auth','firestore']) {
+    const openCloud = async options=>{
+      const session = await f.open(options);
+      return {...session,modes:{read:async key=>{
+        if (key===field) throw Error('private@example.invalid');
+        return session.modes.read(key);
+      }}};
+    };
+    await assert.rejects(recoveryCommand(['preflight','--project='+target.project,'--rehearsal','--cloud-shell'],
+      {openCloud,clock:f.now}),e=>e.message==='native-'+field+'-mode-unproven');
+  }
+  f.data.app.enforcementMode = 'UNENFORCED';
+  await assert.rejects(f.command('preflight'),/native-baseline-not-ready/);
+  f.data.app.enforcementMode = 'OFF';
+  delete f.data.cfg.blockingFunctions;
+  await assert.rejects(f.command('preflight'),/native-baseline-not-ready|native-inventory-unproven/);
+  assert.ok(f.wire().every(([method])=>method==='GET'));
+  assert.deepEqual(f.patches,[]);
+  assert.equal(f.files().size,0);
+});
 
 test('portable rehearsal stages seven versions, fresh session inspects, closes and cleans without mode writes', async t=>{
   const f = privateWire(t,true);
@@ -1391,6 +1452,7 @@ test('portable rehearsal stages seven versions, fresh session inspects, closes a
   assert.equal(stage.ready,true,JSON.stringify(stage));
   assert.equal(stage.sequence,7);
   assert.equal(f.files().size,7);
+  await assert.rejects(f.command('preflight'),/native-rehearsal-occupied/);
   const before = await f.command('inspect');
   assert.equal(before.checksum,stage.checksum);
   assert.equal(before.closed,false);

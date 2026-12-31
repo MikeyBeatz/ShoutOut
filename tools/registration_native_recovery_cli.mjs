@@ -6,9 +6,11 @@ import {inspectNativeRecovery} from './registration_native_recovery.mjs';
 import {openNativeCloud} from './registration_native_cloud.mjs';
 import {runNativePilot} from './registration_native_pilot.mjs';
 import {cleanupNativeRecovery} from './registration_native_cleanup.mjs';
+import {rehearsalPreflight} from './registration_native_window.mjs';
 
 const project = '--project=' + target.project;
 const usage = [
+  'node tools/registration_native_recovery_cli.mjs preflight '+project+' --rehearsal [--cloud-shell]',
   'node tools/registration_native_recovery_cli.mjs inspect '+project+' [--cloud-shell] [--rehearsal]',
   'restore | cleanup additionally require --run-id=<id> --checksum=<sha256> --exclusive --original-stopped --apply',
   'Keep the closed receipt until cleanup is verified. Recovery cannot activate a service.',
@@ -21,10 +23,12 @@ export async function recoveryCommand(args, {openCloud = openNativeCloud, report
   const [action,...rest] = args;
   if (action === '--help' && !rest.length) return {usage};
   const mutating = action === 'restore' || action === 'cleanup';
-  requireArg(mutating || action === 'inspect');
+  const preflight = action === 'preflight';
+  requireArg(mutating || action === 'inspect' || preflight);
   const flags = new Set(rest);
   requireArg(flags.size === rest.length && flags.delete(project));
   const shell = flags.delete('--cloud-shell'), rehearsal = flags.delete('--rehearsal');
+  requireArg(!preflight || rehearsal);
   let runId, checksum;
   if (mutating) {
     requireArg(flags.delete('--apply') && flags.delete('--exclusive') && flags.delete('--original-stopped'));
@@ -42,8 +46,13 @@ export async function recoveryCommand(args, {openCloud = openNativeCloud, report
     {openCloud, privateSession:{shell,rehearsal}, report, clock});
     return {...label,...result};
   }
-  const {cloud,modes,recoverySend:send} = await openCloud({recoveryOnly:true, authorizeChange:()=>false,
-    recovery:{mode:action, shell, rehearsal, runId}});
+  const session = await openCloud({recoveryOnly:true, authorizeChange:()=>false,
+    recovery:{mode:preflight ? 'inspect' : action, shell, rehearsal, runId}});
+  if (preflight) {
+    const {proof} = await rehearsalPreflight({...session, clock});
+    return {...label, proof};
+  }
+  const {cloud,modes,recoverySend:send} = session;
   if (action === 'inspect') return {...label, ...await inspectNativeRecovery({send,cloud,rehearsal})};
   return {...label, ...await cleanupNativeRecovery({send,cloud,modes,runId,checksum,rehearsal})};
 }

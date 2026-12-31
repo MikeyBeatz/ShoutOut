@@ -643,10 +643,41 @@ zůstává neověřené.
 
 ### Přenosný nástroj pro Cloud Shell na PC · 23. 12. 2026
 
-**Stav.** Implementace a místní testy jsou hotové. Vlastník odložil ruční
-průchod. Do jeho zahájení nevytvářet v DEV zkušební data. Předchozí
-`HANDOVER_OK` dokládá čtení dvou verzí. Nový průchod ověří i spuštění
-nástroje, předání úplného záznamu, dobu přípravy a úklid.
+**Příprava 31. prosince 2026.** Z čistého zdroje `b5124681a0b4bf2636c69dd708301fdb7bb4e204`
+po ověření všech 29 požadovaných kontrol [úplného CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51196699895)
+vznikl shodný archiv 35 modulů (78 143 bajtů). Při čtecí kontrole
+DEV odpovídal vlastník, stávající ochrana registrací i výchozí režimy
+`OFF/OFF/OFF` pro e-mailovou reCAPTCHA, App Check pro Auth a App Check
+pro Firestore. Nebyl otevřený záznam obnovy ani nácviku. Předchozí
+`HANDOVER_OK` dokládá čtení dvou verzí. Zkušební záznam vytvořit až
+po ověření druhé relace v Cloud Shellu a výhradní správy.
+
+<a id="shell-quota-dec31"></a>
+
+**Zastavení před zápisem 31. prosince.** V Cloud Shellu na PC souhlasil
+otisk archivu, číslo projektu i vlastník. Čtení výchozích režimů skončilo
+hlášením `native-mode-unproven`. Místní simulace ukázala, že tento kód
+nerozliší HTTP 403 od neúplné odpovědi. Porovnání přímo v Cloud Shellu
+ověřilo samostatně e-mailovou ochranu a App Check pro Auth i Firestore.
+U všech tří GET Google vrátil HTTP 403 s důvodem `SERVICE_DISABLED`
+a jiným projektem pro kvótu. Po přidání `x-goog-user-project` s hodnotou
+`shoutout-dev-46c81` ke stejným čtením prošla kontrola všech tří režimů OFF.
+Zkušební záznam ani jeho verze nevznikly. Konfigurace služeb zůstala stejná.
+
+**Místní oprava.** [Klient požadavků z Cloud Shellu](../../tools/registration_protection_cloud.mjs)
+po kontrole cílové adresy výslovně určuje
+[projekt pro kvótu podle dokumentace Googlu](https://docs.cloud.google.com/docs/quotas/set-quota-project).
+Pro čtení nastavení, inventury, vlastníka a verze webu používá vždy
+`shoutout-dev-46c81`. Po odmítnutí požadavek neopakuje. Práce s tokenem,
+doklady, místní Firebase CLI a zápisy nastavení zůstaly beze změny.
+Nácvik nemá oprávnění odeslat změnu režimů. Před živým auditem samostatně
+ověřit podmínky skutečné obnovy včetně projektu pro kvótu při zápisu.
+
+**Ověření.** Na původním klientu se v simulaci všechna tři čtení zastavila
+na chybě 403. S opravou prošlo 180 cílených testů a doplňkový test změny
+inventury těsně před první verzí. Patří sem čtení s projektem DEV, odmítnutí
+bez opakování, neshoda verzí webu, obsazený doklad, přerušení, převzetí
+a úklid. Výsledek společného nácviku v DEV zůstává otevřený.
 
 **Příprava před testem.** Ze stejného čistého commitu, který prošel úplným
 CI, spustit v kořeni projektu [sestavení balíčku](../../tools/registration_native_pack.mjs).
@@ -665,12 +696,28 @@ node tools/registration_native_pack.mjs --project=shoutout-dev-46c81 --source-co
    Ověřit Node 22 nebo novější, [autorizaci Cloud Shellu](https://docs.cloud.google.com/shell/docs/auth)
    a přihlášení stejného vlastníka v `gcloud`. Obnova nepotřebuje přístup
    k původnímu počítači, GitHubu, Firebase CLI ani instalaci npm.
-2. Teprve při připravené druhé relaci a výhradní správě spustit **jednou**
-   [nácvik](../../tools/registration_native_rehearsal.mjs) z původního počítače
-   s přihlášeným vlastníkem ve Firebase CLI a se stejným zdrojem a CI.
+2. Na původním PC a v nově rozbaleném balíčku v Cloud Shellu spustit
+   [čtecí kontrolu](../../tools/registration_native_recovery_cli.mjs).
+   V Cloud Shellu přidat `--cloud-shell`.
 
 ```text
-node tools/registration_native_rehearsal.mjs --project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh> --exclusive --apply
+node tools/registration_native_recovery_cli.mjs preflight --project=shoutout-dev-46c81 --rehearsal
+```
+
+   Musí být volný živý i zkušební doklad, ověřený vlastník, chráněné
+   úložiště, verze webu, tři režimy OFF a úplná inventura potřebná
+   při obnově. Porovnat `proof` z obou relací. Otisk vychází ze stejné
+   inventury jako obnova a vylučuje čas odečtu. Shoda sama nedokládá
+   přítomnost druhé relace ani oprávnění k zápisu. Při chybě či rozdílu
+   zastavit před vytvořením dat. Starý balíček pro nácvik nepoužívat.
+3. Teprve při potvrzené druhé relaci a výhradní správě spustit **jednou**
+   [nácvik](../../tools/registration_native_rehearsal.mjs) z původního počítače
+   s přihlášeným vlastníkem ve Firebase CLI, shodným otiskem a stejným
+   zdrojem a CI. Před zápisem nástroj znovu porovná stav a ověří také
+   definice metrik.
+
+```text
+node tools/registration_native_rehearsal.mjs --project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh> --preflight=<proof> --exclusive --apply
 ```
 
 Nácvik čte konfiguraci a simuluje tři změny jen v paměti. Zapisuje oddělený

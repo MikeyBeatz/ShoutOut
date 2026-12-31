@@ -94,7 +94,7 @@ function resource(response, kind) {
   return body;
 }
 
-async function checkBucket(send) {
+export async function checkBucket(send) {
   // "inherited" alone gives no proof of an effective organization policy.
   const result = await send('GET', bucketUrl, undefined, 'object-bucket');
   const info = resource(result, 'storage#bucket');

@@ -5,6 +5,14 @@ Aktualizováno 31. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
+**MVP-15 – ochrana registrací.** [Ověření v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#shell-quota-dec31)
+se zastavilo před zápisem. U všech tří čtení vyřešilo odmítnutí 403 výslovné
+určení DEV projektu pro kvótu. Oprava a kontrola shody obou relací
+prošly místně. Po úplném CI ověřit nový balíček na PC i v Cloud Shellu
+a dokončit nácvik. Živý audit vyžaduje samostatné schválení.
+
+## Stav kontrol v DEV
+
 **MVP-17 – moderace.** [Průchod v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-region-dec30)
 uzavřel BL-149, BL-150 a BL-152. Prošly [filtry `CZ` a `CZ-42`](plans/GEOGRAPHY_MVP_READINESS.md#report-region-dec29),
 skrytí komentáře, předání seniorovi i odmítnutí dalšího hlášení po schválení.
@@ -165,8 +173,8 @@ Produkční webová aplikace dosud nebyla vydána.
 prošel místně 226 cílenými testy včetně přerušení a úklidu. Dřívější
 [zkouška dvou verzí v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
 skončila na počítači výsledkem `HANDOVER_OK`. Telefon se pro obnovu nepoužívá.
-Na společný termín je odložen nácvik se skutečným formátem záznamu v Cloud
-Shellu na PC. Pro něj dosud nevznikla zkušební data. Živý audit ani obnova
+V Cloud Shellu na PC prošla kontrola archivu `b512468` a vlastníka.
+Nácvik se zastavil před vytvořením zkušebních dat. Živý audit ani obnova
 neproběhly. [Pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
 vyžaduje samostatné schválení rozsahu a nákladů.
 

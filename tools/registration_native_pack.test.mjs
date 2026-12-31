@@ -101,16 +101,17 @@ test('approved archive runs the real help entry point in a fresh directory witho
   const output = execFileSync(process.execPath, [entry, '--help'],
     {cwd: f.shell, encoding: 'utf8', env, timeout: 10000, windowsHide: true});
   assert.match(output, /inspect/);
+  assert.match(output, /preflight/);
   assert.match(output, /restore/);
   // --help deliberately skips the session. Load its lazy imports from the
-  // extracted directory and exercise inspect only up to the mock boundary.
+  // extracted directory and exercise both reads up to the mock boundary.
   const offline = `
     import assert from 'node:assert/strict';
     import {recoveryCommand} from './tools/registration_native_recovery_cli.mjs';
     const session = await import('./tools/registration_native_session.mjs');
     assert.equal(typeof session.cloudShellOperator, 'function');
     assert.equal(typeof session.bindRecoverySession, 'function');
-    await assert.rejects(recoveryCommand(['inspect', '${project}', '--cloud-shell', '--rehearsal'], {
+    for (const action of ['inspect','preflight']) await assert.rejects(recoveryCommand([action, '${project}', '--cloud-shell', '--rehearsal'], {
       openCloud(options) {
         assert.equal(options.recoveryOnly, true);
         assert.equal(options.recovery.shell, true);

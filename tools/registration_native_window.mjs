@@ -4,6 +4,8 @@ import {digest, target} from './registration_protection_state.mjs';
 import {auditStopReason, collectAuditMetrics} from './registration_protection_audit.mjs';
 import {nativeAuditPlan, verifyNativeInventory} from './registration_native_audit.mjs';
 import {nativePilotKind} from './registration_native_record.mjs';
+import {checkBucket} from './registration_native_objects.mjs';
+import {createNativePins} from './registration_native_pins.mjs';
 export {nativePilotKind};
 export {verifyNativeRelease} from './registration_native_release.mjs';
 
@@ -62,6 +64,29 @@ async function inventory(ctx, expected) {
   const {emailMode, legacyHashes, ...protectedAuth} = auth;
   const {providers, tenantState, tenantCount} = view.inventory;
   return digest({state, protectedAuth, providers, tenantState, tenantCount});
+}
+
+// Both rehearsal sessions must see the same protected state before staging.
+// The session has already excluded a live receipt. Check the separate drill
+// slot again after the reads. This comparison is never authority to mutate.
+export async function rehearsalPreflight({cloud, modes, operator, recoverySend, clock = Date.now}) {
+  const pins = createNativePins(recoverySend);
+  if (!/^[a-f0-9]{64}$/.test(operator) || await cloud.verifyOperator() !== operator) {
+    throw Error('native-owner-required');
+  }
+  if (await pins.get() !== null) throw Error('native-rehearsal-occupied');
+  const uniform = await checkBucket(recoverySend);
+  const hostingVersion = await cloud.hostingVersion();
+  for (const field of fields) {
+    let value;
+    try { value = await modes.read(field); }
+    catch { throw Error('native-' + field + '-mode-unproven'); }
+    if (value !== off[field]) throw Error('native-baseline-not-ready');
+  }
+  const baseline = await inventory({cloud, clock}, off);
+  if (await cloud.verifyOperator() !== operator) throw Error('native-owner-required');
+  if (await pins.get() !== null) throw Error('native-rehearsal-occupied');
+  return {hostingVersion, baseline, proof:digest({target, operator, uniform, hostingVersion, baseline})};
 }
 
 async function binding(ctx, restoring = false) {
@@ -219,6 +244,7 @@ async function runWindow(ctx) {
   const bound = await binding(ctx);
   const preview = await nativeAuditPlan(ctx.cloud, ctx.clock);
   const baseline = await inventory(ctx, off);
+  if (ctx.rehearsal && baseline !== ctx.preflightBaseline) throw Error('native-preflight-mismatch');
   const start = ctx.clock();
   if (!Number.isSafeInteger(start) || start < Date.parse(preview.checkedAt) ||
       start - Date.parse(preview.checkedAt) > interval) {

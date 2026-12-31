@@ -52,9 +52,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Produkční aktivace má samostatnou podmínku.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
-   [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
-   je připravený. Při společném testu na PC ověřit přenos balíčku, čas přípravy,
-   převzetí zkušebního záznamu a úklid. Data založit až před testem.
+   [Oprava projektu pro kvótu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#shell-quota-dec31)
+   prošla místně. Po úplném CI ověřit nový balíček a porovnat otisky
+   z PC a Cloud Shellu. Potom [dokončit nácvik na PC](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
+   včetně měření času přípravy, převzetí zkušebního záznamu a úklidu.
    Před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
    schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
