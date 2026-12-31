@@ -5,11 +5,11 @@ Aktualizováno 31. prosince 2026. [Priority a milníky](TODO.md) ·
 
 ## Další konkrétní krok
 
-**MVP-15 – ochrana registrací.** [Ověření v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#shell-quota-dec31)
-se zastavilo před zápisem. U všech tří čtení vyřešilo odmítnutí 403 výslovné
-určení DEV projektu pro kvótu. Oprava a kontrola shody obou relací
-prošly místně. Po úplném CI ověřit nový balíček na PC i v Cloud Shellu
-a dokončit nácvik. Živý audit vyžaduje samostatné schválení.
+**MVP-15 – ochrana registrací.** [Nácvik v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
+je uzavřený. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52967641063)
+pro `1e7b838` prošla příprava v DEV za 53,8 s, převzetí i úklid.
+Před samostatným schválením živého auditu ověřit připravenost skutečné
+obnovy včetně určení projektu pro kvótu při zápisu a časové rezervy.
 
 ## Stav kontrol v DEV
 
@@ -173,9 +173,11 @@ Produkční webová aplikace dosud nebyla vydána.
 prošel místně 226 cílenými testy včetně přerušení a úklidu. Dřívější
 [zkouška dvou verzí v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
 skončila na počítači výsledkem `HANDOVER_OK`. Telefon se pro obnovu nepoužívá.
-V Cloud Shellu na PC prošla kontrola archivu `b512468` a vlastníka.
-Nácvik se zastavil před vytvořením zkušebních dat. Živý audit ani obnova
-neproběhly. [Pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
+Po [opravě čtení z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#shell-quota-dec31)
+převzal Cloud Shell sedmou verzi a uzavřel dvanáctou. PC ověřilo prázdnou
+cestu běhu a původní otisk. Režimy zůstaly `OFF/OFF/OFF`.
+Živý audit ani skutečná obnova neproběhly.
+[Pilot](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
 vyžaduje samostatné schválení rozsahu a nákladů.
 
 [Tři pravidla upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)

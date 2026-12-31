@@ -249,7 +249,8 @@ prošel místní zkouškou včetně přerušení. [Operátor auditu](operations/
 včetně [obnovy ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
 je ověřený se simulovanými službami. V DEV prošla [ochrana úložiště a zkouška předání](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
 přes Cloud Shell na počítači včetně úklidu. [Přenosný nástroj](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
-prošel místními testy. Čeká společný nácvik v DEV bez zápisu nastavení.
+prošel místními testy i [nácvikem v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
+včetně převzetí a úklidu všech 12 verzí. Nastavení ochrany se nezměnilo.
 Skutečná obnova při výpadku počítače,
 sledování nárůstů v provozu, nový živý audit a vynucení zůstávají otevřené.
 

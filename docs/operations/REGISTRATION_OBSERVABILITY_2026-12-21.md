@@ -217,8 +217,8 @@ se mohou překrývat, proto je nesčítat.
 ### Další krok před samostatným živým souhlasem
 
 1. Připravit přesný zdroj a ověřené sestavení s přednačtením, samostatný
-   záznam nového běhu a bezpečný návrat všech tří režimů. Dnešní zapisovací
-   nástroj vrací jen dvě nastavení. Náhled žádnou změnu nepovoluje.
+   záznam nového běhu a bezpečný návrat všech tří režimů. [Nácvik převzetí](#rehearsal-dec31)
+   ověřil přenos a simulovaný návrat. Náhled žádnou změnu nepovoluje.
 2. Navržené pozorování je AUDIT pro e-mail a UNENFORCED pro App Check
    u Auth a Firestore. Zachovat stávající registrační ochranu, bez změn IAM,
    limitů a pravidel. Předem vymezit cílový účet, úklid a náklady.
@@ -549,11 +549,12 @@ z obou zařízení. Neověřila spuštění operátoru v Cloud Shellu ani
 převzetí skutečného záznamu přes Firestore. Nastavení úložiště, přístupy
 a režimy registrací se nezměnily. Žádná skutečná obnova neproběhla.
 
-**Před živým použitím** ověřit na počítači v Cloud Shellu dostupnost
+**Před živým použitím** znovu ověřit na počítači v Cloud Shellu dostupnost
 operátoru, závislostí a aktuální zálohy i bez souborů z původního počítače.
 Telefon se už pro nouzový postup nepoužívá. Obě služby sdílejí projekt,
 takže výpadek projektu ani ztrátu přístupu vlastníka tato varianta nepokrývá.
-Ověřit minutovou mez přípravy. Schválit připojení ke službám, náklady
+[Nácvik](#rehearsal-dec31) se vešel do jedné minuty. Stejná mez platí
+i pro skutečnou přípravu. Schválit připojení ke službám, náklady
 a úklid včetně objektů bez odkazu. Automatické mazání není zapnuté.
 
 <a id="dev-handover-drill"></a>
@@ -677,7 +678,37 @@ ověřit podmínky skutečné obnovy včetně projektu pro kvótu při zápisu.
 na chybě 403. S opravou prošlo 180 cílených testů a doplňkový test změny
 inventury těsně před první verzí. Patří sem čtení s projektem DEV, odmítnutí
 bez opakování, neshoda verzí webu, obsazený doklad, přerušení, převzetí
-a úklid. Výsledek společného nácviku v DEV zůstává otevřený.
+a úklid.
+
+**Ověřený balíček 31. prosince.** Pro commit
+`1e7b83812b636555d21db405f4d90ba71520edb5` prošlo při druhém pokusu
+[úplné CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52967641063)
+včetně všech 29 požadovaných kontrol. První pokus po 1 526 úspěšných testech
+nástrojů skončil v přípravě testu registračního SDK s chybou
+`local-child-operation-failed`. Příčinu nelze z výstupu určit. Místní běh
+s ověřenou kopií SDK prošel ve 30 scénářích bez vnějších požadavků.
+Kontrola Git objektů potvrdila 35 modulů v archivu o velikosti 78 997 bajtů
+s SHA-256 `3b7d2c181433fe531a5b4e6438ecb7bd10e2c8ee6c0e1dea3c53f546e2744c79`.
+
+<a id="rehearsal-dec31"></a>
+
+**Nácvik v DEV 31. prosince.** Vlastník potvrdil výhradní správu.
+Cloud Shell na PC vrátil `SHELL_READY`. Obě relace tedy ověřily shodný
+výchozí stav. Původní proces vytvořil sedm verzí za 53 801 ms z povolených
+60 000 ms (`ready=true`). Rezerva činila 6 199 ms. Poté proces skončil
+a uvolnil zámek. Tento čas nezahrnuje odezvu skutečných změn ochrany.
+
+Cloud Shell ověřil sedmou verzi a potvrdil `RESTORE_OK sequence=12`.
+Nezávislé čtení z původního PC ověřilo uzavřený doklad stejného běhu,
+vlastníka, shodnou inventuru, všechny tři obnovené položky a skutečné
+režimy `OFF/OFF/OFF`. Zápisy do nastavení proběhly pouze v simulaci.
+
+Úklid skončil výsledkem `CLEAN_OK files=12`. Původní PC nezávisle
+ověřilo nepřítomnost zkušebního dokladu, nulový počet souborů v cestě
+tohoto běhu, shodu otisku s výchozí kontrolou a nezměněnou verzi webu.
+Původní sedmá verze zůstala v místní evidenci mimo Git bez aktivního zámku.
+Nácvik je uzavřený. Skutečné přepnutí režimů, jejich odezva a návrat
+při výpadku počítače tím ověřené nejsou.
 
 **Příprava před testem.** Ze stejného čistého commitu, který prošel úplným
 CI, spustit v kořeni projektu [sestavení balíčku](../../tools/registration_native_pack.mjs).
