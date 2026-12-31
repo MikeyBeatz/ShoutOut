@@ -45,7 +45,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    ověřili náhled, dohled s auditem i pokyny. [Přímý vstup TestAdmin a změna účtu ve dvou kartách](operations/WEB_REGRESSION_2026-12-13.md#moderation-switch-dec31)
    prošly. [Opravu zamykání](plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31)
    ověřil [emulátor](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31).
-   V DEV zbývá ověřit místo publikace po náhledu a hranice přístupu
+   Po [nasazení do DEV](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
+   zbývá [ověřit společně](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-pilot)
+   místo publikace po náhledu a hranice přístupu
    k podkladu a rozhodnutí mimo oblast i vůči stejné nebo vyšší roli.
    Produkční aktivace má samostatnou podmínku.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)

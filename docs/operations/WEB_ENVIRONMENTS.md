@@ -1,5 +1,41 @@
 # Vývojový a produkční web
 
+<a id="moderation-case-lock-dev"></a>
+
+## Odmítnutí postihu bez zablokování případu · DEV 31. 12. 2026
+
+[Zdroj `0ede1020a5423a6c3ed94440f245963fe23e111e`](https://github.com/MikeyBeatz/ShoutOut/commit/0ede1020a5423a6c3ed94440f245963fe23e111e)
+z větve `fix/moderation-case-lock` prošel [úplným CI 52868423289](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52868423289)
+na první pokus se všemi 29 požadovanými kontrolami. Z čisté pracovní kopie
+byly v projektu `shoutout-dev-46c81` v `europe-west3` vydány pouze dvě
+funkce [rozhodování ve frontě](../plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31).
+Nejprve se aktualizovalo pokračování již zahájených rozhodnutí, po jeho
+ověření pak zahájení. Formát rozpracovaných rozhodnutí se nezměnil.
+
+| Funkce | Původní revize a zdroj | Nová revize | Odstavené starší revize |
+|---|---|---|---:|
+| `stepModerationCaseDecision` | `stepmoderationcasedecision-00003-zuz` · [7fbea3b](https://github.com/MikeyBeatz/ShoutOut/commit/7fbea3bb7e7119573c2b24aefc08cfc204332ebc) | `stepmoderationcasedecision-00004-jol` | 3 |
+| `startModerationCaseDecision` | `startmoderationcasedecision-00002-wok` · [68f7908](https://github.com/MikeyBeatz/ShoutOut/commit/68f790855a8094f4b0a3b5901ee1d20e4a6baed7) | `startmoderationcasedecision-00003-jow` | 2 |
+
+- Před vydáním souhlasilo 113 a 106 souborů původních archivů s příslušnými
+  zdroji a konfigurací. Při návratu ověřit původní commit a jeho CI pro
+  každou funkci zvlášť. Vrátit nejprve zahájení a pak pokračování.
+  Návrat nebyl proveden.
+- V obou nových archivech souhlasilo všech 127 souborů. Cloud Run potvrdil
+  100 % provozu na každé nové revizi a stav `RETIRED` u všech předchozích.
+  Obě volání bez přihlášení skončila `401 UNAUTHENTICATED`.
+- Zachovány Node 22, CPU 1, 256 MiB, min 0, max 1, souběh 1 a 15 s.
+  Archiv, fronta a Business logo zůstaly aktivní, geografie v režimu
+  `compatibility` a Business promo aktivní jen u pokračování. Upozornění
+  Firebase CLI odpovídalo 11 z 33 exportů bez vazby archivního klíče.
+  Obě aktualizované funkce mají nadále ověřený odkaz na verzi 1 a stejná
+  oprávnění. Hodnota klíče se nečetla.
+- Ostatních 39 funkcí v regionu včetně samostatných `sanctionContent`
+  a `revokeSanction` zůstalo na původních revizích. Hosting, pravidla
+  Firestore i Storage a plánovače beze změny. Bez zásahu do produkce,
+  testovacích účtů či obsahu. [Přihlášený průchod](WEB_REGRESSION_2026-12-13.md#moderation-lock-pilot)
+  se posuzuje samostatně.
+
 <a id="staff-city-search-dev"></a>
 
 ## Vyhledávání obcí podle hranice kraje · DEV 30. 12. 2026

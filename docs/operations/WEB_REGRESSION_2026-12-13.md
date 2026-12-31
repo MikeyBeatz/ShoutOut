@@ -1804,15 +1804,42 @@ prošlo celkem 67/67 testů v pěti přímo souvisejících sadách.
 | [Rozhodnutí](../../functions/moderation_case_decision.integration.test.js), [postihy](../../functions/moderation_sanctions.integration.test.js) a [retence](../../functions/moderation_queue_retention.integration.test.js) | Prošly souběhy, odmítnutí při změně oprávnění pracovníka, opakování, dokončení předchozího účinku a odstranění podkladů ve lhůtě. |
 
 Prošel lint tří změněných modulů ve Functions a syntaktická kontrola
-testu oprávnění. Bez zásahu do živých účtů, obsahu či postihů.
+testu oprávnění. [Nasazení obou funkcí do DEV](WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
+prošlo bez zásahu do živých účtů, obsahu či postihů.
 
-**Návrh společné kontroly v DEV.** Po schválení testovacích dat u rolí 3–6
-porovnat bod zveřejněného Shoutu s polohou zařízení a odlišným bodem náhledu.
-Pro případ mimo CZ použít polohu v Německu a autora nižší úrovně než hodnotitel.
-Přidělení celého CZ umožňuje i jiné české kraje. Stejnou úroveň ověřovat
-mezi dvěma různými účty. Bez druhého takového účtu zůstane tento krok
-doložený pouze emulátorem. Přístup k podkladu a uložení rozhodnutí hodnotit
-samostatně. Bez souhlasu neměnit role, nezakládat účty a nezadávat postihy.
+<a id="moderation-lock-pilot"></a>
+
+#### Návrh jednoho společného průchodu v DEV
+
+Zatím bez testovacích zápisů. Po schválení rozsahu ověřit původní role,
+otevřené případy a přezdívku před každým krokem. Každou akci provést jednou.
+Při nejasném výsledku zastavit a ověřit server.
+
+1. **Místo publikace.** TestModerator, TestSenior, TestAdmin a TestOwner
+   zvolí v moderaci jinou obec než polohu zařízení. Po návratu do aplikace
+   každý založí jeden běžný 48hodinový Shout. TestModerator použije
+   simulovanou polohu v Drážďanech, ostatní v Ústí nad Labem. U všech
+   porovnat uložený bod po zaokrouhlení na tři desetinná místa s bodem
+   zařízení. Před hlášeními musí být doložena i území DE-SN a CZ-42.
+2. **Dvě hlášení.** TestAdmin bez bodu náhledu otevře v moderaci detail
+   Shoutu TestModerator a TestSenior. Nahlásí jen tyto dva příspěvky,
+   s odstupem alespoň minuty. Ověřit oba případy, podklady a výchozí revize.
+3. **Hranice oblasti.** TestSenior má vidět metadata německého případu.
+   Ověřit zvlášť odmítnutí podkladu a zahájení rozhodnutí bez postihu.
+   Nesmí přibýt audit přečtení podkladu, rozhodnutí ani zámek. Jiný český
+   kraj nestačí, protože TestSenior má oprávnění pro celé Česko.
+4. **Vyšší role.** TestModerator má přečíst český podklad TestSenior.
+   Pro ověření odmítnutí varování oddělit pouze zahájení od pokračování.
+   [Běžný klient](../../lib/moderation_queue_client.dart) po úspěšném
+   zahájení sám pokračuje, proto tento pokus neprovádět potvrzením dialogu.
+   Očekává se odmítnutí beze změny revize, zámku, úlohy, potvrzení či postihu.
+   Při nečekaném přijetí zastavit před pokračováním. Pro stejnou roli je
+   nutný jiný účet téže úrovně. Vlastní případ tuto kontrolu nenahrazuje.
+   Bez druhého takového účtu zůstává stejná úroveň doložena jen emulátorem.
+5. **Úklid.** Po ověření stavu obou případů je TestOwner uzavře bez
+   postihu. Každý autor smaže pouze svůj testovací Shout. Ověřit historii,
+   zachování auditů a původních lhůt, vrátit polohu prohlížeče na původní
+   nastavení. Bez zakládání účtů, změny rolí nebo skutečného postihu.
 
 <a id="regional-warning-proposal"></a>
 

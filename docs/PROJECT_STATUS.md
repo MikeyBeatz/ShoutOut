@@ -44,8 +44,10 @@ prošly. Chrome nenabídl návrat přes historii.
 **[Zámek odmítnutého postihu](plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31).**
 V emulátoru se podařilo zopakovat obě chyby. Po opravě prošlo
 [67 cílených testů](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31).
-Po úplném CI přesného zdroje ověřit v DEV pouze pokračování a zahájení
-rozhodnutí. Ruční průchod s publikací a kontrolou hranic oprávnění čeká.
+[V DEV z 0ede102](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
+je po úplném CI ověřeno pokračování i zahájení rozhodnutí. Zbývá
+[společný průchod s publikací a kontrolou hranic oprávnění](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-pilot).
+Případ dvou odlišných účtů stejné úrovně je zatím doložen jen emulátorem.
 
 **[Čitelnost omezení a vysvětlení chyby](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30).**
 Místně prošlo 52 testů a analýza. Po úplném CI byl vydán a ověřen
@@ -149,7 +151,7 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 |---|---|
 | Web | [0c7116b, 30. 12. 2026](operations/WEB_ENVIRONMENTS.md#staff-city-search-dev) · [CI 52783258873](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52783258873) · Hosting `3ca3eb9d05908dbd`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
 | Firestore Rules | [9b041d5, 30. 12.](operations/WEB_ENVIRONMENTS.md#technical-logs-dev) · Uzavřené přímé čtení chyb a zápis auditů. [Ochrana oznámení](operations/WEB_ENVIRONMENTS.md#notifications-dev), [ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
-| Functions | Dne 30. 12. ověřena [`getTechnicalLogPage` z 9b041d5](operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
+| Functions | Dne 31. 12. ověřeno [rozhodování ve frontě z 0ede102](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev). Dne 30. 12. ověřena [`getTechnicalLogPage` z 9b041d5](operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
 | Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) prošla s osobní i Business registrací. [Poslední inventura](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview) uvádí vypnutou e-mailovou reCAPTCHA a vynucení App Check pro Auth a Firestore. |
 
