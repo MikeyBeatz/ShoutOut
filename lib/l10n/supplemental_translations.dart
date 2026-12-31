@@ -843,6 +843,22 @@ const supplementalTranslations = <String, List<String>>{
     "Звіт про помилку надіслано.",
     "Đã gửi báo cáo lỗi.",
   ],
+  "Hlášení bylo odesláno bez obrázku.": [
+    "Report sent without the image.",
+    "Meldung ohne Bild gesendet.",
+    "Wysłano zgłoszenie bez obrazu.",
+    "Hlásenie bolo odoslané bez obrázka.",
+    "Звіт надіслано без зображення.",
+    "Đã gửi báo cáo không kèm hình ảnh.",
+  ],
+  "Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.": [
+    "Report sent. We couldn’t confirm whether the image was attached.",
+    "Meldung gesendet. Es konnte nicht bestätigt werden, ob das Bild angehängt wurde.",
+    "Wysłano zgłoszenie. Nie udało się potwierdzić, czy dołączono obraz.",
+    "Hlásenie bolo odoslané. Priloženie obrázka sa nepodarilo overiť.",
+    "Звіт надіслано. Не вдалося перевірити, чи додано зображення.",
+    "Đã gửi báo cáo. Không thể xác nhận hình ảnh đã được đính kèm hay chưa.",
+  ],
   "Hlášení se nepodařilo odeslat.": [
     "The report could not be sent.",
     "Die Meldung konnte nicht gesendet werden.",

@@ -46,9 +46,6 @@ const _translations = <String, Map<String, String>>{
     'Odesílám…': 'Sending…',
     'Odeslat hlášení': 'Submit report',
     'Hlášení chyby bylo odesláno.': 'Bug report sent.',
-    'Hlášení bylo odesláno bez obrázku.': 'Report sent without the image.',
-    'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.':
-        'Report sent. We couldn’t confirm whether the image was attached.',
     'Hlášení se nepodařilo odeslat.': 'The report could not be sent.',
     'Použij obrázek JPG, PNG nebo WebP.': 'Use a JPG, PNG, or WebP image.',
     'Obrázek může mít nejvýše 2 MB.': 'The image can be at most 2 MB.',
@@ -73,9 +70,6 @@ const _translations = <String, Map<String, String>>{
     'Odesílám…': 'Wird gesendet…',
     'Odeslat hlášení': 'Meldung senden',
     'Hlášení chyby bylo odesláno.': 'Fehlermeldung wurde gesendet.',
-    'Hlášení bylo odesláno bez obrázku.': 'Meldung ohne Bild gesendet.',
-    'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.':
-        'Meldung gesendet. Es konnte nicht bestätigt werden, ob das Bild angehängt wurde.',
     'Hlášení se nepodařilo odeslat.':
         'Die Meldung konnte nicht gesendet werden.',
     'Použij obrázek JPG, PNG nebo WebP.':
@@ -102,9 +96,6 @@ const _translations = <String, Map<String, String>>{
     'Odesílám…': 'Wysyłanie…',
     'Odeslat hlášení': 'Wyślij zgłoszenie',
     'Hlášení chyby bylo odesláno.': 'Zgłoszenie błędu zostało wysłane.',
-    'Hlášení bylo odesláno bez obrázku.': 'Wysłano zgłoszenie bez obrazu.',
-    'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.':
-        'Wysłano zgłoszenie. Nie udało się potwierdzić, czy dołączono obraz.',
     'Hlášení se nepodařilo odeslat.': 'Nie udało się wysłać zgłoszenia.',
     'Použij obrázek JPG, PNG nebo WebP.':
         'Użyj obrazu w formacie JPG, PNG lub WebP.',
@@ -129,9 +120,6 @@ const _translations = <String, Map<String, String>>{
     'Odesílám…': 'Odosielam…',
     'Odeslat hlášení': 'Odoslať hlásenie',
     'Hlášení chyby bylo odesláno.': 'Hlásenie chyby bolo odoslané.',
-    'Hlášení bylo odesláno bez obrázku.': 'Hlásenie bolo odoslané bez obrázka.',
-    'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.':
-        'Hlásenie bolo odoslané. Priloženie obrázka sa nepodarilo overiť.',
     'Hlášení se nepodařilo odeslat.': 'Hlásenie sa nepodarilo odoslať.',
     'Použij obrázek JPG, PNG nebo WebP.': 'Použi obrázok JPG, PNG alebo WebP.',
     'Obrázek může mít nejvýše 2 MB.': 'Obrázok môže mať najviac 2 MB.',
@@ -155,9 +143,6 @@ const _translations = <String, Map<String, String>>{
     'Odesílám…': 'Надсилання…',
     'Odeslat hlášení': 'Надіслати звіт',
     'Hlášení chyby bylo odesláno.': 'Звіт про помилку надіслано.',
-    'Hlášení bylo odesláno bez obrázku.': 'Звіт надіслано без зображення.',
-    'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.':
-        'Звіт надіслано. Не вдалося перевірити, чи додано зображення.',
     'Hlášení se nepodařilo odeslat.': 'Не вдалося надіслати звіт.',
     'Použij obrázek JPG, PNG nebo WebP.':
         'Використайте зображення JPG, PNG або WebP.',
@@ -183,9 +168,6 @@ const _translations = <String, Map<String, String>>{
     'Odesílám…': 'Đang gửi…',
     'Odeslat hlášení': 'Gửi báo cáo',
     'Hlášení chyby bylo odesláno.': 'Đã gửi báo cáo lỗi.',
-    'Hlášení bylo odesláno bez obrázku.': 'Đã gửi báo cáo không kèm hình ảnh.',
-    'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.':
-        'Đã gửi báo cáo. Không thể xác nhận hình ảnh đã được đính kèm hay chưa.',
     'Hlášení se nepodařilo odeslat.': 'Không thể gửi báo cáo.',
     'Použij obrázek JPG, PNG nebo WebP.':
         'Hãy dùng hình ảnh JPG, PNG hoặc WebP.',

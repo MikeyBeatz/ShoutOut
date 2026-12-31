@@ -115,6 +115,13 @@ V emulátorech prošlo všech šest případů serverového čtení, sedm příp
 pravidly pro DEV. U společného testu obou služeb
 se politika úložiště simulovala. Skutečnou konfiguraci musí potvrdit správce.
 
+[První CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53026613272)
+odhalilo dvě zprávy o výsledku nahrání, které měly pro šest jazyků překlad
+jen ve formuláři. Po přesunu do společného katalogu prošlo místně 55 testů
+včetně [auditu](../../test/localization_catalog_audit_test.dart) a [shody
+obou způsobů zobrazení](../../test/localization_test.dart) pro všech devět
+překladů vedle češtiny.
+
 - **Body 1, 3 a 6.** Účel podpory, příjemci podle rolí, poskytovatelé a
   země se nemění. Provozovatel s právníkem před vydáním prověří nezbytnost
   údajů na snímku, informace pro zachycené třetí osoby a předání spojené

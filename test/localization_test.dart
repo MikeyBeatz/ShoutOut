@@ -196,6 +196,15 @@ void main() {
       for (final key in bugReportTextKeys) {
         expect(bugReportTr(localizedContext, key), isNot(key));
       }
+      for (final message in const [
+        'Hlášení bylo odesláno bez obrázku.',
+        'Hlášení bylo odesláno. Přiložení obrázku se nepodařilo ověřit.',
+      ]) {
+        expect(
+          tr(localizedContext, message),
+          bugReportTr(localizedContext, message),
+        );
+      }
     });
   }
 
