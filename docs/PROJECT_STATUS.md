@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Aktualizováno 30. prosince 2026. [Priority a milníky](TODO.md) ·
+Aktualizováno 31. prosince 2026. [Priority a milníky](TODO.md) ·
 [Dokumentace](README.md) · [Podmínky vydání](LAUNCH_READINESS.md)
 
 ## Další konkrétní krok
@@ -27,14 +27,25 @@ a web ruší zastaralé výběry místa. Společná místní zkouška použila
 šest rolí a pravidla vydání. V DEV prošlo odmítnutí bez přihlášení
 a kontrola obou motivů úvodní obrazovky. [Přímý odkaz](operations/WEB_REGRESSION_2026-12-13.md#moderation-entry-dec30)
 odmítl role 1–2 a otevřel správu rolím 3–4. Nepřibyl audit dohledu.
-Na [webu `217bea9` v DEV](operations/WEB_ENVIRONMENTS.md#staff-region-search-dev)
-uživatel potvrdil hledání, chyběly však Siřejovice bez kódu kraje.
 [Vyhledávání obcí podle hranice kraje](operations/WEB_REGRESSION_2026-12-13.md#staff-city-search-dec30)
 prošlo místně 94 testy a kontrolou 22 odpovědí Geoapify.
 [Web `0c7116b` je po úplném CI ověřený v DEV](operations/WEB_ENVIRONMENTS.md#staff-city-search-dev).
-Přihlášenou kontrolu Siřejovic v `CZ-42` spojit s kontrolou výběru a zrušení bodu.
+[Moderátor a senior](operations/WEB_REGRESSION_2026-12-13.md#moderation-staff-dec30)
+viděli šest sekcí bez dohledu. Výběr Siřejovic, zrušení bodu i přepnutí
+z kraje na celé Česko prošly bez změny oprávnění a bez auditu dohledu.
 Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
-navázat nabídkou a polohou rolí 3–4 a poté kontrolami administrátora a vlastníka.
+TestAdmin a TestOwner ověřili náhled, dohled i pokyny pro Business.
+[Server potvrdil](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
+sedm přístupů administrátora, dva vlastníka a nezměněná oprávnění všech čtyř rolí.
+[Změnu rozměrů a obrys karty](operations/WEB_REGRESSION_2026-12-13.md#review-layout-dec31)
+se podařilo zopakovat místně. [Přímý vstup TestAdmin a změna účtu ve dvou kartách](operations/WEB_REGRESSION_2026-12-13.md#moderation-switch-dec31)
+prošly. Chrome nenabídl návrat přes historii.
+
+**[Zámek odmítnutého postihu](plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31).**
+V emulátoru se podařilo zopakovat obě chyby. Po opravě prošlo
+[67 cílených testů](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31).
+Po úplném CI přesného zdroje ověřit v DEV pouze pokračování a zahájení
+rozhodnutí. Ruční průchod s publikací a kontrolou hranic oprávnění čeká.
 
 **[Čitelnost omezení a vysvětlení chyby](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30).**
 Místně prošlo 52 testů a analýza. Po úplném CI byl vydán a ověřen
@@ -136,7 +147,7 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [217bea9, 30. 12. 2026](operations/WEB_ENVIRONMENTS.md#staff-region-search-dev) · [CI 52758604182](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52758604182) · Hosting `b61a5403d8aa2eed`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
+| Web | [0c7116b, 30. 12. 2026](operations/WEB_ENVIRONMENTS.md#staff-city-search-dev) · [CI 52783258873](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52783258873) · Hosting `3ca3eb9d05908dbd`. Souhlasilo 68/68 veřejných souborů na web.app a 4/4 kontrolních na firebaseapp.com. |
 | Firestore Rules | [9b041d5, 30. 12.](operations/WEB_ENVIRONMENTS.md#technical-logs-dev) · Uzavřené přímé čtení chyb a zápis auditů. [Ochrana oznámení](operations/WEB_ENVIRONMENTS.md#notifications-dev), [ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
 | Functions | Dne 30. 12. ověřena [`getTechnicalLogPage` z 9b041d5](operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |

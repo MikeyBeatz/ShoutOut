@@ -356,8 +356,10 @@ veřejnými dokumenty.
 
 ## Bezpečnostní zásady
 
-- Moderátor nesmí zasáhnout proti účtu se stejnou nebo vyšší správcovskou
-  úrovní; technické vynucení ještě musí být doplněno.
+- Moderátor nesmí udělit postih sobě ani účtu se stejnou nebo vyšší
+  správcovskou úrovní. [Server](../../functions/moderation_sanctions.js)
+  ověřuje cílový účet při provedení postihu. [Ochrana zámku ve frontě](../plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31)
+  kontroluje také zahájení rozhodnutí.
 - Nikdo nesmí upravovat nebo mazat auditní historii z klienta.
 - Každý nouzový zásah administrátora nebo vlastníka musí mít důvod a zvláštní
   auditní označení; nouzové rozhraní ještě není implementováno.

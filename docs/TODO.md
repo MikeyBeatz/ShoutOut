@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 30. prosince 2026. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 31. prosince 2026. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`█████████████████████████████░░░░░░░░░░░` **74,75 %** — 179 397 / 240 000 bodů
+`██████████████████████████████░░░░░░░░░░` **75,04 %** — 180 097 / 240 000 bodů
 
-Hotovo **266/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
+Hotovo **271/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,50 %** — 1 331 298 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,54 %** — 1 331 998 / 1 740 288 bodů
 
-Hotovo **380/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
+Hotovo **385/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -39,10 +39,15 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Přímý vstup rolí 1–4](operations/WEB_REGRESSION_2026-12-13.md#moderation-entry-dec30)
    dopadl podle očekávání. Navazující
    [hledání obcí podle hranice kraje](operations/WEB_REGRESSION_2026-12-13.md#staff-city-search-dec30)
-   je [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#staff-city-search-dev). Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
-   ověřit nabídku a polohu rolí 3–6, přímý vstup rolí 5–6, dohled s auditem a pokyny pro Business.
-   Při ověřování hranic oprávnění oddělit viditelnost ve frontě od možnosti
-   otevřít podklad a rozhodnout.
+   je [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#staff-city-search-dev).
+   [Moderátor a senior](operations/WEB_REGRESSION_2026-12-13.md#moderation-staff-dec30)
+   potvrdili nabídku bez dohledu a náhled místa. [Administrátor a vlastník](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
+   ověřili náhled, dohled s auditem i pokyny. [Přímý vstup TestAdmin a změna účtu ve dvou kartách](operations/WEB_REGRESSION_2026-12-13.md#moderation-switch-dec31)
+   prošly. [Opravu zamykání](plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31)
+   ověřil [emulátor](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31).
+   V DEV zbývá ověřit místo publikace po náhledu a hranice přístupu
+   k podkladu a rozhodnutí mimo oblast i vůči stejné nebo vyšší roli.
+   Produkční aktivace má samostatnou podmínku.
 2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    prošly včetně kontroly obou verzí v Cloud Shellu na počítači a úklidu.
    [Nástroj pro převzetí z Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#portable-recovery)
@@ -52,8 +57,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
    Zapnutí vynucení závisí na výsledcích a schválení.
-3. **MVP-17 a 18 – společné průchody.** Spojit [přímý vstup, dohled, náhled a pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-session-dec30)
-   podle účtů. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
+3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
+   se otevřely oběma oprávněným rolím. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
    je doloženo. Produkční akceptace zůstává samostatná.
    [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
    prošlo. [Oprava přepínání účtů](operations/WEB_REGRESSION_2026-12-13.md#session-fix-dec28)

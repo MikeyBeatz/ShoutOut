@@ -57,9 +57,9 @@ Pauza nesmí otevřít starou cestu ani zastavit povinné retenční smazání.
 - Kurzory váže projekt databáze, účet, aktuální role, inkarnace/revize control,
   filtr a pořadí. Jde o živé stránkování: nově vzniklé či přeskupené případy
   se zobrazí při obnově, nikoli jako zmrazený celkový snapshot.
-- `moderationCaseDecisions/{operationId}` zamkne jednu inkarnaci případu.
-  První transakce provede dnešní existující účinek včetně auditu právě jednou;
-  další transakce nejvýše po 50 dokončují pouze stejná hlášení. Eskalace
+- Zahájení uloží `moderationCaseDecisions/{operationId}` a zamkne jednu
+  inkarnaci případu. Až první krok pokračování provede účinek včetně auditu.
+  Další transakce nejvýše po 50 dokončují pouze stejná hlášení. Eskalace
   pokračuje podle ID členství a sama opakovaně nevybírá již předané položky.
   Příchod nového hlášení během uzamčení skončí bez reportu, kvóty i receipt.
 - Aktuální oprávnění se kontroluje při každém kroku. První účinek může provést
@@ -88,6 +88,38 @@ Všechny nové kolekce jsou soukromé, přímé get/list/create/update/delete
 odmítají současná Rules i ownerovi. Globální metadata se zpřístupní jen přes
 nový autentizovaný serverový přehled. Stávající globální čtení původních
 report metadat se nemění; nejde o přístup k soukromým konverzacím.
+
+<a id="target-lock-dec31"></a>
+
+### Odmítnutý postih a uvolnění případu · 31. prosince 2026
+
+V emulátoru prošlo na původním kódu zahájení varování vůči účtu stejné
+úrovně. Když autor získal stejnou roli mezi zahájením a prvním krokem,
+server správně odmítl postih, ale případ zůstal zamčený. Další pracovník
+nemohl zahájit vlastní rozhodnutí.
+
+1. [Zahájení](../../functions/moderation_case_decision.js) po ověření
+   podkladu a oblasti kontroluje před zápisem nové úlohy také autora
+   z podkladu. [Stejná kontrola](../../functions/moderation_sanctions.js)
+   probíhá při provedení postihu. Aktivní starší záznam moderátora
+   chrání alespoň úroveň 3 i při současné nižší úrovni v profilu.
+2. Když mezitím přestane být autor způsobilým cílem, původní oprávněný
+   pracovník dostane odmítnutí až po potvrzení odstranění neprovedené úlohy.
+   [Databázový adaptér](../../functions/moderation_queue.js) ve stejné
+   transakci uvolní odpovídající zámek a zvýší revizi. Hlášení zůstane
+   otevřené. Další rozhodnutí musí vycházet z aktuální revize případu.
+3. Cizí požadavek, ztráta působnosti pracovníka ani obecná chyba čtení
+   neodemknou cizí úlohu. Po provedení postihu lze jen dokončit zbývající
+   hlášení podle původního dokladu. Opakování nepřidá další postih.
+   Pravidla pro obnovu po sedmi dnech i úklid zůstávají beze změny.
+
+[Stávající klient](../../lib/moderation_queue_client.dart) při odmítnutí
+pokračování drží původní pokus, protože samotné odmítnutí neříká, zda už
+postih proběhl. Po uvolnění případu může původní pracovník potřebovat
+znovu načíst frontu. Změna se týká serverového zámku.
+
+[Místní průchod](../operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31)
+odlišuje výsledky emulátoru od přijetí změny v DEV.
 
 ### Geografické filtry
 

@@ -1276,17 +1276,17 @@ výsledcích. Každý váží 125 bodů z původních 1 250. Pro splnění musí
 doložena celá návaznost v DEV. Role 1 až 6 v tabulce odpovídají uživateli,
 firmě, moderátorovi, seniorovi, administrátorovi a vlastníkovi.
 
-| Oblast | Co musí projít společně | Stav k 30. 12. 2026 |
+| Oblast | Co musí projít společně | Stav k 31. 12. 2026 |
 |---|---|---|
 | Vstup | Přímý odkaz `/#/admin` u rolí 1 a 2 neotevře žádnou pracovní sekci. | **Splněno** [odmítnutím obou účtů v DEV](#moderation-entry-dec30). |
-| Vstup | Stejný odkaz u rolí 3–6 ukáže přesně jejich sekce. Při ztrátě role zmizí i otevřený detail. | [Přímý vstup rolí 3–4](#moderation-entry-dec30) prošel. Přesná nabídka a role 5–6 dosud nepotvrzené. [Změna role](#role-fix-dec29) ověřena místně. |
+| Vstup | Stejný odkaz u rolí 3–6 ukáže přesně jejich sekce. Při ztrátě role zmizí i otevřený detail. | **Splněno** [vstupem rolí 3–4](#moderation-entry-dec30), [kontrolou šesti sekcí](#moderation-staff-dec30), [vstupem rolí 5–6](#moderation-privileged-dec31) a [změnou účtu ve dvou kartách](#moderation-switch-dec31). [Odebrání role stejné osobě a pozdní odpovědi](#role-fix-dec29) ověřeny místně. |
 | Fronta | Oba typy podkladu v globální frontě, jejich zařazení pro obě role, filtry země a kraje, návrat na celý svět a shoda s archivem. | **Splněno** [s krajem](#moderation-region-dec30) i [bez kódu kraje](#regional-warning-dev-dec29). |
-| Fronta | Samostatná kontrola přístupu k podkladu a rozhodnutí mimo působnost, včetně zákazu postihu stejné nebo vyšší role. | [Emulátor](../../functions/moderation_sanctions.integration.test.js) pokrývá část ochrany. Živý důkaz chybí. |
+| Fronta | Samostatná kontrola přístupu k podkladu a rozhodnutí mimo působnost, včetně zákazu postihu stejné nebo vyšší role. | [Emulátor](#moderation-lock-dec31) ověřil hranici CZ a DE, odmítnutí před zamčením i změnu role během rozhodování. Živý důkaz chybí. |
 | Rozhodnutí | Od podkladu přes varování k údajům viditelným příjemci. U druhého případu od předání seniorovi ke schválení. Po dalším pokusu o hlášení a úklidu zůstanou vazby i audit zachované. | **Splněno** [přístupem příjemce](#warning-recipient-dev-dec29), [úklidem](#web-regression-complete-dec29) a [rozhodnutími nad Shoutem a komentářem](#moderation-region-dec30). |
 | Rozhodnutí | Oddělit omezení od zákazu účtu, ověřit návrat stejné relace a po smazání účtu znovu porovnat historii, zrušení a původní archiv. | **Splněno** [čtyřmi rozhodnutími, čtyřmi zrušeními a osmi potvrzeními](#sanctions-dev-dec30). Fyzický výmaz má vlastní lhůtu. |
-| Technické logy | Role 3–4 nemohou otevřít ani číst systémové záznamy. Hlášení chyb uživateli zůstávají dostupná podle role. | [Místní kontrola rolí, Rules a serveru](#moderation-repair-dec30) prošla. Zbývá přihlášený průchod v DEV. |
-| Technické logy | Role 5 a 6 otevřou dohled, přístup má odpovídající audit a bez auditu se data nezobrazí. | [Nasazeno](WEB_ENVIRONMENTS.md#technical-logs-dev), chybí doklad o otevření a obnově pro obě role v DEV. |
-| Náhled polohy | Role 3–6 mohou vybrat a zrušit místo bez změny oprávnění. Změna rozsahu nezachová starý výběr. | [Původní chyby](#staff-preview-review-dec30) po opravě místně nenastaly. Zbývá přihlášený průchod v DEV. |
+| Technické logy | Role 3–4 nemohou otevřít ani číst systémové záznamy. Hlášení chyb uživateli zůstávají dostupná podle role. | **Splněno** [kontrolou nabídky a auditů v DEV](#moderation-staff-dec30) a [ověřením serveru a Rules v emulátoru](#moderation-repair-dec30). |
+| Technické logy | Role 5 a 6 otevřou dohled, přístup má odpovídající audit a bez auditu se data nezobrazí. | **Splněno** [otevřením a obnovami v DEV](#moderation-session-dec30), [porovnáním auditů obou rolí](#moderation-privileged-dec31) a [místním ověřením odmítnutí při selhání auditu](#moderation-repair-dec30). |
+| Náhled polohy | Role 3–6 mohou vybrat a zrušit místo bez změny oprávnění. Změna rozsahu nezachová starý výběr. | **Splněno** v DEV pro [moderátora a seniora](#moderation-staff-dec30), [administrátora](#moderation-session-dec30) i [vlastníka včetně porovnání všech čtyř rolí](#moderation-privileged-dec31). |
 | Náhled polohy | Změna náhledu u rolí 3–6 neovlivní bod použitý při publikování. | [Editor v testu](../../test/staff_shout_preview_test.dart) nepředal bod náhledu. Bod skutečného zápisu v DEV zůstává k ověření. |
 
 [BL-147 až BL-153](../BACKLOG.md#bl-147) zůstávají beze změny. Ze samotných
@@ -1631,6 +1631,26 @@ Po [vydání na DEV](WEB_ENVIRONMENTS.md#staff-city-search-dev)
 při společném průchodu ověřit výběr Siřejovic, zrušení bodu a změnu
 oblasti bez publikování. Žádné nové účty ani Shouty nejsou potřeba.
 
+<a id="moderation-staff-dec30"></a>
+
+### Moderátor a senior v DEV 30. prosince
+
+Na [webu `0c7116b`](WEB_ENVIRONMENTS.md#staff-city-search-dev) se zapnutým
+dohledem uživatel potvrdil u TestModerator i TestSenior šest položek nabídky
+Přehled, Shouty, Hlášení, Postihy, Hlášení chyb a Uživatelé. Systémový dohled,
+Business ověření ani Neveřejný archiv se nenabídly.
+
+V Shoutech pod `CZ-42` oba účty našly po zadání `Sirejovice` obec Siřejovice.
+Výběr šel zrušit zaměřovačem. Brno se v kraji nenabídlo. Přepnutí na `CZ`
+zrušilo znovu vybraný bod a umožnilo najít Brno.
+
+Čtecí kontroly v `shoutout-dev-46c81` ve 22:36:27 a 22:57:25 UTC potvrdily
+stejné role a přidělení `CZ` a `CZ-42` u obou účtů. Počet záznamů
+`technicalLogAccessAudits` byl před průchodem i po něm nulový u obou účtů
+i u TestAdmin a TestOwner. Obsah chyb se nečetl. Odmítnutí přímého čtení
+a volání serveru pod rolemi 3–4 dokládá [emulátor](#moderation-repair-dec30).
+V DEV se při tomto průchodu ověřovalo rozhraní a stav auditů bez publikování.
+
 <a id="moderation-session-dec30"></a>
 
 ### Společný klientský průchod po opravách
@@ -1638,7 +1658,7 @@ oblasti bez publikování. Žádné nové účty ani Shouty nejsou potřeba.
 Místně prošlo 12 testů [navigace včetně přímé trasy](../../test/staff_navigation_test.dart),
 [změny účtu](../../test/account_session_navigation_test.dart) a [pokynů pro Business](../../test/business_review_guidance_test.dart).
 Navigace používá zástupné stránky. Přesné propojení s přihlášením
-a rolí se proto ověří ještě v prohlížeči.
+a rolí dokládají také [průchody v prohlížeči](#moderation-matrix-dec30).
 
 Na [vydaném webu DEV](https://shoutout-dev-46c81.web.app/?mvp=0c7116b)
 použít stávající účty. Po každé změně ověřit přezdívku a otevřít
@@ -1656,6 +1676,143 @@ Ověření přesné polohy při publikování a rozhodnutí mimo rozsah vyžaduj
 vhodné důkazy. Bez schválených dat a postupu zůstanou příslušné řádky
 [matice](#moderation-matrix-dec30) otevřené. Neměnit firmy ani role,
 nezavádět další postihy a neopakovat dříve dokončené průchody.
+
+**Průběžný výsledek 31. prosince 2026.** Uživatel pod TestAdmin potvrdil
+rozšířenou nabídku a funkční náhled se Siřejovicemi a Brnem při změně
+z `CZ-42` na `CZ`. Propojené nabídky země a oblasti
+jsou návrhem pro období po MVP.
+
+V Systémovém dohledu TestAdmin viděl sedm záznamů a potvrdil funkčnost
+textového filtru. Návrh detailu, období a řazení podle četnosti
+patří po MVP. Při čtecí kontrole metadat 30. prosince ve 23:24:03 UTC
+(31. prosince 00:24:03 v Praze) přibylo od výchozí kontroly sedm auditů
+TestAdmin v rozmezí 23:18:26 až 23:23:01 UTC. U všech souhlasila role,
+akce a 60denní lhůta. TestOwner, TestModerator a TestSenior měli nulu.
+Obsah technických chyb se při kontrole nečetl. Počty chyb a přístupů
+jsou nezávislé.
+
+Uživatel potvrdil opakované obnovení dohledu po minimalizaci okna.
+[Klient](../../lib/technical_log_page.dart) při skrytí zahodí řádky, filtr
+i identifikátor otevření. Obnova začíná nový auditovaný přístup. Kontrola
+31. prosince v 00:29:46 pražského času potvrdila stejných sedm různých
+časů přístupu TestAdmin. Přesný počet ručních obnov nebyl zaznamenán,
+jednotlivá kliknutí proto nelze zpětně přiřadit. TestOwner měl před svým
+průchodem nula auditů. TestAdmin otevřel také pokyny pro Business a upozornil
+na [změnu velikosti dialogu a obrys karty](#review-layout-dec31).
+
+<a id="moderation-privileged-dec31"></a>
+
+### TestOwner a kontrola oprávnění v DEV · 31. prosince 2026
+
+Uživatel potvrdil na [webu `0c7116b`](WEB_ENVIRONMENTS.md#staff-city-search-dev)
+přímý vstup přes `/#/admin` a devět sekcí. K šesti [společným sekcím](#moderation-staff-dec30)
+přibyly Business ověření, Systémový dohled a Neveřejný archiv. Prošel výběr
+i zrušení bodu náhledu a změna oblasti. Pokyny v dialogu aktivní firmy šly
+rozbalit a dialog zavřít bez odeslání. Tím je s [kontrolou administrátora](#moderation-session-dec30)
+a [testy pokynů](../plans/BUSINESS_REVIEW_GUIDANCE.md) doložena funkční
+kontrola pro Business. Obě [vady vzhledu](#review-layout-dec31) se projevily
+i vlastníkovi a zůstávají v plánu po MVP.
+
+TestOwner potvrdil otevření dohledu, filtrování, skrytí a ruční obnovu.
+Čtecí kontrola v `shoutout-dev-46c81` v 00:46:41 pražského času porovnala
+metadata s výchozím stavem z 30. prosince 23:36:27 a mezikontrolou
+31. prosince 00:29:46. Všechny časy v tabulce jsou pražské.
+
+| Účet | Rozsah | Audity před testy → před TestOwner → po TestOwner |
+|---|---|---|
+| TestModerator | CZ, CZ-42 | 0 → 0 → 0 |
+| TestSenior | CZ, CZ-42 | 0 → 0 → 0 |
+| TestAdmin | celý svět | 0 → 7 → 7 |
+| TestOwner | celý svět | 0 → 0 → 2 |
+
+Dva nové přístupy TestOwner v 00:43:37 a 00:44:29 odpovídají otevření
+a obnově. U všech devíti auditů souhlasily verze schématu 1, čas vytvoření
+profilu, poslední změna role, role, akce `view_client_error_logs`
+a konec platnosti za 60 dní. Žádný ze čtyř dokumentů rolí se od výchozí
+kontroly nezměnil. Kontrola nečetla obsah chyb. Další stránka výsledků
+nebyla samostatně doložena, pokračování se stejným auditem pokrývá
+[místní test](#moderation-repair-dec30). Publikace s náhledem a kontrola
+otevřeného detailu po změně účtu mají v [matici](#moderation-matrix-dec30)
+vlastní výsledky.
+
+<a id="moderation-switch-dec31"></a>
+
+### Přímý vstup TestAdmin a přepnutí z TestOwner na běžný účet · 31. prosince 2026
+
+Uživatel doplnil, že také při [kontrole TestAdmin](#moderation-session-dec30)
+otevřel správu přes zaslaný odkaz končící `#/admin`. Přímý vstup je tím
+doložený pro všechny čtyři pracovní role.
+
+Na [webu DEV `0c7116b`](WEB_ENVIRONMENTS.md#staff-city-search-dev) začal
+průchod pod TestOwner s otevřeným detailem firmy TestBusiness. Uživatel
+potvrdil, že odhlášení z druhé karty ukončilo relaci v obou kartách.
+Následně se přihlásil jako Bright_Otter_182. Chrome nenabídl žádnou
+předchozí stránku pro návrat. Použití tlačítka Zpět proto nešlo vyzkoušet.
+
+[Změna účtu v aplikaci](../../lib/main.dart) nahrazuje celou navigaci.
+[Test přímého přepnutí](../../test/account_session_navigation_test.dart)
+ověřil odstranění trasy moderace, rozepsaného důvodu a potvrzovacího dialogu
+i prázdnou historii nové navigace (`canPop() == false`). Přístup běžného
+účtu přes [přímý odkaz](#moderation-entry-dec30) byl v DEV odmítnut.
+[Odebrání role při stejném přihlášení](#role-fix-dec29) včetně opožděné
+odpovědi má samostatný místní důkaz. V DEV se žádné role neměnily.
+
+<a id="review-layout-dec31"></a>
+
+### Rozbalení pokynů při rozhodování o aktivní firmě · 31. prosince 2026
+
+Místní měření použilo [skutečný dialog](../../lib/business_review_dialog.dart)
+s volbou pozastavení aktivní firmy, české texty, místní ukázkový název firmy,
+písmo Roboto a oba [motivy aplikace](../../lib/main.dart). Změřil se povrch
+dialogu před rozbalením, po 90 ms, po dokončení animace, při najetí myší
+a po sbalení. Bez přihlášení a bez odeslání rozhodnutí.
+
+| Plocha a měřítko textu | Zavřené pokyny | Rozbalené pokyny |
+|---|---:|---:|
+| 840 × 860, 100 % | 302 × 494 | 708 × 582 |
+| 390 × 844, 100 % | 302 × 494 | 310 × 710 |
+| 320 × 740, 200 % | 240 × 692 | 240 × 692 |
+
+Rozměry v logických pixelech byly v obou motivech stejné. Na široké ploše
+se střed tlačítka Uložit rozhodnutí posunul o 203 px doprava a 44 px dolů.
+Na úzké ploše při dvojnásobném písmu už okno vyčerpalo dostupné místo.
+Po sbalení se všech šest variant vrátilo k původním rozměrům.
+
+`AlertDialog` odvozuje šířku od obsahu včetně vět přidaných při rozbalení.
+[Pokyny](../../lib/business_review_guidance.dart) mají na zaoblené kartě
+výchozí horní a dolní linku `ExpansionTile`. Na snímcích při najetí myší
+přesahuje obdélníkové zvýraznění za horní rohy. [Dřívější test](../../test/business_review_guidance_test.dart)
+ověřuje čitelnost a zachování rozhodnutí na 320 px, změnu rozměrů neměří.
+Návrh úpravy
+je součástí plánované revize moderace.
+
+<a id="moderation-lock-dec31"></a>
+
+### Odmítnutí postihu ve frontě · 31. prosince 2026
+
+Obě [regrese na spravovaných záznamech](../../functions/moderation_queue_managed.integration.test.js)
+nejprve na původním zdroji `6f4b16a` selhaly. Zahájení dovolilo varování
+vůči stejně postavenému účtu a po povýšení cíle zůstalo po odmítnutí
+vyplněné `activeDecision`. Po [opravě](../plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31)
+oba scénáře prošly. V izolovaném emulátoru Firestore na `127.0.0.1:8080`
+prošlo celkem 67/67 testů v pěti přímo souvisejících sadách.
+
+| Kontrola | Výsledek |
+|---|---|
+| [Oprávnění a podklady](../../tools/rules/moderation_authority.integration.test.mjs) | Role 3 i 4 s CZ a CZ-42 viděly metadata DE-SN. Čtení podkladu i zahájení rozhodnutí byly odmítnuty bez auditu přístupu, úlohy či změny případu. Administrátor podklad přečetl a případ uzavřel bez postihu. |
+| [Spravovaná fronta](../../functions/moderation_queue_managed.integration.test.js) | Stejná, vyšší a starší moderátorská role ani vlastní účet nebyly přípustným cílem. Administrátor mohl dál rozhodnout. Při povýšení cíle dva souběžné pokusy uvolnily zámek jednou, starý krok nezrušil novou eskalaci. Zkouška zahrnula i žádost o smazání autora soukromé odpovědi. U 51 hlášení po prvním účinku vzniklo právě jedno varování. |
+| [Rozhodnutí](../../functions/moderation_case_decision.integration.test.js), [postihy](../../functions/moderation_sanctions.integration.test.js) a [retence](../../functions/moderation_queue_retention.integration.test.js) | Prošly souběhy, odmítnutí při změně oprávnění pracovníka, opakování, dokončení předchozího účinku a odstranění podkladů ve lhůtě. |
+
+Prošel lint tří změněných modulů ve Functions a syntaktická kontrola
+testu oprávnění. Bez zásahu do živých účtů, obsahu či postihů.
+
+**Návrh společné kontroly v DEV.** Po schválení testovacích dat u rolí 3–6
+porovnat bod zveřejněného Shoutu s polohou zařízení a odlišným bodem náhledu.
+Pro případ mimo CZ použít polohu v Německu a autora nižší úrovně než hodnotitel.
+Přidělení celého CZ umožňuje i jiné české kraje. Stejnou úroveň ověřovat
+mezi dvěma různými účty. Bez druhého takového účtu zůstane tento krok
+doložený pouze emulátorem. Přístup k podkladu a uložení rozhodnutí hodnotit
+samostatně. Bez souhlasu neměnit role, nezakládat účty a nezadávat postihy.
 
 <a id="regional-warning-proposal"></a>
 

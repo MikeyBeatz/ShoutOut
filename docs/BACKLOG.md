@@ -198,9 +198,9 @@ Souhrn zahrnuje položky BL včetně práce po MVP i všechny úseky MVP.
 Počet dokončených položek BL odpovídá checkboxům v tomto dokumentu.
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,50 %** — 1 331 298 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,54 %** — 1 331 998 / 1 740 288 bodů
 
-Hotovo **380/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
+Hotovo **385/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Každá položka BL má pevnou váhu. Společný úsek se započítá jen jednou.
@@ -320,7 +320,8 @@ odložené nápady až za hlavními uživatelskými cestami.
 - [x] <a id="bl-045"></a> **Dokončit interní evidenci technických chyb.**
   - [Kontrola 30. 12.](operations/WEB_REGRESSION_2026-12-13.md#moderation-remaining-dec30)
     zjistila chybějící vstup k dohledu. [Oprava v DEV](operations/WEB_ENVIRONMENTS.md#technical-logs-dev)
-    přidává auditovaný vstup pro role 5–6. Přihlášený průchod zůstává otevřený v MVP-17.
+    přidává auditovaný vstup pro role 5–6. [Přihlášený průchod v MVP-17](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
+    potvrdil audit otevření i obnovy a nezměněné role.
   - Ukládat bezpečný diagnostický záznam neúspěšné akce, důvod zamítnutí,
     čas, verzi aplikace a nezbytný technický kontext bez hesel, tokenů a
     nadbytečných osobních údajů.
@@ -340,7 +341,8 @@ odložené nápady až za hlavními uživatelskými cestami.
     se v místním kandidátu vztahuje na chyby i audity. Fyzický výmaz zůstává otevřený.
 - [x] <a id="bl-049"></a> **Umožnit moderátorským a vyšším rolím nastavit polohu pro náhled území.**
   - [Oprava změny území, editace a práce s klávesnicí](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
-    ověřena místně. Živý důkaz oddělení od publikování je součástí MVP-17.
+    ověřena místně. [Výběr a zrušení náhledu v DEV](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
+    prošly u rolí 3–6. Živý důkaz oddělení od publikování zbývá v MVP-17.
   - [Původní podrobnosti a ověření](archive/TODO_2026-10-29.md#etapa-1--stabilita-poloha-a-základní-chování).
 
 - [x] <a id="bl-050"></a> **Změřit a zkrátit dlouhé načítání při registraci.**
