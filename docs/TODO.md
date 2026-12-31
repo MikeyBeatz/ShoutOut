@@ -77,7 +77,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.
    [Fronta podpory a výmaz příloh](plans/MVP_21_LEGAL_REVIEW.md#bug-reports-local)
-   prošly místně. Před zapnutím prověřit starší soubory a odkazy, potom
+   prošly [úplným CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53027574895). Před zapnutím prověřit starší soubory a odkazy, potom
    v DEV doložit konec přístupu i skutečné dokončení úklidu.
    Navázat na [měření před přihlášením](plans/MVP_21_LEGAL_REVIEW.md#entry-storage-dec28)
    a sjednotit [kontakty v překladech](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28).

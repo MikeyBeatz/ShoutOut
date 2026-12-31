@@ -106,11 +106,11 @@ se podařilo zopakovat místně, všech pět kontrol heslových polí prošlo.
 zachytilo domény a úložiště v pěti načteních. [Kontrola kontaktů](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28)
 našla dvě chyby v pracovních překladech. Texty ani právní verze se nezměnily.
 
-**Podpora v MVP-21.** [Místní oprava fronty a příloh](plans/MVP_21_LEGAL_REVIEW.md#bug-reports-local)
-prošla klientskými testy a kontrolami s emulátory Firestore a Storage.
-Nejnovější hlášení se zobrazí i při více než 50 položkách. Údržba odstranila
-prošlé hlášení, obrázek i samostatný soubor bez vazby. Serverové čtení
-a úklid jsou vypnuté. Zbývá CI, inventura DEV a společný přechod s ověřením.
+**Podpora v MVP-21.** [Oprava fronty a příloh](plans/MVP_21_LEGAL_REVIEW.md#bug-reports-local)
+prošla [úplným CI pro `629f468`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53027574895).
+Emulátory ověřily řazení 51 hlášení i výmaz prošlých a osiřelých příloh.
+Serverové čtení a úklid jsou vypnuté. Zbývá inventura DEV, aktivace
+v novém zdroji a [společný přechod s ověřením](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-preparation).
 
 **Expirace v DEV ověřena.** Po [úplném CI nástroje `4896450`](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52325967633)
 na [stávajícím webu `4006858`](operations/WEB_ENVIRONMENTS.md#app-feedback-dev)

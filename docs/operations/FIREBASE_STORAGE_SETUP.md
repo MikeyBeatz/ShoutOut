@@ -93,7 +93,27 @@ Jiná generace, neznámý formát nebo trvalá chyba vyžadují kontrolu správc
 Do provozního výstupu patří jen stav a počty. Úklid smazaných účtů
 zůstává samostatný.
 
+<a id="bug-report-dev-preparation"></a>
+
 ### Příprava přechodu v DEV
+
+Dne 31. prosince 2026 prošel [zdroj `629f468`](https://github.com/MikeyBeatz/ShoutOut/commit/629f46808f092ad0aa8f4be2d61a39e4ba570b9e)
+[úplným CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53027574895)
+včetně všech 29 požadovaných kontrol, 1 189 testů Flutteru a 38 testů
+společného běhu Firestore a Storage. Místní sestavení release sloužilo
+jen ke kontrole kompilace. DEV se nezměnil.
+
+Při místním porovnání souhlasilo 69 souborů [návratového webu](WEB_ENVIRONMENTS.md#staff-city-search-dev)
+a 85 souborů předchozí údržby ze zdroje `fc0a303` bez souboru prostředí.
+Kontrola nových závislostí našla 128 modulů pro `content.js` a 87 pro
+`receipt_cleanup_schedule.js`. Otisky původních pravidel odpovídají
+[Firestore](WEB_ENVIRONMENTS.md#technical-logs-dev) a [Storage](../plans/BUSINESS_LOGO_RUNTIME_READINESS.md)
+z posledních doložených vydání. Čerstvá živá kontrola zbývá.
+
+| Složená pravidla při normalizaci LF | SHA-256 pro zdroj `629f468` |
+|---|---|
+| Firestore | `1cd07ffa1cfcc04fdd4d2c0a14f549a861c95b96664abc5fc98631b3e13f283c` |
+| Storage | `1ddaac21be6b37c2f4ff9f68837a7dc45b0030461be70ce61584d719f3f6234f` |
 
 Lokálně prošly [čtyři scénáře příloh](../../tools/rules/storage.rules.test.mjs)
 na obou kombinacích pravidel. Pro výchozí variantu se používá původní
