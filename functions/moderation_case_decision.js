@@ -9,7 +9,7 @@ import { receiptRetentionFields } from './operation_retention.js';
 import { privateReportModeratorLevel, assertPrivateReportScope, removeReportedPrivateReplyOperation } from './remove_reported_private_reply.js';
 import { decideContentReportsOperation } from './decide_content_reports.js';
 import { removeReportedPublicContentOperation } from './remove_reported_public_content.js';
-import { sanctionActions, sanctionContentOperation } from './moderation_sanctions.js';
+import { assertSanctionTarget, sanctionActions, sanctionContentOperation, SanctionTargetError } from './moderation_sanctions.js';
 import { lifecycleReportReadsEnabled, lifecycleBodyHash } from './content_lifecycle.js';
 import { readLifecycleReportEvidence } from './content_lifecycle_evidence.js';
 import { moderationQueueBinding, moderationDecisionBatch, validateModerationCase, validateModerationQueueControl } from './moderation_queue.js';
@@ -118,6 +118,11 @@ export async function startModerationCaseDecisionOperation(request, db, clock = 
     if (e.retainUntil && now.toMillis() >= e.retainUntil.toMillis()) fail('The archived evidence expired.');
     const requiredRoleLevel = originalEffect?.requiredRoleLevel ?? Math.max(c.escalatedCount ? 4 : 3, sanctionActions[input.decision]?.role ?? 3);
     permission(a, e.geography, requiredRoleLevel);
+    // Check the author from the verified evidence, never a client-supplied UID.
+    // Recovery of an already committed effect only drains remaining reports.
+    if (!originalEffect && Object.hasOwn(sanctionActions, input.decision)) {
+      await assertSanctionTarget(tx, db, e.authorId, a.uid, a.level);
+    }
     if (input.decision === 'escalate' && c.escalatedCount && !originalEffect) fail('The case was already escalated.');
     if (c.type === 'privateReply' && c.pendingCount !== 1) fail('Ambiguous private report group.');
     const job = { schemaVersion: 1, ...retention, createdAt: now, userId: a.uid, caseId: input.caseId,
@@ -152,7 +157,7 @@ export async function stepModerationCaseDecisionOperation(request, db, clock = (
   if (!data || Object.getPrototypeOf(data) !== Object.prototype || Object.keys(data).some(k => !['expectedUserId', 'jobId'].includes(k)) ||
       data.expectedUserId !== uid || !hex(data.jobId)) fail('Invalid continuation.', 'invalid-argument');
   const jobRef = db.doc(`moderationCaseDecisions/${data.jobId}`), receiptRef = db.doc(`serverOperations/${data.jobId}`);
-  return db.runTransaction(async tx => {
+  const outcome = await db.runTransaction(async tx => {
     const now = stamp(clock), a = await actor(request, db, tx, now);
     const [snapshot, receipt, control] = await tx.getAll(jobRef, receiptRef, db.doc('moderationQueueControl/current'));
     validateModerationQueueControl(control.data(), { reading: true });
@@ -217,7 +222,17 @@ export async function stepModerationCaseDecisionOperation(request, db, clock = (
       let innerAction;
       if (Object.hasOwn(sanctionActions, job.decision)) {
         innerAction = 'sanctionContent'; inner.data = { ...common, mode: 'report', expectedTargetUserId: job.authorId, sourceReportId: reports[0].id };
-        await sanctionContentOperation(inner, bound, clock);
+        try {
+          await sanctionContentOperation(inner, bound, clock);
+        } catch (error) {
+          if (!(error instanceof SanctionTargetError) || job.effectComplete !== false || job.processedCount !== 0 ||
+              job.effect || c.appliedEffect || job.afterMemberId) throw error;
+          // A promotion between start and step must not strand the case.
+          // The queue adapter releases only this job's lock and bumps revision
+          // atomically on deletion. Throwing inside the transaction rolls it back.
+          tx.delete(jobRef);
+          return error;
+        }
       } else if (job.decision === 'remove' && job.targetType === 'privateReply') {
         innerAction = 'removeReportedPrivateReply'; inner.data = { expectedUserId: a.uid, idempotencyKey: job.idempotencyKey, reportId: reports[0].id, note: job.note };
         await removeReportedPrivateReplyOperation(inner, bound, clock);
@@ -245,4 +260,6 @@ export async function stepModerationCaseDecisionOperation(request, db, clock = (
     tx.update(jobRef, { processedCount, effectComplete: true, effect, lastRunnerId: a.uid, afterMemberId: members.docs.at(-1).id });
     return result({ ...job, processedCount, effectComplete: true }, data.jobId);
   });
+  if (outcome instanceof SanctionTargetError) throw outcome;
+  return outcome;
 }

@@ -54,16 +54,26 @@ function nowAt(clock) {
   if (!(date instanceof Date) || !Number.isSafeInteger(date.getTime())) fail('failed-precondition', 'operation-clock-unavailable');
   return Timestamp.fromDate(date);
 }
-async function targetAccount(tx, db, uid, moderator, moderatorLevel) {
+// Only this read-only check can signal a definitive target rejection before
+// the first effect. A caller losing authority must not release a pending job.
+export class SanctionTargetError extends HttpsError {}
+
+export async function assertSanctionTarget(tx, db, uid, moderator, moderatorLevel) {
+  if (!id(uid)) throw new SanctionTargetError('failed-precondition', 'Invalid target account.');
   const [profile, role, legacy, deletion, marker] = await tx.getAll(db.doc(`users/${uid}`), db.doc(`accountRoles/${uid}`),
     db.doc(`moderators/${uid}`), db.doc(`accountDeletionRequests/${uid}`), db.doc(`publicProfiles/${uid}`));
-  if (!profile.exists || deletion.exists || [profile, role, marker].some(d => d.get('accountStatus') === 'deleted')) fail('failed-precondition', 'The target account is unavailable.');
+  if (!profile.exists || deletion.exists || [profile, role, marker].some(d => d.get('accountStatus') === 'deleted')) {
+    throw new SanctionTargetError('failed-precondition', 'The target account is unavailable.');
+  }
   let level = 1;
   if (role.exists && role.get('level') !== undefined) {
     level = role.get('level');
-    if (!Number.isInteger(level) || level < 1 || level > 6) fail('failed-precondition', 'Invalid target role.');
-  } else if (legacy.exists && legacy.get('accountStatus') !== 'deleted') level = 3;
-  if (uid === moderator || level >= moderatorLevel) fail('permission-denied', 'A peer or higher account cannot be sanctioned.');
+    if (!Number.isInteger(level) || level < 1 || level > 6) throw new SanctionTargetError('failed-precondition', 'Invalid target role.');
+  }
+  // Match privateReportModeratorLevel even when a lower profile level coexists
+  // with an active legacy moderator marker.
+  if (legacy.exists && legacy.get('accountStatus') !== 'deleted') level = Math.max(level, 3);
+  if (uid === moderator || level >= moderatorLevel) throw new SanctionTargetError('permission-denied', 'A peer or higher account cannot be sanctioned.');
 }
 function activeBinding(current, next, now) {
   if (!current) return next;
@@ -90,7 +100,7 @@ export async function sanctionContentOperation(request, db, clock = () => new Da
     const level = privateReportModeratorLevel(role.data(), legacy.data());
     if (!capturing) assertPrivateReportScope(role.data(), level, shout.data());
     if (level < policy.role) fail('permission-denied', 'Senior moderator permission is required.');
-    await targetAccount(tx, db, input.expectedTargetUserId, uid, level);
+    await assertSanctionTarget(tx, db, input.expectedTargetUserId, uid, level);
     const retention = receiptRetentionFields(input.idempotencyKey, now, receipt.data());
     if (receipt.exists) {
       const stored = receipt.data();
@@ -164,7 +174,7 @@ export async function revokeSanctionOperation(request, db, clock = () => new Dat
     const original = sanction.data();
     if (!sanction.exists || !id(original.userId) || !['accountBan', 'contentRestriction'].includes(original.type) ||
         typeof original.permanent !== 'boolean' || !(original.purgeAt instanceof Timestamp)) fail('failed-precondition', 'The sanction is unavailable.');
-    await targetAccount(tx, db, original.userId, uid, level);
+    await assertSanctionTarget(tx, db, original.userId, uid, level);
     // Existing revocation authority: own temporary decision or senior review.
     if (level < 4 && (original.moderatorId !== uid || original.permanent)) fail('permission-denied', 'Senior moderator permission is required.');
     if (receipt.exists) {

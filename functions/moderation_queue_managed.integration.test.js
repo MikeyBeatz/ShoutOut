@@ -77,13 +77,95 @@ async function fixture(t, { type = 'comment', count = 53 } = {}) {
     }
     await raw.doc('contentLifecycleThreads/' + root.id).delete();
     for (const id of [uid, author, viewer]) {
-      for (const c of ['users', 'publicProfiles', 'accountRoles', 'bans', 'contentRestrictions', 'accountDeletionRequests', 'rateLimits']) await raw.recursiveDelete(raw.doc(c + '/' + id));
+      for (const c of ['users', 'publicProfiles', 'accountRoles', 'moderators', 'bans', 'contentRestrictions', 'accountDeletionRequests', 'rateLimits']) await raw.recursiveDelete(raw.doc(c + '/' + id));
       for (const c of ['serverOperations', 'sanctions', 'warnings']) for (const d of (await raw.collection(c).where('userId', '==', id).get()).docs) await raw.recursiveDelete(d.ref);
     }
     for (const p of ['feedIndexControl/current', 'contentLifecycleControl/current', 'moderationQueueControl/current']) await raw.doc(p).delete();
   });
   return { uid, author, viewer, rt, root, target, generation, caseId, caseRef, reports, clock, setNow, request, continuation, finish, identity };
 }
+
+test('denied sanction never locks a managed case against the next authorized reviewer', { skip: !enabled }, async t => {
+  const f = await fixture(t, { type: 'shout', count: 1 });
+  const queue = createModerationQueueHandlers(f.rt.database, { enabled: true, clock: f.clock });
+  const original = await f.caseRef.get();
+  await raw.doc('accountRoles/' + f.viewer).set({ level: 5 });
+  const next = await f.request('resolve', f.viewer);
+  const warning = await f.request('warning');
+  for (const level of [3, 4]) {
+    await raw.doc('accountRoles/' + f.author).set({ level });
+    await assert.rejects(queue.start(warning), { code: 'permission-denied' });
+    assert.ok(original.updateTime.isEqual((await f.caseRef.get()).updateTime));
+  }
+  await raw.doc('accountRoles/' + f.author).set({ level: 1, moderationScope: { countries: ['CZ'] } });
+  await raw.doc('moderators/' + f.author).set({ level: 3 });
+  await assert.rejects(queue.start(warning), { code: 'permission-denied' });
+  await assert.rejects(queue.start(await f.request('ban1d', f.author)), /peer or higher/);
+  assert.ok(original.updateTime.isEqual((await f.caseRef.get()).updateTime));
+  assert.equal((await raw.collection('moderationCaseDecisions').where('caseId', '==', f.caseId).get()).size, 0);
+  assert.equal((await raw.collection('serverOperations').where('userId', '==', f.uid).get()).size, 0);
+  assert.equal((await f.reports[0].get()).get('status'), 'open');
+  const job = await queue.start(next);
+  assert.equal((await queue.step(f.continuation(job.jobId, f.viewer))).effectComplete, true);
+  assert.equal((await queue.step(f.continuation(job.jobId, f.viewer))).status, 'complete');
+  assert.equal((await f.reports[0].get()).get('resolution'), 'noAction');
+});
+
+test('promotion before the first sanction step leaves no sanction or lock behind', { skip: !enabled }, async t => {
+  const f = await fixture(t, { count: 1 });
+  const initial = await f.request('restrict1d');
+  const job = await start(initial, f.rt.database, f.clock);
+  const locked = await f.caseRef.get();
+  await raw.doc('accountRoles/' + f.author).set({ level: 3 });
+  await raw.doc('accountRoles/' + f.viewer).set({ level: 5 });
+  await assert.rejects(step(f.continuation(job.jobId, f.viewer), f.rt.database, f.clock), { code: 'permission-denied' });
+  assert.ok(locked.updateTime.isEqual((await f.caseRef.get()).updateTime));
+  const attempts = await Promise.allSettled([1, 2].map(() => step(f.continuation(job.jobId), f.rt.database, f.clock)));
+  assert.ok(attempts.every(r => r.status === 'rejected'));
+  assert.deepEqual(attempts.map(r => r.reason.code).sort(), ['failed-precondition', 'permission-denied']);
+  const released = await f.caseRef.get();
+  assert.equal(released.get('activeDecision'), undefined);
+  assert.equal(released.get('revision'), locked.get('revision') + 1);
+  assert.equal(released.get('appliedEffect'), undefined);
+  assert.equal((await raw.doc('moderationCaseDecisions/' + job.jobId).get()).exists, false);
+  assert.equal((await f.reports[0].get()).get('status'), 'open');
+  assert.equal((await raw.collection('sanctions').where('userId', '==', f.author).get()).size, 0);
+  assert.equal((await raw.doc('contentRestrictions/' + f.author).get()).exists, false);
+  await assert.rejects(start(initial, f.rt.database, f.clock), /Refresh the moderation case/);
+  const next = await start(await f.request('escalate'), f.rt.database, f.clock);
+  await assert.rejects(step(f.continuation(job.jobId), f.rt.database, f.clock), /no longer available/);
+  assert.equal((await f.caseRef.get()).get('activeDecision'), next.jobId);
+  assert.equal((await f.finish(next.jobId)).status, 'complete');
+});
+
+test('a change in the target role cannot undo or repeat an applied warning', { skip: !enabled }, async t => {
+  const f = await fixture(t, { count: 51 });
+  const request = await f.request('warning');
+  const first = await start(request, f.rt.database, f.clock);
+  const applied = await step(f.continuation(first.jobId), f.rt.database, f.clock);
+  assert.equal(applied.effectComplete, true);
+  assert.equal(applied.processedCount, 50);
+  await raw.doc('accountRoles/' + f.author).set({ level: 4 });
+  assert.deepEqual(await start(request, f.rt.database, f.clock), applied);
+  const done = await f.finish(first.jobId);
+  assert.equal(done.count, 51);
+  assert.deepEqual(await start(request, f.rt.database, f.clock), done);
+  for (const kind of ['warnings', 'sanctions']) {
+    assert.equal((await raw.collection(kind).where('userId', '==', f.author).get()).size, 1);
+  }
+});
+
+test('deletion of the target before the first step releases only the unapplied job', { skip: !enabled }, async t => {
+  const f = await fixture(t, { count: 1, type: 'privateReply' });
+  const job = await start(await f.request('warning'), f.rt.database, f.clock);
+  await raw.doc('accountDeletionRequests/' + f.author).set({ userId: f.author, status: 'pending' });
+  await assert.rejects(step(f.continuation(job.jobId), f.rt.database, f.clock), /target account is unavailable/);
+  assert.equal((await f.caseRef.get()).get('activeDecision'), undefined);
+  assert.equal((await f.reports[0].get()).get('status'), 'open');
+  assert.equal((await raw.collection('warnings').where('userId', '==', f.author).get()).size, 0);
+  await assert.rejects(start(await f.request('warning'), f.rt.database, f.clock), /target account is unavailable/);
+  assert.equal((await f.caseRef.get()).get('activeDecision'), undefined);
+});
 
 test('managed comment removal drains 120 reports once, updates real card/index counts and preserves archive/control', { skip: !enabled }, async t => {
   const f = await fixture(t, { count: 120 }), snapshot = await f.target.get(), archive = raw.doc('contentLifecycleArchive/' + snapshot.get('contentArchiveKey'));

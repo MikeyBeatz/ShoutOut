@@ -186,7 +186,7 @@ for (const [decision, notice] of [['warning', 'warnings'], ['restrict1d', 'conte
     }
   });
 }
-async function reportedShoutFixture() {
+async function reportedShoutFixture(countryCode = 'CZ', subdivisionCode = 'CZ-42') {
   const shoutId = 'queue-source', reason = 'Synthetic confidential report', note = 'Synthetic explanation for the author';
   const control = { schemaVersion: 1, mode: 'active', revision: 1 };
   await db.doc('contentLifecycleControl/current').set(control);
@@ -196,7 +196,7 @@ async function reportedShoutFixture() {
   const sourceRef = db.doc(`shouts/${shoutId}`);
   await managed.runTransaction(tx => tx.create(sourceRef, {
     authorId: 'author', title: 'Synthetic title', text: 'Synthetic archived source', status: 'active',
-    geography: { schemaVersion: 1, countryCode: 'CZ', subdivisionCode: 'CZ-42' }, createdAt: Timestamp.now(), expiresAt: Timestamp.fromDate(future(2)),
+    geography: { schemaVersion: 1, countryCode, subdivisionCode }, createdAt: Timestamp.now(), expiresAt: Timestamp.fromDate(future(2)),
   }));
   const { reportId } = await createContentReportOperation(request('reporter',
     { targetType: 'shout', shoutId, reason }, 'queue-report'), managed);
@@ -204,6 +204,33 @@ async function reportedShoutFixture() {
   const page = (uid, area = { kind: 'all', value: '' }) => queue.page(call(uid, { category: 'shout', order: 'newest', area }));
   return { sourceRef, reportId, reason, note, managed, queue, call, page };
 }
+test('CZ + CZ-42 can see foreign queue metadata but cannot open evidence or lock a DE case', async () => {
+  const { sourceRef, reportId, managed, queue, call, page, note } = await reportedShoutFixture('DE', 'DE-SN');
+  const evidence = uid => getLifecycleReportEvidenceOperation(call(uid, { targetType: 'shout', reportId }), managed);
+  const archive = db.doc('contentLifecycleArchive/' + (await sourceRef.get()).get('contentArchiveKey'));
+  const { items } = await page('admin', { kind: 'country', value: 'DE' });
+  assert.equal(items.length, 1);
+  const { caseId, incarnation, revision } = items[0];
+  const input = { caseId, expectedIncarnation: incarnation, expectedRevision: revision, decision: 'resolve', note };
+  const caseRef = db.doc('moderationCases/' + caseId);
+  const original = await caseRef.get();
+  for (const uid of ['mod', 'senior']) {
+    await db.doc('accountRoles/' + uid).update({ moderationScope: { global: false, countries: ['CZ'], subdivisions: ['CZ-42'] } });
+    assert.deepEqual((await page(uid, { kind: 'country', value: 'DE' })).items, items);
+    await assert.rejects(evidence(uid), { code: 'permission-denied' });
+    await assert.rejects(queue.start(request(uid, input, 'foreign-case')), { code: 'permission-denied' });
+  }
+  assert.ok(original.updateTime.isEqual((await caseRef.get()).updateTime));
+  assert.equal((await archive.collection('accessAudits').get()).size, 0);
+  assert.equal((await db.collection('moderationCaseDecisions').get()).size, 0);
+  assert.equal((await evidence('admin')).targetData.text, 'Synthetic archived source');
+  const { jobId } = await queue.start(request('admin', input, 'resolve-foreign'));
+  const step = () => queue.step(call('admin', { jobId }));
+  assert.equal((await step()).effectComplete, true);
+  assert.equal((await step()).status, 'complete');
+  assert.equal((await db.doc('reports/' + reportId).get()).get('resolution'), 'noAction');
+});
+
 test('a region filter grants no authority and losing scope stops a pending warning and its replay', async () => {
   const { sourceRef, reportId, managed, queue, call, page, note } = await reportedShoutFixture();
   // This account has the same role as mod, but is assigned only to DE.
