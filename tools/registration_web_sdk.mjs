@@ -9,13 +9,18 @@ export const registrationWebSdkFiles = Object.freeze({
   'firebase-auth.js': '59f60ce3adcb4c85a5260e963fd14134eec088de5b18ddfb9e95771c72f65264',
   'firebase-app-check.js': '8f70ce174e025449bc73185dff619e9c9472b126fb0c242027e4c4b18ddb2ba4',
 });
-export async function registrationWebSdk(root, {offline = false} = {}) {
+const firestoreFiles = Object.freeze({
+  ...registrationWebSdkFiles,
+  'firebase-firestore.js': '86cfce95e3b598a2c0188a06b98fa1adc0cdb378bfc0a5ea207dd7627f7e7460',
+});
+export async function registrationWebSdk(root, {offline = false, firestore = false} = {}) {
   const dir = resolve(root, 'build', 'registration-sdk-' + registrationWebSdkVersion), result = {};
   await mkdir(dir, {recursive: true});
-  for (const [name, expected] of Object.entries(registrationWebSdkFiles)) {
+  for (const [name, expected] of Object.entries(firestore ? firestoreFiles : registrationWebSdkFiles)) {
     let bytes;
     try {bytes = await readFile(resolve(dir, name));} catch (e) {if (e.code !== 'ENOENT') throw e;}
-    if (!bytes) {
+    const cached = Boolean(bytes);
+    if (!cached) {
       if (offline) throw Error('registration-web-sdk-cache-required');
       // Public, byte-pinned SDK assets only. No Auth, attestation or provider API.
       const response = await fetch('https://www.gstatic.com/firebasejs/' + registrationWebSdkVersion + '/' + name,
@@ -24,7 +29,8 @@ export async function registrationWebSdk(root, {offline = false} = {}) {
       bytes = Buffer.from(await response.arrayBuffer());
     }
     if (createHash('sha256').update(bytes).digest('hex') !== expected) throw Error('registration-web-sdk-hash-mismatch');
-    await writeFile(resolve(dir, name), bytes);result[name] = bytes;
+    if (!cached) await writeFile(resolve(dir, name), bytes);
+    result[name] = bytes;
   }
   return result;
 }

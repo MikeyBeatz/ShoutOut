@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, realpathSync, rmdirSync, unlinkSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
@@ -9,6 +10,7 @@ import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {nativeWebConfig} from './registration_native_release.mjs';
 import {nativeModeAdapter} from './registration_native_window.mjs';
 import {kind, previewEnforcement, rehearseEnforcement, restoreEnforcement} from './registration_enforcement.mjs';
+import {rehearseFirestore, restoreFirestore} from './registration_firestore_recovery.mjs';
 
 const fields = ['email', 'auth', 'firestore'];
 const counter = {status:'observed', expected:'1', other:'0'};
@@ -62,6 +64,7 @@ function fixture(field = 'auth', initial = {}) {
         set(field, body.enforcementMode);
         item.etag += 'x';
         item.updateTime = '2026-12-01T01:23:4' + patches.length + 'Z';
+        return structuredClone(item);
       }
     }};
   const evidence = {candidate:nativeWebConfig(true), rollback:nativeWebConfig(false),
@@ -188,6 +191,176 @@ test('durable intent precedes each write, lost replies are reconciled by reading
     else await rehearseEnforcement(ctx);
     assert.equal(journal.load().phase, 'closed');
     assert.equal(patches.length, 2);
+  }
+});
+
+test('Firestore cannot claim a foreign enforcement revision before the first readback', async () => {
+  for (const fail of ['before-ack','after-ack']) {
+    const {ctx, model, patches, resources, journal} = fixture('firestore');
+    const patch = model.patch;
+    model.patch = async command => {
+      if (command.body.enforcementMode !== 'ENFORCED') return patch(command);
+      const ack = await patch(command);
+      resources.firestore.etag = 'another-operator';
+      if (fail === 'before-ack') throw Error('reply-lost');
+      return ack;
+    };
+    await assert.rejects(rehearseEnforcement(ctx));
+    assert.equal(patches.length, 1);
+    await assert.rejects(restoreEnforcement(ctx), /activation-unresolved|revision/);
+    assert.equal(resources.firestore.enforcementMode, 'ENFORCED');
+    assert.equal(journal.load().phase, fail === 'before-ack' ? 'starting' : 'active');
+  }
+});
+
+function firestoreFixture(t, original = 'OFF') {
+  const x = fixture('firestore', {firestore:original});
+  const {runId, planDigest, exclusive} = x.ctx;
+  const operator = digest('simulated-owner');
+  const allowedRoot = realpathSync(mkdtempSync(join(tmpdir(), 'firestore-return-')));
+  const file = join(allowedRoot, 'firestore-rehearsal-' + runId + '.json');
+  t.after(() => {
+    for (const name of [file, file + '.lock']) if (existsSync(name)) unlinkSync(name);
+    rmdirSync(allowedRoot);
+  });
+  const binding = {runId, planDigest, operator, exclusive, allowedRoot};
+  x.model.verifyOperator = async () => operator;
+  const next = {...binding, originalStopped:true, model:{...x.model}};
+  const first = {...binding, plan:x.ctx.plan, model:x.model, evidence:x.evidence, verifyOperations:async () => true};
+  return {...x, first, next, file, entry:() => JSON.parse(readFileSync(file, 'utf8'))};
+}
+
+test('a fresh administrator session recovers after process death without Firestore client access', async t => {
+  const {first, next, file, entry, resources, patches} = firestoreFixture(t, 'UNENFORCED');
+  const {allowedRoot, operator, runId, planDigest, plan, exclusive, evidence} = first;
+  const input = {allowedRoot, operator, runId, planDigest, plan, exclusive, evidence};
+  // Exit between the durable ACK and its first readback. The lock is left
+  // behind by a real dead PID, with no opportunity to execute finally.
+  const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
+    import {readFileSync} from 'node:fs';
+    const {rehearseFirestore} = await import(process.argv[1]);
+    const {input, resources} = JSON.parse(readFileSync(0, 'utf8'));
+    const model = {
+      kind:input.plan.kind,
+      verifyOperator:async () => input.operator,
+      async read() {
+        if (resources.firestore.enforcementMode === 'ENFORCED') process.exit(17);
+        return structuredClone(resources);
+      },
+      async patch({body}) {
+        Object.assign(resources.firestore, body, {etag:'confirmed'});
+        return structuredClone(resources.firestore);
+      }
+    };
+    await rehearseFirestore({...input, model});
+  `, new URL('./registration_firestore_recovery.mjs', import.meta.url).href],
+  {input:JSON.stringify({input, resources}), encoding:'utf8', timeout:15000});
+  assert.equal(child.status, 17, child.stderr);
+  assert.ok(existsSync(file + '.lock'));
+  assert.equal(entry().receipt.phase, 'active');
+  assert.doesNotMatch(readFileSync(file,'utf8'), /recaptchaKeys|siteKey|functionUri|confirmed|firestore-1|simulated-owner/);
+  Object.assign(resources.firestore, {enforcementMode:'ENFORCED', etag:'confirmed'});
+  assert.equal(next.plan, undefined);
+  await assert.rejects(restoreFirestore({...next, originalStopped:false}), /binding/);
+  await assert.rejects(restoreFirestore({...next, exclusive:false}), /binding/);
+  await assert.rejects(restoreFirestore({...next, planDigest:digest('other')}), /plan/);
+  await assert.rejects(restoreFirestore({...next, operator:digest('other')}), /receipt/);
+  await assert.rejects(restoreFirestore({...next, model:{...next.model,
+    verifyOperator:async () => digest('other')}}), /operator/);
+  assert.equal(patches.length, 0);
+  const restored = await restoreFirestore(next);
+  assert.deepEqual(restored, {kind, runId:first.runId, phase:'closed', checksum:entry().receipt.checksum,
+    authorizesLiveChanges:false});
+  assert.deepEqual(await restoreFirestore(next), restored);
+  assert.deepEqual(patches.map(p => p.body.enforcementMode), ['UNENFORCED']);
+  await assert.rejects(rehearseFirestore(first), /restore-only/);
+});
+
+test('only the pinned administrator can restore and conflicting sessions cannot take over', async t => {
+  const {first, next, resources, patches, file, entry} = firestoreFixture(t);
+  first.verifyOperations = async () => {
+    await assert.rejects(restoreFirestore(next), /owned-by-live-process/);
+    first.model.verifyOperator = async () => digest('changed');
+    return false;
+  };
+  await assert.rejects(rehearseFirestore(first), /operator/);
+  const saved = entry();
+  assert.equal(saved.receipt.phase, 'active');
+  writeFileSync(file, JSON.stringify({...saved, receipt:{...saved.receipt, phase:'starting'}}));
+  await assert.rejects(restoreFirestore(next), /receipt/);
+  writeFileSync(file, JSON.stringify(saved));
+  resources.firestore.etag = 'other-revision';
+  await assert.rejects(restoreFirestore(next), /revision/);
+  resources.firestore.name = resources.auth.name;
+  await assert.rejects(restoreFirestore(next), /resource/);
+  assert.equal(patches.length, 1);
+});
+
+test('Firestore restoration reconciles a late original mode by reading and never resends', async t => {
+  const {first, next, entry, patches, model} = firestoreFixture(t);
+  const patch = model.patch;
+  let pending;
+  model.patch = async command => {
+    if (command.body.enforcementMode === 'ENFORCED') return patch(command);
+    pending = command;
+    throw Error('timeout');
+  };
+  first.verifyOperations = async () => { throw Error('permission-denied'); };
+  await assert.rejects(rehearseFirestore(first), /drift/);
+  assert.equal(entry().receipt.phase, 'restoring');
+  await assert.rejects(restoreFirestore(next), /restore-pending/);
+  await patch(pending);
+  assert.equal((await restoreFirestore(next)).phase, 'closed');
+  assert.deepEqual(patches.map(p => p.body.enforcementMode), ['ENFORCED','OFF']);
+});
+
+test('a failed final administrator check leaves an unsent rollback available to recovery', async t => {
+  for (const fail of ['read','operator']) {
+    const {first, next, model, entry, patches} = firestoreFixture(t);
+    first.verifyOperations = async () => {
+      const read = model.read;
+      let checks = 0;
+      model.read = async () => {
+        if (++checks === 2) {
+          if (fail === 'read') throw Error('offline');
+          model.verifyOperator = async () => digest('changed');
+        }
+        return read();
+      };
+      return true;
+    };
+    await assert.rejects(rehearseFirestore(first), fail === 'read' ? /offline/ : /operator/);
+    assert.equal(entry().receipt.phase, 'active');
+    assert.equal((await restoreFirestore(next)).phase, 'closed');
+    assert.deepEqual(patches.map(p => p.body.enforcementMode), ['ENFORCED','OFF']);
+  }
+});
+
+test('a denied client read triggers an independent rollback and pinned readback after restart', async t => {
+  for (const drift of [false,true]) {
+    const {first, next, model, entry, resources, patches} = firestoreFixture(t);
+    const patch = model.patch;
+    let denied = false;
+    first.verifyOperations = async () => {
+      denied = resources.firestore.enforcementMode === 'ENFORCED';
+      throw Error('permission-denied');
+    };
+    model.patch = async command => {
+      const ack = await patch(command);
+      if (ack.enforcementMode === 'OFF') model.read = async () => { throw Error('offline'); };
+      return ack;
+    };
+    await assert.rejects(rehearseFirestore(first), /offline/);
+    assert.ok(denied);
+    assert.equal(entry().receipt.phase, 'restored');
+    if (drift) {
+      resources.firestore.etag = 'foreign-off';
+      await assert.rejects(restoreFirestore(next), /revision/);
+      assert.equal(entry().receipt.phase, 'restored');
+    } else {
+      assert.equal((await restoreFirestore(next)).phase, 'closed');
+    }
+    assert.deepEqual(patches.map(p => p.body.enforcementMode), ['ENFORCED','OFF']);
   }
 });
 
