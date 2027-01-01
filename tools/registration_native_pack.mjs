@@ -38,6 +38,7 @@ export const recoveryModules = Object.freeze([
   'tools/registration_native_objects.mjs',
   'tools/registration_native_pilot.mjs',
   'tools/registration_native_pins.mjs',
+  'tools/registration_native_reconciliation.mjs',
   'tools/registration_native_record.mjs',
   'tools/registration_native_recovery.mjs',
   entry,

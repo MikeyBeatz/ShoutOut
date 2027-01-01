@@ -45,6 +45,29 @@ export function verifyReleaseGate({root,sourceCommit,ciRun,manifestPath,director
 }
 const canonicalFiles=o=>JSON.stringify(Object.entries(o??{}).sort(([a],[b])=>a.localeCompare(b)));
 
+// Identity Platform refreshes this timestamp even on a mode-only PATCH.
+// Only its generated UTC format is metadata. Preserve all other trigger fields.
+function nativeSnapshotConfig(config) {
+  const trigger = config.blockingFunctions?.triggers?.beforeCreate;
+  if (!trigger || !Object.hasOwn(trigger, 'updateTime')) return {snapshotConfig:config};
+  const time = trigger.updateTime;
+  const match = typeof time === 'string' &&
+    /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(?:\d{3}){1,3})?Z$/.exec(time);
+  if (!match || time.startsWith('0000') || !Number.isFinite(Date.parse(time)) ||
+      new Date(time).toISOString().slice(0, 19) !== match[1]) throw Error('native-trigger-update-time-invalid');
+
+  const snapshotConfig = structuredClone(config);
+  const copy = snapshotConfig.blockingFunctions.triggers.beforeCreate;
+  // Reconstruct the old comparison for the closed Jan 1 run only, in memory.
+  let legacyTriggerAuth;
+  if (time === '2027-01-01T14:40:03.864Z') {
+    copy.updateTime = '2026-12-20T11:41:23.158Z';
+    legacyTriggerAuth = sanitizeAuth(snapshotConfig);
+  }
+  delete copy.updateTime;
+  return {snapshotConfig, legacyTriggerAuth};
+}
+
 // Transport is injected for hermetic tests; the live factory supplies only the
 // existing CLI OAuth session. Error bodies may contain secrets: never expose them.
 export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{throw Error('write-not-authorized');},clock=()=>Date.now(),pause=ms=>new Promise(r=>setTimeout(r,ms))}) {
@@ -93,11 +116,14 @@ export function createRegistrationCloud({send,operator,authorizeWrite=async()=>{
     async nativeInventory() {
       // Reuse a single Auth observation for the hook and the protected hashes.
       const {inventory,config}=await createRegistrationGuardAuthReader({send,clock}).readForMutation();
+      const {snapshotConfig,legacyTriggerAuth}=nativeSnapshotConfig(config);
       const name=`projects/${target.number}/services/firestore.googleapis.com`;
       const [r,state]=await Promise.all([send('GET','https://firebaseappcheck.googleapis.com/v1/'+name),
-        snapshotFromConfig(config,{parallelServices:true})]);
+        snapshotFromConfig(snapshotConfig,{parallelServices:true})]);
       if(r.status!==200||r.body?.name!==name)throw Error('firestore-appcheck-target');
-      return {state,inventory,firestoreMode:mode(r.body.enforcementMode)};
+      const view={state,inventory,firestoreMode:mode(r.body.enforcementMode)};
+      if(legacyTriggerAuth)view.legacyTriggerAuth=legacyTriggerAuth;
+      return view;
     },
     guardAuthInventory: () => createRegistrationGuardAuthReader({send, clock}).inspect(),
     async inspectPilotAddresses(addresses) {

@@ -60,6 +60,10 @@ async function inventory(ctx, expected) {
   const start = ctx.clock();
   const view = await ctx.cloud.nativeInventory();
   verifyNativeInventory(view, expected, start, ctx.clock());
+  return protectedInventoryDigest(view);
+}
+
+export function protectedInventoryDigest(view) {
   const {checkedAt, appCheckMode, auth, ...state} = view.state;
   const {emailMode, legacyHashes, ...protectedAuth} = auth;
   const {providers, tenantState, tenantCount} = view.inventory;

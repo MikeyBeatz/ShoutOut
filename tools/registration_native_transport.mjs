@@ -94,12 +94,14 @@ function nextRecord(record, previous, mode) {
   }
 }
 
-export function createRecoveryTransport({operator, runId, mode, rehearsal, request}) {
+export function createRecoveryTransport({operator, runId, mode, rehearsal, request:dispatch, review}) {
   check(arguments.length === 1 && ['start','inspect','restore','cleanup'].includes(mode) &&
-    typeof rehearsal === 'boolean' && typeof request === 'function' &&
+    typeof rehearsal === 'boolean' && typeof dispatch === 'function' &&
     typeof operator === 'string' && /^[a-f0-9]{64}$/.test(operator) &&
     (mode === 'inspect' && runId === undefined || typeof runId === 'string' && /^[a-f0-9]{32}$/.test(runId)));
   const cleanup = mode === 'cleanup';
+  if (review !== undefined) check(cleanup && !rehearsal && review.runId === runId &&
+    review.operator === operator && typeof review.verify === 'function');
   const writer = mode === 'start' || mode === 'restore';
   const physicalDoc = rehearsal ? documents + drill : doc;
   const physicalPrefix = rehearsal ? drill + '/' : logical;
@@ -108,6 +110,11 @@ export function createRecoveryTransport({operator, runId, mode, rehearsal, reque
   let head, uniform, upload, submitted, metadata, busy = false;
   let page, completeList = false;
   let absentGeneration, absentName;
+  let submittedChange = false;
+  function request(method, url, options) {
+    if (method !== 'GET') submittedChange = true;
+    return dispatch(method, url, options);
+  }
 
   function once(key) {
     check(!sent.has(key));
@@ -131,6 +138,13 @@ export function createRecoveryTransport({operator, runId, mode, rehearsal, reque
     const item = verified.get(nameFor(pin));
     check(item && same(item.pin, pin));
     return item.entry;
+  }
+
+  function verifiedClosure(pin) {
+    const entry = verifiedEntry(pin);
+    check(entry.record.closed === true && (review ? review.final(pin) && review.accepts(entry) :
+      entry.record.protectedStateMatched === true));
+    return entry.record;
   }
 
   async function create(url, value) {
@@ -165,8 +179,7 @@ export function createRecoveryTransport({operator, runId, mode, rehearsal, reque
     if (cleanup) {
       check(kind === 'cleanup-write' && head && completeList && listed.size === 1 &&
         same(listed.get(nameFor(head.pin)), head.pin));
-      const {closed, protectedStateMatched} = verifiedEntry(head.pin).record;
-      check(closed && protectedStateMatched);
+      verifiedClosure(head.pin);
       pin = cleanupPin(operator, head.pin);
     } else {
       check(writer && kind === 'write' && upload && same(head, upload.prior));
@@ -201,7 +214,9 @@ export function createRecoveryTransport({operator, runId, mode, rehearsal, reque
           same(item, {name:item.name, generation:item.generation}));
         const name = logical + item.name.slice(physicalPrefix.length);
         check(!listed.has(name));
-        listed.set(name, pinFor(name, item.generation, runId));
+        const pin = pinFor(name, item.generation, runId);
+        if (review) check(review.includes(pin));
+        listed.set(name, pin);
         return {...item, name};
       });
     }
@@ -275,10 +290,12 @@ export function createRecoveryTransport({operator, runId, mode, rehearsal, reque
       head && same(listed.get(name), pin) && completeList);
     const record = verifiedEntry(pin).record;
     // The pinned final object survives until the cleanup marker commits.
-    if (isLast(pin)) check(record.closed && record.protectedStateMatched && listed.size === 1);
-    else {
-      const last = verifiedEntry(head.pin).record;
-      check(!same(head.pin, pin) && last.closed && last.protectedStateMatched &&
+    if (isLast(pin)) {
+      check(listed.size === 1);
+      verifiedClosure(pin);
+    } else {
+      const last = verifiedClosure(head.pin);
+      check(!same(head.pin, pin) && record.protectedStateMatched !== false &&
         record.sequence <= last.sequence && ['binding','baseline','start','end'].every(k => record[k] === last[k]));
     }
     once('delete-' + name);
@@ -288,6 +305,7 @@ export function createRecoveryTransport({operator, runId, mode, rehearsal, reque
   async function removeDocument(url) {
     check(cleanup && head && completeList && !listed.size && absentGeneration && same(absentGeneration, absentName) &&
       isLast(absentGeneration));
+    if (review) check(review.final(absentGeneration));
     const condition = '?currentDocument.updateTime=' + encodeURIComponent(head.version);
     check(url === api + doc + condition);
     once('delete-document');
@@ -323,9 +341,15 @@ export function createRecoveryTransport({operator, runId, mode, rehearsal, reque
   return async function send(method, url, body, kind) {
     check(!busy && arguments.length === 4);
     busy = true;
+    submittedChange = false;
     try {
+      if (review && method !== 'GET') check(await review.verify() === true);
       return await route(method, url, body, kind);
-    } catch { throw Error('native-recovery-transport-rejected'); }
+    } catch {
+      const error = Error('native-recovery-transport-rejected');
+      if (cleanup && method !== 'GET' && !submittedChange) error.status = 409;
+      throw error;
+    }
     finally { busy = false; }
   };
 }

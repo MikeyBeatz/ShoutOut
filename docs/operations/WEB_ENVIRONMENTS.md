@@ -4,8 +4,10 @@
 
 ## Vlastní stránka e-mailových odkazů v DEV · 1. 1. 2027
 
-Projekt a web `shoutout-dev-46c81` používají od 01:36:30 UTC verzi
+Projekt a web `shoutout-dev-46c81` dostaly v 01:36:30 UTC verzi
 `80093de8f284caac` ze [zdroje `2f30863d94eaeb6f8dbdd35fff47116d7e580213`](https://github.com/MikeyBeatz/ShoutOut/commit/2f30863d94eaeb6f8dbdd35fff47116d7e580213).
+Po [zastaveném auditu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-stop-jan1)
+od 14:41:32 UTC běží stejné sestavení pod verzí `4925804cb78161d8`.
 Profil zůstal `dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
 SHA-256 manifestu je `2696d443c2484722ff9b3ad4e0365e47ec7efe3398b5c1472acad12b36f88ba4`.
 
@@ -463,7 +465,7 @@ a připravit novou dvojici. Sestavovat v oddělených čistých pracovních
 složkách, aby se nepřepsal návratový web ani jeho manifest.
 Kontrola vydání i kontrola před nasazením vyžadují přesné úplné CI
 a oba přepínače. [Příkazy](REGISTRATION_OBSERVABILITY_2026-12-21.md#audit-release-inputs)
-platí jen pro DEV. Tento úsek neobsahuje nasazení.
+platí jen pro DEV. [Výsledek dočasného vydání a návratu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-stop-jan1).
 
 ## Jednotné načítání 22. 12. 2026
 

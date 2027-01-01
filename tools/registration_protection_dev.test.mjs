@@ -16,6 +16,9 @@ import {nativeAuditPlan,nativeAuditReport} from './registration_native_audit.mjs
 import {runNativePilot, terminalControls, verifyPilotWeb} from './registration_native_pilot.mjs';
 import {recoveryFixture} from './registration_native_recovery_fixture.mjs';
 import {transportFixture} from './registration_native_transport_fixture.mjs';
+import {protectedInventoryDigest} from './registration_native_window.mjs';
+import {createTriggerReview} from './registration_native_reconciliation.mjs';
+import {retireTriggerStop} from './registration_native_retire.mjs';
 import {bindRecoverySession} from './registration_native_session.mjs';
 import {recoveryCommand} from './registration_native_recovery_cli.mjs';
 import {rehearseHandover} from './registration_native_rehearsal.mjs';
@@ -719,6 +722,243 @@ function localWindow() {
   ctx.modes = nativeModeAdapter(send);
   return {...f, ctx, patches, controls, send};
 }
+
+test('native trigger timestamps can change on both email PATCHes without stopping the window', async () => {
+  const {ctx, data, patches, send} = localWindow();
+  const trigger = data.cfg.blockingFunctions.triggers.beforeCreate;
+  trigger.updateTime = '2026-12-20T11:41:23.158Z';
+  ctx.modes = nativeModeAdapter(async (...args) => {
+    const response = await send(...args);
+    if (args[0] === 'PATCH' && args[2].recaptchaConfig) {
+      trigger.updateTime = patches.length === 1 ? '2027-01-01T14:39:42Z' : '2027-01-01T14:40:03.864Z';
+    }
+    return response;
+  });
+  const result = await rehearseNativeWindow(ctx);
+  assert.equal(result.reason, 'operator-stop');
+  assert.equal(result.closed && result.protectedStateMatched, true);
+  assert.deepEqual(patches, [['email','AUDIT'],['auth','UNENFORCED'],['firestore','UNENFORCED'],
+    ['firestore','OFF'],['auth','OFF'],['email','OFF']]);
+});
+
+// Recreate the eight durable versions, not just an in-memory "closed" flag.
+async function timestampStopFixture() {
+  const {data,nativeRead}=nativeFixture();
+  const trigger=data.cfg.blockingFunctions.triggers.beforeCreate;
+  trigger.updateTime='2027-01-01T14:40:03.864Z';
+  const auth=createRegistrationCloud({operator:owner,send:nativeRead});
+  const runId='c'.repeat(32),f=transportFixture(false,runId),writer=f.open('start');
+  const snapshot=await auth.nativeInventory();
+  const baseline=protectedInventoryDigest({...snapshot,state:{...snapshot.state,auth:snapshot.legacyTriggerAuth}});
+  const defaults={baseline,attempted:['email']};
+  const stopped={reason:'observation-failed',observationEnd:19500};
+  const ack={...stopped,restored:['email']};
+  const states=[
+    {attempted:[]}, {pending:{field:'email',value:'AUDIT'},unconfirmed:'email'}, {},
+    stopped,stopped,{...stopped,pending:{field:'email',value:'OFF'}},ack,
+    {...ack,closed:true,closedAt:38000,protectedStateMatched:false},
+  ];
+  const pins=[];
+  let witness;
+  for(const [i,state] of states.entries()){
+    witness=f.entry(i+1,{...defaults,...state});
+    pins.push(digest((await f.append(writer,witness)).pin));
+  }
+  const {record:{operator},checksum}=witness;
+  const original=clone(witness);
+  const primary={load:()=>({witness}),assertOwned:()=>{},close:()=>{}};
+  const state={version:'dev-return',operator,off:true,archived:0};
+  const approval={hosting:state.version,witness:digest(witness),pins};
+  const cloud={nativeInventory:auth.nativeInventory,verifyOperator:async()=>state.operator,
+    hostingVersion:async()=>state.version};
+  const modes={read:async()=>state.off?'OFF':'UNENFORCED'};
+  const context={primary,cloud,runId,checksum};
+  const options={verify:()=>{},openStore:()=>primary,archive:(_,bind)=>{
+    assert.deepEqual(bind,{runId,checksum});
+    assert.equal(f.files.size,0);
+    state.archived++;
+    return {archived:true};
+  },openCloud:async({recovery,authorizeChange,recoveryOnly})=>{
+    assert.equal(authorizeChange(),false);
+    assert.equal(recoveryOnly,true);
+    assert.equal(recovery.primary,primary);
+    assert.equal(recovery.mode,'cleanup');
+    assert.equal(recovery.shell,false);
+    assert.equal(recovery.rehearsal,false);
+    const review=createTriggerReview(context,approval);
+    return {cloud,modes,review,recoverySend:f.open('cleanup',{review,request:state.dispatch??f.request})};
+  }};
+  const args=['--project='+target.project,'--source-commit='+sourceCommit,'--ci-run=1234',
+    '--run-id='+runId,'--checksum='+checksum];
+  const apply=['retire',...args,'--exclusive','--original-stopped','--apply'];
+  const retire=()=>retireTriggerStop(apply,options);
+  const check=()=>retireTriggerStop(['check',...args],options);
+  f.calls.length=0;
+  return {context,f,state,witness,original,approval,data,options,apply,retire,check};
+}
+
+test('only a reviewed PC cleanup can retire this stop and preserve the original failed receipt',async()=>{
+  const {context,f,state,witness,original,retire,check,approval}=await timestampStopFixture();
+  assert.equal(await createTriggerReview(context,approval).verify(),true);
+  // The actual compiled approval must reject the synthetic record.
+  assert.throws(()=>createTriggerReview(context),/review-unconfirmed/);
+  await assert.rejects(f.cleanup(witness.checksum));
+  assert.equal((await check()).files,8);
+  assert(f.calls.every(([method])=>method==='GET'));
+  f.drop=true;
+  assert.deepEqual(await retire(),{action:'retire',project:target.project,clean:true,filesRemoved:8,archived:true});
+  assert.equal(state.archived,1);
+  assert.deepEqual(witness,original);
+  assert.equal(witness.record.protectedStateMatched,false);
+  assert.equal(f.calls.filter(([m])=>m==='DELETE').length,9);
+  assert.equal(f.calls.filter(([m])=>m==='PATCH').length,1);
+  assert.equal(f.files.size,0);
+});
+
+test('review does not authorize stale releases, other generations, settings drift, a different principal or a new witness',async()=>{
+  for(const change of [
+    x=>{x.state.version='unrelated'},x=>{x.state.operator=digest('other')},x=>{x.state.off=false},
+    x=>{x.data.cfg.blockingFunctions.triggers.beforeCreate.updateTime='2027-01-01T14:40:03.865Z'},
+    x=>{x.data.cfg.blockingFunctions.triggers.beforeCreate.functionUri+='-other'},
+    x=>{x.data.cfg.passwordPolicyConfig.passwordPolicyEnforcementState='OFF'},
+    x=>{x.approval.pins[3]=digest('wrong generation')},x=>{x.approval.pins[7]=digest('replaced')},
+    x=>{x.witness.record.userSteps=1;x.witness.checksum=digest(x.witness.record)},
+    x=>{x.context.primary.assertOwned=()=>{throw Error('lock lost')}},
+  ]){
+    const x=await timestampStopFixture();
+    change(x);
+    await assert.rejects(x.retire());
+    assert.equal(x.f.files.size,8);
+    assert(x.f.calls.every(([method])=>method==='GET'));
+    assert.equal(x.state.archived,0);
+  }
+});
+
+test('timestamp review rechecks the live baseline before each mutation and resumes across both sides of the marker',async()=>{
+  for(let stop=1;stop<=10;stop++){
+    const {state,f,retire,witness,original}=await timestampStopFixture();
+    let writes=0;
+    state.dispatch=async(...args)=>{
+      const response=await f.request(...args);
+      if(args[0]!=='GET'&&++writes===stop)state.version='changed';
+      return response;
+    };
+    await assert.rejects(retire());
+    assert.equal(writes,stop);
+    assert.equal(state.archived,0);
+    state.version='dev-return';
+    assert.equal((await retire()).archived,true);
+    assert.equal(writes,10);
+    assert.deepEqual(witness,original);
+  }
+});
+
+test('a failed live review cannot be reconciled as an ambiguous transmission',async()=>{
+  const {context,approval,state,f}=await timestampStopFixture();
+  const review=createTriggerReview(context,approval);
+  const send=f.open('cleanup',{review});
+  state.version='foreign';
+  for (const method of ['DELETE','PATCH']) {
+    await assert.rejects(send(method,'unreachable',undefined,'delete'),
+      {message:'native-recovery-transport-rejected',status:409});
+  }
+  assert.equal(f.calls.length,0);
+});
+
+test('retirement command needs exact source, CI, user flags and DEV project before touching a journal',async()=>{
+  const {apply}=await timestampStopFixture();
+  let locks=0, checks=0;
+  const opts={verify:()=>{checks++;throw Error('CI unavailable')},openStore:()=>{locks++;}};
+  for(const args of [apply,apply.slice(0,-1),[...apply,'--cloud-shell'],[...apply,'--rehearsal'],
+    [...apply.slice(0,6),apply.slice(6).join(' ')],
+    apply.with(0,'start'),apply.with(1,'--project=other'),apply.with(2,'--source-commit=HEAD'),
+    apply.with(3,'--ci-run=0'),apply.with(0,'check')]){
+    await assert.rejects(retireTriggerStop(args,opts));
+  }
+  assert.equal(locks,0);
+  assert.equal(checks,1);
+});
+
+test('native trigger normalization preserves observations, unrelated snapshots and the precise old receipt', async () => {
+  const {data, cloud, reads} = nativeFixture();
+  const trigger = data.cfg.blockingFunctions.triggers.beforeCreate;
+  data.cfg.client.apiKey = 'NEVER_PERSIST_THIS';
+  const baseline = await cloud.nativeInventory();
+  assert(!Object.hasOwn(baseline, 'legacyTriggerAuth'));
+  const original = '2026-12-20T11:41:23.158Z', restored = '2027-01-01T14:40:03.864Z';
+  for (const time of [original, '2027-01-01T14:40:03Z', '2027-01-01T14:40:03.864000Z',
+    '2027-01-01T14:40:03.864000001Z', restored]) {
+    trigger.updateTime = time;
+    const count = reads.filter(p => p.endsWith('/config')).length;
+    const view = await cloud.nativeInventory();
+    assert.equal(reads.filter(p => p.endsWith('/config')).length, count + 1);
+    assert.equal(view.inventory.hookObservedUpdateTime, time);
+    assert.deepEqual(view.state, baseline.state);
+    assert.deepEqual((await cloud.snapshot()).auth, sanitizeAuth(data.cfg));
+    assert.notEqual(sanitizeAuth(data.cfg).protectedHash, view.state.auth.protectedHash);
+    assert.equal(Object.hasOwn(view, 'legacyTriggerAuth'), time === restored);
+    if (time === restored) {
+      const before = clone(data.cfg);
+      before.blockingFunctions.triggers.beforeCreate.updateTime = original;
+      assert.deepEqual(view.legacyTriggerAuth, sanitizeAuth(before));
+      assert.deepEqual(clone(view), view);
+      assert.doesNotMatch(JSON.stringify(view), /NEVER_PERSIST|DO_NOT_EXPORT|owner@/);
+    }
+  }
+});
+
+test('native trigger normalization rejects invalid or noncanonical service timestamps', async () => {
+  const {data, cloud} = nativeFixture();
+  for (const time of [null, undefined, {}, 1, '', 'not-a-time', '0000-01-01T00:00:00Z', '2027-02-29T00:00:00Z',
+    '2027-01-01T24:00:00Z', '2027-01-01T10:60:00Z', '2027-01-01T10:00:00.1Z',
+    '2027-01-01T10:00:00.1234567890Z', '2027-01-01T10:00:00+00:00', '2027-01-01T10:00:00Z\n']) {
+    data.cfg.blockingFunctions.triggers.beforeCreate.updateTime = time;
+    await assert.rejects(cloud.nativeInventory(), e => e.message === 'native-trigger-update-time-invalid');
+  }
+});
+
+test('native trigger normalization preserves policy, URI, other triggers and unknown fields in both comparisons', async () => {
+  for (const edit of [
+    cfg => cfg.passwordPolicyConfig.passwordPolicyEnforcementState = 'OFF',
+    cfg => cfg.blockingFunctions.triggers.beforeCreate.functionUri += '-other',
+    cfg => cfg.blockingFunctions.triggers.beforeCreate.futureOption = true,
+    cfg => cfg.blockingFunctions.triggers.beforeSignIn.updateTime = '2027-01-01T14:40:04Z',
+    cfg => cfg.blockingFunctions.forwardInboundCredentials = {idToken:true},
+  ]) {
+    const {data, cloud} = nativeFixture();
+    const {triggers} = data.cfg.blockingFunctions;
+    triggers.beforeCreate.updateTime = '2027-01-01T14:40:03.864Z';
+    triggers.beforeSignIn = {functionUri:'https://example.test/keep', updateTime:'2026-12-20T11:41:23Z'};
+    const before = await cloud.nativeInventory();
+    edit(data.cfg);
+    const after = await cloud.nativeInventory();
+    assert.notEqual(after.state.auth.protectedHash, before.state.auth.protectedHash);
+    assert.notEqual(after.legacyTriggerAuth.protectedHash, before.legacyTriggerAuth.protectedHash);
+  }
+});
+
+test('native trigger recovery still requires the installed hook and supported providers', async () => {
+  const {data, nativeRead, now} = nativeFixture();
+  const trigger = data.cfg.blockingFunctions.triggers.beforeCreate;
+  trigger.updateTime = '2027-01-01T14:40:03.864Z';
+  let unsupported = false;
+  const cloud = createRegistrationCloud({operator:owner, clock:now, send:async (method, url, ...args) => {
+    if (url.endsWith('/config')) return {status:200, body:data.cfg};
+    const response = await nativeRead(method, url, ...args);
+    if (unsupported && response.body.defaultSupportedIdpConfigs) {
+      response.body.defaultSupportedIdpConfigs[0].name = `projects/${target.number}/defaultSupportedIdpConfigs/other`;
+    }
+    return response;
+  }});
+  const before = clone(data.cfg);
+  await nativeAuditPlan(cloud, now);
+  assert.deepEqual(data.cfg, before);
+  trigger.functionUri += '-other';
+  await assert.rejects(nativeAuditPlan(cloud, now), /native-baseline-not-ready/);
+  trigger.functionUri = registrationDevEndpointUri;
+  unsupported = true;
+  await assert.rejects(nativeAuditPlan(cloud, now), /unsupported-enabled-provider/);
+});
 
 test('failed Service Usage checks stop further activation and allow OFF recovery', async () => {
   const service = `https://serviceusage.googleapis.com/v1/projects/${target.number}/services/recaptchaenterprise.googleapis.com`;

@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {target, digest} from './registration_protection_state.mjs';
 import {createNativePins} from './registration_native_pins.mjs';
 import {createRecoveryTransport} from './registration_native_transport.mjs';
+import {createTriggerReview} from './registration_native_reconciliation.mjs';
 
 const scope = 'https://www.googleapis.com/auth/cloud-platform';
 const bucket = 'https://storage.googleapis.com';
@@ -123,17 +124,22 @@ export async function bindRecoverySession({credentials, createCloud, options, re
   }
   const operator = digest(email);
   const api = journalRequest(bearer, request);
-  const transport = createRecoveryTransport({operator, runId, mode, rehearsal, request:api});
   const settings = rehearsal && mode === 'start' ? simulatedSettings(send,email) : null;
   const allowed = !rehearsal && ['start','restore'].includes(mode);
   const session = await createCloud({...options, operator:email, send:settings?.read ?? send,
     prepareWrite:settings?.prepareWrite ?? (allowed ? prepareWrite : async () => { throw Error('native-read-only'); })});
   check(session.operator === operator);
+  let review;
+  if (recovery.primary !== undefined) {
+    check(mode === 'cleanup' && !rehearsal && recovery.shell === false);
+    review = createTriggerReview({primary:recovery.primary, cloud:session.cloud, runId, checksum:recovery.checksum});
+  }
+  const transport = createRecoveryTransport({operator, runId, mode, rehearsal, request:api, review});
   // Never start over a different kind of receipt. A drill must not block
   // emergency inspection, OFF or cleanup of an existing live receipt.
   if (rehearsal || mode === 'start' || (mode === 'inspect' && recovery.preflight === true)) {
     const other = createRecoveryTransport({operator,mode:'inspect',rehearsal:!rehearsal,request:api});
     check(await createNativePins(other).get() === null);
   }
-  return Object.freeze({...session, recoverySend:transport});
+  return Object.freeze({...session, recoverySend:transport, ...(review ? {review} : {})});
 }

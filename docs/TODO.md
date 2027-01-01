@@ -55,9 +55,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    prošly včetně úklidu. [Místní příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
    ověřila shodu relací, cíl obnovy a zachování Systémového dohledu.
    [Kandidát auditu a návratový web](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
-   odpovídají vydání `2f30863`. Odezvu skutečných změn do limitu jedné minuty zatím neznáme.
-   Před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
-   schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
+   odpovídají vydání `2f30863`. [Pilot se zastavil před registrací](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-stop-jan1).
+   [Oprava porovnání času](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-reconciliation-jan1)
+   prošla místně. Po CI uklidit osm verzí a ověřit nový průchod v samostatné relaci.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
    Zapnutí vynucení závisí na výsledcích a schválení.
 3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)

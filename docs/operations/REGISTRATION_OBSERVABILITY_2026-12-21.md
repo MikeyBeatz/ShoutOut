@@ -903,8 +903,81 @@ Node 22.23.4 načetl `firebase-tools` 15.31.0 z `tools` a `google-auth-library`
 při místní zkoušce přijala jeden krok a zastavení. Zkouška nepoužila
 přihlášení ani neměřila odezvu služeb.
 
-Kandidát i archiv zůstaly místní. Živý audit se nespustil. Před pilotem
-znovu ověřit aktuální vydání, úložiště i připravenost obou relací.
+Na tuto přípravu navázal [jeden pokus v DEV](#pilot-stop-jan1).
+
+<a id="pilot-stop-jan1"></a>
+
+#### DEV 1. 1. 2027 · zastavení před registrací
+
+Všechny časy jsou v UTC. PC i Cloud Shell potvrdily shodné otisky před
+vydáním i po něm. Na `shoutout-dev-46c81` byl od 14:37:19 do 14:41:32
+web `6363fe4a75e127c4` s přednačtením. [Návratový web](WEB_ENVIRONMENTS.md#auth-action-dev-jan1)
+má novou verzi `4925804cb78161d8` ze stejného zdroje a původního manifestu.
+U obou vydání souhlasila konfigurace, živý kanál, 68 souborů na `web.app`,
+pět na `firebaseapp.com` a cesta `/auth/action` na obou adresách.
+
+- Okno začalo v 14:39:35.845. Po přepnutí e-mailové reCAPTCHA do
+  `AUDIT` se příprava v 14:39:55.063 zastavila s `observation-failed`.
+  Obě služby App Check zůstaly OFF. Operátor vrátil e-mailovou ochranu
+  do OFF a v 14:40:12.591 uzavřel doklad. Samostatná kontrola potvrdila
+  třikrát OFF a původní registrační funkci.
+- [Správní protokol Identity Platform](https://docs.cloud.google.com/identity-platform/docs/audit-logging)
+  dokládá jen dvě změny s maskou `recaptchaConfig.emailPasswordEnforcementState`.
+  Po návratu se odpověď proti poslední změně z 20. 12. lišila pouze v
+  `passwordPolicyConfig.lastUpdateTime` a `blockingFunctions.triggers.beforeCreate.updateTime`.
+  [Kontrola](../../tools/registration_protection_state.mjs) už vylučuje čas
+  heslové politiky. [Čas spouštěče](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/Config#Trigger)
+  se při obou zápisech změnil i při zachování adresy funkce. Pouhé dosazení
+  původního doloženého času do kopie v paměti přesně obnovilo výchozí
+  otisk inventury. Žádné datum jsme do služby nezapisovali.
+- Nula kroků uživatele. Ověřena nepřítomnost testovacího účtu v Auth.
+  Pro okno 19,218 s hlásí `native-report` chybějící vzorky. Registrace,
+  ověření e-mailu, reset, přihlášení a vyhodnocení App Check zůstávají otevřené.
+- PC a vzdálený doklad se shodují na uzavřené verzi 8. Při
+  `protectedStateMatched=false` [úklid](../../tools/registration_native_cleanup.mjs)
+  mazání zakazuje. Zůstává osm soukromých objektů o celkové velikosti
+  5 440 bajtů a jejich řídicí dokument ve Firestore. Uchovat také původní
+  místní doklad. Nespouštět další aktivaci nad touto relací.
+
+<a id="pilot-reconciliation-jan1"></a>
+
+#### Porovnání konfigurace a úklid zastaveného pokusu
+
+Uživatel schválil opravu, jednorázový úklid a následný nový průchod za
+stejných podmínek a ve stejném celkovém rozpočtu. [Inventura](../../tools/registration_protection_cloud.mjs)
+nových oken vynechá v otisku platný čas aktualizace `beforeCreate`.
+Dál kontroluje adresu, ostatní parametry spouštěče i zbytek konfigurace.
+Čas v odpovědi služby se nemění. Běžný úklid stále vyžaduje shodu otisků.
+
+Pouze pro [tento pokus](#pilot-stop-jan1) použít na původním PC z čistého
+zdroje po úplném CI [samostatný příkaz](../../tools/registration_native_retire.mjs).
+Identifikátor i otisk vzít z místního uzavřeného dokladu.
+
+```text
+node tools/registration_native_retire.mjs check --project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<CI> --run-id=<id> --checksum=<otisk>
+```
+
+1. Náhled pouze čte cloud. Před prvním úklidem musí doložit všech osm verzí.
+   [Kontrola](../../tools/registration_native_reconciliation.mjs) váže celý původní
+   doklad, vlastníka, návratový web, tři režimy OFF a přesné generace a otisky.
+   Po návratu vyžaduje čas `2027-01-01T14:40:03.864Z`. Jen při rekonstrukci
+   původního otisku v paměti dosadí `2026-12-20T11:41:23.158Z`.
+2. Po ověření výhradní správy a ukončení původního procesu nahradit `check`
+   volbou `retire` a připojit `--exclusive --original-stopped --apply`.
+   Před každou změnou zopakovat živou kontrolu. Mazání je nevratné.
+   Při přerušení nejprve zopakovat náhled. Pokračovat lze pouze nad
+   doloženým zbytkem téhož úklidu. Při neshodě zastavit bez ručních zásahů.
+3. Po ověření úklidu se pod zámky zachová původní neúspěšný doklad
+   v soukromém `native-window-<id>.json` bez přepsání existujícího souboru.
+   Ověřit shodu archivu, nepřítomnost vzdálených verzí a řídicího dokumentu
+   a připravenost volné relace přes `preflight`. Další průchod začíná od nuly
+   s novým identifikátorem a ověřením obou relací.
+
+Místně prošlo 325 cílených testů včetně změn konfigurace, ztracené odpovědi,
+přerušení po jednotlivých zápisech a kolizí při archivaci. Živý úklid čeká na CI.
+Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist) zůstávají
+účel, přístupy a lhůty stejné. Do zdroje patří jen kontrolní otisky a technické
+údaje o konfiguraci. Přihlašovací údaje ani obsah soukromého dokladu se neukládají do Gitu.
 
 #### Provozní postup po schválení
 
