@@ -8,8 +8,11 @@ Na [živé ověření DEV 1. 1. 2027](#pilot-result-jan1) navazuje
 [místní příprava vynucení po službách](#enforcement-local-jan1),
 [ověření Business registrace v Safari](#safari-business-jan1) a
 [srovnání auditů s návrhem pořadí ochran](#comparison-jan1).
-Následuje [místní ověření klientů Firestore](#firestore-readiness-jan1)
-a [samostatný návrat přes Cloud Shell](#firestore-shell-jan1).
+Následuje [místní ověření klientů Firestore](#firestore-readiness-jan1),
+[samostatný návrat přes Cloud Shell](#firestore-shell-jan1),
+[výsledek přerušení v DEV](#firestore-interrupt-jan1)
+[porovnání čtení během vynucení](#firestore-retry-jan2)
+a [místní příprava App Check pro Auth](#auth-readiness-jan2).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -617,6 +620,199 @@ uklidit podle pravidel po potvrzení návratu. Retence aplikace se nemění.
   potvrzení aktivace, nejasném rozpracovaném návratu, cizí revizi nebo
   neprokázaném vlastnictví zámku zastavit a ověřit stav se správcem projektu.
   Nemazat zámek ani doklad, neopakovat zapnutí a nepřepisovat cizí změnu.
+
+<a id="firestore-interrupt-jan1"></a>
+
+## Firestore v DEV po přerušení terminálu · 1. 1. 2027
+
+**Návrat prošel. Účinek na čtení bez App Check tento pokus neověřil.**
+V projektu `shoutout-dev-46c81` / `696035472864` proběhlo jedno dočasné
+přepnutí App Check pro Firestore. Operátor přerušil druhý terminál ještě
+před plánovaným porovnáním za vynucení. Tím tento pokus skončil.
+
+- [Zdroj 39da2cc](https://github.com/MikeyBeatz/ShoutOut/commit/39da2cc39ccf5346f6d93e95008ae101f38785bb)
+  a [úplné CI 53200976878](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53200976878)
+  prošly kontrolou všech 29 povinných kroků. Z čisté kopie vznikl balíček
+  s 29 soubory a SHA-256 `92671629de6990ae8880f043bd4e00754e53da91b0a8681b76e0552b5f351ee2`.
+  Pomocné kontroly čtení prošly místně ve 12 scénářích před pokusem
+  a 10 scénářích pro návrat z přerušeného průchodu.
+- Vlastník potvrdil výhradní správu DEV a používání pouze webu.
+  Předběžné metriky ve 21:11–21:41 UTC byly prázdné. První terminál
+  potvrdil původní OFF, druhý přečetl shodný balíček a vystavil plán.
+  Přihlášený tester ověřil stávající osobní účet v Profilu. Četla se
+  pouze přezdívka vlastního účtu, vždy se stejným přihlášením v rámci dvojice.
+- Časy v tabulce jsou nezávislé odečty správcovského rozhraní v UTC.
+  Neurčují přesnou dobu změny ani okamžik jejího rozšíření na klienty.
+
+| Kontrola | Správcovský stav Firestore | Vlastní profil s App Check | Stejné čtení bez App Check |
+|---|---|---|---|
+| Před přepnutím, 21:19:40 a následná kontrola v Cloud Shellu | OFF | Úspěch | Úspěch |
+| Zapnuto, 22:01:04 | ENFORCED, doklad `active`, revize souhlasí | Neprovedeno | Neprovedeno |
+| Po přerušení, 22:02:45 | OFF, stejný běh a plán, doklad `closed`, revize souhlasí | Úspěch | Úspěch |
+
+Běžný web zůstal `e2ebc91716f3bfd0`. E-mailová ochrana a App Check pro
+Auth zůstaly při všech odečtech OFF. Původní čtečka auditu režim
+ENFORCED odmítla podle svého kontraktu. Stav při aktivaci doložilo přímé
+čtení správy App Check a kontrola z prvního terminálu. Doklad v trvalém
+domovském adresáři zůstal uzavřený. Ruční opravný zápis nebyl potřeba.
+
+**Metriky.** Odečet po přerušení za 21:59–22:05 UTC zachytil ve třech
+řadách Firestore 31 / 31 / 32 platných a povolených ověření, bez jiných
+výsledků. Řady se překrývají, zahrnují běžný provoz a mohou mít zpoždění.
+Nelze z nich odvodit výsledek neprovedeného porovnání. Měsíční součet
+`assessment_count` projektu před zkouškou byl 10. Cenu z něj určit nelze.
+Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+zůstaly účel, přístupy a retence beze změny. Bez registrace, obnovy hesla,
+zápisu testovacího obsahu, změny Rules, nasazení nebo změny rozpočtu.
+
+Chybějící porovnání proběhlo v [samostatně schváleném novém běhu](#firestore-retry-jan2).
+
+<a id="firestore-retry-jan2"></a>
+
+## Ověření App Check pro Firestore v DEV · noc z 1. na 2. 1. 2027
+
+**Vynucení a návrat prošly.** Přihlášený uživatel v Chromu četl vždy jen přezdívku
+z vlastního profilu. Oba požadavky v každé dvojici měly stejné přihlášení.
+Lišily se přítomností tokenu App Check. Čtení šlo přímo na server bez
+použití mezipaměti. Při vynucení se profil s tokenem načetl. Na požadavek
+bez tokenu server odpověděl HTTP 403 `PERMISSION_DENIED`.
+Před zapnutím i po vypnutí server přijal oba požadavky.
+
+**Příprava.** Vlastník potvrdil výhradní správu a provoz pouze na webu
+v `shoutout-dev-46c81` / `696035472864`. V obou terminálech Cloud Shellu
+souhlasil otisk archivu i obsah 29 souborů z [původního balíčku a CI](#firestore-interrupt-jan1).
+Před archivací skript ověřil správce, uzavření předchozího běhu,
+vypršení jeho plánu a shodu revize OFF. Pod oběma zámky přesunul původní doklad
+do nového soukromého adresáře podle ID běhu a porovnal jeho obsah.
+Místní simulace ověřila přesun a zastavení při změně revize, obsazeném
+zámku nebo existujícím archivu. Nový běh `6a73…0462` použil odlišný
+plán než přerušený běh `a01c…818b`. Aktivace proběhla jednou.
+
+| Fáze | Režim Firestore | S App Check | Bez App Check |
+|---|---|---|---|
+| Před zapnutím | OFF ve 22:52:07 | Profil | Profil |
+| Během vynucení | ENFORCED ve 22:54:38, 23:11:04 a 23:13:10 | Profil | Odmítnuto |
+| Po ukončení | OFF ve 23:14:08 | Profil | Profil |
+
+Časy označují nezávislé odečty nastavení z PC dne 1. 1. v UTC.
+Pokyn k měření při vynucení odešel po 23:10 UTC, po uplynutí
+[15 minut na rozšíření změny](https://firebase.google.com/docs/app-check/enable-enforcement).
+Přesné časy požadavků klienta neznáme. Cloud Shell potvrdil
+`active` a následně `closed` pro tentýž nový běh a plán, vždy se shodou
+revize. Uzavřené doklady obou pokusů zůstaly oddělené. Web `e2ebc91716f3bfd0`,
+e-mailová reCAPTCHA (OFF) a App Check pro Auth (OFF) se při kontrolách
+nezměnily. Bez nasazení, změny Rules, registrace nebo zápisu obsahu.
+
+**Metriky.** Odečet ve 23:17 UTC za období 22:50–23:15 UTC zahrnuje
+vynucení i návrat do OFF a končí před poslední kontrolou v Chromu.
+Řady Firestore podle služby, prostředku a verdiktu ukázaly 122 / 120 / 141
+platných povolených ověření. Každá řada obsahovala právě jedno odmítnutí
+`DENY` s `MISSING_UNKNOWN_ORIGIN`. Jde o překrývající se souhrny
+včetně běžného provozu. Nesčítáme je ani z nich neurčujeme identitu
+žadatele. Důkaz o konkrétním čtení poskytla odpověď serveru v Chromu.
+Měsíční součet `assessment_count` projektu před zkouškou byl 13.
+Počet vyhodnocení neurčuje cenu pokusu. Rozpočet se neměnil.
+
+**[MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist), ČR / EU.**
+Vlastník DEV ověřil body 2 a 5 v rozsahu šesti čtení stávajícího
+testovacího profilu a návratu. Výstupy kontroly neobsahují přezdívku,
+e-mail ani tokeny. U bodu 7 se lhůty nemění. Účel a příjemci zůstávají
+stejní. Právní kontrola před veřejným vydáním zůstává otevřená.
+Dalším krokem je posouzení
+[App Check pro Auth a podkladů k e-mailové ochraně](#comparison-jan1).
+Trvalé vynucení ani produkce nebyly předmětem tohoto průchodu.
+
+<a id="auth-readiness-jan2"></a>
+
+## App Check pro Auth · místní příprava 2. 1. 2027
+
+**Rozsah.** Po [kontrole Firestore](#firestore-retry-jan2) zůstávají všechny
+tři ochrany v OFF. Čtení konfigurace DEV potvrdilo původní obsluhu
+e-mailových odkazů u Firebase. [Vlastní stránku](REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
+proto nelze zaměnit za ověření skutečného e-mailu při vynucení.
+Ladicí sestavení chráněného profilu DEV prošlo místně.
+Žádný nový účet, e-mail, nasazení ani změna režimu.
+
+### Zjištění a místní důkazy
+
+- [Model návratu](../../tools/registration_enforcement.mjs) před prvním
+  kontrolním čtením zaznamená revizi potvrzenou službou. Původně se u Auth
+  mohl návrat opřít o později přečtenou cizí revizi. Nově při jiné revizi
+  zastaví zápis. Při ztrátě potvrzení aktivace ponechá otevřený doklad
+  `starting`. Správce musí ověřit skutečný stav a původ změny. Nikdy
+  neopakovat aktivaci. Při výpadku ostatních služeb lze s dostupným
+  `readAuth` vrátit vlastní potvrzenou revizi. Po potvrzení návratu
+  zůstává stav `restored` až do shody všech tří služeb. Šest z devíti
+  [vybraných zkoušek](../../tools/registration_enforcement.test.mjs)
+  před opravou selhalo. Po ní prošlo všech devět i celé sady modelu,
+  přenosu a balení Firestore (33 + 12 + 8). Živý přenos pro vynucení
+  Auth tím nevznikl.
+- [Start webu](../../lib/main.dart) v chráněném profilu připraví před
+  inicializací Firebase typ Enterprise a veřejný klíč výchozí aplikace.
+  [FlutterFire](../../test/app_check_bootstrap_test.dart) načítá poskytovatele
+  z úložiště před obnovením účtu. Explicitní aktivace po návratu z
+  `initializeApp` by byla pro první `accounts:lookup` pozdě. Při neúplném
+  zápisu nebo chybě inicializace web nabídne lokalizované opakování.
+  Přeskočení kontroly není náhradní cesta. Vypnutý profil a mobilní
+  aplikace nemění pořadí inicializace.
+- V [izolovaném Chromu](../../tools/run_registration_web_tests.mjs)
+  prošlo 52 scénářů se skutečným SDK 12.19.0 a místními odpověďmi.
+  Včasné ověření obnovilo relaci z IndexedDB jedním dotazem. Při
+  obráceném pořadí stejný dotaz bez App Check dostal simulované
+  odmítnutí 403. SDK odstranilo relaci a další načtení ji už neobnovilo.
+  Samostatně prošla [kontrola úložiště v Chromu](../../test/app_check_bootstrap_browser.dart)
+  i 35 kontrol startu a konfigurace. Při aktualizaci FlutterFire ověřit
+  názvy klíčů, pořadí inicializace a možnost nahradit přípravu veřejným API.
+- [Hlášky](../../lib/auth_protection.dart) rozlišují bezpečnostní
+  ověření, síť, kvótu a chybné heslo. Kontrolu hesla má smysl
+  doporučit jen po chybě přihlašovacích údajů při ověřování. Po
+  přijetí žádosti o smazání může zůstat stav čekající na dokončení.
+  [Zrušení registrace](../../lib/registration_cancellation.dart) sdílí
+  stejné rozlišení. Opraveno také předčasné uvolnění vstupního pole
+  během zavírání dialogu. Prošlo 89 cílených testů správy účtu včetně
+  [kontrol chyb a překladů](../../test/account_auth_feedback_test.dart).
+
+```powershell
+node --test tools/registration_enforcement.test.mjs
+$env:REGISTRATION_SDK_OFFLINE = '1'
+node tools/run_registration_web_tests.mjs
+dart test --platform chrome test/app_check_bootstrap_browser.dart
+flutter test test/app_check_bootstrap_test.dart test/web_environment_test.dart test/account_auth_feedback_test.dart test/account_deletion_attempt_test.dart
+```
+
+### Návrh jediného společného průchodu v DEV
+
+1. **Předpoklady.** Nejprve samostatně schválit a připravit přenos
+   pouze pro Auth, podmíněný návrat a převzetí po výpadku. Ověřit shodu
+   vydání a návratového webu, přesné CI, výhradní správu, dostupnost
+   druhého terminálu, platnost plánu, časovou rezervu a výchozí OFF.
+   Prověřit přihlašování používané v DEV. Místní test přihlášení pomocí
+   údajů Google nepokrývá volání `signInWithProvider` z aplikace.
+   [Rozšíření přihlášení](../plans/SOCIAL_SIGN_IN.md) zůstává po MVP.
+2. **Jeden termín, dvě odlišné cesty.** Po schválení živého rozsahu
+   zapnout jen App Check pro Auth. V Chromu ověřit dočasný osobní účet,
+   skutečný ověřovací e-mail, opětovné načtení přihlášené karty, změnu
+   hesla v profilu, odhlášení, obnovu z e-mailu a přihlášení novým
+   heslem. Na čekající dočasné Business žádosti ověřit její zrušení.
+   Pro oba případy porovnat potvrzení odstranění a návrat na přihlášení.
+   Nevyvolávat úmyslně přerušení mazání živého účtu. Tento výpadek
+   zůstává v místních testech.
+3. **Zastavení a úklid.** Při první odchylce nebo nedostatku času
+   zastavit nové kroky. Vrátit jen vlastní potvrzenou revizi, ověřit
+   všechna nastavení i přístup po návratu. Při nejistém výsledku
+   nejprve ověřit stav žádosti na serveru. Zaznamenat zvlášť, co
+   proběhlo až po vypnutí. Nesdílet odkazy, hesla, tokeny ani údaje
+   z úložiště. Firestore, e-mailová reCAPTCHA, šablony a produkce
+   zůstávají mimo tento návrh.
+
+**[MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist), ČR / EU.**
+U bodů 2, 4–7 se mění okamžik přípravy stávající ochrany. Do
+`localStorage` před startem přistupuje [pomocná funkce](../../lib/app_check_bootstrap.dart)
+pouze pro dva stávající klíče konfigurace FlutterFire. Neukládá nový
+identifikátor uživatele, heslo ani token. Účel, příjemci, oprávnění
+a lhůty se nemění. Místní náhrady neměří skutečnou síť Googlu. Před
+vydáním porovnat přenosy a úložiště při čistém startu i obnovení účtu
+a s právníkem ověřit nezbytnost a popis okamžiku spuštění ochrany.
 
 <a id="native-audit-preview"></a>
 

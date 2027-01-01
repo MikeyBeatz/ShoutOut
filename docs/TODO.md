@@ -1,6 +1,6 @@
 # ShoutOut – priority a milníky
 
-Aktualizováno 1. ledna 2027. Tento přehled určuje pořadí otevřené práce.
+Aktualizováno 2. ledna 2027. Tento přehled určuje pořadí otevřené práce.
 Aktuální kód a ověřené nasazení jsou v [PROJECT_STATUS](PROJECT_STATUS.md),
 podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 [MVP_SERVER_PLAN](MVP_SERVER_PLAN.md). Neobsahuje chronologii rolloutů.
@@ -62,9 +62,13 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    prošly místně. [Business registrace v Safari na iPhonu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
    prošla včetně zrušení žádosti a úklidu. Na [srovnání auditů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1)
    navázalo [místní ověření Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-readiness-jan1).
-   [Návrat přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-shell-jan1)
-   prošel simulací. Po schválení a CI ověřit aktivní klienty a dočasně
-   zapnout jen App Check pro Firestore v DEV. Doložit účinek i návrat OFF.
+   [Návrat po přerušení](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-interrupt-jan1)
+   a [porovnání čtení během vynucení v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) prošly.
+   Všechny tři režimy jsou opět OFF.
+   [Místní kontroly Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-readiness-jan2)
+   prošly. Připravit samostatný návrat pro Auth a při jednom společném
+   průchodu ověřit e-mailové odkazy, obnovení relace a úklid účtů.
+   Pro e-mailovou reCAPTCHA stále chybí podklady k volbě prahu.
 3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
    se otevřely oběma oprávněným rolím. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
    je doloženo. Produkční akceptace zůstává samostatná.

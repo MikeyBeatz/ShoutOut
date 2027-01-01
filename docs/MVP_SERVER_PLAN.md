@@ -267,8 +267,13 @@ zrušení. Počet tokenů pro přihlášení zachytil až delší odečet.
 [Srovnání auditů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1)
 doporučuje začít u Firestore. [Kontroly SDK a převzetí](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-readiness-jan1)
 prošly místně včetně [návratu přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-shell-jan1).
-Zbývá potvrdit skutečné klienty, účinek a návrat Firestore v DEV, rozhodnout
-o prahu pro hesla a ověřit vynucení po službách i v produkci.
+Po [přerušení v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-interrupt-jan1)
+[nový průchod](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) ověřil při vynucení čtení vlastního profilu s App Check
+a odmítnutí stejného čtení bez něj. Po návratu do OFF prošly obě varianty.
+[Místní model a klient Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-readiness-jan2)
+ověřují shodu revize, obnovení přihlášení a hlášky při správě účtu.
+Zbývá ověřit vynucení pro Auth v DEV, rozhodnout o prahu e-mailové reCAPTCHA
+a ověřit příslušné režimy a metriky v produkci.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Aktualizováno 1. ledna 2027. [Priority a milníky](TODO.md) ·
+Aktualizováno 2. ledna 2027. [Priority a milníky](TODO.md) ·
 [Dokumentace](README.md) · [Podmínky vydání](LAUNCH_READINESS.md)
 
 ## Další konkrétní krok
@@ -17,9 +17,16 @@ ukázalo devět skóre v jediném pásmu. Práh blokování podle nich nelze ur�
 [Ověření Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-readiness-jan1)
 prošlo místně včetně obnovy spojení, změny účtu a převzetí po pádu procesu.
 [Návrat přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-shell-jan1)
-prošel 52 místními kontrolami včetně výpadku služby přihlášení. Vynucení
-zůstává vypnuté. Po schválení a úplném CI zbývá jeden dočasný pilot
-Firestore v DEV s existujícím účtem a ověřením návratu.
+prošel 52 místními kontrolami a [úplným CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53200976878).
+Po [přerušení prvního pokusu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-interrupt-jan1)
+[nový průchod v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) ověřil, že Firestore během vynucení
+přijal čtení vlastního profilu s App Check a odmítl je bez něj.
+Po návratu do OFF prošly obě čtení. Doklad je uzavřený, web se nezměnil.
+[Místní oprava App Check pro Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-readiness-jan2)
+chrání návrat před cizí revizí, připraví poskytovatele před obnovou
+přihlášení a rozlišuje odmítnutí od chybného hesla. Prošly cílené
+testy, 52 scénářů SDK v Chromu a ladicí sestavení. Web nebyl nasazen.
+Dále připravit přenos pro Auth a bezpečný návrat před společným průchodem.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
@@ -184,7 +191,7 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 | Firestore Rules | [9b041d5, 30. 12.](operations/WEB_ENVIRONMENTS.md#technical-logs-dev) · Uzavřené přímé čtení chyb a zápis auditů. [Ochrana oznámení](operations/WEB_ENVIRONMENTS.md#notifications-dev), [ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
 | Functions | Dne 31. 12. ověřeno [rozhodování ve frontě z 0ede102](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev). Dne 30. 12. ověřena [`getTechnicalLogPage` z 9b041d5](operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
-| Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) zůstává aktivní. Po [auditu v Safari](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1) jsou e-mailová reCAPTCHA i App Check pro Auth a Firestore zpět v OFF. |
+| Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) zůstává aktivní. Po [ověření Firestore v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) jsou e-mailová reCAPTCHA i App Check pro Auth a Firestore v režimu OFF. |
 
 [Konfigurace a návrat webu](operations/WEB_ENVIRONMENTS.md) ·
 [App Check pro obsahové operace](operations/SETUP_AND_OPERATIONS.md#4-app-check).
