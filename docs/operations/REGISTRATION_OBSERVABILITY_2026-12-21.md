@@ -845,8 +845,8 @@ modulů a spustil nápovědu bez spojení se službami. Do Cloud Shellu se nepř
   i 60 001 ms následovalo zastavení a návrat do OFF. Kontroly pokryly
   také STOP před zápisem, výpadek po aktivaci, převzetí z nové relace
   a přerušení úklidu. Nedošlo k novému ručnímu nácviku.
-- Místní kopie [návratového webu](WEB_ENVIRONMENTS.md#staff-city-search-dev)
-  odpovídá manifestu verze `3ca3eb9d05908dbd` ze zdroje `0c7116b`
+- Místní kopie [tehdejšího návratového webu](WEB_ENVIRONMENTS.md#staff-city-search-dev)
+  odpovídala manifestu verze `3ca3eb9d05908dbd` ze zdroje `0c7116b`
   včetně všech 69 souborů. Profil kandidáta zachovává Systémový dohled.
   V konfiguraci se mění jen `registrationRecaptchaPreload` na `true`.
   [Kontrola vydání](../../tools/registration_native_release.mjs) odmítá starý
@@ -893,6 +893,15 @@ obnovy vůči Gitu. Nápověda rozbalené kopie funguje.
 | Místní kandidát auditu, soubor manifestu | `ef71ffd104f5a0fca6b2c05582f28cb0e2b1082ea618f78e2c65d402f26eb823` |
 | Kandidát, normalizovaný manifest pro `--artifact-digest` | `8ce78ad577858a6720e24b388ccc8aa47540cbe7e154a19ff599ada1ebc5afe5` |
 | Archiv obnovy, 35 modulů a 79 451 bajtů | `bde736bbc54b305c8305d9d4855ebecf7602983788b29506c86dce40e12d108a` |
+
+V čisté kopii kandidáta na PC prošel `web_environment.mjs check dev`
+s normalizovaným otiskem z tabulky. [Místní závislosti](SETUP_AND_OPERATIONS.md)
+je potřeba připravit také v této kopii. Před instalací chyběly oba moduly
+pro přístup z PC. Po instalaci z místní mezipaměti podle uzamčených verzí
+Node 22.23.4 načetl `firebase-tools` 15.31.0 z `tools` a `google-auth-library`
+11.3.1 z `functions`. [Obsluha terminálu](../../tools/registration_native_pilot.mjs)
+při místní zkoušce přijala jeden krok a zastavení. Zkouška nepoužila
+přihlášení ani neměřila odezvu služeb.
 
 Kandidát i archiv zůstaly místní. Živý audit se nespustil. Před pilotem
 znovu ověřit aktuální vydání, úložiště i připravenost obou relací.

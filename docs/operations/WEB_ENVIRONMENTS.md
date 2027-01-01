@@ -454,10 +454,13 @@ souběhu se stránkováním. Změny dat, Functions ani pravidel nejsou potřeba.
 
 ## Kandidát DEV pro audit registrací
 
-[Nástroj pro audit](REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
-zachovává profil [návratového webu](#staff-city-search-dev) včetně
-`--technical-logs` a přidává `--registration-preload`. Sestavit v oddělené
-čisté pracovní složce, aby se nepřepsal předchozí web ani jeho manifest.
+[Kandidát auditu a návratový web](REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
+mají stejný zdroj `2f30863`. Kandidát zachovává profil
+[nasazeného webu](#auth-action-dev-jan1) včetně `--technical-logs` a přidává
+`--registration-preload`. Před pilotem ověřit, že aktuální vydání DEV
+stále odpovídá návratové verzi a jejímu manifestu. Při neshodě zastavit
+a připravit novou dvojici. Sestavovat v oddělených čistých pracovních
+složkách, aby se nepřepsal návratový web ani jeho manifest.
 Kontrola vydání i kontrola před nasazením vyžadují přesné úplné CI
 a oba přepínače. [Příkazy](REGISTRATION_OBSERVABILITY_2026-12-21.md#audit-release-inputs)
 platí jen pro DEV. Tento úsek neobsahuje nasazení.

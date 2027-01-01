@@ -54,7 +54,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    i [nácvik převzetí v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
    prošly včetně úklidu. [Místní příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
    ověřila shodu relací, cíl obnovy a zachování Systémového dohledu.
-   Odezvu skutečných změn do limitu jedné minuty zatím neznáme.
+   [Kandidát auditu a návratový web](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
+   odpovídají vydání `2f30863`. Odezvu skutečných změn do limitu jedné minuty zatím neznáme.
    Před [živým pilotem](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-proposal)
    schválit rozsah a náklady a ověřit úplné CI přesného zdroje.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
