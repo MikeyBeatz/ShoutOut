@@ -57,8 +57,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Po [úklidu prvního pokusu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#cleanup-result-jan1)
    prošel [živý audit](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
    včetně ověření e-mailu, resetu, přihlášení a návratu webu i tří režimů.
-   Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
-   Zapnutí vynucení závisí na výsledcích a schválení.
+   [Doručení v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1) je ověřené a tři pravidla jsou aktivní.
+   Posoudit rozsah vzorku a rizika chybných odmítnutí. Vynucení reCAPTCHA
+   a App Check pro Auth a Firestore vyžaduje samostatné rozhodnutí.
 3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
    se otevřely oběma oprávněným rolím. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
    je doloženo. Produkční akceptace zůstává samostatná.

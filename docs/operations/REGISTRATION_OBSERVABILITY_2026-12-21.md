@@ -161,9 +161,55 @@ Vlastník vybral příjemce a odložil zřízení adresy a doručovací test.
 Kontrola 12:26 UTC v `shoutout-dev-46c81` potvrdila tři vypnutá pravidla
 ze zdroje `470514e` po [úplném CI 50772395869](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50772395869).
 Prahy jsou 10 požadavků, 3 odpovědi 403 a 2 odpovědi 5xx za pět minut.
-Kanálů bylo nula. Nezakládat znovu pravidla. Po zřízení adresy zkontrolovat
-jejich shodu, připojit vybraný kanál a před zapnutím ověřit doručení.
-Kontaktní adresu do repozitáře neukládat. Upozornění zatím nikoho nevarují.
+Kanálů bylo nula. Na tato pravidla navázala [zkouška doručení a aktivace](#notification-delivery-jan1).
+Kontaktní adresu do repozitáře neukládat.
+
+<a id="notification-delivery-jan1"></a>
+
+## Doručení upozornění v DEV · 1. 1. 2027
+
+Vlastník potvrdil přesměrování přes Cloudflare a schválil doručovací zkoušku
+i následné zapnutí po potvrzení příjmu. Časy níže jsou v UTC. Projekt
+`shoutout-dev-46c81` byl aktivní a jeho číslo souhlasilo. Před změnou měl
+tři vypnutá pravidla a žádný kanál. Jejich filtry, podmínky, agregace a pokyny
+odpovídaly [původním návrhům](../../tools/registration_alerts.mjs) ze zdroje
+`470514e` s [úspěšným CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/50772395869).
+
+| Signál registrační ochrany | Práh za 5 minut | Nejvyšší pozorovaná hodnota za předchozích 14 dní |
+|---|---:|---:|
+| Všechny požadavky | 10 | 4 |
+| HTTP 403 | 3 | 1 |
+| HTTP 5xx | 2 | Bez kladného vzorku |
+
+Porovnání použilo pětiminutové součty dostupných řad Cloud Run. Počty zahrnují
+opakované požadavky. Chybějící vzorek nedokládá nulovou chybovost. Výsledky
+nestačí k určení prahů pro produkci.
+
+V 16:51:21 kontrola potvrdila jediný e-mailový kanál a jeho připojení ke všem
+třem původním vypnutým pravidlům. Změnilo se jen pole `notificationChannels`.
+Podle [postupu Google pro test kanálu](https://docs.cloud.google.com/monitoring/support/notification-options)
+vzniklo jedno dočasné pravidlo nad úspěšnými požadavky na Monitoring API v DEV.
+Sčítalo odpovědi HTTP 200 za posledních 30 minut. Upozorňovalo pouze při
+otevření incidentu. Test nevyžadoval registraci, výpadek ani změnu prahů.
+
+- V 16:55:04 Monitoring otevřel jeden zkušební incident. Vlastník ve schránce
+  potvrdil zprávu `MVP15 email delivery check` pro správný projekt a službu.
+- V 16:56:26 po odstranění dočasného pravidla jeho přímé načtení vrátilo 404.
+  V projektu zůstala právě tři původní vypnutá pravidla a jeden kanál.
+- Do 16:56:51 se na těchto pravidlech změnilo pouze `enabled` na `true`.
+  Po každém zápisu proběhla kontrola daného pravidla a nakonec celého seznamu.
+  Souhlasily identifikátory, kanál, filtry, podmínky, pokyny i prahy.
+
+Zkouška ověřuje cestu z Monitoringu přes Cloudflare do provozní schránky.
+Skutečný incident u registrační ochrany jsme nevyvolávali. Pro návrat vypnout
+jen tři vlastní pravidla v DEV a ověřit jejich stav. Při chybě doručování
+prověřit kanál, přesměrování a spam. Neměnit kvóty ani ochranu registrací.
+
+Podle [kontrolního seznamu MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+jde o interní provozní upozornění nad souhrnnými počty. Do podmínek ani pokynů
+nevkládat adresy uživatelů, IP, obsah nebo výpisy požadavků. Před produkcí
+ověřit přístup ke schránce a uchovávání zpráv. Web, účty, režimy reCAPTCHA
+a App Check, role, retenční lhůty aplikace i produkce zůstaly beze změny.
 
 <a id="native-audit-preview"></a>
 
@@ -280,7 +326,7 @@ cizího zdroje a 29 kontrol po sedmi skupinách za simulovaných 30 minut.
 DEV zůstává beze změny. Až po zvláštním schválení živého přechodu plánovat
 jednu osobní registraci, ověření, reset a přihlášení uvnitř okna spolu
 s oprávněným čtením vlastního profilu a dohodnutým úklidem.
-Upozornění čekají na zřízení adresy a samostatné ověření doručení.
+V době přípravy čekala upozornění na [ověření doručení](#notification-delivery-jan1).
 
 <a id="local-emergency-return"></a>
 
@@ -1057,8 +1103,8 @@ vyhodnocení. Tento počet neudává spotřebu celé organizace ani cenu pilotu.
 s odstupem ve fakturaci. Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
 byl tester před registrací informován o vyhodnocování signálů u Googlu.
 Žádné změny pravidel, rolí, účelu zpracování, retenčních lhůt ani produkce.
-Zůstávají [doručení upozornění](#notification-deferred), posouzení
-reprezentativnosti vzorku a samostatné rozhodnutí o vynucení.
+Po [ověření doručení upozornění](#notification-delivery-jan1) zbývá posoudit
+reprezentativnost vzorku a samostatně rozhodnout o vynucení.
 
 #### Provozní postup po schválení
 

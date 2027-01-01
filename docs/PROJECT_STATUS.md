@@ -7,8 +7,9 @@ Aktualizováno 1. ledna 2027. [Priority a milníky](TODO.md) ·
 
 **MVP-15 – ochrana registrací.** [Živý audit v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
 potvrdil registraci, ověření e-mailu, obnovu hesla a přihlášení.
-Původní web a tři režimy OFF jsou ověřené. Zbývá zřídit kanál,
-ověřit doručení upozornění a samostatně posoudit vynucení.
+Původní web a tři režimy OFF jsou ověřené. [Upozornění v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1)
+jsou aktivní. Zbývá posoudit, zda výsledky auditu stačí pro rozhodnutí
+o vynucení reCAPTCHA a App Check pro Auth a Firestore.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
@@ -190,8 +191,9 @@ ověřil tři platné tokeny a verdikty i platná ověření App Check.
 V cloudu nezůstala žádná z 25 dočasných verzí ani řídicí dokument.
 Zkušební účet v Auth zanikl a jeho úklid dosáhl fáze `content-archived`.
 
-[Tři pravidla upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
-jsou v DEV vypnutá. Doručení čeká na zřízení a ověření `alerts@shoutout-app.eu`.
+[Tři pravidla upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1)
+v DEV sledují za pět minut 10 požadavků, 3 odpovědi HTTP 403 a 2 odpovědi HTTP 5xx.
+Vlastník potvrdil doručení zkušebního e-mailu. Dočasné pravidlo je odstraněné.
 
 <a id="serverova-brana"></a>
 

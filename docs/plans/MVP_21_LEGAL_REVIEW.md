@@ -354,7 +354,7 @@ funkčnost schránky. Provozní upozornění mají samostatný účel.
 > ShoutOut provozuje {obchodní firma s.r.o.}, se sídlem {adresa}, IČO {číslo}, zapsaná u {soud}, oddíl {oddíl}, vložka {číslo}. {DIČ, je-li relevantní.} Tato společnost je správcem údajů při používání ShoutOutu. Napiš nám na {ověřený e-mail} nebo využij {další kontakt}. Práva ke svým údajům můžeš uplatnit i bez přístupu k účtu.
 
 - Z doložených pravidel přeposílání navrhuji `info@shoutout-app.eu` pro pomoc a žádosti o soukromí, `business@shoutout-app.eu` pro firmy a `institution@shoutout-app.eu` pro kontaktní místo orgánů. U posledního zvážit češtinu a angličtinu po ověření obsluhy. Oddělit přístup k citlivým případům. Samotné přeposílání nedokládá doručení, bezpečné odesílání ani zastupitelnost.
-- Před zveřejněním otestovat příjem i odpověď z firemní adresy bez odhalení soukromé schránky, nefunkční adresu, zastoupení a evidenci případu. Plánované `alerts@shoutout-app.eu` ponechat pro vnitřní dohled. Nezřizovat další adresy bez rozhodnutí.
+- Před zveřejněním otestovat příjem i odpověď z firemní adresy bez odhalení soukromé schránky, nefunkční adresu, zastoupení a evidenci případu. [Ověřený kanál upozornění v DEV](../operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1) ponechat pro vnitřní dohled. Nezřizovat další adresy bez rozhodnutí.
 
 ### Krátká informace u registrace a polohy
 

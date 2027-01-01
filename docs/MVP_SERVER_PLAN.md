@@ -137,9 +137,9 @@ Mezi vydáním v DEV a veřejnou akceptací zůstává společná regrese.
 | Oblast | Doložený stav | Zbývající brána |
 |---|---|---|
 | Prostředí | DEV/produkční konfigurace a oddělený app Hosting připravené. | Produkční runtime, přístupy a startovní brána. |
-| App Check/registrace | DEV web provider, ochrana obsahových callable a globální i IP limit vytváření účtů ověřené. | Produkce, metriky, sledování nárůstů a nativní vynucení. |
+| App Check/registrace | DEV web provider, ochrana obsahových callable a globální i IP limit vytváření účtů ověřené. | Produkční metriky a upozornění, posouzení nativního vynucení. |
 | Obsahová brána | [Serverové operace a uzavření zápisů AU-03](#au03-dev) i [A0–A3/B1–B4](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete) jsou v DEV ověřené. F-02 a F-06 mají [doloženou opravu](operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md). U F-05 firma volí adresu nebo oblast. | Produkční přijetí MVP-16 po dokončení aplikace a optimalizaci. |
-| Antispam | Ověřené [limity poboček](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete), [vlastní ochrana registrací](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) a [audit DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1). | [Doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred) a rozhodnutí o vynucení. |
+| Antispam | Ověřené [limity poboček](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete), [vlastní ochrana registrací](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [audit DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1) a [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1). | Posouzení vzorku a rozhodnutí o vynucení. |
 | Moderace | Serverová rozhodnutí, odstranění, sankce/revokace a Business posuzování mají vydaný DEV průchod a audit; F-01 opravené, Q-01 rozhodnuté a F-04 má uzavřený DEV pilot i úklid. | Celková regrese rolí/rozsahů/postihů a produkční brána. |
 | Mazání účtu | DEV dokončeno: serverové fáze/purge, klient, Rules cutover, společný UI/serverový test a úklid. | Produkční aktivace pod společnou vydávací bránou. |
 | Životnost Shoutů | Společný cyklus platnost → 7 dní vlastní historie → 60 dní archivu, sdílené kopie, moderace po odstranění zdroje a omezený purge mají uzavřenou DEV akceptaci i úklid. | Produkční aktivace a společná předstartovní regrese. |
@@ -242,8 +242,8 @@ v DEV platí 100 rezervací na pevnou hodinu UTC, z toho nejvýše 10 na IP.
 Pauza nevytvořila účet ani rezervaci. Nativní e-mailová reCAPTCHA a App Check
 pro Auth zůstávají OFF/OFF. [Revize 21. 12. a místní příprava](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md)
 ověřily volitelné přednačtení, oddělení důvodů odmítnutí a vypnuté návrhy
-upozornění. [Tři pravidla v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred)
-čekají na kanál. [Čtecí příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview)
+upozornění. [Tři pravidla v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1)
+jsou po ověření doručení aktivní. [Čtecí příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-audit-preview)
 ověřila tehdejší stav a sběr. [Nouzový návrat 22. 12.](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#local-emergency-return)
 prošel místní zkouškou včetně přerušení. [Operátor auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#native-pilot-operator)
 včetně [obnovy ze Storage a Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#private-recovery-local)
@@ -257,8 +257,9 @@ nouzovém návratu z Cloud Shellu určuje DEV projekt pro kvótu.
 [Živý audit 1. 1. 2027](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
 v DEV ověřil všechny tři toky e-mailu a hesla i App Check pro Auth a Firestore.
 Po dobrovolném ukončení se režimy i web vrátily do původního stavu.
-Převzetí při skutečném výpadku nebylo potřeba. Sledování nárůstů
-v provozu, doručení upozornění a vynucení zůstávají otevřené.
+Převzetí při skutečném výpadku nebylo potřeba. Upozornění v DEV sledují
+požadavky na registrační ochranu, odmítnutí HTTP 403 a chyby HTTP 5xx.
+Skutečný nárůst jsme nevyvolávali. Vynucení zůstává samostatným krokem.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)
