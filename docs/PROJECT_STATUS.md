@@ -14,8 +14,10 @@ v Chromu proti simulacím. [Business registrace v Safari na iPhonu](operations/R
 prošla včetně obnovy hesla a zrušení čekající žádosti. Účet byl odstraněn.
 [Srovnání tří auditů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1)
 ukázalo devět skóre v jediném pásmu. Práh blokování podle nich nelze určit.
-Doporučený další krok je místně ověřit obnovu spojení a nezávislý návrat
-pro Firestore App Check. Žádné vynucení se nezapnulo.
+[Ověření Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-readiness-jan1)
+prošlo místně včetně obnovy spojení, změny účtu a převzetí po pádu procesu.
+Vynucení zůstává vypnuté. Dále připravit návrat dostupný i při ztrátě PC
+a návrh samostatného ověření Firestore v DEV.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)

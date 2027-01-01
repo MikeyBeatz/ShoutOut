@@ -8,6 +8,7 @@ Na [živé ověření DEV 1. 1. 2027](#pilot-result-jan1) navazuje
 [místní příprava vynucení po službách](#enforcement-local-jan1),
 [ověření Business registrace v Safari](#safari-business-jan1) a
 [srovnání auditů s návrhem pořadí ochran](#comparison-jan1).
+Následuje [místní ověření klientů Firestore a návratu](#firestore-readiness-jan1).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -416,11 +417,8 @@ Stejná konfigurace bez pravidla platí pro oba. Náhled žádný zápis nepovol
    12.19.0 z [webového profilu](../../tools/registration_web_sdk.mjs).
    V obou případech simulace s platným tokenem povolila čtení i zápis,
    s chybějícím či neplatným obojí odmítla. Druhé spuštění bylo jednorázové.
-   Přidat opakovatelnou kontrolu s webovou verzí, živý odběr profilu
-   a čekající žádosti, výpadek sítě, obnovu tokenu a přepnutí účtu.
-   Prověřit používané klienty stejného projektu včetně vývojových sestavení.
-   [Diagnostika moderátora](../../tools/verify_moderator_client_access.mjs)
-   volá REST bez App Check. Samotné 403 by neprokázalo zásah Rules.
+   [Navazující sada](#firestore-readiness-jan1) ověřuje i průběžné odběry,
+   obnovu relace a přepnutí účtu na webové verzi SDK.
 2. **App Check pro Auth.** Posoudit zvlášť, protože
    [seznam dotčených operací](https://docs.cloud.google.com/identity-platform/docs/admin/app-check-integration)
    zahrnuje i ověření kódu, dokončení obnovy, změny údajů a smazání.
@@ -459,6 +457,73 @@ může propagace trvat až 15 minut. Každou službu ověřit samostatně běžn
 operací a řízeným odmítnutím. Při potížích vrátit jen vlastní změnu,
 ověřit klienta a zastavit další postup. Produkční profil a [kontrola přednačtení
 podle MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist) zůstávají otevřené.
+
+<a id="firestore-readiness-jan1"></a>
+
+## Klienti Firestore a převzetí při výpadku · místně 1. 1. 2027
+
+**Výsledek.** Na [zdroji 284ed28](https://github.com/MikeyBeatz/ShoutOut/commit/284ed2830db04ced67b454a4bdf1686176e21bef)
+prošlo v Node 22 všech 40 kontrol včetně podtestů. Z toho bylo 27 kontrol
+režimů a převzetí, 4 kontroly podkladů SDK a dvě skupiny se sedmi scénáři
+v izolovaném Chromu. Balík nepřidává živý přepínač. Žádné účty, údaje
+ani režimy v DEV nebo produkci se v tomto kroku nezměnily.
+
+```powershell
+node --test tools/registration_enforcement.test.mjs tools/registration_web_sdk.test.mjs tools/registration_firestore_sdk.test.mjs
+```
+
+Stávající sada CI spouští i nové scénáře. [Načtení SDK](../../tools/registration_web_sdk.mjs)
+kontroluje otisky veřejných souborů z gstatic. Pro spuštění bez sítě musí
+být v mezipaměti i `firebase-firestore.js` a v prostředí
+`REGISTRATION_SDK_OFFLINE=1`. [Prohlížeč](../../tools/registration_firestore_browser.mjs)
+má přístup pouze k místnímu serveru. Používáme skutečné SDK 12.19.0
+a simulujeme autentizační službu, poskytovatele App Check i server Firestore.
+
+### Co přibylo vůči prvnímu srovnání
+
+- [Transakce](../../tools/registration_firestore_suite.js) prošly při zahájení
+  a po posunu hodin stránky o 30 minut se stejnými tokeny. Po posunu za
+  jednu hodinu server odmítal původní údaje. Další operace proběhly s novým
+  ID tokenem i tokenem App Check. Při výpadku poskytovatele App Check
+  čtení i zápis selhaly i přes platné přihlášení. Po obnovení služby
+  uspěly ve stejné relaci. Test sleduje obnovu při požadavku.
+- [Průběžné odběry](../../tools/registration_firestore_streams.js) prošly
+  s výchozím spojením i s vynuceným dlouhým dotazováním pro Safari a iOS.
+  Záznam profilu z mezipaměti po odpojení nestačil k úspěchu. Po vynucené
+  obnově tokenu musel přijít nový serverový snímek. Po odpojení odběru
+  a změně účtu přišla pouze žádost druhého účtu ve stavu `checking`.
+  Po chybě `UNAVAILABLE` obnovilo SDK odběr samo. [Simulovaný server](../../tools/registration_firestore_streams.mjs)
+  ověřil přihlašovací údaje, cílový dokument i použití značky pro pokračování.
+  Oba režimy běžely v Chromu. Test nepokrývá WebKit, vykreslení Flutteru
+  ani skutečné vydávání tokenů Googlem.
+- [Převzetí správcem](../../tools/registration_firestore_recovery.mjs)
+  využívá místní soubor a samostatné rozhraní správce. Původní model mohl
+  po ztrátě potvrzení přepsat cizí zapnutí stejného režimu. Při ztrátě
+  spojení těsně před návratem také mohl nesprávně považovat dosud neodeslaný
+  příkaz za rozpracovaný. [Opravený postup](../../tools/registration_enforcement.mjs)
+  uloží otisk potvrzené revize před čtením výsledku a záměr návratu až
+  po poslední kontrole stavu. [Regrese](../../tools/registration_enforcement.test.mjs)
+  zahrnují ukončení procesu, převzetí druhou relací bez klientského čtení,
+  návrat do původního OFF či UNENFORCED, souběh a poškozený záznam.
+  Chybějící potvrzení aktivace nebo cizí revize zastaví automatický návrat.
+  Nejasný zápis se neopakuje. Opakované ověření dokončeného návratu jen čte.
+
+### Kompatibilita a hranice dalšího rozhodnutí
+
+| Cesta | Zjištění a zbývající kontrola |
+|---|---|
+| Web DEV | [Start](../../lib/main.dart) aktivuje App Check při nastaveném klíči. Před vynucením ověřit [oba režimy spojení](../../lib/firestore_transport_web.dart) u skutečného webu včetně již otevřené karty. [Přechod účtu](../../lib/auth_gate.dart) řídí aplikace. |
+| Další klienti | [Android a iOS](../../lib/firebase_options.dart) používají stejný projekt. Kód vybírá podle sestavení vývojový nebo nativní způsob ověření. Před testem zjistit, zda se skutečně používají. Vydání mobilních aplikací zůstává po MVP. |
+| Diagnostika | [Přímá REST kontrola moderátora](../../tools/verify_moderator_client_access.mjs) posílá pouze ID token. Po zapnutí nepoužívat její odmítnutí jako důkaz funkce Rules. [Kontrola expirace](../../tools/expiry_client_probe.mjs) používá relaci otevřené aplikace. Správcovský přístup nedokládá funkčnost klienta. |
+| Návrat | Místní převzetí vyžaduje čitelný soubor, identifikátor běhu, otisky původního plánu a správce, zastavenou původní relaci a výhradní správu. Ztrátu disku nepokrývá. Před živou změnou ověřit dostupnost dokladu i správce nezávisle na zařízení a klientském přístupu k Firestore. |
+
+**Další rozhodnutí.** Předložit zvlášť postup pro samotný Firestore v DEV
+podle [podmínek živého kroku](#comparison-jan1). Předem ověřit výchozí
+režim, správcovskou cestu zpět a aktivní klienty. Při neshodě nic nezapínat.
+Auth a e-mailová reCAPTCHA zůstávají mimo tento krok.
+Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+místní testy pracují jen se syntetickými údaji. Nevzniká nové zpracování
+uživatelských dat ani změna retence.
 
 <a id="native-audit-preview"></a>
 
