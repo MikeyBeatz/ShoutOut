@@ -81,8 +81,8 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    obrázku při expiraci a dobu do výmazu dokumentu i obou souborů.
    Navázat na [měření před přihlášením](plans/MVP_21_LEGAL_REVIEW.md#entry-storage-dec28)
    a sjednotit [kontakty v překladech](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28).
-   [Vlastní stránka odkazů v deseti jazycích](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
-   prošla místními testy. V MVP-11 zbývá přepnout adresu a ověřit skutečné e-maily.
+   [Vlastní stránka odkazů v deseti jazycích je v DEV](operations/WEB_ENVIRONMENTS.md#auth-action-dev-jan1).
+   V MVP-11 zbývá přepnout adresu a ověřit skutečné e-maily.
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
    doplnit provozovatele, podporu a postup vyřízení žádostí. Finální verzi
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).

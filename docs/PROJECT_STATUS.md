@@ -8,15 +8,16 @@ Aktualizováno 1. ledna 2027. [Priority a milníky](TODO.md) ·
 **MVP-15 – ochrana registrací.** [Nácvik v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
 je uzavřený. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/52967641063)
 pro `1e7b838` prošla příprava v DEV za 53,8 s, převzetí i úklid.
-[Oba weby a balíček obnovy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#support-baseline)
-jsou znovu ověřené pro verzi `0324871`. Další krok je samostatné
+[Oba weby a balíček obnovy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
+jsou znovu ověřené pro verzi `2f30863`. Další krok je samostatné
 schválení rozsahu a nákladů jednoho průchodu v DEV.
 
-**MVP-11 a 21 – místní oprava e-mailových odkazů.**
+**MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
 má deset jazyků, minimum deseti znaků a návrat při výpadku knihoven.
 Prošlo 14 cílených kontrol a 28 scénářů v Chromu. [Úložiště](plans/MVP_21_LEGAL_REVIEW.md#action-storage-jan1)
-jsme měřili se simulovanými službami. Oprava čeká na CI a vydání.
+jsme měřili se simulovanými službami. Po [úplném CI a vydání v DEV](operations/WEB_ENVIRONMENTS.md#auth-action-dev-jan1)
+prošla kontrola neúplného odkazu ve všech deseti jazycích.
 Skutečné e-maily v DEV dál vedou na stránku Firebase.
 
 ## Stav kontrol v DEV

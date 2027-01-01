@@ -5,18 +5,18 @@
 
 ## Rozsah a výsledek
 
-Navazující schválený místní balík ověřuje samostatnou stránku z e-mailových
+Původní místní balík ověřoval samostatnou stránku z e-mailových
 odkazů a bezpečné klientské rozlišení odmítnutí připravené registrační pojistky.
-Zahrnuje implementaci, testy, revizi, dokumentaci a společný commit/push s CI.
-Žádné nasazení, živé volání Firebase, nový účet, klíč, IAM, provozní profil ani
-aktivace nejsou součástí tohoto úseku. Staré auditní okno/claim zůstávají STOP
+Zahrnoval implementaci, testy, revizi, dokumentaci a společný commit/push s CI.
+[Pozdější vydání v DEV](WEB_ENVIRONMENTS.md#auth-action-dev-jan1) změnilo
+jen web. Staré auditní okno/claim zůstávají STOP
 a spotřebované. Celé kritérium `registration-abuse` zůstává otevřené, váhy stejné.
 
 ## E-mailové akce
 
 <a id="action-local-jan1"></a>
 
-### Místní oprava vlastní stránky z 1. ledna 2027
+### Oprava vlastní stránky a ověření v DEV z 1. ledna 2027
 
 Na sestavení DEV `0324871` zůstalo po přerušení načítání knihoven i po
 13 sekundách jen kolečko. Osm jazyků aplikace dostalo u vypršeného odkazu
@@ -44,9 +44,9 @@ odpovědi na zápis stránka ukáže nejistý výsledek bez automatického opako
   byly místní. Při 7–9 znacích neodešel zápis, při 10 právě jeden.
   Po výpadku knihoven a ručním opakování proběhlo ověření právě jednou.
 - [Měření úložiště a otevřené otázky MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#action-storage-jan1).
-  Vydání čeká na ověření přesného zdroje v CI. [Web DEV](WEB_ENVIRONMENTS.md#bug-report-dev-result)
-  zůstává na původní verzi. Návrat klienta je možný vydáním původního
-  ověřeného webu bez migrace dat. Skutečné odkazy v DEV dál obsluhuje
+- [Web DEV](WEB_ENVIRONMENTS.md#auth-action-dev-jan1) prošel úplným CI
+  a následnou kontrolou neúplného odkazu v deseti jazycích na verzi
+  `80093de8f284caac`. Skutečné odkazy v DEV dál obsluhuje
   [výchozí stránka Firebase](../reference/PRODUCT_FLOWS.md).
   Při [BL-059](../BACKLOG.md#bl-059) zbývá ověřit jazyk e-mailu a celé
   cesty z aplikace po přepnutí globální adresy.

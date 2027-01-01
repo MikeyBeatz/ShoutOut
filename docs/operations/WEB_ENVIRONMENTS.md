@@ -1,5 +1,35 @@
 # Vývojový a produkční web
 
+<a id="auth-action-dev-jan1"></a>
+
+## Vlastní stránka e-mailových odkazů v DEV · 1. 1. 2027
+
+Projekt a web `shoutout-dev-46c81` používají od 01:36:30 UTC verzi
+`80093de8f284caac` ze [zdroje `2f30863d94eaeb6f8dbdd35fff47116d7e580213`](https://github.com/MikeyBeatz/ShoutOut/commit/2f30863d94eaeb6f8dbdd35fff47116d7e580213).
+Profil zůstal `dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
+SHA-256 manifestu je `2696d443c2484722ff9b3ad4e0365e47ec7efe3398b5c1472acad12b36f88ba4`.
+
+- [Úplné CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53063280679)
+  prošlo na druhý pokus se stejným zdrojem. Ověřeno 29 povinných kontrol
+  i dokumentace. V prvním pokusu [test souběžného úklidu názvů](../../tools/rules/notification_title_cleanup.integration.test.mjs)
+  napočítal 0 místo 5 změn. V místním emulátoru se při jednom ze šesti
+  pokusů přerušily obě transakce a všech pět dokumentů zůstalo beze změny.
+  V ostatních pěti pokusech uspěl vždy jeden zápis. Původní test i nástroj
+  zůstaly beze změny.
+- Z 69 souborů sestavení se kromě interního identifikátoru změnil jen
+  `auth-action.html`. CLI upozornilo na rovnítka v příkazu před nasazením.
+  Kontrola prošla a konfigurace Hostingu se nezměnila. S manifestem se
+  shodlo všech 68 veřejných souborů na `web.app`, pět vstupních souborů
+  na `firebaseapp.com` i cesta `/auth/action` na obou adresách.
+- Chrome při šířce 320 px na vydané stránce bez kódu ve všech deseti
+  jazycích zobrazil neplatný požadavek a návrat do aplikace. Formulář
+  zůstal skrytý a nevznikl požadavek na služby Auth. [Místní scénáře s kódem](REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
+  používaly simulované odpovědi. Šablony ani adresa skutečných e-mailů
+  se neměnily. Změna se netýká produkce.
+- Pro návrat lze znovu vydat [ověřený web `313fcf99b52c958c`](#bug-report-dev-result)
+  bez migrace dat. Pro budoucí audit registrací je připravená
+  [nová místní dvojice webů](REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1).
+
 <a id="bug-report-dev-result"></a>
 
 ## Podpora a přílohy v DEV · 31. 12. 2026
@@ -18,7 +48,7 @@ SHA-256 souboru manifestu je `dcae55e9d15c2c0860491bc506d08ee7e6e389d98284e44887
   přecházejí na stejnou frontu. U staré otevřené karty je potřeba nově
   načíst web. Předchozí [web `3ca3eb9d05908dbd`](#staff-city-search-dev)
   očekává přímé čtení, které je nyní uzavřené.
-- Pro příští audit registrací platí [nová místní příprava](REGISTRATION_OBSERVABILITY_2026-12-21.md#support-baseline).
+- Tomuto vydání odpovídala [místní příprava](REGISTRATION_OBSERVABILITY_2026-12-21.md#support-baseline).
   Žádná změna produkce ani aktivace auditního režimu.
 
 <a id="moderation-case-lock-dev"></a>

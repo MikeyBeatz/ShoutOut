@@ -817,7 +817,7 @@ ve druhém pokusu bez změny zdroje, workflow či limitů. První pokus překro�
 Ověřovač vydání potvrdil 29 požadovaných kontrol pro kandidáta a zvlášť
 i pro [návratový zdroj](WEB_ENVIRONMENTS.md#staff-city-search-dev).
 Tyto otisky platily před změnou podpory. Pro další práci použít
-[novou dvojici webů](#support-baseline), pokud jí stále odpovídá živý DEV.
+[aktuální dvojici webů](#action-baseline-jan1), pokud jí stále odpovídá živý DEV.
 
 | Místní výstup | Důkaz |
 |---|---|
@@ -874,6 +874,28 @@ nápovědu. [Čtecí kontrola](../../tools/registration_native_bucket.mjs)
 potvrdila shodu vydaných pravidel i vynucenou ochranu před veřejným
 přístupem. Archiv se nepřenášel do Cloud Shellu. Kandidát se nenasazoval
 a audit se nespustil. Před pilotem obnovit kontrolu vydání a obou relací.
+
+<a id="action-baseline-jan1"></a>
+
+#### Výchozí stav po změně stránky e-mailových odkazů 1. 1. 2027
+
+Po [vydání webu DEV](WEB_ENVIRONMENTS.md#auth-action-dev-jan1) nahrazuje
+tato sada [otisky z 31. prosince](#support-baseline). Z čistého zdroje
+`2f30863d94eaeb6f8dbdd35fff47116d7e580213` jsme porovnali 69 souborů
+v každém sestavení. Jediným rozdílem konfigurace je přednačtení reCAPTCHA.
+Systémový dohled je v obou zapnutý. Po [úplném CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53063280679)
+ověřovač potvrdil 29 povinných kontrol, otisk kandidáta a obsah archivu
+obnovy vůči Gitu. Nápověda rozbalené kopie funguje.
+
+| Výstup | SHA-256 |
+|---|---|
+| Návratový web, manifest verze `80093de8f284caac` | `2696d443c2484722ff9b3ad4e0365e47ec7efe3398b5c1472acad12b36f88ba4` |
+| Místní kandidát auditu, soubor manifestu | `ef71ffd104f5a0fca6b2c05582f28cb0e2b1082ea618f78e2c65d402f26eb823` |
+| Kandidát, normalizovaný manifest pro `--artifact-digest` | `8ce78ad577858a6720e24b388ccc8aa47540cbe7e154a19ff599ada1ebc5afe5` |
+| Archiv obnovy, 35 modulů a 79 451 bajtů | `bde736bbc54b305c8305d9d4855ebecf7602983788b29506c86dce40e12d108a` |
+
+Kandidát i archiv zůstaly místní. Živý audit se nespustil. Před pilotem
+znovu ověřit aktuální vydání, úložiště i připravenost obou relací.
 
 #### Provozní postup po schválení
 
