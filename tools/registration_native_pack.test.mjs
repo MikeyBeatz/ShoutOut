@@ -6,10 +6,11 @@ import {tmpdir} from 'node:os';
 import {basename, delimiter, dirname, join, posix} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {packNativeRecovery, recoveryModules} from './registration_native_pack.mjs';
+import {firestoreModules, packNativeRecovery, recoveryModules} from './registration_native_pack.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const entry = 'tools/registration_native_recovery_cli.mjs';
+const firestoreEntry = 'tools/registration_firestore_cli.mjs';
 const project = '--project=shoutout-dev-46c81';
 const workflow = '.github/workflows/flutter.yml';
 const checks = ['Test', 'Test development tools', 'Test Firestore Rules and server transactions',
@@ -18,7 +19,7 @@ const success = {status: 'completed', conclusion: 'success'};
 
 // Use a disposable Git repository with the real modules, never the caller's
 // index, global Git credentials, GitHub CLI or a live Firebase session.
-function fixture(t, {omit, origin = 'https://github.com/MikeyBeatz/ShoutOut.git'} = {}) {
+function fixture(t, {omit, firestore = false, origin = 'https://github.com/MikeyBeatz/ShoutOut.git'} = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'native-pack-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));
   const repo = join(dir, 'source');
@@ -37,7 +38,7 @@ function fixture(t, {omit, origin = 'https://github.com/MikeyBeatz/ShoutOut.git'
   git('remote', 'add', 'origin', origin);
   add('.gitignore', 'build/\n');
   add(workflow, ['  verify:', ...checks.map(n => '      - name: ' + n)].join('\n'));
-  for (const file of recoveryModules) {
+  for (const file of new Set(firestore ? [...recoveryModules, ...firestoreModules] : recoveryModules)) {
     if (file !== omit) add(file, readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n'));
   }
   for (const file of ['config/dev.json', 'docs/local/mock.json', 'tools/node_modules/mock.js',
@@ -46,6 +47,7 @@ function fixture(t, {omit, origin = 'https://github.com/MikeyBeatz/ShoutOut.git'
   git('-c', 'user.name=Mock', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
   const sha = git('rev-parse', 'HEAD').trim();
   const args = [project, '--source-commit=' + sha, '--ci-run=123'];
+  if (firestore) args.push('--firestore');
   const job = {...success, name: 'verify', steps: checks.map(name => ({...success, name}))};
   const ci = {...success, headSha: sha, jobs: [job], url: 'https://github.com/MikeyBeatz/ShoutOut/actions/runs/123'};
   const run = {headSha: sha, path: workflow};
@@ -61,10 +63,10 @@ function fixture(t, {omit, origin = 'https://github.com/MikeyBeatz/ShoutOut.git'
   return {dir, repo, shell, sha, pack, add, job, run};
 }
 
-test('portable module closure covers static and dynamic ESM references and contains no unneeded files', () => {
-  const files = new Set([entry, 'tools/registration_native_pilot.mjs']);
+function verifyClosure(entryPoint, modules) {
+  const files = new Set([entryPoint]);
   for (const file of files) {
-    assert(recoveryModules.includes(file), file);
+    assert(modules.includes(file), file);
     const source = readFileSync(join(root, file), 'utf8');
     for (const [, ref] of source.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?)['"]([^'"]+)['"]/g)) {
       if (ref.startsWith('node:')) continue;
@@ -72,7 +74,12 @@ test('portable module closure covers static and dynamic ESM references and conta
       files.add(posix.join(posix.dirname(file), ref));
     }
   }
-  assert.deepEqual([...files].sort(), recoveryModules);
+  assert.deepEqual([...files].sort(), modules);
+}
+
+test('portable module closure covers static and dynamic ESM references and contains no unneeded files', () => {
+  verifyClosure(entry, recoveryModules);
+  verifyClosure(firestoreEntry, firestoreModules);
 });
 
 test('approved archive runs the real help entry point in a fresh directory without Git, npm or secrets', t => {
@@ -133,10 +140,7 @@ test('approved archive runs the real help entry point in a fresh directory witho
 });
 
 const bash = process.platform === 'win32' ? join(process.env.ProgramFiles ?? '', 'Git', 'bin', 'bash.exe') : '/bin/bash';
-test('Cloud Shell command verifies the private copy before extraction', {skip: !existsSync(bash)}, t => {
-  const f = fixture(t);
-  const p = f.pack();
-  const file = join(f.shell, basename(p.path));
+function shellRunner(f, p) {
   const temp = join(f.dir, 'tmp');
   mkdirSync(temp);
   const run = () => spawnSync(bash, ['--noprofile', '--norc', '-c', p.shellCommand], {
@@ -144,6 +148,13 @@ test('Cloud Shell command verifies the private copy before extraction', {skip: !
     env: {HOME: f.shell, TMPDIR: temp, PATH: dirname(process.execPath) + delimiter + process.env.PATH,
       ...(process.platform === 'win32' && {SystemRoot: process.env.SystemRoot})},
   });
+  return {run, temp, file: join(f.shell, basename(p.path))};
+}
+
+test('Cloud Shell command verifies the private copy before extraction', {skip: !existsSync(bash)}, t => {
+  const f = fixture(t);
+  const p = f.pack();
+  const {run, temp, file} = shellRunner(f, p);
   writeFileSync(file, 'damaged');
   const bad = run();
   assert.notEqual(bad.status, 0);
@@ -157,9 +168,62 @@ test('Cloud Shell command verifies the private copy before extraction', {skip: !
   assert.match(good.stdout, /restore/);
 });
 
+test('Firestore archive runs offline without the audit CLI, npm, config or a signed-in account', t => {
+  const f = fixture(t, {firestore: true});
+  const p = f.pack();
+  assert.equal(p.path, join(f.repo, 'build', 'registration-firestore-' + f.sha + '.tar.gz'));
+  assert.equal(p.files, firestoreModules.length);
+  assert.deepEqual(f.pack(), p);
+  assert.equal(p.sha256, createHash('sha256').update(readFileSync(p.path)).digest('hex'));
+  execFileSync('tar', ['-xzf', p.path], {cwd: f.shell, windowsHide: true});
+  const paths = readdirSync(f.shell, {recursive: true}).map(name => name.replaceAll('\\', '/')).sort();
+  assert.deepEqual(paths, ['functions', 'tools', ...firestoreModules].sort());
+  assert(!paths.includes(entry));
+  const env = {HOME: f.shell, USERPROFILE: f.shell, PATH: ''};
+  if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+  const run = arg => spawnSync(process.execPath, [firestoreEntry, arg],
+    {cwd: f.shell, env, encoding: 'utf8', timeout: 10000, windowsHide: true});
+  const help = run('--help');
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(JSON.stringify(JSON.parse(help.stdout).usage), /restore/);
+  assert.equal(run('pilot').status, 1);
+  assert.deepEqual(readdirSync(f.shell).sort(), ['functions', 'tools']);
+  f.job.steps[0].conclusion = 'skipped';
+  assert.throws(f.pack, /complete-exact-ci-required/);
+});
+
+test('Cloud Shell can verify the Firestore archive again without overwriting an earlier session',
+  {skip: !existsSync(bash)}, t => {
+    const f = fixture(t, {firestore: true});
+    const p = f.pack();
+    const {run, temp, file} = shellRunner(f, p);
+    const prefix = 'shoutout-firestore-' + f.sha + '-';
+    const dirs = () => readdirSync(f.shell).filter(n => n.startsWith(prefix));
+    writeFileSync(file, 'damaged');
+    assert.notEqual(run().status, 0);
+    const [bad] = dirs();
+    assert.deepEqual(readdirSync(join(f.shell, bad)), ['recovery.tar.gz']);
+    copyFileSync(p.path, file);
+    const unpack = () => {
+      const result = run();
+      assert.equal(result.status, 0, result.stderr);
+      const dir = result.stdout.trim().split('/').at(-1);
+      assert.match(result.stdout, /FIRESTORE_DIR=/);
+      assert(dirs().includes(dir));
+      assert(existsSync(join(f.shell, dir, firestoreEntry)));
+      return dir;
+    };
+    const first = unpack();
+    writeFileSync(join(f.shell, first, 'marker'), 'keep');
+    assert.notEqual(unpack(), first);
+    assert.equal(readFileSync(join(f.shell, first, 'marker'), 'utf8'), 'keep');
+    assert.deepEqual(readdirSync(temp), []);
+  });
+
 test('only the exact DEV command can reach source checks', () => {
   const args = [project, '--source-commit=' + 'a'.repeat(40), '--ci-run=1'];
   for (const argv of [[], args.slice(1), [...args, project], [...args, '--apply'], [...args, '--output=elsewhere'],
+    [...args, '--firestore', '--firestore'], [...args, '--firestore=1'], [...args, '--firestore', '--apply'],
     [project, '--source-commit=HEAD', args[2]], ['--project=shoutout-production-a1b34', ...args.slice(1)]]) {
     assert.throws(() => packNativeRecovery(argv, {exec: () => assert.fail()}), /native-pack-arguments/);
   }

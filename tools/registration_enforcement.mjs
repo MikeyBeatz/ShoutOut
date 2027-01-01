@@ -1,14 +1,22 @@
-// Local rehearsals only. No credential source, HTTP client, deployment or apply command.
-// Audit recovery has a different receipt type and still rejects enforced modes.
+// Shared state machine without credentials or network access. Local rehearsals
+// and the single-service DEV window have incompatible plans and receipts.
 import {isDeepStrictEqual as same} from 'node:util';
 import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
 import {nativeSnapshotConfig} from './registration_protection_cloud.mjs';
 import {digest, target} from './registration_protection_state.mjs';
-import {nativeModeResource} from './registration_native_window.mjs';
+import {NativeChangeNotSent, nativeModeResource} from './registration_native_window.mjs';
 import {nativeWebConfig} from './registration_native_release.mjs';
 import {checkReportWindow} from './registration_native_audit.mjs';
 
 export const kind = 'local-enforcement-rehearsal-v1';
+export const devFirestoreKind = 'dev-firestore-window-v1';
+export const firestoreHosting = 'e2ebc91716f3bfd0';
+// Fixed windows from the Chrome and Safari audits. Never combine overlapping
+// series. The current Hosting version is the verified, restored regular web.
+export const firestoreAudits = Object.freeze([
+  Object.freeze({start:'2027-01-01T16:00:29.123Z', end:'2027-01-01T16:09:42.047Z'}),
+  Object.freeze({start:'2027-01-01T18:41:35.737Z', end:'2027-01-01T18:51:10.212Z'}),
+]);
 const fields = ['firestore', 'email', 'auth'];
 const observe = {firestore:'UNENFORCED', email:'AUDIT', auth:'UNENFORCED'};
 const enabled = {firestore:'ENFORCED', email:'ENFORCE', auth:'ENFORCED'};
@@ -17,8 +25,8 @@ function check(ok, reason) {
   if (!ok) throw Error('rehearsal-' + reason);
 }
 
-function checkSample(field, report) {
-  checkReportWindow(report);
+function checkSample(field, report, now) {
+  checkReportWindow(report, now);
   check(report.project === target.project && report.readOnly === true &&
     report.authorizesLiveChanges === false && report.acceptance === 'manual-review-required' &&
     same(report.overlap, []), 'audit-window');
@@ -80,6 +88,26 @@ function snapshot(resources) {
   return Object.fromEntries(fields.map(field => [field, inspect(field, resources[field])]));
 }
 
+// Unlike the preload rehearsal, this window never releases or switches a web
+// build. The portable package needs neither config/dev.json nor local secrets.
+export function firestorePreview({resources, reports, hosting, operator, issued}) {
+  check(hosting === firestoreHosting && /^[a-f0-9]{64}$/.test(operator) &&
+    Number.isSafeInteger(issued) && issued > 0 && reports?.length === 2, 'firestore-preview');
+  const baseline = snapshot(resources);
+  check(fields.every(key => baseline[key].mode === 'OFF'), 'firestore-baseline');
+  const samples = firestoreAudits.map(({start, end}, i) => {
+    const report = reports[i];
+    check(report.start === start && report.end === end, 'audit-window');
+    checkSample('firestore', report, issued);
+    const counts = ['firestoreService','firestoreResource','firestoreVerdict']
+      .map(key => report.appCheck[key].expected);
+    check(same(counts, i ? ['206','206','203'] : ['116','113','110']), 'audit-counts');
+    return digest({start, end, counts});
+  });
+  return {kind:devFirestoreKind, field:'firestore', project:target.project, authorizesLiveChanges:false,
+    operator, issued, hosting, samples, baseline};
+}
+
 export function previewEnforcement({field, resources, report, candidate, rollback, reviewedRules}) {
   check(fields.includes(field), 'field');
   check(same(candidate, nativeWebConfig(true)) && same(rollback, nativeWebConfig(false)) &&
@@ -106,13 +134,15 @@ function change(field, mode, current) {
   return {name, updateMask:mask, body};
 }
 
-function context({plan, planDigest, runId, exclusive, journal, model}) {
+function context({plan, planDigest, runId, exclusive, journal, model, sessionKind = kind}) {
   const {field, baseline} = plan;
+  check(sessionKind === kind || (sessionKind === devFirestoreKind && field === 'firestore' &&
+    plan.hosting === firestoreHosting && fields.every(key => baseline[key].mode === 'OFF')), 'kind');
   check(exclusive === true && typeof runId === 'string' && /^[a-f0-9]{32}$/.test(runId) &&
-    model?.kind === kind && plan.kind === kind && plan.project === target.project &&
+    model?.kind === sessionKind && plan.kind === sessionKind && plan.project === target.project &&
     plan.authorizesLiveChanges === false && fields.includes(field) &&
     ['OFF', observe[field]].includes(baseline[field].mode) && digest(plan) === planDigest, 'binding');
-  const identity = {kind, runId, planDigest, field};
+  const identity = {kind:sessionKind, runId, planDigest, field};
   function verify(phase, revision) {
     const versioned = field !== 'email' && ['active','restoring','restored','closed'].includes(phase);
     check(versioned ? typeof revision === 'string' && /^[a-f0-9]{64}$/.test(revision) :
@@ -149,7 +179,11 @@ async function restore(ctx) {
   const restored = field === 'firestore' && phase === 'restored';
   check(restored || ['prepared','starting','active','restoring','closed'].includes(phase), 'phase');
   verify(phase, revision);
-  const current = await ctx.model.read();
+  // An unrelated Auth outage must not block a conditional Firestore rollback.
+  // Closing the receipt still requires verification of all three services.
+  const readTarget = ctx.model.readFirestore && field === 'firestore'
+    ? async () => ({firestore:await ctx.model.readFirestore()}) : () => ctx.model.read();
+  const current = ['active','starting','restoring'].includes(phase) ? await readTarget() : await ctx.model.read();
   const actual = inspect(field, current[field]);
   const original = baseline[field].mode;
   async function confirmRestored(resources, state, expectedRevision) {
@@ -175,7 +209,7 @@ async function restore(ctx) {
     // Firestore uses a conditional PATCH. Keep its known active revision
     // recoverable through the last read, until the request can be dispatched.
     if (field !== 'firestore') await record('restoring', actual.revision);
-    const latest = (await ctx.model.read())[field];
+    const latest = (await readTarget())[field];
     check(same(actual, inspect(field, latest)), 'restore-drift');
     if (field === 'firestore') {
       verify(phase, revision);
@@ -185,7 +219,12 @@ async function restore(ctx) {
     let response;
     try {
       response = await ctx.model.patch(change(field, original, latest));
-    } catch {
+    } catch (error) {
+      if (ctx.sessionKind === devFirestoreKind && error instanceof NativeChangeNotSent) {
+        verify('restoring', actual.revision);
+        await record('active', actual.revision);
+        throw error;
+      }
       // Only a subsequent observation can establish that the write took effect.
     }
     if (field === 'firestore' && response !== undefined) {
@@ -242,7 +281,8 @@ async function exercise(ctx) {
   check(ctx.journal.load() === null, 'restore-only');
   signal?.throwIfAborted();
   const current = await model.read();
-  check(same(plan, previewEnforcement({...ctx.evidence, field, resources:current})), 'preview-changed');
+  const preview = ctx.sessionKind === devFirestoreKind ? firestorePreview : previewEnforcement;
+  check(same(plan, preview({...ctx.evidence, field, resources:current})), 'preview-changed');
   signal?.throwIfAborted();
   await record('prepared');
   verify('prepared', null);
@@ -263,7 +303,16 @@ async function exercise(ctx) {
   }
   verify('starting', null);
   try {
-    const response = await model.patch(change(field, enabled[field], latest[field]));
+    let response;
+    try {
+      response = await model.patch(change(field, enabled[field], latest[field]));
+    } catch (error) {
+      if (ctx.sessionKind === devFirestoreKind && error instanceof NativeChangeNotSent) {
+        verify('starting', null);
+        await record('prepared');
+      }
+      throw error;
+    }
     if (field === 'firestore') {
       // Persist the acknowledged etag before any readback. A different writer
       // can reapply the same mode before the next request or during a crash.
@@ -283,5 +332,5 @@ async function exercise(ctx) {
   } finally {
     await restore(ctx);
   }
-  return {kind, field, restored:true, authorizesLiveChanges:false};
+  return {kind:plan.kind, field, restored:true, authorizesLiveChanges:false};
 }

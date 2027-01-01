@@ -8,7 +8,8 @@ Na [živé ověření DEV 1. 1. 2027](#pilot-result-jan1) navazuje
 [místní příprava vynucení po službách](#enforcement-local-jan1),
 [ověření Business registrace v Safari](#safari-business-jan1) a
 [srovnání auditů s návrhem pořadí ochran](#comparison-jan1).
-Následuje [místní ověření klientů Firestore a návratu](#firestore-readiness-jan1).
+Následuje [místní ověření klientů Firestore](#firestore-readiness-jan1)
+a [samostatný návrat přes Cloud Shell](#firestore-shell-jan1).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -517,13 +518,105 @@ a simulujeme autentizační službu, poskytovatele App Check i server Firestore.
 | Diagnostika | [Přímá REST kontrola moderátora](../../tools/verify_moderator_client_access.mjs) posílá pouze ID token. Po zapnutí nepoužívat její odmítnutí jako důkaz funkce Rules. [Kontrola expirace](../../tools/expiry_client_probe.mjs) používá relaci otevřené aplikace. Správcovský přístup nedokládá funkčnost klienta. |
 | Návrat | Místní převzetí vyžaduje čitelný soubor, identifikátor běhu, otisky původního plánu a správce, zastavenou původní relaci a výhradní správu. Ztrátu disku nepokrývá. Před živou změnou ověřit dostupnost dokladu i správce nezávisle na zařízení a klientském přístupu k Firestore. |
 
-**Další rozhodnutí.** Předložit zvlášť postup pro samotný Firestore v DEV
-podle [podmínek živého kroku](#comparison-jan1). Předem ověřit výchozí
+**Návaznost.** [Návrh pro samotný Firestore v DEV](#firestore-shell-jan1) vychází
+z [podmínek živého kroku](#comparison-jan1). Předem ověřit výchozí
 režim, správcovskou cestu zpět a aktivní klienty. Při neshodě nic nezapínat.
 Auth a e-mailová reCAPTCHA zůstávají mimo tento krok.
 Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
 místní testy pracují jen se syntetickými údaji. Nevzniká nové zpracování
 uživatelských dat ani změna retence.
+
+<a id="firestore-shell-jan1"></a>
+
+## Samostatný návrat App Check pro Firestore · místně 1. 1. 2027
+
+**Stav.** Prošlo 52 cílených kontrol na Node 22.23.4 včetně podtestů.
+Síť, přihlašovací údaje a odpovědi služeb byly simulované. Test balení
+ověřil i spuštění z rozbaleného archivu bez npm a bez konfigurace PC.
+Tato příprava neměnila DEV. Skutečné přepnutí, účinek na aplikaci a návrat
+v Cloud Shellu musí potvrdit samostatný pilot.
+
+```powershell
+node --test tools/registration_firestore_transport.test.mjs tools/registration_enforcement.test.mjs tools/registration_native_pack.test.mjs tools/registration_native_session.test.mjs
+```
+
+**Co využíváme z minula.** Přebíráme kontrolu správce, projektu, webu,
+metrik a revizí. Nástroj čte oba [lednové výřezy](#comparison-jan1)
+a ověřuje tři hodnoty každého zvlášť. Žádné opakování registrace, resetu
+hesla ani předání zkušebních souborů. Původní návrat z auditu přijímá
+u Firestore jen pozorování. Nový [příkaz](../../tools/registration_firestore_cli.mjs)
+rozlišuje vlastní potvrzené zapnutí `ENFORCED` od změny cizího správce.
+[Správcovský přístup](../../tools/registration_firestore_transport.mjs)
+používá pouze `shoutout-dev-46c81` / `696035472864` a vlastníka projektu.
+Změnit lze jedině `enforcementMode` služby `firestore.googleapis.com`,
+vždy přes [PATCH](https://firebase.google.com/docs/reference/appcheck/rest/v1/projects.services/patch)
+s [aktuálním etag](https://firebase.google.com/docs/reference/appcheck/rest/v1/projects.services).
+
+### Postup pro jeden DEV pilot ke schválení
+
+1. Po schválení společného pushe a úspěchu úplného CI přesného zdroje
+   použít z čisté kopie [balení](../../tools/registration_native_pack.mjs)
+   s volbami `--firestore --project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh>`.
+   Nahrát archiv do běžného [Cloud Shellu s trvalým domovským adresářem](https://docs.cloud.google.com/shell/docs/how-cloud-shell-works)
+   vlastníka na PC. Použít vrácený `shellCommand`, který před rozbalením ověří otisk.
+   Z druhého terminálu téhož účtu ověřit dostupnost stejné složky a čtecí
+   `inspect`. Dočasný režim bez zachování domovského adresáře nepoužívat.
+2. V rozbalené složce použít `node tools/registration_firestore_cli.mjs --help`.
+   Pro všechny operace platí `--project=shoutout-dev-46c81 --persistent-home`.
+   Nejdřív `preflight`. Ověřit vlastníka, běžný web `e2ebc91716f3bfd0`,
+   tři režimy OFF, oba souhrny a nepoužitý doklad. Zkontrolovat aktuální
+   metriky a [aktivní klienty](#firestore-readiness-jan1) včetně případných
+   nativních sestavení. Potvrdit výhradní správu, dostupný návrat,
+   náklady a připravený prohlížeč. Při nejasnosti zůstat OFF.
+3. Použít jeden existující testovací účet a pouze jeho vlastní profil.
+   Před změnou, při vynucení a po návratu porovnat vždy jedno čtení
+   s platným App Check a jedno se stejným přihlášením bez App Check.
+   Očekávaná dvojice výsledků je povoleno/povoleno, povoleno/odmítnuto,
+   povoleno/povoleno. Vyžadovat odpověď serveru. Samotné odmítnutí,
+   mezipaměť ani čtení správce nestačí. Nepřenášet tokeny do chatu, souboru
+   ani výpisu. Zahrnout běžné načtení existujícího profilu na webu.
+4. Výhradně po samostatném souhlasu použít jednou `pilot` s otiskem
+   a časem náhledu starého nejvýše 10 minut. Příprava před odesláním
+   smí trvat nejvýše minutu. Přepnutí ovlivní všechny klienty DEV.
+   [Propagace](https://firebase.google.com/docs/app-check/enable-enforcement)
+   může trvat až 15 minut. Po potvrzení aktivní revize ověřit ve druhém
+   terminálu shodu přes `inspect`. Při neshodě, selhání běžného čtení
+   nebo po dokončení kontroly ihned zahájit návrat klávesou Enter.
+   Přerušení terminálu, signál nebo uplynutí 24 minut od spuštění příkazu
+   vyvolá pokus o návrat, pokud proces stále běží. Dokončení propagace
+   tím není zaručené. Čekání na ověření OFF neprodlužuje zapnutí.
+5. Ověřit `closed`, shodu všech tří režimů a webu, poté chování klienta po
+   návratu. Zaznamenat odděleně výsledek kontrol a výsledek návratu.
+   Bez automatického opakování. Další zapnutí vyžaduje nové rozhodnutí.
+
+**Rozsah a náklady.** Nejvýše dvě změny režimu, šest cílených čtení vlastního
+profilu plus běžná činnost klienta, kontrola správce a metrik. Počítat
+s běžným účtováním projektu včetně případného vydání tokenu. Před startem
+potvrdit limit nákladů. Žádná nová služba, změna rozpočtu, webu, Rules,
+Functions, účtu, dat aplikace, Auth ani e-mailové reCAPTCHA. Produkce je
+mimo rozsah. Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+místní testy pracují jen s umělými údaji. Doklad obsahuje režimy, identifikátory
+běhu a otisky včetně otisku správce. Neobsahuje přístupové údaje ani profil.
+Zachovat uzavřený doklad jako pojistku proti opakování. Zkušební kopie nástroje
+uklidit podle pravidel po potvrzení návratu. Retence aplikace se nemění.
+
+### Přerušení nebo ztráta PC
+
+- [Doklad](../../tools/registration_firestore_recovery.mjs) leží v soukromé
+  složce `$HOME/.shoutout-firestore-dev/firestore-window-v1.json` mimo archiv.
+  Stejný vlastník může otevřít Cloud Shell z jiného počítače a použít stejnou
+  ověřenou verzi. Výpadek celého Cloud Shellu, ztrátu domovského adresáře
+  či oprávnění vlastníka tento postup nepokrývá.
+- Nejdřív `inspect`. Po ověření zastavení původního procesu, výhradní správy,
+  shody běhu, otisku plánu a aktivní revize lze použít jen `restore` podle
+  nápovědy. Návrat ke stavu OFF funguje přes správu App Check bez čtení
+  dokumentů Firestore. Výpadek Auth může oddálit závěrečnou kontrolu.
+  Ve stavu `restored` se dokončí kontrola bez dalšího zápisu.
+- [Testy](../../tools/registration_firestore_transport.test.mjs) rozlišují
+  prokazatelně neodeslanou změnu a nejasný výsledek po odeslání. Při chybějícím
+  potvrzení aktivace, nejasném rozpracovaném návratu, cizí revizi nebo
+  neprokázaném vlastnictví zámku zastavit a ověřit stav se správcem projektu.
+  Nemazat zámek ani doklad, neopakovat zapnutí a nepřepisovat cizí změnu.
 
 <a id="native-audit-preview"></a>
 

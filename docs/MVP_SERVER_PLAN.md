@@ -266,8 +266,9 @@ prošla včetně obnovy hesla, návratu na stejnou čekající žádost a jejíh
 zrušení. Počet tokenů pro přihlášení zachytil až delší odečet.
 [Srovnání auditů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1)
 doporučuje začít u Firestore. [Kontroly SDK a převzetí](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-readiness-jan1)
-prošly místně. Zbývá potvrdit skutečné klienty a nezávislý návrat v DEV,
-rozhodnout o prahu pro hesla a ověřit vynucení po službách i v produkci.
+prošly místně včetně [návratu přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-shell-jan1).
+Zbývá potvrdit skutečné klienty, účinek a návrat Firestore v DEV, rozhodnout
+o prahu pro hesla a ověřit vynucení po službách i v produkci.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

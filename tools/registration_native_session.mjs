@@ -14,7 +14,7 @@ function check(ok) {
   if (!ok) throw Error('native-private-session-unproven');
 }
 
-async function bodyOf(response, limit) {
+export async function bodyOf(response, limit) {
   const size = response.headers.get('content-length');
   check(size === null || (/^\d+$/.test(size) && +size <= limit));
   const chunks = [];

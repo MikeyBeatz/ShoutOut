@@ -62,8 +62,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    prošly místně. [Business registrace v Safari na iPhonu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
    prošla včetně zrušení žádosti a úklidu. Na [srovnání auditů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1)
    navázalo [místní ověření Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-readiness-jan1).
-   Připravit samostatný návrh pro DEV včetně nezávislého návratu a kontroly
-   aktivních klientů. Živé přepnutí schválit po službách.
+   [Návrat přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-shell-jan1)
+   prošel simulací. Po schválení a CI ověřit aktivní klienty a dočasně
+   zapnout jen App Check pro Firestore v DEV. Doložit účinek i návrat OFF.
 3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
    se otevřely oběma oprávněným rolím. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
    je doloženo. Produkční akceptace zůstává samostatná.
