@@ -7,7 +7,9 @@
 Projekt a web `shoutout-dev-46c81` dostaly v 01:36:30 UTC verzi
 `80093de8f284caac` ze [zdroje `2f30863d94eaeb6f8dbdd35fff47116d7e580213`](https://github.com/MikeyBeatz/ShoutOut/commit/2f30863d94eaeb6f8dbdd35fff47116d7e580213).
 Po [zastaveném auditu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-stop-jan1)
-od 14:41:32 UTC běží stejné sestavení pod verzí `4925804cb78161d8`.
+bylo od 14:41:32 UTC stejné sestavení pod verzí `4925804cb78161d8`.
+Po [dokončeném auditu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
+je od 16:11:02 UTC znovu nasazené pod verzí `468eb41ab12761c2`.
 Profil zůstal `dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
 SHA-256 manifestu je `2696d443c2484722ff9b3ad4e0365e47ec7efe3398b5c1472acad12b36f88ba4`.
 
@@ -456,8 +458,8 @@ souběhu se stránkováním. Změny dat, Functions ani pravidel nejsou potřeba.
 
 ## Kandidát DEV pro audit registrací
 
-[Kandidát auditu a návratový web](REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
-mají stejný zdroj `2f30863`. Kandidát zachovává profil
+[První kandidát a návratový web](REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
+měly stejný zdroj `2f30863`. Kandidát zachovává profil
 [nasazeného webu](#auth-action-dev-jan1) včetně `--technical-logs` a přidává
 `--registration-preload`. Před pilotem ověřit, že aktuální vydání DEV
 stále odpovídá návratové verzi a jejímu manifestu. Při neshodě zastavit
@@ -466,6 +468,16 @@ složkách, aby se nepřepsal návratový web ani jeho manifest.
 Kontrola vydání i kontrola před nasazením vyžadují přesné úplné CI
 a oba přepínače. [Příkazy](REGISTRATION_OBSERVABILITY_2026-12-21.md#audit-release-inputs)
 platí jen pro DEV. [Výsledek dočasného vydání a návratu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-stop-jan1).
+
+Pro [druhý průchod](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
+po [CI 53157282216](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53157282216)
+běžel od 15:58:19 do 16:11:02 UTC 1. 1. 2027 auditní web `dd69ff69a08e5ce7`
+ze zdroje `c77d57b83d0007723b076cf75cf0050cc01305ec`. Otisk artefaktu
+byl `8c9b65daa6ac9dddde8da28615d214ed1284bb935762c6f93ea6779e1522053d`.
+Oproti prvnímu kandidátovi se v obsahu lišil pouze neveřejný `.last_build_id`.
+Oproti návratovému profilu se změnilo jediné nastavení `registrationRecaptchaPreload`.
+U kandidáta i návratu se ověřil kanál live, konfigurace, 68 souborů na
+`web.app`, pět na `firebaseapp.com` a cesta `/auth/action` na obou adresách.
 
 ## Jednotné načítání 22. 12. 2026
 

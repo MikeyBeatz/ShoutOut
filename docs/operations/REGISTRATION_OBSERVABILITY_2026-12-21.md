@@ -4,6 +4,9 @@
 [Audit 16. 12.](REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result) ·
 [Předání 20. 12.](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 
+Aktuální výsledek najdeš v [živém ověření DEV 1. 1. 2027](#pilot-result-jan1).
+Níže uvedený původní rozsah popisuje přípravu z 21. 12.
+
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
 Živá aktivace, vytváření účtů, změna kvót a odesílání zpráv zůstávají mimo
 tento úsek. Všechny nové funkce jsou ve výchozím stavu vypnuté.
@@ -912,7 +915,7 @@ Na tuto přípravu navázal [jeden pokus v DEV](#pilot-stop-jan1).
 Všechny časy jsou v UTC. PC i Cloud Shell potvrdily shodné otisky před
 vydáním i po něm. Na `shoutout-dev-46c81` byl od 14:37:19 do 14:41:32
 web `6363fe4a75e127c4` s přednačtením. [Návratový web](WEB_ENVIRONMENTS.md#auth-action-dev-jan1)
-má novou verzi `4925804cb78161d8` ze stejného zdroje a původního manifestu.
+měl verzi `4925804cb78161d8` ze stejného zdroje a původního manifestu.
 U obou vydání souhlasila konfigurace, živý kanál, 68 souborů na `web.app`,
 pět na `firebaseapp.com` a cesta `/auth/action` na obou adresách.
 
@@ -931,13 +934,13 @@ pět na `firebaseapp.com` a cesta `/auth/action` na obou adresách.
   původního doloženého času do kopie v paměti přesně obnovilo výchozí
   otisk inventury. Žádné datum jsme do služby nezapisovali.
 - Nula kroků uživatele. Ověřena nepřítomnost testovacího účtu v Auth.
-  Pro okno 19,218 s hlásí `native-report` chybějící vzorky. Registrace,
-  ověření e-mailu, reset, přihlášení a vyhodnocení App Check zůstávají otevřené.
+  Pro okno 19,218 s hlásí `native-report` chybějící vzorky. Registraci,
+  ověření e-mailu, reset, přihlášení a App Check ověřil až [nový průchod](#pilot-result-jan1).
 - PC a vzdálený doklad se shodují na uzavřené verzi 8. Při
   `protectedStateMatched=false` [úklid](../../tools/registration_native_cleanup.mjs)
-  mazání zakazuje. Zůstává osm soukromých objektů o celkové velikosti
-  5 440 bajtů a jejich řídicí dokument ve Firestore. Uchovat také původní
-  místní doklad. Nespouštět další aktivaci nad touto relací.
+  mazání zakazuje. Do [samostatného úklidu](#cleanup-result-jan1) zůstalo
+  osm soukromých objektů o celkové velikosti 5 440 bajtů a jejich řídicí
+  dokument ve Firestore. Nespouštět další aktivaci nad touto relací.
 
 <a id="pilot-reconciliation-jan1"></a>
 
@@ -974,10 +977,88 @@ node tools/registration_native_retire.mjs check --project=shoutout-dev-46c81 --s
    s novým identifikátorem a ověřením obou relací.
 
 Místně prošlo 325 cílených testů včetně změn konfigurace, ztracené odpovědi,
-přerušení po jednotlivých zápisech a kolizí při archivaci. Živý úklid čeká na CI.
+přerušení po jednotlivých zápisech a kolizí při archivaci.
 Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist) zůstávají
 účel, přístupy a lhůty stejné. Do zdroje patří jen kontrolní otisky a technické
 údaje o konfiguraci. Přihlašovací údaje ani obsah soukromého dokladu se neukládají do Gitu.
+
+<a id="cleanup-result-jan1"></a>
+
+#### Dokončený úklid prvního pokusu 1. 1. 2027
+
+Zdroj `c77d57b` prošel [úplným CI 53157282216](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53157282216).
+Nástroj potvrdil 29 povinných kontrol. Náhled našel všech osm očekávaných
+verzí. Po potvrzení výhradní správy příkaz `retire` odstranil osm objektů
+a jejich řídicí dokument. Následný výpis včetně generací byl prázdný,
+čtení dokumentu vrátilo 404 a místní archiv měl shodný otisk všech bajtů
+jako původní soubor. Původní neúspěšný výsledek zůstal zachovaný.
+V 15:53 UTC byla obě místa pro doklady volná a všechny tři režimy OFF.
+Testovací adresa zůstala nepoužitá. Úklid nezměnil služby ani Hosting.
+
+<a id="pilot-result-jan1"></a>
+
+#### Živé ověření DEV 1. 1. 2027
+
+Po [úklidu prvního pokusu](#cleanup-result-jan1) proběhl právě jeden nový
+průchod v `shoutout-dev-46c81`. Časy jsou v UTC. PC a Cloud Shell ověřily
+shodný stav před vydáním i po něm. Archiv obnovy měl 36 souborů z téhož
+čistého [zdroje](https://github.com/MikeyBeatz/ShoutOut/commit/c77d57b83d0007723b076cf75cf0050cc01305ec)
+jako [dočasný web](WEB_ENVIRONMENTS.md#registration-audit-web).
+Převzetí v nouzi nebylo potřeba. Při prvním kopírování v Cloud Shellu nebyl
+archiv v domovské složce. Druhý příkaz ověřil soubor podle SHA-256 před
+rozbalením, bez změny nastavení projektu.
+
+| Výstup nového průchodu | SHA-256 |
+|---|---|
+| Archiv obnovy pro Cloud Shell | `40ce28a7db5c20119477b66376015d69287e5ef5a54d8612464cfb771e62ad7a` |
+| Soubor manifestu auditního webu | `1a70def193a99d3ebd746bdb55f62be5e3632245370efde80c543bdbb57e11fe` |
+
+- Okno začalo v 16:00:29.123. V 16:01:16.005 po 46,882 s byly potvrzeny
+  režimy AUDIT pro e-mail a UNENFORCED pro App Check u Auth i Firestore.
+  Stávající registrační ochrana zůstala zapnutá. Proběhlo osm kroků z dvaceti.
+- Uživatel v anonymním Chromu ověřil vytvoření jednoho osobního účtu,
+  ověření e-mailu, vlastní profil a odhlášení. Poté vyžádal obnovu hesla,
+  heslo změnil a přihlásil se novým heslem. Server potvrdil ověřený profil
+  a změnu posledního přihlášení z 16:02:48.854 na 16:08:15.757 u téhož účtu.
+- Měření skončilo v 16:09:42.047 přes `operator-stop`. Návrat v pořadí
+  Firestore, Auth, e-mail skončil v 16:10:25.709. Uzavřený doklad verze 25
+  má `protectedStateMatched=true` a `outputLost=false`. Samostatné čtení
+  ověřilo shodu obou dokladů a v 16:10:43.513 všechny tři režimy OFF.
+- Po návratu původního webu v 16:11:02.860 běžný úklid odstranil 25 verzí
+  a řídicí dokument. Následná kontrola nenašla ani jednu vzdálenou generaci
+  a čtení dokumentu vrátilo 404. Na PC zůstal uzavřený doklad.
+- Uživatel smazal jen vlastní zkušební účet a vrátil se na přihlášení.
+  Auth potvrdil jeho nepřítomnost. Žádost uchovává čas potvrzení 16:13:16.359.
+  Úloha svázaná se stejnou žádostí podle času vytvoření dosáhla v 16:22:08.931
+  fáze `content-archived` bez dalšího naplánovaného kroku. Retenční záznamy
+  zůstávají pod původními lhůtami.
+
+Oba odečty `native-report` ohraničené začátkem a koncem měření se shodují.
+Žádný vzorek nepřekročil hranici okna. U všech tří webových toků hesla
+byl jeden platný token a jeden úspěšný verdikt. Jiných ani nezařazených
+výsledků nebylo. Týká se to `signUpPassword`, `getOobCode` a
+`signInWithPassword`. Skutečnou změnu hesla dokládá také klientský průchod.
+
+| App Check pro cílovou aplikaci | Platné a povolené | Ostatní |
+|---|---:|---:|
+| Auth | 8 | 0 |
+| Firestore podle služby | 116 | 0 |
+| Firestore podle prostředku | 113 | 0 |
+| Firestore podle verdiktu | 110 | 0 |
+
+Tři řady Firestore se mohou překrývat. Nesčítat je. Všechny tři vzorky
+hodnocení rizika spadly do posledního intervalu histogramu. Agregáty nelze
+přiřadit jednotlivým požadavkům. Jeden úspěšný účet neověřuje chybné nebo
+chybějící tokeny ani vhodnost prahů pro širší provoz.
+
+Měsíční metrika projektu `assessment_count` k 16:15 UTC uváděla šest
+vyhodnocení. Tento počet neudává spotřebu celé organizace ani cenu pilotu.
+[Rozpočet](#live-audit-preparation) se nezvyšoval. Skutečné náklady ověřit
+s odstupem ve fakturaci. Podle [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+byl tester před registrací informován o vyhodnocování signálů u Googlu.
+Žádné změny pravidel, rolí, účelu zpracování, retenčních lhůt ani produkce.
+Zůstávají [doručení upozornění](#notification-deferred), posouzení
+reprezentativnosti vzorku a samostatné rozhodnutí o vynucení.
 
 #### Provozní postup po schválení
 
@@ -1119,5 +1200,5 @@ dvou obnov, výpadek mezi zápisy a zastaralou verzi. V emulátorech prošlo
 a [Storage](../../tools/rules/storage.rules.test.mjs). Šest nových případů
 potvrdilo zákaz přístupu z aplikace pro nepřihlášeného klienta, uživatele
 i roli owner. Testy pravidel nekontrolují cloudové IAM ani již vydané odkazy.
-[Čtení z telefonu](#iphone-dev-access) prošlo samostatně. Skutečné vydání
-a návrat v DEV zbývá ověřit.
+[Čtení z telefonu](#iphone-dev-access) prošlo samostatně. [Skutečné vydání
+a návrat v DEV](#pilot-result-jan1) byly ověřeny 1. 1. 2027 s Cloud Shellem na PC.

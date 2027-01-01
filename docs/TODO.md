@@ -54,10 +54,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    i [nácvik převzetí v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
    prošly včetně úklidu. [Místní příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
    ověřila shodu relací, cíl obnovy a zachování Systémového dohledu.
-   [Kandidát auditu a návratový web](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
-   odpovídají vydání `2f30863`. [Pilot se zastavil před registrací](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-stop-jan1).
-   [Oprava porovnání času](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-reconciliation-jan1)
-   prošla místně. Po CI uklidit osm verzí a ověřit nový průchod v samostatné relaci.
+   Po [úklidu prvního pokusu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#cleanup-result-jan1)
+   prošel [živý audit](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
+   včetně ověření e-mailu, resetu, přihlášení a návratu webu i tří režimů.
    Samostatně zřídit a ověřit [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-deferred).
    Zapnutí vynucení závisí na výsledcích a schválení.
 3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
