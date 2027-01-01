@@ -427,12 +427,27 @@ function run(program, args) {
 }
 
 const preloadEvidenceOption = /^--(source-commit|ci-run|artifact-digest)=/;
+const activeRegistrationFlags = Object.freeze(['--archive', '--business-identity=active',
+  '--registration-protection=compatible', '--nickname=active', '--technical-logs']);
+const registrationProfileUsage = 'node tools/web_environment.mjs prepare|build dev --registration-profile=candidate|rollback';
+
+// Expand only local shortcuts. Hosting and its hook still require explicit flags and evidence.
+function expandRegistrationProfile(command, environment, flags) {
+  const profile = flags.find(flag => flag.startsWith('--registration-profile='));
+  if (!profile) return flags;
+  if (environment !== 'dev' || archiveDevDeploymentPhase !== 'active' ||
+      !['prepare', 'build'].includes(command) || flags.length !== 1 ||
+      !['--registration-profile=candidate', '--registration-profile=rollback'].includes(profile)) {
+    throw Error(`Usage: ${registrationProfileUsage} (active DEV only, no other flags)`);
+  }
+  return profile === '--registration-profile=candidate'
+    ? [...activeRegistrationFlags, '--registration-preload'] : activeRegistrationFlags;
+}
 
 function preloadReleaseOptions(command, environment, flags, project) {
   const keys = flags.map(flag => flag.split('=')[0]);
   if (environment !== 'dev' || archiveDevDeploymentPhase !== 'active' ||
-      !['--archive', '--business-identity=active', '--registration-protection=compatible',
-        '--nickname=active', '--technical-logs'].every(flag => flags.includes(flag)) ||
+      !activeRegistrationFlags.every(flag => flags.includes(flag)) ||
       flags.includes('--debug') || flags.includes('--app-check-probe') ||
       new Set(keys).size !== flags.length) {
     throw Error('registration-preload-local-prepare-only-outside-exact-dev-profile');
@@ -462,7 +477,8 @@ function preloadBuildSource() {
 }
 
 export function main(args) {
-  const [command, environment, ...flags] = args;
+  const [command, environment, ...options] = args;
+  const flags = expandRegistrationProfile(command, environment, options);
   const identityFlags = flags.filter(flag => flag.startsWith('--business-identity='));
   const identityPhase = identityFlags.length ? identityFlags[0].slice('--business-identity='.length) : null;
   const registrationFlags = flags.filter(flag => flag.startsWith('--registration-protection='));
@@ -486,7 +502,8 @@ export function main(args) {
       (flags.includes('--app-check-probe') && (command !== 'build' || environment !== 'dev')) ||
       (command !== 'build' && flags.includes('--debug')) ||
       (command !== 'deploy' && flags.includes('--apply'))) {
-    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--nickname=off|compatibility|active|rollback (DEV only)] [--technical-logs (active DEV only)] [--registration-preload (DEV only, check/deploy require --source-commit=SHA --ci-run=ID, --apply also requires --artifact-digest=SHA256)] [--app-check-probe (build dev only)]');
+    throw new Error('Usage: node tools/web_environment.mjs prepare|build|check|deploy dev|prod [--debug] [--project=ID] [--apply] [--archive (DEV only)] [--business-identity=off|paused|active|rollback (DEV archive only)] [--registration-protection=off|compatible|observe (DEV only)] [--nickname=off|compatibility|active|rollback (DEV only)] [--technical-logs (active DEV only)] [--registration-preload (DEV only, check/deploy require --source-commit=SHA --ci-run=ID, --apply also requires --artifact-digest=SHA256)] [--app-check-probe (build dev only)]' +
+      `\nOr: ${registrationProfileUsage}`);
   }
   const baseConfig = flags.includes('--archive') ? archiveWebConfig(loadConfig(environment)) : loadConfig(environment);
   const identityConfig = identityPhase === null ? baseConfig : businessIdentityWebConfig(baseConfig, identityPhase);

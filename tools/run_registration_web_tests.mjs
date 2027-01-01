@@ -36,16 +36,30 @@ const scenarios = [
   {name: 'reset-cold', expected: 'success', attempts: 2},
   {name: 'reset-warm', warm: true, expected: 'success', attempts: 1},
   {name: 'reset-unknown', warm: true, expected: 'auth/user-not-found', attempts: 1},
+  {name: 'login-cold', expected: 'success', attempts: 2},
   {name: 'login-warm', warm: true, expected: 'success', attempts: 1},
+  {name: 'verify-email', warm: true, expected: 'success', attempts: 2},
+  {name: 'verify-refused', warm: true, expected: 'auth/invalid-app-credential', attempts: 2},
+  {name: 'verify-dropped-response', warm: true, loseResponse: true, expected: 'auth/network-request-failed', attempts: 2},
   {name: 'invalid-token', warm: true, expected: 'auth/captcha-check-failed', attempts: 1},
   {name: 'missing-after-fallback', expected: 'auth/missing-recaptcha-token', attempts: 2},
   {name: 'dropped-response', expected: 'auth/network-request-failed', attempts: 1},
   {name: 'off-signup', expected: 'success', attempts: 1},
   {name: 'google-signin', expected: 'success', attempts: 1},
-  {name: 'google-appcheck-missing', expected: 'auth/invalid-app-credential', attempts: 1},
-  {name: 'invalid-appcheck', warm: true, expected: 'auth/invalid-app-credential', attempts: 1},
+  {name: 'google-appcheck-missing', appCheck: 'missing', expected: 'auth/missing-app-credential', attempts: 1},
   {name: 'config-unavailable', expected: 'auth/internal-error', attempts: 1},
 ];
+for (const flow of ['signup', 'login', 'reset']) {
+  scenarios.push({name: flow + '-dropped-response', warm: true, loseResponse: true,
+    expected: 'auth/network-request-failed', attempts: 1});
+  for (const protection of ['captcha', 'appCheck']) {
+    for (const fault of ['missing', 'invalid']) {
+      const code = protection === 'captcha' ? 'recaptcha-token' : 'app-credential';
+      scenarios.push({name: flow + '-' + protection + '-' + fault, warm: true, [protection]: fault,
+        expected: 'auth/' + fault + '-' + code, attempts: 1});
+    }
+  }
+}
 const guardWire = JSON.parse(readFileSync(new URL('../test/fixtures/registration_guard_wire.json', import.meta.url), 'utf8'));
 for (const fixture of guardWire) scenarios.push({name: 'guard-' + fixture.name, warm: true, expected: fixture.code, attempts: 1, fixture});
 // Reproduce the observed opaque response, and independently exercise the
@@ -61,14 +75,23 @@ scenarios.push(
 scenarios.push({name: 'google-guard-limited', expected: 'auth/internal-error', attempts: 1, fixture: guardWire[0]});
 const report = [];
 try {
-  chrome = await isolatedChrome({executable, outputRoot: resolve(root, 'build', 'registration-web-tests')});
+  chrome = await isolatedChrome({executable, loopbackOnly: true, outputRoot: resolve(root, 'build', 'registration-web-tests')});
   for (const scenario of scenarios) {
     const page = await chrome.page(), calls = [], failures = [], inflight = new Set();
-    let configs = 0;
+    const accepted = [];
+    let configs = 0, issuedIdToken;
+    const now = Math.floor(Date.now() / 1000);
+    const appToken = [{alg: 'none'}, {sub: scenario.name, iat: now, exp: now + 3600}]
+      .map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
+    const appCheckToken = scenario.appCheck === 'missing' ? null :
+      scenario.appCheck === 'invalid' ? appToken + 'invalid' : appToken;
     const send = (method, params) => chrome.send(method, params, page.sessionId);
     const stop = chrome.onEvent(message => {
       if (message.sessionId !== page.sessionId || message.method !== 'Fetch.requestPaused') return;
-      const task = intercept(message.params).catch(error => failures.push(error.message));
+      const task = intercept(message.params).catch(error => {
+        failures.push(error.message);
+        return send('Fetch.failRequest', {requestId: message.params.requestId, errorReason: 'BlockedByClient'}).catch(() => {});
+      });
       inflight.add(task);task.finally(() => inflight.delete(task));
     });
     async function intercept({requestId, request}) {
@@ -80,7 +103,10 @@ try {
         body: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)).toString('base64')});
       if (url.origin === 'https://www.google.com' && url.pathname === '/recaptcha/enterprise.js') {
         const callback = url.searchParams.get('onload');assert(/^[A-Za-z0-9_]+$/.test(callback));
-        return fulfill('window.grecaptcha={enterprise:{ready:f=>f(),execute:()=>Promise.resolve("synthetic-captcha")}};window[' + JSON.stringify(callback) + ']();', 200, 'text/javascript');
+        const reply = scenario.captcha === 'missing' ? '""' : scenario.captcha === 'invalid' ?
+          '"synthetic-invalid"' : '"synthetic-" + action';
+        return fulfill('window.grecaptcha={enterprise:{ready:f=>f(),execute:(_, {action})=>Promise.resolve(' +
+          reply + ')}};window[' + JSON.stringify(callback) + ']();', 200, 'text/javascript');
       }
       const allowed = url.origin === 'https://identitytoolkit.googleapis.com' && url.searchParams.get('key') === 'synthetic-local-only' &&
         /^\/v[12]\/(?:recaptchaConfig|accounts:(?:signUp|sendOobCode|signInWithPassword|signInWithIdp|lookup))$/.test(url.pathname);
@@ -88,43 +114,73 @@ try {
       if (request.method === 'OPTIONS') return fulfill('', 204);
       const action = url.pathname.split('/').at(-1), body = JSON.parse(request.postData ?? '{}');
       if (action === 'recaptchaConfig') {
+        assert.equal(request.method, 'GET');
         configs++;
         if (scenario.name === 'config-unavailable' || (scenario.name === 'preload-failed' && configs === 1)) return fulfill({error: {code: 503, message: 'INTERNAL_ERROR'}}, 503);
         const enforcementState = scenario.name === 'preload-off' ? 'OFF' : scenario.name.endsWith('-audit') ? 'AUDIT' : 'ENFORCE';
         return fulfill({recaptchaKey: 'projects/local/keys/synthetic-key', recaptchaEnforcementState: [{provider: 'EMAIL_PASSWORD_PROVIDER', enforcementState}]});
       }
-      const token = body.captchaResponse ?? body.captchaResp;
-      const appCheck = Object.entries(request.headers).some(([k, v]) => k.toLowerCase() === 'x-firebase-appcheck' && v);
+      assert.equal(request.method, 'POST');
+      const header = Object.entries(request.headers).find(([k]) => k.toLowerCase() === 'x-firebase-appcheck')?.[1];
+      const appCheck = !header ? 'missing' : header === appToken ? 'valid' : 'invalid';
       if (action === 'accounts:lookup') {
-        assert(appCheck);
+        assert.equal(appCheck, 'valid');
+        assert(issuedIdToken && body.idToken === issuedIdToken);
         return fulfill({users: [{localId: 'synthetic', email: 'synthetic@example.test', emailVerified: false,
           providerUserInfo: [{providerId: 'password', email: 'synthetic@example.test', federatedId: 'synthetic@example.test'}],
           createdAt: String(Date.now()), lastLoginAt: String(Date.now())}]});
       }
-      calls.push({action, hasToken: !!token, appCheck, requestType: body.requestType});
+      const verification = body.requestType === 'VERIFY_EMAIL';
+      const captchaAction = verification ? undefined : {
+        'accounts:signUp': 'signUpPassword',
+        'accounts:signInWithPassword': 'signInWithPassword',
+        'accounts:sendOobCode': 'getOobCode',
+      }[action];
+      const token = body.captchaResponse ?? body.captchaResp;
+      if (token) {
+        assert.equal(body.clientType, 'CLIENT_TYPE_WEB');
+        assert.equal(body.recaptchaVersion, 'RECAPTCHA_ENTERPRISE');
+        assert((captchaAction === 'getOobCode' ? body.captchaResp : body.captchaResponse) === token);
+      }
+      const captcha = !token ? 'missing' : token === 'synthetic-' + captchaAction ? 'valid' : 'invalid';
+      calls.push({action, captcha, appCheck, requestType: body.requestType});
       const error = message => fulfill({error: {code: 400, message, errors: [{message}]}}, 400);
-      if (scenario.name.includes('appcheck')) return error('INVALID_APP_CREDENTIAL');
+      if (appCheck === 'missing') return error('MISSING_APP_CREDENTIAL');
+      if (appCheck === 'invalid') return error('INVALID_APP_CREDENTIAL');
+      if (verification) {
+        assert(issuedIdToken && body.idToken === issuedIdToken);
+        if (scenario.name === 'verify-refused') return error('INVALID_APP_CREDENTIAL');
+      }
       if (scenario.fixture) {
         const {serverMessage: message, status = 400} = scenario.fixture;
         return fulfill({error: {code: status, message, errors: [
           {message, domain: 'global', reason: status === 503 ? 'backendError' : 'invalid'},
         ]}}, status);
       }
-      if (scenario.name === 'dropped-response') return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
       if (scenario.name === 'missing-after-fallback') return error('MISSING_RECAPTCHA_TOKEN');
       if (scenario.name === 'invalid-token') return error('CAPTCHA_CHECK_FAILED');
-      if (action !== 'accounts:signInWithIdp' && !['off-signup','preload-off'].includes(scenario.name) && !token) return error('MISSING_RECAPTCHA_TOKEN');
+      if (scenario.name === 'dropped-response') return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
+      if (captchaAction && !['off-signup','preload-off'].includes(scenario.name)) {
+        if (captcha === 'missing') return error('MISSING_RECAPTCHA_TOKEN');
+        if (captcha === 'invalid') return error('INVALID_RECAPTCHA_TOKEN');
+      }
       if (scenario.name === 'reset-unknown') return error('EMAIL_NOT_FOUND');
+      accepted.push(verification ? 'VERIFY_EMAIL' : action);
+      if (scenario.loseResponse && calls.length === scenario.attempts) {
+        return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
+      }
       if (action === 'accounts:sendOobCode') return fulfill({email: 'synthetic@example.test'});
       const now = Math.floor(Date.now() / 1000), idToken = [{alg: 'none'}, {sub: 'synthetic', user_id: 'synthetic', aud: 'shoutout-registration-local',
         iss: 'https://securetoken.google.com/shoutout-registration-local', iat: now, exp: now + 3600, auth_time: now,
         email: 'synthetic@example.test', email_verified: false, firebase: {sign_in_provider: 'password'}}].map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
+      issuedIdToken = idToken;
       return fulfill({localId: 'synthetic', email: 'synthetic@example.test', idToken, refreshToken: 'synthetic-refresh', expiresIn: '3600', registered: true});
     }
     try {
       await send('Fetch.enable', {patterns: [{urlPattern: '*', requestStage: 'Request'}]});
       await send('Page.navigate', {url: origin});
-      const result = await send('Runtime.evaluate', {expression: `(async()=>{for(let i=0;i<200;i++){if(window.registrationWebScenario)return window.registrationWebScenario(${JSON.stringify(scenario)});await new Promise(r=>setTimeout(r,25));}throw Error('local-suite-not-ready');})()`, awaitPromise: true, returnByValue: true});
+      const input = {name: scenario.name, warm: scenario.warm, appCheckToken};
+      const result = await send('Runtime.evaluate', {expression: `(async()=>{for(let i=0;i<200;i++){if(window.registrationWebScenario)return window.registrationWebScenario(${JSON.stringify(input)});await new Promise(r=>setTimeout(r,25));}throw Error('local-suite-not-ready');})()`, awaitPromise: true, returnByValue: true});
       await Promise.all([...inflight]);
       assert.equal(result.exceptionDetails, undefined, 'browser scenario must settle');
       assert.deepEqual(failures, []);
@@ -132,20 +188,33 @@ try {
       assert.equal(value.outcome === 'success' ? 'success' : value.code, scenario.expected, JSON.stringify({scenario: scenario.name, calls}));
       if (scenario.fixture) assert.equal(value.message, scenario.fixture.message);
       assert.equal(calls.length, scenario.attempts);
-      if (scenario.name.includes('appcheck-missing')) assert(calls.every(c => !c.appCheck));
-      else assert(calls.every(c => c.appCheck), 'App Check must be sent on every actual Auth request');
-      if (scenario.name.startsWith('reset')) assert(calls.every(c => c.requestType === 'PASSWORD_RESET'));
-      if (scenario.name.endsWith('-audit')) {
-        assert.equal(calls[0].action, {'login-audit': 'accounts:signInWithPassword',
-          'reset-audit': 'accounts:sendOobCode', 'warm-audit': 'accounts:signUp'}[scenario.name]);
+      const verify = scenario.name.startsWith('verify-'), reset = scenario.name.startsWith('reset');
+      const succeeded = scenario.expected === 'success';
+      assert.equal(value.signedIn, verify || (succeeded && !reset));
+      assert(calls.every(c => c.appCheck === (scenario.appCheck ?? 'valid')));
+      const expectedAction = reset ? 'accounts:sendOobCode' : scenario.name.startsWith('login') ?
+        'accounts:signInWithPassword' : scenario.name.startsWith('google') ? 'accounts:signInWithIdp' : 'accounts:signUp';
+      assert.equal(calls[0].action, expectedAction);
+      // Separate all SDK attempts from the operations accepted by the stub.
+      // A reported network error may already have consumed the only write.
+      const applied = succeeded || scenario.loseResponse;
+      if (verify) {
+        assert.deepEqual(accepted, applied ? ['accounts:signUp', 'VERIFY_EMAIL'] : ['accounts:signUp']);
+        assert.equal(calls[1].action, 'accounts:sendOobCode');
+        assert.equal(calls[1].requestType, 'VERIFY_EMAIL');
+        assert.equal(calls[1].captcha, 'missing');
+      } else {
+        assert.deepEqual(accepted, applied ? [expectedAction] : []);
+        assert(calls.every(c => c.action === expectedAction));
       }
-      if (scenario.attempts === 2) {assert.equal(calls[0].hasToken, false);assert.equal(calls[1].hasToken, true);}
+      if (reset) assert(calls.every(c => c.requestType === 'PASSWORD_RESET'));
+      if (!verify && scenario.attempts === 2) assert.deepEqual(calls.map(c => c.captcha), ['missing', 'valid']);
       if (scenario.name === 'preload-failed') assert.equal(configs, 2);
       else if (scenario.warm) {
         assert.equal(configs, 1);
-        assert.equal(calls[0].hasToken, scenario.name !== 'preload-off');
+        assert.equal(calls[0].captcha, scenario.name === 'preload-off' ? 'missing' : scenario.captcha ?? 'valid');
       }
-      if (scenario.name.startsWith('google')) {assert.equal(calls[0].action, 'accounts:signInWithIdp');assert.equal(calls[0].hasToken, false);}
+      if (scenario.name.startsWith('google')) assert.equal(calls[0].captcha, 'missing');
       report.push({name: scenario.name, ...value, calls});
       console.log('PASS registration web: ' + scenario.name);
     } finally {await chrome.send('Target.closeTarget', {targetId: page.targetId}).catch(() => {});stop();}

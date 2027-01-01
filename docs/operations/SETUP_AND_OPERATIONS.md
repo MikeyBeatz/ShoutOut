@@ -273,8 +273,10 @@ debug provider a release App Attest s fallbackem na DeviceCheck. Postup:
 2. Pro lokální debug přidejte pouze token vypsaný vlastním zařízením/emulátorem.
 3. Nejdřív sledujte App Check metriky; enforcement zapínejte po jedné službě až
    po ověření legitimního provozu.
-4. Web provider dnes není v aplikaci nakonfigurovaný. Dokud nebude doplněný podle
-   `../TODO.md`, nevynucujte App Check pro webový provoz.
+4. [Web DEV](../../lib/main.dart) s nastaveným klíčem používá pro App Check
+   reCAPTCHA Enterprise. [Přednačtení pro Auth](WEB_ENVIRONMENTS.md#registration-audit-web)
+   má vlastní přepínač. [Vynucení pro jednotlivé služby](REGISTRATION_OBSERVABILITY_2026-12-21.md#enforcement-local-jan1)
+   vyžaduje samostatné ověření i rozhodnutí.
 5. Na iPhonu zaregistrujte debug token vypsaný aplikací; produkční App Attest
    nakonfigurujte až pro konečný bundle ID a Apple tým.
 

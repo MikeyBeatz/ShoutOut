@@ -47,7 +47,7 @@ const canonicalFiles=o=>JSON.stringify(Object.entries(o??{}).sort(([a],[b])=>a.l
 
 // Identity Platform refreshes this timestamp even on a mode-only PATCH.
 // Only its generated UTC format is metadata. Preserve all other trigger fields.
-function nativeSnapshotConfig(config) {
+export function nativeSnapshotConfig(config) {
   const trigger = config.blockingFunctions?.triggers?.beforeCreate;
   if (!trigger || !Object.hasOwn(trigger, 'updateTime')) return {snapshotConfig:config};
   const time = trigger.updateTime;

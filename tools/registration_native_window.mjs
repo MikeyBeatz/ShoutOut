@@ -19,20 +19,21 @@ const rehearsalKind = 'local-native-window-v2';
 export class NativeChangeNotSent extends Error {}
 
 // Fixed resource names and field masks. Never PUT an old config over new settings.
+export function nativeModeResource(field) {
+  if (!fields.includes(field)) throw Error('invalid-native-field');
+  if (field === 'email') return {
+    name: `projects/${target.number}/config`,
+    url: `https://identitytoolkit.googleapis.com/admin/v2/projects/${target.project}/config`,
+    mask: 'recaptchaConfig.emailPasswordEnforcementState',
+  };
+  const service = field === 'auth' ? 'identitytoolkit' : 'firestore';
+  const name = `projects/${target.number}/services/${service}.googleapis.com`;
+  return {name, url: 'https://firebaseappcheck.googleapis.com/v1/' + name, mask: 'enforcementMode'};
+}
+
 export function nativeModeAdapter(send) {
-  function resource(field) {
-    if (!fields.includes(field)) throw Error('invalid-native-field');
-    if (field === 'email') return {
-      name: `projects/${target.number}/config`,
-      url: `https://identitytoolkit.googleapis.com/admin/v2/projects/${target.project}/config`,
-      mask: 'recaptchaConfig.emailPasswordEnforcementState',
-    };
-    const service = field === 'auth' ? 'identitytoolkit' : 'firestore';
-    const name = `projects/${target.number}/services/${service}.googleapis.com`;
-    return {name, url: 'https://firebaseappcheck.googleapis.com/v1/' + name, mask: 'enforcementMode'};
-  }
   async function read(field) {
-    const {name, url} = resource(field);
+    const {name, url} = nativeModeResource(field);
     const {status, body} = await send('GET', url);
     if (status !== 200 || body?.name !== name || body.error || body.nextPageToken ||
         (field === 'email' && (body.subtype !== 'IDENTITY_PLATFORM' ||
@@ -45,7 +46,7 @@ export function nativeModeAdapter(send) {
     return value;
   }
   return {read, async change(field, value) {
-    const {name, url, mask} = resource(field);
+    const {name, url, mask} = nativeModeResource(field);
     if (value !== off[field] && value !== observe[field]) throw Error('foreign-native-mode');
     const body = field === 'email' ? {recaptchaConfig: {emailPasswordEnforcementState: value}}
       : {name, enforcementMode: value};

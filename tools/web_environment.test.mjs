@@ -84,6 +84,65 @@ const preloadFlags = ['--archive', '--business-identity=active', '--registration
 const pilotSha = 'a'.repeat(40);
 const pilotChecks = ['--project=' + devProject, '--source-commit=' + pilotSha, '--ci-run=123'];
 
+test('local registration profiles match both explicit DEV builds and differ only in preload', async t => {
+  const {dir, out, manifest, read, run, state, web} = await preloadFixture(t);
+  const candidate = '--registration-profile=candidate';
+  const rollback = '--registration-profile=rollback';
+  const rollbackFlags = preloadFlags.slice(0, -1);
+  const defines = name => read(join(dir, 'build/environments', name)).SHOUTOUT_CONFIG;
+  web.main(['prepare', 'dev', candidate]);
+  web.main(['prepare', 'dev', rollback]);
+  const withPreload = defines('dev.registration-preload.defines.json');
+  const withoutPreload = defines('dev.defines.json');
+  assert.equal(JSON.parse(withoutPreload).registrationRecaptchaPreload, undefined);
+  assert.deepEqual(JSON.parse(withPreload), {...JSON.parse(withoutPreload), registrationRecaptchaPreload:true});
+  run('prepare');
+  web.main(['prepare', 'dev', ...rollbackFlags]);
+  assert.equal(defines('dev.registration-preload.defines.json'), withPreload);
+  assert.equal(defines('dev.defines.json'), withoutPreload);
+  assert.equal(state.launches.length, 0);
+
+  state.dirty = '?? untracked.txt';
+  for (const profile of [candidate, rollback]) {
+    assert.throws(() => web.main(['build', 'dev', profile]), /clean-source/);
+  }
+  state.dirty = '';
+  web.main(['build', 'dev', candidate]);
+  assert.deepEqual(read(manifest).config, JSON.parse(withPreload));
+  const checkRollback = () => web.main(['check', 'dev', ...rollbackFlags, '--project=' + devProject]);
+  assert.throws(checkRollback, /matching release/);
+  await run('check', ...pilotChecks);
+
+  state.expectedDefines = 'dev.defines.json';
+  web.main(['build', 'dev', rollback]);
+  assert.deepEqual(read(manifest).config, JSON.parse(withoutPreload));
+  assert.deepEqual(read(join(out, 'app-config.json')), JSON.parse(withoutPreload));
+  checkRollback();
+  await assert.rejects(run('check', ...pilotChecks), /native-preload-artifact/);
+  assert.equal(state.launches.length, 2);
+});
+
+test('local registration profiles reject production, release commands and extra flags before any launch', async t => {
+  const {web, dir, state} = await preloadFixture(t);
+  const reject = (...args) => assert.throws(() => web.main(args), /registration-profile=.*no other flags/);
+  for (const profile of ['--registration-profile=candidate', '--registration-profile=rollback']) {
+    for (const command of ['prepare', 'build']) {
+      reject(command, 'prod', profile);
+      for (const extra of [...preloadFlags, ...pilotChecks, '--debug', '--app-check-probe', '--apply', profile]) {
+        reject(command, 'dev', profile, extra);
+      }
+    }
+    reject('check', 'dev', profile);
+    reject('deploy', 'dev', profile);
+    reject('deploy', 'dev', ...pilotChecks, '--apply', profile);
+  }
+  reject('prepare', 'dev', '--registration-profile=observe');
+  reject('prepare', 'dev', '--registration-profile=rollback', '--registration-profile=candidate');
+  assert.equal(existsSync(join(dir, 'build')), false);
+  assert.equal(state.launches.length, 0);
+  assert.equal(state.calls, 0);
+});
+
 test('preload release rejects incomplete profiles, invalid evidence and ambiguous targets before any launch', async t => {
   const {web:{main}, state} = await preloadFixture(t);
   for (const flags of [
@@ -166,7 +225,8 @@ async function preloadFixture(t) {
     const command = [program, ...args].join(' ').replaceAll('"', '');
     state.launches.push(command);
     if (command.includes('build web --release')) {
-      assert(command.includes('dev.registration-preload.defines.json'));
+      const defines = state.expectedDefines ?? 'dev.registration-preload.defines.json';
+      assert(command.includes('--dart-define-from-file=' + join(dir, 'build/environments', defines)));
       mkdirSync(out, {recursive:true});
       for (const file of ['main.dart.js', 'auth-action.html', 'index.html']) writeFileSync(join(out, file), 'sample');
       state.onBuild?.();

@@ -4,7 +4,8 @@
 [Audit 16. 12.](REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result) ·
 [Předání 20. 12.](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 
-Aktuální výsledek najdeš v [živém ověření DEV 1. 1. 2027](#pilot-result-jan1).
+Na [živé ověření DEV 1. 1. 2027](#pilot-result-jan1) navazuje
+[místní příprava vynucení po službách](#enforcement-local-jan1).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -38,7 +39,7 @@ v počtu požadavků, příčinu `failed_in_audit` nechává otevřenou.
 Další kontrola nad odděleným pilotem 20. 12. od 11:26:20,790 do
 11:56:20,790 UTC potvrdila na revizi `registrationcreateguarddev-00001-qot`
 dvě odpovědi HTTP 200 a jednu HTTP 403 při známé pauze. Tento pilot
-proběhl s nativní ochranou vypnutou. Reset uvnitř AUDIT stále není doložený.
+proběhl s nativní ochranou vypnutou. Reset uvnitř AUDIT ověřil až [lednový pilot](#pilot-result-jan1).
 
 ## Klient
 
@@ -210,6 +211,95 @@ jde o interní provozní upozornění nad souhrnnými počty. Do podmínek ani p
 nevkládat adresy uživatelů, IP, obsah nebo výpisy požadavků. Před produkcí
 ověřit přístup ke schránce a uchovávání zpráv. Web, účty, režimy reCAPTCHA
 a App Check, role, retenční lhůty aplikace i produkce zůstaly beze změny.
+
+<a id="enforcement-local-jan1"></a>
+
+## Samostatné vynucení ochran · místní příprava 1. 1. 2027
+
+**Rozhodnutí pro další průchod.** [Audit v Chromu](#pilot-result-jan1)
+prokázal tři toky hesla u jednoho osobního účtu. Nevysvětlil prosincové
+`failed_in_audit` a neposkytl vzorek z Business registrace ani ze Safari.
+Tři součty Firestore se mohou překrývat. Zatím ponechat poslední ověřené
+OFF ve všech třech službách. [Registrační pojistka](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
+a [provozní upozornění](#notification-delivery-jan1) zůstávají aktivní.
+
+### Co lze zopakovat bez cloudu
+
+[Místní model](../../tools/registration_enforcement.mjs) používá pevné
+prostředky DEV a [dvojici profilů webu](WEB_ENVIRONMENTS.md#registration-audit-web).
+Přijímá jen čtecí výsledek ve formátu `native-report` bez překryvu hranic
+intervalu. Hodnotí příslušnou službu samostatně. Chybějící nebo jiné výsledky
+v dané řadě vyžadují kontrolu. U hesla se kontroluje i přítomnost vzorků
+rizika a shoda počtů tokenů a verdiktů v každém toku. Ani příznivý souhrn
+nepovoluje živou změnu.
+
+| Zvolená ochrana | Jediné měněné pole | Zapnutí v modelu | Možný výchozí režim pro návrat |
+|---|---|---|---|
+| Firestore App Check | `firestore.googleapis.com` → `enforcementMode` | ENFORCED | OFF nebo UNENFORCED |
+| Heslo v Identity Platform | `recaptchaConfig.emailPasswordEnforcementState` | ENFORCE | OFF nebo AUDIT |
+| Auth App Check | `identitytoolkit.googleapis.com` → `enforcementMode` | ENFORCED | OFF nebo UNENFORCED |
+
+Model vyžaduje samostatný plán, výhradní správu, kontrolu před zápisem
+a nový odečet po změně. U [App Check](https://firebase.google.com/docs/reference/appcheck/rest/v1/projects.services)
+použije aktuální `etag`. U hesla ověří existující pravidlo BLOCK proti
+předloženému pravidlu. Prázdné `managedRules` v poslední inventuře DEV
+nevyhoví. Žádný práh se tím nenastavuje. Při porovnání registrační funkce se
+ignoruje pouze [ověřený čas změny](#pilot-reconciliation-jan1). Změna adresy
+funkce kontrolou neprojde.
+
+Záznam předchází oběma zápisům. Po přerušení lze jen ověřit nebo vrátit
+vlastní změnu. Při nejasném výsledku se nejdřív čte stav. Pokud nelze
+vyloučit dosud probíhající zápis, záznam zůstane otevřený bez dalšího
+pokusu. Změny jiné služby se nepřepisují. Neshoda při závěrečné kontrole
+brání uzavření. Režimy vynucení jsou mimo dosah původní obnovy auditu.
+Nový modul nemá cloudový přenos ani příkaz pro živý zápis.
+
+```powershell
+node --test tools/registration_enforcement.test.mjs tools/registration_firestore_sdk.test.mjs
+$env:REGISTRATION_SDK_OFFLINE = '1'
+node tools/run_registration_web_tests.mjs
+node tools/run_auth_action_tests.mjs
+```
+
+Vyžaduje nainstalované závislosti nástrojů, Chrome a pro poslední dvě
+sady [ověřenou místní kopii SDK](../../tools/registration_web_sdk.mjs).
+Na Node 22.23.4 prošlo 228 cílených testů režimů, původní obnovy, balíčku
+a webových profilů včetně 21 [zkoušek nového modelu](../../tools/registration_enforcement.test.mjs).
+Ty pokryly STOP, souběh, výpadek, změnu nastavení během zápisu, ztracené
+odpovědi, opětovné otevření záznamu i odmítnutí cizího dokladu.
+
+| Místní Chrome | Ověřeno proti simulovaným službám |
+|---|---|
+| [Auth SDK 12.19.0](../../tools/run_registration_web_tests.mjs) · 44 scénářů | Registrace, přihlášení a žádost o reset s přípravou i bez ní. Chybějící a neplatné tokeny obou ochran. Při ztrátě odpovědi po přijetí žádná druhá přijatá operace, včetně ověřovacího e-mailu. |
+| [Stránka e-mailových akcí](../../tools/run_auth_action_tests.mjs) · 32 scénářů | U pěti odmítnutí App Check až výslovné opakování s novým tokenem. Právě jedna provedená změna. Odkazy v doručených zprávách stále obsluhuje výchozí stránka Firebase. |
+| [Firestore SDK z npm 12.16.0](../../tools/registration_firestore_sdk.test.mjs) · 3 scénáře | Při platném Auth prošlo čtení i zápis se správným tokenem App Check. Při chybějícím či neplatném tokenu simulovaná služba odmítla obě operace. SDK se liší od webu 12.19.0. |
+
+Testy ověřují požadavky SDK a reakce klienta. Skutečné rozhodnutí Googlu,
+pravidla Firestore, výkon sítě a četnost mylných odmítnutí se tím neměří.
+
+### Další krok po samostatném schválení
+
+1. Spojit Business registraci a Safari na iPhonu do jednoho pozorování.
+   Předem ověřit konkrétní web i jeho návrat, funkční obnovu, testovací
+   adresu, náklady a rozsah úklidu. Sledovat ověření e-mailu, uložení firmy
+   a pobočky, čekání na schválení, přihlášení, obnovu hesla a zrušení
+   žádosti. Při odchylce zastavit a vyhodnotit jednotlivé řady bez sčítání.
+2. Vyhodnotit všechny používané klienty a podporované operace včetně
+   [ověření odkazů a smazání účtu](https://docs.cloud.google.com/identity-platform/docs/admin/app-check-integration).
+   Samostatně projednat [pravidlo pro hesla](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise),
+   rozpočet, čas na návrat a nezávislou obnovu pro skutečné vynucení.
+3. Případné živé přepnutí schvalovat po službách. Před další službou vždy
+   ověřit legitimní operace i odmítnutí a dostupnost návratu. Samotné
+   načtení nastavení nedokládá účinnost. [Firebase](https://firebase.google.com/docs/app-check/enable-enforcement)
+   uvádí u zapnutí App Check prodlevu až 15 minut. Při problému obnovit
+   nejprve původní režim dané služby, ověřit klienta a potom vrátit web.
+
+[MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist) se týká i
+okamžiku přednačtení. Místní testy používají syntetické údaje. Před živou
+zkouškou informovat testera ještě před otevřením formuláře. Před vydáním
+ověřit komunikaci se službami Google a zápisy v zařízení i bez odeslání
+formuláře a s právníkem posoudit nezbytnost a informování. Tento krok nemění
+příjemce dat, retenční lhůty, role, kvóty, nastavení projektu ani produkci.
 
 <a id="native-audit-preview"></a>
 

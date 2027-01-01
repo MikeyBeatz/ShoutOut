@@ -85,12 +85,18 @@ export function verifyDrillSource(input) {
   return verifySourceAndChecks(input);
 }
 
+export function nativeWebConfig(preload) {
+  const flags = ['--nickname=active', '--technical-logs'];
+  if (preload) flags.push('--registration-preload');
+  const base = businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active');
+  if (base.registrationRecaptchaPreload === true) throw Error('unexpected-base-preload');
+  const registered = registrationProtectionWebConfig(base, 'compatible', {preload});
+  return technicalLogsBuildConfig(nicknameBuildConfig(registered, flags), flags);
+}
+
 export function verifyNativeRelease(input) {
   return verifySourceAndChecks(input, () => {
-    const flags = ['--nickname=active', '--technical-logs', '--registration-preload'];
-    const base = businessIdentityWebConfig(archiveWebConfig(loadConfig('dev')), 'active');
-    const registered = registrationProtectionWebConfig(base, 'compatible', {preload:true});
-    const configDigest = digest(technicalLogsBuildConfig(nicknameBuildConfig(registered, flags), flags));
+    const configDigest = digest(nativeWebConfig(true));
     return {configDigest, artifactDigest: verifyCandidate(input, configDigest)};
   });
 }

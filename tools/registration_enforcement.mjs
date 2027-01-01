@@ -1,0 +1,247 @@
+// Local rehearsals only. No credential source, HTTP client, deployment or apply command.
+// Audit recovery has a different receipt type and still rejects enforced modes.
+import {isDeepStrictEqual as same} from 'node:util';
+import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
+import {nativeSnapshotConfig} from './registration_protection_cloud.mjs';
+import {digest, target} from './registration_protection_state.mjs';
+import {nativeModeResource} from './registration_native_window.mjs';
+import {nativeWebConfig} from './registration_native_release.mjs';
+import {checkReportWindow} from './registration_native_audit.mjs';
+
+export const kind = 'local-enforcement-rehearsal-v1';
+const fields = ['firestore', 'email', 'auth'];
+const observe = {firestore:'UNENFORCED', email:'AUDIT', auth:'UNENFORCED'};
+const enabled = {firestore:'ENFORCED', email:'ENFORCE', auth:'ENFORCED'};
+
+function check(ok, reason) {
+  if (!ok) throw Error('rehearsal-' + reason);
+}
+
+function checkSample(field, report) {
+  checkReportWindow(report);
+  check(report.project === target.project && report.readOnly === true &&
+    report.authorizesLiveChanges === false && report.acceptance === 'manual-review-required' &&
+    same(report.overlap, []), 'audit-window');
+  function observed(counter) {
+    check(counter?.status === 'observed' && counter.other === '0' &&
+      typeof counter.expected === 'string' && /^[1-9]\d*$/.test(counter.expected), 'audit-sample');
+  }
+  if (field === 'email') {
+    check(same(report.unclassified, {tokens:'0', verdicts:'0'}), 'audit-unclassified');
+    const risk = report.risk;
+    check(risk?.status === 'observed' && Number.isSafeInteger(risk.points) && risk.points > 0 &&
+      Array.isArray(risk.distributions) && risk.distributions.length > 0 &&
+      risk.distributions.every(d => Array.isArray(d.bucketCounts) &&
+        d.bucketCounts.every(n => typeof n === 'string' && /^\d+$/.test(n))) &&
+      risk.distributions.some(d => d.bucketCounts.some(n => BigInt(n) > 0n)), 'risk-sample');
+    for (const flow of ['signUpPassword', 'signInWithPassword', 'getOobCode']) {
+      const row = report.auth?.[flow];
+      observed(row?.tokens);
+      observed(row?.verdicts);
+      check(row.tokens.expected === row.verdicts.expected, 'incomplete-verdicts');
+    }
+  } else {
+    // The three Firestore series overlap. Check each separately, never add them.
+    const keys = field === 'auth' ? ['auth'] : ['firestoreService','firestoreResource','firestoreVerdict'];
+    for (const key of keys) observed(report.appCheck?.[key]);
+  }
+}
+
+// The model supplies REST-shaped snapshots. Only digests and modes leave this boundary.
+function inspect(field, input) {
+  const {name} = nativeModeResource(field);
+  check(input?.name === name && !('error' in input) && !input.nextPageToken &&
+    !input.unreachable?.length && !input.executionErrors?.length, 'resource');
+  const email = field === 'email';
+  const data = structuredClone(email ? nativeSnapshotConfig(input).snapshotConfig : input);
+  const config = email ? data.recaptchaConfig : data;
+  const key = email ? 'emailPasswordEnforcementState' : 'enforcementMode';
+  if (email) {
+    check(data.blockingFunctions?.triggers?.beforeCreate?.functionUri === registrationDevEndpointUri &&
+      data.subtype === 'IDENTITY_PLATFORM' && data.signIn?.email?.enabled === true &&
+      data.emailPrivacyConfig?.enableImprovedEmailPrivacy === true &&
+      !data.client?.permissions?.disabledUserSignup && !data.client?.permissions?.disabledUserDeletion &&
+      data.signIn.email.passwordRequired === true && Array.isArray(config?.recaptchaKeys) &&
+      config.recaptchaKeys.some(k => k.type === 'WEB' && typeof k.key === 'string' &&
+        k.key.startsWith('projects/' + target.number + '/keys/') && k.key.split('/')[3]), 'email-config');
+    if (data.passwordPolicyConfig) delete data.passwordPolicyConfig.lastUpdateTime;
+  } else {
+    check(typeof data.etag === 'string' && data.etag.trim() && data.etag === data.etag.trim(), 'etag');
+    delete data.etag;
+    delete data.updateTime;
+  }
+  const mode = Object.hasOwn(config, key) ? config[key] : 'OFF';
+  check(['OFF', observe[field], enabled[field]].includes(mode), 'mode');
+  delete config[key];
+  return {mode, settings:digest(data), revision:email ? null : digest(input.etag)};
+}
+
+function snapshot(resources) {
+  return Object.fromEntries(fields.map(field => [field, inspect(field, resources[field])]));
+}
+
+export function previewEnforcement({field, resources, report, candidate, rollback, reviewedRules}) {
+  check(fields.includes(field), 'field');
+  check(same(candidate, nativeWebConfig(true)) && same(rollback, nativeWebConfig(false)) &&
+    candidate.firebase.appId === target.app, 'web-pair');
+  checkSample(field, report);
+  const baseline = snapshot(resources);
+  check(baseline[field].mode !== enabled[field], 'already-enabled');
+  if (field === 'email') {
+    // Never select, add or modify a risk threshold as a side effect of changing mode.
+    const rules = resources.email.recaptchaConfig.managedRules;
+    const rule = rules?.[0];
+    check(Array.isArray(rules) && rules.length === 1 && rule?.action === 'BLOCK' &&
+      Number.isFinite(rule.endScore) && rule.endScore >= 0 && rule.endScore <= 1 &&
+      same(rule, {action:'BLOCK', endScore:rule.endScore}) && same(reviewedRules, rules), 'reviewed-rule');
+  }
+  return {kind, project:target.project, authorizesLiveChanges:false, field, baseline,
+    candidate:digest(candidate), rollback:digest(rollback), sample:digest(report)};
+}
+
+function change(field, mode, current) {
+  const {name, mask} = nativeModeResource(field);
+  const body = field === 'email' ? {recaptchaConfig:{emailPasswordEnforcementState:mode}}
+    : {name, etag:current.etag, enforcementMode:mode};
+  return {name, updateMask:mask, body};
+}
+
+function context({plan, planDigest, runId, exclusive, journal, model}) {
+  const {field, baseline} = plan;
+  check(exclusive === true && typeof runId === 'string' && /^[a-f0-9]{32}$/.test(runId) &&
+    model?.kind === kind && plan.kind === kind && plan.project === target.project &&
+    plan.authorizesLiveChanges === false && fields.includes(field) &&
+    ['OFF', observe[field]].includes(baseline[field].mode) && digest(plan) === planDigest, 'binding');
+  const identity = {kind, runId, planDigest, field};
+  function verify(phase, revision) {
+    const versioned = field !== 'email' && ['active','restoring','closed'].includes(phase);
+    check(versioned ? typeof revision === 'string' && /^[a-f0-9]{64}$/.test(revision) :
+      revision === null, 'revision');
+    const value = {...identity, phase, revision};
+    check(same(journal.load(), {...value, checksum:digest(value)}), 'receipt');
+  }
+  async function record(phase, revision = null) {
+    const value = {...identity, phase, revision};
+    await journal.save({...value, checksum:digest(value)});
+    verify(phase, revision);
+  }
+  return {field, baseline, record, verify};
+}
+
+function checkState(actual, baseline, field, mode) {
+  for (const key of fields) {
+    const expected = key === field ? {...baseline[key], mode, revision:actual[key].revision} : baseline[key];
+    check(same(actual[key], expected), 'drift');
+  }
+}
+
+// Recovery cannot activate anything. Never retry a write with an unknown outcome.
+// A lost activation ACK and a still-unchanged read might mean a pending request.
+async function restore(ctx) {
+  const {field, baseline, record, verify} = context(ctx);
+  const {phase, revision} = ctx.journal.load() ?? {};
+  check(['prepared','starting','active','restoring','closed'].includes(phase), 'phase');
+  verify(phase, revision);
+  const current = await ctx.model.read();
+  const actual = inspect(field, current[field]);
+  const original = baseline[field].mode;
+  if (phase === 'prepared') {
+    check(same(snapshot(current), baseline), 'preview-changed');
+    verify(phase, null);
+    return record('closed', actual.revision);
+  }
+  if (phase === 'closed') {
+    checkState(snapshot(current), baseline, field, original);
+    check(actual.revision === revision, 'revision');
+    return;
+  }
+  check(actual.settings === baseline[field].settings, 'settings-changed');
+  if (actual.mode === enabled[field]) {
+    check(phase !== 'restoring', 'restore-pending');
+    check(phase === 'starting' || actual.revision === revision, 'revision');
+    verify(phase, revision);
+    await record('restoring', actual.revision);
+    const latest = (await ctx.model.read())[field];
+    check(same(actual, inspect(field, latest)), 'restore-drift');
+    verify('restoring', actual.revision);
+    try {
+      await ctx.model.patch(change(field, original, latest));
+    } catch {
+      // Only a subsequent observation can establish that the write took effect.
+    }
+  } else {
+    check(actual.mode === original && phase === 'restoring', 'activation-unresolved');
+  }
+  const final = snapshot(await ctx.model.read());
+  checkState(final, baseline, field, original);
+  verify('restoring', phase === 'restoring' ? revision : actual.revision);
+  await record('closed', final[field].revision);
+}
+
+// The file lock covers other processes. Also exclude overlapping calls made
+// through the same open handle, including recovery during an active check.
+const busy = new WeakSet();
+async function run(ctx, operation) {
+  check(!busy.has(ctx.journal), 'busy');
+  busy.add(ctx.journal);
+  try { return await operation(ctx); }
+  finally { busy.delete(ctx.journal); }
+}
+
+export const restoreEnforcement = ctx => run(ctx, restore);
+export const rehearseEnforcement = ctx => run(ctx, exercise);
+
+async function verifyWhileActive({signal, verifyOperations}, field) {
+  signal?.throwIfAborted();
+  if (!signal) return verifyOperations(field);
+  let stop;
+  const interrupted = new Promise((_, reject) => {
+    stop = () => reject(signal.reason);
+    signal.addEventListener('abort', stop, {once:true});
+  });
+  try {
+    return await Promise.race([interrupted, Promise.resolve().then(() => verifyOperations(field, signal))]);
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
+}
+
+async function exercise(ctx) {
+  const {field, baseline, record, verify} = context(ctx);
+  const {model, plan, signal} = ctx;
+  check(ctx.journal.load() === null, 'restore-only');
+  signal?.throwIfAborted();
+  const current = await model.read();
+  check(same(plan, previewEnforcement({...ctx.evidence, field, resources:current})), 'preview-changed');
+  signal?.throwIfAborted();
+  await record('prepared');
+  verify('prepared', null);
+  if (signal?.aborted) {
+    await restore(ctx);
+    signal.throwIfAborted();
+  }
+  await record('starting');
+  let latest;
+  try {
+    latest = await model.read();
+    check(same(baseline, snapshot(latest)), 'preview-changed');
+    signal?.throwIfAborted();
+  } catch (error) {
+    verify('starting', null);
+    await record('prepared');
+    throw error;
+  }
+  verify('starting', null);
+  try {
+    await model.patch(change(field, enabled[field], latest[field]));
+    const active = snapshot(await model.read());
+    checkState(active, baseline, field, enabled[field]);
+    verify('starting', null);
+    await record('active', active[field].revision);
+    check(await verifyWhileActive(ctx, field) === true, 'operations');
+    signal?.throwIfAborted();
+  } finally {
+    await restore(ctx);
+  }
+  return {kind, field, restored:true, authorizesLiveChanges:false};
+}

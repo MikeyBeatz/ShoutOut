@@ -458,6 +458,21 @@ souběhu se stránkováním. Změny dat, Functions ani pravidel nejsou potřeba.
 
 ## Kandidát DEV pro audit registrací
 
+Pro [místní porovnání](REGISTRATION_OBSERVABILITY_2026-12-21.md#enforcement-local-jan1)
+lze v jedné pracovní kopii připravit oba profily.
+
+```powershell
+node tools/web_environment.mjs prepare dev --registration-profile=candidate
+node tools/web_environment.mjs prepare dev --registration-profile=rollback
+```
+
+V `build/environments/` vzniknou `dev.registration-preload.defines.json`
+a `dev.defines.json`. Liší se pouze `registrationRecaptchaPreload`.
+Zkratky platí výhradně pro `prepare` a `build` v DEV bez dalších voleb.
+Obě sestavení používají stejný výstup i manifest, proto každé spustit
+v jiné čisté kopii stejného commitu. Pro kontrolu vydání a nasazení zůstávají
+povinné úplné přepínače a důkazy. Běžné sestavení přednačtení samo nezapne.
+
 [První kandidát a návratový web](REGISTRATION_OBSERVABILITY_2026-12-21.md#action-baseline-jan1)
 měly stejný zdroj `2f30863`. Kandidát zachovává profil
 [nasazeného webu](#auth-action-dev-jan1) včetně `--technical-logs` a přidává

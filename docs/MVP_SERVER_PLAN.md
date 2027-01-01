@@ -259,7 +259,10 @@ v DEV ověřil všechny tři toky e-mailu a hesla i App Check pro Auth a Firesto
 Po dobrovolném ukončení se režimy i web vrátily do původního stavu.
 Převzetí při skutečném výpadku nebylo potřeba. Upozornění v DEV sledují
 požadavky na registrační ochranu, odmítnutí HTTP 403 a chyby HTTP 5xx.
-Skutečný nárůst jsme nevyvolávali. Vynucení zůstává samostatným krokem.
+Skutečný nárůst jsme nevyvolávali. [Místní příprava vynucení](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#enforcement-local-jan1)
+ověřila samostatné zapnutí a návrat každé služby proti simulaci.
+Otevřené zůstávají Business a Safari v auditu, práh pro hesla, živé
+vynucení po službách a produkční ověření.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

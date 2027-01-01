@@ -5,13 +5,17 @@ import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export async function isolatedChrome({ executable, outputRoot }) {
+export async function isolatedChrome({ executable, outputRoot, loopbackOnly = false }) {
   const root = resolve(outputRoot), profile = resolve(root, `profile-${randomUUID()}`);
   const within = relative(root, profile);
   if (!within || within.startsWith('..') || isAbsolute(within)) throw Error('Invalid isolated profile');
   await mkdir(profile, { recursive: true });
   const child = spawn(executable, [
     '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
+    // CDP supplies the mocked responses. Keep other connections local even
+    // during browser startup or if a target were to miss the interceptor.
+    ...(loopbackOnly ? ['--disable-background-networking', '--disable-quic',
+      '--proxy-server=http://127.0.0.1:1', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] : []),
     '--no-first-run', '--no-default-browser-check', '--window-size=1000,700', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], windowsHide: true });
   const exited = new Promise(accept => { child.once('exit', accept); child.once('error', accept); });

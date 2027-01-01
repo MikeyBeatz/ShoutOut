@@ -8,8 +8,10 @@ Aktualizováno 1. ledna 2027. [Priority a milníky](TODO.md) ·
 **MVP-15 – ochrana registrací.** [Živý audit v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
 potvrdil registraci, ověření e-mailu, obnovu hesla a přihlášení.
 Původní web a tři režimy OFF jsou ověřené. [Upozornění v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1)
-jsou aktivní. Zbývá posoudit, zda výsledky auditu stačí pro rozhodnutí
-o vynucení reCAPTCHA a App Check pro Auth a Firestore.
+jsou aktivní. [Místní model tří ochran](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#enforcement-local-jan1)
+ověřil oddělené zapnutí a návrat. Prošlo 228 cílených testů a 79 scénářů
+v Chromu proti simulacím. Web ani služby se nezměnily. Další krok po schválení
+spojí audit Business registrace se Safari na iPhonu. Práh pro hesla zůstává otevřený.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)

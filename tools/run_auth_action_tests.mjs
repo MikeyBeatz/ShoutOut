@@ -43,15 +43,20 @@ const scenarios = [
   {name: 'password-mismatch', mode: 'resetPassword', lang: 'de'},
   {name: 'sdk-offline', mode: 'verifyEmail', lang: 'fr'},
   {name: 'config-offline', mode: 'recoverEmail'},
-  {name: 'attestation-unavailable', mode: 'resetPassword'}, {name: 'auth-attestation-refused', mode: 'resetPassword'},
+  {name: 'attestation-unavailable', mode: 'resetPassword'},
+  {name: 'auth-attestation-refused', mode: 'resetPassword', fault: 'invalid'},
+  {name: 'reset-write-attestation-refused', mode: 'resetPassword', fault: 'invalid', onSubmit: true},
+  {name: 'verification-attestation-missing', mode: 'verifyEmail', fault: 'missing'},
+  {name: 'verification-attestation-refused', mode: 'verifyEmail', fault: 'invalid'},
+  {name: 'recovery-attestation-refused', mode: 'recoverEmail', fault: 'invalid'},
   {name: 'off-compatible', mode: 'verifyEmail'}, {name: 'protected-no-key', mode: 'verifyEmail'},
   {name: 'wrong-project', mode: 'verifyEmail'}, {name: 'malformed-link', mode: 'resetPassword'},
 ];
 let chrome;
 try {
-  chrome = await isolatedChrome({executable, outputRoot: resolve(root, 'build', 'auth-action-tests')});
+  chrome = await isolatedChrome({executable, loopbackOnly: true, outputRoot: resolve(root, 'build', 'auth-action-tests')});
   for (const scenario of scenarios) {
-    current = {config: structuredClone(config), configReads: 0, calls: [], failures: [], applied: 0,
+    current = {config: structuredClone(config), configReads: 0, calls: [], failures: [], applied: 0, exchanges: 0,
       modules: 0, offline: scenario.name === 'sdk-offline'};
     const state = current;
     if (['off-compatible', 'protected-no-key'].includes(scenario.name)) delete state.config.appCheckSiteKey;
@@ -79,7 +84,11 @@ try {
     const tasks = new Set();
     const stop = chrome.onEvent(message => {
       if (message.sessionId !== sessionId || message.method !== 'Fetch.requestPaused') return;
-      const task = intercept(message.params).catch(error => state.failures.push(error.message));tasks.add(task);task.finally(() => tasks.delete(task));
+      const task = intercept(message.params).catch(error => {
+        state.failures.push(error.message);
+        return send('Fetch.failRequest', {requestId: message.params.requestId, errorReason: 'BlockedByClient'}).catch(() => {});
+      });
+      tasks.add(task);task.finally(() => tasks.delete(task));
     });
     async function intercept({requestId, request}) {
       const u = new URL(request.url);
@@ -111,22 +120,36 @@ try {
         state.failures.push('unexpected-provider-path:' + u.origin + u.pathname);return send('Fetch.failRequest', {requestId, errorReason: 'BlockedByClient'});
       }
       if (request.method === 'OPTIONS') return fulfill('', 204);
+      assert.equal(request.method, 'POST');
+      const body = JSON.parse(request.postData ?? '{}');
       if (appCheckRequest) {
-        const now = Math.floor(Date.now()/1000), token = [{alg:'none'}, {sub:'synthetic-app',iat:now,exp:now+3600}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.';
-        return fulfill({token, ttl: '3600s'});
+        assert.equal(body.recaptcha_enterprise_token, 'synthetic-attestation');
+        const now = Math.floor(Date.now() / 1000), sequence = ++state.exchanges;
+        state.token = [{alg: 'none'}, {sub: 'synthetic-app', sequence, iat: now, exp: now + 3600}]
+          .map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
+        const empty = scenario.fault === 'missing' && sequence === 1;
+        return fulfill({token: empty ? '' : state.token, ttl: '3600s'});
       }
-      const body = JSON.parse(request.postData ?? '{}'), write = !!body.newPassword || u.pathname.endsWith(':update');
+      const write = !!body.newPassword || u.pathname.endsWith(':update');
+      assert.equal(u.pathname, scenario.mode === 'resetPassword' ? '/v1/accounts:resetPassword' : '/v1/accounts:update');
       assert.equal(body.oobCode, 'synthetic-code');
-      const checked = Object.entries(request.headers).some(([k,v]) => k.toLowerCase() === 'x-firebase-appcheck' && v);
-      state.calls.push({write, checked});
-      if (scenario.name !== 'off-compatible') assert(checked, 'App Check must precede every action RPC');
+      const header = Object.entries(request.headers).find(([k]) => k.toLowerCase() === 'x-firebase-appcheck')?.[1];
+      // Revoke only the first issued token. A replay without a fresh exchange must fail.
+      const revoked = scenario.fault === 'invalid' && state.exchanges === 1 && (!scenario.onSubmit || write);
+      const check = !header ? 'missing' : header !== state.token || revoked ? 'invalid' : 'valid';
+      state.calls.push({write, check});
       const error = value => fulfill({error:{code:400,message:value,errors:[{message:value}]}},400);
+      if (scenario.name === 'off-compatible') assert.equal(check, 'missing');
+      else if (check !== 'valid') {
+        assert.equal(check, scenario.fault);
+        return error(check === 'missing' ? 'MISSING_APP_CREDENTIAL' : 'INVALID_APP_CREDENTIAL');
+      }
       if (scenario.name === 'expired' || (scenario.name === 'expired-during-submit' && write)) return error('EXPIRED_OOB_CODE');
-      if (scenario.name === 'auth-attestation-refused') return error('INVALID_APP_CREDENTIAL');
       if (scenario.name === 'read-network-retry' && state.calls.length === 1) return send('Fetch.failRequest', {requestId, errorReason:'ConnectionClosed'});
-      if (scenario.name === 'weak-password' && write && state.applied === 0) {state.applied++;return error('WEAK_PASSWORD');}
+      if (scenario.name === 'weak-password' && write && state.calls.length === 2) return error('WEAK_PASSWORD');
       if (!write) return fulfill({email:'synthetic@example.test',requestType:'PASSWORD_RESET'});
       state.applied++;
+      assert.equal(state.applied, 1, 'a code must never be applied twice');
       if (scenario.name.endsWith('response-lost')) return send('Fetch.failRequest', {requestId,errorReason:'ConnectionClosed'});
       if (scenario.name === 'reset-success') return new Promise(resolve => {state.release = () => fulfill({}).then(resolve);});
       return fulfill({});
@@ -163,7 +186,35 @@ try {
         assert.equal(state.calls.length,1);assert.equal(state.applied,1);
       }
       else if (scenario.name === 'attestation-unavailable') {assert.equal(ui.title,'Security verification failed');assert.equal(ui.retry,true);assert.equal(state.calls.length,0);}
-      else if (scenario.name === 'auth-attestation-refused') {assert.equal(ui.title,'Security verification failed');assert.equal(ui.retry,true);}
+      else if (scenario.fault) {
+        const reset = scenario.mode === 'resetPassword';
+        if (scenario.onSubmit) {
+          assert(ui.form);
+          await submit();await ready();ui = await view();
+        }
+        assert.equal(ui.title, 'Security verification failed');
+        assert.equal(ui.retry, !scenario.onSubmit);
+        assert.equal(ui.form, !!scenario.onSubmit);
+        assert.equal(ui.passwordPresent, !!scenario.onSubmit);
+        assert.equal(state.applied, 0);
+        assert.equal(state.exchanges, 1);
+        assert.equal(state.calls.length, scenario.onSubmit ? 2 : 1);
+        assert.deepEqual(state.calls.at(-1), {write: !reset || !!scenario.onSubmit, check: scenario.fault});
+        // Explicit retry only, with the original code and exactly one new token.
+        if (scenario.onSubmit) await evaluate("document.querySelector('#password-form').requestSubmit()");
+        else await evaluate("document.querySelector('#retry').click()");
+        await ready();ui = await view();
+        if (reset && !scenario.onSubmit) {
+          assert(ui.form);
+          await submit();await ready();ui = await view();
+        }
+        assert.equal(ui.title, reset ? 'Password changed' : scenario.mode === 'verifyEmail' ? 'Email verified' : 'Account email recovered');
+        assert(!ui.retry && !ui.form && !ui.passwordPresent);
+        assert.equal(state.exchanges, 2);
+        assert.equal(state.calls.length, reset ? 3 : 2);
+        assert.deepEqual(state.calls.at(-1), {write: true, check: 'valid'});
+        assert.equal(state.applied, 1);
+      }
       else if (scenario.name === 'expired') {assert.equal(ui.title,expiredTitles[lang]);assert(!ui.retry);assert(!ui.form);}
       else if (scenario.name === 'verification-response-lost') {assert.equal(ui.title,'The outcome is not confirmed');assert.equal(ui.retry,false);assert.equal(state.calls.length,1);}
       else if (scenario.name === 'password-mismatch') {

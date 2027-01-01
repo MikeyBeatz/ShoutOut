@@ -58,8 +58,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    prošel [živý audit](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
    včetně ověření e-mailu, resetu, přihlášení a návratu webu i tří režimů.
    [Doručení v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1) je ověřené a tři pravidla jsou aktivní.
-   Posoudit rozsah vzorku a rizika chybných odmítnutí. Vynucení reCAPTCHA
-   a App Check pro Auth a Firestore vyžaduje samostatné rozhodnutí.
+   [Samostatné zapnutí a návrat](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#enforcement-local-jan1)
+   prošly místně. Další krok po schválení spojí audit Business registrace
+   se Safari na iPhonu. Práh pro hesla a živé vynucení zůstávají otevřené.
 3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
    se otevřely oběma oprávněným rolím. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
    je doloženo. Produkční akceptace zůstává samostatná.
