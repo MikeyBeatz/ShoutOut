@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0A6371">
   <meta name="referrer" content="no-referrer">
-  <title>Ověření e-mailu · ShoutOut</title>
+  <title>ShoutOut</title>
   <style>
     :root { color-scheme: light dark; font-family: Arial, sans-serif; }
     * { box-sizing: border-box; }
@@ -14,13 +14,13 @@
       background: #eef8f8; color: #1f2933; }
     main { width: min(100%, 430px); padding: 32px 26px; border-radius: 28px;
       background: #fff; border: 1px solid #dcebec; box-shadow: 0 18px 50px #074b5718;
-      text-align: center; }
+      text-align: center; min-width: 0; overflow-wrap: anywhere; }
     .mark { width: 64px; height: 64px; margin: 0 auto 18px; display: grid; place-items: center;
       border-radius: 20px; background: linear-gradient(145deg,#1496a8,#074b57); color: white;
       font-size: 34px; }
     h1 { margin: 0 0 12px; font-size: 27px; }
     p { margin: 0; line-height: 1.5; color: #697a84; }
-    a, button { display: inline-block; margin-top: 24px; padding: 13px 22px; border: 0; border-radius: 999px;
+    a, button { display: inline-block; max-width: 100%; margin-top: 24px; padding: 13px 22px; border: 0; border-radius: 999px;
       background: #87d0db; color: #12363d; font-weight: 700; text-decoration: none; }
     form { margin-top: 22px; text-align: left; }
     label { display: block; margin: 12px 0 6px; font-size: 13px; color: #697a84; }
@@ -40,32 +40,35 @@
 <body>
   <main>
     <div class="mark" aria-hidden="true">✉</div>
-    <h1 id="title">Ověřuji e-mail…</h1>
-    <p id="message" role="status" aria-live="polite">Chvilku strpení, kontrolujeme ověřovací odkaz.</p>
-    <div id="spinner" class="spinner" aria-label="Načítání"></div>
-    <form id="password-form" hidden>
+    <h1 id="title"></h1>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="spinner" class="spinner" role="progressbar" aria-label="Načítání"></div>
+    <form id="password-form" hidden novalidate>
       <label id="password-label" for="password">Nové heslo</label>
-      <input id="password" type="password" minlength="8" autocomplete="new-password" required>
+      <input id="password" type="password" minlength="10" autocomplete="new-password" aria-describedby="message" required>
       <label id="confirmation-label" for="confirmation">Nové heslo znovu</label>
-      <input id="confirmation" type="password" minlength="8" autocomplete="new-password" required>
+      <input id="confirmation" type="password" minlength="10" autocomplete="new-password" aria-describedby="message" required>
       <button id="submit-password" type="submit">Uložit nové heslo</button>
     </form>
     <button id="retry" type="button" hidden>Zkusit znovu</button>
     <a id="continue" href="/" hidden>Pokračovat do ShoutOutu</a>
   </main>
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-    import { applyActionCode, confirmPasswordReset, initializeAuth, inMemoryPersistence, verifyPasswordResetCode } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-    import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js';
-
     const text = {
       cs: {
+        tabVerify: 'Ověření e-mailu',
+        tabReset: 'Obnova hesla',
+        tabRecover: 'Obnovení původní e-mailové adresy',
+        loading: 'Načítání',
+        checkingReset: ['Ověřuji odkaz…', 'Kontroluji odkaz pro obnovu hesla.'],
+        checkingRecover: ['Ověřuji odkaz…', 'Kontroluji odkaz pro obnovení původní e-mailové adresy.'],
+        short: ['Heslo je příliš krátké', 'Použij alespoň 10 znaků.'],
         checking: ['Ověřuji e-mail…', 'Chvilku strpení, kontrolujeme ověřovací odkaz.'],
         success: ['E-mail je ověřený', 'Můžeš se vrátit do ShoutOutu a pokračovat v registraci.'],
         invalid: ['Odkaz nelze použít', 'Odkaz je neplatný, už byl použit nebo vypršela jeho platnost. V aplikaci si můžeš poslat nový.'],
-        request: ['Neplatný požadavek', 'Tato stránka neobsahuje platný odkaz pro ověření e-mailu.'],
+        request: ['Neplatný požadavek', 'Odkaz není platný. Otevři celý odkaz z e-mailu.'],
         configuration: ['Nastavení ověřování není dostupné', 'Vrať se do aplikace nebo zkus odkaz otevřít později.'],
-        reset: ['Nastav nové heslo', 'Zadej nové heslo k účtu.'],
+        reset: ['Nastav nové heslo', 'Zadej nové heslo o délce alespoň 10 znaků.'],
         mismatch: ['Hesla se neshodují', 'Zadej stejné heslo do obou polí.'],
         resetSuccess: ['Heslo bylo změněno', 'Nyní se můžeš přihlásit novým heslem.'],
         recovered: ['E-mail účtu byl obnoven', 'Nechtěná změna e-mailové adresy byla vrácena zpět.'],
@@ -80,12 +83,19 @@
         password: 'Nové heslo', confirmation: 'Nové heslo znovu', savePassword: 'Uložit nové heslo',
       },
       en: {
+        tabVerify: 'Email verification',
+        tabReset: 'Password reset',
+        tabRecover: 'Restore your original email address',
+        loading: 'Loading',
+        checkingReset: ['Checking your link…', 'Please wait while we check the password reset link.'],
+        checkingRecover: ['Checking your link…', 'Please wait while we check the link to restore your original email address.'],
+        short: ['Password too short', 'Use at least 10 characters.'],
         checking: ['Verifying email…', 'Please wait while we check the verification link.'],
         success: ['Email verified', 'Return to ShoutOut to continue registration.'],
         invalid: ['This link cannot be used', 'The link is invalid, has already been used, or has expired. You can request a new one in the app.'],
-        request: ['Invalid request', 'This page does not contain a valid email verification link.'],
+        request: ['Invalid request', 'This link is invalid. Open the full link from your email.'],
         configuration: ['Verification configuration is unavailable', 'Return to the app or open the link again later.'],
-        reset: ['Set a new password', 'Enter a new password for your account.'],
+        reset: ['Set a new password', 'Enter a new password with at least 10 characters.'],
         mismatch: ['Passwords do not match', 'Enter the same password in both fields.'],
         resetSuccess: ['Password changed', 'You can now sign in with your new password.'],
         recovered: ['Account email recovered', 'The unwanted email address change has been reverted.'],
@@ -99,11 +109,232 @@
         button: 'Continue to ShoutOut',
         password: 'New password', confirmation: 'Repeat new password', savePassword: 'Save new password',
       },
+      de: {
+        tabVerify: 'E-Mail-Adresse bestätigen',
+        tabReset: 'Passwort zurücksetzen',
+        tabRecover: 'E-Mail-Adresse wiederherstellen',
+        loading: 'Wird geladen',
+        checkingReset: ['Link wird geprüft…', 'Wir prüfen, ob du mit diesem Link dein Passwort zurücksetzen kannst.'],
+        checkingRecover: ['Link wird geprüft…', 'Wir prüfen den Link zur Wiederherstellung deiner bisherigen E-Mail-Adresse.'],
+        short: ['Passwort zu kurz', 'Verwende mindestens 10 Zeichen.'],
+        checking: ['E-Mail wird geprüft…', 'Wir prüfen deinen Bestätigungslink.'],
+        success: ['E-Mail bestätigt', 'Kehre zu ShoutOut zurück, um die Registrierung fortzusetzen.'],
+        invalid: ['Link ungültig', 'Dieser Link ist ungültig, wurde schon verwendet oder ist abgelaufen. Du kannst in der App einen neuen anfordern.'],
+        request: ['Ungültige Anfrage', 'Dieser Link ist unvollständig oder ungültig.'],
+        configuration: ['Prüfung nicht verfügbar', 'Kehre zur App zurück oder öffne den Link später noch einmal.'],
+        reset: ['Neues Passwort festlegen', 'Gib ein neues Passwort mit mindestens 10 Zeichen ein.'],
+        mismatch: ['Passwörter stimmen nicht überein', 'Gib in beide Felder dasselbe Passwort ein.'],
+        resetSuccess: ['Passwort geändert', 'Du kannst dich jetzt mit deinem neuen Passwort anmelden.'],
+        recovered: ['E-Mail-Adresse wiederhergestellt', 'Die unerwünschte Änderung deiner E-Mail-Adresse wurde rückgängig gemacht.'],
+        temporary: ['Keine Verbindung', 'Prüfe deine Internetverbindung und versuche es erneut.'],
+        verification: ['Prüfung fehlgeschlagen', 'Die Sicherheitsprüfung ist fehlgeschlagen. Warte kurz und versuche es erneut.'],
+        throttled: ['Zu viele Versuche', 'Warte kurz und versuche es erneut.'],
+        weak: ['Anderes Passwort wählen', 'Das Passwort erfüllt die Sicherheitsanforderungen nicht. Du kannst denselben Link mit einem anderen Passwort erneut verwenden.'],
+        unknown: ['Ergebnis unklar', 'Prüfe dein Konto in der App. Falls du dein Passwort geändert hast, versuche dich mit dem neuen Passwort anzumelden oder fordere einen neuen Link an.'],
+        saving: ['Passwort wird gespeichert…', 'Warte bitte, bis der Vorgang abgeschlossen ist.'],
+        retry: 'Erneut versuchen',
+        button: 'Weiter zu ShoutOut',
+        password: 'Neues Passwort', confirmation: 'Neues Passwort wiederholen', savePassword: 'Neues Passwort speichern',
+      },
+      fr: {
+        tabVerify: 'Vérification de l’adresse e-mail',
+        tabReset: 'Réinitialisation du mot de passe',
+        tabRecover: 'Rétablissement de l’adresse e-mail',
+        loading: 'Chargement',
+        checkingReset: ['Vérification du lien…', 'Nous vérifions si ce lien te permet de réinitialiser ton mot de passe.'],
+        checkingRecover: ['Vérification du lien…', 'Nous vérifions le lien qui permet de rétablir ton ancienne adresse e-mail.'],
+        short: ['Mot de passe trop court', 'Utilise au moins 10 caractères.'],
+        checking: ['Vérification de l’adresse e-mail…', 'Nous vérifions ton lien de confirmation.'],
+        success: ['Adresse e-mail vérifiée', 'Retourne sur ShoutOut pour poursuivre ton inscription.'],
+        invalid: ['Lien inutilisable', 'Ce lien est invalide, a déjà été utilisé ou a expiré. Tu peux en demander un nouveau dans l’application.'],
+        request: ['Demande invalide', 'Ce lien est incomplet ou invalide.'],
+        configuration: ['Vérification indisponible', 'Retourne dans l’application ou rouvre le lien plus tard.'],
+        reset: ['Choisis un nouveau mot de passe', 'Saisis un nouveau mot de passe d’au moins 10 caractères.'],
+        mismatch: ['Mots de passe différents', 'Saisis le même mot de passe dans les deux champs.'],
+        resetSuccess: ['Mot de passe modifié', 'Tu peux maintenant te connecter avec ton nouveau mot de passe.'],
+        recovered: ['Adresse e-mail rétablie', 'La modification non souhaitée de ton adresse e-mail a été annulée.'],
+        temporary: ['Connexion impossible', 'Vérifie ta connexion Internet et réessaie.'],
+        verification: ['Échec du contrôle de sécurité', 'Attends un instant et réessaie.'],
+        throttled: ['Trop de tentatives', 'Attends un instant et réessaie.'],
+        weak: ['Choisis un autre mot de passe', 'Ce mot de passe ne respecte pas les critères de sécurité. Tu peux réutiliser ce lien avec un autre mot de passe.'],
+        unknown: ['Résultat incertain', 'Vérifie ton compte dans l’application. Si tu as changé ton mot de passe, essaie de te connecter avec le nouveau ou demande un autre lien.'],
+        saving: ['Enregistrement du mot de passe…', 'Patiente jusqu’à la fin de l’enregistrement.'],
+        retry: 'Réessayer',
+        button: 'Continuer sur ShoutOut',
+        password: 'Nouveau mot de passe', confirmation: 'Confirme le nouveau mot de passe', savePassword: 'Enregistrer le mot de passe',
+      },
+      it: {
+        tabVerify: 'Verifica dell’indirizzo e-mail',
+        tabReset: 'Reimpostazione della password',
+        tabRecover: 'Ripristino dell’indirizzo e-mail',
+        loading: 'Caricamento',
+        checkingReset: ['Verifica del link…', 'Stiamo verificando se puoi usare questo link per reimpostare la password.'],
+        checkingRecover: ['Verifica del link…', 'Stiamo verificando il link per ripristinare il tuo indirizzo e-mail precedente.'],
+        short: ['Password troppo corta', 'Usa almeno 10 caratteri.'],
+        checking: ['Verifica dell’e-mail…', 'Stiamo controllando il link di conferma.'],
+        success: ['E-mail verificata', 'Torna su ShoutOut per proseguire la registrazione.'],
+        invalid: ['Link inutilizzabile', 'Questo link non è valido, è già stato usato o è scaduto. Puoi richiederne uno nuovo nell’app.'],
+        request: ['Richiesta non valida', 'Questo link è incompleto o non valido.'],
+        configuration: ['Verifica non disponibile', 'Torna nell’app o riapri il link più tardi.'],
+        reset: ['Imposta una nuova password', 'Inserisci una nuova password di almeno 10 caratteri.'],
+        mismatch: ['Le password non coincidono', 'Inserisci la stessa password in entrambi i campi.'],
+        resetSuccess: ['Password modificata', 'Ora puoi accedere con la nuova password.'],
+        recovered: ['E-mail ripristinata', 'La modifica indesiderata del tuo indirizzo e-mail è stata annullata.'],
+        temporary: ['Connessione non riuscita', 'Controlla la connessione a Internet e riprova.'],
+        verification: ['Verifica di sicurezza non riuscita', 'Attendi un momento e riprova.'],
+        throttled: ['Troppi tentativi', 'Attendi un momento e riprova.'],
+        weak: ['Scegli un’altra password', 'La password non soddisfa i requisiti di sicurezza. Puoi riutilizzare il link con una password diversa.'],
+        unknown: ['Esito non confermato', 'Controlla il tuo account nell’app. Se hai cambiato la password, prova ad accedere con quella nuova o richiedi un altro link.'],
+        saving: ['Salvataggio della password…', 'Attendi la fine del salvataggio.'],
+        retry: 'Riprova',
+        button: 'Continua su ShoutOut',
+        password: 'Nuova password', confirmation: 'Ripeti la nuova password', savePassword: 'Salva la nuova password',
+      },
+      eo: {
+        tabVerify: 'Konfirmo de retpoŝtadreso',
+        tabReset: 'Restarigo de pasvorto',
+        tabRecover: 'Restarigo de retpoŝtadreso',
+        loading: 'Ŝargado',
+        checkingReset: ['Kontrolado de la ligilo…', 'Ni kontrolas, ĉu vi povas restarigi vian pasvorton per ĉi tiu ligilo.'],
+        checkingRecover: ['Kontrolado de la ligilo…', 'Ni kontrolas la ligilon por restarigi vian antaŭan retpoŝtadreson.'],
+        short: ['Tro mallonga pasvorto', 'Uzu almenaŭ 10 signojn.'],
+        checking: ['Kontrolado de la retpoŝtadreso…', 'Ni kontrolas vian konfirman ligilon.'],
+        success: ['Retpoŝtadreso konfirmita', 'Reiru al ShoutOut por daŭrigi la registriĝon.'],
+        invalid: ['Neuzebla ligilo', 'Ĉi tiu ligilo estas nevalida, jam uzita aŭ eksvalidiĝinta. Vi povas peti novan en la aplikaĵo.'],
+        request: ['Nevalida peto', 'Ĉi tiu ligilo estas nekompleta aŭ nevalida.'],
+        configuration: ['Kontrolo ne disponebla', 'Reiru al la aplikaĵo aŭ remalfermu la ligilon poste.'],
+        reset: ['Elektu novan pasvorton', 'Enigu novan pasvorton kun almenaŭ 10 signoj.'],
+        mismatch: ['La pasvortoj ne kongruas', 'Enigu la saman pasvorton en ambaŭ kampojn.'],
+        resetSuccess: ['Pasvorto ŝanĝita', 'Vi nun povas ensaluti per via nova pasvorto.'],
+        recovered: ['Retpoŝtadreso restarigita', 'La nedezirata ŝanĝo de via retpoŝtadreso estas nuligita.'],
+        temporary: ['Konekto malsukcesis', 'Kontrolu vian retkonekton kaj reprovu.'],
+        verification: ['Sekureca kontrolo malsukcesis', 'Atendu momenton kaj reprovu.'],
+        throttled: ['Tro da provoj', 'Atendu momenton kaj reprovu.'],
+        weak: ['Elektu alian pasvorton', 'La pasvorto ne plenumas la sekurecajn postulojn. Vi povas reuzi la ligilon kun alia pasvorto.'],
+        unknown: ['Rezulto necerta', 'Kontrolu vian konton en la aplikaĵo. Se vi ŝanĝis vian pasvorton, provu ensaluti per la nova aŭ petu novan ligilon.'],
+        saving: ['Konservado de la pasvorto…', 'Atendu ĝis la fino de la konservado.'],
+        retry: 'Reprovi',
+        button: 'Daŭrigi en ShoutOut',
+        password: 'Nova pasvorto', confirmation: 'Ripetu la novan pasvorton', savePassword: 'Konservi la novan pasvorton',
+      },
+      pl: {
+        tabVerify: 'Weryfikacja adresu e-mail',
+        tabReset: 'Resetowanie hasła',
+        tabRecover: 'Przywracanie poprzedniego adresu e-mail',
+        loading: 'Ładowanie',
+        checkingReset: ['Sprawdzamy link…', 'Poczekaj, aż sprawdzimy link do resetowania hasła.'],
+        checkingRecover: ['Sprawdzamy link…', 'Poczekaj, aż sprawdzimy link do przywrócenia poprzedniego adresu e-mail.'],
+        short: ['Hasło jest za krótkie', 'Użyj co najmniej 10 znaków.'],
+        checking: ['Weryfikujemy adres e-mail…', 'Poczekaj, aż sprawdzimy link weryfikacyjny.'],
+        success: ['Adres e-mail potwierdzony', 'Wróć do ShoutOut i dokończ rejestrację.'],
+        invalid: ['Nie można użyć tego linku', 'Link jest nieprawidłowy, został już użyty lub wygasł. W aplikacji możesz poprosić o nowy.'],
+        request: ['Nieprawidłowe żądanie', 'Brakuje linku lub jest on nieprawidłowy.'],
+        configuration: ['Ustawienia weryfikacji są niedostępne', 'Wróć do aplikacji lub spróbuj otworzyć link później.'],
+        reset: ['Ustaw nowe hasło', 'Wpisz nowe hasło składające się z co najmniej 10 znaków.'],
+        mismatch: ['Hasła się różnią', 'Wpisz to samo hasło w obu polach.'],
+        resetSuccess: ['Hasło zmienione', 'Możesz już zalogować się przy użyciu nowego hasła.'],
+        recovered: ['Przywrócono poprzedni adres e-mail', 'Niechciana zmiana adresu e-mail na koncie została cofnięta.'],
+        temporary: ['Nie udało się połączyć', 'Sprawdź połączenie z internetem i spróbuj ponownie.'],
+        verification: ['Weryfikacja zabezpieczeń nie powiodła się', 'Poczekaj chwilę i spróbuj ponownie.'],
+        throttled: ['Zbyt wiele prób', 'Poczekaj chwilę i spróbuj ponownie.'],
+        weak: ['Wybierz silniejsze hasło', 'Hasło nie spełnia wymogów bezpieczeństwa. Możesz ponownie użyć tego linku i podać inne hasło.'],
+        unknown: ['Brak potwierdzenia wyniku', 'Sprawdź stan konta w aplikacji. Po zmianie hasła spróbuj zalogować się nowym hasłem lub poproś o nowy link.'],
+        saving: ['Zapisujemy nowe hasło…', 'Poczekaj na zakończenie zapisywania.'],
+        retry: 'Spróbuj ponownie',
+        button: 'Przejdź do ShoutOut',
+        password: 'Nowe hasło', confirmation: 'Powtórz nowe hasło', savePassword: 'Zapisz nowe hasło',
+      },
+      sk: {
+        tabVerify: 'Overenie e-mailovej adresy',
+        tabReset: 'Obnovenie hesla',
+        tabRecover: 'Obnovenie pôvodnej e-mailovej adresy',
+        loading: 'Načítava sa',
+        checkingReset: ['Kontrolujeme odkaz…', 'Počkaj, kým skontrolujeme odkaz na obnovenie hesla.'],
+        checkingRecover: ['Kontrolujeme odkaz…', 'Počkaj, kým skontrolujeme odkaz na obnovenie pôvodnej e-mailovej adresy.'],
+        short: ['Heslo je príliš krátke', 'Použi aspoň 10 znakov.'],
+        checking: ['Overujeme e-mailovú adresu…', 'Počkaj, kým skontrolujeme overovací odkaz.'],
+        success: ['E-mailová adresa je overená', 'Vráť sa do ShoutOutu a pokračuj v registrácii.'],
+        invalid: ['Odkaz sa nedá použiť', 'Odkaz je neplatný, už bol použitý alebo jeho platnosť vypršala. V aplikácii môžeš požiadať o nový.'],
+        request: ['Neplatná požiadavka', 'Odkaz chýba alebo je neplatný.'],
+        configuration: ['Nastavenia overenia sú nedostupné', 'Vráť sa do aplikácie alebo skús odkaz otvoriť neskôr.'],
+        reset: ['Nastav si nové heslo', 'Zadaj nové heslo s aspoň 10 znakmi.'],
+        mismatch: ['Heslá sa nezhodujú', 'Do oboch polí zadaj rovnaké heslo.'],
+        resetSuccess: ['Heslo bolo zmenené', 'Teraz sa môžeš prihlásiť novým heslom.'],
+        recovered: ['Pôvodná e-mailová adresa bola obnovená', 'Neželanú zmenu e-mailovej adresy účtu sme zrušili.'],
+        temporary: ['Pripojenie zlyhalo', 'Skontroluj pripojenie na internet a skús to znova.'],
+        verification: ['Bezpečnostné overenie zlyhalo', 'Chvíľu počkaj a skús to znova.'],
+        throttled: ['Príliš veľa pokusov', 'Chvíľu počkaj a skús to znova.'],
+        weak: ['Zvoľ si silnejšie heslo', 'Heslo nespĺňa bezpečnostné požiadavky. Odkaz môžeš použiť znova s iným heslom.'],
+        unknown: ['Výsledok sa nepodarilo potvrdiť', 'Skontroluj stav účtu v aplikácii. Po zmene hesla sa skús prihlásiť novým heslom alebo požiadaj o nový odkaz.'],
+        saving: ['Ukladáme nové heslo…', 'Počkaj, kým sa heslo uloží.'],
+        retry: 'Skúsiť znova',
+        button: 'Pokračovať do ShoutOutu',
+        password: 'Nové heslo', confirmation: 'Zopakuj nové heslo', savePassword: 'Uložiť nové heslo',
+      },
+      uk: {
+        tabVerify: 'Підтвердження електронної адреси',
+        tabReset: 'Скидання пароля',
+        tabRecover: 'Відновлення попередньої електронної адреси',
+        loading: 'Завантаження',
+        checkingReset: ['Перевіряємо посилання…', 'Зачекай, доки ми перевіримо посилання для скидання пароля.'],
+        checkingRecover: ['Перевіряємо посилання…', 'Зачекай, доки ми перевіримо посилання для відновлення попередньої електронної адреси.'],
+        short: ['Пароль закороткий', 'Використай щонайменше 10 символів.'],
+        checking: ['Перевіряємо електронну адресу…', 'Зачекай, доки ми перевіримо посилання для підтвердження адреси.'],
+        success: ['Електронну адресу підтверджено', 'Повернися до ShoutOut і продовж реєстрацію.'],
+        invalid: ['Не вдається скористатися посиланням', 'Посилання недійсне, його вже використано або термін його дії минув. У застосунку можна запросити нове.'],
+        request: ['Некоректний запит', 'Посилання відсутнє або недійсне.'],
+        configuration: ['Налаштування перевірки недоступні', 'Повернися до застосунку або спробуй відкрити посилання пізніше.'],
+        reset: ['Установи новий пароль', 'Введи новий пароль завдовжки щонайменше 10 символів.'],
+        mismatch: ['Паролі не збігаються', 'Введи однаковий пароль в обидва поля.'],
+        resetSuccess: ['Пароль змінено', 'Тепер можеш увійти з новим паролем.'],
+        recovered: ['Попередню електронну адресу відновлено', 'Небажану зміну електронної адреси облікового запису скасовано.'],
+        temporary: ['Не вдалося підключитися', 'Перевір з’єднання з інтернетом і спробуй ще раз.'],
+        verification: ['Не вдалося пройти перевірку безпеки', 'Трохи зачекай і спробуй ще раз.'],
+        throttled: ['Забагато спроб', 'Трохи зачекай і спробуй ще раз.'],
+        weak: ['Вибери надійніший пароль', 'Пароль не відповідає вимогам безпеки. Можеш скористатися цим посиланням ще раз і ввести інший пароль.'],
+        unknown: ['Не вдалося підтвердити результат', 'Перевір стан облікового запису в застосунку. Після зміни пароля спробуй увійти з новим паролем або запроси нове посилання.'],
+        saving: ['Зберігаємо новий пароль…', 'Зачекай, доки пароль буде збережено.'],
+        retry: 'Спробувати ще раз',
+        button: 'Перейти до ShoutOut',
+        password: 'Новий пароль', confirmation: 'Повтори новий пароль', savePassword: 'Зберегти новий пароль',
+      },
+      vi: {
+        tabVerify: 'Xác minh địa chỉ email',
+        tabReset: 'Đặt lại mật khẩu',
+        tabRecover: 'Khôi phục địa chỉ email cũ',
+        loading: 'Đang tải',
+        checkingReset: ['Đang kiểm tra liên kết…', 'Vui lòng đợi trong khi chúng tôi kiểm tra liên kết đặt lại mật khẩu.'],
+        checkingRecover: ['Đang kiểm tra liên kết…', 'Vui lòng đợi trong khi chúng tôi kiểm tra liên kết khôi phục địa chỉ email cũ.'],
+        short: ['Mật khẩu quá ngắn', 'Hãy dùng ít nhất 10 ký tự.'],
+        checking: ['Đang xác minh email…', 'Vui lòng đợi trong khi chúng tôi kiểm tra liên kết xác minh.'],
+        success: ['Đã xác minh email', 'Hãy quay lại ShoutOut để tiếp tục đăng ký.'],
+        invalid: ['Không thể dùng liên kết này', 'Liên kết không hợp lệ, đã được sử dụng hoặc đã hết hạn. Bạn có thể yêu cầu liên kết mới trong ứng dụng.'],
+        request: ['Yêu cầu không hợp lệ', 'Liên kết bị thiếu hoặc không hợp lệ.'],
+        configuration: ['Không thể tải cấu hình xác minh', 'Hãy quay lại ứng dụng hoặc thử mở liên kết sau.'],
+        reset: ['Đặt mật khẩu mới', 'Nhập mật khẩu mới có ít nhất 10 ký tự.'],
+        mismatch: ['Mật khẩu không khớp', 'Nhập cùng một mật khẩu vào cả hai ô.'],
+        resetSuccess: ['Đã đổi mật khẩu', 'Bây giờ bạn có thể đăng nhập bằng mật khẩu mới.'],
+        recovered: ['Đã khôi phục địa chỉ email cũ', 'Thay đổi ngoài ý muốn đối với địa chỉ email của tài khoản đã được hoàn tác.'],
+        temporary: ['Không thể kết nối', 'Kiểm tra kết nối Internet rồi thử lại.'],
+        verification: ['Xác minh bảo mật không thành công', 'Hãy đợi một lát rồi thử lại.'],
+        throttled: ['Quá nhiều lần thử', 'Hãy đợi một lát rồi thử lại.'],
+        weak: ['Chọn mật khẩu mạnh hơn', 'Mật khẩu chưa đáp ứng yêu cầu bảo mật. Bạn có thể dùng lại liên kết này để đặt mật khẩu khác.'],
+        unknown: ['Chưa thể xác nhận kết quả', 'Hãy kiểm tra trạng thái tài khoản trong ứng dụng. Sau khi đổi mật khẩu, hãy thử đăng nhập bằng mật khẩu mới hoặc yêu cầu liên kết mới.'],
+        saving: ['Đang lưu mật khẩu mới…', 'Vui lòng đợi cho đến khi lưu xong.'],
+        retry: 'Thử lại',
+        button: 'Tiếp tục đến ShoutOut',
+        password: 'Mật khẩu mới', confirmation: 'Nhập lại mật khẩu mới', savePassword: 'Lưu mật khẩu mới',
+      },
     };
     const params = new URLSearchParams(location.search);
-    const language = (params.get('lang') || navigator.language || 'cs').slice(0, 2);
-    const copy = text[language] || text.en;
+    const requested = (params.get('lang') || navigator.language || 'cs').trim().toLowerCase().split(/[-_]/, 1)[0];
+    const language = Object.hasOwn(text, requested) ? requested : 'en';
+    const copy = text[language];
+    const mode = params.get('mode');
+    const checking = mode === 'resetPassword' ? 'checkingReset' : mode === 'recoverEmail' ? 'checkingRecover' : 'checking';
+    const tab = mode === 'resetPassword' ? copy.tabReset : mode === 'recoverEmail' ? copy.tabRecover : copy.tabVerify;
     document.documentElement.lang = language;
+    document.title = tab + ' · ShoutOut';
     const title = document.querySelector('#title');
     const message = document.querySelector('#message');
     const spinner = document.querySelector('#spinner');
@@ -112,31 +343,48 @@
     const form = document.querySelector('#password-form');
     const password = document.querySelector('#password');
     const confirmation = document.querySelector('#confirmation');
+    spinner.setAttribute('aria-label', copy.loading);
     document.querySelector('#password-label').textContent = copy.password;
     document.querySelector('#confirmation-label').textContent = copy.confirmation;
     document.querySelector('#submit-password').textContent = copy.savePassword;
     button.textContent = copy.button;
     retry.textContent = copy.retry;
+    let pending = false, resetReady = false, refreshCheck = false, reloadOnRetry = false;
     const show = (state, { keepForm = false, canRetry = false } = {}) => {
       [title.textContent, message.textContent] = copy[state];
       spinner.hidden = true;
       form.hidden = !keepForm;
+      if (!keepForm) {
+        resetReady = false;
+        password.value = confirmation.value = '';
+      }
       retry.hidden = !canRetry;
       button.hidden = false;
     };
-    const mode = params.get('mode');
     const code = params.get('oobCode');
     const validLink = code && code.length <= 2048 && params.getAll('oobCode').length === 1 &&
       params.getAll('mode').length === 1 && ['verifyEmail', 'resetPassword', 'recoverEmail'].includes(mode);
     // Keep the original link usable after an explicit browser reload. The
     // no-referrer policy prevents sending its code to SDK/provider origins.
-    let auth, check, pending = false, resetReady = false, refreshCheck = false;
+    let authSdk, checkSdk, auth, check;
     const configurationError = () => Object.assign(new Error('Invalid configuration'), {code: 'local/configuration'});
+    // Only wait on reads here. A late response must never initialize Auth or start a write.
+    async function withDeadline(read, code = 'local/network') {
+      let timer;
+      try {
+        return await Promise.race([read, new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Object.assign(new Error('Timeout'), {code})), 20000);
+        })]);
+      } finally { clearTimeout(timer); }
+    }
+    async function readConfig() {
+      const response = await fetch('/app-config.json', { cache: 'no-store' });
+      if (!response.ok) throw configurationError();
+      return response.json();
+    }
     async function configure() {
       if (!auth) {
-        const response = await fetch('/app-config.json', { cache: 'no-store' });
-        if (!response.ok) throw configurationError();
-        const config = await response.json();
+        const config = await withDeadline(readConfig());
         if (!config || typeof config !== 'object' || !config.firebase || typeof config.firebase !== 'object' ||
             ('registrationProtectionClient' in config && typeof config.registrationProtectionClient !== 'boolean')) throw configurationError();
         const project = config.firebase?.projectId;
@@ -163,20 +411,25 @@
               config.firebase.projectId !== 'shoutout-dev-46c81')) {
           throw configurationError();
         }
-        const app = initializeApp(config.firebase, 'shoutout-email-action');
+        // A failed module import can stay cached for the lifetime of the document.
+        // Only a user retry during this step may reload the original link.
+        reloadOnRetry = true;
+        let appSdk;
+        [appSdk, authSdk, checkSdk] = await withDeadline(Promise.all([
+          import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js'),
+        ]));
+        reloadOnRetry = false;
+        const app = appSdk.initializeApp(config.firebase, 'shoutout-email-action');
         if (config.appCheckSiteKey) {
-          check = initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider(config.appCheckSiteKey), isTokenAutoRefreshEnabled: false});
+          check = checkSdk.initializeAppCheck(app, {provider: new checkSdk.ReCaptchaEnterpriseProvider(config.appCheckSiteKey), isTokenAutoRefreshEnabled: false});
         }
         // A link does not need to restore or change the main application's session.
-        auth = initializeAuth(app, {persistence: inMemoryPersistence});
+        auth = authSdk.initializeAuth(app, {persistence: authSdk.inMemoryPersistence});
       }
       if (check) {
-        let timer;
-        try {
-          await Promise.race([getToken(check, refreshCheck), new Promise((_, reject) => {
-            timer = setTimeout(() => reject(Object.assign(new Error('Verification timeout'), {code: 'app-check/request-timeout'})), 20000);
-          })]);
-        } finally { clearTimeout(timer); }
+        await withDeadline(checkSdk.getToken(check, refreshCheck), 'app-check/request-timeout');
         refreshCheck = false;
       }
     }
@@ -192,11 +445,7 @@
         return show('verification', {keepForm, canRetry: !keepForm});
       }
       // A transport failure during a write is not evidence that the link is bad.
-      if (mutating) {
-        resetReady = false;
-        password.value = confirmation.value = '';
-        return show('unknown');
-      }
+      if (mutating) return show('unknown');
       show('temporary', {canRetry: true});
     }
     function busy(value) {
@@ -209,26 +458,41 @@
       if (pending) return;
       if (!validLink) return show('request');
       busy(true);
+      [title.textContent, message.textContent] = copy[checking];
+      spinner.hidden = false;
+      retry.hidden = true;
+      if (reloadOnRetry) return location.reload();
       let mutating = false;
       try {
         await configure();
         if (mode === 'resetPassword') {
-          await verifyPasswordResetCode(auth, code);
+          await authSdk.verifyPasswordResetCode(auth, code);
           resetReady = true;
           show('reset', {keepForm: true});
         } else {
           mutating = true;
-          await applyActionCode(auth, code);
+          await authSdk.applyActionCode(auth, code);
           show(mode === 'verifyEmail' ? 'success' : 'recovered');
         }
       } catch (error) { failure(error, mutating, false); }
       finally { busy(false); }
     }
     retry.addEventListener('click', start);
+    function invalidInput(input, state) {
+      show(state, {keepForm: true});
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+    form.addEventListener('input', () => {
+      password.removeAttribute('aria-invalid');
+      confirmation.removeAttribute('aria-invalid');
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (pending || !resetReady) return;
-      if (password.value !== confirmation.value) return show('mismatch', {keepForm: true});
+      // Use the page language for validation, even when the browser language differs.
+      if (password.value.length < password.minLength) return invalidInput(password, 'short');
+      if (password.value !== confirmation.value) return invalidInput(confirmation, 'mismatch');
       const nextPassword = password.value;
       busy(true);
       let mutating = false;
@@ -236,9 +500,7 @@
         await configure();
         show('saving', {keepForm: true});
         mutating = true;
-        await confirmPasswordReset(auth, code, nextPassword);
-        password.value = confirmation.value = '';
-        resetReady = false;
+        await authSdk.confirmPasswordReset(auth, code, nextPassword);
         show('resetSuccess');
       } catch (error) { failure(error, mutating, true); }
       finally { busy(false); }

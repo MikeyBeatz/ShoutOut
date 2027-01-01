@@ -380,7 +380,7 @@ Ze zbývajících 175 úseků je hotovo 147. Do celku přidávají **88 830 / 14
 | production-web-general: Produkční průchod běžného účtu | acceptance | ⬜ | — |
 | production-web-business: Produkční průchod Business účtu | acceptance | ⬜ | — |
 | production-web-staff: Produkční průchod staff účtu | acceptance | ⬜ | — |
-| auth-action-handler: Připravený webový handler a návratové adresy Auth | implementation | ✅ | [1](../docs/archive/BACKLOG_2026-11-12.txt), [2](../lib/web_environment.dart) |
+| auth-action-handler: Připravený webový handler a návratové adresy Auth | implementation | ✅ | [1](../docs/archive/BACKLOG_2026-11-12.txt), [2](../lib/web_environment.dart), [3](../web/auth-action.html), [4](../tools/auth_action.test.mjs), [5](../tools/run_auth_action_tests.mjs), [6](../docs/operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1), [7](../docs/plans/MVP_21_LEGAL_REVIEW.md#action-storage-jan1) |
 | auth-action-production: Přepnutí globální produkční Action URL | deployment | ⬜ | — |
 | auth-action-accept: Živý produkční reset/ověření a návrat do aplikace | acceptance | ⬜ | — |
 | email-templates: Produkční odesílatel a lokalizované šablony | implementation | ⬜ | — |

@@ -221,6 +221,35 @@ zda obsahují identifikátory. Zbývá ověřit účel a dobu jednotlivých záp
 odmítnutí, odhlášení, výmaz a návrat po restartu. Doložit také skutečné
 chování při otevření [stránky e-mailového odkazu](../../web/auth-action.html).
 
+<a id="action-storage-jan1"></a>
+
+#### Vlastní e-mailové odkazy · místní měření 1. 1. 2027
+
+[Místní oprava](../operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
+se týká českého provozovatele a dosavadního webu pro EU. Body 2, 4, 5 a 9
+kontrolního seznamu jsou ověřené místně v rozsahu níže. Změna nepřidává
+nového příjemce, účel, přístup, trh ani lhůtu. Volba jazyka se neukládá.
+Neúplný odkaz už nespustí ani stažení tří modulů Firebase.
+
+V izolovaném Chromu jsme u každého případu porovnali první načtení a jedno
+obnovení na stejném místním původu. SDK 12.19.0 bylo skutečné, odpovědi
+služeb simulované. Počty řádků v IndexedDB byly při obou měřeních stejné.
+
+| Případ | App Check | Firebase heartbeat | Volání Auth |
+|---|---:|---:|---:|
+| Chybí kód odkazu, výpadek konfigurace nebo výpadek modulů, měřeno samostatně | bez databáze | bez databáze | 0 |
+| Nedostupné ověření reCAPTCHA | 0 | 1 | 0 |
+| Server odmítl vypršený odkaz | 1 | 1 | 1 při každém načtení |
+
+V posledním případě při obnovení neproběhla další výměna tokenu App Check.
+V žádném z pěti případů jsme nezjistili položky v localStorage, sessionStorage
+ani Cache Storage nebo cookies dostupné přes `document.cookie`. Měřily se
+počty bez čtení hodnot. Nelze z nich vyvodit dobu uchování ani chování
+skutečných služeb a jejich cookies. Před vydáním vývoj ověří přenosy
+na cílové doméně a provozovatel s právníkem posoudí nezbytnost zápisů
+a informování uživatele. [Průchod přes Firebase v DEV](../operations/WEB_REGRESSION_2026-12-13.md#reset-expiry-dec29)
+probíhal na jiné stránce.
+
 **Další kopie podle kódu.** Tyto cesty se spouštějí při používání funkcí.
 Tabulka uvádí chování klienta a neprokazuje, že už při přihlášení vznikly
 všechny uvedené záznamy.

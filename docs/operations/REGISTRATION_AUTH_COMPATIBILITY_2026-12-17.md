@@ -14,6 +14,45 @@ a spotřebované. Celé kritérium `registration-abuse` zůstává otevřené, v
 
 ## E-mailové akce
 
+<a id="action-local-jan1"></a>
+
+### Místní oprava vlastní stránky z 1. ledna 2027
+
+Na sestavení DEV `0324871` zůstalo po přerušení načítání knihoven i po
+13 sekundách jen kolečko. Osm jazyků aplikace dostalo u vypršeného odkazu
+anglický text. Formulář propustil osm i devět znaků k simulovanému serveru.
+Přijetí takového hesla skutečným serverem jsme netestovali.
+
+Na [vlastní stránce](../../web/auth-action.html) má parametr `lang` přednost
+před jazykem prohlížeče. Stránka používá základní kód jazyka bez ohledu na
+velikost písmen. Pro nepodporovaný kód zvolí angličtinu i pro čtečku.
+Všech deset jazyků pokrývá ověření e-mailu, změnu hesla i návrat k původní
+adrese. Formulář vyžaduje stejných deset znaků jako osobní a Business
+registrace. Při chybě označí příslušné pole. Pokud odkaz mezitím vyprší,
+stránka hesla vymaže a formulář zavře.
+
+Odkaz bez potřebných parametrů zastaví stránka před načtením konfigurace
+a SDK. Konfigurace, načtení tří modulů a App Check mají každý vlastní mez
+20 sekund. Pozdní odpověď sama nezahájí další krok. Po chybě importu může
+uživatel zvolit návrat do aplikace nebo nově načíst původní odkaz. Po ztrátě
+odpovědi na zápis stránka ukáže nejistý výsledek bez automatického opakování.
+
+- Prošlo 9 [testů stránky](../../tools/auth_action.test.mjs), 4 [kontroly SDK](../../tools/registration_web_sdk.test.mjs)
+  a [kontrola oddělení prostředí](../../tools/web_environment.test.mjs).
+- Prošlo 28 [scénářů v izolovaném Chromu](../../tools/run_auth_action_tests.mjs)
+  na šířce 320 px se skutečnou stránkou a SDK 12.19.0. Odpovědi služeb
+  byly místní. Při 7–9 znacích neodešel zápis, při 10 právě jeden.
+  Po výpadku knihoven a ručním opakování proběhlo ověření právě jednou.
+- [Měření úložiště a otevřené otázky MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#action-storage-jan1).
+  Vydání čeká na ověření přesného zdroje v CI. [Web DEV](WEB_ENVIRONMENTS.md#bug-report-dev-result)
+  zůstává na původní verzi. Návrat klienta je možný vydáním původního
+  ověřeného webu bez migrace dat. Skutečné odkazy v DEV dál obsluhuje
+  [výchozí stránka Firebase](../reference/PRODUCT_FLOWS.md).
+  Při [BL-059](../BACKLOG.md#bl-059) zbývá ověřit jazyk e-mailu a celé
+  cesty z aplikace po přepnutí globální adresy.
+
+### Původní stav v prosinci 2026
+
 `web/auth-action.html` používá skutečný SDK12.19.0 stejně jako aplikace,
 ověřenou konfiguraci svého prostředí a App Check před ověřením odkazu i
 uložením nového hesla. Chybějící klíč v chráněném profilu akci zastaví.
@@ -30,10 +69,10 @@ opakovatelném odmítnutí zůstane formulář zachovaný. Čekání na App Chec
 20s mez; pozdní token po této mezi sám nespustí Auth zápis. Následné RPC mají
 síťové chování SDK, nikoli nově zavedený aplikační timeout.
 
-Stránka zachovává dosavadní češtinu/angličtinu a jazykový fallback. Původní
+Stránka tehdy používala pouze češtinu a angličtinu. Původní
 URL je použitelná po výslovném znovunačtení, `no-referrer` chrání kód odkazu
 při požadavcích na SDK/provider. Technické zprávy, hesla ani kódy se nevypisují.
-Výpadek samotného načtení vzdáleného ES modulu není těmito UI stavy pokrytý.
+Výpadek samotného načtení vzdáleného modulu tehdy neměl vlastní obsluhu.
 
 ## Odmítnutí nové registrace
 

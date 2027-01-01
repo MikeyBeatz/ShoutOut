@@ -2088,8 +2088,9 @@ Zůstaly záznamy o zrušení a označení veřejného profilu jako smazaného.
 obsluhuje Firebase. [Klient](../../lib/auth_gate.dart) při odesílání
 nepředává [jazyk aplikace do Firebase Auth](https://firebase.google.com/docs/auth/flutter/manage-users).
 Z hlášky samotné nelze určit jazyk prohlížeče ani hodnotu `lang` v odkazu.
-[Vlastní stránka](../../web/auth-action.html) má české a anglické texty.
-Upřednostňuje `lang` před jazykem prohlížeče. Při [přechodu na vlastní
+[Vlastní stránka](../../web/auth-action.html) tehdy měla české a anglické texty.
+[Místní oprava pro deset jazyků](REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
+zachovává přednost `lang` před jazykem prohlížeče. Při [přechodu na vlastní
 doménu](../BACKLOG.md#bl-059) zkontrolovat shodu jazyka aplikace, e-mailu a stránky.
 
 **MVP-20.** G-AUTH spolu s doloženými G-START, G-FEED a G-PRIVATE

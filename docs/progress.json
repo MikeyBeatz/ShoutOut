@@ -296,7 +296,7 @@
     {"id":"production-web-general","title":"Produkční průchod běžného účtu","phase":"acceptance","complete":false,"evidence":[]},
     {"id":"production-web-business","title":"Produkční průchod Business účtu","phase":"acceptance","complete":false,"evidence":[]},
     {"id":"production-web-staff","title":"Produkční průchod staff účtu","phase":"acceptance","complete":false,"evidence":[]},
-    {"id":"auth-action-handler","title":"Připravený webový handler a návratové adresy Auth","phase":"implementation","complete":true,"evidence":["docs/archive/BACKLOG_2026-11-12.txt","lib/web_environment.dart"]},
+    {"id":"auth-action-handler","title":"Připravený webový handler a návratové adresy Auth","phase":"implementation","complete":true,"evidence":["docs/archive/BACKLOG_2026-11-12.txt","lib/web_environment.dart","web/auth-action.html","tools/auth_action.test.mjs","tools/run_auth_action_tests.mjs","docs/operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1","docs/plans/MVP_21_LEGAL_REVIEW.md#action-storage-jan1"]},
     {"id":"auth-action-production","title":"Přepnutí globální produkční Action URL","phase":"deployment","complete":false,"evidence":[],"requires":["auth-action-handler"]},
     {"id":"auth-action-accept","title":"Živý produkční reset/ověření a návrat do aplikace","phase":"acceptance","complete":false,"evidence":[],"requires":["auth-action-production"]},
     {"id":"email-templates","title":"Produkční odesílatel a lokalizované šablony","phase":"implementation","complete":false,"evidence":[]},

@@ -676,7 +676,7 @@ test('development probe never displays an attestation token or initializes produ
 test('auth action uses supplied project and rejects missing config or cross-environment hosts', async () => {
   const source = readFileSync(join(root, 'web/auth-action.html'), 'utf8')
     .match(/<script type="module">([\s\S]*?)<\/script>/)[1]
-    .replace(/^\s*import .*;$/gm, '');
+    .replace(/\bimport\(/g, 'importSdk(');
   for (const [config, hostname, allowed] of [
     [dev, 'shoutout-dev-46c81.web.app', true],
     [prod, 'go.shoutout-app.eu', true],
@@ -694,7 +694,7 @@ test('auth action uses supplied project and rejects missing config or cross-envi
     const initialized = [];
     const applied = [];
     const getElement = key => {
-      if (!elements.has(key)) elements.set(key, { hidden: true, addEventListener() {}, querySelector: () => ({}), value: '' });
+      if (!elements.has(key)) elements.set(key, { hidden: true, addEventListener() {}, setAttribute() {}, querySelector: () => ({}), value: '' });
       return elements.get(key);
     };
     await runInNewContext(`(async () => { ${source} })()`, {
@@ -705,13 +705,15 @@ test('auth action uses supplied project and rejects missing config or cross-envi
       setTimeout,
       clearTimeout,
       fetch: async () => ({ ok: !!config, json: async () => config }),
-      initializeApp: value => { initialized.push(value); return {}; },
-      initializeAuth: () => ({}),
-      inMemoryPersistence: {},
-      initializeAppCheck: () => ({}),
-      ReCaptchaEnterpriseProvider: function () {},
-      getToken: async () => ({token: 'synthetic-only'}),
-      applyActionCode: async (_, code) => { applied.push(code); },
+      importSdk: async () => ({
+        initializeApp: value => { initialized.push(value); return {}; },
+        initializeAuth: () => ({}),
+        inMemoryPersistence: {},
+        initializeAppCheck: () => ({}),
+        ReCaptchaEnterpriseProvider: function () {},
+        getToken: async () => ({token: 'synthetic-only'}),
+        applyActionCode: async (_, code) => { applied.push(code); },
+      }),
     });
     assert.equal(initialized.length, allowed ? 1 : 0);
     assert.equal(applied.length, allowed ? 1 : 0);

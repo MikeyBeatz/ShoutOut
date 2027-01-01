@@ -1,6 +1,6 @@
 # ShoutOut – aktuální stav pro navázání práce
 
-Aktualizováno 31. prosince 2026. [Priority a milníky](TODO.md) ·
+Aktualizováno 1. ledna 2027. [Priority a milníky](TODO.md) ·
 [Dokumentace](README.md) · [Podmínky vydání](LAUNCH_READINESS.md)
 
 ## Další konkrétní krok
@@ -11,6 +11,13 @@ pro `1e7b838` prošla příprava v DEV za 53,8 s, převzetí i úklid.
 [Oba weby a balíček obnovy](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#support-baseline)
 jsou znovu ověřené pro verzi `0324871`. Další krok je samostatné
 schválení rozsahu a nákladů jednoho průchodu v DEV.
+
+**MVP-11 a 21 – místní oprava e-mailových odkazů.**
+[Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
+má deset jazyků, minimum deseti znaků a návrat při výpadku knihoven.
+Prošlo 14 cílených kontrol a 28 scénářů v Chromu. [Úložiště](plans/MVP_21_LEGAL_REVIEW.md#action-storage-jan1)
+jsme měřili se simulovanými službami. Oprava čeká na CI a vydání.
+Skutečné e-maily v DEV dál vedou na stránku Firebase.
 
 ## Stav kontrol v DEV
 
