@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shoutout/account_deletion.dart' show deletionAuthFailureMessage;
 import 'package:shoutout/account_deletion_attempt.dart';
+import 'package:shoutout/auth_protection.dart';
 
 class Transport implements AccountDeletionTransport {
   @override
@@ -39,6 +42,53 @@ class Transport implements AccountDeletionTransport {
 }
 
 void main() {
+  test(
+    'App Check failure keeps the correct deletion stage and outcome',
+    () async {
+      for (final reauth in [true, false]) {
+        final transport = Transport();
+        Future<void> reject() async => throw FirebaseAuthException(
+          code: 'invalid-app-credential',
+          message: 'private SDK detail',
+        );
+        if (reauth) {
+          transport.onReauth = reject;
+        } else {
+          transport.onDelete = reject;
+        }
+        String? feedback;
+        final attempt = AccountDeletionAttempt(
+          'original',
+          transport,
+          onFailure: (stage, error) {
+            feedback = deletionAuthFailureMessage(stage, error);
+          },
+        );
+        if (reauth) {
+          await expectLater(
+            attempt.run('test'),
+            throwsA(isA<FirebaseAuthException>()),
+          );
+        } else {
+          expect(await attempt.run('test'), AccountDeletionOutcome.pending);
+          expect(transport.deadline, transport.originalDeadline);
+        }
+        expect(feedback, authVerificationMessage);
+        expect(transport.writes, reauth ? 0 : 1);
+        expect(transport.deleteCalls, reauth ? 0 : 1);
+      }
+      final error = FirebaseAuthException(code: 'invalid-credential');
+      expect(
+        deletionAuthFailureMessage('reauthenticate', error),
+        'Heslo není správné.',
+      );
+      expect(deletionAuthFailureMessage('delete-auth', error), isNull);
+      expect(
+        deletionAuthFailureMessage('ensure-request', StateError('failed')),
+        isNull,
+      );
+    },
+  );
   test(
     'diagnostics distinguish reauthentication, intent and Auth failures while preserving their outcomes',
     () async {

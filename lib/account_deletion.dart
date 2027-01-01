@@ -9,6 +9,7 @@ import 'account_deletion_attempt.dart';
 import 'account_deletion_diagnostics.dart';
 import 'account_deletion_preparation.dart';
 import 'account_deletion_progress.dart';
+import 'auth_protection.dart';
 import 'deletion_write_policy.dart';
 import 'l10n/text.dart';
 import 'timed_operation_gateway.dart';
@@ -192,6 +193,7 @@ Future<AccountDeletionOutcome?> _requestAccountDeletion(
   User user, {
   required bool resume,
 }) async {
+  String? authMessage;
   try {
     final password = await confirmAccountDeletionPassword(
       context,
@@ -232,7 +234,10 @@ Future<AccountDeletionOutcome?> _requestAccountDeletion(
                 }
               },
       ),
-      onFailure: _logAccountDeletionFailure,
+      onFailure: (stage, error) {
+        authMessage = deletionAuthFailureMessage(stage, error);
+        _logAccountDeletionFailure(stage, error);
+      },
     );
     final outcome = await runAccountDeletionWithProgress(
       context,
@@ -273,22 +278,23 @@ Future<AccountDeletionOutcome?> _requestAccountDeletion(
     if (outcome == AccountDeletionOutcome.pending &&
         context.mounted &&
         FirebaseAuth.instance.currentUser?.uid == user.uid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            tr(context, 'Smazání se nepodařilo dokončit. Zkus to znovu.'),
-          ),
-        ),
-      );
+      final message =
+          authMessage ??
+          (resume
+              ? 'Smazání zatím není potvrzené. Zkus pokračovat znovu.'
+              : 'Smazání se nepodařilo dokončit. Zkus to znovu.');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tr(context, message))));
     }
     return outcome;
   } on FirebaseAuthException catch (error) {
     _logAccountDeletionFailure('flow-auth', error);
     if (context.mounted && FirebaseAuth.instance.currentUser?.uid == user.uid) {
       final message =
-          error.code == 'wrong-password' || error.code == 'invalid-credential'
-          ? 'Heslo není správné.'
-          : 'Smazání se nepodařilo dokončit. Zkus to znovu.';
+          authMessage ??
+          accountAuthFailureMessage(error, checkingPassword: false) ??
+          'Smazání se nepodařilo dokončit. Zkus to znovu.';
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(tr(context, message))));
@@ -310,6 +316,16 @@ Future<AccountDeletionOutcome?> _requestAccountDeletion(
     return null;
   }
 }
+
+/// Reauthentication errors propagate, but a failed Auth deletion leaves
+/// the intent pending. Keep the outcome and carry just the safe message.
+String? deletionAuthFailureMessage(String stage, Object error) =>
+    error is FirebaseAuthException
+    ? accountAuthFailureMessage(
+        error,
+        checkingPassword: stage == 'reauthenticate',
+      )
+    : null;
 
 Future<void> hideActiveShoutsBeforeAccountDeletion(String userId) async {
   final firestore = FirebaseFirestore.instance;

@@ -218,22 +218,27 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       _saving = true;
       _error = null;
     });
+    var checkingPassword = true;
     try {
       final credential = EmailAuthProvider.credential(
         email: user.email!,
         password: _currentPassword.text,
       );
       await user.reauthenticateWithCredential(credential);
+      checkingPassword = false;
       await user.updatePassword(_newPassword.text);
       if (mounted) Navigator.pop(context);
-    } on FirebaseAuthException {
+    } on FirebaseAuthException catch (error) {
       if (mounted) {
-        setState(
-          () => _error = tr(
-            context,
-            'Heslo se nepodařilo změnit. Zkontroluj aktuální heslo.',
-          ),
-        );
+        final message =
+            accountAuthFailureMessage(
+              error,
+              checkingPassword: checkingPassword,
+            ) ??
+            (error.code == 'weak-password'
+                ? 'Zvol silnější heslo.'
+                : 'Akci se nepodařilo dokončit. Zkus to znovu.');
+        setState(() => _error = tr(context, message));
       }
     } finally {
       if (mounted) setState(() => _saving = false);

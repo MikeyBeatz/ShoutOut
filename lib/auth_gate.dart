@@ -13,7 +13,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -36,6 +35,7 @@ import 'l10n/text.dart';
 import 'nickname_validation.dart';
 import 'nickname_client.dart';
 import 'nickname_text.dart';
+import 'registration_cancellation.dart';
 import 'registration_timing.dart';
 import 'auth_protection.dart';
 import 'registration_diagnostics.dart';
@@ -672,33 +672,7 @@ class _BusinessApplicationStatusPageState
     if (password == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await _cancelIncompleteRegistration(widget.user, password);
-      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
-    } on FirebaseAuthException {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              tr(context, 'Registraci se nepodařilo zrušit. Zkontroluj heslo.'),
-            ),
-          ),
-        );
-      }
-    } on FirebaseFunctionsException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              registrationCancellationText(
-                Localizations.localeOf(context).languageCode,
-                completed:
-                    nicknameFailureReason(error) ==
-                    'nickname-registration-already-completed',
-              ),
-            ),
-          ),
-        );
-      }
+      await _cancelIncompleteRegistration(context, widget.user, password);
     } on FirebaseException {
       _showRefreshError();
     } finally {
@@ -1324,20 +1298,6 @@ class _DeletionRequestGateState extends State<DeletionRequestGate> {
     setState(() => _busy = true);
     try {
       final result = await resumePendingAccountDeletion(context, user);
-      if (mounted &&
-          result == AccountDeletionOutcome.pending &&
-          FirebaseAuth.instance.currentUser?.uid == user.uid) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              tr(
-                context,
-                'Smazání zatím není potvrzené. Zkus pokračovat znovu.',
-              ),
-            ),
-          ),
-        );
-      }
       if ((result == AccountDeletionOutcome.completed ||
               result == AccountDeletionOutcome.confirmedByServer) &&
           FirebaseAuth.instance.currentUser?.uid == user.uid) {
@@ -2499,33 +2459,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
     if (password == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await _cancelIncompleteRegistration(widget.user, password);
-      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
-    } on FirebaseAuthException catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              tr(context, 'Účet se nepodařilo zrušit. Zkus to prosím znovu.'),
-            ),
-          ),
-        );
-      }
-    } on FirebaseFunctionsException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              registrationCancellationText(
-                Localizations.localeOf(context).languageCode,
-                completed:
-                    nicknameFailureReason(error) ==
-                    'nickname-registration-already-completed',
-              ),
-            ),
-          ),
-        );
-      }
+      await _cancelIncompleteRegistration(context, widget.user, password);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -2533,7 +2467,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
 }
 
 Future<String?> _requestRegistrationPassword(BuildContext context) async {
-  final controller = TextEditingController();
+  var enteredPassword = '';
   final password = await showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -2549,7 +2483,7 @@ Future<String?> _requestRegistrationPassword(BuildContext context) async {
           ),
           const SizedBox(height: 16),
           TextField(
-            controller: controller,
+            onChanged: (value) => enteredPassword = value,
             obscureText: true,
             decoration: InputDecoration(
               floatingLabelBehavior: FloatingLabelBehavior.always,
@@ -2566,20 +2500,32 @@ Future<String?> _requestRegistrationPassword(BuildContext context) async {
           child: Text(tr(dialogContext, 'Zpět')),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, controller.text),
+          onPressed: () => Navigator.pop(dialogContext, enteredPassword),
           child: Text(tr(dialogContext, 'Zrušit registraci')),
         ),
       ],
     ),
   );
-  controller.dispose();
   return password?.isEmpty == true ? null : password;
 }
 
-Future<void> _cancelIncompleteRegistration(User user, String password) async {
-  await user.reauthenticateWithCredential(
-    EmailAuthProvider.credential(email: user.email!, password: password),
+Future<void> _cancelIncompleteRegistration(
+  BuildContext context,
+  User user,
+  String password,
+) async {
+  final cancelled = await cancelRegistrationWithFeedback(
+    context,
+    user,
+    password,
+    cancel: () => _cancelRegistrationAfterAuthentication(user),
   );
+  if (cancelled && context.mounted) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+}
+
+Future<void> _cancelRegistrationAfterAuthentication(User user) async {
   if (useServerNickname) {
     await cancelServerNicknameRegistration(user);
     return;
@@ -2925,23 +2871,9 @@ class _NicknamePageState extends State<NicknamePage> {
     if (password == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await _cancelIncompleteRegistration(widget.user, password);
-      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+      await _cancelIncompleteRegistration(context, widget.user, password);
     } on FirebaseException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              registrationCancellationText(
-                Localizations.localeOf(context).languageCode,
-                completed:
-                    nicknameFailureReason(error) ==
-                    'nickname-registration-already-completed',
-              ),
-            ),
-          ),
-        );
-      }
+      if (mounted) showRegistrationCancellationFailure(context, error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

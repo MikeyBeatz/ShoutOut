@@ -49,6 +49,27 @@ const scenarios = [
   {name: 'google-appcheck-missing', appCheck: 'missing', expected: 'auth/missing-app-credential', attempts: 1},
   {name: 'config-unavailable', expected: 'auth/internal-error', attempts: 1},
 ];
+// Include automatic lookups and the forced token refresh so an unexpected
+// retry or a write after a refusal cannot disappear from the trace.
+const accountFlow = [
+  'accounts:signUp', 'accounts:lookup', 'accounts:lookup', 'token',
+  'accounts:signInWithPassword', 'accounts:lookup', 'accounts:update', 'accounts:lookup', 'accounts:delete',
+];
+for (const [step, refuse] of [['success'], ['reauth-refused', 'accounts:signInWithPassword'],
+  ['password-refused', 'accounts:update'], ['delete-refused', 'accounts:delete']]) {
+  scenarios.push({name: 'account-' + step, warm: true, account: true, refuse,
+    expected: refuse ? 'auth/invalid-app-credential' : 'success',
+    attempts: refuse ? accountFlow.indexOf(refuse) + 1 : accountFlow.length});
+}
+// Ordered pages in one isolated profile. No sign-in after the initial page.
+const restarts = [
+  {restart: 'login', actions: ['accounts:signInWithPassword', 'accounts:lookup'], signedIn: true},
+  {restart: 'early', actions: ['accounts:lookup'], signedIn: true},
+  {restart: 'late', actions: ['accounts:lookup'], signedIn: false},
+  {restart: 'after-loss', actions: [], signedIn: false},
+];
+for (const stage of restarts) scenarios.push({name: 'session-' + stage.restart, ...stage});
+const sessionTokens = {};
 for (const flow of ['signup', 'login', 'reset']) {
   scenarios.push({name: flow + '-dropped-response', warm: true, loseResponse: true,
     expected: 'auth/network-request-failed', attempts: 1});
@@ -79,13 +100,21 @@ try {
   for (const scenario of scenarios) {
     const page = await chrome.page(), calls = [], failures = [], inflight = new Set();
     const accepted = [];
-    let configs = 0, issuedIdToken;
+    let configs = 0, issuedIdToken = scenario.restart ? sessionTokens.id : undefined, lookups = 0;
     const now = Math.floor(Date.now() / 1000);
-    const appToken = [{alg: 'none'}, {sub: scenario.name, iat: now, exp: now + 3600}]
+    const appToken = scenario.restart && sessionTokens.app || [{alg: 'none'}, {sub: scenario.name, iat: now, exp: now + 3600}]
       .map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
     const appCheckToken = scenario.appCheck === 'missing' ? null :
       scenario.appCheck === 'invalid' ? appToken + 'invalid' : appToken;
     const send = (method, params) => chrome.send(method, params, page.sessionId);
+    function issueToken() {
+      const stamp = Math.floor(Date.now() / 1000);
+      issuedIdToken = [{alg: 'none'}, {sub: 'synthetic', user_id: 'synthetic', aud: 'shoutout-registration-local',
+        iss: 'https://securetoken.google.com/shoutout-registration-local', iat: stamp, exp: stamp + 3600, auth_time: stamp,
+        email: 'synthetic@example.test', email_verified: lookups >= 2, sequence: calls.length,
+        firebase: {sign_in_provider: 'password'}}].map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
+      return issuedIdToken;
+    }
     const stop = chrome.onEvent(message => {
       if (message.sessionId !== page.sessionId || message.method !== 'Fetch.requestPaused') return;
       const task = intercept(message.params).catch(error => {
@@ -108,11 +137,14 @@ try {
         return fulfill('window.grecaptcha={enterprise:{ready:f=>f(),execute:(_, {action})=>Promise.resolve(' +
           reply + ')}};window[' + JSON.stringify(callback) + ']();', 200, 'text/javascript');
       }
-      const allowed = url.origin === 'https://identitytoolkit.googleapis.com' && url.searchParams.get('key') === 'synthetic-local-only' &&
-        /^\/v[12]\/(?:recaptchaConfig|accounts:(?:signUp|sendOobCode|signInWithPassword|signInWithIdp|lookup))$/.test(url.pathname);
+      const refresh = scenario.account && url.origin === 'https://securetoken.googleapis.com' && url.pathname === '/v1/token';
+      const identity = url.origin === 'https://identitytoolkit.googleapis.com' &&
+        (/^\/v[12]\/(?:recaptchaConfig|accounts:(?:signUp|sendOobCode|signInWithPassword|signInWithIdp|lookup))$/.test(url.pathname) ||
+          (scenario.account && /^\/v1\/accounts:(?:update|delete)$/.test(url.pathname)));
+      const allowed = (identity || refresh) && url.searchParams.get('key') === 'synthetic-local-only';
       if (!allowed) {failures.push('unexpected-external-request:' + url.origin + url.pathname);return send('Fetch.failRequest', {requestId, errorReason: 'BlockedByClient'});}
       if (request.method === 'OPTIONS') return fulfill('', 204);
-      const action = url.pathname.split('/').at(-1), body = JSON.parse(request.postData ?? '{}');
+      const action = url.pathname.split('/').at(-1);
       if (action === 'recaptchaConfig') {
         assert.equal(request.method, 'GET');
         configs++;
@@ -123,10 +155,30 @@ try {
       assert.equal(request.method, 'POST');
       const header = Object.entries(request.headers).find(([k]) => k.toLowerCase() === 'x-firebase-appcheck')?.[1];
       const appCheck = !header ? 'missing' : header === appToken ? 'valid' : 'invalid';
-      if (action === 'accounts:lookup') {
+      if (refresh) {
         assert.equal(appCheck, 'valid');
+        const form = new URLSearchParams(request.postData);
+        assert.equal(form.get('grant_type'), 'refresh_token');
+        assert(form.get('refresh_token') === 'synthetic-refresh');
+        calls.push({action, appCheck});
+        accepted.push(action);
+        return fulfill({access_token: issueToken(), refresh_token: 'synthetic-refresh', expires_in: '3600'});
+      }
+      const body = JSON.parse(request.postData ?? '{}');
+      if (action === 'accounts:lookup') {
         assert(issuedIdToken && body.idToken === issuedIdToken);
-        return fulfill({users: [{localId: 'synthetic', email: 'synthetic@example.test', emailVerified: false,
+        if (scenario.restart === 'late') {
+          assert.equal(appCheck, 'missing');
+          calls.push({action, appCheck});
+          return fulfill({error: {code: 403, message: 'MISSING_APP_CREDENTIAL'}}, 403);
+        }
+        assert.equal(appCheck, 'valid');
+        if (scenario.account || scenario.restart) {
+          lookups++;
+          calls.push({action, appCheck});
+          accepted.push(action);
+        }
+        return fulfill({users: [{localId: 'synthetic', email: 'synthetic@example.test', emailVerified: lookups >= 2,
           providerUserInfo: [{providerId: 'password', email: 'synthetic@example.test', federatedId: 'synthetic@example.test'}],
           createdAt: String(Date.now()), lastLoginAt: String(Date.now())}]});
       }
@@ -165,32 +217,53 @@ try {
         if (captcha === 'invalid') return error('INVALID_RECAPTCHA_TOKEN');
       }
       if (scenario.name === 'reset-unknown') return error('EMAIL_NOT_FOUND');
+      if (scenario.account) {
+        if (action === 'accounts:signInWithPassword') {
+          assert(body.email === 'synthetic@example.test' && body.password === 'synthetic-password');
+        }
+        if (action === 'accounts:update' || action === 'accounts:delete') {
+          assert(issuedIdToken && body.idToken === issuedIdToken);
+          if (action === 'accounts:update') assert(body.password === 'synthetic-new-password');
+        }
+        if (scenario.refuse === action) return error('INVALID_APP_CREDENTIAL');
+      }
       accepted.push(verification ? 'VERIFY_EMAIL' : action);
       if (scenario.loseResponse && calls.length === scenario.attempts) {
         return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
       }
       if (action === 'accounts:sendOobCode') return fulfill({email: 'synthetic@example.test'});
-      const now = Math.floor(Date.now() / 1000), idToken = [{alg: 'none'}, {sub: 'synthetic', user_id: 'synthetic', aud: 'shoutout-registration-local',
-        iss: 'https://securetoken.google.com/shoutout-registration-local', iat: now, exp: now + 3600, auth_time: now,
-        email: 'synthetic@example.test', email_verified: false, firebase: {sign_in_provider: 'password'}}].map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
-      issuedIdToken = idToken;
-      return fulfill({localId: 'synthetic', email: 'synthetic@example.test', idToken, refreshToken: 'synthetic-refresh', expiresIn: '3600', registered: true});
+      if (action === 'accounts:delete') return fulfill({});
+      return fulfill({localId: 'synthetic', email: 'synthetic@example.test', idToken: issueToken(), refreshToken: 'synthetic-refresh', expiresIn: '3600', registered: true});
     }
     try {
       await send('Fetch.enable', {patterns: [{urlPattern: '*', requestStage: 'Request'}]});
       await send('Page.navigate', {url: origin});
-      const input = {name: scenario.name, warm: scenario.warm, appCheckToken};
+      const input = {name: scenario.name, warm: scenario.warm, appCheckToken, restart: scenario.restart};
       const result = await send('Runtime.evaluate', {expression: `(async()=>{for(let i=0;i<200;i++){if(window.registrationWebScenario)return window.registrationWebScenario(${JSON.stringify(input)});await new Promise(r=>setTimeout(r,25));}throw Error('local-suite-not-ready');})()`, awaitPromise: true, returnByValue: true});
       await Promise.all([...inflight]);
       assert.equal(result.exceptionDetails, undefined, 'browser scenario must settle');
       assert.deepEqual(failures, []);
       const value = result.result.value;assert.equal(value.sdk, registrationWebSdkVersion);
+      if (scenario.restart) {
+        const {restart, actions, signedIn} = scenario;
+        assert.deepEqual(value, {sdk: registrationWebSdkVersion, restored: restart === 'early', signedIn, persisted: signedIn}, scenario.name);
+        assert.deepEqual(calls.map(c => c.action), actions);
+        assert.deepEqual(accepted, restart === 'late' ? [] : actions);
+        assert(calls.every(c => c.appCheck === (restart === 'late' ? 'missing' : 'valid')));
+        if (restart === 'login') {
+          assert(issuedIdToken);
+          Object.assign(sessionTokens, {app: appToken, id: issuedIdToken});
+        }
+        report.push({name: scenario.name, ...value, calls});
+        console.log('PASS registration web: ' + scenario.name);
+        continue;
+      }
       assert.equal(value.outcome === 'success' ? 'success' : value.code, scenario.expected, JSON.stringify({scenario: scenario.name, calls}));
       if (scenario.fixture) assert.equal(value.message, scenario.fixture.message);
       assert.equal(calls.length, scenario.attempts);
       const verify = scenario.name.startsWith('verify-'), reset = scenario.name.startsWith('reset');
       const succeeded = scenario.expected === 'success';
-      assert.equal(value.signedIn, verify || (succeeded && !reset));
+      assert.equal(value.signedIn, scenario.account ? !succeeded : verify || (succeeded && !reset));
       assert(calls.every(c => c.appCheck === (scenario.appCheck ?? 'valid')));
       const expectedAction = reset ? 'accounts:sendOobCode' : scenario.name.startsWith('login') ?
         'accounts:signInWithPassword' : scenario.name.startsWith('google') ? 'accounts:signInWithIdp' : 'accounts:signUp';
@@ -198,7 +271,11 @@ try {
       // Separate all SDK attempts from the operations accepted by the stub.
       // A reported network error may already have consumed the only write.
       const applied = succeeded || scenario.loseResponse;
-      if (verify) {
+      if (scenario.account) {
+        assert.deepEqual(calls.map(c => c.action), accountFlow.slice(0, scenario.attempts));
+        assert.deepEqual(accepted, accountFlow.slice(0, applied ? scenario.attempts : scenario.attempts - 1));
+        if (!succeeded) assert.equal(value.sameSession, true);
+      } else if (verify) {
         assert.deepEqual(accepted, applied ? ['accounts:signUp', 'VERIFY_EMAIL'] : ['accounts:signUp']);
         assert.equal(calls[1].action, 'accounts:sendOobCode');
         assert.equal(calls[1].requestType, 'VERIFY_EMAIL');

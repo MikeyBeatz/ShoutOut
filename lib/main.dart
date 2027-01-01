@@ -19,6 +19,11 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'auth_gate.dart';
+import 'auth_protection.dart'
+    show accountAuthFailureMessage, authVerificationMessage;
+import 'app_check_bootstrap.dart';
+import 'app_check_bootstrap_stub.dart'
+    if (dart.library.js_interop) 'app_check_bootstrap_web.dart';
 import 'account_entry.dart' show AccountLoadingPage;
 import 'loading_logo.dart' show ContentLoading;
 import 'account_deletion.dart';
@@ -208,23 +213,32 @@ Future<void> main() async {
   });
   await appLocale.restore();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  await Firebase.initializeApp(
-    options: kIsWeb
-        ? WebEnvironment.current.firebaseOptions
-        : DefaultFirebaseOptions.currentPlatform,
-  );
-  if (kIsWeb) {
-    final transport = webFirestoreSettings;
-    if (transport != null) {
-      FirebaseFirestore.instance.settings = transport;
-    }
-    final siteKey = WebEnvironment.current.appCheckSiteKey;
-    if (siteKey != null) {
-      await FirebaseAppCheck.instance.activate(
-        providerWeb: ReCaptchaEnterpriseProvider(siteKey),
+  final web = kIsWeb ? WebEnvironment.current : null;
+  final ready = await startWithAppCheck(
+    protectedSiteKey: web != null && web.registrationProtectionClient
+        ? web.appCheckSiteKey!
+        : null,
+    prepare: prepareWebAppCheck,
+    initialize: () async {
+      await Firebase.initializeApp(
+        options: web?.firebaseOptions ?? DefaultFirebaseOptions.currentPlatform,
       );
-    }
-  } else {
+      if (web == null) return;
+      final transport = webFirestoreSettings;
+      if (transport != null) FirebaseFirestore.instance.settings = transport;
+      final siteKey = web.appCheckSiteKey;
+      if (siteKey != null) {
+        await FirebaseAppCheck.instance.activate(
+          providerWeb: ReCaptchaEnterpriseProvider(siteKey),
+        );
+      }
+    },
+  );
+  if (!ready) {
+    runApp(const AppCheckStartupFailure());
+    return;
+  }
+  if (!kIsWeb) {
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         await FirebaseAppCheck.instance.activate(
@@ -275,6 +289,50 @@ Future<void> main() async {
         : null,
   );
   runApp(const ShoutOutApp());
+}
+
+// Startup can fail before FirebaseAuth exists. Keep retry independent of
+// account listeners, navigation and analytics until the provider is ready.
+class AppCheckStartupFailure extends StatelessWidget {
+  const AppCheckStartupFailure({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    themeMode: appThemeMode.value,
+    theme: ThemeData(colorSchemeSeed: _shoutPrimary),
+    darkTheme: ThemeData(
+      colorSchemeSeed: _shoutPrimary,
+      brightness: Brightness.dark,
+    ),
+    locale: appLocale.value,
+    localizationsDelegates: appLocalizationDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Builder(
+              builder: (context) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    tr(context, authVerificationMessage),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: retryWebStartup,
+                    child: Text(tr(context, 'Zkusit znovu')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class ShoutOutApp extends StatefulWidget {

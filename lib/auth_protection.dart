@@ -258,6 +258,21 @@ String? authProtectionMessage(
       _ => null,
     };
 
+/// Only failed password verification can implicate the current password.
+/// A later update or deletion can still be rejected by App Check.
+String? accountAuthFailureMessage(
+  FirebaseAuthException error, {
+  required bool checkingPassword,
+}) {
+  final code = error.code;
+  return authProtectionMessage(code) ??
+      switch (code.startsWith('auth/') ? code.substring(5) : code) {
+        'invalid-credential' ||
+        'wrong-password' when checkingPassword => 'Heslo není správné.',
+        _ => null,
+      };
+}
+
 class AuthActionPending implements Exception {
   const AuthActionPending();
 }

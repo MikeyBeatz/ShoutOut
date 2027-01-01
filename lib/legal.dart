@@ -10,7 +10,7 @@ import 'archive_identity_disclosure.dart';
 import 'account_deletion.dart';
 import 'legal_account_deletion.dart';
 import 'nickname_client.dart';
-import 'nickname_text.dart';
+import 'registration_cancellation.dart';
 
 import 'l10n/legal_translations.dart';
 import 'l10n/text.dart';
@@ -266,30 +266,16 @@ class _LegalAcceptancePageState extends State<LegalAcceptancePage> {
               FirebaseAuth.instance.currentUser?.uid != user.uid) {
             return;
           }
-          await user.reauthenticateWithCredential(
-            EmailAuthProvider.credential(
-              email: user.email!,
-              password: password,
-            ),
+          await cancelRegistrationWithFeedback(
+            context,
+            user,
+            password,
+            cancel: () => cancelServerNicknameRegistration(user),
           );
-          await cancelServerNicknameRegistration(user);
         },
       );
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              registrationCancellationText(
-                Localizations.localeOf(context).languageCode,
-                completed:
-                    nicknameFailureReason(error) ==
-                    'nickname-registration-already-completed',
-              ),
-            ),
-          ),
-        );
-      }
+      if (mounted) showRegistrationCancellationFailure(context, error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
