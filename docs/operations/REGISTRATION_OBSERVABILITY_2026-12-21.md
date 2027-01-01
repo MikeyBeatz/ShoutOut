@@ -5,7 +5,8 @@
 [Předání 20. 12.](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 
 Na [živé ověření DEV 1. 1. 2027](#pilot-result-jan1) navazuje
-[místní příprava vynucení po službách](#enforcement-local-jan1).
+[místní příprava vynucení po službách](#enforcement-local-jan1) a
+[ověření Business registrace v Safari](#safari-business-jan1).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -216,7 +217,7 @@ a App Check, role, retenční lhůty aplikace i produkce zůstaly beze změny.
 
 ## Samostatné vynucení ochran · místní příprava 1. 1. 2027
 
-**Rozhodnutí pro další průchod.** [Audit v Chromu](#pilot-result-jan1)
+**Výchozí stav před průchodem v Safari.** [Audit v Chromu](#pilot-result-jan1)
 prokázal tři toky hesla u jednoho osobního účtu. Nevysvětlil prosincové
 `failed_in_audit` a neposkytl vzorek z Business registrace ani ze Safari.
 Tři součty Firestore se mohou překrývat. Zatím ponechat poslední ověřené
@@ -279,16 +280,13 @@ pravidla Firestore, výkon sítě a četnost mylných odmítnutí se tím nemě�
 
 ### Další krok po samostatném schválení
 
-1. Spojit Business registraci a Safari na iPhonu do jednoho pozorování.
-   Předem ověřit konkrétní web i jeho návrat, funkční obnovu, testovací
-   adresu, náklady a rozsah úklidu. Sledovat ověření e-mailu, uložení firmy
-   a pobočky, čekání na schválení, přihlášení, obnovu hesla a zrušení
-   žádosti. Při odchylce zastavit a vyhodnotit jednotlivé řady bez sčítání.
-2. Vyhodnotit všechny používané klienty a podporované operace včetně
+1. Zohlednit [výsledek Business registrace v Safari](#safari-business-jan1)
+   společně s osobním účtem v Chromu. Vyhodnotit používané klienty
+   a podporované operace včetně
    [ověření odkazů a smazání účtu](https://docs.cloud.google.com/identity-platform/docs/admin/app-check-integration).
    Samostatně projednat [pravidlo pro hesla](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise),
    rozpočet, čas na návrat a nezávislou obnovu pro skutečné vynucení.
-3. Případné živé přepnutí schvalovat po službách. Před další službou vždy
+2. Případné živé přepnutí schvalovat po službách. Před další službou vždy
    ověřit legitimní operace i odmítnutí a dostupnost návratu. Samotné
    načtení nastavení nedokládá účinnost. [Firebase](https://firebase.google.com/docs/app-check/enable-enforcement)
    uvádí u zapnutí App Check prodlevu až 15 minut. Při problému obnovit
@@ -300,6 +298,78 @@ zkouškou informovat testera ještě před otevřením formuláře. Před vydán
 ověřit komunikaci se službami Google a zápisy v zařízení i bez odeslání
 formuláře a s právníkem posoudit nezbytnost a informování. Tento krok nemění
 příjemce dat, retenční lhůty, role, kvóty, nastavení projektu ani produkci.
+
+<a id="safari-business-jan1"></a>
+
+## Business registrace v Safari na iPhonu · DEV 1. 1. 2027
+
+**Výsledek.** V anonymní kartě Safari prošly registrace, ověření e-mailu,
+obnova hesla a přihlášení ke stejné čekající žádosti. Po návratu původního
+webu tester žádost zrušil. Firma nebyla schválena. Tento průchod doplňuje
+[osobní účet v Chromu](#pilot-result-jan1). Dva úspěšné účty nestačí
+k určení prahu pro hesla ani k posouzení všech klientů. Prosincové
+`failed_in_audit` zůstává nevysvětlené.
+
+### Průběh a návrat v UTC
+
+- Cílem byl výhradně `shoutout-dev-46c81`. PC a Cloud Shell shodně
+  ověřily výchozí stav a po vydání i [auditní web](WEB_ENVIRONMENTS.md#registration-audit-web).
+  Předchozí uzavřený doklad zůstal v místním archivu. Ověření jeho úklidu
+  proběhlo před založením nového běhu.
+- Okno začalo v 18:41:35.737. V 18:42:25.974 byly po 50,237 s potvrzeny
+  režimy AUDIT pro e-mail a UNENFORCED pro App Check u Auth i Firestore.
+  Stávající registrační ochrana zůstala aktivní. Proběhlo osm kroků z dvaceti.
+- Server potvrdil ověřený kontakt, údaje firmy a jedné navržené pobočky
+  ve stavu žádosti `checking`. Po odhlášení a obnově hesla se u téhož
+  účtu změnily časy změny hesla a přihlášení. Poslední přihlášení bylo
+  v 18:50:33.637. Žádost dál čekala na schválení.
+- Operátor ukončil měření v 18:51:10.212. V 18:51:56.704 byl doklad
+  uzavřen s výsledkem `operator-stop`, `protectedStateMatched=true`
+  a `outputLost=false`. Obě kopie verze 25 se shodovaly. Přímé čtení
+  v 18:52:16.494 potvrdilo tři OFF. Od 18:52:40.239 běží [původní web](WEB_ENVIRONMENTS.md#auth-action-dev-jan1).
+- Tester se po obnovení stránky a zrušení registrace vrátil na přihlášení.
+  Žádost má od 18:53:40.768 stav `cancelled`. Kontrola v Auth podle
+  adresy i identifikátoru potvrdila nepřítomnost účtu. Nevznikl osobní ani
+  firemní profil. Zůstává záznam o žádosti o odstranění s potvrzenou absencí
+  profilu podle stávajících lhůt.
+- Úklid odstranil 25 verzí a řídicí dokument. V 18:56:41.496 kontrola
+  nenašla žádnou generaci v adresáři běhu a čtení dokumentu vrátilo 404.
+  Tři provozní upozornění zůstala aktivní. Na PC je uzavřený doklad.
+
+### Jak vyhodnotit interval přihlášení
+
+Opakované odečty [souhrnu](../../tools/registration_native_audit.mjs) od
+18:41:35.737 do 18:51:10.212 se shodovaly. Registrace a žádost o obnovu
+hesla měly každá jeden platný token a jeden úspěšný verdikt. Přihlášení
+mělo jeden úspěšný verdikt, ale pro počet tokenů v tomto výřezu vyšlo
+`no-data`. Všechny tři vzorky rizika byly v posledním intervalu histogramu.
+
+Samostatná kontrola až do návratu webu v 18:52:40.239 našla jeden platný
+token pro `signInWithPassword`. Jeho interval od 18:50:30.001 do 18:51:30
+přesahuje konec měření o 19,788 s. Interval verdiktu skončil už v 18:51:10.
+V obou odečtech chyběly jiné nebo nezařazené výsledky. Agregáty samy
+nedokládají přiřazení ke konkrétnímu účtu. Úspěch přihlášení potvrzuje
+také změna času v Auth a návrat na stejnou žádost.
+
+| Platná a povolená ověření App Check | Do ukončení měření | Do návratu webu |
+|---|---:|---:|
+| Auth | 7 | 9 |
+| Firestore podle služby | 206 | 222 |
+| Firestore podle prostředku | 206 | 222 |
+| Firestore podle verdiktu | 203 | 222 |
+
+Žádná z těchto řad neobsahovala jiné výsledky. Sloupce mají stejný
+začátek. Řady Firestore se mohou překrývat. Hodnoty nesčítat.
+U dalšího měření porovnat přesný výřez se samostatným odečtem přes
+nejbližší dokončené intervaly. Kvůli odečtu neprodlužovat aktivaci.
+
+**Náklady a MVP-21.** Předem schválený rámec byl 10 USD před daní.
+Lednový součet `assessment_count` projektu vzrostl ze šesti na deset.
+Skutečnou cenu je třeba ověřit ve fakturaci. Podle [kontrolního seznamu](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+tester před otevřením formuláře dostal informaci o vyhodnocování signálů
+Googlem a vyhledání testovací adresy přes Geoapify. Před vydáním zbývá
+posoudit s právníkem přednačtení i bez odeslání formuláře. Účel, příjemci,
+retence, role, kvóty, Rules, Functions a produkce se nezměnily.
 
 <a id="native-audit-preview"></a>
 

@@ -261,8 +261,11 @@ Převzetí při skutečném výpadku nebylo potřeba. Upozornění v DEV sleduj�
 požadavky na registrační ochranu, odmítnutí HTTP 403 a chyby HTTP 5xx.
 Skutečný nárůst jsme nevyvolávali. [Místní příprava vynucení](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#enforcement-local-jan1)
 ověřila samostatné zapnutí a návrat každé služby proti simulaci.
-Otevřené zůstávají Business a Safari v auditu, práh pro hesla, živé
-vynucení po službách a produkční ověření.
+[Business registrace v Safari](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
+prošla včetně obnovy hesla, návratu na stejnou čekající žádost a jejího
+zrušení. Počet tokenů pro přihlášení zachytil až delší odečet. Zbývá
+vyhodnotit pokrytí klientů, rozhodnout o prahu pro hesla a ověřit živé
+vynucení po službách i produkční nastavení.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

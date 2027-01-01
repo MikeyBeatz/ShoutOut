@@ -9,7 +9,9 @@ Projekt a web `shoutout-dev-46c81` dostaly v 01:36:30 UTC verzi
 Po [zastaveném auditu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-stop-jan1)
 bylo od 14:41:32 UTC stejné sestavení pod verzí `4925804cb78161d8`.
 Po [dokončeném auditu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
-je od 16:11:02 UTC znovu nasazené pod verzí `468eb41ab12761c2`.
+bylo od 16:11:02 UTC pod verzí `468eb41ab12761c2`.
+Po [ověření na iPhonu](REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
+je od 18:52:40 UTC znovu nasazené pod verzí `e2ebc91716f3bfd0`.
 Profil zůstal `dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
 SHA-256 manifestu je `2696d443c2484722ff9b3ad4e0365e47ec7efe3398b5c1472acad12b36f88ba4`.
 
@@ -493,6 +495,14 @@ Oproti prvnímu kandidátovi se v obsahu lišil pouze neveřejný `.last_build_i
 Oproti návratovému profilu se změnilo jediné nastavení `registrationRecaptchaPreload`.
 U kandidáta i návratu se ověřil kanál live, konfigurace, 68 souborů na
 `web.app`, pět na `firebaseapp.com` a cesta `/auth/action` na obou adresách.
+
+Při [Business registraci v Safari](REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
+od 18:39:47 do 18:52:40 UTC 1. 1. 2027 běžel stejný ověřený artefakt
+`c77d57b` jako při druhém průchodu, tentokrát pod verzí `72158737a1fa679f`.
+Před změnou, po nasazení i po návratu na `2f30863` prošlo vždy 77 kontrol.
+Na `web.app` souhlasilo 68 veřejných souborů a na `firebaseapp.com` pět
+vstupních souborů. Na obou adresách souhlasily také cesty `/` a `/auth/action`.
+Kanál live se během každé z kontrol nezměnil.
 
 ## Jednotné načítání 22. 12. 2026
 

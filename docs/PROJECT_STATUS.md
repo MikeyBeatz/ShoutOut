@@ -10,8 +10,10 @@ potvrdil registraci, ověření e-mailu, obnovu hesla a přihlášení.
 Původní web a tři režimy OFF jsou ověřené. [Upozornění v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1)
 jsou aktivní. [Místní model tří ochran](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#enforcement-local-jan1)
 ověřil oddělené zapnutí a návrat. Prošlo 228 cílených testů a 79 scénářů
-v Chromu proti simulacím. Web ani služby se nezměnily. Další krok po schválení
-spojí audit Business registrace se Safari na iPhonu. Práh pro hesla zůstává otevřený.
+v Chromu proti simulacím. [Business registrace v Safari na iPhonu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
+prošla včetně obnovy hesla a zrušení čekající žádosti. Účet byl odstraněn.
+Další krok je vyhodnotit pokrytí klientů a navrhnout práh pro hesla před
+samostatným rozhodnutím o vynucení každé ochrany.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
@@ -172,11 +174,11 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [2f30863, 1. 1. 2027](operations/WEB_ENVIRONMENTS.md#auth-action-dev-jan1) · [CI 53063280679](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53063280679) · Hosting `468eb41ab12761c2`. Souhlasilo 68/68 veřejných souborů na web.app, 5/5 kontrolních na firebaseapp.com a cesta `/auth/action` na obou adresách. |
+| Web | [2f30863, 1. 1. 2027](operations/WEB_ENVIRONMENTS.md#auth-action-dev-jan1) · [CI 53063280679](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53063280679) · Hosting `e2ebc91716f3bfd0`. Souhlasilo 68/68 veřejných souborů na web.app, 5/5 kontrolních na firebaseapp.com a cesta `/auth/action` na obou adresách. |
 | Firestore Rules | [9b041d5, 30. 12.](operations/WEB_ENVIRONMENTS.md#technical-logs-dev) · Uzavřené přímé čtení chyb a zápis auditů. [Ochrana oznámení](operations/WEB_ENVIRONMENTS.md#notifications-dev), [ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
 | Functions | Dne 31. 12. ověřeno [rozhodování ve frontě z 0ede102](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev). Dne 30. 12. ověřena [`getTechnicalLogPage` z 9b041d5](operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
-| Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) zůstává aktivní. Po [auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1) jsou e-mailová reCAPTCHA i App Check pro Auth a Firestore zpět v OFF. |
+| Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) zůstává aktivní. Po [auditu v Safari](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1) jsou e-mailová reCAPTCHA i App Check pro Auth a Firestore zpět v OFF. |
 
 [Konfigurace a návrat webu](operations/WEB_ENVIRONMENTS.md) ·
 [App Check pro obsahové operace](operations/SETUP_AND_OPERATIONS.md#4-app-check).
@@ -188,7 +190,7 @@ Produkční webová aplikace dosud nebyla vydána.
 prošlo při nácviku. [Opravu porovnávání času](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-reconciliation-jan1)
 ověřilo 325 cílených testů a úplné CI zdroje `c77d57b`.
 [Úklid prvního pokusu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#cleanup-result-jan1)
-zachoval původní neúspěšný výsledek. [Nový průchod](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
+zachoval původní neúspěšný výsledek. [Průchod v Chromu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
 ověřil tři platné tokeny a verdikty i platná ověření App Check.
 V cloudu nezůstala žádná z 25 dočasných verzí ani řídicí dokument.
 Zkušební účet v Auth zanikl a jeho úklid dosáhl fáze `content-archived`.
