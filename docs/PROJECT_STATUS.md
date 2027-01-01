@@ -12,8 +12,10 @@ jsou aktivní. [Místní model tří ochran](operations/REGISTRATION_OBSERVABILI
 ověřil oddělené zapnutí a návrat. Prošlo 228 cílených testů a 79 scénářů
 v Chromu proti simulacím. [Business registrace v Safari na iPhonu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
 prošla včetně obnovy hesla a zrušení čekající žádosti. Účet byl odstraněn.
-Další krok je vyhodnotit pokrytí klientů a navrhnout práh pro hesla před
-samostatným rozhodnutím o vynucení každé ochrany.
+[Srovnání tří auditů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1)
+ukázalo devět skóre v jediném pásmu. Práh blokování podle nich nelze určit.
+Doporučený další krok je místně ověřit obnovu spojení a nezávislý návrat
+pro Firestore App Check. Žádné vynucení se nezapnulo.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)

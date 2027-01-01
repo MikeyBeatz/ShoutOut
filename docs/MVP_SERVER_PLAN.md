@@ -139,7 +139,7 @@ Mezi vydáním v DEV a veřejnou akceptací zůstává společná regrese.
 | Prostředí | DEV/produkční konfigurace a oddělený app Hosting připravené. | Produkční runtime, přístupy a startovní brána. |
 | App Check/registrace | DEV web provider, ochrana obsahových callable a globální i IP limit vytváření účtů ověřené. | Produkční metriky a upozornění, posouzení nativního vynucení. |
 | Obsahová brána | [Serverové operace a uzavření zápisů AU-03](#au03-dev) i [A0–A3/B1–B4](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete) jsou v DEV ověřené. F-02 a F-06 mají [doloženou opravu](operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md). U F-05 firma volí adresu nebo oblast. | Produkční přijetí MVP-16 po dokončení aplikace a optimalizaci. |
-| Antispam | Ověřené [limity poboček](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete), [vlastní ochrana registrací](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [audit DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1) a [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1). | Posouzení vzorku a rozhodnutí o vynucení. |
+| Antispam | Ověřené [limity poboček](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete), [vlastní ochrana registrací](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [audit DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1) a [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1). | [Ověření klientů a návratu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1), rozhodnutí o vynucení po službách. |
 | Moderace | Serverová rozhodnutí, odstranění, sankce/revokace a Business posuzování mají vydaný DEV průchod a audit; F-01 opravené, Q-01 rozhodnuté a F-04 má uzavřený DEV pilot i úklid. | Celková regrese rolí/rozsahů/postihů a produkční brána. |
 | Mazání účtu | DEV dokončeno: serverové fáze/purge, klient, Rules cutover, společný UI/serverový test a úklid. | Produkční aktivace pod společnou vydávací bránou. |
 | Životnost Shoutů | Společný cyklus platnost → 7 dní vlastní historie → 60 dní archivu, sdílené kopie, moderace po odstranění zdroje a omezený purge mají uzavřenou DEV akceptaci i úklid. | Produkční aktivace a společná předstartovní regrese. |
@@ -263,9 +263,10 @@ Skutečný nárůst jsme nevyvolávali. [Místní příprava vynucení](operatio
 ověřila samostatné zapnutí a návrat každé služby proti simulaci.
 [Business registrace v Safari](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
 prošla včetně obnovy hesla, návratu na stejnou čekající žádost a jejího
-zrušení. Počet tokenů pro přihlášení zachytil až delší odečet. Zbývá
-vyhodnotit pokrytí klientů, rozhodnout o prahu pro hesla a ověřit živé
-vynucení po službách i produkční nastavení.
+zrušení. Počet tokenů pro přihlášení zachytil až delší odečet.
+[Srovnání auditů](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#comparison-jan1)
+doporučuje začít u Firestore. Zbývá ověřit klienty a nezávislý návrat,
+rozhodnout o prahu pro hesla a ověřit vynucení po službách i v produkci.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

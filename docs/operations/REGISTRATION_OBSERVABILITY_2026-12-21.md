@@ -5,8 +5,9 @@
 [Předání 20. 12.](REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result)
 
 Na [živé ověření DEV 1. 1. 2027](#pilot-result-jan1) navazuje
-[místní příprava vynucení po službách](#enforcement-local-jan1) a
-[ověření Business registrace v Safari](#safari-business-jan1).
+[místní příprava vynucení po službách](#enforcement-local-jan1),
+[ověření Business registrace v Safari](#safari-business-jan1) a
+[srovnání auditů s návrhem pořadí ochran](#comparison-jan1).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -278,19 +279,8 @@ odpovědi, opětovné otevření záznamu i odmítnutí cizího dokladu.
 Testy ověřují požadavky SDK a reakce klienta. Skutečné rozhodnutí Googlu,
 pravidla Firestore, výkon sítě a četnost mylných odmítnutí se tím neměří.
 
-### Další krok po samostatném schválení
-
-1. Zohlednit [výsledek Business registrace v Safari](#safari-business-jan1)
-   společně s osobním účtem v Chromu. Vyhodnotit používané klienty
-   a podporované operace včetně
-   [ověření odkazů a smazání účtu](https://docs.cloud.google.com/identity-platform/docs/admin/app-check-integration).
-   Samostatně projednat [pravidlo pro hesla](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise),
-   rozpočet, čas na návrat a nezávislou obnovu pro skutečné vynucení.
-2. Případné živé přepnutí schvalovat po službách. Před další službou vždy
-   ověřit legitimní operace i odmítnutí a dostupnost návratu. Samotné
-   načtení nastavení nedokládá účinnost. [Firebase](https://firebase.google.com/docs/app-check/enable-enforcement)
-   uvádí u zapnutí App Check prodlevu až 15 minut. Při problému obnovit
-   nejprve původní režim dané služby, ověřit klienta a potom vrátit web.
+Podmínky dalšího kroku po testu v Safari shrnuje
+[srovnání auditů](#comparison-jan1).
 
 [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist) se týká i
 okamžiku přednačtení. Místní testy používají syntetické údaje. Před živou
@@ -370,6 +360,105 @@ tester před otevřením formuláře dostal informaci o vyhodnocování signál�
 Googlem a vyhledání testovací adresy přes Geoapify. Před vydáním zbývá
 posoudit s právníkem přednačtení i bez odeslání formuláře. Účel, příjemci,
 retence, role, kvóty, Rules, Functions a produkce se nezměnily.
+
+<a id="comparison-jan1"></a>
+
+## Srovnání auditů a návrh pořadí ochran · 1. 1. 2027
+
+**Doporučení pro DEV.** Připravit jako první samostatnou zkoušku App Check
+pro Firestore. Zatím žádné vynucení nezapínat. Přímé čtení v 19:07 UTC
+potvrdilo u `shoutout-dev-46c81` tři režimy OFF. Vlastní omezení registrací
+a tři provozní upozornění zůstávají v platnosti. Srovnání použilo existující
+souhrnné metriky a místní simulaci bez nového účtu nebo zápisu do DEV.
+
+### Co zachytily původní intervaly
+
+Podkladem jsou [prosincový audit](REGISTRATION_AUDIT_RETRY_2026-12-16.md#dev-result),
+[osobní účet v Chromu](#pilot-result-jan1) a [Business v Safari](#safari-business-jan1).
+Tabulka uvádí počty platných tokenů / kladných verdiktů / pozorování skóre
+pro jednotlivá webová volání s heslem. Pomlčka znamená chybějící řadu.
+`getOobCode` zachycuje žádost o kód. Dokončení změny hesla ověřil tester.
+
+| Okno v UTC | Registrace | Přihlášení | Žádost o kód | Další výsledek |
+|---|---:|---:|---:|---|
+| 16. 12. 20:44:32,790–21:14:46,879 | 2 / 2 / 2 | 2 / 1 / 1 | — | U registrace navíc 1 `missing` a 1 `failed_in_audit` |
+| 1. 1. Chrome 16:00:29,123–16:09:42,047 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | Žádný další |
+| 1. 1. Safari 18:41:35,737–18:51:10,212 | 1 / 1 / 1 | — / 1 / 1 | 1 / 1 / 1 | Platný token přihlášení až v delším odečtu |
+
+Při opakovaném čtení [metrik Identity Platform](https://docs.cloud.google.com/identity-platform/docs/recaptcha-metrics)
+jsme pro každé `api_name` sečetli hodnoty `token_count`, `verdict_count`
+a počet pozorování v `risk_scores`. Součet četností všech pásem vždy
+odpovídal `count`. Všech devět pozorování (4 + 3 + 2 podle operace)
+spadalo do stejného nejvyššího konečného pásma histogramu. Počet časových
+intervalů s daty v [běžném souhrnu](../../tools/registration_protection_plan.mjs)
+sám o sobě neudává počet pozorování. Souhrny nelze párovat podle účtu.
+
+Přesahující intervaly jsme vyhodnotili odděleně. Dne 16. 12. při čtení
+do 21:15:46,879 přibyly kladný verdikt a skóre přihlášení s koncem
+intervalu v 21:15:10. Prosincové selhání **registrace** zůstává nevysvětlené.
+U Safari skončil interval platného tokenu přihlášení v 18:51:30.
+Chybějící řada v kratším výřezu tedy není důkazem chybějícího tokenu.
+Ani v jednom případě dodatečné hodnoty nepřičítáme k původnímu výsledku.
+
+App Check pro Auth měl ve stejných oknech postupně 12, 8 a 7 platných
+povolených ověření. U Firestore vyšly v lednu řady podle služby,
+prostředku a verdiktu v Chromu 116 / 113 / 110 a v Safari 206 / 206 / 203,
+vždy jen platné a povolené. Řady se mohou překrývat, proto je nesčítáme. [Místní model](../../tools/registration_enforcement.mjs)
+přijal oba lednové výřezy pro náhled obou služeb App Check. U e-mailů
+zastavila Chrome kontrola chybějícího pravidla a Safari už kontrola vzorku.
+Stejná konfigurace bez pravidla platí pro oba. Náhled žádný zápis nepovoluje.
+
+### Co nastavit a co nejdřív prokázat
+
+1. **Firestore App Check.** Ponechat stávající [práh webové aplikace](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
+   0,5 a životnost tokenu jednu hodinu. [Test transakcí](../../tools/registration_firestore_sdk.test.mjs)
+   prošel v izolovaném Chromu se SDK 12.16.0 z nástrojů i s ověřenou kopií
+   12.19.0 z [webového profilu](../../tools/registration_web_sdk.mjs).
+   V obou případech simulace s platným tokenem povolila čtení i zápis,
+   s chybějícím či neplatným obojí odmítla. Druhé spuštění bylo jednorázové.
+   Přidat opakovatelnou kontrolu s webovou verzí, živý odběr profilu
+   a čekající žádosti, výpadek sítě, obnovu tokenu a přepnutí účtu.
+   Prověřit používané klienty stejného projektu včetně vývojových sestavení.
+   [Diagnostika moderátora](../../tools/verify_moderator_client_access.mjs)
+   volá REST bez App Check. Samotné 403 by neprokázalo zásah Rules.
+2. **App Check pro Auth.** Posoudit zvlášť, protože
+   [seznam dotčených operací](https://docs.cloud.google.com/identity-platform/docs/admin/app-check-integration)
+   zahrnuje i ověření kódu, dokončení obnovy, změny údajů a smazání.
+   Ověřit skutečnou stránku z e-mailu i návrat do aplikace, opětovné
+   ověření hesla, zrušení čekající žádosti a odstranění účtu včetně
+   přerušeného dokončení. V lednu úklid účtů proběhl až po návratu OFF.
+   U aktivního poskytovatele Google prověřit existující použití v DEV.
+   [Rozšíření přihlášení](../plans/SOCIAL_SIGN_IN.md) zůstává po MVP.
+3. **E-mailová reCAPTCHA.** V DEV chybí `managedRules`. Hodnota 0,5
+   z App Check se sem nepřenáší. Pro další analýzu navrhuji srovnat
+   hodnoty `endScore` 0,1, 0,3 a 0,5 bez blokování.
+   Žádná z těchto hranic nerozdělí devět vysokých skóre. Chybí vzorek
+   v nízkých pásmech a podklad pro odhad mylných odmítnutí i účinnosti.
+   [Příklad nastavení](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise)
+   u hranice 0,6 uvádí odmítnutí skóre 0,5 a nižších, zatímco
+   [REST popis](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/projects.tenants#RecaptchaManagedRule)
+   zahrnuje i koncovou hodnotu. Před schválením pravidla ověřit rovnost
+   na hranici, pokrytí všech tří operací a příčinu chybějících tokenů.
+   [Skóre z testovacího prostředí](https://docs.cloud.google.com/recaptcha/docs/interpret-assessment-website)
+   nelze bez dalšího přenést do produkce.
+
+### Podmínky prvního živého kroku
+
+Oba lednové průchody používaly web s přednačtením reCAPTCHA. Běžný DEV web
+má přednačtení vypnuté. Před přepnutím ověřit konkrétní profil a stav klientů
+podle [metrik App Check](https://firebase.google.com/docs/app-check/monitor-metrics).
+U Firestore nejprve doložit návrat dostupný i při odmítnutí klientských čtení.
+[Původní obnova auditu](../../tools/registration_native_window.mjs) odmítá
+režim ENFORCED a [její doklad](../../tools/registration_native_transport.mjs)
+využívá Firestore. Pro samostatný návrat ověřit přístup správce, shodu
+projektu a revize, výpadek při zápisu i znovunačtení stavu z druhé relace.
+
+Potom předložit ke schválení konkrétní rozsah DEV, čas na ověření účinku
+i návratu, náklady a podmínky zastavení. Při [zapnutí App Check](https://firebase.google.com/docs/app-check/enable-enforcement)
+může propagace trvat až 15 minut. Každou službu ověřit samostatně běžnou
+operací a řízeným odmítnutím. Při potížích vrátit jen vlastní změnu,
+ověřit klienta a zastavit další postup. Produkční profil a [kontrola přednačtení
+podle MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist) zůstávají otevřené.
 
 <a id="native-audit-preview"></a>
 
