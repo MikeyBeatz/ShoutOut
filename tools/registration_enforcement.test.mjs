@@ -177,9 +177,9 @@ test('wrong binding, aborted run or stale preview never starts', async () => {
   }
 });
 
-test('durable intent precedes each write, lost replies are reconciled by reading only', async () => {
+test('email reconciles lost replies by reading only after the durable intent', async () => {
   for (const fail of ['starting','restoring']) {
-    const {ctx, model, patches, journal} = fixture();
+    const {ctx, model, patches, journal} = fixture('email');
     const patch = model.patch;
     model.patch = async command => {
       const phase = patches.length ? 'restoring' : 'starting';
@@ -194,23 +194,123 @@ test('durable intent precedes each write, lost replies are reconciled by reading
   }
 });
 
-test('Firestore cannot claim a foreign enforcement revision before the first readback', async () => {
-  for (const fail of ['before-ack','after-ack']) {
-    const {ctx, model, patches, resources, journal} = fixture('firestore');
+for (const field of ['auth','firestore']) {
+  test(field + ' cannot claim a foreign enforcement revision before the first readback', async () => {
+    for (const fail of ['before-ack','after-ack']) {
+      const {ctx, model, patches, resources, journal} = fixture(field);
+      const patch = model.patch;
+      let acknowledged = null;
+      model.patch = async command => {
+        if (command.body.enforcementMode !== 'ENFORCED') return patch(command);
+        const ack = await patch(command);
+        resources[field].etag = 'another-operator';
+        if (fail === 'before-ack') throw Error('reply-lost');
+        acknowledged = digest(ack.etag);
+        return ack;
+      };
+      await assert.rejects(rehearseEnforcement(ctx), /activation-unresolved|revision/);
+      await assert.rejects(restoreEnforcement(ctx), /activation-unresolved|revision/);
+      assert.equal(patches.length, 1);
+      assert.equal(resources[field].enforcementMode, 'ENFORCED');
+      assert.equal(journal.load().phase, fail === 'before-ack' ? 'starting' : 'active');
+      assert.equal(journal.load().revision, acknowledged);
+    }
+  });
+}
+
+test('Auth requires an activation ACK for the expected settings, service, mode and a new etag', async () => {
+  for (const change of [() => undefined, ack => ({...ack, etag:'auth-1'}),
+    ack => ({...ack, name:nativeModeResource('firestore').name}),
+    ack => ({...ack, enforcementMode:'OFF'}), ack => ({...ack, replayProtection:'ENFORCED'})]) {
+    const {ctx, model, patches, journal} = fixture();
+    const patch = model.patch;
+    model.patch = async command => change(await patch(command));
+    await assert.rejects(rehearseEnforcement(ctx), /activation-unresolved/);
+    await assert.rejects(restoreEnforcement(ctx), /activation-unresolved/);
+    assert.equal(journal.load().phase, 'starting');
+    assert.equal(patches.length, 1);
+  }
+});
+
+test('Auth leaves a replaced revision alone when STOP arrives during activation', async () => {
+  for (const replace of [false,true]) {
+    const {ctx, model, journal, patches, resources, abort} = fixture();
     const patch = model.patch;
     model.patch = async command => {
-      if (command.body.enforcementMode !== 'ENFORCED') return patch(command);
       const ack = await patch(command);
-      resources.firestore.etag = 'another-operator';
-      if (fail === 'before-ack') throw Error('reply-lost');
+      if (command.body.enforcementMode === 'ENFORCED') {
+        abort.abort();
+        await assert.rejects(restoreEnforcement(ctx), /busy/);
+        if (replace) resources.auth.etag = 'other-activation';
+      }
       return ack;
     };
-    await assert.rejects(rehearseEnforcement(ctx));
-    assert.equal(patches.length, 1);
-    await assert.rejects(restoreEnforcement(ctx), /activation-unresolved|revision/);
-    assert.equal(resources.firestore.enforcementMode, 'ENFORCED');
-    assert.equal(journal.load().phase, fail === 'before-ack' ? 'starting' : 'active');
+    ctx.verifyOperations = async () => assert.fail('STOP must skip verification');
+    await assert.rejects(rehearseEnforcement(ctx), replace ? /revision/ : /aborted/);
+    if (replace) await assert.rejects(restoreEnforcement(ctx), /revision/);
+    else await restoreEnforcement(ctx);
+    assert.equal(journal.load().phase, replace ? 'active' : 'closed');
+    assert.equal(patches.length, replace ? 1 : 2);
+    assert.equal(resources.auth.enforcementMode, replace ? 'ENFORCED' : 'OFF');
   }
+});
+
+test('Auth can return on its own and keeps the acknowledged return revision until all services recover', async () => {
+  for (const drift of [false,true]) {
+    const {ctx, model, journal, patches, resources} = fixture('auth', {auth:'UNENFORCED'});
+    const read = model.read;
+    model.readAuth = async () => structuredClone(resources.auth);
+    model.read = async () => {
+      if (patches.length) throw Error('firestore-offline');
+      return read();
+    };
+    await assert.rejects(rehearseEnforcement(ctx), /firestore-offline/);
+    assert.equal(journal.load().phase, 'restored');
+    assert.equal(journal.load().revision, digest(resources.auth.etag));
+    await assert.rejects(restoreEnforcement(ctx), /firestore-offline/);
+    const next = {...ctx, model:{...model, read}};
+    if (drift) {
+      resources.auth.etag = 'another-operator';
+      await assert.rejects(restoreEnforcement(next), /revision/);
+      assert.equal(journal.load().phase, 'restored');
+    } else {
+      await restoreEnforcement(next);
+      await restoreEnforcement(next);
+      assert.equal(journal.load().phase, 'closed');
+    }
+    assert.deepEqual(patches.map(p => p.body.enforcementMode), ['ENFORCED','UNENFORCED']);
+  }
+});
+
+test('Auth keeps a recoverable active receipt if the last read fails before rollback dispatch', async () => {
+  const {ctx, model, journal, patches, resources} = fixture();
+  let reads = 0;
+  model.readAuth = async () => {
+    if (++reads === 2) throw Error('auth-offline');
+    return structuredClone(resources.auth);
+  };
+  await assert.rejects(rehearseEnforcement(ctx), /auth-offline/);
+  assert.equal(journal.load().phase, 'active');
+  assert.equal(patches.length, 1);
+  await restoreEnforcement(ctx);
+  assert.equal(journal.load().phase, 'closed');
+  assert.deepEqual(patches.map(p => p.body.enforcementMode), ['ENFORCED','OFF']);
+});
+
+test('Auth reconciles a lost return reply without sending a second conditional write', async () => {
+  const {ctx, model, journal, patches} = fixture();
+  const patch = model.patch;
+  model.patch = async command => {
+    const activating = command.body.enforcementMode === 'ENFORCED';
+    assert.equal(journal.load().phase, activating ? 'starting' : 'restoring');
+    const ack = await patch(command);
+    if (!activating) throw Error('reply-lost');
+    return ack;
+  };
+  await rehearseEnforcement(ctx);
+  await restoreEnforcement(ctx);
+  assert.equal(journal.load().phase, 'closed');
+  assert.equal(patches.length, 2);
 });
 
 function firestoreFixture(t, original = 'OFF') {
@@ -379,9 +479,15 @@ test('unsettled writes are not repeated on restart and do not silently close', a
     assert.equal(journal.load().phase, delayed);
     assert.equal(patches.length, delayed === 'starting' ? 0 : 1);
     await patch(pending);
-    await restoreEnforcement(ctx);
-    assert.equal(journal.load().phase, 'closed');
-    assert.equal(patches.length, 2);
+    if (delayed === 'starting') {
+      await assert.rejects(restoreEnforcement(ctx), /activation-unresolved/);
+      assert.equal(journal.load().phase, 'starting');
+      assert.equal(patches.length, 1);
+    } else {
+      await restoreEnforcement(ctx);
+      assert.equal(journal.load().phase, 'closed');
+      assert.equal(patches.length, 2);
+    }
   }
 });
 
@@ -423,6 +529,11 @@ test('locked journal survives a restart and permits only the original recovery',
 
 test('STOP during an unresponsive check still rolls back, even with conflicting callers', async () => {
   const {ctx, abort, journal, patches} = fixture();
+  const saved = [], save = journal.save;
+  journal.save = async record => {
+    await save(record);
+    saved.push(record.phase);
+  };
   ctx.verifyOperations = async (field, signal) => {
     assert.equal(field, 'auth');
     assert.equal(signal, abort.signal);
@@ -432,6 +543,7 @@ test('STOP during an unresponsive check still rolls back, even with conflicting 
     return new Promise(() => {});
   };
   await assert.rejects(rehearseEnforcement(ctx), /aborted/);
+  assert.deepEqual(saved, ['prepared','starting','active','restoring','restored','closed']);
   assert.equal(journal.load().phase, 'closed');
   assert.equal(patches.length, 2);
 });

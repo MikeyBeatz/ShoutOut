@@ -143,8 +143,9 @@ function context({plan, planDigest, runId, exclusive, journal, model, sessionKin
     plan.authorizesLiveChanges === false && fields.includes(field) &&
     ['OFF', observe[field]].includes(baseline[field].mode) && digest(plan) === planDigest, 'binding');
   const identity = {kind:sessionKind, runId, planDigest, field};
+  const appCheck = field !== 'email';
   function verify(phase, revision) {
-    const versioned = field !== 'email' && ['active','restoring','restored','closed'].includes(phase);
+    const versioned = appCheck && ['active','restoring','restored','closed'].includes(phase);
     check(versioned ? typeof revision === 'string' && /^[a-f0-9]{64}$/.test(revision) :
       revision === null, 'revision');
     const value = {...identity, phase, revision};
@@ -155,7 +156,7 @@ function context({plan, planDigest, runId, exclusive, journal, model, sessionKin
     await journal.save({...value, checksum:digest(value)});
     verify(phase, revision);
   }
-  return {field, baseline, record, verify};
+  return {field, appCheck, baseline, record, verify};
 }
 
 function checkState(actual, baseline, field, mode) {
@@ -165,8 +166,8 @@ function checkState(actual, baseline, field, mode) {
   }
 }
 
-function firestoreAck(response, before, mode) {
-  const ack = inspect('firestore', response);
+function appCheckAck(field, response, before, mode) {
+  const ack = inspect(field, response);
   check(ack.mode === mode && ack.settings === before.settings && ack.revision !== before.revision, 'revision');
   return ack.revision;
 }
@@ -174,15 +175,18 @@ function firestoreAck(response, before, mode) {
 // Recovery cannot activate anything. Never retry a write with an unknown outcome.
 // A lost activation ACK and a still-unchanged read might mean a pending request.
 async function restore(ctx) {
-  const {field, baseline, record, verify} = context(ctx);
+  const {field, appCheck, baseline, record, verify} = context(ctx);
   const {phase, revision} = ctx.journal.load() ?? {};
-  const restored = field === 'firestore' && phase === 'restored';
+  const restored = appCheck && phase === 'restored';
   check(restored || ['prepared','starting','active','restoring','closed'].includes(phase), 'phase');
   verify(phase, revision);
-  // An unrelated Auth outage must not block a conditional Firestore rollback.
-  // Closing the receipt still requires verification of all three services.
-  const readTarget = ctx.model.readFirestore && field === 'firestore'
-    ? async () => ({firestore:await ctx.model.readFirestore()}) : () => ctx.model.read();
+  // Only the affected App Check service is needed to roll back. Closing
+  // the receipt still requires verification of all three services.
+  async function readTarget() {
+    if (field === 'auth' && ctx.model.readAuth) return {auth:await ctx.model.readAuth()};
+    if (field === 'firestore' && ctx.model.readFirestore) return {firestore:await ctx.model.readFirestore()};
+    return ctx.model.read();
+  }
   const current = ['active','starting','restoring'].includes(phase) ? await readTarget() : await ctx.model.read();
   const actual = inspect(field, current[field]);
   const original = baseline[field].mode;
@@ -202,16 +206,16 @@ async function restore(ctx) {
   check(actual.settings === baseline[field].settings, 'settings-changed');
   if (actual.mode === enabled[field]) {
     check(phase !== 'restoring', 'restore-pending');
-    // An observed mode alone cannot identify the writer of a Firestore change.
-    check(field !== 'firestore' || phase !== 'starting', 'activation-unresolved');
+    // An observed mode alone cannot identify the writer of an App Check change.
+    check(!appCheck || phase !== 'starting', 'activation-unresolved');
     check(phase === 'starting' || actual.revision === revision, 'revision');
     verify(phase, revision);
-    // Firestore uses a conditional PATCH. Keep its known active revision
-    // recoverable through the last read, until the request can be dispatched.
-    if (field !== 'firestore') await record('restoring', actual.revision);
+    // For conditional PATCH keep the active revision recoverable through
+    // the last read. The unversioned email setting needs a read after intent.
+    if (!appCheck) await record('restoring', actual.revision);
     const latest = (await readTarget())[field];
     check(same(actual, inspect(field, latest)), 'restore-drift');
-    if (field === 'firestore') {
+    if (appCheck) {
       verify(phase, revision);
       await record('restoring', actual.revision);
     }
@@ -227,8 +231,8 @@ async function restore(ctx) {
       }
       // Only a subsequent observation can establish that the write took effect.
     }
-    if (field === 'firestore' && response !== undefined) {
-      const restoredRevision = firestoreAck(response, actual, original);
+    if (appCheck && response !== undefined) {
+      const restoredRevision = appCheckAck(field, response, actual, original);
       verify('restoring', actual.revision);
       await record('restored', restoredRevision);
       return confirmRestored(await ctx.model.read(), 'restored', restoredRevision);
@@ -239,7 +243,7 @@ async function restore(ctx) {
   const final = snapshot(await ctx.model.read());
   checkState(final, baseline, field, original);
   const activeRevision = phase === 'restoring' ? revision : actual.revision;
-  if (field === 'firestore') {
+  if (appCheck) {
     check(final[field].revision !== activeRevision, 'revision');
     if (phase === 'restoring') check(final[field].revision === actual.revision, 'revision');
   }
@@ -276,7 +280,7 @@ async function verifyWhileActive({signal, verifyOperations}, field) {
 }
 
 async function exercise(ctx) {
-  const {field, baseline, record, verify} = context(ctx);
+  const {field, appCheck, baseline, record, verify} = context(ctx);
   const {model, plan, signal} = ctx;
   check(ctx.journal.load() === null, 'restore-only');
   signal?.throwIfAborted();
@@ -313,16 +317,16 @@ async function exercise(ctx) {
       }
       throw error;
     }
-    if (field === 'firestore') {
+    if (appCheck) {
       // Persist the acknowledged etag before any readback. A different writer
       // can reapply the same mode before the next request or during a crash.
-      const revision = firestoreAck(response, baseline[field], enabled[field]);
+      const revision = appCheckAck(field, response, baseline[field], enabled[field]);
       verify('starting', null);
       await record('active', revision);
     }
     const active = snapshot(await model.read());
     checkState(active, baseline, field, enabled[field]);
-    if (field === 'firestore') verify('active', active[field].revision);
+    if (appCheck) verify('active', active[field].revision);
     else {
       verify('starting', null);
       await record('active', active[field].revision);
