@@ -245,6 +245,35 @@ Zachovat kurzory. Při chybě čtení ponechat uzavřený přímý přístup
 k hlášením. Samotný návrat starého webu není kompatibilní. Návrat
 nebyl proveden.
 
+<a id="attachment-measurement-jan2"></a>
+
+### Měření ztráty přístupu a výmazu · emulátory 2. 1. 2027
+
+[Scénář](../../tools/rules/bug_report_lifecycle.integration.test.mjs)
+používá výhradně smyšlené hlášení, jeden připojený obrázek a jeden obrázek
+bez hlášení. Před expirací mohl moderátor číst text a administrátor i
+obrázek. Při expiraci už žádný z nich neviděl hlášení a administrátor
+obrázek nenačetl, přestože dokument i soubor stále existovaly.
+
+| Pozorování podle simulovaných hodin | Výsledek |
+|---|---|
+| Od expirace do +12 s | Údržba odstranila obrázek i dokument, vyčerpala rozpočet běhu a ponechala bod pro pokračování. |
+| Po +12 s, nejpozději +72 s | Další běh dokončil výmaz osiřelého obrázku. Jeho stáří se počítá od nahrání. |
+| +132 s | Opakovaná údržba už nic nesmazala. |
+
+[Měření](../../tools/bug_report_lifecycle.mjs) odděluje ztrátu přístupu,
+poslední přítomnost a první potvrzenou nepřítomnost. [Testy](../../tools/bug_report_lifecycle.test.mjs)
+odmítají neprůkazné výsledky. Vlastnosti úložiště i čas byly simulované.
+Hodnoty neurčují lhůtu ani očekávanou rychlost živé služby.
+
+Pro body 2, 5, 7 a 9 [kontrolního seznamu](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+v jednom pozdějším schváleném průchodu ověřit skutečný prohlížeč obou rolí,
+otevřený detail po expiraci, čas přístupu, běhy údržby a vymizení přesných
+verzí obou souborů i dokumentu. Do protokolu stačí časová rozmezí a výsledek
+podle role. Nezapisovat obsah, cestu snímku, adresu ke stažení ani identitu.
+Pro právníka zůstává rozdíl mezi ztrátou přístupu a fyzickým výmazem
+včetně vedlejších kopií. Oprávnění a lhůty se nemění.
+
 ## Stav po aktivaci Blaze a postup pro nové prostředí
 
 Blaze i vývojový Storage bucket jsou aktivní. Následující postup zůstává

@@ -575,7 +575,7 @@ class _BusinessApplicationStatusPageState
                         ),
                       const SizedBox(height: 12),
                       SelectableText(
-                        '${businessTr(context, 'V případě potíží kontaktujte podporu:')} $businessSupportEmail',
+                        businessSupportMessage(context),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),

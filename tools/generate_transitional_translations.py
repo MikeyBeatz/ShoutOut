@@ -92,17 +92,20 @@ def translate_segment(text: str, language: str) -> str:
     raise AssertionError("unreachable")
 
 
+# Match an entire contact before matching the brand inside its domain.
+# Shout/Shouts is a product term throughout the app, not the ordinary verb.
+PROTECTED = re.compile(
+    r"([a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+|\bShoutOut\b|\bShouts?\b)",
+    re.IGNORECASE,
+)
+
+
 def translate(text: str, language: str) -> str:
     if text in OVERRIDES[language]:
         return OVERRIDES[language][text]
-    # Shout/Shouts is a product term throughout the app, not the ordinary verb.
-    # Translate only the surrounding text so the service cannot alter the brand.
-    protected = re.split(r"(\bShoutOut\b|\bShouts?\b)", text, flags=re.IGNORECASE)
     translated = "".join(
-        part
-        if re.fullmatch(r"\b(?:ShoutOut|Shouts?)\b", part, re.IGNORECASE)
-        else translate_segment(part, language)
-        for part in protected
+        part if PROTECTED.fullmatch(part) else translate_segment(part, language)
+        for part in PROTECTED.split(text)
     )
     if text[:1].isupper() and translated[:1].islower():
         translated = translated[:1].upper() + translated[1:]

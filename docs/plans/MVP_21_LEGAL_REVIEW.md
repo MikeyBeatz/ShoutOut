@@ -81,7 +81,7 @@ V [pravidlech komunity](../../lib/src/profile_settings.dart) ř. 415–420 je i 
 
 | Oblast | Důkaz ze zdroje | Co vyřešit |
 |---|---|---|
-| Provozovatel a pomoc | [Podmínky a soukromí](../../lib/legal.dart) ř. 482–517 uvádějí budoucí firmu a `support@shoutout.app`. Stejný kontakt používá [Business](../../lib/business_registration.dart) ř. 19. | Odlišná doména od známých adres na shoutout-app.eu. Prověřit všechny jazykové sady a chybové stavy. Identifikovat i dnešního správce skutečných údajů v DEV. |
+| Provozovatel a pomoc | [Podmínky a soukromí](../../lib/legal.dart) ř. 482–517 uvádějí budoucí firmu a `support@shoutout.app`. Stejný kontakt používá [Business](../../lib/business_registration.dart) ř. 19. | Odlišná doména od známých adres na shoutout-app.eu. [Místní kontrola](#contact-check-dec28) ověřila shodu vzoru. Identifikovat i dnešního správce skutečných údajů v DEV. |
 | Poloha | [Feed](../../lib/feed_page_gateway.dart) odesílá polohu bez stejného zaokrouhlení jako [publikace](../../functions/create_shout.js) ř. 33–34 a 149–220. Osobní Shout ukládá bod zaokrouhlený na 0,01°, pobočka uložený bod v původní přesnosti. Bod a geohash jsou v dokumentu. | Popis „jen k řazení“ je úzký. Popsat výběr okolí, zveřejnění, propagace a určení regionu. Odlišit přesnost ve formuláři, na serveru a v datech přístupných čtenáři. Zvážit vracet jen odvozenou vzdálenost a potřebná pole. Zachovat stávající filtr pohybu. |
 | Adresy | [Našeptávač](../../lib/address_autocomplete.dart) po prodlevě posílá rozepsanou adresu od tří znaků do Geoapify. V [náhledu moderace](../operations/WEB_REGRESSION_2026-12-13.md#staff-city-search-dec30) se posílá název obce a zvolený územní filtr, u české působnosti od dvou znaků. [Backend](../../functions/geography_runtime.js) při chybějícím výsledku v cache může odeslat [bod Shoutu](../../functions/geography_provider.js). | Krátké upozornění už před psaním. Odlišit sídlo, veřejnou pobočku a volbu samotného města. U živnostníka může jít o bydliště. |
 | Čtení a preference | [Přečtení](../../lib/read_exposure.dart) při splnění podmínek po sekundě, [fronta podle účtu](../../lib/read_state_store.dart) a [synchronizace](../../functions/read_sync.js). Další data tvoří reakce, záložky, sledování, blokace, nastavení, historie, avatar a logo. | Vysvětlit uživateli proč a na jak dlouho vzniká vazba na konkrétní obsah, zahrnout export i lokální výmaz. |
@@ -222,6 +222,40 @@ zda obsahují identifikátory. Zbývá ověřit účel a dobu jednotlivých záp
 odmítnutí, odhlášení, výmaz a návrat po restartu. Doložit také skutečné
 chování při otevření [stránky e-mailového odkazu](../../web/auth-action.html).
 
+<a id="auth-storage-jan2"></a>
+
+#### Registrace, přihlášení a smazání · místní Chrome 2. 1. 2027
+
+[Scénáře prohlížeče](../../tools/registration_web_suite.js) a
+[kontrola přenosů](../../tools/run_registration_web_tests.mjs) rozšiřují
+měření o 14 kroků ve stejném izolovaném profilu Chromu. Každý krok
+otevřel novou kartu stejného původu. S `REGISTRATION_SDK_OFFLINE=1`
+prošlo všech 66 scénářů SDK 12.19.0. Odpovědi sítě jsou simulované,
+počet živých požadavků Auth a vyhodnocení reCAPTCHA byl nulový.
+
+| Akce | Simulovaná komunikace Auth | Záznam relace Auth v IndexedDB po akci |
+|---|---|---:|
+| První otevření, odmítnutá registrace | Bez volání, poté jeden pokus o registraci | 0 |
+| Osobní i Business registrace | Registrace, načtení účtu, žádost o ověřovací kód | 1 |
+| Další karta s relací, odhlášení a otevření po odhlášení | Načtení účtu při obnovení relace, po odhlášení bez dalšího načtení | 1 → 0 → 0 |
+| Žádost o reset, přihlášení | Žádost o kód, poté přihlášení a načtení účtu | 0 → 1 |
+| Odmítnuté smazání | Obnova relace, opětovné ověření a odmítnutý výmaz | 1 |
+| Smazání osobního účtu nebo zrušení Business, další karta | Obnova relace, opětovné ověření a výmaz, další karta bez obnovení relace | 0 → 0 |
+
+Po operacích zůstává po jednom technickém záznamu App Check a Firebase
+heartbeat i po odhlášení nebo smazání. Při prvním otevření vzniká heartbeat
+asynchronně. V dalších sledovaných databázích, localStorage, sessionStorage,
+úložišti Cache Storage a cookies viditelných pro JavaScript vyšly nulové
+počty. Test eviduje počty a pořadí operací, do výstupu nezapisuje hodnoty
+tokenů. Nepokrývá cookies mimo dosah JavaScriptu, celý Flutter web,
+Firestore, restart prohlížeče ani serverové odstranění účtu.
+
+Pro body 2, 4, 5, 7 a 9 [kontrolního seznamu](#development-checklist)
+zbývá ověřit skutečné příjemce, nutnost, obsah a životnost technických
+záznamů, informování před přenosem a chování při změně uživatele na
+výsledném webu. S právníkem posoudit nezbytnost ukládání a právní základ
+jednotlivých operací. Tato změna nepřidává nový přenos z aplikace.
+
 <a id="action-storage-jan1"></a>
 
 #### Vlastní e-mailové odkazy · místní měření 1. 1. 2027
@@ -352,6 +386,15 @@ Při doplnění ověřené adresy sjednotit [výchozí sady](../../lib/legal.dar
 všech 20 textů i doručení skutečné zprávy. Kontrola výskytů v kódu nepotvrzuje
 funkčnost schránky. Provozní upozornění mají samostatný účel.
 
+**Místní oprava 2. 1. 2027.** [Kontrola vykreslení](../../test/legal_contact_test.dart)
+na šířce 320 pixelů potvrdila shodnou vzorovou adresu ve všech 20 textech
+i v obou hláškách Business v deseti jazycích. Slovenská a vietnamská
+varianta jsou opravené. [Generátor](../../tools/generate_transitional_translations.py)
+chrání adresu před překladem včetně názvu uvnitř domény.
+[Šest ověření](../../tools/test_generate_transitional_translations.py)
+proběhlo bez sítě. Vzorová schránka zůstává nepotvrzená. Před vydáním
+dosadit ověřený kontakt provozovatele a doložit skutečné doručení i odpověď.
+
 > ShoutOut provozuje {obchodní firma s.r.o.}, se sídlem {adresa}, IČO {číslo}, zapsaná u {soud}, oddíl {oddíl}, vložka {číslo}. {DIČ, je-li relevantní.} Tato společnost je správcem údajů při používání ShoutOutu. Napiš nám na {ověřený e-mail} nebo využij {další kontakt}. Práva ke svým údajům můžeš uplatnit i bez přístupu k účtu.
 
 - Z doložených pravidel přeposílání navrhuji `info@shoutout-app.eu` pro pomoc a žádosti o soukromí, `business@shoutout-app.eu` pro firmy a `institution@shoutout-app.eu` pro kontaktní místo orgánů. U posledního zvážit češtinu a angličtinu po ověření obsluhy. Oddělit přístup k citlivým případům. Samotné přeposílání nedokládá doručení, bezpečné odesílání ani zastupitelnost.
@@ -410,6 +453,39 @@ Podklad tvoří [čl. 12–23 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/o
 4. **Vyřízení.** Přístup obsahuje údaje i povinné vysvětlení podle čl. 15. Přenositelnost podle čl. 20 je užší, pro automatizovaná data poskytnutá osobou při titulu smlouvy či souhlasu. Nabídnout vhodný strojově čitelný formát. U opravy, výmazu nebo omezení zkontrolovat indexy, kopie a příjemce dle čl. 19. U námitky řešit příslušný titul a převažující důvody. U výmazu posoudit důvody a konkrétní výjimky čl. 17. Běžných 60 dní není automatická čekací lhůta. Prověřit případná rozhodnutí spadající do čl. 22 a možnost lidského zásahu.
 5. **Odpověď.** Bez zbytečného odkladu, nejpozději do **jednoho měsíce** od obdržení. Při složitosti nebo množství žádostí lze přidat až dva měsíce s informováním a důvody už v prvním měsíci. Standardně zdarma. U zjevně nedůvodných nebo nepřiměřených žádostí doložit výjimku. Nevyhovění vysvětlit a poučit o stížnosti u příslušného úřadu včetně [ÚOOÚ](https://uoou.gov.cz/) a možnosti soudu.
 6. **Předání a uzavření.** Před odesláním citlivého výstupu provést druhou kontrolu rozsahu a příjemce. Použít časově omezené a ověřené předání, smazat pracovní export, uchovat jen odůvodněný záznam vyřízení podle schválené lhůty. U obnovy ze záloh znovu uplatnit výmazy a omezení.
+
+<a id="rights-drill-jan2"></a>
+
+### Pracovní postup pro jednotlivé žádosti · 2. 1. 2027
+
+Pro českou s.r.o. a dosavadní web v EU použít výše uvedený postup pro
+příjem, ověření, termíny a odpověď. Vycházet z [čl. 12 a 15–20 GDPR](https://eur-lex.europa.eu/legal-content/CS/TXT/?uri=CELEX%3A32016R0679)
+a [pokynů k přístupu zveřejněných ÚOOÚ](https://uoou.gov.cz/media/zahranici/dokumenty/schvalene-pokyny/pokyny-2022-01-k-pravum-subjektu-udaju-pravo-na-pristup.pdf).
+Jeden požadavek může obsahovat více práv. Založit jediný případ s odděleným
+výsledkem pro každé z nich. Při pochybnosti o totožnosti, zastoupení firmy,
+právech dalších osob nebo důvodu uchování věc předat odpovědné osobě
+k individuálnímu posouzení. Nevydávat údaje podle pouhé shody adresy.
+
+| Požadavek | Podklad k vyřízení | Co zkontroluje druhá osoba |
+|---|---|---|
+| Přístup včetně kopie | Vyhledat údaje konkrétního člověka u Auth, v profilu a jeho historii, ve veřejném i soukromém obsahu, hlášeních, rozhodnutích, podpoře, auditech a u příjemců. Vysvětlit účely, kategorie, zdroje, příjemce, dobu, práva, předání a případnou automatizaci. | Ověřit úplnost i čitelnost, projít citace, snímky a druhé účastníky. Posoudit redakci částí ohrožujících druhé, zvážit i možnost bezpečné částečné odpovědi. |
+| Export pro přenositelnost | U každé položky zaznamenat původ, právní základ a automatizaci. Pro způsobilá data připravit JSON nebo CSV s popisem polí, časů a kódů. Posoudit přímé předání jinému správci, je-li technicky možné. | Porovnat počty a ověřit čitelnost souboru. Vynechat přístupové údaje a nepatřičná data třetích osob. O odvozených závěrech rozhodovat zvlášť při posouzení přístupu. |
+| Oprava | Určit chybné pole, zdroj, nový údaj a případnou potřebu omezení během ověření. U firmy použít existující ověřený postup oprav. Rozlišit současný údaj a historický doklad. | Znovu přečíst profil, veřejnou projekci a příslušné vyhledávací a odvozené kopie. Prověřit příjemce i ochranu před návratem staré hodnoty. |
+| Výmaz či omezení | Rozlišit zrušení přístupu, skrytí z aplikace, fyzický výmaz a odůvodněné omezené uchování. Zkontrolovat žádost, dokončení úloh, obsah obou účastníků, přílohy, odkazy, indexy, archiv, protokoly a zálohy. | U každé zbývající kopie uvést důvod, přístup, termín a odpovědnou osobu. Uplatnit změnu i při [obnově](../MVP_SERVER_PLAN.md#restore-erasure-jan2) a ověřit ji běžným účtem. |
+
+**Záznam vyřízení.** Číslo případu, čas přijetí a lhůta, požadovaná práva,
+způsob ověření bez hesel, rozsah hledání a případné mezery, přijatá opatření,
+stav u příjemců, důvod výjimek, kontrolující osoba, doklad bezpečného
+předání a odstranění pracovní kopie. Nepřikládat celý export do protokolu.
+Po opravě, výmazu nebo omezení vyhodnotit povinnost informovat příjemce
+a na žádost o nich informovat žadatele podle čl. 19.
+
+**Před přijetím MVP-21** určit skutečný kontakt a pověřené osoby se
+zástupem. S právníkem ověřit české výjimky pro konkrétní údaje, zacházení
+s neveřejným archivem, ochranu oznamovatelů a délku evidence. Před dalším
+trhem ověřit jeho odchylky. Doložit bezpečné předání i odstranění zkušebního
+exportu a vyřízení žádosti bez přístupu k účtu. Postup zatím nepřidává
+žádný formulář, roli, úložiště, skutečný export ani retenční lhůtu.
 
 **Vzor první odpovědi.** Dne {datum} jsme přijali tvoji žádost pod číslem {číslo}. Vyřizuje ji {kontakt}. Nejpozději do {termín} ti odpovíme nebo vysvětlíme případné prodloužení. Heslo ani přihlašovací kódy nám neposílej.
 

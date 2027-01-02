@@ -4,7 +4,7 @@
 const legalSkTerms = <(String, String)>[
   (
     '1. Služba a vek',
-    'ShoutOut je verejná komunitná aplikácia pre ľudí vo veku 16 a viac rokov. Počas prípravy je služba prevádzkovaná ako ShoutOut; úplné podrobnosti o operátorovi a pracovný kontakt support@shoutoutAplikácia .app bude pridaná pred verejným spustením.',
+    'ShoutOut je verejná komunitná aplikácia pre ľudí vo veku 16 a viac rokov. Počas prípravy je služba prevádzkovaná ako ShoutOut. Úplné údaje o prevádzkovateľovi a funkčný kontakt support@shoutout.app budú doplnené pred verejným spustením.',
   ),
   (
     '2. Váš obsah a pravidlá',
@@ -88,7 +88,7 @@ const legalUkPrivacy = <(String, String)>[
 const legalViTerms = <(String, String)>[
   (
     '1. Dịch vụ và độ tuổi',
-    'ShoutOut là một ứng dụng cộng đồng công cộng dành cho người từ 16 tuổi trở lên. Trong quá trình chuẩn bị, dịch vụ được vận hành như ShoutOut; chi tiết đầy đủ về nhà điều hành và bộ phận hỗ trợ liên hệ làm việc @shoutout.app sẽ được thêm trước khi ra mắt công chúng.',
+    'ShoutOut là một ứng dụng cộng đồng công cộng dành cho người từ 16 tuổi trở lên. Trong quá trình chuẩn bị, dịch vụ được vận hành dưới tên ShoutOut. Thông tin đầy đủ về đơn vị vận hành và địa chỉ liên hệ hoạt động support@shoutout.app sẽ được bổ sung trước khi ra mắt công chúng.',
   ),
   (
     '2. Nội dung và quy tắc của bạn',

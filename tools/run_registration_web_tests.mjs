@@ -94,24 +94,55 @@ scenarios.push(
     status: 400, serverMessage: 'BLOCKING_FUNCTION_ERROR_RESPONSE : ' + denial, message: 'Firebase: ' + denial + ' (auth/internal-error).'}},
 );
 scenarios.push({name: 'google-guard-limited', expected: 'auth/internal-error', attempts: 1, fixture: guardWire[0]});
+// Each stage uses a fresh page of the same isolated origin. Clear the origin
+// once before cold start, never between the actions and their restart checks.
+const storageTokens = {};
+const emptyStorage = {auth: 0, appCheck: 0, heartbeat: 0, otherDatabases: 0,
+  local: 0, session: 0, visibleCookies: 0, caches: 0};
+const signup = ['accounts:signUp', 'accounts:lookup', 'accounts:sendOobCode'];
+const login = ['accounts:signInWithPassword', 'accounts:lookup'];
+const erase = ['accounts:lookup', ...login, 'accounts:delete'];
+const privacyStages = [
+  {restart: 'cold', actions: []},
+  {restart: 'signup-refused', actions: ['accounts:signUp'], refuse: 'accounts:signUp'},
+  {restart: 'personal-signup', actions: signup, signedIn: true},
+  {restart: 'restore', actions: ['accounts:lookup'], restored: true, signedIn: true},
+  {restart: 'logout', actions: ['accounts:lookup'], restored: true},
+  {restart: 'after-logout', actions: []},
+  {restart: 'request-reset', actions: ['accounts:sendOobCode']},
+  {restart: 'login', actions: login, signedIn: true},
+  {restart: 'delete-refused', actions: erase, restored: true, signedIn: true, refuse: 'accounts:delete'},
+  {restart: 'personal-delete', actions: erase, restored: true},
+  {restart: 'after-delete', actions: []},
+  {restart: 'business-signup', business: true, actions: signup, signedIn: true},
+  {restart: 'business-cancel', business: true, actions: erase, restored: true},
+  {restart: 'after-cancel', business: true, actions: []},
+];
+for (const stage of privacyStages) {
+  scenarios.push({name: 'storage-' + stage.restart, account: true, privacy: true, ...stage});
+}
 const report = [];
 try {
   chrome = await isolatedChrome({executable, loopbackOnly: true, outputRoot: resolve(root, 'build', 'registration-web-tests')});
   for (const scenario of scenarios) {
     const page = await chrome.page(), calls = [], failures = [], inflight = new Set();
     const accepted = [];
-    let configs = 0, issuedIdToken = scenario.restart ? sessionTokens.id : undefined, lookups = 0;
+    const shared = scenario.privacy ? storageTokens : sessionTokens;
+    const uid = scenario.business ? 'synthetic-business' : 'synthetic';
+    const email = uid + '@example.test';
+    let captchaScripts = 0, preflights = 0;
+    let configs = 0, issuedIdToken = scenario.restart ? shared.id : undefined, lookups = 0;
     const now = Math.floor(Date.now() / 1000);
-    const appToken = scenario.restart && sessionTokens.app || [{alg: 'none'}, {sub: scenario.name, iat: now, exp: now + 3600}]
+    const appToken = scenario.restart && shared.app || [{alg: 'none'}, {sub: scenario.name, iat: now, exp: now + 3600}]
       .map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
     const appCheckToken = scenario.appCheck === 'missing' ? null :
       scenario.appCheck === 'invalid' ? appToken + 'invalid' : appToken;
     const send = (method, params) => chrome.send(method, params, page.sessionId);
     function issueToken() {
       const stamp = Math.floor(Date.now() / 1000);
-      issuedIdToken = [{alg: 'none'}, {sub: 'synthetic', user_id: 'synthetic', aud: 'shoutout-registration-local',
+      issuedIdToken = [{alg: 'none'}, {sub: uid, user_id: uid, aud: 'shoutout-registration-local',
         iss: 'https://securetoken.google.com/shoutout-registration-local', iat: stamp, exp: stamp + 3600, auth_time: stamp,
-        email: 'synthetic@example.test', email_verified: lookups >= 2, sequence: calls.length,
+        email, email_verified: lookups >= 2, sequence: calls.length,
         firebase: {sign_in_provider: 'password'}}].map(x => Buffer.from(JSON.stringify(x)).toString('base64url')).join('.') + '.';
       return issuedIdToken;
     }
@@ -131,6 +162,7 @@ try {
           {name: 'access-control-allow-headers', value: '*'}, {name: 'access-control-allow-methods', value: 'GET, POST, OPTIONS'}],
         body: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)).toString('base64')});
       if (url.origin === 'https://www.google.com' && url.pathname === '/recaptcha/enterprise.js') {
+        captchaScripts++;
         const callback = url.searchParams.get('onload');assert(/^[A-Za-z0-9_]+$/.test(callback));
         const reply = scenario.captcha === 'missing' ? '""' : scenario.captcha === 'invalid' ?
           '"synthetic-invalid"' : '"synthetic-" + action';
@@ -142,8 +174,8 @@ try {
         (/^\/v[12]\/(?:recaptchaConfig|accounts:(?:signUp|sendOobCode|signInWithPassword|signInWithIdp|lookup))$/.test(url.pathname) ||
           (scenario.account && /^\/v1\/accounts:(?:update|delete)$/.test(url.pathname)));
       const allowed = (identity || refresh) && url.searchParams.get('key') === 'synthetic-local-only';
-      if (!allowed) {failures.push('unexpected-external-request:' + url.origin + url.pathname);return send('Fetch.failRequest', {requestId, errorReason: 'BlockedByClient'});}
-      if (request.method === 'OPTIONS') return fulfill('', 204);
+      if (!allowed) {failures.push('unexpected-external-request');return send('Fetch.failRequest', {requestId, errorReason: 'BlockedByClient'});}
+      if (request.method === 'OPTIONS') {preflights++;return fulfill('', 204);}
       const action = url.pathname.split('/').at(-1);
       if (action === 'recaptchaConfig') {
         assert.equal(request.method, 'GET');
@@ -178,8 +210,8 @@ try {
           calls.push({action, appCheck});
           accepted.push(action);
         }
-        return fulfill({users: [{localId: 'synthetic', email: 'synthetic@example.test', emailVerified: lookups >= 2,
-          providerUserInfo: [{providerId: 'password', email: 'synthetic@example.test', federatedId: 'synthetic@example.test'}],
+        return fulfill({users: [{localId: uid, email, emailVerified: lookups >= 2,
+          providerUserInfo: [{providerId: 'password', email, federatedId: email}],
           createdAt: String(Date.now()), lastLoginAt: String(Date.now())}]});
       }
       const verification = body.requestType === 'VERIFY_EMAIL';
@@ -218,8 +250,11 @@ try {
       }
       if (scenario.name === 'reset-unknown') return error('EMAIL_NOT_FOUND');
       if (scenario.account) {
-        if (action === 'accounts:signInWithPassword') {
-          assert(body.email === 'synthetic@example.test' && body.password === 'synthetic-password');
+        if (action === 'accounts:signInWithPassword' || action === 'accounts:signUp') {
+          assert(body.email === email && body.password === 'synthetic-password');
+        }
+        if (scenario.restart === 'request-reset') {
+          assert(action === 'accounts:sendOobCode' && body.requestType === 'PASSWORD_RESET' && body.email === email);
         }
         if (action === 'accounts:update' || action === 'accounts:delete') {
           assert(issuedIdToken && body.idToken === issuedIdToken);
@@ -231,19 +266,51 @@ try {
       if (scenario.loseResponse && calls.length === scenario.attempts) {
         return send('Fetch.failRequest', {requestId, errorReason: 'ConnectionClosed'});
       }
-      if (action === 'accounts:sendOobCode') return fulfill({email: 'synthetic@example.test'});
+      if (action === 'accounts:sendOobCode') return fulfill({email});
       if (action === 'accounts:delete') return fulfill({});
-      return fulfill({localId: 'synthetic', email: 'synthetic@example.test', idToken: issueToken(), refreshToken: 'synthetic-refresh', expiresIn: '3600', registered: true});
+      return fulfill({localId: uid, email, idToken: issueToken(), refreshToken: 'synthetic-refresh', expiresIn: '3600', registered: true});
     }
     try {
+      if (scenario.privacy && scenario.restart === 'cold') {
+        await send('Storage.clearDataForOrigin', {origin, storageTypes: 'all'});
+      }
       await send('Fetch.enable', {patterns: [{urlPattern: '*', requestStage: 'Request'}]});
       await send('Page.navigate', {url: origin});
       const input = {name: scenario.name, warm: scenario.warm, appCheckToken, restart: scenario.restart};
+      if (scenario.privacy) {
+        input.privacy = {uid, email, warm: scenario.actions.some(action => action !== 'accounts:lookup')};
+      }
       const result = await send('Runtime.evaluate', {expression: `(async()=>{for(let i=0;i<200;i++){if(window.registrationWebScenario)return window.registrationWebScenario(${JSON.stringify(input)});await new Promise(r=>setTimeout(r,25));}throw Error('local-suite-not-ready');})()`, awaitPromise: true, returnByValue: true});
       await Promise.all([...inflight]);
       assert.equal(result.exceptionDetails, undefined, 'browser scenario must settle');
       assert.deepEqual(failures, []);
       const value = result.result.value;assert.equal(value.sdk, registrationWebSdkVersion);
+      if (scenario.privacy) {
+        const {restart, actions, signedIn, restored, refuse} = scenario;
+        const {storage, before} = value;
+        if (restart === 'cold') assert.deepEqual(before, emptyStorage);
+        assert.equal(value.outcome, refuse ? 'auth/invalid-app-credential' : 'success', scenario.name);
+        assert.equal(value.restored, restored ? 'expected' : 'none', scenario.name);
+        assert.equal(value.current, signedIn ? 'expected' : 'none', scenario.name);
+        assert.equal(value.persisted, Boolean(signedIn), scenario.name);
+        // The first heartbeat write happens asynchronously at startup.
+        // Assert it once the SDK has sent a request, without forcing a write.
+        if (restart === 'cold') assert([0, 1].includes(storage.heartbeat));
+        assert.deepEqual(storage, {...emptyStorage, auth: signedIn ? 1 : 0,
+          appCheck: restart === 'cold' ? 0 : 1,
+          heartbeat: restart === 'cold' ? storage.heartbeat : 1}, scenario.name);
+        assert.deepEqual(calls.map(c => c.action), actions, scenario.name);
+        assert.deepEqual(accepted, (refuse ? actions.slice(0, -1) : actions).map(action =>
+          action === 'accounts:sendOobCode' && restart !== 'request-reset' ? 'VERIFY_EMAIL' : action));
+        assert(calls.every(c => c.appCheck === 'valid'));
+        assert.equal(configs, Number(input.privacy.warm));
+        assert.equal(captchaScripts, configs);
+        Object.assign(storageTokens, {app: appToken, id: signedIn ? issuedIdToken : undefined});
+        const summary = {stage: restart, before, storage, configs, captchaScripts, preflights, authCalls: calls.length};
+        report.push(summary);
+        console.log('PASS registration storage: ' + JSON.stringify(summary));
+        continue;
+      }
       if (scenario.restart) {
         const {restart, actions, signedIn} = scenario;
         assert.deepEqual(value, {sdk: registrationWebSdkVersion, restored: restart === 'early', signedIn, persisted: signedIn}, scenario.name);

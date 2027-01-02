@@ -114,6 +114,10 @@ jobs:
         working-directory: functions
         run: npm ci
 
+      - name: Check translation contact preservation offline
+        if: steps.scope.outputs.full != 'false'
+        run: python3 -B tools/test_generate_transitional_translations.py
+
       - name: Test development tools
         if: steps.scope.outputs.full != 'false'
         timeout-minutes: 5

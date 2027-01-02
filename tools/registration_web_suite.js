@@ -2,7 +2,7 @@
 import {initializeApp, deleteApp, SDK_VERSION} from '/sdk/firebase-app.js';
 import {initializeAuth, inMemoryPersistence, createUserWithEmailAndPassword, initializeRecaptchaConfig,
   sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, GoogleAuthProvider, signInWithCredential,
-  EmailAuthProvider, reauthenticateWithCredential, updatePassword, deleteUser, debugErrorMap, onAuthStateChanged,
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword, deleteUser, signOut, debugErrorMap, onAuthStateChanged,
   indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, browserPopupRedirectResolver} from '/sdk/firebase-auth.js';
 import {initializeAppCheck, CustomProvider, getToken} from '/sdk/firebase-app-check.js';
 
@@ -33,18 +33,94 @@ function startCheck(app, appCheckToken) {
 // Verify that this SDK actually chose IndexedDB over the fallback stores.
 // Count only the default app's synthetic key, without reading its contents.
 async function persistedSession(app) {
+  if (!(await indexedDB.databases()).some(db => db.name === 'firebaseLocalStorageDb')) return false;
   const result = request => new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-  const db = await result(indexedDB.open('firebaseLocalStorageDb'));
+  const open = indexedDB.open('firebaseLocalStorageDb');
+  open.onupgradeneeded = () => open.transaction.abort();
+  const db = await result(open);
   try {
     const records = db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage');
     return await result(records.count('firebase:authUser:' + app.options.apiKey + ':' + app.name)) === 1;
   } finally { db.close(); }
 }
 
-async function sessionScenario(app, stage, appCheckToken) {
+// Inspect only stores already present on our private loopback origin. Calling
+// open() on a missing database would itself change the first-start reading.
+async function storageCounts() {
+  const counts = {auth: 0, appCheck: 0, heartbeat: 0, otherDatabases: 0,
+    local: localStorage.length, session: sessionStorage.length,
+    visibleCookies: document.cookie ? document.cookie.split(';').length : 0,
+    caches: (await caches.keys()).length};
+  const categories = new Map([
+    ['firebaseLocalStorageDb', 'auth'],
+    ['firebase-app-check-database', 'appCheck'],
+    ['firebase-heartbeat-database', 'heartbeat'],
+  ]);
+  for (const {name} of await indexedDB.databases()) {
+    const category = categories.get(name);
+    if (!category) {counts.otherDatabases++;continue;}
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onupgradeneeded = () => request.transaction.abort();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      for (const store of db.objectStoreNames) {
+        counts[category] += await new Promise((resolve, reject) => {
+          const request = db.transaction(store).objectStore(store).count();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+    } finally {db.close();}
+  }
+  return counts;
+}
+
+// Only the SDK part of the two flows. The application-specific cancellation
+// and deletion records are covered by separate server and emulator tests.
+async function privacyAction(auth, stage, email) {
+  const password = 'synthetic-password';
+  switch (stage) {
+    case 'signup-refused':
+    case 'personal-signup':
+    case 'business-signup': {
+      const {user} = await createUserWithEmailAndPassword(auth, email, password);
+      await sendEmailVerification(user);
+      break;
+    }
+    case 'logout':
+      await signOut(auth);
+      break;
+    case 'request-reset':
+      await sendPasswordResetEmail(auth, email);
+      break;
+    case 'login':
+      await signInWithEmailAndPassword(auth, email, password);
+      break;
+    case 'delete-refused':
+    case 'personal-delete':
+    case 'business-cancel': {
+      const user = auth.currentUser;
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, password));
+      await deleteUser(user);
+      break;
+    }
+    case 'cold':
+    case 'restore':
+    case 'after-logout':
+    case 'after-delete':
+    case 'after-cancel':
+      break;
+    default: throw Error('unknown-storage-stage');
+  }
+}
+
+async function sessionScenario(app, stage, appCheckToken, privacy) {
   try {
     if (stage !== 'late') startCheck(app, appCheckToken);
     const auth = initializeAuth(app, {
@@ -57,6 +133,16 @@ async function sessionScenario(app, stage, appCheckToken) {
     });
     // The negative control installs the provider only after Auth's initial lookup.
     if (stage === 'late') await getToken(startCheck(app, appCheckToken));
+    if (privacy) {
+      if (privacy.warm) await initializeRecaptchaConfig(auth);
+      let outcome = 'success';
+      try {await privacyAction(auth, stage, privacy.email);}
+      catch (error) {outcome = error.code ?? 'unexpected';}
+      const userState = user => !user ? 'none' :
+        user.uid === privacy.uid && user.email === privacy.email ? 'expected' : 'different';
+      return {sdk: SDK_VERSION, outcome, restored: userState(first), current: userState(auth.currentUser),
+        persisted: await persistedSession(app), storage: await storageCounts()};
+    }
     if (stage === 'login') {
       await initializeRecaptchaConfig(auth);
       await signInWithEmailAndPassword(auth, 'synthetic@example.test', 'synthetic-password');
@@ -66,9 +152,14 @@ async function sessionScenario(app, stage, appCheckToken) {
   } finally {await deleteApp(app);}
 }
 
-window.registrationWebScenario = async ({name, warm = false, appCheckToken, restart}) => {
+window.registrationWebScenario = async ({name, warm = false, appCheckToken, restart, privacy}) => {
   const options = {projectId: 'shoutout-registration-local', apiKey: 'synthetic-local-only', appId: 'synthetic-app', authDomain: location.host};
-  if (restart) return sessionScenario(initializeApp(options), restart, appCheckToken);
+  if (restart) {
+    const before = privacy && restart === 'cold' ? await storageCounts() : undefined;
+    const result = await sessionScenario(initializeApp(options), restart, appCheckToken, privacy);
+    if (before) result.before = before;
+    return result;
+  }
   const app = initializeApp(options, name);
   const check = appCheckToken ? startCheck(app, appCheckToken) : null;
   const auth = initializeAuth(app, {persistence: inMemoryPersistence});

@@ -137,10 +137,10 @@ Mezi vydáním v DEV a veřejnou akceptací zůstává společná regrese.
 | Oblast | Doložený stav | Zbývající brána |
 |---|---|---|
 | Prostředí | DEV/produkční konfigurace a oddělený app Hosting připravené. | Produkční runtime, přístupy a startovní brána. |
-| App Check/registrace | DEV web provider, ochrana obsahových callable a globální i IP limit vytváření účtů ověřené. | Produkční metriky a upozornění, posouzení nativního vynucení. |
+| App Check/registrace | DEV web provider, ochrana obsahových callable a globální i IP limit vytváření účtů ověřené. | Po dočasném vynucení pro [Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) a [Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-result-jan2) v DEV zbývá produkční nastavení a ověření. |
 | Obsahová brána | [Serverové operace a uzavření zápisů AU-03](#au03-dev) i [A0–A3/B1–B4](plans/feed/B4_DEV_ROLLOUT.md#feed-final-acceptance-complete) jsou v DEV ověřené. F-02 a F-06 mají [doloženou opravu](operations/MVP_AUTHORITY_READ_FIX_2026-11-28.md). U F-05 firma volí adresu nebo oblast. | Produkční přijetí MVP-16 po dokončení aplikace a optimalizaci. |
-| Antispam | Ověřené [limity poboček](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete), [vlastní ochrana registrací](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [audit DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1) a [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1). | Po [místním ověření Firestore](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-readiness-jan1) rozhodnout o vynucení po službách. |
-| Moderace | Serverová rozhodnutí, odstranění, sankce/revokace a Business posuzování mají vydaný DEV průchod a audit; F-01 opravené, Q-01 rozhodnuté a F-04 má uzavřený DEV pilot i úklid. | Celková regrese rolí/rozsahů/postihů a produkční brána. |
+| Antispam | Ověřené [limity poboček](plans/BUSINESS_BRANCH_PUBLICATION_LIMITS.md#functional-pilot-complete), [vlastní ochrana registrací](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result), [audit DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1) a [doručení upozornění](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1). | [Rozbor rizika](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#risk-review-jan2) zatím nedokládá volbu prahu. [Společný čítač tvorby](#content-window-jan2) je pouze místní. |
+| Moderace | Serverová rozhodnutí, odstranění, sankce/revokace a Business posuzování mají vydaný DEV průchod a audit; F-01 opravené, Q-01 rozhodnuté a F-04 má uzavřený DEV pilot i úklid. | [Kontroly rolí a rozsahů](operations/WEB_REGRESSION_2026-12-13.md#moderation-boundary-dev) v DEV prošly. Zbývá produkční aktivace. |
 | Mazání účtu | DEV dokončeno: serverové fáze/purge, klient, Rules cutover, společný UI/serverový test a úklid. | Produkční aktivace pod společnou vydávací bránou. |
 | Životnost Shoutů | Společný cyklus platnost → 7 dní vlastní historie → 60 dní archivu, sdílené kopie, moderace po odstranění zdroje a omezený purge mají uzavřenou DEV akceptaci i úklid. | Produkční aktivace a společná předstartovní regrese. |
 | Push | Pozdější etapa. | Nezavádět do webového MVP bez změny rozsahu. |
@@ -304,6 +304,36 @@ App Check omezuje neautorizované klienty, ale sám o sobě není CAPTCHA ani ú
 ochrana proti replay útokům a farmám skutečných zařízení.
 Android App Check debug tokeny, Play Integrity a produkční podpis i iOS App
 Attest zůstávají podmínkami pozdějších mobilních vydání.
+
+<a id="content-window-jan2"></a>
+
+### Společný limit tvorby obsahu · místní ověření 2. 1. 2027
+
+[Společný čítač](../functions/content_creation_guard.js) je ve výchozím stavu
+vypnutý. Jen test v místním emulátoru může předat parametry operacím
+[Shout](../functions/create_shout.js), [komentář](../functions/create_comment.js)
+a [soukromá odpověď](../functions/create_private_reply.js). Klient ani přepínač
+prostředí tuto možnost nenabízejí. Vypnutá cesta nečte ani nezapisuje čítač.
+Stávající limity účtů a poboček zůstávají stejné.
+
+Při zapnutém testu transakce po ověření oprávnění a opakování žádosti
+rezervuje místo zároveň se zápisem obsahu. Dokument
+`contentCreationLab/sharedWindow` eviduje verzi, délku okna, testovací
+mez, počátek a počet. Neobsahuje UID, IP adresu, polohu ani obsah.
+Chybějící či poškozený dokument se sám nevynuluje.
+[Jednotkové testy](../functions/content_creation_guard.test.js) a
+[emulátor](../functions/content_creation_guard.integration.test.js)
+ověřily souběh tří účtů, obnovení po chybě, konflikt, opakování, konec okna
+a vypnutí. Spolu s přímo navazujícími operacemi prošlo 12 jednotkových
+a 52 integračních kontrol. Podle bodů 2, 5, 7 a 9
+[kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
+se v testu zpracovává jen společný počet. Před případným zavedením
+posoudit dopad odmítnutí na další uživatele a informování o omezení.
+
+Pro provoz zbývá rozhodnout o dimenzování a obnově čítače, souběhu na
+jednom dokumentu a špičce na hranici dvou oken. Samostatně zůstávají
+signály rizika, další zápisy včetně reakcí a ukládání a náklady čtení.
+Žádný limit pro skutečné účty tím nebyl nastaven.
 
 <a id="gateway"></a>
 
@@ -3683,6 +3713,36 @@ Firestore podkolekce automaticky nemaže.
   formálně posoudit zbývající tranzitivní nálezy v aktuálních Google
   závislostech; nepoužívat automatický `npm audit fix --force`, pokud by
   provedl neověřený downgrade.
+
+<a id="restore-erasure-jan2"></a>
+
+### Obnova po výmazu · místní nácvik 2. 1. 2027
+
+[Izolovaný test Firestore](../tools/rules/restore_erasure.integration.test.mjs)
+uložil v paměti zálohu čtyř syntetických profilů, odstranil zdroje a
+načetl kopii do prostoru nepřístupného běžnému přihlášenému čtenáři.
+Samostatný kontrolní záznam svazuje otisky zálohy i pozdějších rozhodnutí
+s posledním pořadovým číslem. Rozhodnutí se vážou na UID a konkrétní vznik
+účtu. Shodná adresa různých účtů sama nestačí.
+
+- Chybějící, zkrácený či nesouvislý záznam, změněná záloha nebo jiný vznik
+  účtu zastavily obnovu. Přerušení před dokončením transakce nic nezveřejnilo.
+- Po opakování byly čitelné dva profily, jeden s opravenou přezdívkou.
+  Vymazaný a omezený profil zůstaly nedostupné. Ve veřejném výsledku nebyla
+  adresa, interní poznámka ani soukromá zpráva.
+- Další opakování ověřilo výsledek bez druhého zápisu. Novější úprava cíle
+  obnovu zastavila. Test odstranil a znovu přečetl své dočasné cesty.
+
+**Před provozem.** Schválit rozsah a frekvenci záloh, dobu uchování,
+přístupy, přípustnou ztrátu dat a čas obnovy. Doložit nezávislý úplný
+zdroj výmazů, omezení a oprav od okamžiku zálohy do předání. Při mezeře
+ponechat cíl oddělený. Ve zvlášť schváleném izolovaném prostředí obnovit
+skutečný formát zálohy bez klientů, rozesílání a automatických zápisů.
+Prověřit vazbu na Auth, obsah, přílohy, indexy, archiv a oprávnění,
+porovnat stav druhou osobou, změřit dobu i náklady, až potom rozhodnout
+o zpřístupnění a ověřit úklid. [Vyřízení práv](plans/MVP_21_LEGAL_REVIEW.md#rights-drill-jan2)
+musí fungovat i během odstávky. Tento nácvik nepokrývá spravovaný export,
+import ani obnovu celé služby.
 
 <a id="launch-security"></a>
 

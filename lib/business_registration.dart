@@ -18,6 +18,13 @@ import 'password_visibility.dart';
 
 const businessSupportEmail = 'support@shoutout.app';
 
+String businessSupportMessage(BuildContext context, {bool saveFailed = false}) {
+  final label = saveFailed
+      ? businessTr(context, 'Žádost se nepodařilo uložit. Kontaktujte podporu:')
+      : businessTr(context, 'V případě potíží kontaktujte podporu:');
+  return '$label $businessSupportEmail';
+}
+
 class BusinessRegistrationPage extends StatefulWidget {
   const BusinessRegistrationPage({
     super.key,
@@ -419,7 +426,7 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
                             ],
                             const SizedBox(height: 16),
                             SelectableText(
-                              '${businessTr(context, 'V případě potíží kontaktujte podporu:')} $businessSupportEmail',
+                              businessSupportMessage(context),
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
@@ -809,9 +816,7 @@ class _BusinessRegistrationPageState extends State<BusinessRegistrationPage> {
     } catch (_) {
       RegistrationTiming.cancel('unexpected-error');
       if (mounted) {
-        _message(
-          '${businessTr(context, 'Žádost se nepodařilo uložit. Kontaktujte podporu:')} $businessSupportEmail',
-        );
+        _message(businessSupportMessage(context, saveFailed: true));
       }
     } finally {
       if (mounted) {
