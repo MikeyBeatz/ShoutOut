@@ -1,7 +1,8 @@
 // Read-only evidence for the preload candidate. CI builds a debug web profile,
 // so the local release and its manifest must be checked independently.
 import {execFileSync} from 'node:child_process';
-import {lstatSync, readFileSync} from 'node:fs';
+import crypto from 'node:crypto';
+import {lstatSync, readFileSync, realpathSync} from 'node:fs';
 import {join} from 'node:path';
 import {digest} from './registration_protection_state.mjs';
 import {archiveWebConfig, businessIdentityWebConfig, fingerprint, loadConfig, nicknameBuildConfig,
@@ -99,4 +100,79 @@ export function verifyNativeRelease(input) {
     const configDigest = digest(nativeWebConfig(true));
     return {configDigest, artifactDigest: verifyCandidate(input, configDigest)};
   });
+}
+
+// The Auth window uses the normal compatible web, never the temporary preload
+// profile. Pin the fallback independently to the existing release on both hosts.
+const auditSource = '10c39b56c2308248de2523d3576e0d4d7bc95543';
+const rollback = Object.freeze({
+  sourceCommit: '2f30863d94eaeb6f8dbdd35fff47116d7e580213',
+  ciRun: '53063280679',
+  manifestHash: '2696d443c2484722ff9b3ad4e0365e47ec7efe3398b5c1472acad12b36f88ba4',
+});
+const publicFiles = ['index.html', 'main.dart.js', 'app-config.json', 'auth-action.html'];
+
+function authArtifact({root, sourceCommit}, configDigest, fallback) {
+  const build = join(root, 'build');
+  const directory = join(build, 'web-dev');
+  const environments = join(build, 'environments');
+  const manifestPath = join(environments, 'dev.manifest.json');
+  if (!lstatSync(build).isDirectory() || !lstatSync(environments).isDirectory()) {
+    throw Error('auth-release-path');
+  }
+  const artifactDigest = verifyCandidate({manifestPath, directory, sourceCommit}, configDigest);
+  const bytes = readFileSync(manifestPath);
+  const manifest = JSON.parse(bytes.toString('utf8'));
+  if (digest(manifest) !== artifactDigest ||
+      (fallback && crypto.hash('sha256', bytes, 'hex') !== rollback.manifestHash)) {
+    throw Error('auth-release-manifest');
+  }
+  const files = Object.fromEntries(publicFiles.map(name => [name, manifest.files[name]]));
+  return {artifactDigest, files};
+}
+
+export function verifyAuthRelease({root, sourceCommit, ciRun, rollbackRoot, exec = execFileSync, gh}) {
+  if (!/^[a-f0-9]{40}$/.test(sourceCommit) || sourceCommit === rollback.sourceCommit ||
+      String(ciRun) === rollback.ciRun || realpathSync(root) === realpathSync(rollbackRoot)) {
+    throw Error('auth-release-pair');
+  }
+  const run = (command, args, options) => exec(command, args, {
+    ...options, env: {...process.env, GIT_NO_REPLACE_OBJECTS:'1'}, stdio:['ignore','pipe','pipe'],
+  });
+  const candidate = {root, sourceCommit, ciRun:String(ciRun), exec:run, gh};
+  const fallback = {root:rollbackRoot, sourceCommit:rollback.sourceCommit, ciRun:rollback.ciRun, exec:run, gh};
+  const configDigest = digest(nativeWebConfig(false));
+  function repository(input) {
+    const git = (...args) => run('git', args, {
+      cwd:input.root, encoding:'utf8', windowsHide:true, timeout:30000,
+    }).trim();
+    if (realpathSync(git('rev-parse', '--show-toplevel')) !== realpathSync(input.root) ||
+        !/^(?:https:\/\/github\.com\/|git@github\.com:)MikeyBeatz\/ShoutOut(?:\.git)?$/.test(
+          git('remote', 'get-url', 'origin')) ||
+        git('rev-parse', 'HEAD') !== input.sourceCommit ||
+        git('status', '--porcelain', '--untracked-files=all')) throw Error('auth-release-source');
+    if (input === candidate) {
+      git('merge-base', '--is-ancestor', auditSource, sourceCommit);
+      // The audited snapshot includes 84c73f0. An ancestor alone would not
+      // catch a later revert of App Check initialization before session restore.
+      if (git('diff', '--name-only', '--no-ext-diff', auditSource, sourceCommit, '--',
+        'lib/main.dart', 'lib/app_check_bootstrap*.dart')) throw Error('auth-release-startup');
+    }
+    return realpathSync(git('rev-parse', '--path-format=absolute', '--git-common-dir'));
+  }
+  function checkPair() {
+    if (repository(candidate) !== repository(fallback)) throw Error('auth-release-repository');
+  }
+  checkPair();
+  const current = verifySourceAndChecks(candidate, () => authArtifact(candidate, configDigest, false));
+  const prior = verifySourceAndChecks(fallback, () => authArtifact(fallback, configDigest, true));
+  if (current.requiredChecks < 29 || prior.requiredChecks < 29) throw Error('complete-exact-ci-required');
+  // The other CI query could have taken long enough for either worktree or
+  // its ignored build directory to change. Recheck both before packaging.
+  checkPair();
+  if (authArtifact(candidate, configDigest, false).artifactDigest !== current.artifactDigest ||
+      authArtifact(fallback, configDigest, true).artifactDigest !== prior.artifactDigest ||
+      current.files['main.dart.js'] === prior.files['main.dart.js']) throw Error('auth-release-changed');
+  return {sourceCommit, ciRun:current.ciRun, artifactDigest:current.artifactDigest,
+    rollbackDigest:rollback.manifestHash, files:current.files};
 }
