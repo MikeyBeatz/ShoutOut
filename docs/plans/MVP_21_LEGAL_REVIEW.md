@@ -489,6 +489,37 @@ exportu a vyřízení žádosti bez přístupu k účtu. Postup zatím nepřidá
 
 **Vzor první odpovědi.** Dne {datum} jsme přijali tvoji žádost pod číslem {číslo}. Vyřizuje ji {kontakt}. Nejpozději do {termín} ti odpovíme nebo vysvětlíme případné prodloužení. Heslo ani přihlašovací kódy nám neposílej.
 
+<a id="diagnostics-jan2"></a>
+
+### Diagnostika, nedokončený výmaz a obnova · 2. 1. 2027
+
+Posouzení návrhu a místní kontroly podle [seznamu pro vývoj](#development-checklist)
+pro českou s.r.o. a stávající web v EU. Podkladem jsou [čl. 5, 25 a 32–34 GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng)
+a dosavadní rozbor výše. Rozsah nezahrnuje nové trhy ani změnu doby uchování.
+
+- **Body 1, 2 a 4.** [Klient](../../lib/limited_writes.dart) a [kandidátní pravidla](../../firestore.rules)
+  vylučují volný text z nových technických hlášení. Zůstává vazba na UID,
+  čas a povolený kód. Jde dál o údaje spojitelné s účtem. Vlastní zprávy
+  aplikace a obou plánovačů používají vymezené hodnoty. Diagnostika prohlížeče,
+  provozní metadata poskytovatelů a starší kopie se tím nemění. Před vydáním
+  porovnat s informací pro uživatele a provozem skutečného sestavení.
+- **Body 5 a 7.** Místně ověřena ochrana při změně účtu, odmítnutí přímého
+  čtení i rolím 5–6, omezení údajů v logu plánovačů a [obnova s odvolaným
+  oprávněním](../MVP_SERVER_PLAN.md#restore-restart-jan2). Při nedokončeném
+  výmazu použít [provozní postup](../operations/SETUP_AND_OPERATIONS.md#maintenance-incident-jan2).
+  Původní lhůta trvá. Podpora rozliší skrytí, výmaz u jednotlivých služeb
+  a stav kopií v zálohách. Výjimky musí být doložené pro danou vrstvu.
+- **Body 3, 6 a 9 zůstávají otevřené.** Jednatel s právníkem ověří nezbytnost
+  vazby na UID, právní základ, příjemce, jejich přístupy a lhůty pro logy,
+  záznamy incidentů a zálohy. Provoz doloží, kdo viděl starší verze a zda
+  skutečně obsahovaly citlivý údaj. Místní reprodukce se syntetickým textem
+  tuto otázku nerozhoduje. Dále je nutné určit zastupování a ověřit reakci
+  i skutečnou obnovu mimo emulátor před veřejným vydáním.
+- **Bod 8.** Beze změny veřejnosti, pořadí, moderace a propagace obsahu.
+  Zkušební obrázky pocházejí z místní sady bez údajů uživatelů.
+
+<a id="incident-response"></a>
+
 **Rozdělení odpovědnosti ke schválení.** Jednatel schvaluje účely, lhůty, rizika a smlouvy. Podpora hlídá termíny a odpovědi. Pověřený provozní pracovník provádí omezený export a výmaz. Moderace a její zástupce vyřizují hlášení a přezkum. Bezpečnostní kontakt se zástupcem eviduje incidenty a koordinuje nápravu. Role v aplikaci sama nezakládá oprávnění vyřídit žádost policie nebo vydat export. Přiřadit konkrétní osoby a řešit střet zájmů, zejména u případného pověřence.
 
 **Incident.** Podle čl. 33–34 zaznamenat okamžik zjištění, dotčené osoby a rozsah, následky, omezení škod a rozhodnutí o oznámení. Při porušení zabezpečení správce ohlašuje příslušnému úřadu bez zbytečného odkladu, pokud možno do 72 hodin od zjištění, s výjimkou případů, kdy je riziko pro práva a svobody nepravděpodobné. Při zpoždění uvést důvody. Při vysokém riziku informovat přímo osoby bez zbytečného odkladu, s výhradou zákonných výjimek. Zpracovatel informuje správce bez zbytečného odkladu. [Formulář ÚOOÚ](https://uoou.gov.cz/media/formulare/ohlaseni-poruseni-zabezpeceni-dle-gdpr-1.pdf) použít podle příslušnosti. U obou zjištění z emulátoru bezodkladně posoudit i reálnou expozici v prostředích se skutečnými lidmi. Nepředpokládat automaticky vznik ani vyloučení incidentu.

@@ -40,6 +40,15 @@ Bez nasazení nebo změny účtů. Další krok je určit skutečnou podporu,
 odpovědnost za [žádosti](plans/MVP_21_LEGAL_REVIEW.md#rights-drill-jan2)
 a podmínky reprezentativního měření. Doručení na Email.cz je odložené.
 
+**MVP-21 a 22 – diagnostika a obnova, místně 2. ledna.**
+[Ochrana záznamů a hlášení problémů údržby](MVP_SERVER_PLAN.md#maintenance-signals-jan2)
+prošla 129 testy Flutteru, 58 kontrolami přístupu k diagnostice,
+31 testy serveru a sedmi kontrolami údržby v emulátoru.
+[Obnova po restartu](MVP_SERVER_PLAN.md#restore-restart-jan2) ověřila výmaz
+příloh a odebrání přístupu. Bez nasazení nebo změny lhůt. Zbývá provozní
+ověření [předání incidentu](operations/SETUP_AND_OPERATIONS.md#maintenance-incident-jan2)
+a skutečné zálohy včetně návaznosti na Auth.
+
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
 má deset jazyků, minimum deseti znaků a návrat při výpadku knihoven.

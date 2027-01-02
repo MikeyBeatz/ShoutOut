@@ -463,7 +463,7 @@ přímé klientské zápisy. [Přehled uživatelských toků](PRODUCT_FLOWS.md).
 | `contentRestrictions/{uid}` | Aktivní časově omezený zákaz tvorby obsahu. |
 | `bans/{uid}` | Aktivní dočasný nebo trvalý zákaz účtu. |
 | `sanctionRevocations/{sanctionId}` | Neměnný audit zrušení postihu a důvodu. |
-| `clientErrorLogs` | Technická chyba klienta. [Rules](../../firestore.rules) v [DEV](../operations/WEB_ENVIRONMENTS.md#technical-logs-dev) ponechávají vytvoření s kvótou a zakazují přímé čtení. [Server](../../functions/technical_logs.js) vydá roli 5–6 po potvrzení auditu jen `createdAtMs`, `expiresAtMs`, povolenou akci a kód. Platí dřívější z `expiresAt` a `createdAt + 60 dní`. |
+| `clientErrorLogs` | Technická chyba klienta. [Místní úprava zápisu](#diagnostic-writes-jan2) je bez nasazení. [Pravidla v DEV](../operations/WEB_ENVIRONMENTS.md#technical-logs-dev) ponechávají vytvoření s kvótou a zakazují přímé čtení. [Server](../../functions/technical_logs.js) vydá roli 5–6 po potvrzení auditu jen `createdAtMs`, `expiresAtMs`, povolenou akci a kód. Platí dřívější z `expiresAt` a `createdAt + 60 dní`. |
 | `technicalLogAccessAudits` | Neměnný záznam otevření. Serverová verze 1 obsahuje `schemaVersion`, `userId`, `role`, `action`, `profileCreateTime`, `roleUpdateTime`, `createdAt` a `expiresAt`. Klíč vychází z akce, účtu a ID otevření. Opakování a stránky sdílejí stejný audit. Klient nesmí zapisovat. Čtení metadat vyžaduje způsobilou roli 5–6, platnost a stáří pod 60 dní. |
 
 Jde o [místního kandidáta](../operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30).
@@ -489,6 +489,31 @@ Potvrzení odkazuje na případ a nese otisk vstupu bez důvodu nebo soukromého
 textu. Opakování případ znovu neotevře. Existující `clearance` brání novému
 hlášení. Původní živé ověření tří typů hlášení z 29. října 2026
 předcházelo dnešnímu archivu.
+
+<a id="diagnostic-writes-jan2"></a>
+
+### Technické chyby při publikaci · místní návrh z 2. 1. 2027
+
+Nový [klient](../../lib/limited_writes.dart) ověří původního uživatele
+a zapisuje `userId`, serverový čas, expiraci za 60 dní a jen
+[povolené hodnoty](../../lib/technical_log_policy.dart) akce
+(`publish_shout` nebo `unknown`) a kódu (24 známých kódů nebo `unknown`).
+Pole `message` má kvůli kompatibilitě hodnotu prázdného řetězce.
+[Kandidát Rules](../../firestore.rules) kontroluje navíc tvar ID
+automaticky vytvořeného klientem (20 písmen ASCII či číslic).
+Rezervace `clientError` a zápis zůstávají v jedné transakci, limit 120 za
+hodinu s odstupem jedné sekundy a tolerance času expirace se nemění.
+[Kontrola shody](../../tools/rules/limited_writes.integration.test.mjs)
+porovnává slovník aplikace, pravidel a serverového čtení.
+
+**Přechod.** Nová aplikace vyhoví i dosavadnímu formátu. Po ověření
+klienta vydat úzkou změnu pravidel proti správné variantě prostředí.
+Starší klient s neprázdnou zprávou při přísnějších pravidlech přijde
+o zápis této diagnostiky. Odmítnutí nezmění výsledek publikace ani
+nespotřebuje kvótu. Při návratu klienta ponechat zákaz volného textu
+a ověřit, že selhání diagnostiky nezakryje chybu uživatele.
+Nepřepisovat historické záznamy. Jejich přístup, retenci a možný dřívější
+dopad řeší [provozní postup](../operations/SETUP_AND_OPERATIONS.md#maintenance-incident-jan2).
 
 ## Indexy, TTL a Storage
 

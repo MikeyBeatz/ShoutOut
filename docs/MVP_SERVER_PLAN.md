@@ -3714,6 +3714,35 @@ Firestore podkolekce automaticky nemaže.
   závislostech; nepoužívat automatický `npm audit fix --force`, pokud by
   provedl neověřený downgrade.
 
+<a id="maintenance-signals-jan2"></a>
+
+### Bezpečné záznamy chyb a údržby · místně 2. 1. 2027
+
+[Diagnostika klienta](reference/DATA_MODEL.md#diagnostic-writes-jan2)
+používá uzavřený seznam kódů. Před opravou emulátor přijal výjimku se
+zkušební adresou v poli `message`. Po opravě stejný [test](../tools/rules/limited_writes.integration.test.mjs)
+zápis odmítl včetně rezervace kvóty. Prošlo 58 kontrol pravidel a čtení
+technických chyb včetně starších dokumentů. Prošlo 129 cílených testů
+Flutteru včetně změny účtu, odmítnutého souboru a skrytí textu výjimky.
+
+- [Údržba účtu](../functions/account_deletion_dev.js) a [automatická retence](../functions/receipt_cleanup_schedule.js)
+  zapisují jen vybrané stavy, čítače a příznaky. Výjimka při skenování
+  zachová neúspěšný výsledek HTTP 500, do SDK jde pevná zpráva. Původní
+  stav předával zkušební text při selhání retence až do logu SDK.
+  [Kontrola skutečných obsluh plánovačů](../functions/maintenance_logs.test.js)
+  nahrazuje datový zdroj před prvním čtením.
+- [Neplatná expirace](../functions/shout_expiration.js) při opětovné
+  kontrole vybraného Shoutu nově vyvolá varování. Přibyla signalizace
+  přerušeného úklidu, konfliktů a výměny žádosti při výmazu. Při čekání
+  fáze čtení nebo potvrzení zůstává dříve zjištěný problém viditelný.
+  Samotná historická hodnota bez nové práce neopakuje varování každou minutu.
+- Frekvence, výběr položek, oprávnění k výmazu i lhůty zůstávají stejné.
+  [Postup obsluhy](operations/SETUP_AND_OPERATIONS.md#maintenance-incident-jan2)
+  pokrývá také chybějící běh. Zbývá nasazení, nastavení monitoringu a ověření
+  doručení i reakce. Při návratu k dřívějšímu kódu zachovat filtraci před
+  logováním a bezpečné chybové odpovědi. Návrat samotné staré verze může
+  obnovit zápis citlivého textu.
+
 <a id="restore-erasure-jan2"></a>
 
 ### Obnova po výmazu · místní nácvik 2. 1. 2027
@@ -3743,6 +3772,41 @@ porovnat stav druhou osobou, změřit dobu i náklady, až potom rozhodnout
 o zpřístupnění a ověřit úklid. [Vyřízení práv](plans/MVP_21_LEGAL_REVIEW.md#rights-drill-jan2)
 musí fungovat i během odstávky. Tento nácvik nepokrývá spravovaný export,
 import ani obnovu celé služby.
+
+<a id="restore-restart-jan2"></a>
+
+### Obnova po vypnutí obou emulátorů · 2. 1. 2027
+
+[Navazující test](../tools/rules/restore_restart.integration.test.mjs)
+spouští dva oddělené procesy Firebase CLI. První uloží pět umělých profilů,
+tři hlášení podpory a tři PNG. Po [exportu a ukončení](https://firebase.google.com/docs/emulator-suite/install_and_configure)
+nastartují nové emulátory Firestore a Storage s importem téže kopie.
+Vstup je pouze místní, projekt má náhodný název s předponou `demo-restore-`.
+Test ověřuje otisk souborů před importem a po něm. Záznam změn
+a očekávaný konec řady leží mimo zálohu.
+
+1. [Obnovovaný cíl](../tools/rules/restore_restart_worker.mjs) odmítl
+   klientovi profil i metadata obrázku. Chybějící, zkrácený a změněný
+   [záznam rozhodnutí](../tools/rules/restore_erasure_journal.mjs)
+   nedovolil pokračovat. Při přerušení po smazání prvního obrázku
+   zůstaly oba přístupy uzavřené a doklad dokončení chyběl.
+2. Po pokračování zmizel vymazaný profil, obě jeho hlášení i soubory.
+   Omezený profil zůstal oddělený v neveřejném prostoru. Oprava přezdívky
+   platila i ve veřejné kopii. Kontrolní profil, hlášení a obsah i generace
+   jeho přílohy zůstaly zachované. Opakování nezměnilo revize.
+3. Před exportem administrátor přečetl obrázek. Po odebrání této role
+   mu [server](../functions/bug_reports.js) jako moderátorovi vydal text
+   hlášení a odmítl obrázek. Po připojení projektových pravidel získal
+   vlastník zachovaného obrázku jeho metadata. Moderátor je přímo nezískal.
+
+**Spuštění.** Z kořene `npm --prefix tools run test:storage`. Nácvik
+se spustí až po zastavení původní sady. Samostatně lze s již dostupnými
+emulátory použít `node --test tools/rules/restore_restart.integration.test.mjs`.
+Test vytváří a odstraňuje vlastní dočasný adresář. Ověřen je restart
+s exportem emulátorů, nikoli spravovaná záloha, skutečné Auth nebo
+[cloudová oprávnění IAM](https://firebase.google.com/docs/emulator-suite/connect_storage).
+Záznam pozdějších rozhodnutí je syntetický. [Provozní podmínky](#restore-erasure-jan2)
+včetně důvěryhodného zdroje, rozsahu, ceny a času obnovy zůstávají otevřené.
 
 <a id="launch-security"></a>
 

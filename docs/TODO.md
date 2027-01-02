@@ -85,8 +85,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
    doplnit provozovatele, určit podporu a [ověřit postup vyřízení žádostí](plans/MVP_21_LEGAL_REVIEW.md#rights-drill-jan2). Finální verzi
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).
-   Po [nácviku obnovy v emulátoru](MVP_SERVER_PLAN.md#restore-erasure-jan2)
-   připravit dohled, rozpočet, skutečné zálohování, obnovu a návrat podle
+   Po [ověření diagnostiky](MVP_SERVER_PLAN.md#maintenance-signals-jan2)
+   a [restartu emulátorů s přílohami](MVP_SERVER_PLAN.md#restore-restart-jan2)
+   určit zástupce, ověřit [reakci na incident a nedokončený výmaz](operations/SETUP_AND_OPERATIONS.md#maintenance-incident-jan2),
+   připravit produkční dohled, rozpočet, skutečné zálohování, obnovu a návrat podle
    [startovní brány](LAUNCH_READINESS.md).
 4. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést
    [optimalizaci výkonu a nákladů](operations/MVP_FINAL_OPTIMIZATION.md)

@@ -586,6 +586,74 @@ odstraněné. Produkční bucket policy se rozhoduje samostatně. Nenasazovat ce
 Podrobnosti, datové cesty a důkazy:
 [ACCOUNT_RETENTION_PURGE_PLAN](../plans/accounts/ACCOUNT_RETENTION_PURGE_PLAN.md).
 
+<a id="maintenance-incident-jan2"></a>
+
+## Postup při incidentu a nedokončeném výmazu
+
+Místní návrh z 2. 1. 2027 pro MVP-21 a MVP-22. Zprávy níže odpovídají
+zdrojům ve větvi. V prostředí nejdřív ověřit konkrétní nasazenou revizi.
+[Upozornění na registrace v DEV](REGISTRATION_OBSERVABILITY_2026-12-21.md#notification-delivery-jan1)
+nepokrývají tyto úlohy. Zápis varování sám nikomu nepošle oznámení.
+
+### Převzetí a omezení dopadu
+
+1. **Provozní pracovník** založí omezeně přístupný případ. Uvede náhodné
+   číslo, prostředí, službu, revizi, čas prvního příznaku a zjištění v UTC,
+   druh chyby, počty, poslední doložený úspěch a čas další kontroly.
+   Potvrdí převzetí. Při nedostupnosti předá případ zástupci a poté vedení.
+   Chybějící potvrzení nesmí uzavřít výstrahu.
+2. **Bezpečnostní kontakt** při podezření na cizí přístup, únik do logu,
+   ztrátu dat nebo obnovení smazaných údajů zapojí správce údajů ihned.
+   Zajistí omezení přístupu k dotčeným kopiím, uchování nezbytných důkazů
+   a posouzení podle [postupu pro incidenty](../plans/MVP_21_LEGAL_REVIEW.md#incident-response).
+   Do běžného hlášení, e-mailu a Gitu nepatří UID, adresy, obsah, tokeny,
+   cesty příloh ani původní výjimky. Podrobnosti zkoumat u zdroje s oprávněním.
+3. **Provoz** zastaví předání obnovované kopie a další rizikové kroky.
+   Zjistí, co se skutečně zapsalo i při ztrátě odpovědi. Před případným
+   návratem ověří oprávnění k zásahu, poslední prověřenou verzi, její
+   kompatibilitu s uloženými daty a plán ověření. Nespouštět hromadný
+   přepis ani návrat databáze jen kvůli chybě aplikace. Zachovat omezení
+   přístupu, původní termíny, rozpracované úlohy a pozdější rozhodnutí.
+
+### Jak odlišit čekání od chyby
+
+| Signál | Ověření a další krok |
+|---|---|
+| `account-deletion-shout-job` nebo `account-deletion-job-recovery` s chybou, `failed`, `needsReview`, `purgeFailed`, `purgeNeedsReview` nebo problémem indexu | Oddělit skrytí obsahu, odebrání přístupu, archivaci a konečný výmaz. Vyhledat odpovídající soukromou úlohu jen v oprávněném prostředí. Postupovat podle kontroly níže. |
+| `expirationInvalid` větší než nula | Zkontrolovat změnu platnosti mezi výběrem a transakcí, veřejnou dostupnost i index. Neprodlužovat platnost. Počítadlo zachytí jen již vybrané položky, nikoli všechny dokumenty s chybějícím či vadným časem. |
+| `retention-maintenance` s varováním nebo chybou | Rozlišit selhání celé úlohy a dílčí fázi. U příloh a log ověřit dokument, konkrétní generaci souboru, skutečnou dostupnost a dokončení návazné práce. Při nejasné shodě objekt ponechat chráněný. |
+| Chybí výsledek plánovaného běhu nebo úloha vrací 5xx | Porovnat poslední běh plánovače s revizí, odpovědí služby a časem posledního posunu. Nedostupnost samotného monitoringu řešit také. U obou minutových úloh se nelze spoléhat na opakování téhož volání plánovačem. |
+| `deferred-budget`, `needsContinuation`, obsazená úloha či zaplněná dávka | Zkontrolovat další běh, změnu uložené verze a stáří nejstarší splatné položky. Opakování bez posunu nebo překročení termínu eskalovat i při úspěšných odpovědích. |
+
+### Ověření konkrétního výmazu
+
+- Porovnat projekt, UID a původní serverový čas vzniku žádosti
+  s [úlohou konečného výmazu](../../functions/account_purge_guard.js).
+  Zkontrolovat stav Auth a příslušnost dat ke stejnému účtu. Novou identitu
+  se shodnou adresou nebo jinou žádost nepovažovat za pokračování staré.
+- Zkontrolovat původní splatnost, fázi, verzi, dobu platnosti zámku
+  a další pokus. Při aktivním zámku nespouštět druhého pracovníka.
+  Po přechodné chybě sledovat pokračování ze známé pozice. Ověřit i výsledek
+  již potvrzených transakcí a smazání generace před opakováním.
+- U `needs-review`, `obsolete`, změny generace či žádosti, existujícího
+  účtu Auth nebo neprokázané identity přerušit ruční zásah. Neodstraňovat
+  doklad, nepřepisovat zámek ani kurzor a neposouvat termín. Provoz s druhou
+  pověřenou osobou určí příčinu, doloží vlastnictví a předá přesně omezený
+  návrh opravy ke schválení. Zastavená úloha bez dalšího pokusu se v příští
+  dávce nemusí objevit.
+- Před uzavřením druhá osoba ověří výsledek proti [rozsahu úklidu](../plans/accounts/ACCOUNT_RETENTION_PURGE_PLAN.md)
+  včetně rolí, indexů, archivu, příloh, kopií u dodavatelů a povolených
+  výjimek. Doloží, že zůstala zachována cizí data, vymazané údaje nelze
+  načíst ani vrátit při [obnově](../MVP_SERVER_PLAN.md#restore-restart-jan2)
+  a navazující běhy pokračují. Zmizení úlohy nebo samotné odhlášení nestačí.
+  Podpora zaznamená výsledek každé části žádosti, naváže na původní termín
+  a předá odpověď ověřeným kanálem. Zbývající kopie a nápravu dál sleduje.
+
+**Před spuštěním** doplnit jména, zastupitelnost, dostupné kontakty,
+schválené reakční časy, příjemce a prahy. Ověřit doručení i výpadek
+monitoringu, skutečné převzetí, návrat a kontrolu po opravě. Návrh
+nepřiděluje oprávnění ani nemění pravidla výmazu.
+
 ## Rekonstrukce stejné aplikace – kontrolní seznam
 
 - [ ] Flutter projekt používá stejný package name, závislosti, assety, font a
