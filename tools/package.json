@@ -15,7 +15,7 @@
     "test:moderation-sanctions": "firebase emulators:exec --config ../firebase.rules-test.json --only firestore --project shoutout-rules-test \"node --test --test-concurrency=1 ../functions/moderation_sanctions.integration.test.js ../functions/technical_logs.integration.test.js ../functions/orphan_report_resolution.integration.test.js ../functions/moderation_authority.integration.test.js rules/moderation_authority.integration.test.mjs\"",
     "progress:update": "node project_progress.mjs --write",
     "progress:check": "node project_progress.mjs --check",
-    "test:storage": "firebase emulators:exec --config ../firebase.storage-test.json --only firestore,storage --project shoutout-rules-test \"node --test --test-concurrency=1 rules/storage.rules.test.mjs ../functions/account_logo_revocation.integration.test.js ../functions/bug_reports.integration.test.js ../functions/bug_report_cleanup.integration.test.js rules/bug_report_lifecycle.integration.test.mjs\"",
+    "test:storage": "firebase emulators:exec --config ../firebase.storage-test.json --only firestore,storage --project shoutout-rules-test \"node --test --test-concurrency=1 rules/storage.rules.test.mjs ../functions/account_logo_revocation.integration.test.js ../functions/bug_reports.integration.test.js ../functions/bug_report_cleanup.integration.test.js rules/bug_report_lifecycle.integration.test.mjs\" && node --test rules/restore_restart.integration.test.mjs",
     "firebase": "firebase",
     "reconcile:data": "node reconcile_counters.mjs",
     "set:role": "node set_role.mjs",

@@ -1,13 +1,13 @@
 // Synthetic drill only. No CLI, export files, cloud accounts or deployable importer.
 import assert from 'node:assert/strict';
-import {createHash, randomUUID} from 'node:crypto';
+import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {assertFails, initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {collection, doc, getDocFromServer, getDocsFromServer, runTransaction,
   setDoc, writeBatch} from 'firebase/firestore';
 
-const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+import {digest, replayDecisions} from './restore_erasure_journal.mjs';
 
 // Fixture format deliberately supports JSON fields only. An independent
 // manifest pins the backup and the complete set of later decisions.
@@ -19,28 +19,8 @@ async function reconcile(db, root, manifest, {interrupt = false} = {}) {
     const backup = (await tx.get(snapshot)).data()?.copy;
     const journal = (await tx.get(decisions)).data()?.copy;
     assert(backup && digest(backup) === manifest.backup, 'backup mismatch');
-    assert(journal && digest(journal) === manifest.journal, 'incomplete decisions');
     const {profiles, sequence} = JSON.parse(backup);
-    const events = JSON.parse(journal);
-    const allowed = new Map(profiles.map(p => [p.uid, p]));
-    assert.equal(allowed.size, profiles.length, 'duplicate identity');
-    let cursor = sequence;
-    for (const event of events) {
-      assert.equal(event.sequence, ++cursor, 'gap');
-      const p = allowed.get(event.uid);
-      assert(p && p.incarnation === event.incarnation, 'identity mismatch');
-      switch (event.kind) {
-        case 'erase':
-        case 'restrict':
-          allowed.delete(event.uid);
-          break;
-        case 'correct':
-          p.nickname = event.nickname;
-          break;
-        default: throw Error('unsupported decision');
-      }
-    }
-    assert.equal(cursor, manifest.through, 'stale journal');
+    const allowed = replayDecisions({profiles, sequence}, journal, manifest);
     const receipt = doc(root, 'staging/receipt');
     const prior = (await tx.get(receipt)).data();
     const writes = [];
