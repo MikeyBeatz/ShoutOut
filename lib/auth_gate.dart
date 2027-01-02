@@ -2438,7 +2438,9 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
       );
     } on FirebaseAuthException catch (error) {
       // Keep diagnostics free of the recipient address and verification link.
-      debugPrint('Verification e-mail resend failed: ${error.code}');
+      debugPrint(
+        'Verification e-mail resend failed: ${authDiagnosticCode(error.code) ?? 'unknown'}',
+      );
       _showVerificationError(
         'Ověřovací e-mail se nepodařilo odeslat. Zkus to později.',
       );
@@ -3065,7 +3067,9 @@ Future<void> _sendInitialVerificationEmail(User user) async {
     _logAuthTiming('send-verification-email-background', stopwatch);
     RegistrationTiming.checkpoint('send-verification-email-background');
   } on FirebaseAuthException catch (error) {
-    debugPrint('Initial verification e-mail failed: ${error.code}');
+    debugPrint(
+      'Initial verification e-mail failed: ${authDiagnosticCode(error.code) ?? 'unknown'}',
+    );
   } on TimeoutException {
     _logAuthTiming('send-verification-email-background-timeout', stopwatch);
   }

@@ -415,7 +415,11 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       await widget.onPublish!(shout);
       if (mounted) Navigator.pop(context);
     } on StateError catch (error) {
-      await _recordClientError(action: 'publish_shout', error: error);
+      await _recordClientError(
+        expectedUserId: _viewerUid,
+        action: 'publish_shout',
+        error: error,
+      );
       if (!mounted) return;
       final message = switch (error.message) {
         'rate-shout-branch-cooldown' => premiumTr(context, 'branchCooldown'),
@@ -441,7 +445,11 @@ class _CreateShoutSheetState extends State<CreateShoutSheet> {
       };
       _showMessage(tr(context, message));
     } on FirebaseException catch (error) {
-      await _recordClientError(action: 'publish_shout', error: error);
+      await _recordClientError(
+        expectedUserId: _viewerUid,
+        action: 'publish_shout',
+        error: error,
+      );
       if (!mounted) return;
       final languageCode = Localizations.localeOf(context).languageCode;
       _showMessage(

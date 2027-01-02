@@ -4,11 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import 'technical_log_policy.dart';
+
 String liveDataFailureCode(Object error) =>
-    error is FirebaseException &&
-        RegExp(r'^[a-zA-Z0-9_-]{1,80}$').hasMatch(error.code)
-    ? error.code
-    : 'unknown';
+    error is FirebaseException ? dataDiagnosticCode(error) : 'unknown';
 
 void _reportCleanupError(Object error, StackTrace stack) => debugPrint(
   'Live data cancellation failed: code=${liveDataFailureCode(error)}',

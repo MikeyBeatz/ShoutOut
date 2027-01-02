@@ -1532,14 +1532,14 @@ describe('technical error log access', () => {
     await seedEligibleUser('error-writer', 'ErrorWriter');
     const ownLog = {
       userId: 'error-writer', action: 'publish_shout', code: 'permission-denied',
-      message: 'Safe diagnostic message', createdAt: serverTimestamp(),
+      message: '', createdAt: serverTimestamp(),
       expiresAt: future(60 * 24 * 60 * 60 * 1000),
     };
     const logDb = authenticatedDb('error-writer'), logBatch = writeBatch(logDb);
     logBatch.set(doc(logDb, 'rateLimits/error-writer/actions/clientError'), {
-      lastAt: serverTimestamp(), lastEventId: 'valid-error', windowStartedAt: serverTimestamp(), count: 1,
+      lastAt: serverTimestamp(), lastEventId: 'XyZ12AbCdEfGhIjKlM01', windowStartedAt: serverTimestamp(), count: 1,
     });
-    logBatch.set(doc(logDb, 'clientErrorLogs/valid-error'), ownLog);
+    logBatch.set(doc(logDb, 'clientErrorLogs/XyZ12AbCdEfGhIjKlM01'), ownLog);
     await assertSucceeds(logBatch.commit());
     await assertFails(setDoc(doc(
       authenticatedDb('error-writer'), 'clientErrorLogs', 'forged-error',

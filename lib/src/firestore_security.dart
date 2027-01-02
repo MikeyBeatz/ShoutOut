@@ -20,16 +20,20 @@ const _shoutDailyMaximum = 50;
 const _businessShoutDailyMaximum = 500;
 
 Future<void> _recordClientError({
+  required String? expectedUserId,
   required String action,
   required Object error,
 }) async {
   try {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
+    // A publish may fail after the previous viewer has already signed out.
+    if (expectedUserId == null ||
+        FirebaseAuth.instance.currentUser?.uid != expectedUserId) {
+      return;
+    }
     await LimitedWrites(
       store: FirestoreLimitedWriteStore(FirebaseFirestore.instance),
       currentUserId: () => FirebaseAuth.instance.currentUser?.uid,
-    ).recordError(uid, action, error);
+    ).recordError(expectedUserId, action, error);
   } catch (_) {
     // Even SDK/adapter initialization must not replace the original error.
   }

@@ -3,6 +3,8 @@ rules_version = '2';
 // count (int), lastEventId (string). Content quota follows its server writer.
 // The remaining client reservations accompany a new accountReports, bugReports
 // or clientErrorLogs document belonging to the caller in the same commit.
+// clientErrorLogs/{autoId}: immutable UID, fixed action/code, empty legacy
+// message, server creation time and bounded expiry. Never accept exception text.
 // accountDeletionRequests/{uid}: server-owned pending request (userId/email:
 // string, requestedAt/retainUntil: timestamp, optional server confirmation).
 // All request fields and lifecycle transitions are immutable to clients.
@@ -2051,26 +2053,29 @@ service cloud.firestore {
     }
 
     match /clientErrorLogs/{logId} {
-      allow create: if eligibleUser() &&
-        consumedRate('clientError', logId) &&
-        request.resource.data.keys().hasOnly([
-          'userId', 'action', 'code', 'message', 'createdAt', 'expiresAt'
-        ]) &&
-        request.resource.data.keys().hasAll([
-          'userId', 'action', 'code', 'message', 'createdAt', 'expiresAt'
-        ]) &&
-        request.resource.data.userId == request.auth.uid &&
-        request.resource.data.action is string &&
-        request.resource.data.action.size() >= 1 &&
-        request.resource.data.action.size() <= 80 &&
-        request.resource.data.code is string &&
-        request.resource.data.code.size() <= 120 &&
-        request.resource.data.message is string &&
-        request.resource.data.message.size() <= 500 &&
-        request.resource.data.createdAt == request.time &&
-        request.resource.data.expiresAt is timestamp &&
-        request.resource.data.expiresAt >= request.time + duration.value(59, 'd') &&
-        request.resource.data.expiresAt <= request.time + duration.value(61, 'd');
+      function validTechnicalLog(data) {
+        let fields = ['userId', 'action', 'code', 'message', 'createdAt', 'expiresAt'];
+        return data.keys().hasOnly(fields) && data.keys().hasAll(fields) &&
+          data.userId == request.auth.uid &&
+          data.action in ['publish_shout', 'unknown'] &&
+          data.code in [
+            'unknown', 'permission-denied', 'unauthenticated', 'invalid-argument',
+            'failed-precondition', 'resource-exhausted', 'already-exists', 'not-found',
+            'aborted', 'unavailable', 'deadline-exceeded', 'internal', 'cancelled',
+            'data-loss', 'business-location-required', 'business-location-unavailable',
+            'rate-shout-cooldown', 'rate-shout-daily-limit', 'rate-shout-branch-cooldown',
+            'rate-shout-branch-daily-limit', 'location-servicesDisabled',
+            'location-permissionDenied', 'location-permissionDeniedForever',
+            'location-timedOut', 'location-unavailable'
+          ] &&
+          data.message == '' &&
+          data.createdAt == request.time && data.expiresAt is timestamp &&
+          data.expiresAt >= request.time + duration.value(59, 'd') &&
+          data.expiresAt <= request.time + duration.value(61, 'd');
+      }
+
+      allow create: if eligibleUser() && logId.matches('^[a-zA-Z0-9]{20}$') &&
+        validTechnicalLog(request.resource.data) && consumedRate('clientError', logId);
       // Reading errors requires the audited server operation, even for staff.
       allow get, list, update, delete: if false;
     }

@@ -29,6 +29,22 @@ String guardHttpWrapper(
 }) => '((HTTP request to $endpoint returned HTTP error $status: $body))';
 
 void main() {
+  test('verification diagnostics accept only exact Auth labels', () {
+    expect(authDiagnosticCode('auth/too-many-requests'), 'too-many-requests');
+    expect(
+      authDiagnosticCode('network-request-failed'),
+      'network-request-failed',
+    );
+    for (final code in [
+      'syntheticUserId123',
+      'auth/private@example.test',
+      'auth/invalid-email ',
+      'internal-error\n',
+      'auth/auth/internal-error',
+    ]) {
+      expect(authDiagnosticCode(code), isNull);
+    }
+  });
   test(
     'personal and business share a load without blocking a submit',
     () async {

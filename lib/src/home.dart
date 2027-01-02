@@ -306,7 +306,9 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
           },
           onError: (error, stack) {
             // Transient disconnects are retried by the Firestore SDK.
-            debugPrint('Feed interaction subscription failed: $error');
+            debugPrint(
+              'Feed interaction subscription failed: code=${liveDataFailureCode(error)}',
+            );
           },
         );
       }
@@ -1832,6 +1834,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                 onPressed: () async {
                   if (showBusinessPublishingRestriction(context)) return;
                   completeInteractiveTutorialAction(3);
+                  final viewer = FirebaseAuth.instance.currentUser?.uid;
                   final shout = await showDialog<Shout>(
                     context: context,
                     builder: (_) => Dialog(
@@ -1841,11 +1844,14 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                       ),
                     ),
                   );
-                  if (shout != null) {
+                  if (shout != null &&
+                      viewer != null &&
+                      FirebaseAuth.instance.currentUser?.uid == viewer) {
                     try {
                       await _addShout(shout);
                     } on StateError catch (error) {
                       await _recordClientError(
+                        expectedUserId: viewer,
                         action: 'publish_shout',
                         error: error,
                       );
@@ -1904,6 +1910,7 @@ class _ShoutOutHomeState extends State<ShoutOutHome> {
                       }
                     } on FirebaseException catch (error) {
                       await _recordClientError(
+                        expectedUserId: viewer,
                         action: 'publish_shout',
                         error: error,
                       );

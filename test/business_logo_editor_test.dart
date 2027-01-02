@@ -10,6 +10,20 @@ import 'package:shoutout/avatar_style.dart';
 import 'package:shoutout/business_logo_editor.dart';
 import 'package:shoutout/l10n/app_localizations.dart';
 
+Future<List<String?>> _captureDiagnostics(
+  Future<void> Function() action,
+) async {
+  final oldPrint = debugPrint;
+  final messages = <String?>[];
+  debugPrint = (message, {wrapWidth}) => messages.add(message);
+  try {
+    await action();
+    return messages;
+  } finally {
+    debugPrint = oldPrint;
+  }
+}
+
 void main() {
   test('cover layout fills the square crop viewport', () {
     expect(
@@ -188,20 +202,51 @@ void main() {
       source.dispose();
       var fallbackCalled = false;
 
-      final image = await decodeBusinessLogoInputWithFallback(
-        Uint8List.fromList([1, 2, 3]),
-        contentType: 'image/png',
-        normalizer: (bytes, {required contentType}) async {
-          fallbackCalled = true;
-          return data!.buffer.asUint8List();
-        },
-      );
+      late ui.Image image;
+      final messages = await _captureDiagnostics(() async {
+        image = await decodeBusinessLogoInputWithFallback(
+          Uint8List.fromList([1, 2, 3]),
+          contentType: 'image/png',
+          normalizer: (bytes, {required contentType}) async {
+            fallbackCalled = true;
+            return data!.buffer.asUint8List();
+          },
+        );
+      });
       addTearDown(image.dispose);
 
       expect(fallbackCalled, isTrue);
+      expect(messages, ['Business logo direct decode failed.']);
       expect(image.width, 512);
       expect(image.height, 512);
     });
+  });
+
+  testWidgets('failed file selection does not print file paths', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('cs'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: appLocalizationDelegates,
+        home: Scaffold(body: SizedBox.shrink()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(Scaffold));
+    final messages = await _captureDiagnostics(() async {
+      final result = await pickAndEditBusinessLogo(
+        context,
+        selector: ({acceptedTypeGroups = const <XTypeGroup>[]}) async {
+          throw StateError('/synthetic/private/logo.png');
+        },
+      );
+      expect(result, isNull);
+    });
+    expect(messages, ['Business logo file selection failed.']);
+    await tester.pump();
+    expect(find.text('Výběr obrázku se nepodařilo otevřít.'), findsOneWidget);
   });
 
   testWidgets('Business avatar editor exposes the custom logo action', (

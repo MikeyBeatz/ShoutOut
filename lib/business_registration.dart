@@ -858,7 +858,9 @@ Future<void> _sendInitialBusinessVerificationEmail(User user) async {
     );
     RegistrationTiming.checkpoint('send-verification-email-background');
   } on FirebaseAuthException catch (error) {
-    debugPrint('Initial Business verification e-mail failed: ${error.code}');
+    debugPrint(
+      'Initial Business verification e-mail failed: ${authDiagnosticCode(error.code) ?? 'unknown'}',
+    );
   } on TimeoutException {
     _logBusinessRegistrationTiming(
       'send-verification-email-background-timeout',

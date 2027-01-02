@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'technical_log_policy.dart';
+
 enum LimitedWriteIssue {
   accountChanged,
   invalidReport,
@@ -211,13 +213,7 @@ class LimitedWrites {
     try {
       _identity(uid);
       final id = store.newLogId();
-      final code = error is FirebaseException
-          ? error.code
-          : error is StateError
-          ? error.message.toString()
-          : error.runtimeType.toString();
-      String bounded(String text, int max) =>
-          text.substring(0, text.length.clamp(0, max));
+      final code = technicalLogCode(error);
       await store.run((tx) async {
         _identity(uid);
         final path = 'rateLimits/$uid/actions/clientError';
@@ -227,9 +223,10 @@ class LimitedWrites {
         tx.set(path, _rate(old, id, now, report: false));
         tx.set('clientErrorLogs/$id', {
           'userId': uid,
-          'action': bounded(action, 80),
-          'code': bounded(code, 120),
-          'message': bounded(error.toString(), 500),
+          'action': technicalLogActions.contains(action) ? action : 'unknown',
+          'code': code,
+          // Previous Rules also require this field. Never format the exception.
+          'message': '',
           'createdAt': FieldValue.serverTimestamp(),
           'expiresAt': Timestamp.fromDate(now.add(const Duration(days: 60))),
         });

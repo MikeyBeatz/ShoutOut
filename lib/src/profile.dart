@@ -966,7 +966,7 @@ Future<bool> _storeServerBusinessLogo(
     return true;
   } catch (e) {
     debugPrint(
-      'Business logo request failed: code=${e is FirebaseException ? e.code : 'local-storage'}',
+      'Business logo request failed: code=${e is FirebaseException ? liveDataFailureCode(e) : 'local-storage'}',
     );
     if (context.mounted && FirebaseAuth.instance.currentUser?.uid == uid) {
       final canRetry = _businessLogos.hasPending(uid);
@@ -987,7 +987,7 @@ Future<bool> _storeServerBusinessLogo(
                       await _businessLogos.retry(uid);
                     } catch (retry) {
                       debugPrint(
-                        'Business logo retry failed: code=${retry is FirebaseException ? retry.code : 'local-storage'}',
+                        'Business logo retry failed: code=${retry is FirebaseException ? liveDataFailureCode(retry) : 'local-storage'}',
                       );
                     }
                   },

@@ -1,5 +1,8 @@
 import 'package:firebase_core/firebase_core.dart';
 
+import 'auth_protection.dart';
+import 'technical_log_policy.dart';
+
 /// Console diagnostics contain codes only, never error messages or payloads.
 String accountDeletionDiagnosticCode(Object error) {
   if (error is FirebaseException) {
@@ -11,10 +14,10 @@ String accountDeletionDiagnosticCode(Object error) {
       'firebase_functions',
     };
     final plugin = plugins.contains(error.plugin) ? error.plugin : 'unknown';
-    final code = error.code;
-    return RegExp(r'^[a-zA-Z0-9_-]{1,80}$').hasMatch(code)
-        ? 'firebase/$plugin/$code'
-        : 'firebase/$plugin/unknown';
+    final code = plugin == 'firebase_auth'
+        ? authDiagnosticCode(error.code) ?? 'unknown'
+        : dataDiagnosticCode(error);
+    return 'firebase/$plugin/$code';
   }
   if (error is StateError) {
     const known = {

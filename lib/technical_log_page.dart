@@ -5,35 +5,9 @@ import 'package:flutter/material.dart';
 
 import 'l10n/text.dart';
 import 'loading_logo.dart';
+import 'technical_log_policy.dart';
 
 const _retentionMs = 60 * Duration.millisecondsPerDay;
-const _codes = {
-  'unknown',
-  'permission-denied',
-  'unauthenticated',
-  'invalid-argument',
-  'failed-precondition',
-  'resource-exhausted',
-  'already-exists',
-  'not-found',
-  'aborted',
-  'unavailable',
-  'deadline-exceeded',
-  'internal',
-  'cancelled',
-  'data-loss',
-  'business-location-required',
-  'business-location-unavailable',
-  'rate-shout-cooldown',
-  'rate-shout-daily-limit',
-  'rate-shout-branch-cooldown',
-  'rate-shout-branch-daily-limit',
-  'location-servicesDisabled',
-  'location-permissionDenied',
-  'location-permissionDeniedForever',
-  'location-timedOut',
-  'location-unavailable',
-};
 
 typedef _Row = ({int createdAtMs, int expiresAtMs, String action, String code});
 typedef _Page = ({List<_Row> rows, int now, String? cursor});
@@ -71,9 +45,9 @@ _Page _parse(Object? value, int? previous) {
         expires <= now ||
         expires > created + _retentionMs ||
         action is! String ||
-        (action != 'publish_shout' && action != 'unknown') ||
+        !technicalLogActions.contains(action) ||
         code is! String ||
-        !_codes.contains(code)) {
+        !technicalLogCodes.contains(code)) {
       throw const FormatException();
     }
     upper = created;

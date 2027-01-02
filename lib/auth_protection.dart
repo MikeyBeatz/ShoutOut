@@ -179,12 +179,8 @@ String? registrationGuardMessage(String code, String? technicalMessage) =>
       _ => null,
     };
 
-/// Pure DEV diagnostics. Only fixed labels leave this boundary, never any
-/// substring of a provider message, URL, contact, token or unknown SDK code.
-Map<String, Object> registrationGuardDiagnosticSummary(
-  String code,
-  String? technicalMessage,
-) {
+/// Console diagnostics must never expose an unrecognized SDK code.
+String? authDiagnosticCode(String code) {
   const knownCodes = {
     'error-code:-47',
     'internal-error',
@@ -219,10 +215,19 @@ Map<String, Object> registrationGuardDiagnosticSummary(
       : code.startsWith('auth/')
       ? code.substring(5)
       : code;
+  return knownCodes.contains(normalized) ? normalized : null;
+}
+
+/// Pure DEV diagnostics. Only fixed labels leave this boundary, never any
+/// substring of a provider message, URL, contact, token or unknown SDK code.
+Map<String, Object> registrationGuardDiagnosticSummary(
+  String code,
+  String? technicalMessage,
+) {
   final result = _registrationGuardParse(code, technicalMessage);
   return {
     'version': 1,
-    'code': knownCodes.contains(normalized) ? normalized : 'other',
+    'code': authDiagnosticCode(code) ?? 'other',
     'format': result.format,
     'reason': result.reason ?? 'none',
   };

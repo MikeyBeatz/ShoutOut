@@ -263,6 +263,22 @@ void main() {
   test('live diagnostics contain codes only', () {
     expect(
       liveDataFailureCode(
+        FirebaseException(plugin: 'test', code: 'network-request-failed'),
+      ),
+      'network-request-failed',
+    );
+    for (final code in [
+      'syntheticUserId123',
+      'permission-denied\n',
+      'private@example.test',
+    ]) {
+      expect(
+        liveDataFailureCode(FirebaseException(plugin: 'test', code: code)),
+        'unknown',
+      );
+    }
+    expect(
+      liveDataFailureCode(
         FirebaseException(
           plugin: 'cloud_firestore',
           code: 'permission-denied',

@@ -736,7 +736,7 @@ Future<void> _showLocationDialog(
 
 void _showBusinessLocationError(BuildContext context, FirebaseException error) {
   // The code is sufficient for diagnostics and contains no branch address.
-  debugPrint('Business location write failed: ${error.code}');
+  debugPrint('Business location write failed: ${liveDataFailureCode(error)}');
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(

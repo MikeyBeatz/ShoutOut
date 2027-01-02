@@ -22,7 +22,7 @@ const seed=rows=>env.withSecurityRulesDisabled(async c=>{for(const [path,data]of
 const get=async path=>{let value;await env.withSecurityRulesDisabled(async c=>{value=(await getDoc(doc(c.firestore(),path))).data();});return value;};
 const oldRate=(count=1,{last=120000,start=180000}={})=>({lastAt:Timestamp.fromMillis(Date.now()-last),windowStartedAt:Timestamp.fromMillis(Date.now()-start),lastEventId:'earlier',count});
 const report=(target='target',uid='writer')=>({reporterId:uid,targetUserId:target,reason:'Synthetic report',status:'open',createdAt:serverTimestamp()});
-const log=(uid='writer')=>({userId:uid,action:'synthetic',code:'test',message:'Synthetic diagnostic',createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+60*86400000)});
+const log=(uid='writer')=>({userId:uid,action:'publish_shout',code:'resource-exhausted',message:'',createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+60*86400000)});
 beforeEach(async()=>{await env.clearFirestore();await seed([
   ['users/writer',{nickname:'Writer'}],['publicProfiles/writer',{nickname:'Writer'}],['users/writer/legal/acceptance_2026_11_27',{}],
   ['users/target',{nickname:'Target'}],['publicProfiles/target',{nickname:'Target'}],['publicProfiles/other-target',{nickname:'Other'}],
@@ -36,7 +36,55 @@ async function writeReport({target='target',store=db(),uid='writer',reserve=true
     tx.set(doc(store,`accountReports/${id}`),payload??report(target,uid));
   });
 }
-async function writeLog({id='log-one',store=db(),uid='writer',reserve=true,event=null,payload=null,reset=false}={}){
+// Keep the writer and both readers in sync with the deployed schema candidate.
+// No source from the client or Rules is evaluated as JavaScript.
+test('diagnostic codes and actions match the app and the audited reader', () => {
+  const values = (source, pattern) => {
+    const block = source.match(pattern)?.[1];
+    assert.ok(block, 'missing diagnostic allowlist');
+    return [...block.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  };
+  const app = readFileSync(new URL('../../lib/technical_log_policy.dart', import.meta.url), 'utf8');
+  const server = readFileSync(new URL('../../functions/technical_logs.js', import.meta.url), 'utf8');
+  const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
+    .split('function validTechnicalLog(data)')[1].split('allow create:')[0];
+  const codes = [...values(server, /const codes = new Set\(\[([^\]]+)\]/), 'unknown'].sort();
+  const actions = ['publish_shout', 'unknown'];
+  assert.deepEqual(values(app, /technicalLogCodes\s*=\s*(?:<String>)?\{([^}]+)\}/), codes);
+  assert.deepEqual(values(app, /technicalLogActions\s*=\s*(?:<String>)?\{([^}]+)\}/), actions);
+  assert.deepEqual(values(rules, /data\.code in \[([^\]]+)\]/), codes);
+  assert.deepEqual(values(rules, /data\.action in \[([^\]]+)\]/), actions);
+});
+
+const logOne = 'XyZ12AbCdEfGhIjKlM01';
+const logTwo = 'XyZ12AbCdEfGhIjKlM02';
+
+test('free text in a diagnostic is rejected without spending a quota slot', async () => {
+  for (const patch of [
+    {message: 'synthetic@example.test'},
+    {code: 'alias-not-on-list'},
+    {action: 'unlisted_action'},
+    {code: ['internal']},
+    {message: null},
+    {debug: 'private-marker'},
+    {createdAt: Timestamp.fromMillis(0)},
+  ]) {
+    await assertFails(writeLog({payload: {...log(), ...patch}}));
+    assert.equal(await get('rateLimits/writer/actions/clientError'), undefined);
+    assert.equal(await get('clientErrorLogs/' + logOne), undefined);
+  }
+  const {message, ...missing} = log();
+  await assertFails(writeLog({payload: missing}));
+  await assertFails(writeLog({id: 'synthetic@example.test'}));
+  await assertFails(writeLog({id: 'x'.repeat(21)}));
+  assert.equal(await get('rateLimits/writer/actions/clientError'), undefined);
+  await assertSucceeds(writeLog({payload: {...log(), action: 'unknown', code: 'unknown'}}));
+  const stored = await get('clientErrorLogs/' + logOne);
+  assert.deepEqual([stored.action, stored.code, stored.message], ['unknown', 'unknown', '']);
+  assert.equal((await get('rateLimits/writer/actions/clientError')).count, 1);
+});
+
+async function writeLog({id=logOne,store=db(),uid='writer',reserve=true,event=null,payload=null,reset=false}={}){
   return runTransaction(store,async tx=>{
     const ref=doc(store,`rateLimits/${uid}/actions/clientError`),prior=await tx.get(ref);
     if(reserve)tx.set(ref,{lastAt:serverTimestamp(),lastEventId:event??id,windowStartedAt:!prior.exists()||reset?serverTimestamp():prior.data().windowStartedAt,count:reset?1:(prior.data()?.count??0)+1});
@@ -83,16 +131,16 @@ test('lost report acknowledgement retried after cooldown cannot overwrite or con
 });
 test('log requires its own reservation and exact event, not a report reservation',async()=>{
   await assertFails(writeLog({reserve:false}));await assertFails(writeLog({event:'different-log'}));
-  const store=db(),batch=writeBatch(store);batch.set(doc(store,'rateLimits/writer/actions/report'),{...oldRate(),lastAt:serverTimestamp(),windowStartedAt:serverTimestamp(),count:1,lastEventId:'log-one'});
-  batch.set(doc(store,'clientErrorLogs/log-one'),log());await assertFails(batch.commit());
+  const store=db(),batch=writeBatch(store);batch.set(doc(store,'rateLimits/writer/actions/report'),{...oldRate(),lastAt:serverTimestamp(),windowStartedAt:serverTimestamp(),count:1,lastEventId:logOne});
+  batch.set(doc(store,'clientErrorLogs/' + logOne),log());await assertFails(batch.commit());
 });
 test('last log slot succeeds, 121st is denied and report quota is independent',async()=>{
   await seed([['rateLimits/writer/actions/clientError',oldRate(119)],['rateLimits/writer/actions/report',oldRate(20)]]);
-  await assertSucceeds(writeLog());await assertFails(writeLog({id:'log-two'}));
+  await assertSucceeds(writeLog());await assertFails(writeLog({id:logTwo}));
   assert.equal((await get('rateLimits/writer/actions/clientError')).count,120);assert.equal((await get('rateLimits/writer/actions/report')).count,20);
 });
 test('log cooldown denies a second transaction and rollback removes its document',async()=>{
-  await writeLog();await assertFails(writeLog({id:'log-two'}));assert.equal(await get('clientErrorLogs/log-two'),undefined);
+  await writeLog();await assertFails(writeLog({id:logTwo}));assert.equal(await get('clientErrorLogs/' + logTwo),undefined);
   assert.equal((await get('rateLimits/writer/actions/clientError')).count,1);
 });
 test('log hour resets on server time, not an arbitrary early client reset',async()=>{
@@ -131,7 +179,7 @@ test('no client role can read errors directly or write a technical access audit'
     [4, 'seniorModerator'], [5, 'administrator'], [6, 'owner'], [7, 'owner']]) {
     if (level) await seed([['accountRoles/writer', { level, role }]]);
     const store = level ? db() : env.unauthenticatedContext().firestore();
-    const error = doc(store, 'clientErrorLogs/log-one');
+    const error = doc(store, 'clientErrorLogs/' + logOne);
     await assertFails(getDocFromServer(error));
     await assertFails(getDocs(query(collection(store, 'clientErrorLogs'),
       where('createdAt', '>=', daysFromNow(-1)), limit(25))));
@@ -262,7 +310,7 @@ test('pre-card feed retains comment, deletion and save reservations only', async
 for (const [action, id, path, owner] of [
   ['report', 'account_writer_target', 'accountReports/writer_target', 'reporterId'],
   ['report', 'bug_case_1', 'bugReports/case_1', 'userId'],
-  ['clientError', 'error_1', 'clientErrorLogs/error_1', 'userId'],
+  ['clientError', logOne, 'clientErrorLogs/' + logOne, 'userId'],
 ]) {
   test('reservation requires the corresponding new document for ' + id, async () => {
     const ref = doc(db(), ratePath(action)), prior = oldRate(2);

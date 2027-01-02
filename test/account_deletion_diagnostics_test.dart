@@ -22,11 +22,26 @@ void main() {
         ),
         'state/unconfirmed-account-deletion-request',
       );
+      expect(
+        accountDeletionDiagnosticCode(
+          FirebaseException(plugin: 'firebase_auth', code: 'wrong-password'),
+        ),
+        'firebase/firebase_auth/wrong-password',
+      );
     },
   );
   test(
     'arbitrary error messages, plugin names and malformed codes are never exposed',
     () {
+      expect(
+        accountDeletionDiagnosticCode(
+          FirebaseException(
+            plugin: 'firebase_auth',
+            code: 'syntheticUserId123',
+          ),
+        ),
+        'firebase/firebase_auth/unknown',
+      );
       expect(
         accountDeletionDiagnosticCode(
           FirebaseException(

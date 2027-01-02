@@ -137,8 +137,8 @@ Future<ui.Image> decodeBusinessLogoInputWithFallback(
     return await decodeBusinessLogoInput(bytes);
   } on FormatException {
     rethrow;
-  } catch (error) {
-    debugPrint('Business logo direct decode failed: $error');
+  } catch (_) {
+    debugPrint('Business logo direct decode failed.');
   }
 
   final normalizedBytes = await normalizer(bytes, contentType: contentType);
@@ -179,12 +179,15 @@ Future<Uint8List> renderBusinessLogoCrop({
   }
 }
 
-Future<Uint8List?> pickAndEditBusinessLogo(BuildContext context) async {
+Future<Uint8List?> pickAndEditBusinessLogo(
+  BuildContext context, {
+  BusinessLogoFileSelector selector = openFile,
+}) async {
   XFile? picked;
   try {
-    picked = await selectBusinessLogoFile();
-  } catch (error) {
-    debugPrint('Business logo file selection failed: $error');
+    picked = await selectBusinessLogoFile(selector: selector);
+  } catch (_) {
+    debugPrint('Business logo file selection failed.');
     if (context.mounted) {
       _showBusinessLogoError(
         context,

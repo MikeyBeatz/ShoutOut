@@ -3,6 +3,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoutout/limited_writes.dart';
 
+class _SensitiveError implements Exception {
+  bool formatted = false;
+  @override
+  String toString() {
+    formatted = true;
+    return 'synthetic secret';
+  }
+}
+
 class MemoryStore implements LimitedWriteStore, LimitedWriteTransaction {
   final rows = <String, Map<String, dynamic>>{};
   final pending = <String, Map<String, dynamic>>{};
@@ -275,20 +284,83 @@ void main() {
     expect(store.rows.containsKey('accountReports/writer_target'), isFalse);
   });
   test(
-    'logs use a separate quota and bounded fields, preserving report exhaustion',
+    'logs use a separate quota and fixed fields, preserving report exhaustion',
     () async {
       store.rows['rateLimits/writer/actions/report'] = rate(count: 20);
       await writes.recordError('writer', 'x' * 100, StateError('e' * 700));
-      expect(store.rows['clientErrorLogs/log-1']!['action'], 'x' * 80);
-      expect(
-        (store.rows['clientErrorLogs/log-1']!['message'] as String).length,
-        500,
-      );
+      expect(store.rows['clientErrorLogs/log-1'], {
+        'userId': 'writer',
+        'action': 'unknown',
+        'code': 'unknown',
+        'message': '',
+        'createdAt': Timestamp.fromDate(store.now),
+        'expiresAt': Timestamp.fromDate(
+          store.now.add(const Duration(days: 60)),
+        ),
+      });
       expect(
         store.rows['rateLimits/writer/actions/clientError']!['lastEventId'],
         'log-1',
       );
       expect(store.rows['rateLimits/writer/actions/report']!['count'], 20);
+    },
+  );
+  test(
+    'diagnostics never format exceptions or keep user-controlled text',
+    () async {
+      final sensitive = _SensitiveError();
+      final cases = <Object, String>{
+        sensitive: 'unknown',
+        StateError('rate-shout-cooldown'): 'rate-shout-cooldown',
+        StateError('location-permissionDeniedForever'):
+            'location-permissionDeniedForever',
+        StateError('location-permissionDeniedForever '): 'unknown',
+        StateError('ignored@example.test'): 'unknown',
+        FirebaseException(
+          plugin: 'test',
+          code: 'permission-denied',
+          message: 'private',
+        ): 'permission-denied',
+        FirebaseException(plugin: 'test', code: 'network-request-failed'):
+            'unknown',
+        FirebaseException(plugin: 'test', code: 'syntheticUserId123'):
+            'unknown',
+        FirebaseException(plugin: 'test', code: 'permission-denied\n'):
+            'unknown',
+      };
+      for (final entry in cases.entries) {
+        await writes.recordError('writer', 'publish_shout', entry.key);
+        final log = store.rows['clientErrorLogs/log-${store.ids}']!;
+        expect(log['action'], 'publish_shout');
+        expect(log['code'], entry.value);
+        expect(log['message'], isEmpty);
+        store.now = store.now.add(const Duration(seconds: 1));
+      }
+      expect(sensitive.formatted, isFalse);
+    },
+  );
+  test(
+    'logout or account switch before or during a diagnostic costs no quota',
+    () async {
+      for (final changed in ['other', null]) {
+        uid = changed;
+        await writes.recordError(
+          'writer',
+          'publish_shout',
+          StateError('denied'),
+        );
+        uid = 'writer';
+        store.onRead = (_) async {
+          uid = changed;
+        };
+        await writes.recordError(
+          'writer',
+          'publish_shout',
+          StateError('denied'),
+        );
+      }
+      expect(store.rows.keys, ['publicProfiles/target']);
+      expect(store.pending, isEmpty);
     },
   );
   test(
