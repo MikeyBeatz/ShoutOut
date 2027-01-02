@@ -1,4 +1,5 @@
 import { receiptRetentionFields } from './operation_retention.js';
+import { bindContentCreationGuard } from './content_creation_guard.js';
 import { readNotificationRecipients } from './notification_recipient.js';
 import { createHash } from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -52,9 +53,10 @@ function nickname(value) {
   return value;
 }
 
-export async function createPrivateReplyOperation(request, db, clock = () => new Date()) {
+export async function createPrivateReplyOperation(request, db, clock = () => new Date(), { creationPolicy = null } = {}) {
   const { uid } = requireCallableIdentity(request);
   const input = validateCreatePrivateReply(request.data);
+  const reserve = bindContentCreationGuard(db, creationPolicy);
   if (input.expectedUserId !== undefined && input.expectedUserId !== uid) {
     fail('unauthenticated', 'The signed-in account changed.');
   }
@@ -119,6 +121,7 @@ export async function createPrivateReplyOperation(request, db, clock = () => new
       fail('failed-precondition', 'Invalid notification preference.');
     }
     const rateData = nextPrivateReplyRate(rate.data(), now, key);
+    if (reserve) await reserve(transaction, now);
     transaction.create(replyRef, { authorId: uid, authorNickname, recipientId, recipientNickname,
       participants: [uid, recipientId], text: input.text, createdAt: now, targetType: input.targetType,
       ...(parentCommentId !== undefined ? { parentCommentId } : {}) });

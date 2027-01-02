@@ -94,28 +94,67 @@ export function summarizeCounter(response) {
   return { status: points ? 'observed' : 'no-data', count: total.toString(), points };
 }
 
+// The last buckets may be omitted when their counts are zero. Keep the
+// representation sparse even if the descriptor has many empty buckets.
+function bucketCount(options) {
+  const keys = Object.keys(options);
+  const fields = options[keys[0]];
+  if (keys.length !== 1 || !fields || typeof fields !== 'object') throw Error('distribution-options');
+  const valid = names => Object.keys(fields).every(k => names.includes(k));
+  if (keys[0] === 'explicitBuckets') {
+    const {bounds} = fields;
+    if (!valid(['bounds']) || !Array.isArray(bounds) || !bounds.length ||
+        !bounds.every((v,i) => Number.isFinite(v) && (!i || v > bounds[i-1]))) throw Error('distribution-options');
+    return bounds.length + 1;
+  }
+  const {numFiniteBuckets: n, width, offset = 0, scale, growthFactor} = fields;
+  if (!Number.isSafeInteger(n) || n < 1 || n > 2147483647) throw Error('distribution-options');
+  if (keys[0] === 'linearBuckets' && valid(['numFiniteBuckets','width','offset']) &&
+      Number.isFinite(offset) && Number.isFinite(width) && width > 0) return n + 2;
+  if (keys[0] === 'exponentialBuckets' && valid(['numFiniteBuckets','scale','growthFactor']) &&
+      Number.isFinite(scale) && scale > 0 && Number.isFinite(growthFactor) && growthFactor > 1) return n + 2;
+  throw Error('distribution-options');
+}
+
+// Google Distribution uses [lower, upper), with implicit tails. Keep the
+// bucket containing the exact threshold uncertain (including equality).
+export function riskBucketBounds(options, i) {
+  const {explicitBuckets, linearBuckets, exponentialBuckets} = options;
+  function cut(k) {
+    if (k < 0) return -Infinity;
+    if (explicitBuckets) return explicitBuckets.bounds[k] ?? Infinity;
+    const shape = linearBuckets ?? exponentialBuckets;
+    if (k > shape.numFiniteBuckets) return Infinity;
+    const value = linearBuckets ? (shape.offset ?? 0) + k * shape.width :
+      shape.scale * shape.growthFactor ** k;
+    if (!Number.isFinite(value)) throw Error('distribution-bound');
+    return value;
+  }
+  const low = cut(i - 1), high = cut(i);
+  if (low >= high || high <= 0 || low > 1) throw Error('distribution-score-range');
+  return [low, high];
+}
+
 export function summarizeRiskScores(response) {
   checkMetricPage(response);
   const distributions = new Map();
+  const count = x => typeof x === 'string' && /^\d+$/.test(x);
   let points = 0;
   for (const series of response.timeSeries || []) for (const point of series.points || []) {
     const value = point.value?.distributionValue;
-    if (!value || !/^\d+$/.test(value.count || '') || !value.bucketOptions || !Array.isArray(value.bucketCounts) || !value.bucketCounts.every(x=>/^\d+$/.test(x))) throw Error('distribution-required');
-    if (value.bucketCounts.reduce((sum,n)=>sum+BigInt(n),0n) !== BigInt(value.count)) throw Error('distribution-count');
-    const options = value.bucketOptions;
-    const type = Object.keys(options);
-    if (type.length !== 1 || !['explicitBuckets','linearBuckets','exponentialBuckets'].includes(type[0])) throw Error('distribution-options');
-    const fields = options[type[0]];
-    const allowed = type[0] === 'explicitBuckets' ? ['bounds'] : type[0] === 'linearBuckets' ? ['numFiniteBuckets','width','offset'] : ['numFiniteBuckets','growthFactor','scale'];
-    if (!fields || Object.keys(fields).some(k=>!allowed.includes(k))) throw Error('distribution-options');
-    if (type[0] === 'explicitBuckets') {
-      if (!Array.isArray(fields.bounds) || !fields.bounds.every((n,i)=>Number.isFinite(n) && (!i || n > fields.bounds[i-1]))) throw Error('distribution-options');
-    } else if (Object.values(fields).some(n=>!Number.isFinite(n))) throw Error('distribution-options');
-    const key = canonical(options);
-    let merged = distributions.get(key);
-    if (!merged) { merged = {bucketOptions: value.bucketOptions, counts: value.bucketCounts.map(()=>0n)}; distributions.set(key,merged); }
-    if (merged.counts.length !== value.bucketCounts.length) throw Error('distribution-shape');
-    value.bucketCounts.forEach((n,i)=>merged.counts[i]+=BigInt(n)); points++;
+    if (!value || !count(value.count) || !value.bucketOptions || !Array.isArray(value.bucketCounts) ||
+        !value.bucketCounts.every(count)) throw Error('distribution-required');
+    if (value.bucketCounts.reduce((sum,n) => sum + BigInt(n), 0n) !== BigInt(value.count)) throw Error('distribution-count');
+    if (value.bucketCounts.length > bucketCount(value.bucketOptions)) throw Error('distribution-shape');
+    const key = canonical(value.bucketOptions);
+    if (!distributions.has(key)) distributions.set(key, {bucketOptions: value.bucketOptions, counts: []});
+    const {counts} = distributions.get(key);
+    value.bucketCounts.forEach((n,i) => {
+      const amount = BigInt(n);
+      if (amount) riskBucketBounds(value.bucketOptions, i);
+      counts[i] = (counts[i] ?? 0n) + amount;
+    });
+    points++;
   }
   return {status:points ? 'observed' : 'no-data',points,distributions:[...distributions.values()].map(x=>({bucketOptions:x.bucketOptions,bucketCounts:x.counts.map(String)}))};
 }

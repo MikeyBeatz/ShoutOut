@@ -14,7 +14,8 @@ Následuje [místní ověření klientů Firestore](#firestore-readiness-jan1),
 [porovnání čtení během vynucení](#firestore-retry-jan2),
 [místní příprava App Check pro Auth](#auth-readiness-jan2),
 [nástroj pro samostatné ověření Auth](#auth-window-jan2)
-a [výsledek v DEV](#auth-result-jan2).
+a [výsledek v DEV](#auth-result-jan2). [Rozbor podle operací](#risk-review-jan2)
+porovnává tři hranice bez dalšího volání živé služby.
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -415,6 +416,44 @@ přijal oba lednové výřezy pro náhled obou služeb App Check. U e-mailů
 zastavila Chrome kontrola chybějícího pravidla a Safari už kontrola vzorku.
 Stejná konfigurace bez pravidla platí pro oba. Náhled žádný zápis nepovoluje.
 
+<a id="risk-review-jan2"></a>
+
+### E-mailová reCAPTCHA podle operace · 2. 1. 2027
+
+Dříve stačilo prohodit nízká a vysoká skóre registrace a přihlášení a
+souhrn zůstal stejný. [Sběr](../../tools/registration_protection_audit.mjs)
+teď před sloučením pásem zvlášť třídí webové operace s heslem. Neznámé
+kombinace zůstávají v `unclassified`. Celková kontrola objemu je počítá dál.
+[Zpráva](../../tools/registration_native_audit.mjs) zachovává původní součet,
+přidává `risk.byFlow` a nevypisuje volné štítky. Řady s přesahem zůstávají
+označené v `overlap`. Nepřičítat je podruhé v sousedním okně.
+
+[Místní přehrání](../../tools/registration_risk.test.mjs) používá počty
+z [výše uvedených auditů](#comparison-jan1) se syntetickými intervaly.
+Tabulka udává rozsah počtu odmítnutí **jen mezi výsledky se skóre**.
+Bez skóre je seznam odhadů prázdný.
+
+| Operace | Skóre | 0,1 | 0,3 | 0,5 | Co v součtech nesouhlasí |
+|---|---:|---:|---:|---:|---|
+| Registrace | 4 | 0–0 | 0–0 | 0–0 | V prosinci navíc chybějící token a záporný verdikt v auditu |
+| Přihlášení | 3 | 0–0 | 0–0 | 0–0 | V prosinci o jeden platný token víc než verdiktů, u Safari token až v delším odečtu |
+| Žádost o kód | 2 | 0–0 | 0–0 | 0–0 | V prosinci bez dat |
+
+Počet vzorků je součtem četností, jeden bod může nést více výsledků.
+U [histogramů Monitoring](https://docs.cloud.google.com/monitoring/api/ref_v3/rest/v3/TypedValue)
+se vynechaný nulový konec nedopočítává z průměru. Dolní odhad zahrnuje
+jen pásma celá pod prahem, horní i pásmo obsahující hranici. Při vadném
+tvaru, neplatném součtu nebo nemožném pásmu s daty vyhodnocení končí chybou.
+Tokeny, verdikty a skóre nelze spárovat s konkrétním uživatelem.
+
+**Rozhodnutí zůstává otevřené.** Všech devět výsledků spadá do jediného
+vysokého pásma. Chybí podklad pro volbu hranice i odhad chybných zamítnutí.
+Žádný další stejný test účtu teď neplánovat. Pro další rozhodnutí odděleně
+posoudit povolený sběr z různých běžných zařízení a sítí, pokrytí všech
+tří operací, nízká pásma, chybějící tokeny a skutečný význam rovnosti na
+hranici. Předem vymezit dobu, náklady, soukromí i podmínky zastavení.
+Zpráva ani dosavadní místní simulace nepovolují změnu služby.
+
 ### Co nastavit a co nejdřív prokázat
 
 1. **Firestore App Check.** Ponechat stávající [práh webové aplikace](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
@@ -434,8 +473,8 @@ Stejná konfigurace bez pravidla platí pro oba. Náhled žádný zápis nepovol
    U aktivního poskytovatele Google prověřit existující použití v DEV.
    [Rozšíření přihlášení](../plans/SOCIAL_SIGN_IN.md) zůstává po MVP.
 3. **E-mailová reCAPTCHA.** V DEV chybí `managedRules`. Hodnota 0,5
-   z App Check se sem nepřenáší. Pro další analýzu navrhuji srovnat
-   hodnoty `endScore` 0,1, 0,3 a 0,5 bez blokování.
+   z App Check se sem nepřenáší. [Místní porovnání](#risk-review-jan2)
+   vyhodnotilo hodnoty `endScore` 0,1, 0,3 a 0,5 bez blokování.
    Žádná z těchto hranic nerozdělí devět vysokých skóre. Chybí vzorek
    v nízkých pásmech a podklad pro odhad mylných odmítnutí i účinnosti.
    [Příklad nastavení](https://docs.cloud.google.com/identity-platform/docs/recaptcha-enterprise)

@@ -1,10 +1,10 @@
 // Read-only preparation for projects that already use Identity Platform.
 // Produces neither a transition journal nor an approval for a live window.
 import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
+import {riskBucketBounds} from './registration_protection_plan.mjs';
 import {digest, invariant, target} from './registration_protection_state.mjs';
-import {appCheckSources, collectAuditMetrics, verifyManagedWebKey} from './registration_protection_audit.mjs';
+import {appCheckSources, collectAuditMetrics, passwordFlow, passwordFlows as flows, verifyManagedWebKey} from './registration_protection_audit.mjs';
 
-const flows = ['signUpPassword', 'signInWithPassword', 'getOobCode'];
 const limitMs = 30 * 60 * 1000;
 
 function checkDescriptors({descriptors, resources}) {
@@ -82,13 +82,46 @@ export function checkReportWindow({start, end}, now = Date.now()) {
       to - from > limitMs) throw Error('invalid-native-report-window');
 }
 
+function reviewRisk({distributions, points}, counters) {
+  let total = 0n;
+  const bands = new Set();
+  const candidates = [0.1, 0.3, 0.5].map(threshold => ({threshold, min: 0n, max: 0n}));
+  for (const {bucketOptions, bucketCounts} of distributions) {
+    bucketCounts.forEach((value, i) => {
+      const n = BigInt(value);
+      if (!n) return;
+      const [low, high] = riskBucketBounds(bucketOptions, i);
+      total += n;
+      bands.add([low, high].join(','));
+      for (const estimate of candidates) {
+        if (high <= estimate.threshold) estimate.min += n;
+        // Never narrow the upper estimate because e.g. 3 * 0.1 rounds up.
+        if (low <= estimate.threshold + Number.EPSILON) estimate.max += n;
+      }
+    });
+  }
+  const flags = [];
+  if (!total) flags.push('no-scores');
+  if (bands.size === 1) flags.push('single-band');
+  if (counters) {
+    for (const [name, counter] of Object.entries(counters)) {
+      if (counter.status !== 'observed') flags.push(name + '-' + counter.status);
+      if (BigInt(counter.expected) + BigInt(counter.other) !== total) flags.push(name + '-count-mismatch');
+    }
+  } else if (total) flags.push('unclassified');
+  return {
+    points, observations: String(total), flags,
+    rejected: total ? candidates.map(({threshold, min, max}) =>
+      ({threshold, min: String(min), max: String(max)})) : [],
+  };
+}
+
 export async function nativeAuditReport(send, {start, end}, now = Date.now()) {
   checkReportWindow({start, end}, now);
   const metrics = await collectAuditMetrics(send, {start, end}, {nativeReport: true});
   const auth = {};
-  const matches = (l, flow) => l.provider === 'passwordProvider' && l.client_type === 'web' && l.api_name === flow;
   for (const flow of flows) {
-    const select = m => m.breakdown.filter(row => matches(row.labels, flow));
+    const select = m => m.breakdown.filter(row => passwordFlow(row.labels) === flow);
     auth[flow] = {
       tokens: summarize(select(metrics.tokens), l => l.token_state === 'valid'),
       verdicts: summarize(select(metrics.verdicts), l => l.verdict_state === 'passed'),
@@ -97,7 +130,10 @@ export async function nativeAuditReport(send, {start, end}, now = Date.now()) {
   const unclassified = {};
   for (const key of ['tokens', 'verdicts']) {
     unclassified[key] = metrics[key].breakdown.reduce((sum, row) =>
-      flows.some(flow => matches(row.labels, flow)) ? sum : sum + BigInt(row.count), 0n).toString();
+      passwordFlow(row.labels) !== 'unclassified' ? sum : sum + BigInt(row.count), 0n).toString();
+  }
+  for (const [flow, data] of Object.entries(metrics.risk.byFlow)) {
+    metrics.risk.byFlow[flow] = reviewRisk(data, auth[flow]);
   }
   const appCheck = {};
   for (const key of Object.keys(appCheckSources)) {

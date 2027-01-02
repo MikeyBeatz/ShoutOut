@@ -1,6 +1,7 @@
 import { encodeGeohash } from './geohash.js';
 export { encodeGeohash } from './geohash.js';
 import { receiptRetentionFields } from './operation_retention.js';
+import { bindContentCreationGuard } from './content_creation_guard.js';
 import { createHash } from 'node:crypto';
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -102,6 +103,7 @@ export function nextShoutRate(data, isBusiness, now, eventId, { branchLastAt, da
 }
 
 export async function createShoutOperation(request, db, clock = () => new Date(), { indexWriter = null,
+  creationPolicy = null,
   businessPromoEnabled = businessPromoLimitConfiguration.enabled,
   businessPremiumEnabled = businessPremiumConfiguration.enabled,
   businessPremiumCompatibilityEnabled = businessPremiumConfiguration.acceptV2,
@@ -116,6 +118,7 @@ export async function createShoutOperation(request, db, clock = () => new Date()
     fail('failed-precondition', 'business-promo-writer-required');
   const { uid } = requireCallableIdentity(request);
   const input = validateCreateShout(request.data);
+  const reserve = bindContentCreationGuard(db, creationPolicy);
   const branchPolicy = businessBranchPremiumEnabled || businessBranchPremiumCompatibilityEnabled && input.publicationPolicyVersion === 3;
   const premiumPolicy = branchPolicy || businessPremiumEnabled || businessPremiumCompatibilityEnabled && input.publicationPolicyVersion === 2;
   if (input.expectedUserId !== undefined && input.expectedUserId !== uid) {
@@ -221,7 +224,13 @@ export async function createShoutOperation(request, db, clock = () => new Date()
       createdAt: now, expiresAt: Timestamp.fromMillis(now.toMillis() + input.durationMinutes * 60000),
       status: 'active', likesCount: 0, dislikesCount: 0, commentsCount: 0, savesCount: 0,
     };
-    const indexPlan = await indexWriter?.prepare(transaction, key, null, shoutData, { operationId: receiptRef.id, publication: true, ...(branchRate ? { additionalWrites: 3 } : {}) });
+    // Account ledger and receipt, plus any branch and aggregate ledgers.
+    const additionalWrites = (branchRate ? 3 : 2) + (reserve ? 1 : 0);
+    const indexPlan = await indexWriter?.prepare(transaction, key, null, shoutData, {
+      operationId: receiptRef.id, publication: true,
+      ...(branchRate || reserve ? { additionalWrites } : {}),
+    });
+    if (reserve) await reserve(transaction, now);
     transaction.create(shoutRef, shoutData);
     indexPlan?.apply();
     transaction.set(rateRef, rateData);

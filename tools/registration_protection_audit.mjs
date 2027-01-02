@@ -34,6 +34,12 @@ export function appCheckFilter(key) {
   return `metric.type="firebaseappcheck.googleapis.com/${metric}" AND resource.type="firebaseappcheck.googleapis.com/${resource}" AND resource.labels.service_id="${service}"`;
 }
 
+export const passwordFlows = Object.freeze(['signUpPassword', 'signInWithPassword', 'getOobCode']);
+export function passwordFlow(labels) {
+  return labels?.provider === 'passwordProvider' && labels.client_type === 'web' &&
+    passwordFlows.includes(labels.api_name) ? labels.api_name : 'unclassified';
+}
+
 export async function collectAuditMetrics(send,{start,end},{nativeReport=false}={}) {
   const result={};
   const sources=nativeReport?Object.keys(appCheckSources):['appCheck'];
@@ -94,6 +100,13 @@ export async function collectAuditMetrics(send,{start,end},{nativeReport=false}=
     }
     result[key]=suffix==='risk_scores'?summarizeRiskScores({timeSeries:rows}):summarizeCounter({timeSeries:rows});
     result[key].boundaryOverlapPoints=boundaryOverlapPoints;
+    if (nativeReport && suffix === 'risk_scores') {
+      // Classify before combining identical bucket descriptors. Never export
+      // account, resource, arbitrary label or provider values from a raw row.
+      const groups = Object.groupBy(rows, row => passwordFlow(row.metric?.labels));
+      result.risk.byFlow = Object.fromEntries([...passwordFlows, 'unclassified'].map(flow =>
+        [flow, summarizeRiskScores({timeSeries: groups[flow] ?? []})]));
+    }
     if(suffix!=='risk_scores') {
       const breakdown=new Map();
       for(const row of rows) {

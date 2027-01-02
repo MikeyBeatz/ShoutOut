@@ -1,5 +1,6 @@
 import { prepareCardMutation } from './feed_card_state.js';
 import { receiptRetentionFields } from './operation_retention.js';
+import { bindContentCreationGuard } from './content_creation_guard.js';
 import { readNotificationRecipients } from './notification_recipient.js';
 import { createHash } from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -50,9 +51,10 @@ function nickname(value) {
   return value;
 }
 
-export async function createCommentOperation(request, db, clock = () => new Date()) {
+export async function createCommentOperation(request, db, clock = () => new Date(), { creationPolicy = null } = {}) {
   const { uid } = requireCallableIdentity(request);
   const input = validateCreateComment(request.data);
+  const reserve = bindContentCreationGuard(db, creationPolicy);
   if (input.expectedUserId !== undefined && input.expectedUserId !== uid) {
     fail('unauthenticated', 'The signed-in account changed.');
   }
@@ -105,7 +107,10 @@ export async function createCommentOperation(request, db, clock = () => new Date
     }
     const notificationRecipients = await readNotificationRecipients(transaction, db, recipients.map(recipient => recipient.uid));
     const rateData = nextCommentRate(rate.data(), now, key);
-    const cardPlan = await prepareCardMutation(db, transaction, input.shoutId, shout, { ...shout, commentsCount: count + 1 });
+    // In the emulator reserve space for the comment, both ledgers, receipt and possible notices.
+    const cardPlan = await prepareCardMutation(db, transaction, input.shoutId, shout, { ...shout, commentsCount: count + 1 },
+      reserve ? { additionalWrites: 4 + recipients.length } : {});
+    if (reserve) await reserve(transaction, now);
     cardPlan?.apply();
     transaction.create(commentRef, { authorId: uid, authorNickname, text: input.text,
       createdAt: now, likesCount: 0, dislikesCount: 0, ...reply });
