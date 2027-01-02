@@ -12,8 +12,9 @@ Následuje [místní ověření klientů Firestore](#firestore-readiness-jan1),
 [samostatný návrat přes Cloud Shell](#firestore-shell-jan1),
 [výsledek přerušení v DEV](#firestore-interrupt-jan1),
 [porovnání čtení během vynucení](#firestore-retry-jan2),
-[místní příprava App Check pro Auth](#auth-readiness-jan2)
-a [nástroj pro samostatné ověření Auth](#auth-window-jan2).
+[místní příprava App Check pro Auth](#auth-readiness-jan2),
+[nástroj pro samostatné ověření Auth](#auth-window-jan2)
+a [výsledek v DEV](#auth-result-jan2).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -827,7 +828,7 @@ služeb. Zahrnují [plán a návrat](../../tools/registration_enforcement.test.m
 [archiv](../../tools/registration_native_pack.test.mjs) a
 [původní postup Firestore](../../tools/registration_firestore_transport.test.mjs).
 Příprava nezměnila DEV, nevytvořila účet ani neodeslala e-mail.
-Skutečný průchod a jeho náklady vyžadují zvláštní schválení.
+Po samostatném schválení následoval [průchod v DEV](#auth-result-jan2).
 
 ### Příprava na PC
 
@@ -906,6 +907,85 @@ Přenosy veřejného webu nepoužívají přihlášení správce. Účel, příj
 a lhůty se nemění. Před vydáním ověřit skutečné přenosy podle
 [předchozího rozboru](#auth-readiness-jan2). Po ověřeném návratu uklidit
 pomocné kopie podle pravidel projektu.
+
+<a id="auth-result-jan2"></a>
+
+## App Check pro Auth · průchod v DEV 2. 1. 2027
+
+**Rozsah.** Pouze `shoutout-dev-46c81`, anonymní Chrome na PC,
+dva dočasné účty a tři vyžádané e-maily. Časy níže jsou v UTC.
+[Úplné CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53226913668)
+prošlo pro [zdroj 103717c](https://github.com/MikeyBeatz/ShoutOut/commit/103717c0f4f17fd0360bff0f186bc68eb71b637d).
+[Balík Auth](#auth-window-jan2) obsahoval 32 souborů včetně dokladu webu.
+Otisk archivu SHA-256 byl
+`40e285f9fd55b2e5df20339aef1e520be0876005f20d078e170d7bfd493961f2`.
+Otisk veřejného dokladu webu byl
+`882c6b7153a9e2fa8e78373753eb857e53d33a6a6ec4a004b2b8f0ef66e4ecac`.
+Před změnou oba terminály potvrdily `empty` a OFF. Vlastník potvrdil
+výhradní správu DEV. Rozsah byl omezený na web a rozpočtový rámec
+10 USD před daní. Test nezahrnoval nativní klienty.
+
+- Web `ac79ba9f9feb112e` prošel ve 02:34:51 všemi 77 kontrolami.
+  Všechny tři režimy byly OFF. Plán z 02:35:34 odpovídal právě tomuto
+  vydání. Cloud Shell potvrdil `active` se shodou revize. Ve 02:39:06
+  nezávislé čtení potvrdilo ENFORCED jen pro Auth.
+- U osobního účtu tester ověřil e-mail, dokončil profil, obnovil
+  přihlášenou kartu, změnil heslo v profilu a po odhlášení ho obnovil
+  z e-mailu. Přihlášení novým heslem vedlo ke stejné přezdívce. Server
+  potvrdil soukromý i veřejný profil. Ve 02:42:34 přijal žádost o smazání.
+  Tester potvrdil návrat na přihlášení a pokračoval Business registrací.
+  Při kontrole ve 02:51 už úloha dosáhla fáze `content-archived`.
+- U Business účtu server potvrdil ověřený e-mail, žádost `checking`
+  a návrh první české pobočky. Po obnovení přihlášené karty zůstala správná
+  žádost. Tester ji zrušil heslem a aplikace se vrátila na přihlášení.
+  Žádost skončila jako `cancelled`, úloha jako `registration-closed`.
+  Firma nebyla schválena. U obou účtů bylo potvrzené odstranění z Auth,
+  vlastní žádost i ukončení úlohy bez dalšího pokusu. Konečný výmaz
+  po uplynutí retenčních lhůt je samostatný krok.
+
+### Účinek ochrany a návrat do OFF
+
+[Firebase uvádí až 15 minut od zapnutí do účinnosti](https://firebase.google.com/docs/app-check/enable-enforcement).
+Osobní část proběhla během této doby. Pro ověření odmítnutí jsme použili
+[dotaz na přihlašovací metody](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/createAuthUri)
+bez App Check, bez hesla a bez odeslání e-mailu. Odpověď HTTP 401 výslovně
+odkazovala na App Check. Výsledek platí pro [tuto operaci Auth](https://docs.cloud.google.com/identity-platform/docs/admin/app-check-integration).
+Po zrušení žádosti zůstal dotaz stejný, účet už v Auth neexistoval.
+
+| Čas UTC | Stav nebo událost | Výsledek |
+|---|---|---|
+| 02:54:23 | Kontrola konfigurace a webu | Pouze Auth ENFORCED, původní verze pilotu |
+| 02:54:39 | Dotaz bez App Check | HTTP 401 |
+| 02:56:17 | Samostatné čtení po neprůkazné první kontrole návratu | Všechny tři režimy OFF |
+| 02:56:36 | Dotaz bez App Check | Stále HTTP 401 |
+| 02:57:20 | Původní web, nová verze `08c5e2f14ab64066` | 77/77 kontrol, všechny tři režimy OFF |
+| 03:00:05 | Dotaz bez App Check | Stále HTTP 401 |
+| 03:11:38 | Opětovné čtení konfigurace | Tři režimy OFF, stejná verze webu |
+| 03:11:45 | Dotaz bez App Check | HTTP 200 |
+
+Cloud Shell uzavřel stejný běh a plán s `closed`, `OFF` a shodou revize.
+Po návratu [původního webu 2f30863](WEB_ENVIRONMENTS.md#auth-action-dev-jan1)
+s [úspěšným CI](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53063280679)
+souhlasily i vstupní stránky a `/auth/action` na obou doménách.
+[Ověření smyšleného kódu pro obnovu hesla](https://firebase.google.com/docs/reference/rest/auth#section-verify-password-reset-code)
+vrátilo před zapnutím, během vynucení i po návratu HTTP 400 `INVALID_OOB_CODE`.
+Samo o sobě tedy nedokládá účinek ochrany.
+
+**Metriky.** Odečet za interval 02:35–03:02 UTC zachytil
+19 povolených kontrol s platným App Check pro naši aplikaci a tři
+odmítnutí `DENY` s `MISSING_UNKNOWN_ORIGIN`. Souhrn zahrnuje i dobu
+po vypnutí. Neurčuje uživatele ani přesnou chvíli změny chování.
+Poslední úspěšný dotaz ve 03:11 je mimo toto období. Při dalším návratu
+ověřit samostatně stav konfigurace i skutečnou dostupnost služby.
+
+**Dopad na MVP-15 a [MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist).**
+Ověření proběhlo jen v DEV s e-mailovými odkazy Firebase. Údaje z formulářů,
+adresy, hesla, kódy a tokeny do záznamu nepatří. Zkouška nezměnila
+účel, přístupy ani retenční lhůty. Před vydáním zůstává k ověření rozsah
+přenosů a úložišť při startu a obnovení relace podle
+[místního rozboru](#auth-readiness-jan2). Zkouška neměřila skóre e-mailové
+reCAPTCHA ani produkční provoz. [Devět skóre v jednom pásmu](#comparison-jan1)
+stále nestačí pro výběr prahu. Cena se z počtu kontrol určit nedá.
 
 <a id="native-audit-preview"></a>
 

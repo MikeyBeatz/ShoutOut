@@ -22,13 +22,10 @@ Po [přerušení prvního pokusu](operations/REGISTRATION_OBSERVABILITY_2026-12-
 [nový průchod v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) ověřil, že Firestore během vynucení
 přijal čtení vlastního profilu s App Check a odmítl je bez něj.
 Po návratu do OFF prošly obě čtení. Doklad je uzavřený, web se nezměnil.
-[Místní oprava App Check pro Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-readiness-jan2)
-chrání návrat před cizí revizí, připraví poskytovatele před obnovou
-přihlášení a rozlišuje odmítnutí od chybného hesla. Prošly cílené
-testy, 52 scénářů SDK v Chromu a ladicí sestavení. Web nebyl nasazen.
-[Nástroj pro samostatné ověření Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-window-jan2)
-prošel 80 místními testy včetně převzetí po výpadku. Další krok je
-samostatné rozhodnutí o společném průchodu v DEV.
+[Vynucení App Check pro Auth v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-result-jan2)
+odmítlo dotaz bez App Check. Po návratu do OFF stejný dotaz ještě několik
+minut selhával, potom prošel. V Chromu prošla osobní i Business registrace
+a obě dočasné identity byly odstraněny. Opět běží původní web.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
@@ -189,11 +186,11 @@ a vznikla dočasná zkušební data. Po kontrole byla odstraněna.
 
 | Část | Ověřený výsledek v DEV |
 |---|---|
-| Web | [2f30863, 1. 1. 2027](operations/WEB_ENVIRONMENTS.md#auth-action-dev-jan1) · [CI 53063280679](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53063280679) · Hosting `e2ebc91716f3bfd0`. Souhlasilo 68/68 veřejných souborů na web.app, 5/5 kontrolních na firebaseapp.com a cesta `/auth/action` na obou adresách. |
+| Web | [2f30863, 1. 1. 2027](operations/WEB_ENVIRONMENTS.md#auth-action-dev-jan1) · [CI 53063280679](https://github.com/MikeyBeatz/ShoutOut/actions/runs/53063280679) · [Návrat 2. 1. 2027](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-result-jan2) · Hosting `08c5e2f14ab64066`. Souhlasilo 68/68 veřejných souborů na web.app, 5/5 kontrolních na firebaseapp.com a cesta `/auth/action` na obou adresách. |
 | Firestore Rules | [9b041d5, 30. 12.](operations/WEB_ENVIRONMENTS.md#technical-logs-dev) · Uzavřené přímé čtení chyb a zápis auditů. [Ochrana oznámení](operations/WEB_ENVIRONMENTS.md#notifications-dev), [ochrana čtení](plans/MVP_21_LEGAL_REVIEW.md#dev-release) a [AU-03](MVP_SERVER_PLAN.md#au03-dev) zůstaly zachované. |
 | Functions | Dne 31. 12. ověřeno [rozhodování ve frontě z 0ede102](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev). Dne 30. 12. ověřena [`getTechnicalLogPage` z 9b041d5](operations/WEB_ENVIRONMENTS.md#technical-logs-dev). Dne 29. 12. ověřeny [`createShout` z f75ae2b](operations/WEB_ENVIRONMENTS.md#nearby-dev) a [`enrichShoutGeography` a `cleanupOperationReceipts` z fc0a303](operations/WEB_ENVIRONMENTS.md#report-region-dev). Pro čtyři funkce oznámení platí [vydání z 28. 12.](operations/WEB_ENVIRONMENTS.md#notifications-dev), pro `getOwnShouts` [vydání z 27. 12.](operations/WEB_ENVIRONMENTS.md#mvp20-21-dev), pro `getLifecycleSourcePage`, `getSavedShouts` a `getFeedPage` [vydání z 23. 12.](plans/MVP_21_LEGAL_REVIEW.md#dev-release). |
 | Storage | [Předání přes Cloud Shell](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill) · [CI 51177116926](https://github.com/MikeyBeatz/ShoutOut/actions/runs/51177116926) · `publicAccessPrevention=enforced`, verze metadat 4. Obě verze i doklad po zkoušce odstraněny. |
-| Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) zůstává aktivní. Po [ověření Firestore v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) jsou e-mailová reCAPTCHA i App Check pro Auth a Firestore v režimu OFF. |
+| Registrace | [Vlastní ochrana před vytvořením účtu](operations/REGISTRATION_GUARD_DEV_2026-12-18.md#platform-guard-c90-result) zůstává aktivní. Po [ověření Firestore v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) a [Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-result-jan2) jsou e-mailová reCAPTCHA i App Check pro Auth a Firestore v režimu OFF. |
 
 [Konfigurace a návrat webu](operations/WEB_ENVIRONMENTS.md) ·
 [App Check pro obsahové operace](operations/SETUP_AND_OPERATIONS.md#4-app-check).

@@ -272,10 +272,11 @@ Po [přerušení v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#fire
 a odmítnutí stejného čtení bez něj. Po návratu do OFF prošly obě varianty.
 [Místní model a klient Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-readiness-jan2)
 ověřují shodu revize, obnovení přihlášení a hlášky při správě účtu.
-[Nástroj pro Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-window-jan2)
-v místních testech svázal plán s webem a ověřil převzetí po přerušení.
-Zbývá ověřit vynucení pro Auth v DEV, rozhodnout o prahu e-mailové reCAPTCHA
-a ověřit příslušné režimy a metriky v produkci.
+[Průchod Auth v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-result-jan2)
+ověřil obě registrace, obnovení relace, změnu a reset hesla i úklid.
+Dotaz na přihlašovací metody bez App Check byl při vynucení odmítnut.
+Po vypnutí prošel se zpožděním. Zbývá získat podklady pro rozhodnutí
+o prahu e-mailové reCAPTCHA a ověřit příslušné režimy a metriky v produkci.
 
 [Navazující návrh řízené DEV aktivace](operations/REGISTRATION_GUARD_DEV_ACTIVATION_PLAN.md)
 odděluje create pojistku od nativního enforcement. [Plán Google/Apple](plans/SOCIAL_SIGN_IN.md)

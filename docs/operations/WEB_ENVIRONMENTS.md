@@ -11,7 +11,10 @@ bylo od 14:41:32 UTC stejné sestavení pod verzí `4925804cb78161d8`.
 Po [dokončeném auditu](REGISTRATION_OBSERVABILITY_2026-12-21.md#pilot-result-jan1)
 bylo od 16:11:02 UTC pod verzí `468eb41ab12761c2`.
 Po [ověření na iPhonu](REGISTRATION_OBSERVABILITY_2026-12-21.md#safari-business-jan1)
-je od 18:52:40 UTC znovu nasazené pod verzí `e2ebc91716f3bfd0`.
+bylo od 18:52:40 UTC znovu nasazené pod verzí `e2ebc91716f3bfd0`.
+Po [ověření Auth](REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-result-jan2)
+byl návrat pod verzí `08c5e2f14ab64066` potvrzen 2. 1. 2027
+v 02:57:20 UTC. Všech 77 veřejných kontrol souhlasilo.
 Profil zůstal `dev --archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
 SHA-256 manifestu je `2696d443c2484722ff9b3ad4e0365e47ec7efe3398b5c1472acad12b36f88ba4`.
 
