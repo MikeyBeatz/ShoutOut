@@ -26,7 +26,9 @@ Po návratu do OFF prošly obě čtení. Doklad je uzavřený, web se nezměnil.
 chrání návrat před cizí revizí, připraví poskytovatele před obnovou
 přihlášení a rozlišuje odmítnutí od chybného hesla. Prošly cílené
 testy, 52 scénářů SDK v Chromu a ladicí sestavení. Web nebyl nasazen.
-Dále připravit přenos pro Auth a bezpečný návrat před společným průchodem.
+[Nástroj pro samostatné ověření Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-window-jan2)
+prošel 80 místními testy včetně převzetí po výpadku. Další krok je
+samostatné rozhodnutí o společném průchodu v DEV.
 
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)

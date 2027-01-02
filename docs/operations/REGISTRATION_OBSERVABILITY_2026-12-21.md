@@ -10,9 +10,10 @@ Na [živé ověření DEV 1. 1. 2027](#pilot-result-jan1) navazuje
 [srovnání auditů s návrhem pořadí ochran](#comparison-jan1).
 Následuje [místní ověření klientů Firestore](#firestore-readiness-jan1),
 [samostatný návrat přes Cloud Shell](#firestore-shell-jan1),
-[výsledek přerušení v DEV](#firestore-interrupt-jan1)
-[porovnání čtení během vynucení](#firestore-retry-jan2)
-a [místní příprava App Check pro Auth](#auth-readiness-jan2).
+[výsledek přerušení v DEV](#firestore-interrupt-jan1),
+[porovnání čtení během vynucení](#firestore-retry-jan2),
+[místní příprava App Check pro Auth](#auth-readiness-jan2)
+a [nástroj pro samostatné ověření Auth](#auth-window-jan2).
 Níže uvedený původní rozsah popisuje přípravu z 21. 12.
 
 Vlastník schválil místní přípravu, ověření, dokumentaci, commit, push a CI.
@@ -782,8 +783,8 @@ flutter test test/app_check_bootstrap_test.dart test/web_environment_test.dart t
 
 ### Návrh jediného společného průchodu v DEV
 
-1. **Předpoklady.** Nejprve samostatně schválit a připravit přenos
-   pouze pro Auth, podmíněný návrat a převzetí po výpadku. Ověřit shodu
+1. **Předpoklady.** Použít [samostatný nástroj Auth](#auth-window-jan2)
+   s podmíněným návratem a převzetím po výpadku. Ověřit shodu
    vydání a návratového webu, přesné CI, výhradní správu, dostupnost
    druhého terminálu, platnost plánu, časovou rezervu a výchozí OFF.
    Prověřit přihlašování používané v DEV. Místní test přihlášení pomocí
@@ -813,6 +814,98 @@ identifikátor uživatele, heslo ani token. Účel, příjemci, oprávnění
 a lhůty se nemění. Místní náhrady neměří skutečnou síť Googlu. Před
 vydáním porovnat přenosy a úložiště při čistém startu i obnovení účtu
 a s právníkem ověřit nezbytnost a popis okamžiku spuštění ochrany.
+
+<a id="auth-window-jan2"></a>
+
+## Samostatné ověření Auth · místní nástroj 2. 1. 2027
+
+**Stav MVP-15.** Prošlo 80 cílených testů na Node 22 s místními náhradami
+služeb. Zahrnují [plán a návrat](../../tools/registration_enforcement.test.mjs),
+[přenos Auth](../../tools/registration_auth_transport.test.mjs),
+[oba terminály](../../tools/registration_auth_window.test.mjs),
+[ověření sestavení](../../tools/registration_native_release.test.mjs),
+[archiv](../../tools/registration_native_pack.test.mjs) a
+[původní postup Firestore](../../tools/registration_firestore_transport.test.mjs).
+Příprava nezměnila DEV, nevytvořila účet ani neodeslala e-mail.
+Skutečný průchod a jeho náklady vyžadují zvláštní schválení.
+
+### Příprava na PC
+
+1. V čisté kopii opraveného zdroje vytvořit release webu DEV s volbami
+   `--archive --business-identity=active --registration-protection=compatible --nickname=active --technical-logs`.
+   [Ověřovač](../../tools/registration_native_release.mjs) kontroluje původ
+   opravy startu, úplné CI přesných zdrojů, stejný profil i soubory obou
+   sestavení proti manifestům. Návrat vyžaduje samostatnou čistou kopii
+   `2f30863` ve stejném repozitáři s původním ověřeným manifestem.
+2. Po úplném CI použít z kořene kandidáta Git s podporou
+   `archive --add-virtual-file` a [balení](../../tools/registration_native_pack.mjs).
+
+```text
+node tools/registration_native_pack.mjs --auth --project=shoutout-dev-46c81 --source-commit=<SHA> --ci-run=<běh> --rollback-root=<absolutní-cesta-k-návratové-kopii>
+```
+
+Uchovat zvlášť `sha256` archivu a `release` veřejného dokladu webu.
+Balík obsahuje nástroj Auth a `auth-release.json`. Web se nasazuje zvlášť.
+Změna sestavení ruší platnost původní přípravy.
+
+### Jeden společný termín po samostatném schválení
+
+1. Ověřit výhradní správu, rozpočet, všechny používané klienty DEV,
+   aktuální metriky a návratový web. Při nejasnosti zůstat OFF. Vlastník
+   nahraje archiv na PC do trvalého domovského adresáře Cloud Shellu.
+   Výstupní `shellCommand` ověří otisk před rozbalením. Otevřít dva
+   terminály téhož účtu ve stejné složce `AUTH_DIR`. V prvním zkontrolovat
+   `inspect` a ponechat jej pro obnovu. Ve druhém řídit průchod.
+   [Vstup Auth](../../tools/registration_auth_cli.mjs) vypíše přesné volby
+   přes `node tools/registration_auth_cli.mjs --help`. U všech čtyř operací
+   vyžaduje `--project=shoutout-dev-46c81 --persistent-home`.
+2. Po schváleném nasazení kandidáta a úplné [kontrole webu](WEB_ENVIRONMENTS.md#auth-action-dev-jan1)
+   spustit `preflight` s `--release=<otisk-z-PC>`. Kontroluje tři režimy
+   OFF, dvě historická měření Auth (8 a 7 platných požadavků), vlastníka
+   a aktuální verzi Hostingu. Na obou doménách DEV porovnává
+   [čtyři soubory, kořen a cestu /auth/action](../../tools/registration_auth_web.mjs).
+   Starý web `e2ebc91716f3bfd0` pro zapnutí nepřijme.
+3. Pro jediný `pilot` použít stejný otisk, přesné `issued` a `planDigest`
+   z přípravy a pouze skutečně splněná potvrzení podle nápovědy. Platnost
+   plánu je deset minut, příprava před zápisem nejvýše minuta. Před
+   zapnutím se znovu kontroluje obsah a verze webu i zámek Firestore.
+   Z `PREPARED` si odděleně uložit `runId` a otisk plánu. Po
+   `RETURN_ON_ENTER` už nic nepsat do druhého terminálu. V prvním ověřit
+   přes `inspect` stav `active`, `ENFORCED` a `revisionMatches: true`.
+4. Spojit [osobní účet a čekající Business žádost](#auth-readiness-jan2)
+   do jednoho průchodu v Chromu. Předem rozlišit úspěch běžného klienta
+   od důkazu vynucení. Podle [Firebase](https://firebase.google.com/docs/app-check/enable-enforcement)
+   se změna může projevovat až 15 minut. Co nelze spolehlivě ověřit
+   včas, označit jako neověřené. Při první odchylce, nedostatku času
+   nebo po dokončení stisknout ve druhém terminálu jednou Enter.
+   Ztráta terminálu, signál nebo 24 minut od spuštění příkazu vyvolají
+   pokus o návrat, pokud proces stále běží.
+5. Ověřit `closed`, `OFF`, shodu revize a ostatních služeb. Vrátit
+   původní web, porovnat soubory, přístup a úklid obou účtů. Zaznamenat
+   případné dokončení po vypnutí samostatně. Žádné automatické opakování.
+
+### Převzetí po přerušení
+
+V prvním terminálu nejprve jen `inspect`. Pokud je původní proces
+prokazatelně zastavený a správce má výhradní přístup, může s původním
+`--run-id` a `--plan` použít `restore --exclusive --original-stopped --apply`
+se společnými volbami. [Návrat](../../tools/registration_firestore_recovery.mjs)
+potřebuje dostupnou službu Auth a ověření správce. Není závislý na webu
+ani metrikách. Při nedostupnosti ostatních režimů zůstane po potvrzeném OFF
+stav `restored` do ověření celé trojice. Při nejasném výsledku zápisu
+nebo cizí revizi zastavit a ověřit skutečný stav a původ změny. Nikdy
+neopakovat aktivaci, nepřepisovat cizí změnu ani nemazat zámky.
+Uchovat uzavřený doklad `$HOME/.shoutout-auth-dev/auth-window-v1.json`.
+Doklad Firestore se pouze kontroluje. Balík nemění Firestore ani e-mailovou
+reCAPTCHA a nevolí jejich prahy.
+
+**[MVP-21](../plans/MVP_21_LEGAL_REVIEW.md#development-checklist), ČR / EU.**
+Do dokladu patří identifikátor běhu, režimy a otisky plánu, správce
+a revizí. Nezapisovat hesla, kódy, přístupové tokeny ani údaje profilů.
+Přenosy veřejného webu nepoužívají přihlášení správce. Účel, příjemci
+a lhůty se nemění. Před vydáním ověřit skutečné přenosy podle
+[předchozího rozboru](#auth-readiness-jan2). Po ověřeném návratu uklidit
+pomocné kopie podle pravidel projektu.
 
 <a id="native-audit-preview"></a>
 

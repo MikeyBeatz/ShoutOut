@@ -66,8 +66,9 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    a [porovnání čtení během vynucení v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#firestore-retry-jan2) prošly.
    Všechny tři režimy jsou opět OFF.
    [Místní kontroly Auth](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-readiness-jan2)
-   prošly. Připravit samostatný návrat pro Auth a při jednom společném
-   průchodu ověřit e-mailové odkazy, obnovení relace a úklid účtů.
+   prošly včetně [návratu po výpadku](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-window-jan2).
+   Po samostatném schválení v DEV společně ověřit vynucení Auth,
+   e-mailové odkazy, obnovení relace a úklid účtů.
    Pro e-mailovou reCAPTCHA stále chybí podklady k volbě prahu.
 3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
    se otevřely oběma oprávněným rolím. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
