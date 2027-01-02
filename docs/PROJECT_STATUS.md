@@ -27,6 +27,19 @@ odmítlo dotaz bez App Check. Po návratu do OFF stejný dotaz ještě několik
 minut selhával, potom prošel. V Chromu prošla osobní i Business registrace
 a obě dočasné identity byly odstraněny. Opět běží původní web.
 
+**Místní práce 2. ledna.** [Rozbor podle operací](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#risk-review-jan2)
+porovnal tři hranice. Všech devět výsledků je stále v jednom pásmu.
+[Společný čítač tvorby](MVP_SERVER_PLAN.md#content-window-jan2) jde zapnout
+jen v testu. Prošlo 265 kontrol nástrojů, 12 jednotkových a 52 integračních
+kontrol tvorby. [Vzorové kontakty](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28)
+souhlasí v deseti jazycích. Prošlo 18 testů Flutteru, šest variant překladače
+a 66 scénářů [SDK v Chromu](plans/MVP_21_LEGAL_REVIEW.md#auth-storage-jan2).
+Emulátory ověřily [úklid příloh](operations/FIREBASE_STORAGE_SETUP.md#attachment-measurement-jan2)
+i [obnovu po výmazu](MVP_SERVER_PLAN.md#restore-erasure-jan2).
+Bez nasazení nebo změny účtů. Další krok je určit skutečnou podporu,
+odpovědnost za [žádosti](plans/MVP_21_LEGAL_REVIEW.md#rights-drill-jan2)
+a podmínky reprezentativního měření. Doručení na Email.cz je odložené.
+
 **MVP-11 a 21 – e-mailové odkazy v DEV.**
 [Vlastní stránka](operations/REGISTRATION_AUTH_COMPATIBILITY_2026-12-17.md#action-local-jan1)
 má deset jazyků, minimum deseti znaků a návrat při výpadku knihoven.

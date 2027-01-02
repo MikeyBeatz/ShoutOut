@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`██████████████████████████████░░░░░░░░░░` **75,14 %** — 180 347 / 240 000 bodů
+`██████████████████████████████░░░░░░░░░░` **75,57 %** — 181 367 / 240 000 bodů
 
-Hotovo **273/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
+Hotovo **278/309** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,55 %** — 1 332 248 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,61 %** — 1 333 268 / 1 740 288 bodů
 
-Hotovo **387/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
+Hotovo **392/496** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -49,8 +49,10 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    Všechny tři režimy jsou opět OFF.
    [Průchod Auth v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#auth-result-jan2)
    potvrdil odmítnutí dotazu bez App Check, obnovení přístupu po vypnutí
-   i úklid obou účtů. Dále vyhodnotit, jak získat reprezentativnější
-   měření pro volbu prahu e-mailové reCAPTCHA.
+   i úklid obou účtů. [Místní porovnání tří hranic](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#risk-review-jan2)
+   zatím nedokládá volbu prahu. [Společný čítač tvorby](MVP_SERVER_PLAN.md#content-window-jan2)
+   prošel v emulátoru. Zbývají reprezentativní data, volba a ověření pravidla,
+   ochrana dalších zápisů, limity podle rizika a produkční aktivace.
 2. **MVP-17 a 18 – výsledky společných průchodů.** Všech deset výsledků
    [kontrol moderace](operations/WEB_REGRESSION_2026-12-13.md#moderation-matrix-dec30)
    je doloženo. Po [nasazení opravy v DEV](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
@@ -75,16 +77,16 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Úklid pěti starších kopií názvů v DEV](plans/MVP_21_LEGAL_REVIEW.md#notification-cleanup-dev)
    je ověřený. Samostatně posoudit dřívější dopad.
    [Fronta podpory a výmaz příloh jsou v DEV](operations/FIREBASE_STORAGE_SETUP.md#bug-report-dev-result).
-   V jednom průchodu ověřit přístup moderátora a administrátora, zmizení
-   obrázku při expiraci a dobu do výmazu dokumentu i obou souborů.
-   Navázat na [měření před přihlášením](plans/MVP_21_LEGAL_REVIEW.md#entry-storage-dec28)
-   a sjednotit [kontakty v překladech](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28).
+   Na [místní měření příloh](operations/FIREBASE_STORAGE_SETUP.md#attachment-measurement-jan2)
+   navázat v DEV ověřením obou rolí a času výmazu. Po [ověření SDK](plans/MVP_21_LEGAL_REVIEW.md#auth-storage-jan2)
+   zkontrolovat výsledný web a [doplnit funkční kontakty](plans/MVP_21_LEGAL_REVIEW.md#contact-check-dec28).
    [Vlastní stránka odkazů v deseti jazycích je v DEV](operations/WEB_ENVIRONMENTS.md#auth-action-dev-jan1).
    V MVP-11 zbývá přepnout adresu a ověřit skutečné e-maily.
    Podle [kontrolního seznamu](plans/MVP_21_LEGAL_REVIEW.md#development-checklist)
-   doplnit provozovatele, podporu a postup vyřízení žádostí. Finální verzi
+   doplnit provozovatele, určit podporu a [ověřit postup vyřízení žádostí](plans/MVP_21_LEGAL_REVIEW.md#rights-drill-jan2). Finální verzi
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).
-   Připravit dohled, rozpočet, zálohování, obnovu a návrat podle
+   Po [nácviku obnovy v emulátoru](MVP_SERVER_PLAN.md#restore-erasure-jan2)
+   připravit dohled, rozpočet, skutečné zálohování, obnovu a návrat podle
    [startovní brány](LAUNCH_READINESS.md).
 4. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést
    [optimalizaci výkonu a nákladů](operations/MVP_FINAL_OPTIMIZATION.md)
