@@ -9,10 +9,11 @@ if (getApps().length === 0) initializeApp();
 
 // Replace, rather than supplement, the old daily receipt runner.
 export const cleanupOperationReceipts = onSchedule({ ...retentionScheduleOptions, ...geographySecretOptions }, async () => {
-  const result = await runScheduledRetention(getFirestore());
-  const summary = retentionLogSummary(result);
-  // Never log receipt IDs, user IDs, content or persisted scan cursors.
-  const log = result.state === 'interrupted' || result.logo?.needsReview || result.geography?.needsReview || Object.values(result.phases ?? {}).some(phase => phase.needsReview)
-    ? logger.warn : logger.info;
-  log('retention-maintenance', summary);
+  try {
+    logger.write(retentionLogSummary(await runScheduledRetention(getFirestore())));
+  } catch {
+    // The Scheduler SDK logs a rejected handler's message before sending 500.
+    logger.write({ severity: 'ERROR', message: 'retention-maintenance', code: 'scan-failed' });
+    throw new Error('retention-maintenance-failed');
+  }
 });

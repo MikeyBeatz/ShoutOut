@@ -11,7 +11,8 @@ export async function scanDueAccountPurges(db, auth, options) {
   }
   let query = db.collection('accountPurgeJobs').where('nextAttemptAt', '<=', now).orderBy('nextAttemptAt').orderBy(FieldPath.documentId());
   if (cursor && cursor.time.toMillis() <= now.toMillis()) query = query.startAfter(cursor.time, cursor.id);
-  const page = await query.limit(1).get(), result = { purgeScanned: page.size, purgeExamined: 0, purged: 0, purgeFailed: 0, purgeNeedsReview: 0 };
+  const page = await query.limit(1).get();
+  const result = { purgeScanned: page.size, purgeExamined: 0, purged: 0, purgeFailed: 0, purgeNeedsReview: 0, purgeLeaseLost: 0 };
   for (const row of page.docs) {
     try {
       const identity = { projectId: db.projectId, userId: row.get('userId'), requestCreateTime: row.get('requestCreateTime') };
@@ -19,7 +20,8 @@ export async function scanDueAccountPurges(db, auth, options) {
       const item = await runAccountPurgeJob(identity, db, auth, options);
       result.purgeExamined += item.examined ?? 0;
       if (item.state === 'purged') result.purged++;
-      if (item.state === 'needs-review' || item.state === 'auth-still-exists') result.purgeNeedsReview++;
+      if (['needs-review', 'auth-still-exists', 'obsolete'].includes(item.state)) result.purgeNeedsReview++;
+      if (item.state === 'lease-lost') result.purgeLeaseLost++;
     } catch { result.purgeFailed++; }
   }
   const last = page.docs.at(-1), next = last ? { time: last.get('nextAttemptAt'), id: last.id } : null;

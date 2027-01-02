@@ -44,10 +44,12 @@ export async function runAccountMaintenanceTick(db, auth, options) {
   if (typeof options.registrationMaintenance !== 'function' || !Number.isInteger(options.pageSize) ||
       options.pageSize < 3 || options.pageSize > 50 || options.maxJobs !== 1) throw Error('invalid-registration-maintenance');
   const budget = Math.floor(options.pageSize / 3);
-  let source, registration, error;
-  try {source = await runAccountMaintenanceSources(db, auth, {...options, pageSize: options.pageSize - budget});} catch (failure) {error = failure;}
-  try {registration = await options.registrationMaintenance({maxWork: budget});} catch (failure) {error ??= failure;}
-  if (error) throw error;
+  let source, registration, failure;
+  try { source = await runAccountMaintenanceSources(db, auth, {...options, pageSize: options.pageSize - budget}); }
+  catch (error) { failure = { error }; }
+  try { registration = await options.registrationMaintenance({maxWork: budget}); }
+  catch (error) { failure ??= { error }; }
+  if (failure) throw failure.error;
   return {...source, ...registration, registrationWorkBudget: budget};
 }
 
@@ -72,9 +74,59 @@ async function runAccountMaintenanceSources(db, auth, options) {
   // Retain the exact legacy path when disabled. With both queues enabled a
   // failing source RPC cannot indefinitely suppress ordinary retention work.
   if (!contentBudget) return { ...index, ...await runSources() };
-  let source, error;
-  try { source = await runSources(); } catch (failure) { error = failure; }
+  let source, failure;
+  try { source = await runSources(); } catch (error) { failure = { error }; }
   const content = await options.contentMaintenance({ maxWork: contentBudget });
-  if (error) throw error;
+  if (failure) throw failure.error;
   return { ...index, ...source, ...content, sourcePageBudget: sourceOptions.pageSize, lifecycleWorkBudget: contentBudget };
+}
+
+const warningCounts = [
+  'lifecycleFailed', 'lifecycleNeedsReview', 'indexFailed', 'indexNeedsReview', 'purgeFailed', 'purgeNeedsReview',
+  'failed', 'needsReview', 'privateDisabled', 'contentDisabled', 'identityDisabled', 'reactionRemovalDisabled',
+  'expirationInvalid', 'leaseLost', 'purgeLeaseLost', 'privateConflicts', 'ignored',
+];
+const maintenanceCounts = [
+  ...warningCounts, 'scanned', 'processed', 'hidden', 'examined', 'archivedMessages', 'archivedComments',
+  'archivedReactions', 'contentArchived', 'privateDeleted', 'privateCleaned', 'shoutsHidden', 'busy', 'deferred',
+  'purgeScanned', 'purgeExamined', 'purged', 'expirationScanned', 'expirationChanged', 'indexRecovered', 'indexSteps',
+  'lifecycleSteps', 'lifecycleWorkUnits', 'lifecycleDeleted', 'sourcePageBudget', 'lifecycleWorkBudget',
+  'registrationScanned', 'registrationRemoved', 'registrationWorkBudget',
+];
+const maintenanceStates = {
+  registrationCollection: ['receipts', 'ips'],
+  lifecycleState: ['disabled', 'paused', 'idle', 'conflict', 'needs-review', 'continuation', 'failed'],
+  indexState: ['idle', 'gc:idle', 'gc:busy', 'gc:complete', 'gc:yielded', 'gc:lease-lost', 'gc:restarted',
+    'gc:deferred', 'gc:needs-review', 'erasure:idle', 'erasure:busy', 'erasure:deferred', 'erasure:inventory',
+    'erasure:selected', 'erasure:generation-complete', 'erasure:yielded', 'erasure:complete', 'erasure:missing',
+    'erasure:stale-proof', 'erasure:auth-still-exists', 'erasure:needs-review', 'erasure:finalizing', 'erasure:obsolete'],
+};
+
+// Keep the registration proof fields at the top level. A malformed counter
+// is omitted, never replaced with an apparently verified zero.
+export function accountMaintenanceLogEntry(result) {
+  const entry = { message: 'account-deletion-job-recovery', severity: 'INFO' };
+  for (const key of maintenanceCounts) {
+    if (!Object.hasOwn(result, key)) continue;
+    const n = result[key];
+    if (Number.isSafeInteger(n) && n >= 0) entry[key] = n;
+    else entry.severity = 'WARNING';
+  }
+  for (const key of ['checkpointConflict', 'reachedLimit']) {
+    if (!Object.hasOwn(result, key)) continue;
+    if (typeof result[key] === 'boolean') entry[key] = result[key];
+    else entry.severity = 'WARNING';
+  }
+  for (const [key, values] of Object.entries(maintenanceStates)) {
+    if (!Object.hasOwn(result, key)) continue;
+    if (values.includes(result[key])) entry[key] = result[key];
+    else entry.severity = 'WARNING';
+  }
+  if (entry.checkpointConflict || warningCounts.some(key => entry[key] > 0) ||
+      ['conflict', 'failed', 'needs-review'].includes(entry.lifecycleState) ||
+      ['gc:lease-lost', 'gc:needs-review', 'erasure:needs-review', 'erasure:obsolete',
+        'erasure:stale-proof', 'erasure:auth-still-exists'].includes(entry.indexState)) {
+    entry.severity = 'WARNING';
+  }
+  return entry;
 }

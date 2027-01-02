@@ -6,7 +6,7 @@ import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { accountPurgeJobRef, initialAccountPurgeJob, accountRetentionMillis } from './account_purge_guard.js';
 import { runAccountPurgeJob, purgedShoutContext } from './account_purge_job.js';
 import { createPurgeDocumentPager } from './account_purge_pager.js';
-import { runAccountMaintenanceTick } from './shout_expiration.js';
+import { accountMaintenanceLogEntry, runAccountMaintenanceTick } from './shout_expiration.js';
 import { accountPurgeStages } from './account_purge_policy.js';
 import { assertReportEvidenceRetention } from './moderation_retention.js';
 import { lifecycleArchiveKey, lifecycleBodyHash, lifecycleTimes, createContentLifecycleDatabase } from './content_lifecycle.js';
@@ -350,6 +350,29 @@ test('soft delete and a replaced request stop safely before deleting the protect
   assert.equal(result.state, 'needs-review'); assert.equal(f.files.get(path), '1'); assert.equal((await f.request.get()).exists, true);
   const replaced = await fixture(); await replaced.request.delete(); await replaced.request.set({ userId: replaced.uid, status: 'pending' });
   assert.equal((await replaced.run()).state, 'obsolete'); assert.equal((await replaced.user.get()).exists, true);
+});
+
+test('maintenance reports a replaced purge request for review without touching the replacement', { skip: !enabled }, async () => {
+  const f = await fixture();
+  await f.request.delete(); await f.request.set({ userId: f.uid, status: 'pending' });
+  const before = await f.request.get();
+  // Isolate both the queue and the scan cursor from unrelated fixtures.
+  const scoped = {
+    projectId: db.projectId, runTransaction: db.runTransaction.bind(db),
+    collection: name => db.collection(name).where('userId', '==', f.uid),
+    doc: path => path === 'maintenanceState/accountPurgeJobs' ? f.jobRef.collection('test').doc('scan') : db.doc(path),
+  };
+  const result = await runAccountMaintenanceTick(scoped, missing,
+    { ...f.options, maxJobs: 1, retentionPurgeEnabled: true });
+  assert.equal(result.purgeScanned, 1);
+  assert.equal(result.purgeFailed, 0);
+  assert.equal(result.purgeNeedsReview, 1);
+  assert.equal(result.purged, 0);
+  const entry = accountMaintenanceLogEntry(result);
+  assert.equal(entry.severity, 'WARNING');
+  assert(!JSON.stringify(entry).includes(f.uid));
+  assert((await f.request.get()).updateTime.isEqual(before.updateTime));
+  assert((await f.user.get()).exists);
 });
 
 test('a replaced Storage generation survives and leaves the job for review', { skip: !enabled }, async () => {

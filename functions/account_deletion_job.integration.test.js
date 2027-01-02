@@ -9,6 +9,7 @@ import { accountDeletionDevProposal } from './account_deletion_dev.js';
 import { accountDeletionEventIdentity } from './account_deletion_event.js';
 import { accountDeletionJobRef, runAccountDeletionCreatedEvent as run, runAccountShoutHidingJob } from './account_deletion_job.js';
 import { scanDueAccountDeletionJobs as scan } from './account_deletion_job_scan.js';
+import { accountMaintenanceLogEntry } from './shout_expiration.js';
 import { cleanupAccountPrivatePage } from './account_private_cleanup.js';
 import { cleanupAccountPrivatePageLab as cleanPrivate } from './account_private_cleanup_lab.js';
 
@@ -484,6 +485,23 @@ test('a replaced request makes private work obsolete without deleting any candid
   assert.equal(result.state, 'obsolete'); assert.equal(result.privateDeletedCount, 0);
   assert.equal((await f.user.collection('notifications').get()).size, 2);
   assert.equal((await f.jobRef.get()).data().nextAttemptAt, null);
+});
+
+test('maintenance highlights a concurrent private change and an obsolete request without logging identifiers', { skip: !enabled }, async () => {
+  for (const replace of [false, true]) {
+    const f = await privateJobFixture();
+    const result = await scan(f.db, missingAuth, { ...f.options, async beforePrivateCommit(refs) {
+      if (!replace) return refs[0].update({ changedConcurrently: true });
+      await f.requestRef.delete(); await f.requestRef.set({ userId: f.uid, status: 'pending' });
+    } });
+    assert.equal(result.failed, 0);
+    assert.equal(result.privateDeleted, 0);
+    assert.equal(result[replace ? 'needsReview' : 'privateConflicts'], 1);
+    const entry = accountMaintenanceLogEntry(result);
+    assert.equal(entry.severity, 'WARNING');
+    assert(!JSON.stringify(entry).includes(f.uid));
+    assert.equal((await f.user.collection('notifications').get()).size, 2);
+  }
 });
 
 test('Auth existence and outages never authorize private deletion', { skip: !enabled }, async () => {

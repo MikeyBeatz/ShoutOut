@@ -50,7 +50,7 @@ export async function runScheduledRetention(db, {
       const queue = await runModeration(db, clock);
       result = { ...result, moderationQueue: { state: 'checked', ...queue } };
     } catch (error) {
-      return { ...result, state: 'interrupted', moderationQueue: { state: 'failed', needsReview: error.code === 'failed-precondition' } };
+      return { ...result, state: 'interrupted', moderationQueue: { state: 'failed', needsReview: error?.code === 'failed-precondition' } };
     }
   }
   if (result.state !== 'checked') return result;
@@ -64,7 +64,7 @@ export async function runScheduledRetention(db, {
   };
   if (logoEnabled) {
     try { result = { ...result, logo: await runLogo(db, { enabled: true, clock, monotonic }) }; }
-    catch (error) { return { ...result, state: 'interrupted', logo: { status: 'failed', needsReview: error.code === 'failed-precondition' } }; }
+    catch (error) { return { ...result, state: 'interrupted', logo: { status: 'failed', needsReview: error?.code === 'failed-precondition' } }; }
   }
   if (!geographyEnabled && !bugReportsEnabled) return result;
   elapsed = monotonic() - started;
@@ -95,37 +95,58 @@ export async function runScheduledRetention(db, {
 }
 
 export function retentionLogSummary(result) {
-  const summary = { state: result.state, controlReads: result.controlReads };
+  const summary = { message: 'retention-maintenance', severity: 'INFO' };
+  function state(value, allowed) {
+    const name = allowed.includes(value) ? value : 'unknown';
+    if (['unknown', 'interrupted', 'failed', 'lease-lost'].includes(name)) summary.severity = 'WARNING';
+    return name;
+  }
+  function counts(phase, keys) {
+    const fields = {};
+    for (const key of keys) {
+      const n = phase[key];
+      if (n === undefined) fields[key] = 0;
+      else if (Number.isSafeInteger(n) && n >= 0) fields[key] = n;
+      else { fields[key] = 0; summary.severity = 'WARNING'; }
+    }
+    // Receipt/read checkpoints retain skipped counts through the cooldown.
+    // Keep needsReview visible, but do not alert again on an empty poll.
+    const previousSkip = 'skipped' in fields && ['idle', 'busy'].includes(phase.state) &&
+      Object.values(fields).every(value => value === 0);
+    if (fields.failed || fields.skipped || (phase.needsReview && !previousSkip)) summary.severity = 'WARNING';
+    return fields;
+  }
+  summary.state = state(result.state, ['off', 'disabled', 'paused', 'checked', 'interrupted']);
+  summary.controlReads = counts(result, ['controlReads']).controlReads;
+  if (result.reason === 'missing-or-invalid-control') {
+    summary.reason = result.reason;
+    summary.severity = 'WARNING';
+  }
   for (const kind of ['receipts', 'reads']) {
     const phase = result.phases?.[kind];
     if (!phase) continue;
-    summary[kind] = { state: phase.state, scanned: phase.scanned ?? 0,
-      deleted: phase.deleted ?? 0, pruned: phase.pruned ?? 0, skipped: phase.skipped ?? 0,
+    summary[kind] = { state: state(phase.state, ['busy', 'idle', 'complete', 'yielded', 'lease-lost', 'failed']),
+      ...counts(phase, ['scanned', 'deleted', 'pruned', 'skipped']),
       needsContinuation: phase.needsContinuation === true, needsReview: phase.needsReview === true };
   }
   if (result.moderationQueue) summary.moderationQueue = {
-    state: result.moderationQueue.state, examined: result.moderationQueue.examined ?? 0,
-    deleted: result.moderationQueue.deleted ?? 0, needsReview: result.moderationQueue.needsReview === true,
+    state: state(result.moderationQueue.state, ['checked', 'failed']),
+    ...counts(result.moderationQueue, ['examined', 'deleted']), needsReview: result.moderationQueue.needsReview === true,
   };
   if (result.logo) summary.logo = {
-    status: result.logo.status, examined: result.logo.examined ?? 0, cleaned: result.logo.cleaned ?? 0,
+    status: state(result.logo.status, ['disabled', 'idle', 'checked', 'interrupted', 'deferred-budget', 'failed']),
+    ...counts(result.logo, ['examined', 'cleaned']),
     needsReview: result.logo.needsReview === true, needsContinuation: result.logo.needsContinuation === true,
   };
-  if (result.geography) {
-    const phase = result.geography, count = key => Number.isSafeInteger(phase[key]) && phase[key] >= 0 ? phase[key] : 0;
-    summary.geography = {
-      status: ['off', 'paused', 'checked', 'quota', 'disabled', 'deferred-budget', 'failed'].includes(phase.status) ? phase.status : 'unknown',
-      steps: count('steps'), providerCalls: count('providerCalls'), examined: count('examined'), deleted: count('deleted'), failed: count('failed'),
-      needsReview: phase.needsReview === true, needsContinuation: phase.needsContinuation === true,
-    };
-  }
-  if (result.bugReports) {
-    const phase = result.bugReports, count = key => Number.isSafeInteger(phase[key]) && phase[key] >= 0 ? phase[key] : 0;
-    summary.bugReports = {
-      status: ['off', 'paused', 'checked', 'deferred-budget', 'failed'].includes(phase.status) ? phase.status : 'unknown',
-      examined: count('examined'), deleted: count('deleted'), filesDeleted: count('filesDeleted'), failed: count('failed'),
-      needsReview: phase.needsReview === true, needsContinuation: phase.needsContinuation === true,
-    };
-  }
+  if (result.geography) summary.geography = {
+    status: state(result.geography.status, ['off', 'paused', 'checked', 'quota', 'disabled', 'deferred-budget', 'failed']),
+    ...counts(result.geography, ['steps', 'providerCalls', 'examined', 'deleted', 'failed']),
+    needsReview: result.geography.needsReview === true, needsContinuation: result.geography.needsContinuation === true,
+  };
+  if (result.bugReports) summary.bugReports = {
+    status: state(result.bugReports.status, ['off', 'paused', 'checked', 'deferred-budget', 'failed']),
+    ...counts(result.bugReports, ['examined', 'deleted', 'filesDeleted', 'failed']),
+    needsReview: result.bugReports.needsReview === true, needsContinuation: result.bugReports.needsContinuation === true,
+  };
   return summary;
 }

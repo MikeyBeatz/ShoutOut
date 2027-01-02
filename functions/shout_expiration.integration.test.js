@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
-import { expireDueShouts as expire, runAccountMaintenanceTick as tick } from './shout_expiration.js';
+import { accountMaintenanceLogEntry, expireDueShouts as expire, runAccountMaintenanceTick as tick } from './shout_expiration.js';
 import { runAccountShoutHidingJob as accountRun } from './account_deletion_job.js';
 const enabled=process.env.FIRESTORE_EMULATOR_HOST==='127.0.0.1:8080';
 const app=enabled?initializeApp({projectId:'shoutout-rules-test'},'expiration-tests'):null,db=app?getFirestore(app):null,roots=[];
@@ -35,6 +35,27 @@ test('extension, manual deletion and disappearance between selection and commit 
  }});
  assert.equal(result.expired,0);assert.equal(result.skipped,3);assert.equal((await extended.get()).data().status,'active');assert.equal((await removed.get()).exists,false);assert.equal((await hidden.get()).data().status,'deleted');
 });
+test('maintenance warns if a due expiry becomes invalid between the query and transaction', { skip: !enabled }, async () => {
+  const f = await fixture(), candidate = await f.add('invalidated');
+  const scoped = {
+    ...f.scoped,
+    async runTransaction(work) {
+      await candidate.update({ expiresAt: 'synthetic-private-marker' });
+      return f.scoped.runTransaction(work);
+    },
+  };
+  const entry = accountMaintenanceLogEntry(await tick(scoped, null, {
+    clock: f.clock, pageSize: 4, maxJobs: 1, leaseMillis: 60000,
+    retryDelayMillis: 1000, authWaitMillis: 86400000, shoutExpirationEnabled: true,
+  }));
+  assert.equal(entry.expirationScanned, 1);
+  assert.equal(entry.expirationChanged, 0);
+  assert.equal(entry.expirationInvalid, 1);
+  assert.equal(entry.severity, 'WARNING');
+  assert(!JSON.stringify(entry).includes('synthetic-private-marker'));
+  assert.equal((await candidate.get()).get('status'), 'active');
+});
+
 test('optional spatial-index composition rolls back with the status and is not repeated after success',{skip:!enabled},async()=>{
  const f=await fixture(),source=await f.add('indexed'),audit=f.base.collection('index').doc('indexed');let fail=true;
  const indexWriter={async prepare(transaction,id,before,after,{operationId}){

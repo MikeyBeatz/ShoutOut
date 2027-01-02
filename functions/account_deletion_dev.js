@@ -10,7 +10,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import { runAccountDeletionCreatedEvent } from './account_deletion_job.js';
-import { runAccountMaintenanceTick } from './shout_expiration.js';
+import { accountMaintenanceLogEntry, runAccountMaintenanceTick } from './shout_expiration.js';
 import { moderationEvidenceRetentionEnabled } from './moderation_retention.js';
 import { archiveIdentityConfiguration } from './archive_identity.js';
 import { businessIdentityConfiguration } from './business_identity_runtime.js';
@@ -77,10 +77,9 @@ export const resumeAccountDeletionJobsDev = onSchedule({
     const result = await runAccountMaintenanceTick(db, getAuth(), {
       ...workerOptions(db, runtime), clock: () => new Date(),
     });
-    const log = result.lifecycleFailed || result.lifecycleNeedsReview || result.indexFailed || result.indexNeedsReview || result.purgeFailed || result.purgeNeedsReview || result.failed || result.needsReview || result.privateDisabled || result.contentDisabled || result.identityDisabled || result.reactionRemovalDisabled || result.checkpointConflict ? logger.warn : logger.info;
-    log('account-deletion-job-recovery', result);
+    logger.write(accountMaintenanceLogEntry(result));
   } catch {
-    logger.error('account-deletion-job-recovery', { code: 'scan-failed' });
+    logger.write({ severity: 'ERROR', message: 'account-deletion-job-recovery', code: 'scan-failed' });
     throw new Error('account-deletion-recovery-failed');
   }
 });
