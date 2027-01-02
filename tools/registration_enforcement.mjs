@@ -1,5 +1,5 @@
 // Shared state machine without credentials or network access. Local rehearsals
-// and the single-service DEV window have incompatible plans and receipts.
+// and the two single-service DEV windows have incompatible plans and receipts.
 import {isDeepStrictEqual as same} from 'node:util';
 import {registrationDevEndpointUri} from '../functions/registration_guard_profile.js';
 import {nativeSnapshotConfig} from './registration_protection_cloud.mjs';
@@ -10,9 +10,10 @@ import {checkReportWindow} from './registration_native_audit.mjs';
 
 export const kind = 'local-enforcement-rehearsal-v1';
 export const devFirestoreKind = 'dev-firestore-window-v1';
+export const devAuthKind = 'dev-auth-window-v1';
 export const firestoreHosting = 'e2ebc91716f3bfd0';
 // Fixed windows from the Chrome and Safari audits. Never combine overlapping
-// series. The current Hosting version is the verified, restored regular web.
+// series. Each DEV window checks its own service in both original reports.
 export const firestoreAudits = Object.freeze([
   Object.freeze({start:'2027-01-01T16:00:29.123Z', end:'2027-01-01T16:09:42.047Z'}),
   Object.freeze({start:'2027-01-01T18:41:35.737Z', end:'2027-01-01T18:51:10.212Z'}),
@@ -88,25 +89,41 @@ function snapshot(resources) {
   return Object.fromEntries(fields.map(field => [field, inspect(field, resources[field])]));
 }
 
-// Unlike the preload rehearsal, this window never releases or switches a web
-// build. The portable package needs neither config/dev.json nor local secrets.
-export function firestorePreview({resources, reports, hosting, operator, issued}) {
-  check(hosting === firestoreHosting && /^[a-f0-9]{64}$/.test(operator) &&
-    Number.isSafeInteger(issued) && issued > 0 && reports?.length === 2, 'firestore-preview');
+// The CLI, not the receipt, selects a fixed service. Neither window releases
+// or switches a web build. Auth requires the newer verified web release.
+const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const firestoreWindow = {
+  kind:devFirestoreKind, field:'firestore',
+  keys:['firestoreService','firestoreResource','firestoreVerdict'],
+  counts:[['116','113','110'],['206','206','203']],
+  web:({hosting}) => hosting === firestoreHosting,
+};
+const authWindow = {
+  kind:devAuthKind, field:'auth', keys:['auth'], counts:[['8'],['7']],
+  web:({hosting, release}) => typeof hosting === 'string' && /^[a-f0-9]{16}$/.test(hosting) &&
+    hosting !== firestoreHosting && hash(release),
+};
+function servicePreview(window, {resources, reports, hosting, operator, issued, release}) {
+  const {field} = window;
+  check(window.web({hosting, release}) && hash(operator) &&
+    Number.isSafeInteger(issued) && issued > 0 && Array.isArray(reports) &&
+    reports.length === firestoreAudits.length, field + '-preview');
   const baseline = snapshot(resources);
-  check(fields.every(key => baseline[key].mode === 'OFF'), 'firestore-baseline');
+  check(fields.every(key => baseline[key].mode === 'OFF'), field + '-baseline');
   const samples = firestoreAudits.map(({start, end}, i) => {
     const report = reports[i];
-    check(report.start === start && report.end === end, 'audit-window');
-    checkSample('firestore', report, issued);
-    const counts = ['firestoreService','firestoreResource','firestoreVerdict']
-      .map(key => report.appCheck[key].expected);
-    check(same(counts, i ? ['206','206','203'] : ['116','113','110']), 'audit-counts');
+    check(report?.start === start && report.end === end, 'audit-window');
+    checkSample(field, report, issued);
+    const counts = window.keys.map(key => report.appCheck[key].expected);
+    check(same(counts, window.counts[i]), 'audit-counts');
     return digest({start, end, counts});
   });
-  return {kind:devFirestoreKind, field:'firestore', project:target.project, authorizesLiveChanges:false,
-    operator, issued, hosting, samples, baseline};
+  return {kind:window.kind, field, project:target.project, authorizesLiveChanges:false,
+    operator, issued, hosting, ...(window === authWindow ? {release} : {}), samples, baseline};
 }
+
+export const firestorePreview = evidence => servicePreview(firestoreWindow, evidence);
+export const authPreview = evidence => servicePreview(authWindow, evidence);
 
 export function previewEnforcement({field, resources, report, candidate, rollback, reviewedRules}) {
   check(fields.includes(field), 'field');
@@ -136,8 +153,9 @@ function change(field, mode, current) {
 
 function context({plan, planDigest, runId, exclusive, journal, model, sessionKind = kind}) {
   const {field, baseline} = plan;
-  check(sessionKind === kind || (sessionKind === devFirestoreKind && field === 'firestore' &&
-    plan.hosting === firestoreHosting && fields.every(key => baseline[key].mode === 'OFF')), 'kind');
+  const window = sessionKind === devAuthKind ? authWindow : sessionKind === devFirestoreKind ? firestoreWindow : null;
+  check(sessionKind === kind || (window && field === window.field && window.web(plan) &&
+    fields.every(key => baseline[key]?.mode === 'OFF')), 'kind');
   check(exclusive === true && typeof runId === 'string' && /^[a-f0-9]{32}$/.test(runId) &&
     model?.kind === sessionKind && plan.kind === sessionKind && plan.project === target.project &&
     plan.authorizesLiveChanges === false && fields.includes(field) &&
@@ -146,8 +164,7 @@ function context({plan, planDigest, runId, exclusive, journal, model, sessionKin
   const appCheck = field !== 'email';
   function verify(phase, revision) {
     const versioned = appCheck && ['active','restoring','restored','closed'].includes(phase);
-    check(versioned ? typeof revision === 'string' && /^[a-f0-9]{64}$/.test(revision) :
-      revision === null, 'revision');
+    check(versioned ? hash(revision) : revision === null, 'revision');
     const value = {...identity, phase, revision};
     check(same(journal.load(), {...value, checksum:digest(value)}), 'receipt');
   }
@@ -156,7 +173,7 @@ function context({plan, planDigest, runId, exclusive, journal, model, sessionKin
     await journal.save({...value, checksum:digest(value)});
     verify(phase, revision);
   }
-  return {field, appCheck, baseline, record, verify};
+  return {field, appCheck, window, baseline, record, verify};
 }
 
 function checkState(actual, baseline, field, mode) {
@@ -175,7 +192,7 @@ function appCheckAck(field, response, before, mode) {
 // Recovery cannot activate anything. Never retry a write with an unknown outcome.
 // A lost activation ACK and a still-unchanged read might mean a pending request.
 async function restore(ctx) {
-  const {field, appCheck, baseline, record, verify} = context(ctx);
+  const {field, appCheck, window, baseline, record, verify} = context(ctx);
   const {phase, revision} = ctx.journal.load() ?? {};
   const restored = appCheck && phase === 'restored';
   check(restored || ['prepared','starting','active','restoring','closed'].includes(phase), 'phase');
@@ -224,7 +241,7 @@ async function restore(ctx) {
     try {
       response = await ctx.model.patch(change(field, original, latest));
     } catch (error) {
-      if (ctx.sessionKind === devFirestoreKind && error instanceof NativeChangeNotSent) {
+      if (window && error instanceof NativeChangeNotSent) {
         verify('restoring', actual.revision);
         await record('active', actual.revision);
         throw error;
@@ -280,13 +297,13 @@ async function verifyWhileActive({signal, verifyOperations}, field) {
 }
 
 async function exercise(ctx) {
-  const {field, appCheck, baseline, record, verify} = context(ctx);
+  const {field, appCheck, window, baseline, record, verify} = context(ctx);
   const {model, plan, signal} = ctx;
   check(ctx.journal.load() === null, 'restore-only');
   signal?.throwIfAborted();
   const current = await model.read();
-  const preview = ctx.sessionKind === devFirestoreKind ? firestorePreview : previewEnforcement;
-  check(same(plan, preview({...ctx.evidence, field, resources:current})), 'preview-changed');
+  const evidence = {...ctx.evidence, field, resources:current};
+  check(same(plan, window ? servicePreview(window, evidence) : previewEnforcement(evidence)), 'preview-changed');
   signal?.throwIfAborted();
   await record('prepared');
   verify('prepared', null);
@@ -311,7 +328,7 @@ async function exercise(ctx) {
     try {
       response = await model.patch(change(field, enabled[field], latest[field]));
     } catch (error) {
-      if (ctx.sessionKind === devFirestoreKind && error instanceof NativeChangeNotSent) {
+      if (window && error instanceof NativeChangeNotSent) {
         verify('starting', null);
         await record('prepared');
       }

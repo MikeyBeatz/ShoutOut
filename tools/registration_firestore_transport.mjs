@@ -6,21 +6,32 @@ import {NativeChangeNotSent, nativeModeResource} from './registration_native_win
 import {nativeHostingUrl} from './registration_protection_cloud.mjs';
 import {target} from './registration_protection_state.mjs';
 
-const service = nativeModeResource('firestore');
 const policy = 'https://cloudresourcemanager.googleapis.com/v3/projects/' + target.number + ':getIamPolicy';
 const metrics = 'https://monitoring.googleapis.com/v3/projects/' + target.project + '/timeSeries?';
 const fresh = (at, now) => Number.isSafeInteger(at) && Number.isSafeInteger(now) && now >= at && now - at <= 60000;
 const validEtag = tag => typeof tag === 'string' && tag.length > 0 && tag === tag.trim();
-function check(ok) {
-  if (!ok) throw Error('firestore-transport-rejected');
+
+export function firestoreTransport(options) {
+  return appCheckTransport('firestore', options);
 }
 
-// Keep provider responses, OAuth and gcloud diagnostics out of error reports.
-async function guarded(stage, run) {
-  try { return await run(); } catch { throw Error('firestore-transport-' + stage); }
+export function authTransport(options) {
+  return appCheckTransport('auth', options);
 }
 
-export async function firestoreTransport({action, request = fetch, exec, clock = Date.now, authorize}) {
+// Only the two fixed entry points above can choose the service.
+async function appCheckTransport(serviceField, {action, request = fetch, exec, clock = Date.now, authorize, validateHosting}) {
+  const service = nativeModeResource(serviceField);
+  const readService = serviceField === 'auth' ? 'readAuth' : 'readFirestore';
+  const prefix = serviceField + '-transport-';
+  function check(ok) {
+    if (!ok) throw Error(prefix + 'rejected');
+  }
+  // Keep provider responses, OAuth and gcloud diagnostics out of error reports.
+  async function guarded(stage, run) {
+    try { return await run(); } catch { throw Error(prefix + stage); }
+  }
+
   check(['preflight','inspect','pilot','restore'].includes(action));
   const {email, bearer} = await guarded('credential', () => cloudShellOperator({request, exec, clock}));
   const options = (method, credential, body) => ({
@@ -78,7 +89,7 @@ export async function firestoreTransport({action, request = fetch, exec, clock =
         const all = await Promise.all(fields.map(async field =>
           [field, validate(field, await readJson('GET', nativeModeResource(field).url))]));
         const result = Object.fromEntries(all);
-        const {etag, enforcementMode = 'OFF'} = result.firestore;
+        const {etag, enforcementMode = 'OFF'} = result[serviceField];
         observed = {at, etag, enforcementMode};
         return result;
       });
@@ -91,21 +102,29 @@ export async function firestoreTransport({action, request = fetch, exec, clock =
     let dispatched = false;
     try {
       return await guarded('patch', async () => {
-        const mode = next, now = clock();
-        check(mode && prepared && observed && fresh(prepared.at, now) && fresh(observed.at, now));
+        const mode = next, owner = prepared;
+        check(mode && owner && observed);
         check(observed.enforcementMode === (mode === 'OFF' ? 'ENFORCED' : 'OFF') &&
           (!activatedRevision || observed.etag === activatedRevision));
         const body = {name:service.name, etag:observed.etag, enforcementMode:mode};
         const exact = {name:service.name, updateMask:service.mask, body};
         check(same(command, exact));
-        const init = options('PATCH', prepared.credential, body);
+        if (serviceField === 'auth' && mode === 'ENFORCED') {
+          // A failed last-minute Hosting check ends the pilot. Never gate OFF
+          // on Hosting, even when returning in the same process.
+          next = null;
+          check(typeof validateHosting === 'function' && await validateHosting() === true);
+        }
+        const now = clock();
+        check(prepared === owner && fresh(owner.at, now) && fresh(observed.at, now));
+        const init = options('PATCH', owner.credential, body);
         // Consume before dispatch. Only a verified activation response permits
         // a second write in this session. No retries on a lost response.
         next = observed = prepared = null;
         check(typeof authorize === 'function' && authorize(exact) === true);
         dispatched = true;
         const response = await request(service.url + '?updateMask=' + service.mask, init);
-        const ack = validate('firestore', await decode(response));
+        const ack = validate(serviceField, await decode(response));
         check((ack.enforcementMode === undefined ? 'OFF' : ack.enforcementMode) === mode && ack.etag !== body.etag);
         if (mode === 'ENFORCED') {
           activatedRevision = ack.etag;
@@ -114,14 +133,14 @@ export async function firestoreTransport({action, request = fetch, exec, clock =
         return ack;
       });
     } catch (error) {
-      if (!dispatched) throw new NativeChangeNotSent('firestore-transport-unsent');
+      if (!dispatched) throw new NativeChangeNotSent(prefix + 'unsent');
       throw error;
     } finally { busy = false; }
   }
 
   return Object.freeze({operator, verifyOperator, patch,
     read:() => readFields(['email','auth','firestore']),
-    readFirestore:async () => (await readFields(['firestore'])).firestore,
+    [readService]:async () => (await readFields([serviceField]))[serviceField],
     cloud:Object.freeze({hostingVersion:cloud.hostingVersion, readMetrics:cloud.readMetrics, verifyOperator}),
   });
 }

@@ -2,19 +2,16 @@
 import {join} from 'node:path';
 import {openSync, closeSync, fsyncSync} from 'node:fs';
 import {isDeepStrictEqual as same} from 'node:util';
-import {devFirestoreKind, kind as localKind, rehearseEnforcement, restoreEnforcement} from './registration_enforcement.mjs';
+import {devAuthKind, devFirestoreKind, kind as localKind, rehearseEnforcement, restoreEnforcement} from './registration_enforcement.mjs';
 import {NativeChangeNotSent, nativeModeResource} from './registration_native_window.mjs';
 import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {digest} from './registration_protection_state.mjs';
-
-function check(ok, reason) {
-  if (!ok) throw Error('firestore-rehearsal-' + reason);
-}
 
 // Keep the plan (only hashes, modes and fixed DEV identifiers) alongside the
 // receipt. The second session needs the independently retained run ID, plan
 // digest and operator digest. It cannot change the approved baseline.
 export const devReceipt = 'firestore-window-v1.json';
+export const authReceipt = 'auth-window-v1.json';
 
 function openSlot(file, allowedRoot, recover) {
   // Serialize acquisition, including the dead-PID check and removal. Never
@@ -25,21 +22,29 @@ function openSlot(file, allowedRoot, recover) {
 }
 
 async function session(options, recovering, kind) {
-  const portable = kind === devFirestoreKind;
+  // Select all destinations from the entry point, never from saved JSON.
+  const auth = kind === devAuthKind;
+  const portable = auth || kind === devFirestoreKind;
+  const field = auth ? 'auth' : 'firestore';
+  const serviceRead = auth ? 'readAuth' : 'readFirestore';
+  function check(ok, reason) {
+    if (!ok) throw Error(field + '-rehearsal-' + reason);
+  }
   const {allowedRoot, operator, runId, planDigest, model, exclusive} = options;
   const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
   check(exclusive === true && (!recovering || options.originalStopped === true) &&
     typeof runId === 'string' && /^[a-f0-9]{32}$/.test(runId) &&
     model?.kind === kind && typeof model.verifyOperator === 'function' &&
+    (!portable || typeof model[serviceRead] === 'function') &&
     hash(planDigest) && hash(operator), 'binding');
   // One fixed slot across VM restarts, archive extractions and run IDs.
-  const file = join(allowedRoot, portable ? devReceipt : 'firestore-rehearsal-' + runId + '.json');
+  const file = join(allowedRoot, portable ? (auth ? authReceipt : devReceipt) : 'firestore-rehearsal-' + runId + '.json');
   const store = openSlot(file, allowedRoot, recovering);
   try {
     const saved = store.load();
     check(recovering ? saved !== null : saved === null, recovering ? 'missing' : 'restore-only');
     const plan = recovering ? saved.plan : structuredClone(options.plan);
-    check(plan?.kind === kind && plan.field === 'firestore' && digest(plan) === planDigest &&
+    check(plan?.kind === kind && plan.field === field && digest(plan) === planDigest &&
       (!portable || plan.operator === operator), 'plan');
     const journal = {
       load() {
@@ -64,20 +69,20 @@ async function session(options, recovering, kind) {
     async function verifyOperator() {
       check(await model.verifyOperator() === operator && model.kind === kind, 'operator');
     }
-    const {name, mask} = nativeModeResource('firestore');
+    const {name, mask} = nativeModeResource(field);
     const admin = {
       kind,
       async read() {
         await verifyOperator();
         return model.read();
       },
-      ...(portable && {async readFirestore() {
+      ...(portable && {async [serviceRead]() {
         await verifyOperator();
-        return model.readFirestore();
+        return model[serviceRead]();
       }}),
       async patch(command) {
         const {etag, enforcementMode} = command.body;
-        const restoring = enforcementMode === plan.baseline.firestore.mode;
+        const restoring = enforcementMode === plan.baseline[field].mode;
         check((restoring || (!recovering && enforcementMode === 'ENFORCED')) &&
           same(command, {name, updateMask:mask, body:{name, etag, enforcementMode}}), 'command');
         if (!restoring) {
@@ -86,12 +91,14 @@ async function session(options, recovering, kind) {
             options.signal?.throwIfAborted();
           } catch (error) {
             if (!portable) throw error;
-            throw new NativeChangeNotSent('firestore-window-interrupted');
+            throw new NativeChangeNotSent(field + '-window-interrupted');
           }
         }
-        const receipt = journal.load();
-        check(receipt.phase === (restoring ? 'restoring' : 'starting') &&
-          digest(etag) === (restoring ? receipt.revision : plan.baseline.firestore.revision), 'revision');
+        // The last operator check can yield. Re-read the complete intent before dispatch.
+        const intent = {kind, runId, planDigest, field, phase:restoring ? 'restoring' : 'starting',
+          revision:restoring ? digest(etag) : null};
+        check(same(journal.load(), {...intent, checksum:digest(intent)}) &&
+          (restoring || digest(etag) === plan.baseline[field].revision), 'revision');
         return model.patch(command);
       },
     };
@@ -113,3 +120,4 @@ async function session(options, recovering, kind) {
 export const rehearseFirestore = options => session(options, false, localKind);
 export const restoreFirestore = options => session(options, true, localKind);
 export const runDevFirestore = (options, recovering) => session(options, recovering, devFirestoreKind);
+export const runDevAuth = (options, recovering) => session(options, recovering, devAuthKind);

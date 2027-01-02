@@ -8,9 +8,11 @@ import {registrationDevEndpointUri} from '../functions/registration_guard_profil
 import {digest, target} from './registration_protection_state.mjs';
 import {openRegistrationJournal} from './registration_protection_journal.mjs';
 import {nativeWebConfig} from './registration_native_release.mjs';
-import {nativeModeAdapter} from './registration_native_window.mjs';
-import {kind, previewEnforcement, rehearseEnforcement, restoreEnforcement} from './registration_enforcement.mjs';
-import {rehearseFirestore, restoreFirestore} from './registration_firestore_recovery.mjs';
+import {NativeChangeNotSent, nativeModeAdapter} from './registration_native_window.mjs';
+import {authPreview, devAuthKind, devFirestoreKind, firestoreAudits, firestoreHosting,
+  kind, previewEnforcement, rehearseEnforcement, restoreEnforcement} from './registration_enforcement.mjs';
+import {authReceipt, devReceipt, rehearseFirestore, restoreFirestore, runDevAuth,
+  runDevFirestore} from './registration_firestore_recovery.mjs';
 
 const fields = ['email', 'auth', 'firestore'];
 const counter = {status:'observed', expected:'1', other:'0'};
@@ -313,6 +315,155 @@ test('Auth reconciles a lost return reply without sending a second conditional w
   assert.equal(patches.length, 2);
 });
 
+function authEvidence() {
+  const reports = firestoreAudits.map((window, i) => ({...report, ...window,
+    appCheck:{auth:{...counter, expected:i ? '7' : '8'}}}));
+  return {operator:digest('simulated-owner'), release:digest('verified-web'),
+    hosting:'abcd0123456789ef', issued:Date.parse('2027-01-02T00:01:00Z'), reports};
+}
+
+function authFixture(t) {
+  const x = fixture();
+  const evidence = authEvidence();
+  const plan = authPreview({...evidence, resources:x.resources});
+  const {runId, exclusive, signal} = x.ctx;
+  const allowedRoot = realpathSync(mkdtempSync(join(tmpdir(), 'auth-return-')));
+  const file = join(allowedRoot, authReceipt);
+  t.after(() => {
+    for (const name of [file, file + '.lock', join(allowedRoot, devReceipt)]) {
+      if (existsSync(name)) unlinkSync(name);
+    }
+    rmdirSync(allowedRoot);
+  });
+  const operator = evidence.operator;
+  Object.assign(x.model, {kind:devAuthKind, verifyOperator:async () => operator,
+    readAuth:async () => structuredClone(x.resources.auth)});
+  const binding = {runId, planDigest:digest(plan), operator, exclusive, allowedRoot};
+  const next = {...binding, originalStopped:true, model:{...x.model}};
+  const first = {...binding, plan, signal, model:x.model, evidence, verifyOperations:async () => true};
+  return {...x, first, next, file, entry:() => JSON.parse(readFileSync(file, 'utf8'))};
+}
+
+test('DEV Auth binds the two exact valid samples, new Hosting release and all three OFF modes', () => {
+  const {resources, set} = fixture();
+  const evidence = authEvidence();
+  const preview = (overrides = {}) => authPreview({resources, ...evidence, ...overrides});
+  const plan = preview();
+  assert.equal(plan.kind, devAuthKind);
+  assert.equal(plan.field, 'auth');
+  assert.equal(plan.authorizesLiveChanges, false);
+  assert.equal(plan.release, evidence.release);
+  assert.equal(plan.hosting, evidence.hosting);
+  assert.notEqual(digest(plan), digest(preview({release:digest('new-web')})));
+  assert.notEqual(digest(plan), digest(preview({hosting:'0123456789abcdef'})));
+  for (const invalid of [{hosting:firestoreHosting}, {hosting:'0123456789ABCDEF'}, {hosting:'abcdef'},
+    {release:undefined}, {release:'A'.repeat(64)}, {release:'x'}, {operator:'owner'},
+    {reports:[evidence.reports[0]]}, {reports:[...evidence.reports].reverse()}]) {
+    assert.throws(() => preview(invalid), /auth-preview|audit-window/);
+  }
+  for (const i of [0, 1]) {
+    for (const invalid of [{expected:'9'}, {other:'1'}, {status:'review'}]) {
+      const reports = structuredClone(evidence.reports);
+      Object.assign(reports[i].appCheck.auth, invalid);
+      assert.throws(() => preview({reports}), /audit-counts|audit-sample/);
+    }
+  }
+  for (const field of fields) {
+    set(field, field === 'email' ? 'AUDIT' : 'UNENFORCED');
+    assert.throws(() => preview(), /auth-baseline/);
+    set(field, 'OFF');
+  }
+});
+
+test('DEV Auth rejects swapped proofs, service, local plans and ambiguous recovery bindings', async t => {
+  const {first, next, ctx, patches, file, entry} = authFixture(t);
+  const {plan, evidence} = first;
+  for (const invalid of [ctx.plan, {...plan, field:'firestore'}, {...plan, kind:devFirestoreKind}]) {
+    await assert.rejects(runDevAuth({...first, plan:invalid, planDigest:digest(invalid)}, false), /auth-rehearsal-plan/);
+  }
+  await assert.rejects(runDevAuth({...first, model:{...first.model, readAuth:undefined}}, false), /binding/);
+  await assert.rejects(runDevAuth({...first, evidence:{...evidence, release:digest('other')}}, false), /preview-changed/);
+  assert.equal(existsSync(file), false);
+  assert.deepEqual(patches, []);
+  await runDevAuth(first, false);
+  const saved = entry();
+  const firestoreFile = join(first.allowedRoot, devReceipt);
+  writeFileSync(firestoreFile, JSON.stringify(saved), {flag:'wx'});
+  const other = {...next, model:{...next.model, kind:devFirestoreKind, readFirestore:async () => assert.fail()}};
+  await assert.rejects(runDevFirestore(other, true), /firestore-rehearsal-plan/);
+  for (const mismatch of [{runId:'b'.repeat(32)}, {operator:digest('another-owner')},
+    {planDigest:digest('different')}, {originalStopped:false}, {exclusive:false}]) {
+    await assert.rejects(runDevAuth({...next, ...mismatch}, true), /binding|receipt|plan/);
+  }
+  for (const mismatch of [{kind:devFirestoreKind}, {field:'firestore'}, {kind}]) {
+    const {checksum, ...state} = {...saved.receipt, ...mismatch};
+    const body = {operator:saved.operator, plan, receipt:{...state, checksum:digest(state)}};
+    writeFileSync(file, JSON.stringify({...body, checksum:digest(body)}));
+    await assert.rejects(runDevAuth(next, true), /receipt/);
+  }
+  assert.deepEqual(patches.map(p => p.body.enforcementMode), ['ENFORCED','OFF']);
+});
+
+test('DEV Auth rechecks the full intent after the final operator check', async t => {
+  const {first, model, patches, file, entry} = authFixture(t);
+  const read = model.read;
+  model.read = async () => {
+    if (existsSync(file) && entry().receipt.phase === 'starting') {
+      model.verifyOperator = async () => {
+        const {operator, plan, receipt} = entry();
+        const body = {operator, plan, receipt:{...receipt, checksum:digest('replaced')}};
+        writeFileSync(file, JSON.stringify({...body, checksum:digest(body)}));
+        return operator;
+      };
+    }
+    return read();
+  };
+  await assert.rejects(runDevAuth(first, false), /receipt|revision/);
+  assert.deepEqual(patches, []);
+});
+
+test('DEV Auth STOP rolls back once without a second pilot in the same slot', async t => {
+  const {first, next, patches, entry, abort, file} = authFixture(t);
+  first.verifyOperations = async field => {
+    assert.equal(field, 'auth');
+    assert.equal(entry().receipt.phase, 'active');
+    await assert.rejects(runDevAuth(next, true), /owned-by-live-process/);
+    abort.abort();
+    return false;
+  };
+  await assert.rejects(runDevAuth(first, false), /aborted/);
+  assert.equal(entry().receipt.phase, 'closed');
+  assert.equal((await runDevAuth(next, true)).phase, 'closed');
+  await assert.rejects(runDevAuth({...first, runId:'b'.repeat(32)}, false), /restore-only/);
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /recaptchaKeys|siteKey|functionUri|auth-1|simulated-owner/);
+  assert.deepEqual(patches.map(p => p.body.enforcementMode), ['ENFORCED','OFF']);
+});
+
+test('DEV Auth distinguishes proven non-dispatch from a lost activation response', async t => {
+  for (const fail of ['activation', 'return', 'lost']) {
+    const {model, first, next, entry, patches} = authFixture(t);
+    const patch = model.patch;
+    model.patch = async command => {
+      if (fail === 'lost') {
+        await patch(command);
+        throw Error('reply-lost');
+      }
+      if ((command.body.enforcementMode === 'OFF') === (fail === 'return')) throw new NativeChangeNotSent('unsent');
+      return patch(command);
+    };
+    await assert.rejects(runDevAuth(first, false), fail === 'lost' ? /activation-unresolved/ : /unsent/);
+    if (fail === 'lost') {
+      assert.equal(entry().receipt.phase, 'starting');
+      await assert.rejects(runDevAuth(next, true), /activation-unresolved/);
+      assert.equal(patches.length, 1);
+    } else {
+      assert.equal(entry().receipt.phase, fail === 'return' ? 'active' : 'closed');
+      assert.equal((await runDevAuth(next, true)).phase, 'closed');
+      assert.equal(patches.length, fail === 'return' ? 2 : 0);
+    }
+  }
+});
+
 function firestoreFixture(t, original = 'OFF') {
   const x = fixture('firestore', {firestore:original});
   const {runId, planDigest, exclusive} = x.ctx;
@@ -330,32 +481,56 @@ function firestoreFixture(t, original = 'OFF') {
   return {...x, first, next, file, entry:() => JSON.parse(readFileSync(file, 'utf8'))};
 }
 
-test('a fresh administrator session recovers after process death without Firestore client access', async t => {
-  const {first, next, file, entry, resources, patches} = firestoreFixture(t, 'UNENFORCED');
+function crashAfterAck(first, resources) {
   const {allowedRoot, operator, runId, planDigest, plan, exclusive, evidence} = first;
   const input = {allowedRoot, operator, runId, planDigest, plan, exclusive, evidence};
   // Exit between the durable ACK and its first readback. The lock is left
   // behind by a real dead PID, with no opportunity to execute finally.
   const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
     import {readFileSync} from 'node:fs';
-    const {rehearseFirestore} = await import(process.argv[1]);
+    const {rehearseFirestore, runDevAuth} = await import(process.argv[1]);
     const {input, resources} = JSON.parse(readFileSync(0, 'utf8'));
+    const field = input.plan.field;
     const model = {
       kind:input.plan.kind,
       verifyOperator:async () => input.operator,
+      readAuth:async () => structuredClone(resources.auth),
       async read() {
-        if (resources.firestore.enforcementMode === 'ENFORCED') process.exit(17);
+        if (resources[field].enforcementMode === 'ENFORCED') process.exit(17);
         return structuredClone(resources);
       },
       async patch({body}) {
-        Object.assign(resources.firestore, body, {etag:'confirmed'});
-        return structuredClone(resources.firestore);
+        Object.assign(resources[field], body, {etag:'confirmed'});
+        return structuredClone(resources[field]);
       }
     };
-    await rehearseFirestore({...input, model});
+    if (field === 'auth') await runDevAuth({...input, model}, false);
+    else await rehearseFirestore({...input, model});
   `, new URL('./registration_firestore_recovery.mjs', import.meta.url).href],
   {input:JSON.stringify({input, resources}), encoding:'utf8', timeout:15000});
   assert.equal(child.status, 17, child.stderr);
+}
+
+test('DEV Auth recovers after process death using its own revision even if the full read fails', async t => {
+  const {first, next, file, entry, resources, patches} = authFixture(t);
+  crashAfterAck(first, resources);
+  assert.ok(existsSync(file + '.lock'));
+  assert.equal(entry().receipt.phase, 'active');
+  Object.assign(resources.auth, {enforcementMode:'ENFORCED', etag:'foreign'});
+  await assert.rejects(runDevAuth(next, true), /revision/);
+  assert.equal(patches.length, 0);
+  resources.auth.etag = 'confirmed';
+  const unavailable = {...next, model:{...next.model, read:async () => { throw Error('firestore-outage'); }}};
+  await assert.rejects(runDevAuth(unavailable, true), /firestore-outage/);
+  assert.equal(entry().receipt.phase, 'restored');
+  assert.equal(resources.auth.enforcementMode, 'OFF');
+  assert.equal((await runDevAuth(next, true)).phase, 'closed');
+  assert.deepEqual(patches.map(p => p.body.enforcementMode), ['OFF']);
+});
+
+test('a fresh administrator session recovers after process death without Firestore client access', async t => {
+  const {first, next, file, entry, resources, patches} = firestoreFixture(t, 'UNENFORCED');
+  crashAfterAck(first, resources);
   assert.ok(existsSync(file + '.lock'));
   assert.equal(entry().receipt.phase, 'active');
   assert.doesNotMatch(readFileSync(file,'utf8'), /recaptchaKeys|siteKey|functionUri|confirmed|firestore-1|simulated-owner/);
