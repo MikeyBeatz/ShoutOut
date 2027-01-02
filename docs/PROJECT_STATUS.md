@@ -77,9 +77,17 @@ prošly. Chrome nenabídl návrat přes historii.
 V emulátoru se podařilo zopakovat obě chyby. Po opravě prošlo
 [67 cílených testů](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31).
 [V DEV z 0ede102](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
-je po úplném CI ověřeno pokračování i zahájení rozhodnutí. Zbývá
-[společný průchod s publikací a kontrolou hranic oprávnění](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-pilot).
-Případ dvou odlišných účtů stejné úrovně je zatím doložen jen emulátorem.
+je po úplném CI ověřeno pokračování i zahájení rozhodnutí.
+Ve [společném průchodu](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-pilot)
+se po výběru Siřejovic u všech čtyř rolí uložil bod z prohlížeče po
+zaokrouhlení. TestAdmin ověřil publikaci v Drážďanech. Server uložil
+`DE` bez kódu Saska. V [kontrole oprávnění](operations/WEB_REGRESSION_2026-12-13.md#moderation-boundary-dev)
+senior nemohl otevřít německý podklad ani zahájit rozhodnutí. Moderátor
+přečetl český podklad, ale nemohl udělit varování seniorovi. Vlastník
+oba případy uzavřel bez postihu. Fronta je prázdná, role zůstaly stejné.
+Po smazání všech čtyř Shoutů jejich autory souhlasila sedmidenní historie,
+archivy, lhůty, obě rozhodnutí i tři audity čtení. Dva účty stejné úrovně
+ověřil pouze emulátor. V MVP-17 zbývá samostatná produkční aktivace.
 
 **[Čitelnost omezení a vysvětlení chyby](operations/WEB_REGRESSION_2026-12-13.md#restriction-feedback-dec30).**
 Místně prošlo 52 testů a analýza. Po úplném CI byl vydán a ověřen

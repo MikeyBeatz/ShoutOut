@@ -1281,13 +1281,13 @@ firmě, moderátorovi, seniorovi, administrátorovi a vlastníkovi.
 | Vstup | Přímý odkaz `/#/admin` u rolí 1 a 2 neotevře žádnou pracovní sekci. | **Splněno** [odmítnutím obou účtů v DEV](#moderation-entry-dec30). |
 | Vstup | Stejný odkaz u rolí 3–6 ukáže přesně jejich sekce. Při ztrátě role zmizí i otevřený detail. | **Splněno** [vstupem rolí 3–4](#moderation-entry-dec30), [kontrolou šesti sekcí](#moderation-staff-dec30), [vstupem rolí 5–6](#moderation-privileged-dec31) a [změnou účtu ve dvou kartách](#moderation-switch-dec31). [Odebrání role stejné osobě a pozdní odpovědi](#role-fix-dec29) ověřeny místně. |
 | Fronta | Oba typy podkladu v globální frontě, jejich zařazení pro obě role, filtry země a kraje, návrat na celý svět a shoda s archivem. | **Splněno** [s krajem](#moderation-region-dec30) i [bez kódu kraje](#regional-warning-dev-dec29). |
-| Fronta | Samostatná kontrola přístupu k podkladu a rozhodnutí mimo působnost, včetně zákazu postihu stejné nebo vyšší role. | [Emulátor](#moderation-lock-dec31) ověřil hranici CZ a DE, odmítnutí před zamčením i změnu role během rozhodování. Živý důkaz chybí. |
+| Fronta | Samostatná kontrola přístupu k podkladu a rozhodnutí mimo působnost, včetně zákazu postihu stejné nebo vyšší role. | **Splněno.** V [DEV](#moderation-boundary-dev) prošla obě územní odmítnutí, ochrana vyšší role, uzavření obou případů vlastníkem i kontrola historie a auditů po úklidu. Stejnou úroveň a změnu role během rozhodování ověřil [emulátor](#moderation-lock-dec31). |
 | Rozhodnutí | Od podkladu přes varování k údajům viditelným příjemci. U druhého případu od předání seniorovi ke schválení. Po dalším pokusu o hlášení a úklidu zůstanou vazby i audit zachované. | **Splněno** [přístupem příjemce](#warning-recipient-dev-dec29), [úklidem](#web-regression-complete-dec29) a [rozhodnutími nad Shoutem a komentářem](#moderation-region-dec30). |
 | Rozhodnutí | Oddělit omezení od zákazu účtu, ověřit návrat stejné relace a po smazání účtu znovu porovnat historii, zrušení a původní archiv. | **Splněno** [čtyřmi rozhodnutími, čtyřmi zrušeními a osmi potvrzeními](#sanctions-dev-dec30). Fyzický výmaz má vlastní lhůtu. |
 | Technické logy | Role 3–4 nemohou otevřít ani číst systémové záznamy. Hlášení chyb uživateli zůstávají dostupná podle role. | **Splněno** [kontrolou nabídky a auditů v DEV](#moderation-staff-dec30) a [ověřením serveru a Rules v emulátoru](#moderation-repair-dec30). |
 | Technické logy | Role 5 a 6 otevřou dohled, přístup má odpovídající audit a bez auditu se data nezobrazí. | **Splněno** [otevřením a obnovami v DEV](#moderation-session-dec30), [porovnáním auditů obou rolí](#moderation-privileged-dec31) a [místním ověřením odmítnutí při selhání auditu](#moderation-repair-dec30). |
 | Náhled polohy | Role 3–6 mohou vybrat a zrušit místo bez změny oprávnění. Změna rozsahu nezachová starý výběr. | **Splněno** v DEV pro [moderátora a seniora](#moderation-staff-dec30), [administrátora](#moderation-session-dec30) i [vlastníka včetně porovnání všech čtyř rolí](#moderation-privileged-dec31). |
-| Náhled polohy | Změna náhledu u rolí 3–6 neovlivní bod použitý při publikování. | [Editor v testu](../../test/staff_shout_preview_test.dart) nepředal bod náhledu. Bod skutečného zápisu v DEV zůstává k ověření. |
+| Náhled polohy | Změna náhledu u rolí 3–6 neovlivní bod použitý při publikování. | **Splněno** [čtyřmi publikacemi v DEV](#moderation-lock-pilot). Po výběru Siřejovic souhlasil uložený bod s polohou z prohlížeče po zaokrouhlení. [Test editoru](../../test/staff_shout_preview_test.dart) ověřil oddělení náhledu. |
 
 [BL-147 až BL-153](../BACKLOG.md#bl-147) zůstávají beze změny. Ze samotných
 kliknutí nebo odpovědí serveru se další splněný výsledek neodvozuje.
@@ -1809,21 +1809,61 @@ prošlo bez zásahu do živých účtů, obsahu či postihů.
 
 <a id="moderation-lock-pilot"></a>
 
-#### Návrh jednoho společného průchodu v DEV
+#### Společný průchod v DEV · 31. prosince 2026
 
-Zatím bez testovacích zápisů. Po schválení rozsahu ověřit původní role,
-otevřené případy a přezdívku před každým krokem. Každou akci provést jednou.
-Při nejasném výsledku zastavit a ověřit server.
+**Výchozí stav.** Před prvním zápisem v `shoutout-dev-46c81` odpovídaly
+čtyři přezdívky a role 3–6. Fronta byla prázdná, žádný ze čtyř testovacích
+názvů neexistoval. Web používá `0c7116b`, obě [funkce rozhodování](WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
+byly ověřeny po vydání `0ede102`.
 
-1. **Místo publikace.** TestModerator, TestSenior, TestAdmin a TestOwner
-   zvolí v moderaci jinou obec než polohu zařízení. Po návratu do aplikace
-   každý založí jeden běžný 48hodinový Shout. TestModerator použije
-   simulovanou polohu v Drážďanech, ostatní v Ústí nad Labem. U všech
-   porovnat uložený bod po zaokrouhlení na tři desetinná místa s bodem
-   zařízení. Před hlášeními musí být doložena i území DE-SN a CZ-42.
-2. **Dvě hlášení.** TestAdmin bez bodu náhledu otevře v moderaci detail
-   Shoutu TestModerator a TestSenior. Nahlásí jen tyto dva příspěvky,
-   s odstupem alespoň minuty. Ověřit oba případy, podklady a výchozí revize.
+**TestModerator (M).** Po výběru Siřejovic v moderaci a návratu přes
+horní navigaci vznikl jeden 48hodinový Shout v kategorii Dotaz.
+Bod z požadavku `createShout` se po [zaokrouhlení](../../functions/create_shout.js)
+shodoval s uloženým bodem i archivem. Ležel mimo vybranou obec.
+Simulace Drážďan se však v požadavku neprojevila. Server uložil
+`CZ-42`, takže M nelze použít jako německý případ. Autor jej smazal.
+Změna stavu na `deleted`, uzavření vlákna a potvrzení vlastního smazání
+proběhly v jedné transakci. Veřejná dostupnost skončila, lhůty historie
+a archivu odpovídají [okamžiku uzavření](../../functions/content_lifecycle.js).
+Přesné souřadnice zařízení v dokumentaci neuchováváme.
+
+**TestSenior (S) a TestOwner (O).** Uživatel potvrdil kontrolu bodu
+v `getFeedPage`, výběr Siřejovic a návrat do běžné aplikace u obou rolí.
+V DEV vznikl po jednom Shoutu s platností 48 hodin. Oba uložené body
+se po zaokrouhlení shodují se simulovaným Ústím nad Labem (`CZ-42`).
+Čtecí kontrola potvrdila autory, obsah, kategorii Dotaz, dokončené
+zpracování polohy, potvrzení publikace, shodu archivů i původní lhůty.
+Při kontrole ve 02:20 UTC byly S a O aktivní bez hlášení.
+
+**TestAdmin (A).** Po schválené změně použil administrátor simulované
+Drážďany. Uživatel ověřil bod před publikací a vybral v náhledu Siřejovice.
+Ve 02:28 UTC odpovídaly bod Shoutu i archiv přesně simulovaným Drážďanům.
+Server evidoval `DE` a prázdný kód spolkové země. U všech čtyř
+příspěvků souhlasily předpokládaný autor, platnost 48 hodin, kategorie
+Dotaz, text, potvrzení vytvoření, archiv a lhůty. U žádného zatím nebylo
+hlášení. Tím je doloženo oddělení náhledu od publikace pro role 3–6.
+
+**Hranice země a spolkové země.** Geoapify pro zvolený bod Drážďan vrátilo
+`state_code=SN` a `iso3166_2=DE-SN`. [Normalizace](../../functions/geography_provider.js)
+mimo Česko očekává celý kód v `state_code`. Z této odpovědi převezme jen
+zemi `DE`. Místní kontrola se stejnou dvojicí polí potvrdila chybějící
+kód. Při `state_code=DE-SN` se Sasko rozpoznalo. Česká dvojice `UL`
+a `CZ-42` nadále vrací `CZ-42`. Pro [kontrolu rozsahu](../../functions/remove_reported_private_reply.js)
+českého seniora stačí země `DE`. Rozpoznání Saska ze samostatného pole ISO
+zůstává otevřené. Kód pro přidělování oblastí se při testu neměnil.
+
+**Schválená úprava po smazání M.** Německý případ využije čtvrtý
+plánovaný Shout. M se neopakuje. Před každou akcí ověřit přezdívku.
+Při nejasném výsledku zastavit a ověřit server. Před další publikací
+nejdříve porovnat bod z nového `getFeedPage` se zadanou simulací.
+
+1. **Místo publikace.** TestAdmin (A) se simulací Drážďan vybere v moderaci
+   Siřejovice a po návratu do aplikace založí běžný 48hodinový Shout.
+   U všech čtyř rolí porovnat uložený bod po zaokrouhlení na tři desetinná
+   místa s bodem zařízení. Před hlášeními ověřit u A `DE` a u S `CZ-42`.
+2. **Dvě hlášení.** TestAdmin bez bodu náhledu nahlásí S od TestSenior.
+   S odstupem alespoň minuty TestModerator z běžného feedu v Drážďanech
+   nahlásí A od TestAdmin. Ověřit oba případy, podklady a výchozí revize.
 3. **Hranice oblasti.** TestSenior má vidět metadata německého případu.
    Ověřit zvlášť odmítnutí podkladu a zahájení rozhodnutí bez postihu.
    Nesmí přibýt audit přečtení podkladu, rozhodnutí ani zámek. Jiný český
@@ -1840,6 +1880,57 @@ Při nejasném výsledku zastavit a ověřit server.
    postihu. Každý autor smaže pouze svůj testovací Shout. Ověřit historii,
    zachování auditů a původních lhůt, vrátit polohu prohlížeče na původní
    nastavení. Bez zakládání účtů, změny rolí nebo skutečného postihu.
+
+<a id="moderation-boundary-dev"></a>
+
+#### Výsledky kontroly hranic oprávnění v DEV
+
+Obě hlášení byla svázána s původním archivem svého Shoutu. Před
+kontrolami měla každá položka první revizi, jedno otevřené hlášení,
+žádný zámek, čtení podkladu ani rozpracované rozhodnutí. Dočasné kontroly
+ověřily projekt, účet a konkrétní verzi případu. Volaly pouze potřebné
+čtení a zahájení. Metodu pro provedení rozhodnutí neobsahovaly.
+
+**Česko.** TestAdmin nahlásil S od TestSenior. U podkladu z `CZ-42`
+vznikl jediný audit `read-reported-content` pod TestModerator. Ve 02:34 UTC
+server odmítl zahájení varování kvůli vyšší roli autora (`permission-denied`).
+Kontrola dokumentů před a po pokusu potvrdila stejnou verzi případu
+i hlášení. Nevznikla úloha, zámek, potvrzení operace ani postih.
+
+**Německo.** TestModerator nahlásil A od TestAdmin 97 sekund po českém
+hlášení. Přidělená oblast v samostatné sekci Shouty omezuje seznam obsahu.
+V sekci Hlášení měl TestSenior globální přehled. U obou případů souhlasily
+příznaky pro Vše i Shouty a kontrola lhůt pro zobrazení metadat.
+Ve 02:37 UTC server samostatně odmítl čtení německého podkladu i zahájení
+uzavření bez postihu. Obě odpovědi obsahovaly `permission-denied` kvůli
+území mimo rozsah účtu. Nevznikl audit přečtení německého podkladu.
+
+Před rozhodnutím vlastníka zůstaly oba případy otevřené v revizi 1.
+Časy poslední změny obou případů i hlášení zůstaly shodné. Po pokusech
+nevzniklo potvrzení zahájení ani provedení, zámek, postih či schválení
+obsahu. U českého podkladu zůstal jeden audit, u německého žádný.
+Hranici dvou odlišných účtů stejné úrovně ověřil pouze
+[emulátor](../../functions/moderation_queue_managed.integration.test.js).
+
+**Uzavření.** TestOwner po obou pokusech přečetl každý podklad jednou
+a obě hlášení uzavřel volbou „Označit jako vyřešené“. Uživatel potvrdil
+prázdnou frontu. Server doložil u obou stav `resolved` s výsledkem
+`noAction`, vazbu na archiv, rozhodnutí vlastníka i potvrzení dokončení
+jednoho případu na každé hlášení. Ve frontě nezbyla žádná položka ani
+rozpracovaná úloha. Nevznikl postih ani schválení obsahu. Oba dočasné
+kontrolní skripty byly po porovnání jejich obsahu odstraněny.
+
+**Úklid 31. prosince 2026.** Po smazání M, S a O zůstal aktivní už jen A.
+Po jeho smazání pod TestAdmin vrátil v 11:41 UTC [dotaz pro Expirované](../../functions/get_own_shouts.js)
+každému ze čtyř autorů jeho příspěvek v sedmidenní historii pouze ke čtení.
+Všechny čtyři Shouty měly stav `deleted`, ukončenou veřejnou dostupnost
+a po jednom potvrzení [smazání autorem](../../functions/delete_shout.js).
+U všech souhlasily vazby na původní archivy i [lhůty po ukončení veřejné dostupnosti](../../functions/content_lifecycle.js).
+
+Obě rozhodnutí `noAction`, jejich potvrzení a tři audity čtení podkladů
+zůstaly beze změny. U českého případu četli podklad moderátor a vlastník,
+u německého pouze vlastník. Fronta byla prázdná, nezůstala žádná rozpracovaná
+úloha a nevznikl postih ani schválení obsahu. Role všech čtyř účtů se nezměnily.
 
 <a id="regional-warning-proposal"></a>
 

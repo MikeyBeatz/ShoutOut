@@ -10,9 +10,9 @@ podrobné úkoly v [BACKLOG](BACKLOG.md), podmínky serverových milníků v
 ### Postup do MVP
 
 <!-- progress:mvp:start -->
-`██████████████████████████████░░░░░░░░░░` **75,04 %** — 180 097 / 240 000 bodů
+`██████████████████████████████░░░░░░░░░░` **75,14 %** — 180 347 / 240 000 bodů
 
-Hotovo **271/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
+Hotovo **273/303** úseků. Dokončeno **13/24** milníků. Rozpracováno 8.
 <!-- progress:mvp:end -->
 
 Stupnice započítává i doložené podúseky otevřených milníků. Celé milníky a
@@ -21,9 +21,9 @@ startovní brána se tím neobcházejí. [Evidence a pravidla](PROGRESS.md).
 ### Postup celého backlogu
 
 <!-- progress:backlog:start -->
-`██████████████████████████████░░░░░░░░░░` **76,54 %** — 1 331 998 / 1 740 288 bodů
+`██████████████████████████████░░░░░░░░░░` **76,55 %** — 1 332 248 / 1 740 288 bodů
 
-Hotovo **385/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
+Hotovo **387/490** úseků. Dokončeno **122/160** položek BL. Rozpracováno 6.
 <!-- progress:backlog:end -->
 
 Celkový postup zahrnuje všechny milníky MVP i práci po MVP.
@@ -32,25 +32,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
 
 ## Nejbližší práce
 
-1. **MVP-17 – oprávnění a audit.** Podle [matice kontrol](operations/WEB_REGRESSION_2026-12-13.md#moderation-matrix-dec30)
-   jsou doložené filtry, návaznost rozhodnutí i historie postihů.
-   [Povinný audit a oprava náhledu polohy](operations/WEB_REGRESSION_2026-12-13.md#moderation-repair-dec30)
-   jsou [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#technical-logs-dev).
-   [Přímý vstup rolí 1–4](operations/WEB_REGRESSION_2026-12-13.md#moderation-entry-dec30)
-   dopadl podle očekávání. Navazující
-   [hledání obcí podle hranice kraje](operations/WEB_REGRESSION_2026-12-13.md#staff-city-search-dec30)
-   je [nasazené v DEV](operations/WEB_ENVIRONMENTS.md#staff-city-search-dev).
-   [Moderátor a senior](operations/WEB_REGRESSION_2026-12-13.md#moderation-staff-dec30)
-   potvrdili nabídku bez dohledu a náhled místa. [Administrátor a vlastník](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
-   ověřili náhled, dohled s auditem i pokyny. [Přímý vstup TestAdmin a změna účtu ve dvou kartách](operations/WEB_REGRESSION_2026-12-13.md#moderation-switch-dec31)
-   prošly. [Opravu zamykání](plans/MODERATION_QUEUE_COMPLETENESS.md#target-lock-dec31)
-   ověřil [emulátor](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31).
-   Po [nasazení do DEV](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
-   zbývá [ověřit společně](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-pilot)
-   místo publikace po náhledu a hranice přístupu
-   k podkladu a rozhodnutí mimo oblast i vůči stejné nebo vyšší roli.
-   Produkční aktivace má samostatnou podmínku.
-2. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
+1. **MVP-15 – ochrana registrací.** [Ochrana úložiště a předání v DEV](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#dev-handover-drill)
    i [nácvik převzetí v Cloud Shellu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#rehearsal-dec31)
    prošly včetně úklidu. [Místní příprava auditu](operations/REGISTRATION_OBSERVABILITY_2026-12-21.md#live-audit-preparation)
    ověřila shodu relací, cíl obnovy a zachování Systémového dohledu.
@@ -69,7 +51,13 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    potvrdil odmítnutí dotazu bez App Check, obnovení přístupu po vypnutí
    i úklid obou účtů. Dále vyhodnotit, jak získat reprezentativnější
    měření pro volbu prahu e-mailové reCAPTCHA.
-3. **MVP-17 a 18 – společné průchody.** [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
+2. **MVP-17 a 18 – výsledky společných průchodů.** Všech deset výsledků
+   [kontrol moderace](operations/WEB_REGRESSION_2026-12-13.md#moderation-matrix-dec30)
+   je doloženo. Po [nasazení opravy v DEV](operations/WEB_ENVIRONMENTS.md#moderation-case-lock-dev)
+   prošla [publikace po náhledu u všech čtyř rolí](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-pilot)
+   i [kontrola oprávnění a auditů po úklidu](operations/WEB_REGRESSION_2026-12-13.md#moderation-boundary-dev).
+   Dva účty stejné úrovně ověřil pouze [emulátor](operations/WEB_REGRESSION_2026-12-13.md#moderation-lock-dec31).
+   [Pokyny pro Business](operations/WEB_REGRESSION_2026-12-13.md#moderation-privileged-dec31)
    se otevřely oběma oprávněným rolím. [Zamítnutí a pozastavení firmy](operations/WEB_REGRESSION_2026-12-13.md#business-suspension-review-dec30)
    je doloženo. Produkční akceptace zůstává samostatná.
    [Regionální rozhodnutí v emulátoru](operations/WEB_REGRESSION_2026-12-13.md#regional-warning-dec28)
@@ -80,7 +68,7 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    [Přepínání účtů a varování](operations/WEB_REGRESSION_2026-12-13.md#web-regression-complete-dec29)
    v DEV už neopakovat. [Zrušení dočasného postihu](BACKLOG.md#bl-153)
    je doložené.
-4. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
+3. **MVP-21 a 22 – provozní příprava.** V DEV je ověřená expirace
    [v otevřené relaci před údržbou](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-open-result)
    i [v nové relaci po údržbě včetně historie autora](plans/MVP_21_LEGAL_REVIEW.md#dev-expiry-client).
    [Příjemce načetl vlastní varování bez přístupu k internímu postihu](operations/WEB_REGRESSION_2026-12-13.md#warning-recipient-dev-dec29).
@@ -98,13 +86,13 @@ Malý posun je vidět v bodech, i když se zaokrouhlené procento nezmění.
    před spuštěním [projednat s právníkem](plans/MVP_21_LEGAL_REVIEW.md#counsel-review).
    Připravit dohled, rozpočet, zálohování, obnovu a návrat podle
    [startovní brány](LAUNCH_READINESS.md).
-5. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést
+4. **Závěr vývoje.** Po dokončení funkcí a bezpečnostních kontrol provést
    [optimalizaci výkonu a nákladů](operations/MVP_FINAL_OPTIMIZATION.md)
    včetně [úpravy psaní komentářů a odpovědí](operations/MVP_FINAL_OPTIMIZATION.md#comment-writing).
    Poté společně prověřit výslednou verzi v DEV. Zátěžová kampaň je zrušená.
-6. **Produkční ověření a vydání.** Teprve poté dokončit oddělení prostředí,
-   doručování e-mailů, provozní ověření serveru a přijetí zbývajících
-   milníků. Ověřit CI a produkční sestavení, vyřešit blokující vady
+5. **Produkční ověření a vydání.** Teprve poté dokončit oddělení prostředí,
+   doručování e-mailů, produkční aktivaci moderace (MVP-17), provozní ověření
+   serveru a přijetí zbývajících milníků. Ověřit CI a produkční sestavení, vyřešit blokující vady
    a projít [rozhodnutí o vydání](LAUNCH_READINESS.md#application-before-production).
 
 ## Hranice MVP
